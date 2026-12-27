@@ -1,3 +1,4 @@
+using Cowlook.Contracts;
 using Cowlook.Core.Repositories;
 
 namespace Cowlook.Core.Sessions;
@@ -17,10 +18,10 @@ public sealed record SessionPolicy(TimeSpan IdleTimeout, TimeSpan AbsoluteTimeou
     {
         if (now >= session.AbsoluteExpiresAt)
         {
-            return SessionEndReasons.Absolute;
+            return SignInReasons.Absolute;
         }
 
         var idleTimeout = session.IsSharedComputer ? SharedComputerIdleTimeout : IdleTimeout;
-        return now - session.LastActivityAt >= idleTimeout ? SessionEndReasons.Idle : null;
+        return now - session.LastActivityAt >= idleTimeout ? SignInReasons.Idle : null;
     }
 }

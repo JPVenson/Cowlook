@@ -11,13 +11,13 @@ internal sealed class SessionRepository(CowlookDbContext database) : ISessionRep
 {
     private static readonly Expression<Func<SessionEntity, SessionDto>> ToDto = row => new SessionDto(
         new SessionId(row.Id), new PrincipalId(row.PrincipalId), row.Authenticator, row.CreatedAt, row.LastActivityAt,
-        row.AbsoluteExpiresAt, row.IsSharedComputer);
+        row.AbsoluteExpiresAt, row.IsSharedComputer, row.EndReason);
 
-    public Task<SessionDto?> FindActiveBySecretAsync(ReadOnlyMemory<byte> secretHash, CancellationToken cancellationToken)
+    public Task<SessionDto?> FindBySecretAsync(ReadOnlyMemory<byte> secretHash, CancellationToken cancellationToken)
     {
         var hash = secretHash.ToArray();
         return database.Sessions.Unscoped("whose cookie is this")
-            .Where(row => row.SecretHash == hash && row.EndedAt == null)
+            .Where(row => row.SecretHash == hash)
             .Select(ToDto).SingleOrDefaultAsync(cancellationToken);
     }
 

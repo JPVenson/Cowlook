@@ -3,6 +3,7 @@ using Cowlook.Server.Configuration;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Cowlook.Server.Controllers;
 
@@ -10,7 +11,7 @@ namespace Cowlook.Server.Controllers;
 public sealed class SessionController(IBootstrapService bootstrap, ISessionService sessions, HostingOptions hosting)
     : ApiControllerBase
 {
-    [HttpGet(Routes.Bootstrap), OmitsPrincipal]
+    [HttpGet(Routes.Bootstrap), SessionUse(SessionUse.Session)]
     public Task<BootstrapResponse> GetBootstrapAsync(CancellationToken cancellationToken) =>
         bootstrap.GetAsync(CurrentSession, cancellationToken);
 
@@ -18,14 +19,14 @@ public sealed class SessionController(IBootstrapService bootstrap, ISessionServi
     public Task<SessionResponse> GetSessionAsync(CancellationToken cancellationToken) =>
         bootstrap.GetSessionAsync(CurrentSession, cancellationToken);
 
-    [HttpPost(Routes.SignOut)]
+    [HttpPost(Routes.SignOut), EnableRateLimiting(RateLimits.Write)]
     public async Task<SignOutResponse> SignOutAsync(CancellationToken cancellationToken)
     {
         await sessions.SignOutAsync(CurrentSession, cancellationToken);
         return ForgetBrowser();
     }
 
-    [HttpPost(Routes.EndAllSessions)]
+    [HttpPost(Routes.EndAllSessions), EnableRateLimiting(RateLimits.Write)]
     public async Task<SignOutResponse> SignOutEverywhereAsync(CancellationToken cancellationToken)
     {
         await sessions.SignOutEverywhereAsync(Scope, cancellationToken);

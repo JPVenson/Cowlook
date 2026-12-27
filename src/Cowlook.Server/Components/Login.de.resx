@@ -5,4 +5,5 @@
   <data name="Open" xml:space="preserve"><value>Demo-Postfach öffnen</value></data>
   <data name="Unavailable" xml:space="preserve"><value>Anmeldung nicht verfügbar</value></data>
   <data name="Contact" xml:space="preserve"><value>Die Postfachanmeldung ist noch nicht eingerichtet. Bitte wenden Sie sich an Ihre Administration.</value></data>
+  <data name="Throttled" xml:space="preserve"><value>Zu viele Anmeldeversuche. Bitte versuchen Sie es in {0} min erneut.</value></data>
 </root>

@@ -5,4 +5,7 @@ public interface INavigator
 {
     /// <summary>Leaves the application for the login page.</summary>
     void OpenLogin();
+
+    /// <summary>Starts the application again.</summary>
+    void Reload();
 }

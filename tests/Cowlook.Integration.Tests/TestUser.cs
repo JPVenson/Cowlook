@@ -25,6 +25,14 @@ internal sealed record TestUser(string Name, PrincipalScope Scope, string Secret
         });
     }
 
+    /// <summary>The same person in a second browser.</summary>
+    public async Task<TestUser> SignInAgainAsync(WebApplicationFactory<Program> server) =>
+        this with
+        {
+            Secret = (await server.Services.InScopeAsync(Scope, services => services.GetRequiredService<ISessionService>()
+                .CreateAsync(Scope, "test", isSharedComputer: false, CancellationToken.None))).Secret
+        };
+
     /// <summary>A browser with the cookie of this user. With headers it behaves like the client after its bootstrap call.</summary>
     public HttpClient OpenBrowser(WebApplicationFactory<Program> server, bool withApiHeaders = true)
     {

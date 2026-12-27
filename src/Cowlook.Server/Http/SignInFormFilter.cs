@@ -14,7 +14,7 @@ internal sealed class SignInFormFilter(IAntiforgery antiforgery, HostingOptions 
         if (!RequestOrigin.IsSameOrigin(request, hosting, destination: "document") || !request.HasFormContentType
             || !await antiforgery.IsRequestValidAsync(context.HttpContext))
         {
-            context.Result = ApiProblems.Result(StatusCodes.Status403Forbidden, ProblemCodes.CsrfRejected);
+            context.Result = ApiProblems.Create(context.HttpContext, ProblemCodes.CsrfRejected).ToResult();
         }
     }
 }

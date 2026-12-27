@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Cowlook.Contracts;
 using Cowlook.Core.Repositories;
 using Cowlook.Core.Sessions;
 using Cowlook.Core.Settings;
@@ -85,27 +86,29 @@ public sealed class ServiceTests(CowlookServer server)
         var (active, idle, shared) = (await CreateAsync(false), await CreateAsync(false), await CreateAsync(true));
 
         clock.Advance(TimeSpan.FromMinutes(59));
-        Assert.NotNull(await FindAsync(active));
+        Assert.NotNull((await ValidateAsync(active)).Session);
         clock.Advance(TimeSpan.FromMinutes(1));
-        Assert.Null(await FindAsync(shared));
+        Assert.Equal(new(null, SignInReasons.Idle), await ValidateAsync(shared));
+        Assert.Equal(new(null, SignInReasons.Idle), await ValidateAsync(shared));
         clock.Advance(TimeSpan.FromHours(1));
-        Assert.Null(await FindAsync(idle));
-        Assert.NotNull(await FindAsync(active));
+        Assert.Equal(new(null, SignInReasons.Idle), await ValidateAsync(idle));
+        Assert.NotNull((await ValidateAsync(active)).Session);
         clock.Advance(TimeSpan.FromMinutes(119));
-        Assert.NotNull(await FindAsync(active));
+        Assert.NotNull((await ValidateAsync(active)).Session);
         clock.Advance(TimeSpan.FromMinutes(61));
-        Assert.Null(await FindAsync(active));
+        Assert.Equal(new(null, SignInReasons.Absolute), await ValidateAsync(active));
+        Assert.Equal(new(null, SignInReasons.None), await ValidateAsync("made up"));
 
         // Ended rows stay for the audit retention, each with its reason.
         var reasons = await host.Services.InScopeAsync(scope, services => services.GetRequiredService<CowlookDbContext>().Sessions
             .Where(row => row.EndedAt != null).OrderBy(row => row.EndedAt).Select(row => row.EndReason!).ToArrayAsync(_token));
-        Assert.Equal([SessionEndReasons.Idle, SessionEndReasons.Idle, SessionEndReasons.Absolute], reasons);
+        Assert.Equal([SignInReasons.Idle, SignInReasons.Idle, SignInReasons.Absolute], reasons);
 
         async Task<string> CreateAsync(bool isSharedComputer) => (await host.Services.InScopeAsync(scope, services =>
             services.GetRequiredService<ISessionService>().CreateAsync(scope, "test", isSharedComputer, _token))).Secret;
 
-        Task<SessionDto?> FindAsync(string secret) => host.Services.InScopeAsync(null, services =>
-            services.GetRequiredService<ISessionService>().FindAsync(secret, _token));
+        Task<SessionValidation> ValidateAsync(string secret) => host.Services.InScopeAsync(null, services =>
+            services.GetRequiredService<ISessionService>().ValidateAsync(secret, _token));
     }
 
     [Fact]
@@ -121,8 +124,8 @@ public sealed class ServiceTests(CowlookServer server)
         var active = await server.Services.InScopeAsync(user.Scope, services =>
             services.GetRequiredService<ISessionRepository>().ListActiveAsync(user.Scope, _token));
         Assert.Equal(SessionPolicy.MaxSessionsPerPrincipal, active.Count);
-        Assert.Null(await server.Services.InScopeAsync(null, services =>
-            services.GetRequiredService<ISessionService>().FindAsync(user.Secret, _token)));
+        Assert.Equal(new(null, SignInReasons.SessionLimit), await server.Services.InScopeAsync(null, services =>
+            services.GetRequiredService<ISessionService>().ValidateAsync(user.Secret, _token)));
     }
 
     [Fact]

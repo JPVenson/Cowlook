@@ -21,8 +21,12 @@ public sealed class ApiProtectionTests(CowlookServer server)
         browser.DefaultRequestHeaders.Add(ApiHeaders.Client, "tests");
         using var api = await browser.GetAsync("api/v1/bootstrap", _token);
         await api.AssertProblemAsync(401, ProblemCodes.Unauthenticated);
-        using var missing = await browser.GetAsync("api/v1/absent", _token);
-        await missing.AssertProblemAsync(404, ProblemCodes.NotFound);
+        foreach (var route in new[] { "api/v1/absent", "api/v1/session/sign-out" })
+        {
+            // The second one exists, but not for this method.
+            using var missing = await browser.GetAsync(route, _token);
+            await missing.AssertProblemAsync(404, ProblemCodes.NotFound);
+        }
     }
 
     [Fact]
@@ -104,7 +108,7 @@ public sealed class ApiProtectionTests(CowlookServer server)
         everywhere.EnsureSuccessStatusCode();
         Assert.True(everywhere.Headers.Contains("Clear-Site-Data"));
         using var after = await first.GetAsync("api/v1/session", _token);
-        await after.AssertProblemAsync(401, ProblemCodes.Unauthenticated);
+        Assert.Equal(SignInReasons.SignedOut, (await after.AssertProblemAsync(401, ProblemCodes.Unauthenticated)).Reason);
 
         using var untouched = await other.GetAsync("api/v1/session", _token);
         untouched.EnsureSuccessStatusCode();

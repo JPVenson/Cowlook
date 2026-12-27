@@ -28,7 +28,7 @@ internal sealed class DevelopmentMailboxService(
     public async Task PrepareAsync(AccountScope scope, CancellationToken cancellationToken)
     {
         await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
-        var change = await changes.AdvanceAsync(scope, ChangeTypes.Folder, cancellationToken);
+        var change = await changes.AdvanceAsync(scope, StateTypes.Folder, cancellationToken);
         var stored = (await folders.ListAsync(new(scope.PrincipalId), [scope.AccountId], cancellationToken))
             .ToDictionary(folder => folder.Role!, StringComparer.Ordinal);
 

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Cowlook.Contracts;
 using Cowlook.Persistence;
@@ -22,6 +23,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IFolderService, FolderService>();
         services.AddScoped<ISettingsService, SettingsService>();
+        services.AddScoped<IStateService, StateService>();
         services.AddScoped<IBootstrapService, BootstrapService>();
         services.AddSingleton<SystemScopeRunner>();
         services.AddHostedService<SingleInstanceGuard>();
@@ -41,7 +43,6 @@ internal static class ServerServiceCollectionExtensions
 
     public static IServiceCollection AddCowlookApi(this IServiceCollection services, bool isDevelopment)
     {
-        services.AddScoped<ApiRequestFilter>();
         services.AddControllers(options =>
         {
             if (!isDevelopment)
@@ -50,10 +51,24 @@ internal static class ServerServiceCollectionExtensions
             }
         }).AddJsonOptions(options =>
         {
-            options.JsonSerializerOptions.TypeInfoResolverChain.Insert(0, CowlookJsonContext.Default);
-            options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+            ConfigureJson(options.JsonSerializerOptions);
+
+            // A misspelt member of a request is an error of the caller, not something to ignore.
+            options.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
         });
+
+        // The OpenAPI generator reads these options and not those of MVC.
+        services.ConfigureHttpJsonOptions(options => ConfigureJson(options.SerializerOptions));
         services.Configure<ApiBehaviorOptions>(options => options.InvalidModelStateResponseFactory = ApiProblems.FromModelState);
+        services.AddRateLimiter(RateLimits.Configure);
+        services.AddOpenApi(ApiDescription.DocumentName, ApiDescription.Configure);
         return services;
+    }
+
+    private static void ConfigureJson(JsonSerializerOptions options)
+    {
+        options.TypeInfoResolverChain.Insert(0, CowlookJsonContext.Default);
+        options.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+        options.NumberHandling = JsonNumberHandling.Strict;
     }
 }

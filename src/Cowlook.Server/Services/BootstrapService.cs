@@ -4,7 +4,8 @@ using Cowlook.Core.Repositories;
 namespace Cowlook.Server.Services;
 
 internal sealed class BootstrapService(
-    IPrincipalRepository principals, IAccountService accounts, IFolderService folders, ISettingsService settings, TimeProvider clock)
+    IPrincipalRepository principals, IAccountService accounts, IFolderService folders, ISettingsService settings,
+    IStateService states, TimeProvider clock)
     : IBootstrapService
 {
     private const int RevalidateSeconds = 300;
@@ -22,19 +23,14 @@ internal sealed class BootstrapService(
 
     public async Task<BootstrapResponse> GetAsync(SessionDto session, CancellationToken cancellationToken)
     {
+        // The states come first, so they cannot promise a change that the data read after them does not show.
         // One after the other: all repositories of a request share one database connection.
-        var document = await settings.GetAsync(session.Scope, cancellationToken);
+        var vector = await states.GetAsync(session.Scope, cancellationToken);
         return new(
             await GetSessionAsync(session, cancellationToken),
             await accounts.ListAsync(session.Scope, cancellationToken),
             await folders.ListAsync(session.Scope, [], cancellationToken),
-            document,
-            // The state vector arrives with the event stream (WP-110). Until then only settings can change elsewhere.
-            new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["account"] = "0", ["folder"] = "0", ["message"] = "0", ["settings"] = document.Etag
-            },
-            FirstWindow: null,
-            SyncState: "stopped");
+            await settings.GetAsync(session.Scope, cancellationToken),
+            vector);
     }
 }

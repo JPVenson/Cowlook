@@ -26,7 +26,7 @@ internal sealed class PageProtectionMiddleware(RequestDelegate next, HostingOpti
             headers.ContentSecurityPolicy = "default-src 'none'; style-src 'self'; img-src 'self'; "
                 + "form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
         }
-        else if (await SessionCookie.AuthenticateAsync(context, sessions) is { } session)
+        else if ((await SessionCookie.AuthenticateAsync(context, sessions)).Session is { } session)
         {
             var values = (await settings.GetAsync(session.Scope, context.RequestAborted)).Values;
             var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(24));

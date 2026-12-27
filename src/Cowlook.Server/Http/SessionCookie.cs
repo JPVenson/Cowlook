@@ -24,21 +24,21 @@ internal static class SessionCookie
     public static void Delete(HttpContext http, HostingOptions hosting) =>
         http.Response.Cookies.Delete(Name, CreateOptions(http, hosting));
 
-    /// <summary>Accepts the request for the session of its cookie. Returns null if there is no valid one.</summary>
-    public static async Task<SessionDto?> AuthenticateAsync(HttpContext http, ISessionService sessions)
+    /// <summary>Accepts the request for the session of its cookie, if that is valid.</summary>
+    public static async Task<SessionValidation> AuthenticateAsync(HttpContext http, ISessionService sessions)
     {
-        if (http.Request.Cookies[Name] is not { Length: > 0 } secret
-            || await sessions.FindAsync(secret, http.RequestAborted) is not { } session)
+        if (http.Request.Cookies[Name] is not { Length: > 0 } secret)
         {
-            return null;
+            return new(Session: null);
         }
 
-        http.Features.Set(session);
-        return session;
+        var validation = await sessions.ValidateAsync(secret, http.RequestAborted);
+        http.Features.Set(validation.Session);
+        return validation;
     }
 
-    public static SessionDto GetSession(HttpContext http) =>
-        http.Features.Get<SessionDto>() ?? throw new InvalidOperationException("The request was not authenticated.");
+    /// <summary>The session the request was accepted for, or null.</summary>
+    public static SessionDto? FindSession(HttpContext http) => http.Features.Get<SessionDto>();
 
     private static CookieOptions CreateOptions(HttpContext http, HostingOptions hosting) => new()
     {

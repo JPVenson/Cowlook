@@ -8,6 +8,9 @@ namespace Cowlook.Core.Repositories;
 /// </summary>
 public interface IChangeScopeRepository
 {
+    /// <summary>Reads the counters of the principal and of all its accounts in one snapshot.</summary>
+    Task<IReadOnlyList<ChangeScopeDto>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken);
+
     void Add(PrincipalScope scope);
 
     void Add(AccountScope scope);

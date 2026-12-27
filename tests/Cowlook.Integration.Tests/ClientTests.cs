@@ -100,6 +100,8 @@ public sealed class ClientTests(CowlookServer server)
 
         public void OpenLogin() => HasLeft = true;
 
+        public void Reload() => HasLeft = true;
+
         public void Dispose()
         {
             _session.Dispose();

@@ -1,4 +1,6 @@
 using System.Net;
+using Cowlook.Client.Core.Repositories;
+using Cowlook.Contracts;
 
 namespace Cowlook.Client.Core.Services;
 
@@ -28,7 +30,35 @@ public sealed class ClientSession : IDisposable
 
     public void Begin(Guid principalId) => PrincipalId = principalId;
 
-    public void End()
+    /// <summary>Drops everything and opens the login page.</summary>
+    public void End() => Leave(_navigator.OpenLogin);
+
+    /// <summary>
+    /// Leaves if the failure means that this tab has lost its session. Any other refusal, a conflict for example,
+    /// is for the caller to report.
+    /// </summary>
+    public void EndIfRefused(Exception failure)
+    {
+        switch (failure)
+        {
+            case ApiException { Problem.Code: ProblemCodes.PrincipalChanged }:
+                // Somebody else signed in in another tab. Start again as that person.
+                Leave(_navigator.Reload);
+                break;
+            case ApiException { StatusCode: HttpStatusCode.Unauthorized }:
+            case ApiException { StatusCode: HttpStatusCode.Forbidden, Problem: null }:
+                End();
+                break;
+        }
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+
+    private void Leave(Action navigate)
     {
         if (Lifetime.IsCancellationRequested)
         {
@@ -38,21 +68,6 @@ public sealed class ClientSession : IDisposable
         _lifetime.Cancel();
         PrincipalId = null;
         Ended?.Invoke();
-        _navigator.OpenLogin();
-    }
-
-    /// <summary>Ends the session if the server no longer accepts it or now knows this browser as somebody else.</summary>
-    public void EndIfRefused(Exception failure)
-    {
-        if (failure is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Conflict })
-        {
-            End();
-        }
-    }
-
-    public void Dispose()
-    {
-        _lifetime.Cancel();
-        _lifetime.Dispose();
+        navigate();
     }
 }

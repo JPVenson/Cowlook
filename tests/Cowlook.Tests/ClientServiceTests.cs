@@ -54,7 +54,7 @@ public sealed class ClientServiceTests : IDisposable
         await _mail.SearchAsync("recovered", "all");
         Assert.False(_mail.HasReadError);
         Assert.Equal("recovered", Assert.Single(_mail.Messages).Subject);
-        Assert.False(_navigator.HasLeft);
+        Assert.Null(_navigator.Destination);
     }
 
     [Fact]
@@ -90,35 +90,58 @@ public sealed class ClientServiceTests : IDisposable
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.Unauthorized)]
-    [InlineData(HttpStatusCode.Conflict)]
-    public async Task A_session_the_server_no_longer_accepts_empties_every_service_and_opens_the_login(HttpStatusCode status)
+    [InlineData(401, ProblemCodes.Unauthenticated, "login")]
+    [InlineData(401, null, "login")]
+    [InlineData(403, null, "login")]
+    [InlineData(409, ProblemCodes.PrincipalChanged, "reload")]
+    public async Task A_lost_session_empties_every_service_and_leaves(int status, string? code, string destination)
     {
-        await _mail.OpenAsync([new(Guid.CreateVersion7(), Guid.CreateVersion7(), "Inbox", null, "inbox", 1, 0)]);
-        Assert.Single(_mail.Folders);
-        var settings = new SettingsService(new RefusingSettingsRepository(status), _session);
-
-        await settings.SetThemeAsync("dark");
-
+        var settings = await FailToSaveAsync(status, code);
         Assert.True(settings.HasWriteError);
         Assert.Equal("system", settings.Theme);
         Assert.Empty(_mail.Folders);
         Assert.Empty(_mail.Messages);
         Assert.Null(_session.PrincipalId);
-        Assert.True(_navigator.HasLeft);
+        Assert.Equal(destination, _navigator.Destination);
+    }
+
+    [Theory]
+    [InlineData(403, ProblemCodes.CsrfRejected)]
+    [InlineData(409, "already-exists")]
+    [InlineData(412, ProblemCodes.StateMismatch)]
+    [InlineData(429, ProblemCodes.RateLimited)]
+    [InlineData(502, null)]
+    public async Task Any_other_refusal_is_reported_and_keeps_the_session(int status, string? code)
+    {
+        var settings = await FailToSaveAsync(status, code);
+        Assert.True(settings.HasWriteError);
+        Assert.Single(_mail.Folders);
+        Assert.NotNull(_session.PrincipalId);
+        Assert.Null(_navigator.Destination);
+    }
+
+    private async Task<SettingsService> FailToSaveAsync(int status, string? code)
+    {
+        await _mail.OpenAsync([new(Guid.CreateVersion7(), Guid.CreateVersion7(), "Inbox", null, "inbox", 1, 0)]);
+        var problem = code is null ? null : new Problem("", "", status, code, "trace");
+        var settings = new SettingsService(new RefusingSettingsRepository(new((HttpStatusCode)status, problem)), _session);
+        await settings.SetThemeAsync("dark");
+        return settings;
     }
 
     private sealed class FakeNavigator : INavigator
     {
-        public bool HasLeft { get; private set; }
+        public string? Destination { get; private set; }
 
-        public void OpenLogin() => HasLeft = true;
+        public void OpenLogin() => Destination = "login";
+
+        public void Reload() => Destination = "reload";
     }
 
-    private sealed class RefusingSettingsRepository(HttpStatusCode status) : ISettingsRepository
+    private sealed class RefusingSettingsRepository(ApiException refusal) : ISettingsRepository
     {
         public Task<SettingsDocument> SaveAsync(ViewSettingsPatch patch, CancellationToken cancellationToken) =>
-            Task.FromException<SettingsDocument>(new HttpRequestException(null, null, status));
+            Task.FromException<SettingsDocument>(refusal);
     }
 
     private sealed class FakeMailRepository : IMailRepository

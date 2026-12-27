@@ -8,6 +8,13 @@ namespace Cowlook.Persistence.Repositories;
 
 internal sealed class ChangeScopeRepository(CowlookDbContext database, DataScope dataScope) : IChangeScopeRepository
 {
+    public async Task<IReadOnlyList<ChangeScopeDto>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
+        await database.ChangeScopes.Where(row => row.PrincipalId == scope.PrincipalId.Value)
+            .OrderBy(row => row.AccountId)
+            .Select(row => new ChangeScopeDto(
+                row.AccountId == null ? null : new AccountId(row.AccountId.Value), row.Generation, row.Changed))
+            .ToArrayAsync(cancellationToken);
+
     public void Add(PrincipalScope scope) => database.ChangeScopes.Add(new ChangeScopeEntity
     {
         ScopeId = scope.PrincipalId.Value,

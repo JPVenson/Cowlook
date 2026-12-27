@@ -5,4 +5,5 @@
   <data name="Open" xml:space="preserve"><value>Open sample inbox</value></data>
   <data name="Unavailable" xml:space="preserve"><value>Sign-in is unavailable</value></data>
   <data name="Contact" xml:space="preserve"><value>Mailbox sign-in has not been configured. Contact your administrator.</value></data>
+  <data name="Throttled" xml:space="preserve"><value>Too many sign-in attempts. Please try again in {0} min.</value></data>
 </root>

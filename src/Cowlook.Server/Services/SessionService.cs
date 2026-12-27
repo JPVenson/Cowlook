@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Cowlook.Contracts;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
 using Cowlook.Core.Sessions;
@@ -24,7 +25,7 @@ internal sealed class SessionService(
         {
             // Newest first, so the oldest ones make room for the new session.
             var reason = policy.FindExpiry(other, now)
-                ?? (++others >= SessionPolicy.MaxSessionsPerPrincipal ? SessionEndReasons.SessionLimit : null);
+                ?? (++others >= SessionPolicy.MaxSessionsPerPrincipal ? SignInReasons.SessionLimit : null);
             if (reason is not null)
             {
                 await sessions.EndAsync(scope, other.Id, reason, now, cancellationToken);
@@ -36,11 +37,16 @@ internal sealed class SessionService(
         return new(session, secret);
     }
 
-    public async Task<SessionDto?> FindAsync(string secret, CancellationToken cancellationToken)
+    public async Task<SessionValidation> ValidateAsync(string secret, CancellationToken cancellationToken)
     {
-        if (await sessions.FindActiveBySecretAsync(Hash(secret), cancellationToken) is not { } session)
+        if (await sessions.FindBySecretAsync(Hash(secret), cancellationToken) is not { } session)
         {
-            return null;
+            return new(Session: null);
+        }
+
+        if (session.EndReason is { } ended)
+        {
+            return new(Session: null, ended);
         }
 
         dataScope.Bind(session.Scope);
@@ -48,23 +54,23 @@ internal sealed class SessionService(
         if (policy.FindExpiry(session, now) is { } reason)
         {
             await sessions.EndAsync(session.Scope, session.Id, reason, now, cancellationToken);
-            return null;
+            return new(Session: null, reason);
         }
 
         if (now - session.LastActivityAt < SessionPolicy.ActivityInterval)
         {
-            return session;
+            return new(session);
         }
 
         await sessions.RecordActivityAsync(session.Scope, session.Id, now, cancellationToken);
-        return session with { LastActivityAt = now };
+        return new(session with { LastActivityAt = now });
     }
 
     public Task SignOutAsync(SessionDto session, CancellationToken cancellationToken) =>
-        sessions.EndAsync(session.Scope, session.Id, SessionEndReasons.SignedOut, clock.GetUtcNow(), cancellationToken);
+        sessions.EndAsync(session.Scope, session.Id, SignInReasons.SignedOut, clock.GetUtcNow(), cancellationToken);
 
     public Task SignOutEverywhereAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
-        sessions.EndAllAsync(scope, SessionEndReasons.SignedOut, clock.GetUtcNow(), cancellationToken);
+        sessions.EndAllAsync(scope, SignInReasons.SignedOut, clock.GetUtcNow(), cancellationToken);
 
     private static byte[] Hash(string secret) => SHA256.HashData(Encoding.UTF8.GetBytes(secret));
 }

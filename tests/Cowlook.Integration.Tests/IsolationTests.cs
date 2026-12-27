@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Cowlook.Contracts;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
@@ -49,6 +50,8 @@ public sealed class IsolationTests(CowlookServer server)
             RunAsync(services.GetRequiredService<ISessionRepository>().EndAsync(scope, victim.Session, "stolen", Now, _token)),
         ["ISessionRepository.EndAllAsync(PrincipalScope)"] = (services, scope, _) =>
             RunAsync(services.GetRequiredService<ISessionRepository>().EndAllAsync(scope, "stolen", Now, _token)),
+        ["IChangeScopeRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) =>
+            await services.GetRequiredService<IChangeScopeRepository>().ListAsync(scope, _token),
         ["IChangeScopeRepository.AdvanceAsync(PrincipalScope)"] = (services, scope, _) => CommitAsync(services, () =>
             services.GetRequiredService<IChangeScopeRepository>().AdvanceAsync(scope, "stolen", _token)),
         ["IChangeScopeRepository.AdvanceAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () =>
@@ -124,8 +127,8 @@ public sealed class IsolationTests(CowlookServer server)
 
             await using var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(_token);
             var changes = services.GetRequiredService<IChangeScopeRepository>();
-            Assert.True(await changes.AdvanceAsync(first, ChangeTypes.Folder, _token) > 0);
-            await Assert.ThrowsAsync<ResourceNotFoundException>(() => changes.AdvanceAsync(second, ChangeTypes.Folder, _token));
+            Assert.True(await changes.AdvanceAsync(first, StateTypes.Folder, _token) > 0);
+            await Assert.ThrowsAsync<ResourceNotFoundException>(() => changes.AdvanceAsync(second, StateTypes.Folder, _token));
             Assert.Throws<InvalidOperationException>(() => dataScope.Bind(victim.User.Scope));
         });
 

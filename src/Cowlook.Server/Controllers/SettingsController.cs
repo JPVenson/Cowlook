@@ -1,8 +1,10 @@
 using System.Text.Json;
 using Cowlook.Contracts;
 using Cowlook.Core.Settings;
+using Cowlook.Server.Http;
 using Cowlook.Server.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Net.Http.Headers;
 
 namespace Cowlook.Server.Controllers;
@@ -19,25 +21,29 @@ public sealed class SettingsController(ISettingsService settings) : ApiControlle
     }
 
     /// <remarks>The body stays raw JSON, because a merge patch tells an absent member from an explicit null.</remarks>
-    [HttpPatch, RequestSizeLimit(SettingsPatch.MaxBytes)]
+    [HttpPatch, RequestSizeLimit(SettingsPatch.MaxBytes), EnableRateLimiting(RateLimits.Write)]
+    [RequestBody(typeof(ViewSettingsPatch)), AcceptsIfMatch]
+    [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.StateMismatch, ProblemCodes.PayloadTooLarge,
+        ProblemCodes.UnsupportedMediaType)]
     public async Task<ActionResult<SettingsDocument>> PatchAsync(
         [FromBody] JsonElement body, CancellationToken cancellationToken)
     {
         var patch = new SettingsPatch(body);
         if (patch.Errors.Count != 0)
         {
-            return Problem(StatusCodes.Status400BadRequest, ProblemCodes.ValidationFailed, patch.Errors);
+            return (CreateProblem(ProblemCodes.ValidationFailed) with { Errors = patch.Errors }).ToResult();
         }
 
         if (!TryReadIfMatch(out var ifMatch))
         {
-            return Problem(StatusCodes.Status400BadRequest, ProblemCodes.BadRequest);
+            return CreateProblem(ProblemCodes.BadRequest).ToResult();
         }
 
         var update = await settings.UpdateAsync(Scope, patch, ifMatch, cancellationToken);
         Response.Headers.ETag = update.Current.Etag;
-        return update.IsAccepted ? update.Current : Problem(
-            StatusCodes.Status412PreconditionFailed, ProblemCodes.StateMismatch, currentEtag: update.Current.Etag);
+        return update.IsAccepted
+            ? update.Current
+            : (CreateProblem(ProblemCodes.StateMismatch) with { CurrentEtag = update.Current.Etag }).ToResult();
     }
 
     /// <returns>False if the header is malformed. A missing header is no condition.</returns>

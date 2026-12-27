@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <ProjectReference Include="../Cowlook.Client/Cowlook.Client.csproj" />
     <ProjectReference Include="../Cowlook.Contracts/Cowlook.Contracts.csproj" />
     <ProjectReference Include="../Cowlook.Core/Cowlook.Core.csproj" />

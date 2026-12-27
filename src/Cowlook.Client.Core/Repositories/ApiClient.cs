@@ -30,8 +30,29 @@ public sealed class ApiClient(HttpClient http, ClientSession session)
         }
 
         using var response = await http.SendAsync(request, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new ApiException(response.StatusCode, await ReadProblemAsync(response, cancellationToken));
+        }
+
         return await response.Content.ReadFromJsonAsync(responseType, cancellationToken)
             ?? throw new JsonException("The server answered with an empty document.");
+    }
+
+    private static async Task<Problem?> ReadProblemAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        if (response.Content.Headers.ContentType?.MediaType != "application/problem+json")
+        {
+            return null;
+        }
+
+        try
+        {
+            return await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.Problem, cancellationToken);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 }

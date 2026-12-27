@@ -1,3 +1,4 @@
+using Cowlook.Contracts;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
@@ -95,20 +96,20 @@ public sealed class StoreTests(CowlookServer server)
             var unitOfWork = services.GetRequiredService<IUnitOfWork>();
             await using (await unitOfWork.BeginAsync(_token))
             {
-                var change = await changes.AdvanceAsync(user.Scope, ChangeTypes.Settings, _token);
+                var change = await changes.AdvanceAsync(user.Scope, StateTypes.Settings, _token);
                 await settings.ReplaceAsync(user.Scope, new(change, new Dictionary<string, string> { ["a"] = "b" }), DateTimeOffset.UtcNow, _token);
             }
 
             // Neither the staged row nor the counter survives, not even within the same request.
             await using (var transaction = await unitOfWork.BeginAsync(_token))
             {
-                Assert.Equal(1, await changes.AdvanceAsync(user.Scope, ChangeTypes.Settings, _token));
+                Assert.Equal(1, await changes.AdvanceAsync(user.Scope, StateTypes.Settings, _token));
                 await transaction.CommitAsync(_token);
             }
 
             Assert.Empty((await settings.GetAsync(user.Scope, _token)).ExplicitValues);
             await Assert.ThrowsAsync<InvalidOperationException>(
-                () => changes.AdvanceAsync(user.Scope, ChangeTypes.Settings, _token));
+                () => changes.AdvanceAsync(user.Scope, StateTypes.Settings, _token));
         });
     }
 }

@@ -1,0 +1,57 @@
+using Cowlook.Contracts;
+using Cowlook.Server.Configuration;
+using Cowlook.Server.Services;
+using Microsoft.AspNetCore.Http.Features;
+
+namespace Cowlook.Server.Http;
+
+/// <summary>
+/// The request filter of D-49 and D-88. It runs before the rate limiter, which counts per principal, and before
+/// model binding, so a caller it refuses uses up nothing and learns nothing about the endpoint.
+/// </summary>
+internal sealed class ApiProtectionMiddleware(RequestDelegate next, HostingOptions hosting)
+{
+    public async Task InvokeAsync(HttpContext http, ISessionService sessions)
+    {
+        var endpoint = http.GetEndpoint();
+        if (endpoint?.Metadata.GetMetadata<ApiEndpointAttribute>() is not null
+            && await FindProblemAsync(http, endpoint, sessions) is { } problem)
+        {
+            await ApiProblems.WriteAsync(http, problem);
+            return;
+        }
+
+        await next(http);
+    }
+
+    private async Task<Problem?> FindProblemAsync(HttpContext http, Endpoint endpoint, ISessionService sessions)
+    {
+        var client = http.Request.Headers[ApiHeaders.Client];
+        if (client.Count != 1 || string.IsNullOrWhiteSpace(client[0])
+            || !RequestOrigin.IsSameOrigin(http.Request, hosting, destination: "empty"))
+        {
+            return ApiProblems.Create(http, ProblemCodes.CsrfRejected);
+        }
+
+        var use = endpoint.Metadata.GetMetadata<SessionUseAttribute>()?.Use ?? SessionUse.Principal;
+        var (session, reason) = await SessionCookie.AuthenticateAsync(http, sessions);
+        if (session is null && use != SessionUse.Optional)
+        {
+            return ApiProblems.Create(http, ProblemCodes.Unauthenticated) with { Reason = reason };
+        }
+
+        var principal = http.Request.Headers[ApiHeaders.Principal];
+        if (session is not null && (use == SessionUse.Principal || principal.Count > 0)
+            && (principal.Count != 1 || principal[0] != session.PrincipalId.Value.ToString("D")))
+        {
+            return ApiProblems.Create(http, ProblemCodes.PrincipalChanged);
+        }
+
+        return !HttpMethods.IsGet(http.Request.Method) && HasBody(http) && !http.Request.HasJsonContentType()
+            ? ApiProblems.Create(http, ProblemCodes.UnsupportedMediaType)
+            : null;
+    }
+
+    private static bool HasBody(HttpContext http) => http.Request.ContentType is not null
+        || http.Features.Get<IHttpRequestBodyDetectionFeature>()?.CanHaveBody == true;
+}

@@ -11,7 +11,7 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(SettingsDocument))]
 [JsonSerializable(typeof(ViewSettingsPatch))]
 [JsonSerializable(typeof(ClientErrorReport))]
-[JsonSerializable(typeof(IReadOnlyList<FieldError>))]
+[JsonSerializable(typeof(Problem))]
 [JsonSerializable(typeof(DemoQuery))]
 [JsonSerializable(typeof(DemoWindow))]
 [JsonSerializable(typeof(DemoMessageAction))]

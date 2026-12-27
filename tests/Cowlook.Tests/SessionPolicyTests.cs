@@ -1,3 +1,4 @@
+using Cowlook.Contracts;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
 using Cowlook.Core.Sessions;
@@ -13,10 +14,10 @@ public sealed class SessionPolicyTests
     [Theory]
     [InlineData(false, 0, 0, null)]
     [InlineData(false, 0, 7 * 24 - 1, null)]
-    [InlineData(false, 0, 7 * 24, SessionEndReasons.Idle)]
+    [InlineData(false, 0, 7 * 24, SignInReasons.Idle)]
     [InlineData(false, 6 * 24, 12 * 24, null)]
-    [InlineData(false, 30 * 24 - 1, 30 * 24, SessionEndReasons.Absolute)]
-    [InlineData(true, 0, 1, SessionEndReasons.Idle)]
+    [InlineData(false, 30 * 24 - 1, 30 * 24, SignInReasons.Absolute)]
+    [InlineData(true, 0, 1, SignInReasons.Idle)]
     [InlineData(true, 5, 5, null)]
     public void A_session_ends_at_the_first_limit_it_reaches(
         bool isSharedComputer, int lastActivityHour, int nowHour, string? expected)

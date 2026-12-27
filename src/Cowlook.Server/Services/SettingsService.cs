@@ -20,7 +20,7 @@ internal sealed class SettingsService(
         await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
 
         // Taking the counter first locks out other writers, so the version compared below cannot change any more.
-        var change = await changes.AdvanceAsync(scope, ChangeTypes.Settings, cancellationToken);
+        var change = await changes.AdvanceAsync(scope, StateTypes.Settings, cancellationToken);
         var current = await settings.GetAsync(scope, cancellationToken);
         if (ifMatch is not null && !ifMatch.Contains("*") && !ifMatch.Contains(EtagOf(current)))
         {

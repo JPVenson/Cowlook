@@ -75,7 +75,7 @@ public sealed partial class ArchitectureTests
     }
 
     [Fact]
-    public void Every_api_controller_has_the_request_filter()
+    public void Every_controller_is_part_of_the_api_or_brings_its_own_protection()
     {
         foreach (var controller in Controllers.Where(type => !type.IsAssignableTo(typeof(ApiControllerBase))))
         {
@@ -85,7 +85,7 @@ public sealed partial class ArchitectureTests
             Assert.NotNull(action.GetCustomAttribute<ServiceFilterAttribute<SignInFormFilter>>());
         }
 
-        Assert.NotNull(typeof(ApiControllerBase).GetCustomAttribute<ServiceFilterAttribute<ApiRequestFilter>>());
+        Assert.NotNull(typeof(ApiControllerBase).GetCustomAttribute<ApiEndpointAttribute>());
     }
 
     [Fact]

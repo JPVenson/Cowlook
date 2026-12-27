@@ -12,5 +12,6 @@ public static class ProblemCodes
     public const string StateMismatch = "state-mismatch";
     public const string PayloadTooLarge = "payload-too-large";
     public const string UnsupportedMediaType = "unsupported-media-type";
+    public const string RateLimited = "rate-limited";
     public const string InternalError = "internal-error";
 }

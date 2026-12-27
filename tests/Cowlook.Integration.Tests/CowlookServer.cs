@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Cowlook.Integration.Tests;
 using Cowlook.Persistence;
 using Microsoft.AspNetCore.Hosting;
@@ -31,7 +32,8 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         _database = await CreateDatabaseAsync();
 
         // The factory is not safe against parallel first use, and the tests run in parallel.
-        _ = Services;
+        using var client = CreateClient();
+        ApiDocument.Current = new(JsonNode.Parse(await client.GetStringAsync("openapi/v1.json"))!);
     }
 
     public override async ValueTask DisposeAsync()

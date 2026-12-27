@@ -2,6 +2,10 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Cowlook.Contracts;
+using Cowlook.Core.Identifiers;
+using Cowlook.Server.Services;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
@@ -25,7 +29,7 @@ public sealed class ApiTests(CowlookServer server)
         Assert.Equal(user.Scope.PrincipalId.Value, bootstrap.Session.Principal.Id);
         Assert.Equal($"{user.Name}@example.test", Assert.Single(bootstrap.Accounts).Address);
         Assert.Equal(["inbox", "sent", "drafts", "trash", "archive", "junk"], bootstrap.Folders.Select(folder => folder.Role));
-        Assert.Equal("stopped", bootstrap.SyncState);
+        Assert.Equal("stopped", Assert.Single(bootstrap.Accounts).Sync.State);
     }
 
     [Fact]
@@ -84,11 +88,11 @@ public sealed class ApiTests(CowlookServer server)
         foreach (var (route, body, pointers) in cases)
         {
             using var response = await browser.PostAsync($"api/v1/{route}", HttpAssertions.Json(body), _token);
-            Assert.Equal(pointers, await response.AssertProblemAsync(400, ProblemCodes.ValidationFailed));
+            Assert.Equal(pointers, (await response.AssertProblemAsync(400, ProblemCodes.ValidationFailed)).Pointers());
         }
 
         using var query = await browser.GetAsync("api/v1/folders?accountId=mine", _token);
-        Assert.Equal(["accountId"], await query.AssertProblemAsync(400, ProblemCodes.ValidationFailed));
+        Assert.Equal(["accountId"], (await query.AssertProblemAsync(400, ProblemCodes.ValidationFailed)).Pointers());
     }
 
     [Theory]
@@ -96,6 +100,7 @@ public sealed class ApiTests(CowlookServer server)
     [InlineData("null")]
     [InlineData("")]
     [InlineData("""{"folderId":"not-an-id"}""")]
+    [InlineData("""{"folderId":"01a2b90c-55b1-776f-a079-eca7a107da6b","serach":"typo"}""")]
     public async Task Json_that_is_not_the_model_is_a_bad_request(string body)
     {
         var user = await TestUser.SignInAsync(server);
@@ -148,14 +153,15 @@ public sealed class ApiTests(CowlookServer server)
         using var malformed = await PatchAsync("{");
         await malformed.AssertProblemAsync(400, ProblemCodes.BadRequest);
         using var invalid = await PatchAsync("""{"appearance":{"theme":"dark","bad":0}}""");
-        Assert.Equal(["/appearance/bad"], await invalid.AssertProblemAsync(400, ProblemCodes.ValidationFailed));
+        Assert.Equal(["/appearance/bad"], (await invalid.AssertProblemAsync(400, ProblemCodes.ValidationFailed)).Pointers());
 
         using var updated = await PatchAsync("""{"appearance":{"theme":"dark"}}""");
         updated.EnsureSuccessStatusCode();
         Assert.NotEqual(tag, updated.Headers.ETag);
         using var stale = await PatchAsync("""{"appearance":null}""");
-        await stale.AssertProblemAsync(412, ProblemCodes.StateMismatch);
+        var mismatch = await stale.AssertProblemAsync(412, ProblemCodes.StateMismatch);
         Assert.Equal(updated.Headers.ETag, stale.Headers.ETag);
+        Assert.Equal(updated.Headers.ETag!.ToString(), mismatch.CurrentEtag);
 
         var after = await browser.GetFromJsonAsync("api/v1/settings", Contract.SettingsDocument, _token);
         Assert.Equal("dark", after!.Values.Appearance.Theme);
@@ -201,6 +207,47 @@ public sealed class ApiTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task The_start_call_carries_a_token_for_everything_that_can_change()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var before = await ReadStatesAsync();
+        Assert.Equal([StateTypes.Account, StateTypes.Settings], before.Principal.Keys.Order(StringComparer.Ordinal));
+        var account = Assert.Single(before.Accounts);
+        Assert.Equal([StateTypes.Folder, StateTypes.Message], account.Value.Keys.Order(StringComparer.Ordinal));
+
+        using var saved = await browser.PatchAsync("api/v1/settings", HttpAssertions.Json("""{"general":{"language":"de"}}"""), _token);
+        saved.EnsureSuccessStatusCode();
+        var afterSettings = await ReadStatesAsync();
+        Assert.NotEqual(before.Principal[StateTypes.Settings], afterSettings.Principal[StateTypes.Settings]);
+        Assert.Equal(before.Principal[StateTypes.Account], afterSettings.Principal[StateTypes.Account]);
+        Assert.Equal(account.Value, afterSettings.Accounts[account.Key]);
+
+        var inbox = (await GetFoldersAsync(browser)).Single(folder => folder.Role == "inbox");
+        using var action = await PostAsync(browser, Routes.DevelopmentMessageActions,
+            new DemoMessageAction(inbox.Id, [(await QueryAsync(browser, inbox.Id))[0].Id], "archive"));
+        action.EnsureSuccessStatusCode();
+        var afterAction = await ReadStatesAsync();
+        Assert.NotEqual(account.Value[StateTypes.Folder], afterAction.Accounts[account.Key][StateTypes.Folder]);
+        Assert.Equal(afterSettings.Principal, afterAction.Principal);
+
+        async Task<StateVector> ReadStatesAsync() =>
+            (await browser.GetFromJsonAsync("api/v1/bootstrap", Contract.BootstrapResponse, _token))!.States;
+    }
+
+    [Fact]
+    public async Task An_unexpected_failure_says_nothing_but_where_to_look()
+    {
+        await using var broken = server.StartAnother(await server.CreateDatabaseAsync()).WithWebHostBuilder(host =>
+            host.ConfigureTestServices(services => services.AddScoped<IAccountService, BrokenAccountService>()));
+        using var browser = (await TestUser.SignInAsync(broken)).OpenBrowser(broken);
+        using var response = await browser.GetAsync("api/v1/accounts", _token);
+        await response.AssertProblemAsync(500, ProblemCodes.InternalError);
+        Assert.DoesNotContain(BrokenAccountService.Message, await response.Content.ReadAsStringAsync(_token));
+        Assert.Equal("DENY", Assert.Single(response.Headers.GetValues("X-Frame-Options")));
+    }
+
+    [Fact]
     public async Task Sessions_settings_and_folder_ids_survive_a_restart()
     {
         var database = await server.CreateDatabaseAsync();
@@ -238,4 +285,12 @@ public sealed class ApiTests(CowlookServer server)
 
     private Task<HttpResponseMessage> PostAsync<T>(HttpClient browser, string route, T request) =>
         browser.PostAsJsonAsync($"{Routes.ApiPrefix}/{route}", request, Contract.Options, _token);
+
+    private sealed class BrokenAccountService : IAccountService
+    {
+        public const string Message = "Host=secret-db";
+
+        public Task<IReadOnlyList<AccountSummary>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException(Message);
+    }
 }

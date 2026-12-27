@@ -44,23 +44,30 @@ app.UseExceptionHandler(error => error.Run(context =>
 {
     // The framework cleared the headers together with the failed response.
     ResponseHeadersMiddleware.Apply(context);
-    return Results.Problem(ApiProblems.Create(StatusCodes.Status500InternalServerError, ProblemCodes.InternalError))
-        .ExecuteAsync(context);
+    return ApiProblems.WriteAsync(context, ApiProblems.Create(context, ProblemCodes.InternalError));
 }));
 app.UseRouting();
 app.UseRequestLocalization(["en", "de"]);
 app.UseMiddleware<ResponseHeadersMiddleware>();
 app.UseMiddleware<PageProtectionMiddleware>();
+app.UseMiddleware<ApiProtectionMiddleware>();
+app.UseRateLimiter();
 app.UseAntiforgery();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "cowlook" }));
 app.MapStaticAssets();
 app.MapControllers();
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi(); // /openapi/v1.json
+}
+
 app.MapRazorComponents<App>().AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(typeof(Cowlook.Client.Routes).Assembly);
 
 // An unknown path below these prefixes must not be answered with the page.
-app.Map("/api/{**path}", () => Results.Problem(ApiProblems.Create(StatusCodes.Status404NotFound, ProblemCodes.NotFound)));
+app.Map("/api/{**path}", (HttpContext context) =>
+    ApiProblems.WriteAsync(context, ApiProblems.Create(context, ProblemCodes.NotFound)));
 app.Map("/auth/{**path}", () => Results.NotFound());
 
 await app.RunAsync();
