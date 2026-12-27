@@ -16,7 +16,7 @@ public sealed class ApiTests(CowlookServer server)
     [Fact]
     public async Task Bootstrap_describes_the_mailbox_and_omits_null_members()
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         using var browser = user.OpenBrowser(server);
         var json = await browser.GetStringAsync("api/v1/bootstrap", _token);
         Assert.DoesNotContain(":null", json);
@@ -31,7 +31,7 @@ public sealed class ApiTests(CowlookServer server)
     [Fact]
     public async Task Foreign_accounts_and_folders_are_indistinguishable_from_missing_ones()
     {
-        var (owner, stranger) = (await server.SignInAsync(), await server.SignInAsync());
+        var (owner, stranger) = (await TestUser.SignInAsync(server), await TestUser.SignInAsync(server));
         using var browser = owner.OpenBrowser(server);
         using var foreignBrowser = stranger.OpenBrowser(server);
         var own = (await GetFoldersAsync(browser))[0];
@@ -64,7 +64,7 @@ public sealed class ApiTests(CowlookServer server)
     [Fact]
     public async Task Models_are_validated_before_a_service_sees_them()
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         using var browser = user.OpenBrowser(server);
         var id = Guid.CreateVersion7();
         var tooMany = string.Join(',', Enumerable.Range(0, 101).Select(_ => $"\"{Guid.CreateVersion7()}\""));
@@ -98,7 +98,7 @@ public sealed class ApiTests(CowlookServer server)
     [InlineData("""{"folderId":"not-an-id"}""")]
     public async Task Json_that_is_not_the_model_is_a_bad_request(string body)
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         using var browser = user.OpenBrowser(server);
         using var response = await browser.PostAsync("api/v1/development/messages/query", HttpAssertions.Json(body), _token);
         await response.AssertProblemAsync(400, ProblemCodes.BadRequest);
@@ -107,7 +107,7 @@ public sealed class ApiTests(CowlookServer server)
     [Fact]
     public async Task Only_json_of_a_limited_size_is_read()
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         using var browser = user.OpenBrowser(server);
         using var text = await browser.PostAsync("api/v1/diagnostics/client-errors", new StringContent("{}"), _token);
         await text.AssertProblemAsync(415, ProblemCodes.UnsupportedMediaType);
@@ -115,10 +115,11 @@ public sealed class ApiTests(CowlookServer server)
         Assert.Equal(HttpStatusCode.NoContent, accepted.StatusCode);
 
         // The in-memory test server has no size limit, so this part needs the real one.
-        await using var kestrel = server.Restart(null, ("urls", "http://127.0.0.1:0"));
+        await using var kestrel = server.StartAnother(await server.CreateDatabaseAsync(), null, ("urls", "http://127.0.0.1:0"));
         kestrel.UseKestrel();
         using var client = kestrel.CreateClient();
-        foreach (var header in browser.DefaultRequestHeaders)
+        using var template = (await TestUser.SignInAsync(kestrel)).OpenBrowser(server);
+        foreach (var header in template.DefaultRequestHeaders)
         {
             client.DefaultRequestHeaders.TryAddWithoutValidation(header.Key, header.Value);
         }
@@ -138,7 +139,7 @@ public sealed class ApiTests(CowlookServer server)
     [Fact]
     public async Task A_settings_patch_is_checked_as_a_whole_and_consumes_a_version_once()
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         using var browser = user.OpenBrowser(server);
         using var before = await browser.GetAsync("api/v1/settings", _token);
         var tag = Assert.IsType<EntityTagHeaderValue>(before.Headers.ETag);
@@ -171,7 +172,7 @@ public sealed class ApiTests(CowlookServer server)
     [Fact]
     public async Task An_action_moves_messages_updates_the_stored_counts_and_can_be_undone()
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         using var browser = user.OpenBrowser(server);
         var before = await GetFoldersAsync(browser);
         var (inbox, archive) = (before.Single(folder => folder.Role == "inbox"), before.Single(folder => folder.Role == "archive"));
@@ -202,8 +203,10 @@ public sealed class ApiTests(CowlookServer server)
     [Fact]
     public async Task Sessions_settings_and_folder_ids_survive_a_restart()
     {
-        var user = await server.SignInAsync();
-        using var browser = user.OpenBrowser(server);
+        var database = await server.CreateDatabaseAsync();
+        var first = server.StartAnother(database);
+        var user = await TestUser.SignInAsync(first);
+        using var browser = user.OpenBrowser(first);
         using var saved = await browser.PatchAsync("api/v1/settings", HttpAssertions.Json("""{"general":{"language":"de"}}"""), _token);
         saved.EnsureSuccessStatusCode();
         var before = await GetFoldersAsync(browser);
@@ -212,7 +215,8 @@ public sealed class ApiTests(CowlookServer server)
             new DemoMessageAction(inbox.Id, [(await QueryAsync(browser, inbox.Id))[0].Id], "trash"));
         action.EnsureSuccessStatusCode();
 
-        await using var restarted = server.Restart();
+        await first.DisposeAsync();
+        await using var restarted = server.StartAnother(database);
         using var again = user.OpenBrowser(restarted);
         var bootstrap = await again.GetFromJsonAsync("api/v1/bootstrap", Contract.BootstrapResponse, _token);
         Assert.Equal("de", bootstrap!.Settings.Values.General.Language);

@@ -38,7 +38,7 @@ public sealed class ServiceTests(CowlookServer server)
     [Fact]
     public async Task Only_one_of_many_writers_can_consume_a_version_of_the_settings()
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         var etag = (await SettingsAsync(user, service => service.GetAsync(user.Scope, _token))).Etag;
         var updates = await Task.WhenAll(Enumerable.Range(0, 8).Select(index => SettingsAsync(user, service => service.UpdateAsync(
             user.Scope, Patch(index % 2 == 0 ? """{"appearance":{"theme":"dark"}}""" : """{"appearance":{"theme":"light"}}"""), [etag], _token))));
@@ -51,7 +51,7 @@ public sealed class ServiceTests(CowlookServer server)
     [Fact]
     public async Task Writers_without_a_condition_never_lose_each_others_choices()
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         string[] patches =
         [
             """{"appearance":{"theme":"dark"}}""", """{"general":{"language":"de"}}""",
@@ -66,7 +66,7 @@ public sealed class ServiceTests(CowlookServer server)
     [Fact]
     public async Task An_update_that_changes_nothing_keeps_the_etag()
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         var dark = Patch("""{"appearance":{"theme":"dark"}}""");
         var first = await SettingsAsync(user, service => service.UpdateAsync(user.Scope, dark, null, _token));
         var second = await SettingsAsync(user, service => service.UpdateAsync(user.Scope, dark, ["*"], _token));
@@ -78,9 +78,10 @@ public sealed class ServiceTests(CowlookServer server)
     public async Task Sessions_end_when_idle_and_activity_never_extends_the_absolute_limit()
     {
         var clock = new TestClock();
-        await using var host = server.Restart(clock,
+        await using var host = server.StartAnother(await server.CreateDatabaseAsync(), clock,
             ("Cowlook:Session:IdleTimeout", "02:00:00"), ("Cowlook:Session:AbsoluteTimeout", "05:00:00"));
-        var scope = (await server.SignInAsync()).Scope;
+        var scope = await host.Services.InScopeAsync(null, services => services.GetRequiredService<IPrincipalService>()
+            .FindOrCreateAsync(DevelopmentSignInService.IdentityFor("timed"), _token));
         var (active, idle, shared) = (await CreateAsync(false), await CreateAsync(false), await CreateAsync(true));
 
         clock.Advance(TimeSpan.FromMinutes(59));
@@ -110,7 +111,7 @@ public sealed class ServiceTests(CowlookServer server)
     [Fact]
     public async Task The_oldest_session_makes_room_for_the_twenty_first()
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         for (var count = 0; count < SessionPolicy.MaxSessionsPerPrincipal; count++)
         {
             await server.Services.InScopeAsync(user.Scope, services => services.GetRequiredService<ISessionService>()
@@ -127,7 +128,7 @@ public sealed class ServiceTests(CowlookServer server)
     [Fact]
     public async Task The_store_keeps_only_the_hash_of_a_session_secret()
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         var hash = await server.Services.InScopeAsync(user.Scope,
             services => services.GetRequiredService<CowlookDbContext>().Sessions.Select(row => row.SecretHash).SingleAsync(_token));
         Assert.NotEqual(Convert.FromHexString(user.Secret), hash);

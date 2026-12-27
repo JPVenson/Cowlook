@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Cowlook.Client.Core.Services;
 using Cowlook.Contracts;
 using Cowlook.Core.Repositories;
@@ -11,7 +12,7 @@ using Xunit;
 namespace Cowlook.Tests;
 
 /// <summary>The rules of architecture/14-layered-architecture.md. The compiler checks the project references (D-63).</summary>
-public sealed class ArchitectureTests
+public sealed partial class ArchitectureTests
 {
     private static readonly Assembly Server = typeof(ApiControllerBase).Assembly;
     private static readonly Type[] Controllers =
@@ -23,9 +24,9 @@ public sealed class ArchitectureTests
     public void Only_the_repository_interfaces_lead_into_the_store()
     {
         // Context, entities and repositories are internal, so no other layer can use them even by mistake.
-        var visible = typeof(IDatabaseMigrator).Assembly.GetExportedTypes()
+        var visible = typeof(IDatabaseStartup).Assembly.GetExportedTypes()
             .Where(type => type.Namespace != "Cowlook.Persistence.Migrations");
-        Assert.Equal([nameof(IDatabaseMigrator), nameof(PersistenceServiceCollectionExtensions)],
+        Assert.Equal([nameof(IDatabaseStartup), nameof(ISingleInstanceLock), nameof(PersistenceServiceCollectionExtensions)],
             visible.Select(type => type.Name).Order(StringComparer.Ordinal));
     }
 
@@ -36,6 +37,16 @@ public sealed class ArchitectureTests
             .GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
             .Where(method => !method.IsSpecialName && !method.Name.Contains('<', StringComparison.Ordinal));
         Assert.Equal("OnModelCreating", Assert.Single(methods).Name);
+    }
+
+    [Fact]
+    public void Only_three_lookups_work_without_a_scope()
+    {
+        var sources = Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "src", "Cowlook.Persistence"), "*.cs", SearchOption.AllDirectories)
+            .Where(path => Path.GetFileName(path) != "UnscopedQuery.cs").Select(File.ReadAllText).ToArray();
+        Assert.All(sources, source => Assert.DoesNotContain("IgnoreQueryFilters", source, StringComparison.Ordinal));
+        Assert.Equal(["accounts of a back end at start-up", "who is signing in", "whose cookie is this"],
+            sources.SelectMany(source => UnscopedReason().Matches(source)).Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -113,6 +124,9 @@ public sealed class ArchitectureTests
             }
         }
     }
+
+    [GeneratedRegex("""\.Unscoped\("([^"]+)"\)""")]
+    private static partial Regex UnscopedReason();
 
     private static IEnumerable<Type> ConstructorParameters(Type type) =>
         type.GetConstructors().SelectMany(constructor => constructor.GetParameters()).Select(parameter => parameter.ParameterType);

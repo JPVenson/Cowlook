@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Cowlook.Integration.Tests;
 
-/// <summary>Schema, isolation and transactions (architecture/06, sections 5, 10 and 15).</summary>
+/// <summary>Schema and transactions (architecture/06, sections 5, 11 and 15).</summary>
 public sealed class StoreTests(CowlookServer server)
 {
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
@@ -57,64 +57,9 @@ public sealed class StoreTests(CowlookServer server)
         });
 
     [Fact]
-    public async Task A_query_without_a_scope_sees_no_rows_and_with_a_scope_only_those_of_its_principal()
-    {
-        var (user, _) = (await server.SignInAsync(), await server.SignInAsync());
-        var unscoped = await CountRowsAsync(null);
-        Assert.All(unscoped, count => Assert.Equal(0, count));
-        var scoped = await CountRowsAsync(user.Scope);
-        Assert.Equal([1, 1, 2, 1, 6, 6, 1], scoped);
-
-        Task<int[]> CountRowsAsync(PrincipalScope? scope) => server.Services.InScopeAsync(scope, async services =>
-        {
-            // Deliberately without any condition: this is the mistake the filters have to catch.
-            var database = services.GetRequiredService<CowlookDbContext>();
-            return new[]
-            {
-                await database.Principals.CountAsync(_token), await database.Accounts.CountAsync(_token),
-                await database.ChangeScopes.CountAsync(_token), await database.UserSettings.CountAsync(_token),
-                await database.Containers.CountAsync(_token), await database.Folders.CountAsync(_token),
-                await database.Sessions.CountAsync(_token)
-            };
-        });
-    }
-
-    [Fact]
-    public async Task Repositories_treat_the_ids_of_somebody_else_like_unknown_ones()
-    {
-        var (owner, other) = (await server.SignInAsync(), await server.SignInAsync());
-        var (account, folder) = await server.Services.InScopeAsync(owner.Scope, async services =>
-        {
-            var account = Assert.Single(await services.GetRequiredService<IAccountRepository>().ListAsync(owner.Scope, _token));
-            var folders = await services.GetRequiredService<IFolderRepository>().ListAsync(owner.Scope, [account.Id], _token);
-            return (account, folders[0]);
-        });
-
-        await server.Services.InScopeAsync(other.Scope, async services =>
-        {
-            var folders = services.GetRequiredService<IFolderRepository>();
-            Assert.Null(await folders.FindAsync(other.Scope, folder.Id, _token));
-            Assert.Empty(await folders.ListAsync(other.Scope, [account.Id], _token));
-
-            // Passing the scope of the owner does not help either: the filter still names the signed-in person.
-            Assert.Null(await folders.FindAsync(owner.Scope, folder.Id, _token));
-            Assert.Empty(await services.GetRequiredService<IAccountRepository>().ListAsync(owner.Scope, _token));
-            Assert.Empty(await services.GetRequiredService<ISessionRepository>().ListActiveAsync(owner.Scope, _token));
-            await Assert.ThrowsAsync<ResourceNotFoundException>(
-                () => services.GetRequiredService<ISettingsRepository>().GetAsync(owner.Scope, _token));
-            await Assert.ThrowsAsync<ResourceNotFoundException>(
-                () => services.GetRequiredService<IPrincipalRepository>().GetAsync(owner.Scope, _token));
-
-            await using var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(_token);
-            await Assert.ThrowsAsync<ResourceNotFoundException>(() => services.GetRequiredService<IChangeScopeRepository>()
-                .AdvanceAsync(new AccountScope(other.Scope.PrincipalId, account.Id), ChangeTypes.Folder, _token));
-        });
-    }
-
-    [Fact]
     public async Task The_database_refuses_a_folder_that_points_into_another_account()
     {
-        var (owner, other) = (await server.SignInAsync(), await server.SignInAsync());
+        var (owner, other) = (await TestUser.SignInAsync(server), await TestUser.SignInAsync(server));
         var foreignFolder = await server.Services.InScopeAsync(other.Scope,
             services => services.GetRequiredService<CowlookDbContext>().Folders.FirstAsync(_token));
 
@@ -142,7 +87,7 @@ public sealed class StoreTests(CowlookServer server)
     [Fact]
     public async Task A_transaction_that_is_not_committed_leaves_nothing_behind()
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         await server.Services.InScopeAsync(user.Scope, async services =>
         {
             var settings = services.GetRequiredService<ISettingsRepository>();

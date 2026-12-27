@@ -16,7 +16,7 @@ internal sealed class AccountRepository(CowlookDbContext database) : IAccountRep
 
     public async Task<IReadOnlyList<AccountScope>> ListScopesByBackEndAsync(
         string backEndId, CancellationToken cancellationToken) =>
-        await database.Accounts.IgnoreQueryFilters().Where(row => row.BackEndId == backEndId)
+        await database.Accounts.Unscoped("accounts of a back end at start-up").Where(row => row.BackEndId == backEndId)
             .Select(row => new AccountScope(new PrincipalId(row.PrincipalId), new AccountId(row.Id)))
             .ToArrayAsync(cancellationToken);
 

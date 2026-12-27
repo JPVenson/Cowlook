@@ -42,7 +42,7 @@ public sealed class ApiProtectionTests(CowlookServer server)
     [InlineData("same-origin", "https://other.example")]
     public async Task Cross_origin_requests_cannot_read_write_or_end_a_session(string? site, string? origin)
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         using var attacker = user.OpenBrowser(server);
         attacker.DefaultRequestHeaders.Remove("Sec-Fetch-Site");
         if (site is not null)
@@ -71,7 +71,7 @@ public sealed class ApiProtectionTests(CowlookServer server)
     [Fact]
     public async Task Only_bootstrap_can_omit_the_principal_and_no_endpoint_can_omit_the_client()
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         using var browser = user.OpenBrowser(server, withApiHeaders: false);
         using var noClient = await browser.GetAsync("api/v1/bootstrap", _token);
         await noClient.AssertProblemAsync(403, ProblemCodes.CsrfRejected);
@@ -96,7 +96,7 @@ public sealed class ApiProtectionTests(CowlookServer server)
     [Fact]
     public async Task Sign_out_ends_one_browser_and_sign_out_everywhere_all_of_one_person()
     {
-        var (user, stranger) = (await server.SignInAsync(), await server.SignInAsync());
+        var (user, stranger) = (await TestUser.SignInAsync(server), await TestUser.SignInAsync(server));
         using var other = stranger.OpenBrowser(server);
         using var first = user.OpenBrowser(server);
 
@@ -144,7 +144,7 @@ public sealed class ApiProtectionTests(CowlookServer server)
     [Fact]
     public async Task The_preview_does_not_exist_outside_development()
     {
-        await using var production = server.Restart(null,
+        await using var production = server.StartAnother(await server.CreateDatabaseAsync(), null,
             ("environment", "Production"), ("Cowlook:Hosting:PublicUrl", "https://mail.example"));
         using var browser = TestUser.OpenAnonymousBrowser(production);
         using var signIn = await browser.PostAsync("auth/dev-sign-in", new FormUrlEncodedContent([]), _token);

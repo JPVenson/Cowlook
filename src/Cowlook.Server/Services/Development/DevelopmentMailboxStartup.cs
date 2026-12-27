@@ -7,19 +7,21 @@ namespace Cowlook.Server.Services.Development;
 /// A restart forgets the fictional messages but not the folders, so their stored counts are corrected before
 /// the first request.
 /// </summary>
-internal sealed class DevelopmentMailboxStartup(IServiceScopeFactory scopes) : IHostedService
+internal sealed class DevelopmentMailboxStartup(IServiceScopeFactory scopes, SystemScopeRunner jobs) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        await using var listing = scopes.CreateAsyncScope();
-        var accounts = await listing.ServiceProvider.GetRequiredService<IAccountRepository>()
-            .ListScopesByBackEndAsync(DevelopmentSignInService.BackEndId, cancellationToken);
-        foreach (var principal in accounts.Select(account => new PrincipalScope(account.PrincipalId)).Distinct())
+        IReadOnlyList<AccountScope> accounts;
+        await using (var scope = scopes.CreateAsyncScope())
         {
-            // One unit of work per principal, because it can only ever see the rows of one.
-            await using var work = scopes.CreateAsyncScope();
-            work.ServiceProvider.GetRequiredService<DataScope>().Bind(principal);
-            await work.ServiceProvider.GetRequiredService<IDevelopmentMailboxService>().PrepareAsync(principal, cancellationToken);
+            accounts = await scope.ServiceProvider.GetRequiredService<IAccountRepository>()
+                .ListScopesByBackEndAsync(DevelopmentSignInService.BackEndId, cancellationToken);
+        }
+
+        foreach (var account in accounts)
+        {
+            await jobs.RunAsync<IDevelopmentMailboxService>(
+                new(account), mailbox => mailbox.PrepareAsync(account, cancellationToken));
         }
     }
 

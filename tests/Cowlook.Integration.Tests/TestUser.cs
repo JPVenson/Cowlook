@@ -1,12 +1,30 @@
 using Cowlook.Contracts;
 using Cowlook.Core.Identifiers;
 using Cowlook.Server.Http;
+using Cowlook.Server.Services;
+using Cowlook.Server.Services.Development;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Cowlook.Integration.Tests;
 
 internal sealed record TestUser(string Name, PrincipalScope Scope, string Secret)
 {
+    /// <summary>Signs in somebody nobody else in this run is.</summary>
+    public static async Task<TestUser> SignInAsync(WebApplicationFactory<Program> server)
+    {
+        var name = Guid.NewGuid().ToString("N");
+        return await server.Services.InScopeAsync(null, async services =>
+        {
+            var scope = await services.GetRequiredService<IPrincipalService>()
+                .FindOrCreateAsync(DevelopmentSignInService.IdentityFor(name), CancellationToken.None);
+            await services.GetRequiredService<IDevelopmentMailboxService>().PrepareAsync(scope, CancellationToken.None);
+            var created = await services.GetRequiredService<ISessionService>()
+                .CreateAsync(scope, "test", isSharedComputer: false, CancellationToken.None);
+            return new TestUser(name, scope, created.Secret);
+        });
+    }
+
     /// <summary>A browser with the cookie of this user. With headers it behaves like the client after its bootstrap call.</summary>
     public HttpClient OpenBrowser(WebApplicationFactory<Program> server, bool withApiHeaders = true)
     {

@@ -20,17 +20,22 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
 
     // The all-zero id owns nothing, so an unbound scope sees no rows.
     private Guid Owner => scope.PrincipalId.Value;
+    private Guid? OnlyAccount => scope.AccountId?.Value;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CowlookDbContext).Assembly);
 
         modelBuilder.Entity<PrincipalEntity>().HasQueryFilter(row => row.Id == Owner);
-        modelBuilder.Entity<AccountEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
-        modelBuilder.Entity<ChangeScopeEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
+        modelBuilder.Entity<AccountEntity>().HasQueryFilter(row =>
+            row.PrincipalId == Owner && (OnlyAccount == null || row.Id == OnlyAccount));
+        modelBuilder.Entity<ChangeScopeEntity>().HasQueryFilter(row =>
+            row.PrincipalId == Owner && (OnlyAccount == null || row.AccountId == null || row.AccountId == OnlyAccount));
         modelBuilder.Entity<UserSettingsEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
+        modelBuilder.Entity<SessionEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
+
+        // Tables of an account reach their owner through the account, whose own filter applies there as well.
         modelBuilder.Entity<ContainerEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<FolderEntity>().HasQueryFilter(row => row.Container!.Account!.PrincipalId == Owner);
-        modelBuilder.Entity<SessionEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
     }
 }

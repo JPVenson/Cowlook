@@ -33,8 +33,8 @@ builder.Services.AddRazorComponents().AddInteractiveWebAssemblyComponents();
 var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
 {
-    var migrator = scope.ServiceProvider.GetRequiredService<IDatabaseMigrator>();
-    if (!await migrator.MigrateAsync(app.Lifetime.ApplicationStopping))
+    var database = scope.ServiceProvider.GetRequiredService<IDatabaseStartup>();
+    if (!await database.PrepareAsync(app.Lifetime.ApplicationStopping))
     {
         return ExitCodes.Unavailable;
     }
@@ -64,7 +64,7 @@ app.Map("/api/{**path}", () => Results.Problem(ApiProblems.Create(StatusCodes.St
 app.Map("/auth/{**path}", () => Results.NotFound());
 
 await app.RunAsync();
-return ExitCodes.Success;
+return Environment.ExitCode; // set by whoever had to stop the server
 
 /// <summary>Entry point of the test host.</summary>
 public partial class Program;

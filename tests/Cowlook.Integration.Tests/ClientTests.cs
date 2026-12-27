@@ -13,7 +13,7 @@ public sealed class ClientTests(CowlookServer server)
     [Fact]
     public async Task A_tab_reads_mail_acts_on_it_and_undoes_it()
     {
-        using var tab = new Tab((await server.SignInAsync()).OpenBrowser(server, withApiHeaders: false));
+        using var tab = new Tab((await TestUser.SignInAsync(server)).OpenBrowser(server, withApiHeaders: false));
         await tab.Session.LoadAsync();
         Assert.True(tab.Session.IsReady);
         Assert.Equal("Development user", tab.Session.DisplayName);
@@ -36,7 +36,7 @@ public sealed class ClientTests(CowlookServer server)
     [Fact]
     public async Task Settings_follow_the_user_and_tabs_do_not_overwrite_each_other()
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         using var first = new Tab(user.OpenBrowser(server, withApiHeaders: false));
         using var second = new Tab(user.OpenBrowser(server, withApiHeaders: false));
         await first.Session.LoadAsync();
@@ -64,7 +64,7 @@ public sealed class ClientTests(CowlookServer server)
     [Fact]
     public async Task Signing_out_empties_the_tab_and_ends_the_session()
     {
-        var user = await server.SignInAsync();
+        var user = await TestUser.SignInAsync(server);
         using var tab = new Tab(user.OpenBrowser(server, withApiHeaders: false));
         await tab.Session.LoadAsync();
         await tab.Session.SignOutAsync();

@@ -16,7 +16,7 @@ internal sealed class SessionRepository(CowlookDbContext database) : ISessionRep
     public Task<SessionDto?> FindActiveBySecretAsync(ReadOnlyMemory<byte> secretHash, CancellationToken cancellationToken)
     {
         var hash = secretHash.ToArray();
-        return database.Sessions.IgnoreQueryFilters()
+        return database.Sessions.Unscoped("whose cookie is this")
             .Where(row => row.SecretHash == hash && row.EndedAt == null)
             .Select(ToDto).SingleOrDefaultAsync(cancellationToken);
     }

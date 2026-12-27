@@ -1,10 +1,10 @@
 using Cowlook.Integration.Tests;
-using Cowlook.Server.Services;
-using Cowlook.Server.Services.Development;
+using Cowlook.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Testcontainers.PostgreSql;
 using Xunit;
 
@@ -19,6 +19,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18.7").Build();
     private readonly string _passwordFile = Path.Combine(AppContext.BaseDirectory, $"{Guid.NewGuid():N}.password");
+    private string _database = "";
 
     public async ValueTask InitializeAsync()
     {
@@ -26,11 +27,11 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         await File.WriteAllTextAsync(_passwordFile, Password);
 
         // As in production, cowlook owns its database but is not a superuser.
-        foreach (var statement in new[] { $"CREATE ROLE cowlook LOGIN PASSWORD '{Password}'", "CREATE DATABASE cowlook OWNER cowlook" })
-        {
-            var result = await _postgres.ExecScriptAsync(statement);
-            Assert.True(result.ExitCode == 0, result.Stderr);
-        }
+        await ExecuteAsAdministratorAsync($"CREATE ROLE cowlook LOGIN PASSWORD '{Password}'");
+        _database = await CreateDatabaseAsync();
+
+        // The factory is not safe against parallel first use, and the tests run in parallel.
+        _ = Services;
     }
 
     public override async ValueTask DisposeAsync()
@@ -40,10 +41,20 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         File.Delete(_passwordFile);
     }
 
-    /// <summary>Starts a second server on the same database, as after a restart.</summary>
-    public WebApplicationFactory<Program> Restart(TimeProvider? clock = null, params (string Key, string Value)[] settings) =>
+    /// <summary>Creates an empty database, for a test that needs a server or a store of its own.</summary>
+    public async Task<string> CreateDatabaseAsync()
+    {
+        var name = $"cowlook_{Guid.NewGuid():N}";
+        await ExecuteAsAdministratorAsync($"CREATE DATABASE {name} OWNER cowlook");
+        return name;
+    }
+
+    /// <summary>Starts another server. Only one can use a database at a time.</summary>
+    public WebApplicationFactory<Program> StartAnother(
+        string database, TimeProvider? clock = null, params (string Key, string Value)[] settings) =>
         WithWebHostBuilder(host =>
         {
+            host.UseSetting("Cowlook:Storage:Database:ConnectionString", ConnectionString(database));
             foreach (var (key, value) in settings)
             {
                 host.UseSetting(key, value);
@@ -55,25 +66,28 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
             }
         });
 
-    /// <summary>Signs in somebody nobody else in this run is.</summary>
-    internal async Task<TestUser> SignInAsync()
+    /// <summary>The store without a server around it.</summary>
+    public ServiceProvider OpenStore(string database) => new ServiceCollection().AddLogging().AddSingleton(TimeProvider.System)
+        .AddCowlookPersistence($"{ConnectionString(database)};Password={Password}").BuildServiceProvider();
+
+    public async Task ExecuteAsAdministratorAsync(string sql, string? database = null)
     {
-        var name = Guid.NewGuid().ToString("N");
-        return await Services.InScopeAsync(null, async services =>
-        {
-            var scope = await services.GetRequiredService<IPrincipalService>()
-                .FindOrCreateAsync(DevelopmentSignInService.IdentityFor(name), CancellationToken.None);
-            await services.GetRequiredService<IDevelopmentMailboxService>().PrepareAsync(scope, CancellationToken.None);
-            var created = await services.GetRequiredService<ISessionService>()
-                .CreateAsync(scope, "test", isSharedComputer: false, CancellationToken.None);
-            return new TestUser(name, scope, created.Secret);
-        });
+        var connectionString = new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString()) { Pooling = false };
+        connectionString.Database = database ?? connectionString.Database;
+        await using var connection = new NpgsqlConnection(connectionString.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseSetting("Cowlook:Storage:Database:ConnectionString",
-            $"Host={_postgres.Hostname};Port={_postgres.GetMappedPublicPort(5432)};Database=cowlook;Username=cowlook");
+        builder.UseSetting("Cowlook:Storage:Database:ConnectionString", ConnectionString(_database));
         builder.UseSetting("Cowlook:Storage:Database:PasswordFile", _passwordFile);
+        builder.ConfigureTestServices(services => services.ConfigureDbContext<CowlookDbContext>(
+            options => options.AddInterceptors(new OwnerConditionInterceptor())));
     }
+
+    private string ConnectionString(string database) =>
+        $"Host={_postgres.Hostname};Port={_postgres.GetMappedPublicPort(5432)};Database={database};Username=cowlook";
 }

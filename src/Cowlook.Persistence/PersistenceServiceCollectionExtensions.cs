@@ -15,7 +15,8 @@ public static class PersistenceServiceCollectionExtensions
     {
         services.AddDbContext<CowlookDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<DataScope>();
-        services.AddScoped<IDatabaseMigrator, DatabaseMigrator>();
+        services.AddSingleton<ISingleInstanceLock>(_ => new SingleInstanceLock(connectionString));
+        services.AddScoped<IDatabaseStartup, DatabaseStartup>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IChangeScopeRepository, ChangeScopeRepository>();
         services.AddScoped<IPrincipalRepository, PrincipalRepository>();

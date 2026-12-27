@@ -13,7 +13,7 @@ internal sealed class PrincipalRepository(CowlookDbContext database) : IPrincipa
         new PrincipalDto(new PrincipalId(row.Id), row.BackEndId, row.Subject, row.DisplayName, row.CreatedAt);
 
     public Task<PrincipalDto?> FindByIdentityAsync(string backEndId, string subject, CancellationToken cancellationToken) =>
-        database.Principals.IgnoreQueryFilters()
+        database.Principals.Unscoped("who is signing in")
             .Where(row => row.BackEndId == backEndId && row.Subject == subject)
             .Select(ToDto).SingleOrDefaultAsync(cancellationToken);
 

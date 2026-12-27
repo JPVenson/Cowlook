@@ -25,37 +25,7 @@ internal sealed class DevelopmentMailboxService(
         }
     }
 
-    public async Task<DemoWindow> QueryAsync(PrincipalScope scope, DemoQuery query, CancellationToken cancellationToken)
-    {
-        var folder = await RequireFolderAsync(scope, query.FolderId, cancellationToken);
-        var messages = mailbox.Query(folder.AccountId, folder.Role!, query.Search, query.Filter);
-        return new([.. messages.Select(message => new DemoMessage(message.Id, message.Sender, message.Address, message.Subject,
-            Preview: message.Text.Split('\n', 2)[0], message.ReceivedAt, message.IsUnread, message.IsFlagged, message.Text,
-            message.IsPinned, message.ConversationId))]);
-    }
-
-    public async Task<DemoMessageActionResult> ApplyAsync(
-        PrincipalScope scope, DemoMessageAction action, CancellationToken cancellationToken)
-    {
-        var folder = await RequireFolderAsync(scope, action.FolderId, cancellationToken);
-        var (changed, undoToken) = mailbox.Apply(folder.AccountId, folder.Role!, action.Ids, action.Action);
-        await PrepareAsync(new AccountScope(scope.PrincipalId, folder.AccountId), cancellationToken);
-        return new(changed, undoToken);
-    }
-
-    public async Task<DemoMessageActionResult> UndoAsync(
-        PrincipalScope scope, DemoUndoAction action, CancellationToken cancellationToken)
-    {
-        var folder = await RequireFolderAsync(scope, action.FolderId, cancellationToken);
-        var changed = mailbox.Undo(folder.AccountId, action.UndoToken);
-        await PrepareAsync(new AccountScope(scope.PrincipalId, folder.AccountId), cancellationToken);
-        return new(changed);
-    }
-
-    private async Task<FolderDto> RequireFolderAsync(PrincipalScope scope, Guid folderId, CancellationToken cancellationToken) =>
-        await folders.FindAsync(scope, new(folderId), cancellationToken) ?? throw new ResourceNotFoundException("folder");
-
-    private async Task PrepareAsync(AccountScope scope, CancellationToken cancellationToken)
+    public async Task PrepareAsync(AccountScope scope, CancellationToken cancellationToken)
     {
         await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
         var change = await changes.AdvanceAsync(scope, ChangeTypes.Folder, cancellationToken);
@@ -85,4 +55,34 @@ internal sealed class DevelopmentMailboxService(
             await transaction.CommitAsync(cancellationToken);
         }
     }
+
+    public async Task<DemoWindow> QueryAsync(PrincipalScope scope, DemoQuery query, CancellationToken cancellationToken)
+    {
+        var folder = await RequireFolderAsync(scope, query.FolderId, cancellationToken);
+        var messages = mailbox.Query(folder.AccountId, folder.Role!, query.Search, query.Filter);
+        return new([.. messages.Select(message => new DemoMessage(message.Id, message.Sender, message.Address, message.Subject,
+            Preview: message.Text.Split('\n', 2)[0], message.ReceivedAt, message.IsUnread, message.IsFlagged, message.Text,
+            message.IsPinned, message.ConversationId))]);
+    }
+
+    public async Task<DemoMessageActionResult> ApplyAsync(
+        PrincipalScope scope, DemoMessageAction action, CancellationToken cancellationToken)
+    {
+        var folder = await RequireFolderAsync(scope, action.FolderId, cancellationToken);
+        var (changed, undoToken) = mailbox.Apply(folder.AccountId, folder.Role!, action.Ids, action.Action);
+        await PrepareAsync(new AccountScope(scope.PrincipalId, folder.AccountId), cancellationToken);
+        return new(changed, undoToken);
+    }
+
+    public async Task<DemoMessageActionResult> UndoAsync(
+        PrincipalScope scope, DemoUndoAction action, CancellationToken cancellationToken)
+    {
+        var folder = await RequireFolderAsync(scope, action.FolderId, cancellationToken);
+        var changed = mailbox.Undo(folder.AccountId, action.UndoToken);
+        await PrepareAsync(new AccountScope(scope.PrincipalId, folder.AccountId), cancellationToken);
+        return new(changed);
+    }
+
+    private async Task<FolderDto> RequireFolderAsync(PrincipalScope scope, Guid folderId, CancellationToken cancellationToken) =>
+        await folders.FindAsync(scope, new(folderId), cancellationToken) ?? throw new ResourceNotFoundException("folder");
 }

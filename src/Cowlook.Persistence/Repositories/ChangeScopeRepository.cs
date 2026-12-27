@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cowlook.Persistence.Repositories;
 
-internal sealed class ChangeScopeRepository(CowlookDbContext database) : IChangeScopeRepository
+internal sealed class ChangeScopeRepository(CowlookDbContext database, DataScope dataScope) : IChangeScopeRepository
 {
     public void Add(PrincipalScope scope) => database.ChangeScopes.Add(new ChangeScopeEntity
     {
@@ -22,13 +22,20 @@ internal sealed class ChangeScopeRepository(CowlookDbContext database) : IChange
     });
 
     public Task<long> AdvanceAsync(PrincipalScope scope, string changedType, CancellationToken cancellationToken) =>
-        AdvanceAsync(scope.PrincipalId, scope.PrincipalId.Value, changedType, cancellationToken);
+        AdvanceAsync(dataScope.Includes(scope), scope.PrincipalId, scope.PrincipalId.Value, changedType, cancellationToken);
 
     public Task<long> AdvanceAsync(AccountScope scope, string changedType, CancellationToken cancellationToken) =>
-        AdvanceAsync(scope.PrincipalId, scope.AccountId.Value, changedType, cancellationToken);
+        AdvanceAsync(dataScope.Includes(scope), scope.PrincipalId, scope.AccountId.Value, changedType, cancellationToken);
 
-    private async Task<long> AdvanceAsync(PrincipalId owner, Guid scopeId, string changedType, CancellationToken cancellationToken)
+    private async Task<long> AdvanceAsync(
+        bool isVisible, PrincipalId owner, Guid scopeId, string changedType, CancellationToken cancellationToken)
     {
+        // The owner filters of the context do not reach hand-written SQL.
+        if (!isVisible)
+        {
+            throw new ResourceNotFoundException("change scope");
+        }
+
         if (database.Database.CurrentTransaction is null)
         {
             throw new InvalidOperationException("The counter may only advance inside a transaction, which holds its lock.");

@@ -23,6 +23,8 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IFolderService, FolderService>();
         services.AddScoped<ISettingsService, SettingsService>();
         services.AddScoped<IBootstrapService, BootstrapService>();
+        services.AddSingleton<SystemScopeRunner>();
+        services.AddHostedService<SingleInstanceGuard>();
         return services;
     }
 
