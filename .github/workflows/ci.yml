@@ -14,6 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check clean startup, repeat startup and local delivery
+        env:
+          COWLOOK_SECRETS_DIRECTORY: ${{ runner.temp }}/secrets
         run: |
           scripts/dev-services.sh start
           scripts/dev-services.sh start
@@ -40,8 +42,11 @@ jobs:
         env:
           BROWSERS: chromium,firefox,webkit
           COWLOOK_BROWSER_OUTPUT: ${{ runner.temp }}/browser
+          COWLOOK_SECRETS_DIRECTORY: ${{ runner.temp }}/secrets
+          Cowlook__Storage__Database__PasswordFile: ${{ runner.temp }}/secrets/db.password
         run: |
           set -eu
+          scripts/dev-services.sh start
           dotnet run --project src/Cowlook.Server --configuration Release --no-build --no-restore &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT

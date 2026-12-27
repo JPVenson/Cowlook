@@ -1,19 +1,24 @@
-using Cowlook.Client.Core;
-using Microsoft.AspNetCore.Components;
+using Cowlook.Client.Core.Repositories;
+using Cowlook.Client.Core.Services;
+using Cowlook.Client.Services;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
-builder.Services.AddScoped<MailApi>();
-builder.Services.AddScoped<IMailRepository>(services =>
-    new MailApiRepository(services.GetRequiredService<MailApi>()));
-builder.Services.AddScoped<MailStore>(services =>
-{
-    var navigation = services.GetRequiredService<NavigationManager>();
-    return MailStore.Create(services.GetRequiredService<IMailRepository>(),
-        () => navigation.NavigateTo(Cowlook.Contracts.Routes.Login, forceLoad: true, replace: true));
-});
-builder.Services.AddScoped<IMailService>(services => services.GetRequiredService<MailStore>());
+
+// Infrastructure: typed calls to the API.
+builder.Services.AddScoped<ApiClient>();
+builder.Services.AddScoped<ISessionRepository, HttpSessionRepository>();
+builder.Services.AddScoped<IMailRepository, HttpMailRepository>();
+builder.Services.AddScoped<ISettingsRepository, HttpSettingsRepository>();
+
+// Application: state and use cases. Components know only these interfaces.
+builder.Services.AddScoped<INavigator, BrowserNavigator>();
+builder.Services.AddScoped<ClientSession>();
+builder.Services.AddScoped<IMailService, MailService>();
+builder.Services.AddScoped<ISettingsService, SettingsService>();
+builder.Services.AddScoped<ISessionService, SessionService>();
+
 await builder.Build().RunAsync();

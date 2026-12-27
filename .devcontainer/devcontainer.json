@@ -64,6 +64,7 @@
 	},
 	"containerEnv": {
 		"CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+		// Set this variable on the host. A key never belongs in this file.
 		"GATEWAY_API_KEY": "${localEnv:GATEWAY_API_KEY}",
 		// The shared compiler server crashed when several builds ran at the same time.
 		"UseSharedCompilation": "false",

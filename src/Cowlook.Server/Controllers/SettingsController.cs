@@ -1,73 +1,61 @@
 using System.Text.Json;
 using Cowlook.Contracts;
-using Cowlook.Core;
-using Cowlook.Server.Api;
+using Cowlook.Core.Settings;
 using Cowlook.Server.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
 
 namespace Cowlook.Server.Controllers;
 
-[ApiController]
-[Route("api/v1/settings")]
-public sealed class SettingsController(ISettingsApplicationService service) : ControllerBase
+[Route(Routes.ApiPrefix + "/" + Routes.Settings)]
+public sealed class SettingsController(ISettingsService settings) : ApiControllerBase
 {
     [HttpGet]
-    public ActionResult<SettingsDocument> Get()
+    public async Task<SettingsDocument> GetAsync(CancellationToken cancellationToken)
     {
-        var document = service.ReadSettings(SessionCookie.GetScope(HttpContext));
+        var document = await settings.GetAsync(Scope, cancellationToken);
         Response.Headers.ETag = document.Etag;
-        return Ok(document);
+        return document;
     }
 
-    [HttpPatch]
-    public async Task<ActionResult<SettingsDocument>> Patch(CancellationToken cancellationToken)
+    /// <remarks>The body stays raw JSON, because a merge patch tells an absent member from an explicit null.</remarks>
+    [HttpPatch, RequestSizeLimit(SettingsPatch.MaxBytes)]
+    public async Task<ActionResult<SettingsDocument>> PatchAsync(
+        [FromBody] JsonElement body, CancellationToken cancellationToken)
     {
-        if (!Request.HasJsonContentType())
-            return ProblemResult(415, "unsupported-media-type");
-        if (!ApiProblem.WithinLimit(HttpContext, SettingsPatch.MaxBytes))
-            return ProblemResult(413, "payload-too-large");
-
-        SettingsPatch patch;
-        try
-        {
-            using var document = await JsonDocument.ParseAsync(Request.Body, cancellationToken: cancellationToken);
-            patch = new SettingsPatch(document.RootElement);
-        }
-        catch (JsonException)
-        {
-            return ProblemResult(400, "bad-request");
-        }
-        catch (BadHttpRequestException ex) when (ex.StatusCode == 413)
-        {
-            return ProblemResult(413, "payload-too-large");
-        }
-
+        var patch = new SettingsPatch(body);
         if (patch.Errors.Count != 0)
-            return ProblemResult(400, "validation-failed", patch.Errors);
-
-        string[]? ifMatch = null;
-        if (Request.Headers.TryGetValue(HeaderNames.IfMatch, out var raw))
         {
-            if (!EntityTagHeaderValue.TryParseStrictList(raw, out var tags)
-                || (tags.Count != 1 && tags.Any(tag => tag.Equals(EntityTagHeaderValue.Any))))
-                return ProblemResult(400, "bad-request");
-            ifMatch = tags.Select(tag => tag.ToString()).ToArray();
+            return Problem(StatusCodes.Status400BadRequest, ProblemCodes.ValidationFailed, patch.Errors);
         }
 
-        var result = service.Update(SessionCookie.GetScope(HttpContext), patch, ifMatch);
-        Response.Headers.ETag = result.Current.Etag;
-        return result.Matched
-            ? Ok(result.Current)
-            : ProblemResult(412, "state-mismatch", currentEtag: result.Current.Etag);
+        if (!TryReadIfMatch(out var ifMatch))
+        {
+            return Problem(StatusCodes.Status400BadRequest, ProblemCodes.BadRequest);
+        }
+
+        var update = await settings.UpdateAsync(Scope, patch, ifMatch, cancellationToken);
+        Response.Headers.ETag = update.Current.Etag;
+        return update.IsAccepted ? update.Current : Problem(
+            StatusCodes.Status412PreconditionFailed, ProblemCodes.StateMismatch, currentEtag: update.Current.Etag);
     }
 
-    private ObjectResult ProblemResult(int status, string code, object? errors = null, string? currentEtag = null)
+    /// <returns>False if the header is malformed. A missing header is no condition.</returns>
+    private bool TryReadIfMatch(out string[]? etags)
     {
-        var details = new ProblemDetails { Status = status, Type = $"urn:cowlook:problem:{code}", Title = code };
-        details.Extensions["code"] = code;
-        if (errors is not null) details.Extensions["errors"] = errors;
-        if (currentEtag is not null) details.Extensions["currentEtag"] = currentEtag;
-        return StatusCode(status, details);
+        etags = null;
+        if (!Request.Headers.TryGetValue(HeaderNames.IfMatch, out var header))
+        {
+            return true;
+        }
+
+        if (!EntityTagHeaderValue.TryParseStrictList(header, out var tags)
+            || (tags.Count != 1 && tags.Contains(EntityTagHeaderValue.Any)))
+        {
+            return false;
+        }
+
+        etags = [.. tags.Select(tag => tag.ToString())];
+        return true;
     }
 }

@@ -1,0 +1,313 @@
+using System;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Cowlook.Persistence.Migrations;
+
+/// <inheritdoc />
+public partial class _20261227194009_InitialStore : Migration
+{
+    /// <inheritdoc />
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.EnsureSchema(
+            name: "core");
+
+        migrationBuilder.EnsureSchema(
+            name: "cache");
+
+        migrationBuilder.EnsureSchema(
+            name: "auth");
+
+        migrationBuilder.CreateTable(
+            name: "principal",
+            schema: "core",
+            columns: table => new
+            {
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                back_end_id = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                subject = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                display_name = table.Column<string>(type: "text", nullable: true),
+                created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                last_sign_in_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_principal", x => x.id);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "account",
+            schema: "core",
+            columns: table => new
+            {
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                principal_id = table.Column<Guid>(type: "uuid", nullable: false),
+                back_end_id = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                back_end_type = table.Column<string>(type: "text", nullable: false),
+                subject = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                address = table.Column<string>(type: "text", nullable: false),
+                display_name = table.Column<string>(type: "text", nullable: true),
+                is_primary = table.Column<bool>(type: "boolean", nullable: false),
+                sort_order = table.Column<int>(type: "integer", nullable: false),
+                created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_account", x => x.id);
+                table.UniqueConstraint("AK_account_principal_id_id", x => new { x.principal_id, x.id });
+                table.ForeignKey(
+                    name: "FK_account_principal_principal_id",
+                    column: x => x.principal_id,
+                    principalSchema: "core",
+                    principalTable: "principal",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "session",
+            schema: "auth",
+            columns: table => new
+            {
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                principal_id = table.Column<Guid>(type: "uuid", nullable: false),
+                authenticator = table.Column<string>(type: "text", nullable: false),
+                secret_hash = table.Column<byte[]>(type: "bytea", nullable: false),
+                created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                last_activity_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                absolute_expires_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                is_shared_computer = table.Column<bool>(type: "boolean", nullable: false),
+                ended_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                end_reason = table.Column<string>(type: "text", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_session", x => x.id);
+                table.CheckConstraint("CK_session_end", "(ended_at IS NULL) = (end_reason IS NULL)");
+                table.CheckConstraint("CK_session_secret_hash", "octet_length(secret_hash) = 32");
+                table.ForeignKey(
+                    name: "FK_session_principal_principal_id",
+                    column: x => x.principal_id,
+                    principalSchema: "core",
+                    principalTable: "principal",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "user_settings",
+            schema: "core",
+            columns: table => new
+            {
+                principal_id = table.Column<Guid>(type: "uuid", nullable: false),
+                schema_version = table.Column<int>(type: "integer", nullable: false),
+                values = table.Column<string>(type: "jsonb", nullable: false),
+                updated_change = table.Column<long>(type: "bigint", nullable: false),
+                updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_user_settings", x => x.principal_id);
+                table.CheckConstraint("CK_user_settings_size", "octet_length(\"values\"::text) <= 65536");
+                table.ForeignKey(
+                    name: "FK_user_settings_principal_principal_id",
+                    column: x => x.principal_id,
+                    principalSchema: "core",
+                    principalTable: "principal",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "change_scope",
+            schema: "core",
+            columns: table => new
+            {
+                scope_id = table.Column<Guid>(type: "uuid", nullable: false),
+                principal_id = table.Column<Guid>(type: "uuid", nullable: false),
+                account_id = table.Column<Guid>(type: "uuid", nullable: true),
+                generation = table.Column<int>(type: "integer", nullable: false),
+                counter = table.Column<long>(type: "bigint", nullable: false),
+                changed = table.Column<string>(type: "jsonb", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_change_scope", x => x.scope_id);
+                table.CheckConstraint("CK_change_scope_scope_id", "scope_id = coalesce(account_id, principal_id)");
+                table.ForeignKey(
+                    name: "FK_change_scope_account_principal_id_account_id",
+                    columns: x => new { x.principal_id, x.account_id },
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumns: new[] { "principal_id", "id" },
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_change_scope_principal_principal_id",
+                    column: x => x.principal_id,
+                    principalSchema: "core",
+                    principalTable: "principal",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "container",
+            schema: "core",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                kind = table.Column<string>(type: "text", nullable: false),
+                remote_key = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                role = table.Column<string>(type: "text", nullable: true),
+                sort_order = table.Column<int>(type: "integer", nullable: true),
+                created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_container", x => new { x.account_id, x.id });
+                table.CheckConstraint("CK_container_kind", "kind IN ('mailFolder', 'calendar', 'addressBook')");
+                table.ForeignKey(
+                    name: "FK_container_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "folder",
+            schema: "cache",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                parent_id = table.Column<Guid>(type: "uuid", nullable: true),
+                name = table.Column<string>(type: "text", nullable: false),
+                total = table.Column<int>(type: "integer", nullable: false),
+                unread = table.Column<int>(type: "integer", nullable: false),
+                is_selectable = table.Column<bool>(type: "boolean", nullable: false),
+                updated_change = table.Column<long>(type: "bigint", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_folder", x => new { x.account_id, x.id });
+                table.ForeignKey(
+                    name: "FK_folder_container_account_id_id",
+                    columns: x => new { x.account_id, x.id },
+                    principalSchema: "core",
+                    principalTable: "container",
+                    principalColumns: new[] { "account_id", "id" },
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_folder_folder_account_id_parent_id",
+                    columns: x => new { x.account_id, x.parent_id },
+                    principalSchema: "cache",
+                    principalTable: "folder",
+                    principalColumns: new[] { "account_id", "id" });
+            });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_account_primary",
+            schema: "core",
+            table: "account",
+            column: "principal_id",
+            unique: true,
+            filter: "is_primary");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_account_principal_id_back_end_id_subject",
+            schema: "core",
+            table: "account",
+            columns: new[] { "principal_id", "back_end_id", "subject" },
+            unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "IX_change_scope_principal_id_account_id",
+            schema: "core",
+            table: "change_scope",
+            columns: new[] { "principal_id", "account_id" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_container_account_id_kind_role",
+            schema: "core",
+            table: "container",
+            columns: new[] { "account_id", "kind", "role" },
+            unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "IX_folder_account_id_parent_id",
+            schema: "cache",
+            table: "folder",
+            columns: new[] { "account_id", "parent_id" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_principal_back_end_id_subject",
+            schema: "core",
+            table: "principal",
+            columns: new[] { "back_end_id", "subject" },
+            unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "IX_session_ended_at",
+            schema: "auth",
+            table: "session",
+            column: "ended_at",
+            filter: "ended_at IS NOT NULL");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_session_principal_id_created_at",
+            schema: "auth",
+            table: "session",
+            columns: new[] { "principal_id", "created_at" },
+            filter: "ended_at IS NULL");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_session_secret_hash",
+            schema: "auth",
+            table: "session",
+            column: "secret_hash",
+            unique: true);
+
+        // A key can exceed the size limit of an index entry, so its hash is unique instead.
+        migrationBuilder.Sql("""
+            CREATE UNIQUE INDEX "IX_container_account_id_kind_remote_key"
+                ON core.container (account_id, kind, md5(remote_key));
+            """);
+    }
+
+    /// <inheritdoc />
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropTable(
+            name: "change_scope",
+            schema: "core");
+
+        migrationBuilder.DropTable(
+            name: "folder",
+            schema: "cache");
+
+        migrationBuilder.DropTable(
+            name: "session",
+            schema: "auth");
+
+        migrationBuilder.DropTable(
+            name: "user_settings",
+            schema: "core");
+
+        migrationBuilder.DropTable(
+            name: "container",
+            schema: "core");
+
+        migrationBuilder.DropTable(
+            name: "account",
+            schema: "core");
+
+        migrationBuilder.DropTable(
+            name: "principal",
+            schema: "core");
+    }
+}

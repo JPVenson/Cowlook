@@ -1,53 +1,56 @@
+using Cowlook.Contracts;
 using Cowlook.Persistence;
 using Cowlook.Server;
 using Cowlook.Server.Components;
-using Cowlook.Server.Api;
-using Cowlook.Server.Services;
-using Cowlook.Persistence.Repositories;
-using Microsoft.EntityFrameworkCore;
+using Cowlook.Server.Configuration;
+using Cowlook.Server.Http;
 
 var builder = WebApplication.CreateBuilder(args);
-var exit = StartupConfiguration.Configure(builder, args, out var checkOnly);
-if (exit != 0)
+var exitCode = StartupConfiguration.Load(builder, args, out var checkOnly, out var options);
+if (options is null)
 {
-    return exit;
-}
-if (checkOnly)
-{
-    Console.WriteLine("Hosting and session settings validated.");
-    return 0;
+    return exitCode;
 }
 
-builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
-builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddDbContext<CowlookDbContext>(options => options.UseInMemoryDatabase("cowlook-development"), ServiceLifetime.Singleton);
-builder.Services.AddScoped<ICowlookRepository>(services => new CowlookRepository(
-    services.GetRequiredService<CowlookDbContext>(),
-    services.GetRequiredService<TimeProvider>(),
-    builder.Configuration,
-    services.GetRequiredService<DemoMailbox>()));
-builder.Services.AddScoped<ICowlookApplicationService, CowlookApplicationService>();
-builder.Services.AddScoped<ISettingsApplicationService, SettingsApplicationService>();
-builder.Services.AddScoped<IDevelopmentMailboxService, DevelopmentMailboxService>();
-builder.Services.AddScoped<IDevelopmentMailboxRepository, DevelopmentMailboxRepository>();
-builder.Services.AddScoped<ApiRequestProtectionFilter>();
-builder.Services.AddControllers(options => options.Filters.AddService<ApiRequestProtectionFilter>());
-builder.Services.AddProblemDetails();
+if (checkOnly)
+{
+    Console.WriteLine("Hosting, session and storage settings validated.");
+    return ExitCodes.Success;
+}
+
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
+builder.Services.AddCowlookPersistence(options.Storage.CreateConnectionString());
+builder.Services.AddCowlookServices(options);
+builder.Services.AddCowlookApi(builder.Environment.IsDevelopment());
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddDevelopmentPreview();
+}
+
 builder.Services.AddLocalization();
-// The fixture is registered for controller activation in every host. Its controller is
-// marked DevelopmentOnly and the action filter returns 404 outside Development.
-builder.Services.AddSingleton<DemoMailbox>();
 builder.Services.AddRazorComponents().AddInteractiveWebAssemblyComponents();
 
 var app = builder.Build();
-// Materialize the EF Core model during startup. Production can replace the provider
-// and migrations without changing the controller/service boundaries.
-app.Services.GetRequiredService<CowlookDbContext>().Database.EnsureCreated();
-app.UseExceptionHandler(error => error.Run(http =>
-    ApiProblem.Create(500, "server-error").ExecuteAsync(http)));
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var migrator = scope.ServiceProvider.GetRequiredService<IDatabaseMigrator>();
+    if (!await migrator.MigrateAsync(app.Lifetime.ApplicationStopping))
+    {
+        return ExitCodes.Unavailable;
+    }
+}
+
+app.UseExceptionHandler(error => error.Run(context =>
+{
+    // The framework cleared the headers together with the failed response.
+    ResponseHeadersMiddleware.Apply(context);
+    return Results.Problem(ApiProblems.Create(StatusCodes.Status500InternalServerError, ProblemCodes.InternalError))
+        .ExecuteAsync(context);
+}));
 app.UseRouting();
 app.UseRequestLocalization(["en", "de"]);
-app.UseMiddleware<PageProtection>();
+app.UseMiddleware<ResponseHeadersMiddleware>();
+app.UseMiddleware<PageProtectionMiddleware>();
 app.UseAntiforgery();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "cowlook" }));
@@ -55,14 +58,13 @@ app.MapStaticAssets();
 app.MapControllers();
 app.MapRazorComponents<App>().AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(typeof(Cowlook.Client.Routes).Assembly);
-var api = app.MapCowlookApi();
-app.Map("/auth/{**path}", () => Results.NotFound());
-if (app.Environment.IsDevelopment())
-{
-    app.MapDevelopmentSignIn();
-}
-app.Run();
-return 0;
 
-// Test host entry point.
+// An unknown path below these prefixes must not be answered with the page.
+app.Map("/api/{**path}", () => Results.Problem(ApiProblems.Create(StatusCodes.Status404NotFound, ProblemCodes.NotFound)));
+app.Map("/auth/{**path}", () => Results.NotFound());
+
+await app.RunAsync();
+return ExitCodes.Success;
+
+/// <summary>Entry point of the test host.</summary>
 public partial class Program;

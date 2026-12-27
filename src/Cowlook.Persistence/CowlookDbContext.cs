@@ -1,34 +1,36 @@
+using Cowlook.Core.Identifiers;
+using Cowlook.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 
 namespace Cowlook.Persistence;
 
-/// EF Core unit-of-work boundary. Persistence operations belong to repositories.
-/// This context intentionally exposes only entity sets and model configuration.
-public sealed class CowlookDbContext : DbContext
+/// <summary>
+/// The tables and nothing else. Queries and commands belong to the repositories, table definitions to the classes
+/// in <c>Configurations</c>. Only the owner filters are here, because EF Core reads their value from the context.
+/// </summary>
+internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> options, DataScope scope) : DbContext(options)
 {
-    public CowlookDbContext(DbContextOptions<CowlookDbContext> options) : base(options) { }
+    public DbSet<PrincipalEntity> Principals => Set<PrincipalEntity>();
+    public DbSet<AccountEntity> Accounts => Set<AccountEntity>();
+    public DbSet<ChangeScopeEntity> ChangeScopes => Set<ChangeScopeEntity>();
+    public DbSet<UserSettingsEntity> UserSettings => Set<UserSettingsEntity>();
+    public DbSet<ContainerEntity> Containers => Set<ContainerEntity>();
+    public DbSet<FolderEntity> Folders => Set<FolderEntity>();
+    public DbSet<SessionEntity> Sessions => Set<SessionEntity>();
 
-    // Compatibility constructor for standalone development/test contexts. Runtime composition should use DI.
-    public CowlookDbContext(TimeProvider? timeProvider = null, IConfiguration? configuration = null,
-        DemoMailbox? demoMailbox = null, DbContextOptions<CowlookDbContext>? options = null)
-        : this(CowlookDbContextCompatibilityExtensions.CreateOptions(options))
+    // The all-zero id owns nothing, so an unbound scope sees no rows.
+    private Guid Owner => scope.PrincipalId.Value;
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        CowlookDbContextCompatibilityExtensions.RegisterRuntime(this, timeProvider ?? TimeProvider.System, configuration, demoMailbox);
-    }
-
-    public DbSet<PrincipalEntity> PrincipalEntities => Set<PrincipalEntity>();
-    public DbSet<AccountEntity> AccountEntities => Set<AccountEntity>();
-    public DbSet<FolderEntity> FolderEntities => Set<FolderEntity>();
-    public DbSet<UserSettingsEntity> UserSettingsEntities => Set<UserSettingsEntity>();
-    public DbSet<SessionEntity> SessionEntities => Set<SessionEntity>();
-
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-        if (!optionsBuilder.IsConfigured)
-            optionsBuilder.UseInMemoryDatabase($"cowlook-{Guid.CreateVersion7():N}");
-    }
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CowlookDbContext).Assembly);
+
+        modelBuilder.Entity<PrincipalEntity>().HasQueryFilter(row => row.Id == Owner);
+        modelBuilder.Entity<AccountEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
+        modelBuilder.Entity<ChangeScopeEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
+        modelBuilder.Entity<UserSettingsEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
+        modelBuilder.Entity<ContainerEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<FolderEntity>().HasQueryFilter(row => row.Container!.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<SessionEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
+    }
 }

@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="@Language" data-cl-theme-pref="@Context.Items[PageProtection.Theme]">
+<html lang="@Language" data-cl-theme-pref="@Page?.Theme">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>cowlook</title>
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
-    @if (LoginPage)
+    @if (IsLogin)
     {
         <link rel="stylesheet" href="@Assets["login.css"]" />
     }
@@ -15,11 +15,11 @@
         <ResourcePreloader />
         <link rel="stylesheet" href="@Assets["app.css"]" />
         <link rel="stylesheet" href="@Assets["settings.css"]" />
-        <ImportMap nonce="@Context.Items[PageProtection.Nonce]" />
+        <ImportMap nonce="@Page?.Nonce" />
     }
 </head>
 <body>
-    @if (LoginPage)
+    @if (IsLogin)
     {
         <Login />
     }

@@ -4,6 +4,9 @@ set -Eeuo pipefail
 repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 compose=(docker compose --project-name cowlook-dev --file "$repository_root/deploy/dev/compose.yaml")
 
+# Where the development server looks for its secrets (appsettings.json, Storage:Database:PasswordFile).
+secrets_directory="${COWLOOK_SECRETS_DIRECTORY:-/opt/cowlook/secrets}"
+
 print_usage() {
     printf '%s\n' 'Usage: scripts/dev-services.sh start|stop|status|logs|test|reset|mailcow up|mailcow down'
 }
@@ -17,7 +20,17 @@ wait_for_docker() {
     done
 }
 
+# The password of the disposable database, as compose.yaml sets it. An existing file is never overwritten.
+create_missing_secrets() {
+    local password_file="$secrets_directory/db.password"
+    [[ -e "$password_file" ]] && return
+    mkdir -p "$secrets_directory"
+    (umask 077 && echo 'cowlook-dev-only' > "$password_file")
+    echo "Created $password_file"
+}
+
 start_development_services() {
+    create_missing_secrets
     if ! "${compose[@]}" up --detach --wait --wait-timeout 150; then
         "${compose[@]}" ps --all
         return 1

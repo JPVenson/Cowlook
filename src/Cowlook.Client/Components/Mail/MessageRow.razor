@@ -1,12 +1,10 @@
-@namespace Cowlook.Client.Components.Mail
-
 <div @key="Message.Id" class="cl-row @(Message.IsUnread ? "cl-unread" : "")"
      role="button" tabindex="0" aria-current="@(ActiveId == Message.Id ? "true" : null)"
      data-cl-command="mail.open" @onclick="Open" @onkeydown="OpenOnKeyDown">
     <input class="cl-row-select" type="checkbox" checked="@IsSelected"
            @onclick:stopPropagation @onchange="Toggle"
            aria-label="@string.Format(Text["SelectMessage"], Message.Subject)" />
-    <span class="cl-avatar" data-cl-swatch="@Swatch(Message.Address)" aria-hidden="true">@Text.Initials(Message.Sender)</span>
+    <Avatar Name="@Message.Sender" Address="@Message.Address" />
     <span class="cl-sender cl-truncate">@Message.Sender</span>
     <span class="cl-time">
         @if (Message.IsFlagged)

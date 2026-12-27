@@ -1,0 +1,48 @@
+using System.Security.Cryptography;
+using Cowlook.Server.Components;
+using Cowlook.Server.Configuration;
+using Cowlook.Server.Services;
+
+namespace Cowlook.Server.Http;
+
+/// <summary>Sends visitors without a session to the login page and gives each page its content security policy.</summary>
+internal sealed class PageProtectionMiddleware(RequestDelegate next, HostingOptions hosting)
+{
+    public async Task InvokeAsync(HttpContext context, ISessionService sessions, ISettingsService settings)
+    {
+        if (ResponseHeadersMiddleware.FindPage(context) is not { } page)
+        {
+            await next(context);
+            return;
+        }
+
+        var headers = context.Response.Headers;
+        headers["Cross-Origin-Opener-Policy"] = "same-origin";
+        headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
+        if (page == typeof(Login))
+        {
+            // The form post is checked against the origin, which the browser sends only under this policy.
+            headers["Referrer-Policy"] = "same-origin";
+            headers.ContentSecurityPolicy = "default-src 'none'; style-src 'self'; img-src 'self'; "
+                + "form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+        }
+        else if (await SessionCookie.AuthenticateAsync(context, sessions) is { } session)
+        {
+            var values = (await settings.GetAsync(session.Scope, context.RequestAborted)).Values;
+            var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(24));
+            context.Features.Set(new PageContext(nonce, values.Appearance.Theme, values.General.Language));
+            headers.ContentSecurityPolicy = $"default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'nonce-{nonce}'; "
+                + "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; "
+                + "connect-src 'self'; frame-src 'self'; worker-src 'self'; manifest-src 'self'; "
+                + "base-uri 'self'; form-action 'none'; frame-ancestors 'none'; object-src 'none';"
+                + (hosting.IsHttps ? " upgrade-insecure-requests;" : "");
+        }
+        else
+        {
+            context.Response.Redirect("/" + Contracts.Routes.Login);
+            return;
+        }
+
+        await next(context);
+    }
+}

@@ -1,0 +1,30 @@
+namespace Cowlook.Core.Settings;
+
+/// <summary>Every setting this build knows. A new setting is one line here and one member in the contract.</summary>
+public static class SettingsCatalog
+{
+    public const string Theme = "appearance.theme";
+    public const string Language = "general.language";
+    public const string Density = "mail.list.density";
+    public const string LeadingElement = "mail.list.leadingElement";
+    public const string PreviewLines = "mail.list.previewLines";
+    public const string SenderFirst = "mail.list.senderFirst";
+    public const string RowLayout = "mail.list.rowLayout";
+    public const string ReadingPanePosition = "mail.readingPane.position";
+
+    internal static readonly IReadOnlyDictionary<string, SettingDefinition> Definitions = new[]
+    {
+        SettingDefinition.Choice(Theme, "system", "light", "dark"),
+        SettingDefinition.Choice(Language, "auto", "en", "de"),
+        SettingDefinition.Choice(Density, "cozy", "roomy", "compact"),
+        SettingDefinition.Choice(LeadingElement, "senderImage", "checkbox", "none"),
+        SettingDefinition.Integer(PreviewLines, fallback: -1, minimum: -1, maximum: 2),
+        SettingDefinition.Boolean(SenderFirst, fallback: true),
+        SettingDefinition.Choice(RowLayout, "auto", "multiRow"),
+        SettingDefinition.Choice(ReadingPanePosition, "hidden", "right", "bottom")
+    }.ToDictionary(definition => definition.Key, StringComparer.Ordinal);
+
+    /// <summary>The user's choice, or the shipped default.</summary>
+    public static string Effective(IReadOnlyDictionary<string, string> explicitValues, string key) =>
+        explicitValues.TryGetValue(key, out var value) ? value : Definitions[key].Default;
+}

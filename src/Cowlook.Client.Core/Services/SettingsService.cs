@@ -1,0 +1,59 @@
+using Cowlook.Client.Core.Repositories;
+using Cowlook.Contracts;
+
+namespace Cowlook.Client.Core.Services;
+
+public sealed class SettingsService(ISettingsRepository repository, ClientSession session) : ISettingsService
+{
+    // Shown until the bootstrap call has answered.
+    private ViewSettings _values = new(new("system"), new("auto"),
+        new(new("cozy", "senderImage", PreviewLines: -1, SenderFirst: true, "auto"), new("hidden")));
+
+    public string Theme => _values.Appearance.Theme;
+    public string Language => _values.General.Language;
+    public string Density => _values.Mail.List.Density;
+    public string LeadingElement => _values.Mail.List.LeadingElement;
+    public int PreviewLines => _values.Mail.List.PreviewLines;
+    public bool SenderFirst => _values.Mail.List.SenderFirst;
+    public string RowLayout => _values.Mail.List.RowLayout;
+    public string ReadingPosition => _values.Mail.ReadingPane.Position;
+    public bool IsSaving { get; private set; }
+    public bool HasWriteError { get; private set; }
+
+    public void Show(SettingsDocument document) => _values = document.Values;
+
+    public Task SetThemeAsync(string value) => SaveAsync(new(Appearance: new(value)));
+    public Task SetLanguageAsync(string value) => SaveAsync(new(General: new(value)));
+    public Task SetReadingPositionAsync(string value) => SaveAsync(new(Mail: new(ReadingPane: new(value))));
+    public Task SetDensityAsync(string value) => SaveListAsync(new(Density: value));
+    public Task SetLeadingElementAsync(string value) => SaveListAsync(new(LeadingElement: value));
+    public Task SetPreviewLinesAsync(int value) => SaveListAsync(new(PreviewLines: value));
+    public Task SetSenderFirstAsync(bool value) => SaveListAsync(new(SenderFirst: value));
+    public Task SetRowLayoutAsync(string value) => SaveListAsync(new(RowLayout: value));
+
+    private Task SaveListAsync(ListSettingsPatch list) => SaveAsync(new(Mail: new(list)));
+
+    private async Task SaveAsync(ViewSettingsPatch patch)
+    {
+        if (IsSaving)
+        {
+            return;
+        }
+
+        IsSaving = true;
+        HasWriteError = false;
+        try
+        {
+            Show(await repository.SaveAsync(patch, session.Lifetime));
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            HasWriteError = true;
+            session.EndIfRefused(exception);
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+}

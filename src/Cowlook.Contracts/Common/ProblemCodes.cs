@@ -1,0 +1,16 @@
+namespace Cowlook.Contracts;
+
+/// <summary>Error codes of the unified API that this build can answer with.</summary>
+public static class ProblemCodes
+{
+    public const string BadRequest = "bad-request";
+    public const string ValidationFailed = "validation-failed";
+    public const string Unauthenticated = "unauthenticated";
+    public const string CsrfRejected = "csrf-rejected";
+    public const string NotFound = "not-found";
+    public const string PrincipalChanged = "principal-changed";
+    public const string StateMismatch = "state-mismatch";
+    public const string PayloadTooLarge = "payload-too-large";
+    public const string UnsupportedMediaType = "unsupported-media-type";
+    public const string InternalError = "internal-error";
+}

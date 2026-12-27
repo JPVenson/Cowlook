@@ -1,17 +1,20 @@
 using System.Globalization;
+using Cowlook.Server.Http;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.WebAssembly.Server;
-using Cowlook.Server;
 
 namespace Cowlook.Server.Components;
 
-public partial class App
+public sealed partial class App
 {
     private static readonly InteractiveWebAssemblyRenderMode Browser = new(prerender: false);
+
     [CascadingParameter] private HttpContext Context { get; set; } = default!;
-    private bool LoginPage => Context.GetEndpoint()?.Metadata.GetMetadata<ComponentTypeMetadata>()?.Type == typeof(Login);
-    private string Language => Context.Items[PageProtection.Language] is string lang and ("de" or "en")
-        ? lang : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+
+    private bool IsLogin => ResponseHeadersMiddleware.FindPage(Context) == typeof(Login);
+
+    /// <summary>Null on the login page, which nobody has signed in to see.</summary>
+    private PageContext? Page => Context.Features.Get<PageContext>();
+
+    private string Language => Page?.Language is "de" or "en" ? Page.Language : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
 }

@@ -8,6 +8,9 @@ base=mcr.microsoft.com/dotnet/aspnet@sha256:62902a8f21a98ade71a906ba685357939da9
 tag=${GITHUB_SHA:-$(git rev-parse HEAD)}
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git show -s --format=%ct HEAD)}
 
+# Fingerprinted files of an earlier publish would be measured and shipped as well.
+rm -rf src/Cowlook.Server/bin/Release/net11.0/linux-{x64,arm64}/publish
+
 # Use the two runtime identifiers on the server project. A command-line RID
 # would also change the target of the WebAssembly client.
 dotnet publish src/Cowlook.Server -c Release --no-restore -t:PublishContainer \
@@ -24,12 +27,24 @@ for rid in linux-x64 linux-arm64; do
     scripts/ci-size.py "$publish/wwwroot"
 done
 
+# The server migrates its database before it listens, so the image needs one to start.
+network="cowlook-image-check-$$"
+password_file="$PWD/artifacts/image-check.password"
+mkdir -p "${password_file%/*}"
+echo 'image-check-only' > "$password_file"
+chmod 644 "$password_file" # read by the user of the image
+docker network create "$network" >/dev/null
+database=$(docker run --detach --network "$network" --network-alias cowlook-db \
+    --env POSTGRES_USER=cowlook --env POSTGRES_PASSWORD=image-check-only postgres:18.7)
+trap 'docker rm --force "$database" >/dev/null; docker network rm "$network" >/dev/null; rm -f "$password_file"' EXIT
+
 check_image() (
     platform=$1
     echo "Starting production image for $platform"
     container=$(docker run --detach --pull=never --platform "$platform" \
         --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
         --env Cowlook__Hosting__PublicUrl=https://cowlook.invalid/ \
+        --network "$network" --volume "$password_file:/opt/cowlook/secrets/db.password:ro" \
         --publish 127.0.0.1::8080 "cowlook:$tag")
     trap 'docker rm --force "$container" >/dev/null' EXIT
     [[ $(docker inspect --format '{{.Config.User}}' "$container") == 1654:1654 ]]

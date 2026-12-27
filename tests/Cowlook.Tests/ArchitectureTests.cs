@@ -1,187 +1,132 @@
-using System.Xml.Linq;
 using System.Reflection;
+using Cowlook.Client.Core.Services;
+using Cowlook.Contracts;
+using Cowlook.Core.Repositories;
 using Cowlook.Persistence;
-using Cowlook.Persistence.Configurations;
-using Microsoft.EntityFrameworkCore;
+using Cowlook.Server.Controllers;
+using Cowlook.Server.Http;
+using Microsoft.AspNetCore.Mvc;
 using Xunit;
 
 namespace Cowlook.Tests;
 
+/// <summary>The rules of architecture/14-layered-architecture.md. The compiler checks the project references (D-63).</summary>
 public sealed class ArchitectureTests
 {
+    private static readonly Assembly Server = typeof(ApiControllerBase).Assembly;
+    private static readonly Type[] Controllers =
+        [.. Server.GetTypes().Where(type => type.IsAssignableTo(typeof(ControllerBase)) && !type.IsAbstract)];
+
+    private static readonly string[] ComponentProjects = ["Cowlook.Client", "Cowlook.Server"];
+
     [Fact]
-    public void Blazor_pages_keep_behavior_in_matching_code_behind_files()
+    public void Only_the_repository_interfaces_lead_into_the_store()
     {
-        var root = RepositoryRoot();
-        var roots = new[]
+        // Context, entities and repositories are internal, so no other layer can use them even by mistake.
+        var visible = typeof(IDatabaseMigrator).Assembly.GetExportedTypes()
+            .Where(type => type.Namespace != "Cowlook.Persistence.Migrations");
+        Assert.Equal([nameof(IDatabaseMigrator), nameof(PersistenceServiceCollectionExtensions)],
+            visible.Select(type => type.Name).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void The_context_declares_tables_and_no_operations()
+    {
+        var methods = typeof(CowlookDbContext)
+            .GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+            .Where(method => !method.IsSpecialName && !method.Name.Contains('<', StringComparison.Ordinal));
+        Assert.Equal("OnModelCreating", Assert.Single(methods).Name);
+    }
+
+    [Fact]
+    public void Core_knows_neither_the_web_nor_the_database()
+    {
+        Assert.All(typeof(IUnitOfWork).Assembly.GetReferencedAssemblies(), reference => Assert.True(
+            reference.Name is "Cowlook.Contracts" || reference.Name!.StartsWith("System", StringComparison.Ordinal), reference.Name));
+    }
+
+    [Fact]
+    public void Controllers_depend_on_services_and_never_on_repositories()
+    {
+        Assert.NotEmpty(Controllers);
+        Assert.All(Controllers.SelectMany(ConstructorParameters), parameter => Assert.True(
+            parameter.Namespace!.StartsWith("Cowlook.Server.Services", StringComparison.Ordinal)
+            || parameter == typeof(Cowlook.Server.Configuration.HostingOptions), parameter.FullName));
+    }
+
+    [Fact]
+    public void Only_services_depend_on_repositories()
+    {
+        var users = Server.GetTypes().Where(type => type.IsClass
+            && ConstructorParameters(type).Any(parameter => parameter.Namespace == typeof(IUnitOfWork).Namespace
+                && parameter.IsInterface));
+        Assert.All(users, type => Assert.StartsWith("Cowlook.Server.Services", type.Namespace, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Every_api_controller_has_the_request_filter()
+    {
+        foreach (var controller in Controllers.Where(type => !type.IsAssignableTo(typeof(ApiControllerBase))))
         {
-            Path.Combine(root, "src", "Cowlook.Client"),
-            Path.Combine(root, "src", "Cowlook.Server", "Components")
-        };
-        foreach (var razor in roots.SelectMany(path => Directory.EnumerateFiles(path, "*.razor", SearchOption.AllDirectories))
-            .Where(path => !string.Equals(Path.GetFileName(path), "_Imports.razor", StringComparison.Ordinal)))
-        {
-            var markup = File.ReadAllText(razor);
-            Assert.DoesNotContain("@code", markup, StringComparison.Ordinal);
-            Assert.True(File.Exists(Path.ChangeExtension(razor, ".razor.cs")),
-                $"{Path.GetRelativePath(root, razor)} must have a matching code-behind file.");
+            // The sign-in form is the one controller outside the API. It brings its own protection.
+            Assert.Equal(typeof(DevelopmentSignInController), controller);
+            var action = Assert.Single(controller.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly));
+            Assert.NotNull(action.GetCustomAttribute<ServiceFilterAttribute<SignInFormFilter>>());
         }
+
+        Assert.NotNull(typeof(ApiControllerBase).GetCustomAttribute<ServiceFilterAttribute<ApiRequestFilter>>());
     }
 
     [Fact]
-    public void The_solution_has_explicit_server_layers_and_repository_boundary()
+    public void Components_keep_their_code_behind_and_use_services_only()
     {
         var root = RepositoryRoot();
-        Assert.True(Directory.Exists(Path.Combine(root, "src", "Cowlook.Server", "Controllers")));
-        Assert.True(Directory.Exists(Path.Combine(root, "src", "Cowlook.Server", "Services")));
-        var repositories = Path.Combine(root, "src", "Cowlook.Persistence", "Repositories");
-        Assert.True(Directory.Exists(repositories));
-        Assert.NotEmpty(Directory.EnumerateFiles(repositories, "*.cs", SearchOption.AllDirectories));
-    }
-
-    [Fact]
-    public void Persistence_context_is_an_ef_core_context()
-    {
-        Assert.True(typeof(DbContext).IsAssignableFrom(typeof(CowlookDbContext)));
-    }
-
-    [Fact]
-    public void Persistence_entities_use_explicit_type_configurations()
-    {
-        var configurationTypes = typeof(CowlookDbContext).Assembly.GetTypes()
-            .Where(type => type.Namespace == "Cowlook.Persistence.Configurations")
-            .Where(type => !type.IsAbstract)
-            .Where(type => type.GetInterfaces().Any(contract => contract.IsGenericType
-                && contract.GetGenericTypeDefinition() == typeof(IEntityTypeConfiguration<>)))
-            .ToArray();
-
-        Assert.Equal(5, configurationTypes.Length);
-        Assert.Contains(typeof(PrincipalEntityConfiguration), configurationTypes);
-        Assert.Contains(typeof(AccountEntityConfiguration), configurationTypes);
-        Assert.Contains(typeof(FolderEntityConfiguration), configurationTypes);
-        Assert.Contains(typeof(UserSettingsEntityConfiguration), configurationTypes);
-        Assert.Contains(typeof(SessionEntityConfiguration), configurationTypes);
-
-        var options = new DbContextOptionsBuilder<CowlookDbContext>()
-            .UseInMemoryDatabase("architecture-config")
-            .Options;
-        using var context = new CowlookDbContext(options);
-        Assert.NotNull(context.Model.FindEntityType(typeof(PrincipalEntity))?.FindProperty(nameof(PrincipalEntity.Name)));
-        Assert.Equal(320, context.Model.FindEntityType(typeof(PrincipalEntity))
-            ?.FindProperty(nameof(PrincipalEntity.Name))?.GetMaxLength());
-        Assert.Equal(64, context.Model.FindEntityType(typeof(SessionEntity))
-            ?.FindProperty(nameof(SessionEntity.SecretHash))?.GetMaxLength());
-    }
-
-    [Fact]
-    public void Db_context_exposes_sets_and_configuration_only()
-    {
-        var allowed = new HashSet<string>(StringComparer.Ordinal)
+        var components = ComponentProjects.SelectMany(project => Directory.EnumerateFiles(Path.Combine(root, "src", project), "*.razor", SearchOption.AllDirectories))
+            .Where(path => Path.GetFileName(path) != "_Imports.razor").ToArray();
+        Assert.NotEmpty(components);
+        Assert.All(components, path =>
         {
-            "OnConfiguring", "OnModelCreating"
-        };
-        var methods = typeof(CowlookDbContext).GetMethods(
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
-            .Where(method => !method.IsSpecialName)
-            .Select(method => method.Name)
-            .ToArray();
-
-        Assert.All(methods, method => Assert.Contains(method, allowed));
+            Assert.DoesNotContain("@code", File.ReadAllText(path), StringComparison.Ordinal);
+            Assert.True(File.Exists(path + ".cs"), $"{path} has no code-behind file.");
+            Assert.DoesNotContain("Cowlook.Client.Core.Repositories", File.ReadAllText(path + ".cs"), StringComparison.Ordinal);
+        });
     }
 
     [Fact]
-    public void Client_core_exposes_service_and_repository_abstractions()
+    public void Browser_assemblies_have_no_transitive_server_dependencies()
     {
-        var clientAssembly = typeof(Cowlook.Client.Core.MailStore).Assembly;
-        var repository = clientAssembly.GetType("Cowlook.Client.Core.IMailRepository");
-        var service = clientAssembly.GetType("Cowlook.Client.Core.IMailService");
-        var repositoryImplementation = clientAssembly.GetType("Cowlook.Client.Core.MailApiRepository");
-
-        Assert.NotNull(repository);
-        Assert.NotNull(service);
-        Assert.NotNull(repositoryImplementation);
-        Assert.True(repository!.IsInterface);
-        Assert.True(service!.IsInterface);
-        Assert.True(repository.IsAssignableFrom(repositoryImplementation));
-    }
-
-    [Fact]
-    public void Layer_project_references_do_not_point_inward_or_sideways()
-    {
-        var root = RepositoryRoot();
-        AssertProjectReferencesOnly(root, "Cowlook.Core", "Cowlook.Contracts");
-        AssertProjectReferencesOnly(root, "Cowlook.Persistence", "Cowlook.Contracts", "Cowlook.Core");
-        AssertProjectReferencesOnly(root, "Cowlook.Client.Core", "Cowlook.Contracts");
-    }
-
-    [Fact]
-    public void Controllers_delegate_to_services_instead_of_storage_or_minimal_results()
-    {
-        var root = RepositoryRoot();
-        var controllers = Path.Combine(root, "src", "Cowlook.Server", "Controllers");
-        foreach (var file in Directory.EnumerateFiles(controllers, "*.cs", SearchOption.AllDirectories))
+        var browser = typeof(Cowlook.Client.Routes).Assembly;
+        foreach (var assembly in new[] { browser, typeof(IMailService).Assembly, typeof(CowlookJsonContext).Assembly })
         {
-            var source = File.ReadAllText(file);
-            Assert.DoesNotContain("CowlookDbContext", source, StringComparison.Ordinal);
-            Assert.DoesNotContain("Results.", source, StringComparison.Ordinal);
-        }
-    }
-
-    [Fact]
-    public void Application_services_do_not_construct_with_an_ef_context()
-    {
-        var services = typeof(Cowlook.Server.Services.ICowlookApplicationService).Assembly
-            .GetTypes()
-            .Where(type => type.IsClass && !type.IsAbstract
-                && type.Namespace?.StartsWith("Cowlook.Server.Services", StringComparison.Ordinal) == true)
-            .ToArray();
-
-        Assert.NotEmpty(services);
-        foreach (var service in services)
-        {
-            foreach (var constructor in service.GetConstructors())
+            foreach (var name in assembly.GetReferencedAssemblies().Select(reference => reference.Name!))
             {
-                Assert.DoesNotContain(constructor.GetParameters(), parameter =>
-                    parameter.ParameterType == typeof(CowlookDbContext)
-                    || parameter.ParameterType.IsSubclassOf(typeof(CowlookDbContext)));
+                if (name.StartsWith("Cowlook.", StringComparison.Ordinal))
+                {
+                    Assert.True(name == "Cowlook.Contracts" || (assembly == browser && name == "Cowlook.Client.Core"), name);
+                }
+
+                if (assembly != browser)
+                {
+                    Assert.DoesNotContain("Microsoft.AspNetCore.Components", name);
+                    Assert.DoesNotContain("Microsoft.JSInterop", name);
+                }
             }
         }
     }
 
-    private static void AssertProjectReferencesOnly(string root, string project, params string[] allowed)
-    {
-        var path = Path.Combine(root, "src", project, $"{project}.csproj");
-        var document = XDocument.Load(path);
-        var references = document.Descendants("ProjectReference")
-            .Select(element => NormalizeProjectName((string?)element.Attribute("Include")))
-            .Where(name => name.StartsWith("Cowlook.", StringComparison.Ordinal))
-            .ToArray();
-        Assert.NotEmpty(references);
-        Assert.All(references, reference => Assert.Contains(reference, allowed));
-    }
-
-    private static string NormalizeProjectName(string? include)
-    {
-        var path = (include ?? string.Empty).Replace('\\', '/');
-        return Path.GetFileNameWithoutExtension(path);
-    }
+    private static IEnumerable<Type> ConstructorParameters(Type type) =>
+        type.GetConstructors().SelectMany(constructor => constructor.GetParameters()).Select(parameter => parameter.ParameterType);
 
     private static string RepositoryRoot()
     {
-        foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
-            var directory = new DirectoryInfo(start);
-            while (directory is not null)
+            if (File.Exists(Path.Combine(directory.FullName, "Cowlook.slnx")))
             {
-                if (File.Exists(Path.Combine(directory.FullName, "Cowlook.slnx")))
-                {
-                    return directory.FullName;
-                }
-
-                directory = directory.Parent;
+                return directory.FullName;
             }
         }
 
-        throw new DirectoryNotFoundException("Could not locate the Cowlook repository root.");
+        throw new DirectoryNotFoundException("Could not locate the repository root.");
     }
 }

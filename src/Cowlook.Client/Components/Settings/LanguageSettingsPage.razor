@@ -1,2 +1,12 @@
-@namespace Cowlook.Client.Components.Settings
-<section class="cl-settings-page"><h1>@Text["Language"]</h1><p class="cl-settings-lede">@Text["SettingsLanguageLede"]</p><label class="cl-settings-field"><span>@Text["Language"]</span><select name="language" disabled="@Store.IsSaving" @bind:get="Store.Language" @bind:set="SetLanguageAsync"><option value="auto">@Text["Automatic"]</option><option value="en">@Text["English"]</option><option value="de">@Text["German"]</option></select></label></section>
+<section class="cl-settings-page">
+    <h1>@Text["Language"]</h1>
+    <p class="cl-settings-lede">@Text["SettingsLanguageLede"]</p>
+    <label class="cl-settings-field">
+        <span>@Text["Language"]</span>
+        <select name="language" disabled="@Settings.IsSaving" @bind:get="Settings.Language" @bind:set="SetLanguageAsync">
+            <option value="auto">@Text["Automatic"]</option>
+            <option value="en">@Text["English"]</option>
+            <option value="de">@Text["German"]</option>
+        </select>
+    </label>
+</section>

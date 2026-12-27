@@ -1,2 +1,10 @@
-@namespace Cowlook.Client.Components.Settings
-<section class="cl-settings-page"><h1>@Text["SettingsAppearance"]</h1><p class="cl-settings-lede">@Text["SettingsAppearanceLede"]</p><h2>@Text["Theme"]</h2><div class="cl-settings-cards" role="radiogroup" aria-label="@Text["Theme"]"><ChoiceCard Name="theme" Value="light" Label="Light" Selected="@Store.Theme" Changed="SetThemeAsync" Diagram="☼" /><ChoiceCard Name="theme" Value="dark" Label="Dark" Selected="@Store.Theme" Changed="SetThemeAsync" Diagram="◐" /><ChoiceCard Name="theme" Value="system" Label="System" Selected="@Store.Theme" Changed="SetThemeAsync" Diagram="◑" /></div></section>
+<section class="cl-settings-page">
+    <h1>@Text["SettingsAppearance"]</h1>
+    <p class="cl-settings-lede">@Text["SettingsAppearanceLede"]</p>
+    <h2>@Text["Theme"]</h2>
+    <div class="cl-settings-cards" role="radiogroup" aria-label="@Text["Theme"]">
+        <ChoiceCard Name="theme" Value="light" Label="Light" Selected="@Settings.Theme" Changed="SetThemeAsync" Diagram="☼" />
+        <ChoiceCard Name="theme" Value="dark" Label="Dark" Selected="@Settings.Theme" Changed="SetThemeAsync" Diagram="◐" />
+        <ChoiceCard Name="theme" Value="system" Label="System" Selected="@Settings.Theme" Changed="SetThemeAsync" Diagram="◑" />
+    </div>
+</section>

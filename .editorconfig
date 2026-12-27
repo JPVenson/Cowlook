@@ -23,3 +23,6 @@ indent_size = 2
 [tests/**/*.cs]
 # Sentence-style names for xUnit cases.
 dotnet_diagnostic.CA1707.severity = none
+
+[src/Cowlook.Persistence/Migrations/*.cs]
+generated_code = true

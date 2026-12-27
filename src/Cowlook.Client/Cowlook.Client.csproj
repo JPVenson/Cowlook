@@ -2,7 +2,7 @@
   <PropertyGroup>
     <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
     <StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
-    <!-- Blazor's startup code requires the SDK JSON default. MailApi uses generated metadata. -->
+    <!-- Blazor's startup code requires the SDK JSON default. ApiClient uses generated metadata. -->
     <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
     <IsPackable>false</IsPackable>
   </PropertyGroup>

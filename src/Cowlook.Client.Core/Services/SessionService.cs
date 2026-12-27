@@ -1,0 +1,68 @@
+using Cowlook.Client.Core.Repositories;
+
+namespace Cowlook.Client.Core.Services;
+
+public sealed class SessionService : ISessionService
+{
+    private readonly ISessionRepository _repository;
+    private readonly IMailService _mail;
+    private readonly ISettingsService _settings;
+    private readonly ClientSession _session;
+
+    public SessionService(ISessionRepository repository, IMailService mail, ISettingsService settings, ClientSession session)
+    {
+        _repository = repository;
+        _mail = mail;
+        _settings = settings;
+        _session = session;
+        session.Ended += Clear;
+    }
+
+    public string DisplayName { get; private set; } = "";
+    public string MailboxAddress { get; private set; } = "";
+    public bool IsReady { get; private set; }
+    public bool HasLoadError { get; private set; }
+    public bool HasSignOutError { get; private set; }
+
+    public async Task LoadAsync()
+    {
+        HasLoadError = false;
+        try
+        {
+            var start = await _repository.BootstrapAsync(_session.Lifetime);
+            _session.Begin(start.Session.Principal.Id);
+            DisplayName = start.Session.Principal.DisplayName ?? start.Session.Principal.Name;
+            MailboxAddress = start.Accounts.FirstOrDefault(account => account.IsPrimary)?.Address ?? "";
+            _settings.Show(start.Settings);
+            await _mail.OpenAsync(start.Folders);
+            HasLoadError = _mail.HasReadError;
+            IsReady = !HasLoadError && !_session.Lifetime.IsCancellationRequested;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            HasLoadError = true;
+            _session.EndIfRefused(exception);
+        }
+    }
+
+    public async Task SignOutAsync()
+    {
+        HasSignOutError = false;
+        try
+        {
+            await _repository.SignOutAsync(_session.Lifetime);
+            _session.End();
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            HasSignOutError = true;
+            _session.EndIfRefused(exception);
+        }
+    }
+
+    private void Clear()
+    {
+        IsReady = false;
+        DisplayName = MailboxAddress = "";
+    }
+}

@@ -1,2 +1,11 @@
-@namespace Cowlook.Client.Components.Settings
-<section class="cl-settings-page"><h1>@Text["SettingsAccount"]</h1><p class="cl-settings-lede">@Store.DisplayName</p><div class="cl-settings-account-card"><Icon Name="person" /><div><strong>@Store.MailboxAddress</strong><small>@Text["SettingsAccount"]</small></div></div><button class="cl-settings-signout" data-cl-command="session.signOut" @onclick="SignOutAsync"><Icon Name="exit" /> @Text["SignOut"]</button></section>
+<section class="cl-settings-page">
+    <h1>@Text["SettingsAccount"]</h1>
+    <p class="cl-settings-lede">@Session.DisplayName</p>
+    <div class="cl-settings-account-card">
+        <Icon Name="person" />
+        <div><strong>@Session.MailboxAddress</strong><small>@Text["SettingsAccount"]</small></div>
+    </div>
+    <button class="cl-settings-signout" data-cl-command="session.signOut" @onclick="Session.SignOutAsync">
+        <Icon Name="exit" /> @Text["SignOut"]
+    </button>
+</section>

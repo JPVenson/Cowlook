@@ -5,6 +5,6 @@
   <Project Path="src/Cowlook.Core/Cowlook.Core.csproj" />
   <Project Path="src/Cowlook.Persistence/Cowlook.Persistence.csproj" />
   <Project Path="src/Cowlook.Server/Cowlook.Server.csproj" />
-  <Project Path="tests/Cowlook.Smoke/Cowlook.Smoke.csproj" />
+  <Project Path="tests/Cowlook.Integration.Tests/Cowlook.Integration.Tests.csproj" />
   <Project Path="tests/Cowlook.Tests/Cowlook.Tests.csproj" />
 </Solution>
