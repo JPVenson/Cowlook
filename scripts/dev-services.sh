@@ -4,8 +4,8 @@ set -Eeuo pipefail
 repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 compose=(docker compose --project-name cowlook-dev --file "$repository_root/deploy/dev/compose.yaml")
 
-# Where the development server looks for its secrets (appsettings.json, Storage:Database:PasswordFile).
-secrets_directory="${COWLOOK_SECRETS_DIRECTORY:-/opt/cowlook/secrets}"
+# The development server reads the same variable. It finds its secrets there and keeps its keys there.
+secrets_directory="${COWLOOK_ROOT_DIRECTORY:-/opt/cowlook}/secrets"
 
 print_usage() {
     printf '%s\n' 'Usage: scripts/dev-services.sh start|stop|status|logs|test|reset|mailcow up|mailcow down'

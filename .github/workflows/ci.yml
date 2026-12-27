@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check clean startup, repeat startup and local delivery
         env:
-          COWLOOK_SECRETS_DIRECTORY: ${{ runner.temp }}/secrets
+          COWLOOK_ROOT_DIRECTORY: ${{ runner.temp }}/cowlook
         run: |
           scripts/dev-services.sh start
           scripts/dev-services.sh start
@@ -42,8 +42,7 @@ jobs:
         env:
           BROWSERS: chromium,firefox,webkit
           COWLOOK_BROWSER_OUTPUT: ${{ runner.temp }}/browser
-          COWLOOK_SECRETS_DIRECTORY: ${{ runner.temp }}/secrets
-          Cowlook__Storage__Database__PasswordFile: ${{ runner.temp }}/secrets/db.password
+          COWLOOK_ROOT_DIRECTORY: ${{ runner.temp }}/cowlook
         run: |
           set -eu
           scripts/dev-services.sh start

@@ -62,7 +62,7 @@ public sealed partial class ArchitectureTests
         Assert.NotEmpty(Controllers);
         Assert.All(Controllers.SelectMany(ConstructorParameters), parameter => Assert.True(
             parameter.Namespace!.StartsWith("Cowlook.Server.Services", StringComparison.Ordinal)
-            || parameter == typeof(Cowlook.Server.Configuration.HostingOptions), parameter.FullName));
+            || parameter == typeof(Core.Configuration.SecurityOptions), parameter.FullName));
     }
 
     [Fact]

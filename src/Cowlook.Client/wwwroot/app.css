@@ -63,7 +63,9 @@ body { margin: 0; }
 .cl-workspace :is(h1, h2, h3, p) { margin: 0; }
 .cl-workspace :is(h1, h2, h3) { font-weight: 650; line-height: 1.35; }
 .cl-workspace :is(button, select, textarea, input) { font: inherit; color: inherit; }
-.cl-workspace button {
+/* Two selectors on purpose: inside :is() the link would lift the button above the rules that hide it. */
+.cl-workspace button,
+.cl-workspace a.cl-icon-button {
     border: 0;
     border-radius: var(--cl-small);
     background: none;
@@ -77,8 +79,11 @@ body { margin: 0; }
     min-block-size: 34px;
 }
 
-.cl-workspace button:hover { background: var(--cl-hover); }
-.cl-workspace button.cl-icon-button { padding: 6px; min-inline-size: 34px; }
+.cl-workspace a.cl-icon-button { color: inherit; }
+.cl-workspace button:hover,
+.cl-workspace a.cl-icon-button:hover { background: var(--cl-hover); }
+.cl-workspace button.cl-icon-button,
+.cl-workspace a.cl-icon-button { padding: 6px; min-inline-size: 34px; }
 .cl-workspace button.cl-primary { background: var(--cl-brand); color: var(--cl-on-brand); font-weight: 600; }
 .cl-workspace button.cl-primary:hover { background: var(--cl-brand-hover); }
 .cl-workspace :is(button, select, textarea, input):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
@@ -100,7 +105,8 @@ body { margin: 0; }
 
 .cl-brand { display: flex; gap: 10px; align-items: center; inline-size: calc(var(--cl-folder-width) - 32px); }
 .cl-brand strong { font-size: 21px; letter-spacing: -0.6px; }
-.cl-topbar button:hover { background: var(--cl-tint); }
+.cl-topbar button:hover,
+.cl-topbar a.cl-icon-button:hover { background: var(--cl-tint); }
 .cl-demo {
     margin-inline-start: auto;
     padding: 3px 9px;

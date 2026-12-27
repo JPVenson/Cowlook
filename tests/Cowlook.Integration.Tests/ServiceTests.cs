@@ -114,17 +114,20 @@ public sealed class ServiceTests(CowlookServer server)
     [Fact]
     public async Task The_oldest_session_makes_room_for_the_twenty_first()
     {
-        var user = await TestUser.SignInAsync(server);
+        // With a clock of its own, because "oldest" must not depend on the clock of the machine.
+        var clock = new TestClock();
+        await using var host = server.StartAnother(await server.CreateDatabaseAsync(), clock);
+        var user = await TestUser.SignInAsync(host);
         for (var count = 0; count < SessionPolicy.MaxSessionsPerPrincipal; count++)
         {
-            await server.Services.InScopeAsync(user.Scope, services => services.GetRequiredService<ISessionService>()
-                .CreateAsync(user.Scope, "test", isSharedComputer: false, _token));
+            clock.Advance(TimeSpan.FromSeconds(1));
+            await user.SignInAgainAsync(host);
         }
 
-        var active = await server.Services.InScopeAsync(user.Scope, services =>
+        var active = await host.Services.InScopeAsync(user.Scope, services =>
             services.GetRequiredService<ISessionRepository>().ListActiveAsync(user.Scope, _token));
         Assert.Equal(SessionPolicy.MaxSessionsPerPrincipal, active.Count);
-        Assert.Equal(new(null, SignInReasons.SessionLimit), await server.Services.InScopeAsync(null, services =>
+        Assert.Equal(new(null, SignInReasons.SessionLimit), await host.Services.InScopeAsync(null, services =>
             services.GetRequiredService<ISessionService>().ValidateAsync(user.Secret, _token)));
     }
 

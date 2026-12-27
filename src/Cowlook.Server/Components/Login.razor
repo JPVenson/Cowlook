@@ -1,7 +1,7 @@
 @page "/login"
 @attribute [EnableRateLimiting(RateLimits.SignIn)]
 <main>
-    <div class="cl-brand"><img src="/mark.svg" width="36" height="36" alt="" />cowlook</div>
+    <div class="cl-brand"><img src="/mark.svg" width="36" height="36" alt="" />@Ui.ProductName</div>
     @if (Environment.IsDevelopment())
     {
         <h1>@Text["Title"]</h1>

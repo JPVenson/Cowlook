@@ -1,3 +1,5 @@
+using Cowlook.Contracts;
+
 namespace Cowlook.Client.Core.Services;
 
 /// <summary>Start and end of the application in this tab.</summary>
@@ -5,6 +7,9 @@ public interface ISessionService
 {
     string DisplayName { get; }
     string MailboxAddress { get; }
+
+    /// <summary>What this installation calls itself, where its help is, and the languages it offers.</summary>
+    UiInfo Ui { get; }
 
     /// <summary>Whether the first screen can be shown.</summary>
     bool IsReady { get; }

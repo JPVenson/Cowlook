@@ -1,4 +1,5 @@
 using System.Globalization;
+using Cowlook.Core.Configuration;
 using Cowlook.Server.Http;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -9,6 +10,7 @@ public sealed partial class App
 {
     private static readonly InteractiveWebAssemblyRenderMode Browser = new(prerender: false);
 
+    [Inject] private UiOptions Ui { get; set; } = default!;
     [CascadingParameter] private HttpContext Context { get; set; } = default!;
 
     private bool IsLogin => ResponseHeadersMiddleware.FindPage(Context) == typeof(Login);

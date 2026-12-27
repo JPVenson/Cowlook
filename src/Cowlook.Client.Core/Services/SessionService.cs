@@ -1,4 +1,5 @@
 using Cowlook.Client.Core.Repositories;
+using Cowlook.Contracts;
 
 namespace Cowlook.Client.Core.Services;
 
@@ -20,6 +21,7 @@ public sealed class SessionService : ISessionService
 
     public string DisplayName { get; private set; } = "";
     public string MailboxAddress { get; private set; } = "";
+    public UiInfo Ui { get; private set; } = new(Cultures: ["en"]);
     public bool IsReady { get; private set; }
     public bool HasLoadError { get; private set; }
     public bool HasSignOutError { get; private set; }
@@ -33,6 +35,7 @@ public sealed class SessionService : ISessionService
             _session.Begin(start.Session.Principal.Id);
             DisplayName = start.Session.Principal.DisplayName ?? start.Session.Principal.Name;
             MailboxAddress = start.Accounts.FirstOrDefault(account => account.IsPrimary)?.Address ?? "";
+            Ui = start.Session.Ui;
             _settings.Show(start.Settings);
             await _mail.OpenAsync(start.Folders);
             HasLoadError = _mail.HasReadError;

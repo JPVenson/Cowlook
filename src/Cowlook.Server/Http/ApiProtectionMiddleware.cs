@@ -1,5 +1,5 @@
 using Cowlook.Contracts;
-using Cowlook.Server.Configuration;
+using Cowlook.Core.Configuration;
 using Cowlook.Server.Services;
 using Microsoft.AspNetCore.Http.Features;
 

@@ -29,14 +29,15 @@ done
 
 # The server migrates its database before it listens, so the image needs one to start.
 network="cowlook-image-check-$$"
-password_file="$PWD/artifacts/image-check.password"
-mkdir -p "${password_file%/*}"
-echo 'image-check-only' > "$password_file"
-chmod 644 "$password_file" # read by the user of the image
+secrets="$PWD/artifacts/image-check"
+mkdir -p "$secrets"
+echo 'image-check-only' > "$secrets/db.password"
+echo 'image-check-only-token-of-enough-length' > "$secrets/broker.token"
+chmod 755 "$secrets" && chmod 644 "$secrets"/* # read by the user of the image
 docker network create "$network" >/dev/null
 database=$(docker run --detach --network "$network" --network-alias cowlook-db \
     --env POSTGRES_USER=cowlook --env POSTGRES_PASSWORD=image-check-only postgres:18.7)
-trap 'docker rm --force "$database" >/dev/null; docker network rm "$network" >/dev/null; rm -f "$password_file"' EXIT
+trap 'docker rm --force "$database" >/dev/null; docker network rm "$network" >/dev/null; rm -rf "$secrets"' EXIT
 
 check_image() (
     platform=$1
@@ -44,7 +45,10 @@ check_image() (
     container=$(docker run --detach --pull=never --platform "$platform" \
         --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
         --env Cowlook__Hosting__PublicUrl=https://cowlook.invalid/ \
-        --network "$network" --volume "$password_file:/opt/cowlook/secrets/db.password:ro" \
+        --env Cowlook__BackEnds__mailcow__Type=mailcow --env Cowlook__BackEnds__mailcow__Hostname=mail.invalid \
+        --env Cowlook__BackEnds__mailcow__OAuth2__ClientId=image-check \
+        --network "$network" --volume "$secrets:/opt/cowlook/secrets:ro" \
+        --tmpfs /opt/cowlook/keys:uid=1654,gid=1654,mode=700 \
         --publish 127.0.0.1::8080 "cowlook:$tag")
     trap 'docker rm --force "$container" >/dev/null' EXIT
     [[ $(docker inspect --format '{{.Config.User}}' "$container") == 1654:1654 ]]

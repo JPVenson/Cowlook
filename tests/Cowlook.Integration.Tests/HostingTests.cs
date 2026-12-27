@@ -1,0 +1,130 @@
+using System.Net;
+using System.Net.Http.Json;
+using Cowlook.Contracts;
+using Cowlook.Server.Http;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace Cowlook.Integration.Tests;
+
+/// <summary>What the configuration changes in the running server.</summary>
+public sealed class HostingTests(CowlookServer server)
+{
+    private const string Proxy = "172.30.0.1";
+    private readonly CancellationToken _token = TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Behind_a_trusted_proxy_every_client_has_an_allowance_of_its_own()
+    {
+        await using var instance = await StartBehindAsync(Proxy, ("Cowlook:Hosting:TrustedProxies:0", "172.30.0.0/24"));
+        Assert.Equal(30, await CountAcceptedAsync(instance, _ => "203.0.113.7"));
+        Assert.Equal(1, await CountAcceptedAsync(instance, _ => "203.0.113.8", attempts: 1));
+    }
+
+    [Theory]
+    [InlineData("198.51.100.9", "172.30.0.0/24")]
+    [InlineData(Proxy, null)]
+    public async Task A_client_nobody_trusts_cannot_invent_addresses(string peer, string? trusted)
+    {
+        await using var instance = await StartBehindAsync(
+            peer, trusted is null ? [] : [("Cowlook:Hosting:TrustedProxies:0", trusted)]);
+        Assert.Equal(30, await CountAcceptedAsync(instance, attempt => $"203.0.113.{attempt}"));
+    }
+
+    [Fact]
+    public async Task The_operators_name_help_and_language_reach_the_pages_and_the_client()
+    {
+        await using var instance = server.StartAnother(await server.CreateDatabaseAsync(), null,
+            ("Cowlook:Ui:ProductName", "Example Post"), ("Cowlook:Ui:HelpUrl", "https://help.example/"),
+            ("Cowlook:Ui:DefaultCulture", "de"), ("Cowlook:Hosting:MaxUploadSize", "25MiB"));
+        using var visitor = TestUser.OpenAnonymousBrowser(instance);
+        visitor.DefaultRequestHeaders.Add("Accept-Language", "fr");
+        var login = await visitor.GetStringAsync("login", _token);
+        Assert.Contains("<title>Example Post</title>", login);
+        Assert.Contains("lang=\"de\"", login);
+
+        using var browser = (await TestUser.SignInAsync(instance)).OpenBrowser(instance);
+        var session = await browser.GetFromJsonAsync("api/v1/session", CowlookJsonContext.Default.SessionResponse, _token);
+        Assert.Equal(("Example Post", "https://help.example/"), (session!.Ui.ProductName, session.Ui.HelpUrl));
+        Assert.Equal(["de", "en"], session.Ui.Cultures!);
+        Assert.Equal(25 << 20, session.Limits.MaxUploadBytes);
+    }
+
+    [Theory]
+    [InlineData("true", false)]
+    [InlineData("false", true)]
+    public async Task Only_the_development_switch_makes_a_cookie_insecure(string isAllowed, bool isSecure)
+    {
+        await using var instance = server.StartAnother(
+            await server.CreateDatabaseAsync(), null, ("Cowlook:Security:AllowInsecureCookies", isAllowed));
+        using var browser = TestUser.OpenAnonymousBrowser(instance);
+        using var response = await SignInAsync(browser, await ApiProtectionTests.ReadTokenAsync(browser));
+        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), value => value.StartsWith(SessionCookie.Name, StringComparison.Ordinal));
+        Assert.Equal(isSecure, cookie.Contains("; secure", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_form_that_was_opened_before_a_restart_still_works()
+    {
+        var database = await server.CreateDatabaseAsync();
+        string token, cookies;
+        await using (var first = server.StartAnother(database))
+        {
+            using var before = first.CreateClient(new() { HandleCookies = false });
+            using var page = await before.GetAsync("login", _token);
+            cookies = string.Join("; ", page.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0]));
+            var html = await page.Content.ReadAsStringAsync(_token);
+            token = html.Split("name=\"__RequestVerificationToken\" value=\"")[1].Split('"')[0];
+        }
+
+        // The key ring is on disk, so the second server can read what the first one protected.
+        await using var second = server.StartAnother(database);
+        using var after = second.CreateClient(new() { HandleCookies = false, AllowAutoRedirect = false });
+        after.DefaultRequestHeaders.Add("Sec-Fetch-Site", "same-origin");
+        after.DefaultRequestHeaders.Add("Cookie", cookies);
+        using var response = await SignInAsync(after, token);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+    }
+
+    private Task<HttpResponseMessage> SignInAsync(HttpClient browser, string token) => browser.PostAsync("auth/dev-sign-in",
+        new FormUrlEncodedContent([KeyValuePair.Create("__RequestVerificationToken", token)]), _token);
+
+    /// <summary>Asks for the login page 31 times unless told otherwise. 30 are allowed in ten minutes.</summary>
+    private async Task<int> CountAcceptedAsync(WebApplicationFactory<Program> instance, Func<int, string> clientAddress, int attempts = 31)
+    {
+        using var browser = TestUser.OpenAnonymousBrowser(instance);
+        var accepted = 0;
+        for (var attempt = 1; attempt <= attempts; attempt++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "login");
+            request.Headers.Add("X-Forwarded-For", clientAddress(attempt));
+            using var response = await browser.SendAsync(request, _token);
+            accepted += response.StatusCode == HttpStatusCode.OK ? 1 : 0;
+        }
+
+        return accepted;
+    }
+
+    private async Task<WebApplicationFactory<Program>> StartBehindAsync(string peer, params (string Key, string Value)[] settings) =>
+        server.StartAnother(await server.CreateDatabaseAsync(), null, settings).WithWebHostBuilder(host =>
+            host.ConfigureTestServices(services => services.AddSingleton<IStartupFilter>(new PeerAddress(IPAddress.Parse(peer)))));
+
+    /// <summary>The test server has no connections, so it is told who is at the other end.</summary>
+    private sealed class PeerAddress(IPAddress address) : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => application =>
+        {
+            application.Use((context, following) =>
+            {
+                context.Connection.RemoteIpAddress = address;
+                return following(context);
+            });
+            next(application);
+        };
+    }
+}

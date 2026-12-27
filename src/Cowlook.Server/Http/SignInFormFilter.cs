@@ -1,5 +1,5 @@
 using Cowlook.Contracts;
-using Cowlook.Server.Configuration;
+using Cowlook.Core.Configuration;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc.Filters;
 

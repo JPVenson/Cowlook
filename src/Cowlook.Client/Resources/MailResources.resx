@@ -81,4 +81,5 @@
   <data name="NoSubject" xml:space="preserve"><value>(No subject)</value></data>
   <data name="ReplyPrefix" xml:space="preserve"><value>Re</value></data>
   <data name="ForwardPrefix" xml:space="preserve"><value>Fwd</value></data>
+  <data name="Help" xml:space="preserve"><value>Help</value></data>
 </root>

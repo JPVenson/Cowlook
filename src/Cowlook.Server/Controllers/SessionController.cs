@@ -1,5 +1,5 @@
 using Cowlook.Contracts;
-using Cowlook.Server.Configuration;
+using Cowlook.Core.Configuration;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Cowlook.Server.Controllers;
 
 [Route(Routes.ApiPrefix)]
-public sealed class SessionController(IBootstrapService bootstrap, ISessionService sessions, HostingOptions hosting)
+public sealed class SessionController(IBootstrapService bootstrap, ISessionService sessions, SecurityOptions security)
     : ApiControllerBase
 {
     [HttpGet(Routes.Bootstrap), SessionUse(SessionUse.Session)]
@@ -35,7 +35,7 @@ public sealed class SessionController(IBootstrapService bootstrap, ISessionServi
 
     private SignOutResponse ForgetBrowser()
     {
-        SessionCookie.Delete(HttpContext, hosting);
+        SessionCookie.Delete(HttpContext, security);
         Response.Headers["Clear-Site-Data"] = "\"cache\", \"storage\"";
         return new("/" + Routes.Login);
     }

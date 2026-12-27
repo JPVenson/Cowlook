@@ -1,11 +1,12 @@
 using Cowlook.Contracts;
+using Cowlook.Core.Configuration;
 using Cowlook.Core.Repositories;
 
 namespace Cowlook.Server.Services;
 
 internal sealed class BootstrapService(
     IPrincipalRepository principals, IAccountService accounts, IFolderService folders, ISettingsService settings,
-    IStateService states, TimeProvider clock)
+    IStateService states, HostingOptions hosting, UiOptions ui, TimeProvider clock)
     : IBootstrapService
 {
     private const int RevalidateSeconds = 300;
@@ -18,7 +19,8 @@ internal sealed class BootstrapService(
         var principal = await principals.GetAsync(session.Scope, cancellationToken);
         return new(session.Id.Value, new(principal.Id.Value, principal.Subject, principal.DisplayName), session.Authenticator,
             session.CreatedAt, session.AbsoluteExpiresAt, RevalidateSeconds, new(BuildInfo.Id, clock.GetUtcNow()), Features,
-            new SessionLimits(), new UiInfo(Cultures: ["en", "de"]));
+            new SessionLimits(MaxUploadBytes: hosting.MaxUploadSize), new UiInfo(ui.ProductName, HelpUrl: ui.HelpUrl?.AbsoluteUri,
+                Cultures: [ui.DefaultCulture, .. UiOptions.ShippedCultures.Where(culture => culture != ui.DefaultCulture)]));
     }
 
     public async Task<BootstrapResponse> GetAsync(SessionDto session, CancellationToken cancellationToken)

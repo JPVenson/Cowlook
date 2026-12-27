@@ -148,8 +148,7 @@ public sealed class ApiProtectionTests(CowlookServer server)
     [Fact]
     public async Task The_preview_does_not_exist_outside_development()
     {
-        await using var production = server.StartAnother(await server.CreateDatabaseAsync(), null,
-            ("environment", "Production"), ("Cowlook:Hosting:PublicUrl", "https://mail.example"));
+        await using var production = server.StartAnother(await server.CreateDatabaseAsync(), null, CowlookServer.ProductionSettings);
         using var browser = TestUser.OpenAnonymousBrowser(production);
         using var signIn = await browser.PostAsync("auth/dev-sign-in", new FormUrlEncodedContent([]), _token);
         Assert.Equal(HttpStatusCode.NotFound, signIn.StatusCode);
@@ -158,9 +157,9 @@ public sealed class ApiProtectionTests(CowlookServer server)
         Assert.DoesNotContain("dev-sign-in", await browser.GetStringAsync("login", _token));
     }
 
-    private async Task<string> ReadTokenAsync(HttpClient browser)
+    internal static async Task<string> ReadTokenAsync(HttpClient browser)
     {
-        var page = await browser.GetStringAsync("login", _token);
+        var page = await browser.GetStringAsync("login", TestContext.Current.CancellationToken);
         const string marker = "name=\"__RequestVerificationToken\" value=\"";
         var start = page.IndexOf(marker, StringComparison.Ordinal) + marker.Length;
         return page[start..page.IndexOf('"', start)];

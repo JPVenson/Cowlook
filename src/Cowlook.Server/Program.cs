@@ -1,4 +1,6 @@
+using System.Data.Common;
 using Cowlook.Contracts;
+using Cowlook.Core.Configuration;
 using Cowlook.Persistence;
 using Cowlook.Server;
 using Cowlook.Server.Components;
@@ -6,20 +8,18 @@ using Cowlook.Server.Configuration;
 using Cowlook.Server.Http;
 
 var builder = WebApplication.CreateBuilder(args);
-var exitCode = StartupConfiguration.Load(builder, args, out var checkOnly, out var options);
+var (options, exitCode) = StartupConfiguration.Load(builder, args);
 if (options is null)
 {
     return exitCode;
 }
 
-if (checkOnly)
-{
-    Console.WriteLine("Hosting, session and storage settings validated.");
-    return ExitCodes.Success;
-}
-
 builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
-builder.Services.AddCowlookPersistence(options.Storage.CreateConnectionString());
+builder.Services.AddCowlookPersistence(new DbConnectionStringBuilder
+{
+    ConnectionString = options.Storage.ConnectionString,
+    ["Password"] = SecretReader.Read(options.Storage.PasswordFile)
+}.ConnectionString);
 builder.Services.AddCowlookServices(options);
 builder.Services.AddCowlookApi(builder.Environment.IsDevelopment());
 if (builder.Environment.IsDevelopment())
@@ -27,10 +27,12 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddDevelopmentPreview();
 }
 
+KeyRing.Add(builder.Services, options.KeyRing);
 builder.Services.AddLocalization();
 builder.Services.AddRazorComponents().AddInteractiveWebAssemblyComponents();
 
 var app = builder.Build();
+ConfigurationLog.Write(app.Logger, options);
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var database = scope.ServiceProvider.GetRequiredService<IDatabaseStartup>();
@@ -40,6 +42,12 @@ await using (var scope = app.Services.CreateAsyncScope())
     }
 }
 
+if (options.Hosting.TrustedProxies.Count != 0)
+{
+    // Without a list of proxies the framework would believe everybody.
+    app.UseForwardedHeaders();
+}
+
 app.UseExceptionHandler(error => error.Run(context =>
 {
     // The framework cleared the headers together with the failed response.
@@ -47,7 +55,8 @@ app.UseExceptionHandler(error => error.Run(context =>
     return ApiProblems.WriteAsync(context, ApiProblems.Create(context, ProblemCodes.InternalError));
 }));
 app.UseRouting();
-app.UseRequestLocalization(["en", "de"]);
+app.UseRequestLocalization(localization => localization.SetDefaultCulture(options.Ui.DefaultCulture)
+    .AddSupportedCultures([.. UiOptions.ShippedCultures]).AddSupportedUICultures([.. UiOptions.ShippedCultures]));
 app.UseMiddleware<ResponseHeadersMiddleware>();
 app.UseMiddleware<PageProtectionMiddleware>();
 app.UseMiddleware<ApiProtectionMiddleware>();

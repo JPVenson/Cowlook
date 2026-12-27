@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using DotNet.Testcontainers.Configurations;
 using Testcontainers.PostgreSql;
 using Xunit;
 
@@ -18,14 +19,29 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
 {
     private const string Password = "integration-only";
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18.7").Build();
-    private readonly string _passwordFile = Path.Combine(AppContext.BaseDirectory, $"{Guid.NewGuid():N}.password");
+    private readonly PostgreSqlContainer _postgres;
+    private readonly string _root = Path.Combine(AppContext.BaseDirectory, $"installation-{Guid.NewGuid():N}");
     private string _database = "";
+
+    public CowlookServer()
+    {
+        // The library starts a helper that removes containers of crashed runs, and waits for its log by wall-clock time.
+        // The clock of a WSL machine can step back by seconds, and then it waits in vain. DisposeAsync does the same job.
+        TestcontainersSettings.ResourceReaperEnabled = false;
+        _postgres = new PostgreSqlBuilder("postgres:18.7").WithName($"cowlook-integration-{Guid.NewGuid():N}").Build();
+    }
 
     public async ValueTask InitializeAsync()
     {
         await _postgres.StartAsync();
-        await File.WriteAllTextAsync(_passwordFile, Password);
+
+        // What a set-up script would create. Every server of this process finds it through the variable.
+        Directory.CreateDirectory(Path.Combine(_root, "keys"));
+        Directory.CreateDirectory(Path.Combine(_root, "secrets"));
+        await File.WriteAllTextAsync(Path.Combine(_root, "secrets", "db.password"), Password);
+        await File.WriteAllTextAsync(Path.Combine(_root, "secrets", "broker.token"), new string('t', 32));
+        Environment.SetEnvironmentVariable("COWLOOK_ROOT_DIRECTORY", _root);
+        Environment.SetEnvironmentVariable("COWLOOK_CONFIG_FILE", "");
 
         // As in production, cowlook owns its database but is not a superuser.
         await ExecuteAsAdministratorAsync($"CREATE ROLE cowlook LOGIN PASSWORD '{Password}'");
@@ -40,7 +56,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
     {
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
-        File.Delete(_passwordFile);
+        Directory.Delete(_root, recursive: true);
     }
 
     /// <summary>Creates an empty database, for a test that needs a server or a store of its own.</summary>
@@ -50,6 +66,16 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         await ExecuteAsAdministratorAsync($"CREATE DATABASE {name} OWNER cowlook");
         return name;
     }
+
+    /// <summary>What an installation has to say about itself outside of Development.</summary>
+    public static readonly (string Key, string Value)[] ProductionSettings =
+    [
+        ("environment", "Production"),
+        ("Cowlook:Hosting:PublicUrl", "https://mail.example"),
+        ("Cowlook:BackEnds:mailcow:Type", "mailcow"),
+        ("Cowlook:BackEnds:mailcow:Hostname", "mailcow.example"),
+        ("Cowlook:BackEnds:mailcow:OAuth2:ClientId", "client")
+    ];
 
     /// <summary>Starts another server. Only one can use a database at a time.</summary>
     public WebApplicationFactory<Program> StartAnother(
@@ -85,7 +111,6 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Cowlook:Storage:Database:ConnectionString", ConnectionString(_database));
-        builder.UseSetting("Cowlook:Storage:Database:PasswordFile", _passwordFile);
         builder.ConfigureTestServices(services => services.ConfigureDbContext<CowlookDbContext>(
             options => options.AddInterceptors(new OwnerConditionInterceptor())));
     }

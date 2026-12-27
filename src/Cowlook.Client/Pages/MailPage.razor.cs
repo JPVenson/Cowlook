@@ -14,7 +14,7 @@ public sealed partial class MailPage
     [Inject] private TimeProvider Clock { get; set; } = default!;
 
     private static readonly (string Filter, string Key)[] Filters = [("all", "All"), ("unread", "Unread"), ("flagged", "Flagged")];
-    private MailText Text { get; set; } = new("auto");
+    private MailText Text { get; set; } = new("auto", fallback: "en");
 
     private string search = string.Empty;
     private string filter = "all";
@@ -87,7 +87,7 @@ public sealed partial class MailPage
 
     private void FollowSettings()
     {
-        Text = new(Settings.Language);
+        Text = new(Settings.Language, Session.Ui.Cultures?[0] ?? "en");
         if (readingPosition != Settings.ReadingPosition)
         {
             // A message opened in the old place would otherwise cover the list in the new one.

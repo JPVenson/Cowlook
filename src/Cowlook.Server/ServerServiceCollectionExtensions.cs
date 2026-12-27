@@ -1,11 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Cowlook.Contracts;
+using Cowlook.Core.Configuration;
 using Cowlook.Persistence;
 using Cowlook.Server.Configuration;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services;
 using Cowlook.Server.Services.Development;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cowlook.Server;
@@ -16,8 +18,23 @@ internal static class ServerServiceCollectionExtensions
     public static IServiceCollection AddCowlookServices(this IServiceCollection services, CowlookOptions options)
     {
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(options);
         services.AddSingleton(options.Hosting);
         services.AddSingleton(options.Session);
+        services.AddSingleton(options.Ui);
+        services.AddSingleton(options.Security);
+        services.Configure<ForwardedHeadersOptions>(headers =>
+        {
+            headers.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+            headers.ForwardLimit = 1;
+            headers.AllowedHosts = [options.Hosting.PublicUrl.Host];
+            headers.KnownProxies.Clear();
+            headers.KnownIPNetworks.Clear();
+            foreach (var network in options.Hosting.TrustedProxies)
+            {
+                headers.KnownIPNetworks.Add(network);
+            }
+        });
         services.AddScoped<ISessionService, SessionService>();
         services.AddScoped<IPrincipalService, PrincipalService>();
         services.AddScoped<IAccountService, AccountService>();

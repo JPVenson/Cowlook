@@ -1,12 +1,12 @@
 using System.Security.Cryptography;
 using Cowlook.Server.Components;
-using Cowlook.Server.Configuration;
+using Cowlook.Core.Configuration;
 using Cowlook.Server.Services;
 
 namespace Cowlook.Server.Http;
 
 /// <summary>Sends visitors without a session to the login page and gives each page its content security policy.</summary>
-internal sealed class PageProtectionMiddleware(RequestDelegate next, HostingOptions hosting)
+internal sealed class PageProtectionMiddleware(RequestDelegate next, HostingOptions hosting, SecurityOptions security)
 {
     public async Task InvokeAsync(HttpContext context, ISessionService sessions, ISettingsService settings)
     {
@@ -31,11 +31,13 @@ internal sealed class PageProtectionMiddleware(RequestDelegate next, HostingOpti
             var values = (await settings.GetAsync(session.Scope, context.RequestAborted)).Values;
             var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(24));
             context.Features.Set(new PageContext(nonce, values.Appearance.Theme, values.General.Language));
-            headers.ContentSecurityPolicy = $"default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'nonce-{nonce}'; "
+            var policy = $"default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'nonce-{nonce}'; "
                 + "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; "
                 + "connect-src 'self'; frame-src 'self'; worker-src 'self'; manifest-src 'self'; "
                 + "base-uri 'self'; form-action 'none'; frame-ancestors 'none'; object-src 'none';"
                 + (hosting.IsHttps ? " upgrade-insecure-requests;" : "");
+            headers.ContentSecurityPolicy = security.ReportOnlyContentPolicy ? default : policy;
+            headers.ContentSecurityPolicyReportOnly = security.ReportOnlyContentPolicy ? policy : default;
         }
         else
         {

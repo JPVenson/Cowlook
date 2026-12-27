@@ -27,6 +27,7 @@ public sealed partial class Icon
         "trash" => "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7",
         "junk" => "M8 2h8l6 6v8l-6 6H8l-6-6V8Zm4 5v6m0 4v.1",
         "folder" => "M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z",
+        "help" => "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9.5a3 3 0 1 1 4.2 2.7c-.8.4-1.2 1-1.2 1.8m0 3v.1",
         "exit" => "M11 3H5q-2 0-2 2v14q0 2 2 2h6m-1-9h12l-5-5m5 5-5 5",
         "sort" => "M7 21V3L3 7m4-4 4 4m6-4v18l4-4m-4 4-4-4",
         _ => throw new InvalidOperationException(Name)

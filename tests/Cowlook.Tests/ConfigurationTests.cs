@@ -1,97 +1,416 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Cowlook.Server.Configuration;
-using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace Cowlook.Tests;
 
-public sealed class ConfigurationTests
+public sealed class ConfigurationTests : IDisposable
 {
-    [Theory]
-    [InlineData("https://user:secret@example.test/")]
-    [InlineData("mailto:person@example.test")]
-    [InlineData("https://example.test/folder")]
-    [InlineData("https://example.test/#fragment")]
-    [InlineData("/relative")]
-    [InlineData("http://localhost?login=yes")]
-    public void Invalid_origins_are_refused_without_echoing_the_value(string url)
+    private readonly ConfigurationCheck _check = new();
+
+    public void Dispose() => _check.Dispose();
+
+    [Fact]
+    public void The_documented_example_is_accepted_and_the_rest_are_defaults()
     {
-        var error = Assert.Throws<ConfigurationFinding>(
-            () => HostingOptions.Read(Configure(("Hosting:PublicUrl", url)), requireHttps: false));
-        Assert.StartsWith("CFG321 Cowlook:Hosting:PublicUrl", error.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain(url, error.Message);
+        Assert.True(_check.Run(out var options, arguments: "--strict"), _check.Output);
+        Assert.Empty(_check.Findings);
+        Assert.Equal("https://webmail.example.org", options.Hosting.Origin);
+        Assert.Equal(IPNetwork.Parse("172.30.0.1/32"), Assert.Single(options.Hosting.TrustedProxies));
+        Assert.Equal((TimeSpan.FromDays(7), TimeSpan.FromDays(30)), (options.Session.IdleTimeout, options.Session.AbsoluteTimeout));
+        var backEnd = options.BackEnd!;
+        Assert.Equal(("mailcow", "Example Mail", "https://mail.example.org/"), (backEnd.Id, backEnd.DisplayName, backEnd.WebUrl.AbsoluteUri));
+        Assert.Equal(("mail.example.org", 993, 465), (backEnd.Imap.Endpoint.Host, backEnd.Imap.Endpoint.Port, backEnd.Smtp.Port));
+        Assert.Equal("webmail.example.org", backEnd.Mailcow.InstanceLabel);
+        Assert.Null(backEnd.AllowedUsers);
+        Assert.Equal((20L << 30, 10L << 30), (options.Storage.BlobQuota, options.Storage.MinFreeSpace));
+        Assert.Contains("redirect address to register: https://webmail.example.org/auth/oauth/mailcow/callback", _check.Output);
+    }
+
+    [Theory]
+    [InlineData("\"PublicUrl\": \"https://webmail.example.org/\",", "CFG203", "Cowlook:Hosting:PublicUrl")]
+    [InlineData("\"Type\": \"mailcow\",", "CFG203", "Cowlook:BackEnds:mailcow:Type")]
+    [InlineData("\"Hostname\": \"mail.example.org\",", "CFG203", "Cowlook:BackEnds:mailcow:Hostname")]
+    [InlineData("\"ClientId\": \"3f9a1c0b7d2e\"", "CFG203", "Cowlook:BackEnds:mailcow:OAuth2:ClientId")]
+    public void Every_required_line_is_missed_by_name(string line, string code, string key)
+    {
+        Assert.False(_check.Run(out _, Without(line)));
+        var error = Assert.Single(_check.Errors);
+        Assert.Equal((code, key), (error.Code, error.Key));
+    }
+
+    [Theory]
+    // Phase 2: keys and types
+    [InlineData("""{"Hosting":{"PublicUri":"https://a.example/"}}""", "CFG201", "Cowlook:Hosting:PublicUri")]
+    [InlineData("""{"Ui":{"Colour":{"Header":"red","Footer":"blue"}}}""", "CFG201", "Cowlook:Ui:Colour")]
+    [InlineData("""{"Hosting":{"PublicUrl":"webmail.example.org"}}""", "CFG202", "Cowlook:Hosting:PublicUrl")]
+    [InlineData("""{"Hosting":{"PublicUrl":"mailto:person@example.org"}}""", "CFG202", "Cowlook:Hosting:PublicUrl")]
+    [InlineData("""{"Hosting":{"TrustedProxies":["172.30.0.1","gateway"]}}""", "CFG202", "Cowlook:Hosting:TrustedProxies:1")]
+    [InlineData("""{"Hosting":{"TrustedProxies":"172.30.0.1"}}""", "CFG202", "Cowlook:Hosting:TrustedProxies")]
+    [InlineData("""{"Hosting":{"MaxUploadSize":"128 MB"}}""", "CFG202", "Cowlook:Hosting:MaxUploadSize")]
+    [InlineData("""{"Session":{"IdleTimeout":"7 days"}}""", "CFG202", "Cowlook:Session:IdleTimeout")]
+    [InlineData("""{"Session":"long"}""", "CFG202", "Cowlook:Session")]
+    [InlineData("""{"Rendering":{"TextOnly":"yes"}}""", "CFG202", "Cowlook:Rendering:TextOnly")]
+    [InlineData("""{"Updates":{"Check":{"Daily":true}}}""", "CFG202", "Cowlook:Updates:Check")]
+    [InlineData("""{"Outbound":{"AdditionalDeniedNetworks":["198.51.100.0/33"]}}""", "CFG202", "Cowlook:Outbound:AdditionalDeniedNetworks:0")]
+    [InlineData("""{"Ui":{"HelpUrl":"help.html"}}""", "CFG202", "Cowlook:Ui:HelpUrl")]
+    [InlineData("""{"Storage":{"Database":{"ConnectionString":"nonsense"}}}""", "CFG202", "Cowlook:Storage:Database:ConnectionString")]
+    [InlineData("""{"Storage":{"Database":{"PasswordFile":"db.password"}}}""", "CFG202", "Cowlook:Storage:Database:PasswordFile")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Hostname":"https://mail.example.org"}}}""", "CFG202", "Cowlook:BackEnds:mailcow:Hostname")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Hostname":"192.0.2.1"}}}""", "CFG202", "Cowlook:BackEnds:mailcow:Hostname")]
+    [InlineData("""{"BackEnds":{"mailcow":{"AllowedUsers":["anna@example.org","*@example.org"]}}}""", "CFG202", "Cowlook:BackEnds:mailcow:AllowedUsers:1")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Imap":{"Port":"imaps"}}}}""", "CFG202", "Cowlook:BackEnds:mailcow:Imap:Port")]
+    [InlineData("""{"Diagnostics":{"ProtocolTrace":{"Accounts":["anna"]}}}""", "CFG202", "Cowlook:Diagnostics:ProtocolTrace:Accounts:0")]
+    [InlineData("""{"Storage":{"Database":{"ConnectionString":"Database=cowlook"}}}""", "CFG203", "Cowlook:Storage:Database:ConnectionString")]
+    // Phase 2: ranges
+    [InlineData("""{"Hosting":{"PublicUrl":"https://example.org/mail"}}""", "CFG204", "Cowlook:Hosting:PublicUrl")]
+    [InlineData("""{"Hosting":{"PublicUrl":"https://user:canary-secret@example.org/"}}""", "CFG204", "Cowlook:Hosting:PublicUrl")]
+    [InlineData("""{"Hosting":{"MaxUploadSize":"2GiB"}}""", "CFG204", "Cowlook:Hosting:MaxUploadSize")]
+    [InlineData("""{"Session":{"IdleTimeout":"00:04:59"}}""", "CFG204", "Cowlook:Session:IdleTimeout")]
+    [InlineData("""{"Session":{"AbsoluteTimeout":"30.00:00:01"}}""", "CFG204", "Cowlook:Session:AbsoluteTimeout")]
+    [InlineData("""{"Storage":{"MinFreeSpace":"500MiB"}}""", "CFG204", "Cowlook:Storage:MinFreeSpace")]
+    [InlineData("""{"Retention":{"AuditLogAge":"7.00:00:00"}}""", "CFG204", "Cowlook:Retention:AuditLogAge")]
+    [InlineData("""{"Ui":{"DefaultCulture":"fr"}}""", "CFG204", "Cowlook:Ui:DefaultCulture")]
+    [InlineData("""{"Ui":{"ProductName":""}}""", "CFG204", "Cowlook:Ui:ProductName")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Type":"exchange"}}}""", "CFG204", "Cowlook:BackEnds:mailcow:Type")]
+    [InlineData("""{"BackEnds":{"mailcow":{"WebUrl":"http://mail.example.org/"}}}""", "CFG204", "Cowlook:BackEnds:mailcow:WebUrl")]
+    [InlineData("""{"BackEnds":{"mailcow":{"AllowedUsers":[]}}}""", "CFG204", "Cowlook:BackEnds:mailcow:AllowedUsers")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Smtp":{"Port":0}}}}""", "CFG204", "Cowlook:BackEnds:mailcow:Smtp:Port")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Identities":{"WhenServerDoesNotEnforce":"Maybe"}}}}""", "CFG204", "Cowlook:BackEnds:mailcow:Identities:WhenServerDoesNotEnforce")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Credentials":{"AppPassword":{"InstanceLabel":"my label"}}}}}""", "CFG204", "Cowlook:BackEnds:mailcow:Credentials:AppPassword:InstanceLabel")]
+    [InlineData("""{"Diagnostics":{"ProtocolTrace":{"Accounts":["a@b.c","b@b.c","c@b.c","d@b.c","e@b.c","f@b.c"]}}}""", "CFG204", "Cowlook:Diagnostics:ProtocolTrace:Accounts")]
+    // Phase 3: relations and releases
+    [InlineData("""{"BackEnds":{"second":{"Type":"mailcow","Hostname":"b.example","OAuth2":{"ClientId":"x"}}}}""", "CFG300", "Cowlook:BackEnds")]
+    [InlineData("""{"Features":{"Rules":false}}""", "CFG302", "Cowlook:Features:Rules")]
+    [InlineData("""{"SignIn":{"PassThroughForm":{"Enabled":true}}}""", "CFG302", "Cowlook:SignIn:PassThroughForm:Enabled")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Dav":{"BaseUrl":"https://mail.example.org/SOGo/dav/"}}}}""", "CFG302", "Cowlook:BackEnds:mailcow:Dav:BaseUrl")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Type":"imap","Domains":["example.org"]}}}""", "CFG302", "Cowlook:BackEnds:mailcow:Type")]
+    [InlineData("""{"Hosting":{"PublicUrl":"http://webmail.example.org/"}}""", "CFG321", "Cowlook:Hosting:PublicUrl")]
+    [InlineData("""{"Security":{"AllowInsecureCookies":true}}""", "CFG330", "Cowlook:Security:AllowInsecureCookies")]
+    [InlineData("""{"Broker":{"Address":"http://localhost:8082"}}""", "CFG330", "Cowlook:Broker:Address")]
+    [InlineData("""{"Session":{"AbsoluteTimeout":"1.00:00:00"}}""", "CFG340", "Cowlook:Session:IdleTimeout")]
+    [InlineData("""{"Retention":{"BodyIdleExpiry":"60.00:00:00"}}""", "CFG340", "Cowlook:Retention:BodyIdleExpiry")]
+    // Phase 4: secrets
+    [InlineData("""{"Storage":{"Database":{"PasswordFile":"/nonexistent"}}}""", "CFG400", "Cowlook:Storage:Database:PasswordFile")]
+    [InlineData("""{"Broker":{"TokenFile":"/nonexistent"}}""", "CFG400", "Cowlook:Broker:TokenFile")]
+    [InlineData("""{"Storage":{"Database":{"Password":"canary-secret"}}}""", "CFG410", "Cowlook:Storage:Database:Password")]
+    [InlineData("""{"Storage":{"Database":{"ConnectionString":"Host=db;Password=canary-secret"}}}""", "CFG410", "Cowlook:Storage:Database:ConnectionString")]
+    [InlineData("""{"Broker":{"Token":"canary-secret"}}""", "CFG410", "Cowlook:Broker:Token")]
+    [InlineData("""{"BackEnds":{"mailcow":{"OAuth2":{"ClientSecret":"canary-secret"}}}}""", "CFG410", "Cowlook:BackEnds:mailcow:OAuth2:ClientSecret")]
+    [InlineData("""{"BackEnds":{"mailcow":{"MailcowApi":{"Key":"canary-secret"}}}}""", "CFG410", "Cowlook:BackEnds:mailcow:MailcowApi:Key")]
+    [InlineData("""{"DataProtection":{"CertificateFile":"/nonexistent"}}""", "CFG421", "Cowlook:DataProtection:CertificateFile")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Tls":{"TrustAnchorFile":"/nonexistent"}}}}""", "CFG421", "Cowlook:BackEnds:mailcow:Tls:TrustAnchorFile")]
+    public void Every_faulty_example_is_refused_with_key_and_reason(string fault, string code, string key)
+    {
+        Assert.False(_check.Run(out _, Merge(fault), arguments: "--print"));
+        var error = Assert.Single(_check.Errors);
+        Assert.Equal((code, key), (error.Code, error.Key));
+        Assert.Matches("^cowlook.json:[0-9]+$", error.Source);
+        Assert.DoesNotContain("canary", _check.Output);
     }
 
     [Fact]
-    public void Plain_http_is_for_development_only()
+    public void All_mistakes_are_reported_in_one_run_with_their_lines()
     {
-        var configuration = Configure(("Hosting:PublicUrl", "http://localhost:5000"));
-        Assert.Equal("http://localhost:5000", HostingOptions.Read(configuration, requireHttps: false).Origin);
-        Assert.Throws<ConfigurationFinding>(() => HostingOptions.Read(configuration, requireHttps: true));
-    }
-
-    [Theory]
-    [InlineData("00:04:59", "01:00:00")]
-    [InlineData("7.00:00:00", "1.00:00:00")]
-    [InlineData("00:10:00", "30.00:00:01")]
-    [InlineData("yesterday", "02:00:00")]
-    public void Sessions_cannot_outlive_the_configured_limits(string idle, string absolute)
-    {
-        var error = Assert.Throws<ConfigurationFinding>(() => SessionPolicyReader.Read(
-            Configure(("Session:IdleTimeout", idle), ("Session:AbsoluteTimeout", absolute))));
-        Assert.StartsWith("CFG340 Cowlook:Session:", error.Message, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("Host=db;Password=hunter2", "CFG410")]
-    [InlineData("Host=db;pwd=hunter2", "CFG410")]
-    [InlineData("Database=cowlook", "CFG203")]
-    [InlineData("nonsense", "CFG202")]
-    public void A_connection_string_names_a_host_and_never_a_password(string connectionString, string code)
-    {
-        var error = Assert.Throws<ConfigurationFinding>(
-            () => StorageOptions.Read(Configure(("Storage:Database:ConnectionString", connectionString))));
-        Assert.StartsWith(code, error.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("hunter2", error.Message);
-    }
-
-    [Fact]
-    public void The_database_password_comes_from_a_file_without_its_line_break()
-    {
-        var file = Path.Combine(AppContext.BaseDirectory, $"{Guid.NewGuid():N}.password");
-        try
-        {
-            var configuration = Configure(
-                ("Storage:Database:ConnectionString", "Host=db;Username=cowlook"), ("Storage:Database:PasswordFile", file));
-            Assert.StartsWith("CFG400", Assert.Throws<ConfigurationFinding>(() => StorageOptions.Read(configuration)).Message,
-                StringComparison.Ordinal);
-
-            File.WriteAllText(file, "\n");
-            Assert.StartsWith("CFG400", Assert.Throws<ConfigurationFinding>(() => StorageOptions.Read(configuration)).Message,
-                StringComparison.Ordinal);
-
-            File.WriteAllText(file, "two words \n");
-            var connectionString = new System.Data.Common.DbConnectionStringBuilder
+        Assert.False(_check.Run(out _, """
             {
-                ConnectionString = StorageOptions.Read(configuration).CreateConnectionString()
-            };
-            Assert.Equal("two words ", connectionString["Password"]);
-        }
-        finally
+              "Cowlook": {
+                "Hosting": { "PublicUri": "https://webmail.example.org/" },
+                "Session": { "IdleTimeout": "soon" },
+                "Broker": { "Token": "canary" },
+                "BackEnds": {
+                  "mailcow": {
+                    "Type": "mailcow",
+                    "Hostname": "mail.example.org",
+                    "Imap": { "Port": 99999 },
+                    "Sieve": { "Port": 4190 }
+                  },
+                  "Partner": { "Type": "imap" }
+                },
+                "Ui": { "ProductName": "one" },
+                "Ui": { "ProductName": "two" }
+              },
+              "Kestrel": {}
+            }
+            """));
+        foreach (var expected in new (string, string, string?)[]
         {
-            File.Delete(file);
+            ("E CFG103", "Cowlook:Ui", "cowlook.json:16"),
+            ("E CFG201", "Cowlook:Hosting:PublicUri", "cowlook.json:3"),
+            ("E CFG202", "Cowlook:Session:IdleTimeout", "cowlook.json:4"),
+            ("E CFG203", "Cowlook:Hosting:PublicUrl", null),
+            ("E CFG203", "Cowlook:BackEnds:mailcow:OAuth2:ClientId", null),
+            ("E CFG204", "Cowlook:BackEnds:mailcow:Imap:Port", "cowlook.json:10"),
+            ("E CFG300", "Cowlook:BackEnds", "cowlook.json:6"),
+            ("E CFG301", "Cowlook:BackEnds:Partner", "cowlook.json:13"),
+            ("E CFG302", "Cowlook:BackEnds:Partner:Type", "cowlook.json:13"),
+            ("E CFG302", "Cowlook:BackEnds:mailcow:Sieve:Port", "cowlook.json:11"),
+            ("E CFG410", "Cowlook:Broker:Token", "cowlook.json:5"),
+            ("W CFG140", "Kestrel", "cowlook.json:18"),
+            ("W CFG433", "Cowlook:Hosting:TrustedProxies", null)
+        })
+        {
+            Assert.True(_check.Findings.Contains(expected), $"{expected} is missing in\n{_check.Output}");
         }
+
+        Assert.Equal(13, _check.Findings.Count);
+        Assert.Contains("did you mean \"PublicUrl\"?", _check.Output);
+        Assert.Contains("Result: 11 errors, 2 warnings. cowlook does not start (exit code 78).", _check.Output);
+        Assert.DoesNotContain("canary", _check.Output);
     }
 
     [Theory]
-    [InlineData("Hosting:PublicUri", "Unknown configuration key Cowlook:Hosting:PublicUri")]
-    [InlineData("Storage:Database", "Expected an object at Cowlook:Storage:Database")]
-    public void A_misspelt_or_misplaced_key_is_an_error(string key, string message)
+    [InlineData("""{ "Cowlook": { "Ui": { "ProductName" "x" } } }""", "CFG102", "cowlook.json:1")]
+    [InlineData("{\n  \"Cowlook\": {\n    \"Ui\": {\n  }\n}", "CFG102", "cowlook.json:5")]
+    [InlineData("[]", "CFG102", "cowlook.json:1")]
+    [InlineData("", "CFG102", "cowlook.json:1")]
+    public void A_file_that_is_no_json_is_the_only_finding(string file, string code, string source)
     {
-        var error = Assert.Throws<ConfigurationFinding>(() => CowlookOptions.CheckKeys(Configure((key, "value"))));
-        Assert.Contains(message, error.Message);
+        Assert.False(_check.Run(out _, file));
+        Assert.Equal((code, _check.File, source), Assert.Single(_check.Findings.Select(finding => (finding.Code[2..], finding.Key, finding.Source))));
     }
 
-    private static IConfiguration Configure(params (string Key, string Value)[] settings) =>
-        new ConfigurationBuilder().AddInMemoryCollection(settings.Select(setting =>
-            KeyValuePair.Create("Cowlook:" + setting.Key, (string?)setting.Value))).Build();
+    [Fact]
+    public void A_named_file_has_to_exist()
+    {
+        Assert.False(_check.Run(out _, file: null));
+        Assert.Equal("CFG100", Assert.Single(_check.Errors).Code);
+    }
+
+    [Fact]
+    public void An_environment_variable_wins_over_the_file_but_must_not_hold_a_secret()
+    {
+        using var _ = new Variables(("Cowlook__Ui__ProductName", "Post"), ("Cowlook__Hosting__TrustedProxies__1", "172.30.0.2"));
+        Assert.True(_check.Run(out var options, Merge("""{"Ui":{"ProductName":"Mail"}}"""), arguments: "--print"), _check.Output);
+        Assert.Equal("Post", options.Ui.ProductName);
+        Assert.Contains("Cowlook:Ui:ProductName = Post  [environment variable Cowlook__Ui__ProductName]", _check.Output);
+        Assert.Equal(2, options.Hosting.TrustedProxies.Count);
+        Assert.Equal("W CFG130", Assert.Single(_check.Findings).Code);
+
+        using var secrets = new Variables(("Cowlook__Broker__Token", "canary"), ("Cowlook__Storage__Database__ConnectionString", "Host=db;Pwd=canary"));
+        Assert.False(_check.Run(out options));
+        Assert.Equal(["CFG411", "CFG411"], _check.Errors.Select(error => error.Code));
+        Assert.DoesNotContain("canary", _check.Output);
+    }
+
+    [Fact]
+    public void Each_process_needs_its_own_secrets_and_the_server_must_not_see_those_of_the_broker()
+    {
+        Assert.False(_check.Run(out _, arguments: "--broker"));
+        Assert.Equal(["CFG400", "CFG400"], _check.Errors.Select(error => error.Code));
+
+        _check.WriteSecret("mailcow-oauth.secret", "canary-oauth");
+        _check.WriteSecret("mailcow-api.key", "canary-api-key");
+        Assert.True(_check.Run(out _, arguments: ["--broker", "--print"]), _check.Output);
+        Assert.DoesNotContain("canary", _check.Output);
+
+        Assert.False(_check.Run(out _));
+        Assert.Equal([("CFG412", "Cowlook:BackEnds:mailcow:OAuth2:ClientSecretFile"), ("CFG412", "Cowlook:BackEnds:mailcow:MailcowApi:KeyFile")],
+            _check.Errors.Select(error => (error.Code, error.Key)));
+    }
+
+    [Fact]
+    public void Secrets_are_read_without_the_line_break_of_the_editor_and_a_short_token_is_refused()
+    {
+        Assert.Equal("two words ", SecretReader.TryRead(new("key", _check.WriteSecret("a", "two words \r\n"))));
+        Assert.Equal("x\n", SecretReader.TryRead(new("key", _check.WriteSecret("a", "x\n\n"))));
+        Assert.Null(SecretReader.TryRead(new("key", _check.WriteSecret("a", "\n"))));
+        Assert.Null(SecretReader.TryRead(new("key", _check.WriteSecret("a", new string('x', 64 * 1024 + 1)))));
+
+        _check.WriteSecret("broker.token", "canary-short");
+        Assert.False(_check.Run(out _, arguments: "--print"));
+        Assert.Equal("CFG401", Assert.Single(_check.Errors).Code);
+        Assert.DoesNotContain("canary", _check.Output);
+    }
+
+    [Fact]
+    public void The_key_ring_needs_its_directory_and_a_usable_certificate()
+    {
+        var certificate = Path.Combine(_check.Root, "secrets", "keyring.pfx");
+        _check.WriteSecret("keyring.password", "canary-certificate\n");
+        var file = Merge($$$"""{"DataProtection":{"CertificateFile":"{{{certificate}}}","CertificatePasswordFile":"{{{_check.Root}}}/secrets/keyring.password"}}""");
+
+        WriteCertificate(days: 3650, "canary-certificate");
+        Assert.True(_check.Run(out _, file, arguments: "--strict"), _check.Output);
+        WriteCertificate(days: 10, "canary-certificate");
+        Assert.True(_check.Run(out _, file));
+        Assert.Equal("W CFG422", Assert.Single(_check.Findings).Code);
+        Assert.False(_check.Run(out _, file, arguments: "--strict"));
+        WriteCertificate(days: 3650, "another password");
+        Assert.False(_check.Run(out _, file));
+        Assert.Equal("CFG421", Assert.Single(_check.Errors).Code);
+
+        Directory.Delete(Path.Combine(_check.Root, "keys"));
+        Assert.False(_check.Run(out _));
+        Assert.Equal("CFG420", Assert.Single(_check.Errors).Code);
+
+        void WriteCertificate(int days, string password)
+        {
+            using var key = RSA.Create(2048);
+            var now = DateTimeOffset.UtcNow;
+            using var created = new CertificateRequest("CN=test", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
+                .CreateSelfSigned(now.AddDays(-1), now.AddDays(days));
+            File.WriteAllBytes(certificate, created.Export(X509ContentType.Pkcs12, password));
+        }
+    }
+
+    [Fact]
+    public void Development_needs_no_mail_server_and_says_which_protections_are_off()
+    {
+        const string file = """
+            { "Cowlook": { "Hosting": { "PublicUrl": "http://localhost:5000" }, "Security": { "AllowInsecureCookies": true, "Csp": { "ReportOnly": true } } } }
+            """;
+        Assert.True(_check.Run(out var options, file, "Development", "--strict"), _check.Output);
+        Assert.Null(options.BackEnd);
+        Assert.Contains("Insecure settings: Security:AllowInsecureCookies, Security:Csp:ReportOnly", _check.Output);
+
+        Assert.False(_check.Run(out _, file));
+        Assert.Equal(["CFG300", "CFG321", "CFG330", "CFG330"], _check.Errors.Select(error => error.Code));
+    }
+
+    [Fact]
+    public void The_fingerprint_changes_with_a_setting_and_not_with_a_secret()
+    {
+        var first = Fingerprint(ConfigurationCheck.Example);
+        _check.WriteSecret("db.password", "another");
+        Assert.Equal(first, Fingerprint(ConfigurationCheck.Example));
+        Assert.NotEqual(first, Fingerprint(Merge("""{"Updates":{"Check":false}}""")));
+
+        string Fingerprint(string file)
+        {
+            Assert.True(_check.Run(out var _, file), _check.Output);
+            return _check.Output.Split('\n').Single(line => line.StartsWith("Configuration fingerprint", StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>The table of plan/00-r1-core.md, section 7.1, as far as it belongs to R1.0.</summary>
+    [Fact]
+    public void The_keys_and_defaults_are_those_of_the_plan()
+    {
+        var expected = new Dictionary<string, string>
+        {
+            ["Hosting:PublicUrl"] = "https://webmail.example.org/",
+            ["Hosting:TrustedProxies"] = "(not set)",
+            ["Hosting:MaxUploadSize"] = "128MiB",
+            ["Session:IdleTimeout"] = "7.00:00:00",
+            ["Session:AbsoluteTimeout"] = "30.00:00:00",
+            ["Broker:TokenFile"] = "broker.token",
+            ["BackEnds:mailcow:Type"] = "mailcow",
+            ["BackEnds:mailcow:DisplayName"] = "mailcow",
+            ["BackEnds:mailcow:Hostname"] = "mail.example.org",
+            ["BackEnds:mailcow:WebUrl"] = "https://mail.example.org/",
+            ["BackEnds:mailcow:AllowedUsers"] = "(not set)",
+            ["BackEnds:mailcow:OAuth2:ClientId"] = "3f9a1c0b7d2e",
+            ["BackEnds:mailcow:OAuth2:ClientSecretFile"] = "mailcow-oauth.secret",
+            ["BackEnds:mailcow:MailcowApi:KeyFile"] = "mailcow-api.key",
+            ["BackEnds:mailcow:Credentials:AppPassword:InstanceLabel"] = "webmail.example.org",
+            ["BackEnds:mailcow:Imap:Host"] = "mail.example.org",
+            ["BackEnds:mailcow:Imap:Port"] = "993",
+            ["BackEnds:mailcow:Imap:MaxConnections"] = "400",
+            ["BackEnds:mailcow:Smtp:Host"] = "mail.example.org",
+            ["BackEnds:mailcow:Smtp:Port"] = "465",
+            ["BackEnds:mailcow:Tls:TrustAnchorFile"] = "(not set)",
+            ["BackEnds:mailcow:Identities:AllowFreeFormFrom"] = "true",
+            ["BackEnds:mailcow:Identities:WhenServerDoesNotEnforce"] = "Refuse",
+            ["BackEnds:mailcow:Identities:SenderHeader"] = "false",
+            ["Storage:Database:ConnectionString"] = "Host=cowlook-db;Database=cowlook;Username=cowlook",
+            ["Storage:Database:PasswordFile"] = "db.password",
+            ["Storage:Blobs:QuotaTotal"] = "20GiB",
+            ["Storage:MinFreeSpace"] = "10GiB",
+            ["DataProtection:CertificateFile"] = "(not set)",
+            ["DataProtection:CertificatePasswordFile"] = "(not set)",
+            ["Retention:BodyIdleExpiry"] = "14.00:00:00",
+            ["Retention:AccountPurgeAfter"] = "30.00:00:00",
+            ["Retention:AuditLogAge"] = "180.00:00:00",
+            ["Rendering:TextOnly"] = "false",
+            ["RemoteContent:Enabled"] = "true",
+            ["Outbound:AdditionalDeniedNetworks"] = "(not set)",
+            ["Ui:ProductName"] = "cowlook",
+            ["Ui:HelpUrl"] = "(not set)",
+            ["Ui:DefaultCulture"] = "en",
+            ["Updates:Check"] = "true",
+            ["Diagnostics:ProtocolTrace:Accounts"] = "(not set)"
+        };
+        Assert.True(_check.Run(out _, Without("\"TrustedProxies\": [ \"172.30.0.1\" ]")
+            .Replace("\"DisplayName\": \"Example Mail\",", "", StringComparison.Ordinal), arguments: "--print"), _check.Output);
+        var actual = _check.Output.Split('\n').Where(line => line.StartsWith("Cowlook:", StringComparison.Ordinal))
+            .Select(line => line["Cowlook:".Length..line.LastIndexOf("  [", StringComparison.Ordinal)].Split(" = ", 2))
+            .ToDictionary(parts => parts[0], parts => parts[1].StartsWith("***", StringComparison.Ordinal)
+                ? Path.GetFileName(parts[1].Split(' ')[1]) : parts[1]);
+        Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("serve", false)]
+    [InlineData("serve --config a.json", false)]
+    [InlineData("check-config --broker --print --strict --config a.json", true)]
+    [InlineData("--urls http://localhost:1", false)]
+    [InlineData("--environment=Production --contentRoot=/app", false)]
+    public void Sensible_arguments_are_understood(string line, bool isCheckOnly) =>
+        Assert.Equal(isCheckOnly, StartupArguments.Parse(line.Split(' ', StringSplitOptions.RemoveEmptyEntries))?.IsCheckOnly);
+
+    [Theory]
+    [InlineData("start")]
+    [InlineData("serve --print")]
+    [InlineData("serve --config")]
+    [InlineData("check-config --config --print")]
+    [InlineData("check-config --probe")]
+    [InlineData("serve --environment=Production")]
+    public void Any_other_argument_prints_the_usage(string line) => Assert.Null(StartupArguments.Parse(line.Split(' ')));
+
+    private static string Without(string line)
+    {
+        Assert.Contains(line, ConfigurationCheck.Example);
+        return ConfigurationCheck.Example.Replace(line, "", StringComparison.Ordinal);
+    }
+
+    /// <summary>The example with some keys changed or added, each on a line of its own.</summary>
+    private static string Merge(string changes)
+    {
+        var options = new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip };
+        var file = System.Text.Json.Nodes.JsonNode.Parse(ConfigurationCheck.Example, documentOptions: options)!;
+        Apply(file["Cowlook"]!.AsObject(), System.Text.Json.Nodes.JsonNode.Parse(changes)!.AsObject());
+        return file.ToString();
+
+        static void Apply(System.Text.Json.Nodes.JsonObject target, System.Text.Json.Nodes.JsonObject source)
+        {
+            foreach (var (name, value) in source)
+            {
+                if (value is System.Text.Json.Nodes.JsonObject child && target[name] is System.Text.Json.Nodes.JsonObject existing)
+                {
+                    Apply(existing, child);
+                }
+                else
+                {
+                    target[name] = value?.DeepClone();
+                }
+            }
+        }
+    }
+
+    /// <summary>Environment variables for the length of a test. The tests of one class run one after the other.</summary>
+    private sealed class Variables : IDisposable
+    {
+        private readonly string[] _names;
+
+        public Variables(params (string Name, string Value)[] variables)
+        {
+            _names = [.. variables.Select(variable => variable.Name)];
+            foreach (var (name, value) in variables)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+        }
+
+        public void Dispose()
+        {
+            foreach (var name in _names)
+            {
+                Environment.SetEnvironmentVariable(name, null);
+            }
+        }
+    }
 }

@@ -1,4 +1,4 @@
-using Cowlook.Server.Configuration;
+using Cowlook.Core.Configuration;
 
 namespace Cowlook.Server.Http;
 

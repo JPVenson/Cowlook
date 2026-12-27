@@ -13,23 +13,34 @@ dotnet test --solution Cowlook.slnx --configuration Release --no-build --no-rest
 
 (
     cd src/Cowlook.Server
-    export ASPNETCORE_ENVIRONMENT=Production
-    export Cowlook__Hosting__PublicUrl=https://cowlook.invalid/
-    password_file="$repository_root/artifacts/check-config.password"
-    mkdir -p "${password_file%/*}"
-    echo 'not-a-real-password' > "$password_file"
-    trap 'rm -f "$password_file"' EXIT
-    export Cowlook__Storage__Database__PasswordFile="$password_file"
-    server=(timeout 15s dotnet bin/Release/net11.0/Cowlook.Server.dll check-config)
-    "${server[@]}" --config appsettings.json
-    status=0
-    output=$(Cowlook__Session__IdleTimeout=00:01:00 "${server[@]}" 2>&1) || status=$?
-    [[ $status == 78 && $output == *CFG340* ]]
-    status=0
-    output=$(Cowlook__Storage__Database__PasswordFile=/nonexistent "${server[@]}" 2>&1) || status=$?
-    [[ $status == 78 && $output == *CFG400* ]]
-    status=0
-    output=$("${server[@]}" --unknown 2>&1) || status=$?
-    [[ $status == 64 && $output == *Usage* ]]
+    export ASPNETCORE_ENVIRONMENT=Production COWLOOK_ROOT_DIRECTORY="$repository_root/artifacts/check-config"
+    trap 'rm -rf "$repository_root/artifacts/check-config"' EXIT
+    mkdir -p "$COWLOOK_ROOT_DIRECTORY"/{config,keys,secrets}
+    echo 'not-a-real-password' > "$COWLOOK_ROOT_DIRECTORY/secrets/db.password"
+    echo 'not-a-real-token-but-long-enough-for-one' > "$COWLOOK_ROOT_DIRECTORY/secrets/broker.token"
+    file="$COWLOOK_ROOT_DIRECTORY/config/cowlook.json"
+    cat > "$file" <<'JSON'
+{
+  "Cowlook": {
+    "Hosting": { "PublicUrl": "https://webmail.example.org/", "TrustedProxies": [ "172.30.0.1" ] },
+    "BackEnds": {
+      "mailcow": { "Type": "mailcow", "Hostname": "mail.example.org", "OAuth2": { "ClientId": "3f9a1c0b7d2e" } }
+    }
+  }
+}
+JSON
+
+    # expect <exit code> <text in the output> <arguments...>
+    expect() {
+        local code=$1 text=$2 status=0 output
+        shift 2
+        output=$(timeout 15s dotnet bin/Release/net11.0/Cowlook.Server.dll "$@" 2>&1) || status=$?
+        [[ $status == "$code" && $output == *"$text"* ]] || { echo "check failed: $* gave $status"; echo "$output"; exit 1; }
+    }
+    expect 0 'Result: 0 errors, 0 warnings.' check-config --config "$file" --strict
+    expect 78 'CFG400' check-config --config "$file" --broker
+    expect 78 'CFG100' check-config --config /nonexistent
+    expect 64 'Usage' check-config --unknown
+    Cowlook__Session__IdleTimeout=00:01:00 expect 78 'CFG204' serve --config "$file"
     echo "Configuration command checks passed."
 )

@@ -1,82 +1,96 @@
-using System.Text.Json;
+using System.Diagnostics.CodeAnalysis;
+using Cowlook.Core.Configuration;
+using Microsoft.Extensions.Configuration.EnvironmentVariables;
 
 namespace Cowlook.Server.Configuration;
 
-/// <summary>Reads the command line and merges the installation file into the configuration.</summary>
+/// <summary>Loads, checks and reports the configuration before anything else exists.</summary>
 internal static class StartupConfiguration
 {
-    private const string DefaultFile = "/opt/cowlook/config/cowlook.json";
-
-    /// <returns>An exit code, and the options if it is <see cref="ExitCodes.Success"/>.</returns>
-    public static int Load(WebApplicationBuilder builder, string[] args, out bool checkOnly, out CowlookOptions? options)
+    /// <returns>The options, or null with the exit code if the process ends here.</returns>
+    public static (CowlookOptions? Options, int ExitCode) Load(WebApplicationBuilder builder, string[] args)
     {
-        options = null;
-        checkOnly = args is ["check-config", ..];
-        var hasVerb = args is ["serve" or "check-config", ..];
-        var arguments = hasVerb ? args[1..] : args;
-        var file = Environment.GetEnvironmentVariable("COWLOOK_CONFIG_FILE");
-        if (arguments is ["--config", var path] && !string.IsNullOrWhiteSpace(path) && !path.StartsWith("--", StringComparison.Ordinal))
+        if (StartupArguments.Parse(args) is not { } arguments)
         {
-            file = path;
-        }
-        else if (arguments.Length != 0 && (hasVerb || !AreHostOptions(arguments)))
-        {
-            Console.Error.WriteLine("Usage: Cowlook.Server [serve|check-config] [--config <file>]");
-            return ExitCodes.Usage;
+            Console.Error.WriteLine(StartupArguments.Usage);
+            return (null, ExitCodes.Usage);
         }
 
-        // An empty variable declares that there is no installation file.
-        file ??= File.Exists(DefaultFile) ? DefaultFile : "";
-        try
-        {
-            if (file.Length != 0)
-            {
-                AddInstallationFile(builder.Configuration, file);
-            }
-
-            options = CowlookOptions.Read(builder.Configuration, builder.Environment);
-            return ExitCodes.Success;
-        }
-        catch (ConfigurationFinding finding)
-        {
-            Console.Error.WriteLine(finding.Message);
-            return ExitCodes.InvalidConfiguration;
-        }
+        var isValid = TryLoad(builder.Configuration, builder.Environment, arguments, Console.Out, out var options);
+        return (isValid && !arguments.IsCheckOnly ? options : null, isValid ? ExitCodes.Success : ExitCodes.InvalidConfiguration);
     }
 
-    private static void AddInstallationFile(ConfigurationManager configuration, string file)
+    public static bool TryLoad(ConfigurationManager configuration, IHostEnvironment environment, StartupArguments arguments,
+        TextWriter output, [NotNullWhen(true)] out CowlookOptions? options)
     {
-        IConfigurationRoot source;
-        try
+        var findings = new List<ConfigurationFinding>();
+        if (!TryAddInstallationFile(configuration, arguments, findings))
         {
-            using var stream = File.OpenRead(file);
-            source = new ConfigurationBuilder().AddJsonStream(stream).Build();
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException
-            or FormatException or JsonException)
-        {
-            throw new ConfigurationFinding("CFG100 Cannot load the installation file. Check the path, access and JSON syntax.");
-        }
-
-        CowlookOptions.CheckKeys(source);
-        foreach (var section in source.GetChildren().Where(section => !IsNamed(section, "Cowlook") && !IsNamed(section, "Logging")))
-        {
-            Console.Error.WriteLine($"CFG140 Ignoring unsupported section {section.Key}.");
+            // Without the file every other finding would only say that something is missing.
+            options = null;
+            ConfigurationReport.WriteHeader(output, configuration, environment.EnvironmentName, arguments.Process);
+            ConfigurationReport.WriteFindings(output, findings);
+            ConfigurationReport.WriteResult(output, findings.Count, warnings: 0, isAccepted: false);
+            return false;
         }
 
-        // Only cowlook's own keys and the log levels may come from the installation file.
-        configuration.AddInMemoryCollection(source.AsEnumerable().Where(pair =>
-            pair.Key.StartsWith("Cowlook:", StringComparison.OrdinalIgnoreCase)
-            || pair.Key.StartsWith("Logging:LogLevel:", StringComparison.OrdinalIgnoreCase)));
-        configuration.AddEnvironmentVariables();
+        var reader = new ConfigurationReader(configuration, findings);
+        options = new CowlookOptionsBinder(configuration, reader, arguments.RootDirectory, environment.IsDevelopment()).Bind();
+        new FileChecks(findings, reader, arguments.Process, environment.IsDevelopment(), TimeProvider.System).Check(options);
+
+        var errors = findings.Count(finding => finding.IsError);
+        var isAccepted = errors == 0 && !(arguments.IsStrict && findings.Count != 0);
+        ConfigurationReport.WriteHeader(output, configuration, environment.EnvironmentName, arguments.Process);
+        ConfigurationReport.WriteFindings(output, findings);
+        if (arguments.PrintsSettings)
+        {
+            ConfigurationReport.WriteSettings(output, reader.Settings);
+        }
+
+        if (isAccepted)
+        {
+            ConfigurationReport.WriteSummary(output, options, reader.Settings);
+        }
+
+        if (arguments.IsCheckOnly || !isAccepted)
+        {
+            ConfigurationReport.WriteResult(output, errors, findings.Count - errors, isAccepted);
+        }
+
+        return isAccepted;
     }
 
-    private static bool IsNamed(IConfigurationSection section, string name) =>
-        section.Key.Equals(name, StringComparison.OrdinalIgnoreCase);
+    /// <returns>False if there should be a file and it cannot be used.</returns>
+    private static bool TryAddInstallationFile(
+        ConfigurationManager configuration, StartupArguments arguments, List<ConfigurationFinding> findings)
+    {
+        // An empty name declares that there is no file. Without a name the usual place is tried.
+        var usual = $"{arguments.RootDirectory}/config/cowlook.json";
+        var path = arguments.ConfigurationFile ?? (File.Exists(usual) ? usual : "");
+        if (path.Length == 0)
+        {
+            return true;
+        }
 
-    // ASP.NET Core hosts, including WebApplicationFactory, pass their own settings to the entry point.
-    private static bool AreHostOptions(string[] arguments) =>
-        arguments is ["--urls", _] || arguments.All(argument =>
-            argument.StartsWith("--", StringComparison.Ordinal) && argument.Contains('=', StringComparison.Ordinal)
-            && !argument.StartsWith("--config=", StringComparison.OrdinalIgnoreCase));
+        if (InstallationFile.Read(path, findings) is not { } file)
+        {
+            return false;
+        }
+
+        foreach (var section in file.Sections
+            .Where(section => !section.Equals(ConfigurationReader.Root, StringComparison.OrdinalIgnoreCase)
+                && !section.Equals("Logging", StringComparison.OrdinalIgnoreCase)))
+        {
+            findings.Add(new(IsError: false, "CFG140", section, "is not part of cowlook's configuration and has no effect",
+                $"{file.Name}:{file.FindLine(section)}"));
+        }
+
+        file.KeepOnly(ConfigurationReader.Root, "Logging:LogLevel");
+
+        // Environment variables are stronger than the file, and the file is stronger than what ships in the image.
+        var sources = ((IConfigurationBuilder)configuration).Sources;
+        var variables = sources.LastOrDefault(source => source is EnvironmentVariablesConfigurationSource { Prefix: null or "" });
+        sources.Insert(variables is null ? sources.Count : sources.IndexOf(variables), file);
+        return true;
+    }
 }

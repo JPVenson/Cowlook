@@ -36,8 +36,7 @@ public sealed class ApiContractTests(CowlookServer server)
     [Fact]
     public async Task The_document_of_the_production_api_is_the_committed_one()
     {
-        await using var production = server.StartAnother(await server.CreateDatabaseAsync(), null,
-            ("environment", "Production"), ("Cowlook:Hosting:PublicUrl", "https://mail.example"));
+        await using var production = server.StartAnother(await server.CreateDatabaseAsync(), null, CowlookServer.ProductionSettings);
         await using var scope = production.Services.CreateAsyncScope();
         var document = await scope.ServiceProvider.GetRequiredKeyedService<IOpenApiDocumentProvider>(ApiDescription.DocumentName)
             .GetOpenApiDocumentAsync(_token);

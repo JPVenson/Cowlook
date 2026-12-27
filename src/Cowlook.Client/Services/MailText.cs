@@ -4,7 +4,9 @@ using Cowlook.Contracts;
 
 namespace Cowlook.Client.Services;
 
-internal sealed class MailText(string language)
+/// <param name="language">What the user chose, or <c>auto</c> for the language of the browser.</param>
+/// <param name="fallback">Used if the browser asks for a language cowlook does not have.</param>
+internal sealed class MailText(string language, string fallback)
 {
     // Both catalogues travel with the client so switching languages doesn't require a reload.
     private static readonly ResourceManager English = new("Cowlook.Client.Resources.MailResources", typeof(MailText).Assembly);
@@ -12,8 +14,12 @@ internal sealed class MailText(string language)
     private static readonly ResourceManager SettingsEnglish = new("Cowlook.Client.Resources.SettingsResources", typeof(MailText).Assembly);
     private static readonly ResourceManager SettingsGerman = new("Cowlook.Client.Resources.SettingsResourcesDe", typeof(MailText).Assembly);
 
-    public bool IsGerman { get; } = language == "de" ||
-        (language == "auto" && CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de");
+    public bool IsGerman { get; } = (language, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) switch
+    {
+        ("auto", var browser and ("en" or "de")) => browser == "de",
+        ("auto", _) => fallback == "de",
+        _ => language == "de"
+    };
 
     public string Language => IsGerman ? "de" : "en";
     public CultureInfo Culture => CultureInfo.GetCultureInfo(IsGerman ? "de-DE" : "en-GB");

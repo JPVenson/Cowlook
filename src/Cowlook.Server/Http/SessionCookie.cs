@@ -1,5 +1,5 @@
 using Cowlook.Core.Repositories;
-using Cowlook.Server.Configuration;
+using Cowlook.Core.Configuration;
 using Cowlook.Server.Services;
 
 namespace Cowlook.Server.Http;
@@ -9,9 +9,9 @@ internal static class SessionCookie
 {
     public const string Name = "cowlook_session";
 
-    public static void Append(HttpContext http, HostingOptions hosting, CreatedSession created)
+    public static void Append(HttpContext http, SecurityOptions security, CreatedSession created)
     {
-        var options = CreateOptions(http, hosting);
+        var options = CreateOptions(security);
         if (!created.Session.IsSharedComputer)
         {
             // Without an expiry the cookie ends with the browser.
@@ -21,8 +21,8 @@ internal static class SessionCookie
         http.Response.Cookies.Append(Name, created.Secret, options);
     }
 
-    public static void Delete(HttpContext http, HostingOptions hosting) =>
-        http.Response.Cookies.Delete(Name, CreateOptions(http, hosting));
+    public static void Delete(HttpContext http, SecurityOptions security) =>
+        http.Response.Cookies.Delete(Name, CreateOptions(security));
 
     /// <summary>Accepts the request for the session of its cookie, if that is valid.</summary>
     public static async Task<SessionValidation> AuthenticateAsync(HttpContext http, ISessionService sessions)
@@ -40,11 +40,11 @@ internal static class SessionCookie
     /// <summary>The session the request was accepted for, or null.</summary>
     public static SessionDto? FindSession(HttpContext http) => http.Features.Get<SessionDto>();
 
-    private static CookieOptions CreateOptions(HttpContext http, HostingOptions hosting) => new()
+    private static CookieOptions CreateOptions(SecurityOptions security) => new()
     {
         HttpOnly = true,
         SameSite = SameSiteMode.Lax,
-        Secure = hosting.IsHttps || http.Request.IsHttps,
+        Secure = !security.AllowInsecureCookies,
         IsEssential = true,
         Path = "/"
     };
