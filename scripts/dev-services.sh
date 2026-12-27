@@ -8,7 +8,7 @@ compose=(docker compose --project-name cowlook-dev --file "$repository_root/depl
 secrets_directory="${COWLOOK_ROOT_DIRECTORY:-/opt/cowlook}/secrets"
 
 print_usage() {
-    printf '%s\n' 'Usage: scripts/dev-services.sh start|stop|status|logs|test|reset|mailcow up|mailcow down'
+    printf '%s\n' 'Usage: scripts/dev-services.sh start|stop|status|logs|test|reset|mailcow <command>'
 }
 
 wait_for_docker() {
@@ -56,7 +56,7 @@ reset_development_services() {
 
 case "${1:-}" in
     --help|-h|"") print_usage; exit 0 ;;
-    mailcow) echo 'The separate disposable mailcow fixture is planned under WP-004.' >&2; exit 2 ;;
+    mailcow) shift; exec "$repository_root/scripts/mailcow-rig.sh" "$@" ;;
     start|stop|status|logs|reset|test) [[ $# == 1 ]] || { print_usage >&2; exit 2; } ;;
     *) print_usage >&2; exit 2 ;;
 esac
