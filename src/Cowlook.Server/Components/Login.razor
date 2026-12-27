@@ -1,0 +1,19 @@
+@page "/login"
+<main>
+    <div class="cl-brand"><img src="/mark.svg" width="36" height="36" alt="" />cowlook</div>
+    @if (Environment.IsDevelopment())
+    {
+        <h1>@Text["Title"]</h1>
+        <p>@Text["Description"]</p>
+        <form action="/auth/dev-sign-in" method="post">
+            <AntiforgeryToken />
+            <label><input type="checkbox" name="sharedComputer" />@Text["Shared"]</label>
+            <button type="submit">@Text["Open"]</button>
+        </form>
+    }
+    else
+    {
+        <h1>@Text["Unavailable"]</h1>
+        <p>@Text["Contact"]</p>
+    }
+</main>

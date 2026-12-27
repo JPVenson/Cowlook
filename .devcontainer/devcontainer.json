@@ -1,0 +1,83 @@
+// For format details, see https://aka.ms/devcontainer.json. For config options, see the
+// README at: https://github.com/devcontainers/templates/tree/main/src/dotnet
+{
+	"name": "C# (.NET) Mailcow outlook",
+	"image": "mcr.microsoft.com/devcontainers/dotnet:11.0-resolute",
+	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+	"features": {
+		// "devwasm.azurecr.io/dev-wasm/dev-wasm-feature/dotnet-wasi:0": {},
+		"ghcr.io/devcontainers/features/dotnet:2": {
+			"version": "none",
+			"dotnetRuntimeVersions": "11.0",
+			"aspNetCoreRuntimeVersions": "11.0"
+		},
+		"ghcr.io/devcontainers/features/docker-in-docker:2": {
+			"dockerDashComposeVersion": "v2",
+			"moby": false
+		},
+		"ghcr.io/devcontainers/features/github-cli:1": {},
+		"ghcr.io/eitsupi/devcontainer-features/jq-likes:2": {}
+	},
+	// Features to add to the dev container. More info: https://containers.dev/features.
+	// "features": {},
+	// Use 'forwardPorts' to make a list of ports inside the container available locally.
+	"forwardPorts": [
+		5000,
+		5001,
+		5432,
+		8081
+	],
+	"portsAttributes": {
+		"5001": {
+			"protocol": "https"
+		},
+		"8081": {
+			"label": "pgAdmin",
+			"onAutoForward": "notify",
+			"requireLocalPort": true
+		}
+	},
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-dotnettools.csharp",
+				"ms-dotnettools.csdevkit",
+				"ms-dotnettools.blazorwasm-companion",
+				"eamodio.gitlens",
+				"glenn2223.live-sass",
+				"DominicVonk.vscode-resx-editor",
+        		"Anthropic.claude-code",
+				"openai.chatgpt"
+			]
+		}
+	},
+	// Keep the container running when VS Code closes, so background Claude sessions survive.
+	"shutdownAction": "none",
+	"postCreateCommand": {
+		// Puts the `claude` CLI on the PATH (~/.local/bin); the extension only bundles its own copy.
+		"InstallClaudeCli": "curl -fsSL https://claude.ai/install.sh | bash || true"
+	},
+	"postStartCommand": {
+		// "FixDns": "sudo mkdir -p /etc/docker && echo '{\"dns\": [\"10.255.255.254\"]}' | sudo tee /etc/docker/daemon.json > /dev/null && sudo kill -9 $(cat /var/run/docker.pid 2>/dev/null || pgrep dockerd) 2>/dev/null; sleep 2; sudo dockerd > /tmp/dockerd.log 2>&1 &",
+		"FixPermissions": "sudo mkdir -p /opt/cowlook && sudo chown -R vscode:vscode /opt/cowlook && sudo chown -R vscode:vscode /workspaces/cowlook",
+		"DevServices": "bash scripts/dev-services.sh start || true"
+	},
+	"containerEnv": {
+		"CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+		"GATEWAY_API_KEY": "${localEnv:GATEWAY_API_KEY}",
+		// The shared compiler server crashed when several builds ran at the same time.
+		"UseSharedCompilation": "false",
+	},
+	// Configure tool-specific properties.
+	// "customizations": {},
+	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
+	// "remoteUser": "root",
+	"mounts": [
+		"type=bind,source=/opt/code/ai-cache/cowlook/claude,target=/home/vscode/.claude",
+		"type=bind,source=/opt/code/ai-cache/cowlook/codex,target=/home/vscode/.codex",
+		"type=bind,source=/opt/code/ai-cache/cowlook/docs,target=/home/vscode/docs",
+		"type=bind,source=/mnt/sharedExtern/cowlook/,target=/home/vscode/cowlook",
+
+        
+	]
+}

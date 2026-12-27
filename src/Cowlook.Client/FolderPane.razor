@@ -1,0 +1,16 @@
+<nav class="cl-folders" aria-label="@Text["Folders"]">
+    <h2>@Text["Folders"]</h2>
+    @foreach (var folder in Store.Folders)
+    {
+        <button @key="folder.Id" data-cl-command="mail.folder.open"
+                aria-current="@(folder.Id == Store.SelectedFolderId ? "page" : null)"
+                @onclick="() => Select.InvokeAsync(folder.Id)">
+            <Icon Name="@(folder.Role is "inbox" or "sent" or "trash" or "archive" or "drafts" or "junk" ? folder.Role : "folder")" />
+            <span class="cl-truncate">@Text.FolderName(folder)</span>
+            @if (folder.Unread > 0)
+            {
+                <span class="cl-count">@folder.Unread <span class="cl-sr-only">@Text["Unread"]</span></span>
+            }
+        </button>
+    }
+</nav>

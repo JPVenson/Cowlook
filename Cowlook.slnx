@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="src/Cowlook.Client/Cowlook.Client.csproj" />
+  <Project Path="src/Cowlook.Client.Core/Cowlook.Client.Core.csproj" />
+  <Project Path="src/Cowlook.Contracts/Cowlook.Contracts.csproj" />
+  <Project Path="src/Cowlook.Core/Cowlook.Core.csproj" />
+  <Project Path="src/Cowlook.Persistence/Cowlook.Persistence.csproj" />
+  <Project Path="src/Cowlook.Server/Cowlook.Server.csproj" />
+  <Project Path="tests/Cowlook.Smoke/Cowlook.Smoke.csproj" />
+  <Project Path="tests/Cowlook.Tests/Cowlook.Tests.csproj" />
+</Solution>

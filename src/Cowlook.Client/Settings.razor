@@ -1,0 +1,57 @@
+
+<section class="cl-settings-screen" role="dialog" aria-modal="true" aria-labelledby="cl-settings-title" @onkeydown="CloseOnEscape">
+    <header class="cl-settings-header"><h2 id="cl-settings-title">@Text["Settings"]</h2><button class="cl-icon-button" data-cl-command="settings.close" aria-label="@Text["Close"]" title="@Text["Close"]" @ref="closeButton" @onclick="Close"><Icon Name="close" /></button></header>
+    <div class="cl-settings-grid">
+        <aside class="cl-settings-categories" aria-label="@Text["SettingsCategories"]">
+            <label class="cl-settings-search" role="search"><Icon Name="search" /><input type="search" placeholder="@Text["SettingsSearch"]" aria-label="@Text["SettingsSearch"]" @bind="query" @bind:event="oninput" /></label>
+            @if (string.IsNullOrWhiteSpace(query))
+            {
+                <nav class="cl-settings-nav" aria-label="@Text["SettingsCategories"]">
+                    <button data-cl-category="account" class="@(category == "account" ? "is-active" : "")" aria-current="@(category == "account" ? "page" : null)" @onclick="SelectAccount"><Icon Name="person" /> @Text["SettingsAccounts"]</button>
+                    <button data-cl-category="general" class="@(category == "general" ? "is-active" : "")" aria-current="@(category == "general" ? "page" : null)" @onclick="SelectGeneral"><Icon Name="settings" /> @Text["SettingsGeneral"]</button>
+                    <button data-cl-category="mail" class="@(category == "mail" ? "is-active" : "")" aria-current="@(category == "mail" ? "page" : null)" @onclick="SelectMail"><Icon Name="mail" /> @Text["Mail"]</button>
+                </nav>
+            }
+            else
+            {
+                <div class="cl-settings-results" role="listbox" aria-label="@Text["SettingsResults"]">
+                    @foreach (var item in SearchResults)
+                    {
+                        <button role="option" data-cl-page="@item.Page" @onclick="() => SelectResult(item)"><strong>@Text[item.Label]</strong><small>@Text[item.Category]</small></button>
+                    }
+                    @if (!SearchResults.Any()) { <p class="cl-settings-no-results">@Text["SettingsNoResults"] “@query”</p> }
+                </div>
+            }
+            <div class="cl-settings-account-summary"><span>@Store.DisplayName</span><small>@Store.MailboxAddress</small></div>
+        </aside>
+        <nav class="cl-settings-pages" aria-label="@Text["SettingsPages"]">
+            <p class="cl-settings-column-title">@Text[CategoryTitle]</p>
+            @foreach (var page in Pages)
+            {
+                <button data-cl-page="@(page.Page)" class="@(selectedPage == page.Page ? "is-active" : "")" aria-current="@(selectedPage == page.Page ? "page" : null)" @onclick="() => SelectPage(page.Page)">@Text[page.Label]</button>
+            }
+        </nav>
+        <main class="cl-settings-content" tabindex="-1" @ref="content">
+            @if (selectedPage == "account")
+            {
+                <AccountSettingsPage Changed="Changed" />
+            }
+            else if (selectedPage == "language")
+            {
+                <LanguageSettingsPage Changed="Changed" />
+            }
+            else if (selectedPage == "appearance")
+            {
+                <AppearanceSettingsPage Changed="Changed" />
+            }
+            else if (selectedPage == "reading")
+            {
+                <ReadingSettingsPage Changed="Changed" />
+            }
+            else
+            {
+                <MessageListSettingsPage Changed="Changed" />
+            }
+        </main>
+    </div>
+</section>

@@ -1,0 +1,69 @@
+name: cowlook-dev
+
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: cowlook
+      POSTGRES_USER: cowlook
+      POSTGRES_PASSWORD: cowlook-dev-only
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - cowlook-dev-postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "cowlook", "-d", "cowlook"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [db]
+
+  pgadmin:
+    image: dpage/pgadmin4:9.11
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: cowlook-dev-only
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    volumes:
+      - ./servers.json:/pgadmin4/servers.json:ro
+    ports: ["127.0.0.1:8081:80"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/misc/ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    networks: [db]
+
+  dovecot:
+    build: ./dovecot
+    ports: ["127.0.0.1:1143:143", "127.0.0.1:14190:4190"]
+    volumes:
+      - mail:/var/mail
+    networks: [mail]
+
+  postfix:
+    build: ./postfix
+    ports: ["127.0.0.1:3025:25"]
+    depends_on:
+      dovecot:
+        condition: service_healthy
+    networks: [mail]
+
+  radicale:
+    build: ./radicale
+    ports: ["127.0.0.1:5232:5232"]
+    volumes:
+      - calendars:/var/lib/radicale/collections
+    networks: [mail]
+
+networks:
+  db:
+  mail:
+
+volumes:
+  cowlook-dev-postgres:
+  mail:
+  calendars:

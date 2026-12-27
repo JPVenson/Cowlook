@@ -1,0 +1,5 @@
+<label class="cl-settings-card @(Selected == Value ? "is-selected" : string.Empty)">
+    <input type="radio" name="@Name" value="@Value" checked="@(Selected == Value)" @onchange="ChangedValue" />
+    <span class="cl-settings-diagram" aria-hidden="true">@Diagram</span>
+    <span>@Text[Label]</span>
+</label>

@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+
+[[ -e /var/mail/.shared-v1 ]]
+exec 3<>/dev/tcp/127.0.0.1/143
+read -rt 2 greeting <&3
+[[ $greeting == '* OK '* ]]
+printf 'a LOGOUT\r\n' >&3
+
+exec 4<>/dev/tcp/127.0.0.1/4190
+read -rt 2 greeting <&4
+[[ $greeting == '"IMPLEMENTATION" '* ]]
+printf 'LOGOUT\r\n' >&4
+
+exec 5<>/dev/tcp/127.0.0.1/24
+read -rt 2 greeting <&5
+[[ $greeting == '220 '* ]]
+printf 'QUIT\r\n' >&5
+
+exec 6<>/dev/tcp/127.0.0.1/12345
+read -rt 2 greeting <&6
+[[ $greeting == VERSION* ]]

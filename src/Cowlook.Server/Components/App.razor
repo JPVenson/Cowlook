@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="@Language" data-cl-theme-pref="@Context.Items[PageProtection.Theme]">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>cowlook</title>
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    @if (LoginPage)
+    {
+        <link rel="stylesheet" href="@Assets["login.css"]" />
+    }
+    else
+    {
+        <BasePath />
+        <ResourcePreloader />
+        <link rel="stylesheet" href="@Assets["app.css"]" />
+        <link rel="stylesheet" href="@Assets["settings.css"]" />
+        <ImportMap nonce="@Context.Items[PageProtection.Nonce]" />
+    }
+</head>
+<body>
+    @if (LoginPage)
+    {
+        <Login />
+    }
+    else
+    {
+        <Cowlook.Client.Routes @rendermode="Browser" />
+        <script src="@Assets["_framework/blazor.web.js"]"></script>
+    }
+</body>
+</html>
+

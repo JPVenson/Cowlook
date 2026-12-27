@@ -1,0 +1,44 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="SettingsCategories" xml:space="preserve"><value>Settings categories</value></data>
+  <data name="SettingsPages" xml:space="preserve"><value>Settings pages</value></data>
+  <data name="SettingsSearch" xml:space="preserve"><value>Search settings</value></data>
+  <data name="SettingsResults" xml:space="preserve"><value>Search results</value></data>
+  <data name="SettingsNoResults" xml:space="preserve"><value>No settings match</value></data>
+  <data name="SettingsAccounts" xml:space="preserve"><value>Accounts</value></data>
+  <data name="SettingsGeneral" xml:space="preserve"><value>General</value></data>
+  <data name="SettingsAccount" xml:space="preserve"><value>Your account</value></data>
+  <data name="SettingsReading" xml:space="preserve"><value>Reading pane</value></data>
+  <data name="SettingsAppearance" xml:space="preserve"><value>Appearance</value></data>
+  <data name="SettingsListLede" xml:space="preserve"><value>Choose how your message list is arranged.</value></data>
+  <data name="SettingsReadingLede" xml:space="preserve"><value>Choose where an opened message appears.</value></data>
+  <data name="SettingsAppearanceLede" xml:space="preserve"><value>Choose the colors that feel comfortable to you.</value></data>
+  <data name="SettingsLanguageLede" xml:space="preserve"><value>Choose the language used by cowlook.</value></data>
+  <data name="SettingsDensity" xml:space="preserve"><value>Message spacing</value></data>
+  <data name="SettingsLeading" xml:space="preserve"><value>Start of each message</value></data>
+  <data name="SettingsSenderImage" xml:space="preserve"><value>Sender image</value></data>
+  <data name="SettingsCheckBox" xml:space="preserve"><value>Checkbox</value></data>
+  <data name="SettingsNone" xml:space="preserve"><value>None</value></data>
+  <data name="SettingsMessagePreview" xml:space="preserve"><value>Preview text</value></data>
+  <data name="SettingsInline" xml:space="preserve"><value>Inline</value></data>
+  <data name="SettingsPreviewOff" xml:space="preserve"><value>Off</value></data>
+  <data name="SettingsOneLine" xml:space="preserve"><value>1 line</value></data>
+  <data name="SettingsTwoLines" xml:space="preserve"><value>2 lines</value></data>
+  <data name="SettingsOrder" xml:space="preserve"><value>What should appear first?</value></data>
+  <data name="SettingsSenderFirst" xml:space="preserve"><value>Sender first</value></data>
+  <data name="SettingsSubjectFirst" xml:space="preserve"><value>Subject first</value></data>
+  <data name="SettingsRowLayout" xml:space="preserve"><value>Message rows</value></data>
+  <data name="SettingsAutoRows" xml:space="preserve"><value>Fit to width</value></data>
+  <data name="SettingsMultiRows" xml:space="preserve"><value>Multiple rows</value></data>
+  <data name="SettingsPosition" xml:space="preserve"><value>Where should messages open?</value></data>
+  <data name="SettingsRight" xml:space="preserve"><value>On the right</value></data>
+  <data name="SettingsBottom" xml:space="preserve"><value>At the bottom</value></data>
+  <data name="SettingsFill" xml:space="preserve"><value>Fill screen</value></data>
+  <data name="SettingsNarrow" xml:space="preserve"><value>On small screens, messages open in place of the list.</value></data>
+  <data name="SettingsSaved" xml:space="preserve"><value>Settings saved</value></data>
+  <data name="SettingsSaving" xml:space="preserve"><value>Saving…</value></data>
+  <data name="SettingsSearchCount" xml:space="preserve"><value>Matching settings</value></data>
+</root>

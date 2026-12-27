@@ -1,0 +1,60 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  development-services:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check clean startup, repeat startup and local delivery
+        run: |
+          scripts/dev-services.sh start
+          scripts/dev-services.sh start
+          scripts/dev-services.sh test
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore locked packages, build and test
+        run: scripts/test.sh
+      - name: Audit direct and transitive NuGet packages at every severity
+        run: |
+          report="$RUNNER_TEMP/nuget-audit.json"
+          dotnet package list --project Cowlook.slnx --no-restore --vulnerable \
+            --include-transitive --format json --output-version 1 > "$report"
+          cat "$report"
+          jq -e '.version == 1 and ([.. | objects | .vulnerabilities? // [] | .[]] | length == 0)' "$report"
+      - name: Check the development mailbox in a browser
+        env:
+          BROWSERS: chromium,firefox,webkit
+          COWLOOK_BROWSER_OUTPUT: ${{ runner.temp }}/browser
+        run: |
+          set -eu
+          dotnet run --project src/Cowlook.Server --configuration Release --no-build --no-restore &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 12 --retry-delay 1 --retry-connrefused --fail http://localhost:5000/health
+          scripts/browser-test.sh
+      - name: Enable the multi-platform image store
+        uses: docker/setup-docker-action@v4
+        with:
+          daemon-config: |
+            { "features": { "containerd-snapshotter": true } }
+      - name: Enable Arm64 smoke tests on the x64 runner
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Publish, measure the startup assets and test both Linux images
+        run: scripts/ci-image.sh

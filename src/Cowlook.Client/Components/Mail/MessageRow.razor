@@ -1,0 +1,28 @@
+@namespace Cowlook.Client.Components.Mail
+
+<div @key="Message.Id" class="cl-row @(Message.IsUnread ? "cl-unread" : "")"
+     role="button" tabindex="0" aria-current="@(ActiveId == Message.Id ? "true" : null)"
+     data-cl-command="mail.open" @onclick="Open" @onkeydown="OpenOnKeyDown">
+    <input class="cl-row-select" type="checkbox" checked="@IsSelected"
+           @onclick:stopPropagation @onchange="Toggle"
+           aria-label="@string.Format(Text["SelectMessage"], Message.Subject)" />
+    <span class="cl-avatar" data-cl-swatch="@Swatch(Message.Address)" aria-hidden="true">@Text.Initials(Message.Sender)</span>
+    <span class="cl-sender cl-truncate">@Message.Sender</span>
+    <span class="cl-time">
+        @if (Message.IsFlagged)
+        {
+            <span class="cl-sr-only">@Text["Flagged"]</span><Icon Name="flag" />
+        }
+        @if (Message.IsPinned)
+        {
+            <span class="cl-sr-only">@Text["Pinned"]</span><Icon Name="pin" />
+        }
+        @Message.ReceivedAt.ToLocalTime().ToString(Message.ReceivedAt.ToLocalTime().Date == Clock.GetLocalNow().Date ? "t" : "d MMM", Text.Culture)
+    </span>
+    @if (Message.IsUnread)
+    {
+        <span class="cl-sr-only">@Text["Unread"]</span>
+    }
+    <span class="cl-subject cl-truncate">@Message.Subject</span>
+    <span class="cl-preview-line cl-truncate">@Message.Preview</span>
+</div>

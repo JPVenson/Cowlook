@@ -1,0 +1,8 @@
+<root>
+  <data name="Title" xml:space="preserve"><value>Explore the sample inbox</value></data>
+  <data name="Description" xml:space="preserve"><value>This development preview uses fictional mail. You can try layouts and draft replies. Nothing will be sent.</value></data>
+  <data name="Shared" xml:space="preserve"><value>This is a shared computer</value></data>
+  <data name="Open" xml:space="preserve"><value>Open sample inbox</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Sign-in is unavailable</value></data>
+  <data name="Contact" xml:space="preserve"><value>Mailbox sign-in has not been configured. Contact your administrator.</value></data>
+</root>

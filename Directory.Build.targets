@@ -1,0 +1,20 @@
+<Project>
+  <!-- D-63. Check even unused references before they can put server assets in the browser. -->
+  <Target Name="CheckCowlookBoundaries" BeforeTargets="ResolveProjectReferences">
+    <ItemGroup>
+      <_AllowedProject Include="Cowlook.Contracts;Cowlook.Text" Condition="'$(MSBuildProjectName)' == 'Cowlook.Client.Core'" />
+      <_AllowedProject Include="Cowlook.Contracts;Cowlook.Text;Cowlook.Client.Core;Cowlook.UI"
+                       Condition="'$(MSBuildProjectName)' == 'Cowlook.Client' Or $(MSBuildProjectName.StartsWith('Cowlook.UI'))" />
+      <_AllowedProject Include="Cowlook.UI.Mail;Cowlook.UI.Calendar;Cowlook.UI.Settings"
+                       Condition="'$(MSBuildProjectName)' == 'Cowlook.Client'" />
+      <_AllowedProject Include="Cowlook.Contracts" Condition="'$(MSBuildProjectName)' == 'Cowlook.Core'" />
+      <_AllowedProject Include="Cowlook.Core;Cowlook.Contracts"
+                       Condition="'$(MSBuildProjectName)' == 'Cowlook.Persistence' Or '$(MSBuildProjectName)' == 'Cowlook.Rendering' Or $(MSBuildProjectName.StartsWith('Cowlook.Providers.'))" />
+      <_AllowedProject Include="Cowlook.Providers.Imap;Cowlook.Providers.Sieve;Cowlook.Providers.Dav"
+                       Condition="'$(MSBuildProjectName)' == 'Cowlook.Providers.Mailcow'" />
+      <_InvalidProject Include="@(ProjectReference->'%(Filename)')" Exclude="@(_AllowedProject)"
+                       Condition="'$(MSBuildProjectName)' != 'Cowlook.Server' And !$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)tests/'))" />
+    </ItemGroup>
+    <Error Condition="'@(_InvalidProject)' != ''" Text="D-63: $(MSBuildProjectName) cannot reference @(_InvalidProject)." />
+  </Target>
+</Project>

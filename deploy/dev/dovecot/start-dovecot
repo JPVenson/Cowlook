@@ -1,0 +1,49 @@
+#!/bin/bash
+set -euo pipefail
+
+install -d -o 5000 -g 5000 -m 0700 /var/mail
+while IFS=: read -r address _; do
+    home=/var/mail/"$address"
+    maildir="$home/Maildir"
+    install -d -o 5000 -g 5000 -m 0700 "$home" "$maildir" "$maildir"/{tmp,new,cur}
+    # A message may have been moved or deleted since the first start.
+    if [[ ! -e "$home/.seeded-v1" ]]; then
+        name=1798372800.M1P1.cowlook
+        printf '%s\r\n' \
+            "From: Studio team <studio@example.test>" \
+            "To: $address" \
+            "Date: Sun, 27 Dec 2026 12:00:00 +0000" \
+            "Message-ID: <welcome-$address>" \
+            "Subject: Open studio invitation for ${address%@*}" \
+            "MIME-Version: 1.0" \
+            "Content-Type: text/plain; charset=UTF-8" \
+            "" \
+            "We are trying out the new printing press on Thursday at ten." \
+            "Bring a sketch and we can make the first edition together." > "$maildir/tmp/$name"
+        chown 5000:5000 "$maildir/tmp/$name"
+        mv "$maildir/tmp/$name" "$maildir/new/$name"
+        touch "$home/.seeded-v1"
+    fi
+done < /etc/dovecot/users
+
+if [[ -e /var/mail/.shared-v1 ]]; then
+    exec dovecot -F
+fi
+
+# Let Dovecot create the ACL index so Bob can discover Alice's read-only share.
+dovecot -F &
+pid=$!
+trap 'kill -TERM "$pid" 2>/dev/null || true' EXIT
+trap 'exit 0' TERM INT
+for attempt in {1..50}; do
+    kill -0 "$pid"
+    if [[ -S /run/dovecot/auth-userdb ]] && doveadm user alice@example.test >/dev/null; then
+        doveadm acl set -u alice@example.test INBOX user=bob@example.test lookup read
+        touch /var/mail/.shared-v1
+        wait "$pid"
+        exit 0
+    fi
+    sleep 0.2
+done
+echo "Dovecot user database did not become ready" >&2
+exit 1

@@ -1,0 +1,59 @@
+/* Settings is a three-column sheet. It inherits the shell's semantic tokens. */
+.cl-overlay > section.cl-settings-screen { padding: 0; }
+.cl-settings-screen {
+    inline-size: min(1120px, calc(100vw - 64px));
+    block-size: min(760px, calc(100dvh - 64px));
+    display: flex;
+    flex-direction: column;
+    color: var(--cl-text);
+    background: var(--cl-surface);
+    border-radius: var(--cl-radius);
+    box-shadow: var(--cl-shadow-overlay);
+    overflow: hidden;
+}
+.cl-settings-header { block-size: 60px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; background: var(--cl-surface); border-block-end: 1px solid var(--cl-stroke); flex: none; }
+.cl-settings-header h2 { font-size: 20px; font-weight: 650; }
+.cl-settings-grid { flex: 1; min-block-size: 0; display: grid; grid-template-columns: 215px 200px minmax(480px, 1fr); }
+.cl-settings-categories, .cl-settings-pages { min-block-size: 0; overflow: auto; background: var(--cl-pane); border-inline-end: 1px solid var(--cl-stroke); }
+.cl-settings-categories { padding: 16px 10px 12px; display: flex; flex-direction: column; }
+.cl-settings-pages { padding-block: 18px; }
+.cl-settings-search { display: flex; align-items: center; gap: 8px; block-size: 32px; margin: 0 5px 17px; padding-inline: 8px; color: var(--cl-muted); background: var(--cl-surface); border: 1px solid var(--cl-border); border-radius: var(--cl-small); }
+.cl-settings-search:focus-within { outline: 2px solid var(--cl-accent); outline-offset: -2px; }
+.cl-settings-search input { inline-size: 100%; min-inline-size: 0; border: 0; outline: 0; background: transparent; }
+.cl-settings-nav, .cl-settings-results { display: grid; gap: 2px; }
+.cl-settings-nav button, .cl-settings-pages button { position: relative; inline-size: 100%; min-block-size: 34px; justify-content: flex-start; padding-inline: 12px; border-radius: 4px; color: var(--cl-text); background: transparent; }
+.cl-settings-nav button { gap: 10px; }
+.cl-settings-nav button.is-active, .cl-settings-pages button.is-active { color: var(--cl-accent-strong); background: var(--cl-selected); font-weight: 650; }
+.cl-settings-nav button.is-active::before, .cl-settings-pages button.is-active::before { position: absolute; inset-block: 5px; inset-inline-start: 0; inline-size: 3px; border-radius: 4px; background: var(--cl-accent); content: ""; }
+.cl-settings-nav .cl-icon { inline-size: 17px; block-size: 17px; }
+.cl-settings-column-title { padding: 0 16px 12px; color: var(--cl-muted); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
+.cl-settings-pages button { min-block-size: 38px; padding-inline: 16px; }
+.cl-settings-results button { display: grid; justify-items: start; gap: 2px; inline-size: 100%; padding: 8px 10px; text-align: start; border-radius: 4px; }
+.cl-settings-results small, .cl-settings-account-summary small { color: var(--cl-muted); }
+.cl-settings-no-results { margin: 8px 4px; color: var(--cl-muted); font-size: 13px; }
+.cl-settings-account-summary { margin-block-start: auto; display: grid; gap: 2px; padding: 16px 9px 5px; overflow-wrap: anywhere; font-size: 12px; }
+.cl-settings-content { min-block-size: 0; overflow: auto; padding: 26px 28px 32px; background: var(--cl-surface); }
+.cl-settings-page { max-inline-size: 720px; }
+.cl-settings-page > h1 { margin: 0; font-size: 20px; }
+.cl-settings-page > h2 { margin: 28px 0 12px; padding-block-start: 19px; border-block-start: 1px solid var(--cl-stroke); font-size: 16px; }
+.cl-settings-lede { margin-block-start: 6px !important; color: var(--cl-muted); }
+.cl-settings-account-card { display: flex; align-items: center; gap: 12px; margin-block-start: 26px; padding: 16px; background: var(--cl-alt); border: 1px solid var(--cl-stroke); border-radius: var(--cl-radius); }
+.cl-settings-account-card .cl-icon { inline-size: 27px; block-size: 27px; color: var(--cl-accent); }
+.cl-settings-account-card div { display: grid; gap: 2px; } .cl-settings-account-card small { color: var(--cl-muted); }
+.cl-settings-signout { margin-block-start: 24px; color: var(--cl-accent); border: 1px solid var(--cl-stroke) !important; }
+.cl-settings-field { display: grid; grid-template-columns: 150px minmax(180px, 320px); align-items: center; gap: 18px; margin-block-start: 28px; }
+.cl-settings-field select { padding: 9px 10px; border: 1px solid var(--cl-border); border-radius: var(--cl-small); background: var(--cl-alt); }
+.cl-settings-cards { display: flex; flex-wrap: wrap; gap: 20px; }
+.cl-settings-card { position: relative; display: grid; justify-items: center; align-content: center; gap: 7px; inline-size: 132px; min-block-size: 91px; padding: 8px; color: var(--cl-text); background: var(--cl-alt); border: 1px solid var(--cl-stroke); border-radius: var(--cl-radius); text-align: center; cursor: pointer; }
+.cl-settings-card:hover { background: var(--cl-hover); }
+.cl-settings-card.is-selected { border: 2px solid var(--cl-accent); background: var(--cl-selected); }
+.cl-settings-card input { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; }
+.cl-settings-card:has(input:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
+.cl-settings-diagram { display: block; min-block-size: 24px; color: var(--cl-accent-strong); font-size: 20px; line-height: 1.1; white-space: pre-line; }
+.cl-settings-stacked-radios { display: grid; gap: 10px; }
+.cl-settings-stacked-radios label { display: flex; align-items: center; gap: 9px; min-block-size: 34px; cursor: pointer; }
+.cl-settings-stacked-radios input { accent-color: var(--cl-accent); inline-size: 17px; block-size: 17px; }
+.cl-settings-note { margin-block-start: 22px !important; color: var(--cl-muted); }
+@media (max-width: 1023px) { .cl-settings-screen { inline-size: calc(100vw - 32px); block-size: calc(100dvh - 32px); } .cl-settings-grid { grid-template-columns: 200px minmax(420px, 1fr); } .cl-settings-categories { grid-column: 1 / -1; display: flex; flex-direction: row; block-size: 52px; padding: 10px; overflow: visible; border-block-end: 1px solid var(--cl-stroke); } .cl-settings-categories .cl-settings-search, .cl-settings-account-summary { display: none; } .cl-settings-nav { display: flex; } .cl-settings-nav button { min-block-size: 32px; } .cl-settings-pages { grid-column: 1; } .cl-settings-content { grid-column: 2; } }
+@media (max-width: 639px) { .cl-settings-screen { inline-size: 100vw; block-size: 100dvh; border-radius: 0; } .cl-settings-grid { display: block; overflow: auto; } .cl-settings-categories, .cl-settings-pages { display: block; border: 0; } .cl-settings-categories { block-size: auto; } .cl-settings-nav { display: grid; } .cl-settings-pages { padding: 12px 10px; } .cl-settings-content { padding: 18px 16px 80px; } .cl-settings-card { inline-size: min(132px, calc(50vw - 28px)); } .cl-settings-field { grid-template-columns: 1fr; gap: 7px; } }
+@media (forced-colors: active) { .cl-settings-card.is-selected, .cl-settings-nav button.is-active, .cl-settings-pages button.is-active { outline: 2px solid Highlight; } }

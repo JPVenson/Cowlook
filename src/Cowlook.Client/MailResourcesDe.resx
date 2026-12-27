@@ -1,0 +1,84 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Mail" xml:space="preserve"><value>E-Mail</value></data>
+  <data name="Demo" xml:space="preserve"><value>Demo-Postfach</value></data>
+  <data name="Loading" xml:space="preserve"><value>Postfach wird geöffnet…</value></data>
+  <data name="LoadError" xml:space="preserve"><value>Das Postfach konnte nicht geöffnet werden.</value></data>
+  <data name="UpdateError" xml:space="preserve"><value>Das Postfach konnte nicht aktualisiert werden. Bitte Verbindung prüfen und erneut versuchen.</value></data>
+  <data name="Retry" xml:space="preserve"><value>Erneut versuchen</value></data>
+  <data name="Search" xml:space="preserve"><value>Diesen Ordner durchsuchen</value></data>
+  <data name="SearchHint" xml:space="preserve"><value>Suchen</value></data>
+  <data name="ReadError" xml:space="preserve"><value>Nachrichten konnten nicht geladen werden.</value></data>
+  <data name="LoadingMessages" xml:space="preserve"><value>Nachrichten werden geladen…</value></data>
+  <data name="Clear" xml:space="preserve"><value>Suche löschen</value></data>
+  <data name="Settings" xml:space="preserve"><value>Einstellungen</value></data>
+  <data name="Theme" xml:space="preserve"><value>Design</value></data>
+  <data name="System" xml:space="preserve"><value>Systemeinstellung</value></data>
+  <data name="Light" xml:space="preserve"><value>Hell</value></data>
+  <data name="Dark" xml:space="preserve"><value>Dunkel</value></data>
+  <data name="Language" xml:space="preserve"><value>Sprache</value></data>
+  <data name="Automatic" xml:space="preserve"><value>Browsersprache</value></data>
+  <data name="English" xml:space="preserve"><value>Englisch</value></data>
+  <data name="German" xml:space="preserve"><value>Deutsch</value></data>
+  <data name="Density" xml:space="preserve"><value>Zeilenabstand</value></data>
+  <data name="Cozy" xml:space="preserve"><value>Normal</value></data>
+  <data name="Compact" xml:space="preserve"><value>Kompakt</value></data>
+  <data name="Roomy" xml:space="preserve"><value>Großzügig</value></data>
+  <data name="SignOut" xml:space="preserve"><value>Abmelden</value></data>
+  <data name="New" xml:space="preserve"><value>Neue E-Mail</value></data>
+  <data name="Back" xml:space="preserve"><value>Zurück zu Nachrichten</value></data>
+  <data name="Folders" xml:space="preserve"><value>Ordner</value></data>
+  <data name="ToggleFolders" xml:space="preserve"><value>Ordner ein- oder ausblenden</value></data>
+  <data name="Inbox" xml:space="preserve"><value>Posteingang</value></data>
+  <data name="Sent" xml:space="preserve"><value>Gesendet</value></data>
+  <data name="Drafts" xml:space="preserve"><value>Entwürfe</value></data>
+  <data name="Archive" xml:space="preserve"><value>Archiv</value></data>
+  <data name="Trash" xml:space="preserve"><value>Papierkorb</value></data>
+  <data name="Junk" xml:space="preserve"><value>Spam</value></data>
+  <data name="Messages" xml:space="preserve"><value>Nachrichtenliste</value></data>
+  <data name="ReadingPane" xml:space="preserve"><value>Lesebereich</value></data>
+  <data name="Updating" xml:space="preserve"><value>Postfach wird aktualisiert…</value></data>
+  <data name="SelectionActions" xml:space="preserve"><value>Aktionen für Auswahl</value></data>
+  <data name="Selected" xml:space="preserve"><value>ausgewählt</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>Alle sichtbaren Nachrichten auswählen</value></data>
+  <data name="ClearSelection" xml:space="preserve"><value>Auswahl löschen</value></data>
+  <data name="SelectMessage" xml:space="preserve"><value>Nachricht auswählen: {0}</value></data>
+  <data name="SelectConversation" xml:space="preserve"><value>Unterhaltung auswählen: {0}</value></data>
+  <data name="ActionCompleted" xml:space="preserve"><value>Aktion abgeschlossen</value></data>
+  <data name="Undo" xml:space="preserve"><value>Rückgängig</value></data>
+  <data name="Pinned" xml:space="preserve"><value>Angeheftet</value></data>
+  <data name="Pin" xml:space="preserve"><value>Anheften</value></data>
+  <data name="Unpin" xml:space="preserve"><value>Loslösen</value></data>
+  <data name="SortOldest" xml:space="preserve"><value>Älteste zuerst anzeigen</value></data>
+  <data name="SortNewest" xml:space="preserve"><value>Neueste zuerst anzeigen</value></data>
+  <data name="Today" xml:space="preserve"><value>Heute</value></data>
+  <data name="Yesterday" xml:space="preserve"><value>Gestern</value></data>
+  <data name="All" xml:space="preserve"><value>Alle</value></data>
+  <data name="Unread" xml:space="preserve"><value>Ungelesen</value></data>
+  <data name="Flagged" xml:space="preserve"><value>Markiert</value></data>
+  <data name="MarkRead" xml:space="preserve"><value>Als gelesen markieren</value></data>
+  <data name="MarkUnread" xml:space="preserve"><value>Als ungelesen markieren</value></data>
+  <data name="Flag" xml:space="preserve"><value>Markieren</value></data>
+  <data name="Unflag" xml:space="preserve"><value>Markierung entfernen</value></data>
+  <data name="NoResults" xml:space="preserve"><value>Keine passenden Nachrichten</value></data>
+  <data name="Reset" xml:space="preserve"><value>Suche und Filter zurücksetzen</value></data>
+  <data name="Empty" xml:space="preserve"><value>Dieser Ordner ist leer</value></data>
+  <data name="Select" xml:space="preserve"><value>Nachricht zum Lesen auswählen</value></data>
+  <data name="Reply" xml:space="preserve"><value>Antworten</value></data>
+  <data name="Forward" xml:space="preserve"><value>Weiterleiten</value></data>
+  <data name="To" xml:space="preserve"><value>An</value></data>
+  <data name="From" xml:space="preserve"><value>Von</value></data>
+  <data name="Subject" xml:space="preserve"><value>Betreff</value></data>
+  <data name="Message" xml:space="preserve"><value>Nachricht</value></data>
+  <data name="PreviewOnly" xml:space="preserve"><value>Nur Vorschau. Nichts wird gesendet oder gespeichert.</value></data>
+  <data name="Preview" xml:space="preserve"><value>Vorschau</value></data>
+  <data name="Edit" xml:space="preserve"><value>Bearbeiten</value></data>
+  <data name="Discard" xml:space="preserve"><value>Verwerfen</value></data>
+  <data name="Close" xml:space="preserve"><value>Schließen</value></data>
+  <data name="NoSubject" xml:space="preserve"><value>(Kein Betreff)</value></data>
+  <data name="ReplyPrefix" xml:space="preserve"><value>AW</value></data>
+  <data name="ForwardPrefix" xml:space="preserve"><value>WG</value></data>
+</root>

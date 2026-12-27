@@ -1,0 +1,8 @@
+<root>
+  <data name="Title" xml:space="preserve"><value>Demo-Postfach ansehen</value></data>
+  <data name="Description" xml:space="preserve"><value>Diese Entwicklungsvorschau verwendet fiktive E-Mails. Sie können Ansichten ausprobieren und Antworten entwerfen. Es wird nichts versendet.</value></data>
+  <data name="Shared" xml:space="preserve"><value>Dies ist ein gemeinsam genutzter Computer</value></data>
+  <data name="Open" xml:space="preserve"><value>Demo-Postfach öffnen</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Anmeldung nicht verfügbar</value></data>
+  <data name="Contact" xml:space="preserve"><value>Die Postfachanmeldung ist noch nicht eingerichtet. Bitte wenden Sie sich an Ihre Administration.</value></data>
+</root>

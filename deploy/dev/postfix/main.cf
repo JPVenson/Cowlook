@@ -1,0 +1,29 @@
+compatibility_level = 3.6
+myhostname = smtp.cowlook.test
+mydestination =
+inet_interfaces = all
+inet_protocols = ipv4
+maillog_file = /dev/stdout
+
+# Only the local development network can reach Dovecot's plaintext auth listener.
+smtpd_sasl_auth_enable = yes
+smtpd_sasl_type = dovecot
+smtpd_sasl_path = inet:dovecot:12345
+smtpd_sasl_security_options = noanonymous
+smtpd_sender_login_maps = regexp:/etc/postfix/sender-logins
+smtpd_delay_reject = yes
+smtpd_sender_restrictions =
+    reject_non_fqdn_sender,
+    reject_authenticated_sender_login_mismatch,
+    permit_sasl_authenticated,
+    reject
+
+# Never relay externally, even for the wildcard sender.
+relay_domains =
+smtpd_relay_restrictions = reject_unauth_destination
+smtpd_recipient_restrictions = reject_unlisted_recipient
+virtual_mailbox_domains = example.test dev.test
+virtual_mailbox_maps = texthash:/etc/postfix/mailboxes
+virtual_transport = lmtp:inet:dovecot:24
+default_transport = error:External delivery disabled
+relay_transport = error:External delivery disabled

@@ -1,0 +1,38 @@
+<section class="cl-compose" role="dialog" aria-modal="true" aria-labelledby="cl-compose-title"
+         @onkeydown="CloseOnEscape">
+    <header class="cl-dialog-title">
+        <h2 id="cl-compose-title">@Text[Mode]</h2>
+        <button class="cl-icon-button" data-cl-command="compose.discard" aria-label="@Text["Discard"]"
+                title="@Text["Discard"]" @onclick="Close"><Icon Name="trash" /></button>
+    </header>
+    <p class="cl-preview-note">@Text["PreviewOnly"]</p>
+    @if (preview)
+    {
+        <article class="cl-preview">
+            <h3>@(string.IsNullOrWhiteSpace(subject) ? Text["NoSubject"] : subject)</h3>
+            <p><b>@Text["From"]</b> @from</p>
+            <p><b>@Text["To"]</b> @to</p>
+            <p class="cl-body">@body</p>
+        </article>
+    }
+    else
+    {
+        <label class="cl-field">@Text["From"]<input type="email" autocomplete="off" @bind="from" /></label>
+        <label class="cl-field">@Text["To"]<input type="email" autocomplete="off" @bind="to" @ref="recipient" /></label>
+        <label class="cl-field">@Text["Subject"]<input @bind="subject" /></label>
+        <textarea aria-label="@Text["Message"]" @bind="body" @ref="editor"></textarea>
+    }
+    @if (Original is not null)
+    {
+        <blockquote>
+            <strong>@Original.Sender</strong> &lt;@Original.Address&gt;
+            <p class="cl-body">@Original.Body</p>
+        </blockquote>
+    }
+    <footer>
+        <button class="cl-primary" data-cl-command="compose.preview" @onclick="TogglePreview" @ref="toggle">
+            @Text[preview ? "Edit" : "Preview"]
+        </button>
+        <button data-cl-command="compose.discard" @onclick="Close">@Text["Discard"]</button>
+    </footer>
+</section>

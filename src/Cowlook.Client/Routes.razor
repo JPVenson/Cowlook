@@ -1,0 +1,263 @@
+@namespace Cowlook.Client
+@page "/"
+@page "/mail"
+
+<CascadingValue Value="Text">
+    <div class="cl-workspace" data-cl-theme="@Store.Theme" data-cl-density="@Store.Density" lang="@Text.Language">
+        @if (!Store.IsReady)
+        {
+            <main class="cl-empty" role="status">
+                <Icon Name="mail" />
+                @if (Store.HasReadError)
+                {
+                    <p>@Text["LoadError"]</p>
+                    <button class="cl-primary" data-cl-command="app.retry" @onclick="LoadAsync">@Text["Retry"]</button>
+                }
+                else
+                {
+                    <p>@Text["Loading"]</p>
+                }
+            </main>
+        }
+        else
+        {
+            var active = Current;
+            var today = Clock.GetLocalNow().Date;
+            <div class="cl-shell" inert="@(panel is not null)" @onkeydown="ShortcutAsync">
+                <header class="cl-topbar" role="banner">
+                    <div class="cl-brand">
+                        <img src="mark.svg" alt="" width="34" height="34" />
+                        <strong>cowlook</strong>
+                    </div>
+                    <label class="cl-search">
+                        <Icon Name="search" />
+                        <input type="search" maxlength="512" placeholder="@Text["SearchHint"]" aria-label="@Text["Search"]"
+                               autocomplete="off" @ref="searchBox" @onkeydown:stopPropagation
+                               @bind:get="search" @bind:set="SearchAsync" @bind:event="oninput" />
+                    </label>
+                    <span class="cl-demo">@Text["Demo"]</span>
+                    <button class="cl-icon-button" data-cl-command="settings.open" @onclick="OpenSettings"
+                            title="@Text["Settings"]" aria-label="@Text["Settings"]" @ref="settingsButton">
+                        <Icon Name="settings" />
+                    </button>
+                    <span class="cl-avatar cl-profile" title="@Store.MailboxAddress">@Text.Initials(Store.DisplayName)</span>
+                </header>
+                <div class="cl-command-bar" role="toolbar" aria-label="@Text["Mail"]">
+                    <button class="cl-icon-button cl-wide" title="@Text["ToggleFolders"]" aria-label="@Text["ToggleFolders"]"
+                            data-cl-command="view.toggleFolderPane" aria-controls="cl-folders" aria-expanded="@(foldersVisible ? "true" : "false")"
+                            @onclick="() => foldersVisible = !foldersVisible"><Icon Name="menu" /></button>
+                    <button class="cl-icon-button cl-narrow" data-cl-command="view.toggleFolderPane" @onclick="OpenFolders"
+                            title="@Text["Folders"]" aria-label="@Text["Folders"]" @ref="drawerButton"><Icon Name="menu" /></button>
+                    <button class="cl-primary" data-cl-command="mail.new" @onclick="NewMail" @ref="composeButton">
+                        <Icon Name="compose" /> @Text["New"]
+                    </button>
+                    <span class="cl-address cl-truncate">@Store.MailboxAddress</span>
+                </div>
+                @if (selectedIds.Count > 0)
+                {
+                    <div class="cl-selection-bar" role="toolbar" aria-label="@Text["SelectionActions"]">
+                        <span class="cl-selection-count">@selectedIds.Count @Text["Selected"]</span>
+                        <button data-cl-command="mail.bulkRead" disabled="@Store.IsApplyingAction" @onclick="BulkReadAsync"><Icon Name="mail" />@Text["MarkRead"]</button>
+                        <button data-cl-command="mail.bulkUnread" disabled="@Store.IsApplyingAction" @onclick="BulkUnreadAsync"><Icon Name="mail" />@Text["MarkUnread"]</button>
+                        <button data-cl-command="mail.bulkFlag" disabled="@Store.IsApplyingAction" @onclick="BulkFlagAsync"><Icon Name="flag" />@Text["Flag"]</button>
+                        <button data-cl-command="mail.bulkPin" disabled="@Store.IsApplyingAction" @onclick="BulkPinAsync"><Icon Name="pin" />@Text["Pin"]</button>
+                        <button data-cl-command="mail.bulkArchive" disabled="@Store.IsApplyingAction" @onclick="BulkArchiveAsync"><Icon Name="archive" />@Text["Archive"]</button>
+                        <button data-cl-command="mail.bulkJunk" disabled="@Store.IsApplyingAction" @onclick="BulkJunkAsync"><Icon Name="junk" />@Text["Junk"]</button>
+                        <button data-cl-command="mail.bulkTrash" disabled="@Store.IsApplyingAction" @onclick="BulkTrashAsync"><Icon Name="trash" />@Text["Trash"]</button>
+                        <button data-cl-command="mail.clearSelection" @onclick="ClearSelection">@Text["ClearSelection"]</button>
+                    </div>
+                }
+                @if (Store.CanUndo)
+                {
+                    <div class="cl-undo-bar" role="status">
+                        <span>@Text["ActionCompleted"]</span>
+                        <button data-cl-command="mail.undo" disabled="@Store.IsApplyingAction" @onclick="UndoAsync">@Text["Undo"]</button>
+                    </div>
+                }
+                <div class="cl-columns @(reading && active is not null ? "cl-reading" : "")">
+                    @if (foldersVisible)
+                    {
+                        <aside class="cl-wide" id="cl-folders" role="region" aria-label="@Text["Folders"]"><FolderPane Select="SelectFolderAsync" /></aside>
+                    }
+                    <section class="cl-list" aria-label="@Text["Messages"]" aria-busy="@(Store.IsLoading ? "true" : "false")">
+                        <div class="cl-list-header">
+                            <label class="cl-select-all" title="@Text["SelectAll"]">
+                                <input type="checkbox" checked="@(Store.Messages.Count > 0 && selectedIds.Count == Store.Messages.Count)"
+                                       @onchange="ToggleSelectAllAsync" aria-label="@Text["SelectAll"]" />
+                            </label>
+                            <h1 class="cl-truncate" tabindex="-1" @ref="listTitle">
+                                @if (Store.Folders.FirstOrDefault(f => f.Id == Store.SelectedFolderId) is { } folder)
+                                {
+                                    @Text.FolderName(folder)
+                                }
+                            </h1>
+                            <button class="cl-icon-button" data-cl-command="mail.sort"
+                                    title="@Text[oldestFirst ? "SortNewest" : "SortOldest"]"
+                                    aria-label="@Text[oldestFirst ? "SortNewest" : "SortOldest"]"
+                                    @onclick="() => oldestFirst = !oldestFirst"><Icon Name="sort" /></button>
+                        </div>
+                        <div class="cl-filters">
+                            @foreach (var (value, key) in Filters)
+                            {
+                                <button data-cl-command="mail.filter" aria-pressed="@(filter == value ? "true" : "false")"
+                                        @onclick="() => FilterAsync(value)">@Text[key]</button>
+                            }
+                        </div>
+                        <div class="cl-rows" @key="(Store.SelectedFolderId, filter, oldestFirst)">
+                            @{ DateTime? dateGroup = null; }
+                            @foreach (var conversation in Conversations)
+                            {
+                                var newest = conversation[0];
+                                var received = newest.ReceivedAt.ToLocalTime();
+                                if (dateGroup != received.Date)
+                                {
+                                    dateGroup = received.Date;
+                                    <div class="cl-date-group" role="separator">@DateGroupLabel(received.Date, today)</div>
+                                }
+                                @if (conversation.Count > 1)
+                                {
+                                    var key = ConversationKey(newest);
+                                    var expanded = expandedConversations.Contains(key);
+                                    <div class="cl-conversation" data-cl-conversation="@key">
+                                        <div class="cl-conversation-header">
+                                            <input type="checkbox" checked="@conversation.All(message => selectedIds.Contains(message.Id))"
+                                                   @onchange="args => ToggleConversationSelected(conversation, args)"
+                                                   aria-label="@string.Format(Text["SelectConversation"], newest.Subject)" />
+                                            <button type="button" aria-expanded="@expanded"
+                                                    @onclick="() => ToggleConversation(key)" data-cl-command="mail.toggleConversation">
+                                                <Icon Name="@(expanded ? "sort" : "forward")" />
+                                                <span class="cl-truncate"><strong>@newest.Subject</strong><small>@ConversationSenders(conversation)</small></span>
+                                                <span class="cl-conversation-count">@conversation.Count</span>
+                                            </button>
+                                        </div>
+                                        @if (expanded)
+                                        {
+                                            @foreach (var message in conversation)
+                                            {
+                                                <MessageRow Message="message" ActiveId="@active?.Id"
+                                                            IsSelected="@selectedIds.Contains(message.Id)"
+                                                            Opened="Open" SelectionChanged="ToggleSelected" />
+                                            }
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <MessageRow Message="newest" ActiveId="@active?.Id"
+                                                IsSelected="@selectedIds.Contains(newest.Id)"
+                                                Opened="Open" SelectionChanged="ToggleSelected" />
+                                }
+                            }
+                            @if (Store.IsLoading)
+                            {
+                                <div class="cl-empty" role="status">@Text["LoadingMessages"]</div>
+                            }
+                            else if (Store.HasReadError)
+                            {
+                                <div class="cl-empty" role="alert">
+                                    <p class="cl-error">@Text["ReadError"]</p>
+                                    <button data-cl-command="mail.retry" @onclick="() => SearchAsync(search)">@Text["Retry"]</button>
+                                </div>
+                            }
+                            else if (Store.Messages.Count == 0)
+                            {
+                                <div class="cl-empty" role="status">
+                                    @if (filter == "all" && string.IsNullOrWhiteSpace(search))
+                                    {
+                                        <Icon Name="inbox" /><p>@Text["Empty"]</p>
+                                    }
+                                    else
+                                    {
+                                        <Icon Name="search" /><p>@Text["NoResults"]</p>
+                                        <button data-cl-command="mail.clearSearch" @onclick="ResetAsync">@Text["Reset"]</button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </section>
+                    <main class="cl-detail" role="main" aria-label="@Text["ReadingPane"]" @key="active?.Id">
+                        @if (active is { } selected)
+                        {
+                            <button class="cl-back" data-cl-command="mail.back" @onclick="Back">
+                                <Icon Name="back" />@Text["Back"]
+                            </button>
+                            <h2 tabindex="-1" @ref="subjectTitle">@selected.Subject</h2>
+                            <article>
+                                <header class="cl-message-header">
+                                    <span class="cl-avatar" data-cl-swatch="@Swatch(selected.Address)" aria-hidden="true">@Text.Initials(selected.Sender)</span>
+                                    <div>
+                                        <strong>@selected.Sender</strong>
+                                        <span>@selected.Address</span>
+                                    </div>
+                                    <time>@selected.ReceivedAt.ToLocalTime().ToString("g", Text.Culture)</time>
+                                </header>
+                                <div class="cl-body">@selected.Body</div>
+                                <footer aria-busy="@(Store.IsApplyingAction ? "true" : "false")">
+                                    <button data-cl-command="mail.markRead" disabled="@Store.IsApplyingAction" @onclick="() => ToggleReadAsync(selected)">
+                                        <Icon Name="mail" />@(selected.IsUnread ? Text["MarkRead"] : Text["MarkUnread"])
+                                    </button>
+                                    <button data-cl-command="mail.flag" disabled="@Store.IsApplyingAction" @onclick="() => ToggleFlagAsync(selected)">
+                                        <Icon Name="flag" />@(selected.IsFlagged ? Text["Unflag"] : Text["Flag"])
+                                    </button>
+                                    <button data-cl-command="mail.pin" disabled="@Store.IsApplyingAction" @onclick="() => TogglePinAsync(selected)">
+                                        <Icon Name="pin" />@(selected.IsPinned ? Text["Unpin"] : Text["Pin"])
+                                    </button>
+                                    <button data-cl-command="mail.archive" disabled="@Store.IsApplyingAction" @onclick="() => ArchiveAsync(selected)">
+                                        <Icon Name="archive" />@Text["Archive"]
+                                    </button>
+                                    <button data-cl-command="mail.trash" disabled="@Store.IsApplyingAction" @onclick="() => TrashAsync(selected)">
+                                        <Icon Name="trash" />@Text["Trash"]
+                                    </button>
+                                    <button data-cl-command="mail.reply" @onclick="() => Reply(selected)" @ref="replyButton">
+                                        <Icon Name="reply" />@Text["Reply"]
+                                    </button>
+                                    <button data-cl-command="mail.forward" @onclick="() => Forward(selected)" @ref="forwardButton">
+                                        <Icon Name="forward" />@Text["Forward"]
+                                    </button>
+                                </footer>
+                            </article>
+                        }
+                        else if (!Store.HasReadError && !Store.IsLoading)
+                        {
+                            <div class="cl-empty"><Icon Name="mail" /><p>@Text["Select"]</p></div>
+                        }
+                    </main>
+                </div>
+                <div class="cl-status" role="status" aria-live="polite">
+                    @if (Store.IsApplyingAction)
+                    {
+                        @Text["Updating"]
+                    }
+                    else if (Store.HasWriteError)
+                    {
+                        @Text["UpdateError"]
+                    }
+                </div>
+            </div>
+            @if (panel is not null)
+            {
+                <div class="cl-overlay">
+                    @if (panel == "Settings")
+                    {
+                        <Settings Close="Close" Changed="UpdateLanguage" />
+                    }
+                    else if (panel == "Folders")
+                    {
+                        <section class="cl-drawer" role="dialog" aria-modal="true" aria-label="@Text["Folders"]"
+                                 @onkeydown="CloseOnEscape">
+                            <button class="cl-icon-button" data-cl-command="view.toggleFolderPane"
+                                    @onclick="Close" @ref="drawerClose" title="@Text["Close"]" aria-label="@Text["Close"]">
+                                <Icon Name="close" />
+                            </button>
+                            <FolderPane Select="SelectFolderAsync" />
+                        </section>
+                    }
+                    else
+                    {
+                        <Compose Address="@Store.MailboxAddress" Mode="@panel" Original="@original" Close="Close" />
+                    }
+                </div>
+            }
+        }
+    </div>
+</CascadingValue>
