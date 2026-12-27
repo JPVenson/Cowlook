@@ -21,6 +21,7 @@ public sealed partial class MailPage
     private string? panel;
     private bool foldersVisible = true;
     private bool reading;
+    private string? readingPosition;
     private bool focusSubject;
     private bool oldestFirst;
     private Guid? selectedId;
@@ -39,6 +40,11 @@ public sealed partial class MailPage
     private readonly HashSet<string> expandedConversations = [];
 
     private bool HasWriteError => Mail.HasWriteError || Settings.HasWriteError || Session.HasSignOutError;
+
+    /// <summary>Whether the current message is on screen. Without a reading pane it is only while somebody reads it.</summary>
+    private bool IsShown => reading || !IsFullView;
+
+    private bool IsFullView => Settings.ReadingPosition == "hidden";
 
     private DemoMessage? Current =>
         Mail.Messages.FirstOrDefault(m => m.Id == selectedId) ?? Ordered.FirstOrDefault();
@@ -76,10 +82,19 @@ public sealed partial class MailPage
     private async Task LoadAsync()
     {
         await Session.LoadAsync();
-        UpdateLanguage();
+        FollowSettings();
     }
 
-    private void UpdateLanguage() => Text = new(Settings.Language);
+    private void FollowSettings()
+    {
+        Text = new(Settings.Language);
+        if (readingPosition != Settings.ReadingPosition)
+        {
+            // A message opened in the old place would otherwise cover the list in the new one.
+            readingPosition = Settings.ReadingPosition;
+            reading = false;
+        }
+    }
 
     private void Open(Guid id)
     {
@@ -209,6 +224,8 @@ public sealed partial class MailPage
     {
         if (args.Key == "/" && !args.CtrlKey && !args.MetaKey && !args.AltKey)
             await searchBox.FocusAsync();
+        else if (args.Key == "Escape" && reading && IsFullView)
+            Back();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

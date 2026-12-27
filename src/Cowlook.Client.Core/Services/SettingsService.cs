@@ -7,7 +7,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
 {
     // Shown until the bootstrap call has answered.
     private ViewSettings _values = new(new("system"), new("auto"),
-        new(new("cozy", "senderImage", PreviewLines: -1, SenderFirst: true, "auto"), new("hidden")));
+        new(new("cozy", "senderImage", PreviewLines: 1, SenderFirst: true, "auto"), new("right")));
 
     public string Theme => _values.Appearance.Theme;
     public string Language => _values.General.Language;

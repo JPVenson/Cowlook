@@ -18,10 +18,10 @@ public static class SettingsCatalog
         SettingDefinition.Choice(Language, "auto", "en", "de"),
         SettingDefinition.Choice(Density, "cozy", "roomy", "compact"),
         SettingDefinition.Choice(LeadingElement, "senderImage", "checkbox", "none"),
-        SettingDefinition.Integer(PreviewLines, fallback: -1, minimum: -1, maximum: 2),
+        SettingDefinition.Integer(PreviewLines, fallback: 1, minimum: -1, maximum: 2),
         SettingDefinition.Boolean(SenderFirst, fallback: true),
         SettingDefinition.Choice(RowLayout, "auto", "multiRow"),
-        SettingDefinition.Choice(ReadingPanePosition, "hidden", "right", "bottom")
+        SettingDefinition.Choice(ReadingPanePosition, "right", "bottom", "hidden")
     }.ToDictionary(definition => definition.Key, StringComparer.Ordinal);
 
     /// <summary>The user's choice, or the shipped default.</summary>

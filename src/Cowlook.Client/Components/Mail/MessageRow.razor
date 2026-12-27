@@ -1,11 +1,11 @@
 <div @key="Message.Id" class="cl-row @(Message.IsUnread ? "cl-unread" : "")"
      role="button" tabindex="0" aria-current="@(ActiveId == Message.Id ? "true" : null)"
-     data-cl-command="mail.open" @onclick="Open" @onkeydown="OpenOnKeyDown">
+     data-cl-command="mail.open" @onclick="OpenOnClick" @onkeydown="OpenOnKeyDown">
     <input class="cl-row-select" type="checkbox" checked="@IsSelected"
-           @onclick:stopPropagation @onchange="Toggle"
+           @onclick:stopPropagation @onkeydown:stopPropagation @onchange="Toggle"
            aria-label="@string.Format(Text["SelectMessage"], Message.Subject)" />
     <Avatar Name="@Message.Sender" Address="@Message.Address" />
-    <span class="cl-sender cl-truncate">@Message.Sender</span>
+    <span class="cl-first-line cl-truncate @Lines[0].Class">@Lines[0].Text</span>
     <span class="cl-time">
         @if (Message.IsFlagged)
         {
@@ -21,6 +21,8 @@
     {
         <span class="cl-sr-only">@Text["Unread"]</span>
     }
-    <span class="cl-subject cl-truncate">@Message.Subject</span>
-    <span class="cl-preview-line cl-truncate">@Message.Preview</span>
+    <span class="cl-other-lines">
+        <span class="cl-truncate @Lines[1].Class">@Lines[1].Text</span>
+        <span class="cl-preview-line">@Message.Preview</span>
+    </span>
 </div>

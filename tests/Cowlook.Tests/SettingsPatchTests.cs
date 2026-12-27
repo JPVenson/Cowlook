@@ -14,7 +14,8 @@ public sealed class SettingsPatchTests
         Assert.Equal("system", SettingsCatalog.Effective(Nothing, SettingsCatalog.Theme));
         Assert.Equal("auto", SettingsCatalog.Effective(Nothing, SettingsCatalog.Language));
         Assert.Equal("cozy", SettingsCatalog.Effective(Nothing, SettingsCatalog.Density));
-        Assert.Equal("-1", SettingsCatalog.Effective(Nothing, SettingsCatalog.PreviewLines));
+        Assert.Equal("1", SettingsCatalog.Effective(Nothing, SettingsCatalog.PreviewLines));
+        Assert.Equal("right", SettingsCatalog.Effective(Nothing, SettingsCatalog.ReadingPanePosition));
         Assert.Equal("true", SettingsCatalog.Effective(Nothing, SettingsCatalog.SenderFirst));
     }
 

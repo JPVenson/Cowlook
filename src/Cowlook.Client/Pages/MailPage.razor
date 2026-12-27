@@ -73,7 +73,7 @@
                         <button data-cl-command="mail.undo" disabled="@Mail.IsApplyingAction" @onclick="UndoAsync">@Text["Undo"]</button>
                     </div>
                 }
-                <div class="cl-columns @(reading && active is not null ? "cl-reading" : "")">
+                <div class="cl-columns @(reading && active is not null ? "cl-reading" : "")" data-cl-reading-pane="@Settings.ReadingPosition">
                     @if (foldersVisible)
                     {
                         <aside class="cl-wide" id="cl-folders" role="region" aria-label="@Text["Folders"]"><FolderPane Select="SelectFolderAsync" /></aside>
@@ -102,7 +102,8 @@
                                         @onclick="() => FilterAsync(value)">@Text[key]</button>
                             }
                         </div>
-                        <div class="cl-rows" @key="(Mail.SelectedFolderId, filter, oldestFirst)">
+                        <div class="cl-rows" @key="(Mail.SelectedFolderId, filter, oldestFirst)" data-cl-leading="@Settings.LeadingElement"
+                             data-cl-preview="@Settings.PreviewLines" data-cl-selecting="@(selectedIds.Count > 0 ? "true" : null)">
                             @{ DateTime? dateGroup = null; }
                             @foreach (var conversation in Conversations)
                             {
@@ -133,7 +134,7 @@
                                         {
                                             @foreach (var message in conversation)
                                             {
-                                                <MessageRow Message="message" ActiveId="@active?.Id"
+                                                <MessageRow Message="message" ActiveId="@(IsShown ? active?.Id : null)"
                                                             IsSelected="@selectedIds.Contains(message.Id)"
                                                             Opened="Open" SelectionChanged="ToggleSelected" />
                                             }
@@ -142,7 +143,7 @@
                                 }
                                 else
                                 {
-                                    <MessageRow Message="newest" ActiveId="@active?.Id"
+                                    <MessageRow Message="newest" ActiveId="@(IsShown ? active?.Id : null)"
                                                 IsSelected="@selectedIds.Contains(newest.Id)"
                                                 Opened="Open" SelectionChanged="ToggleSelected" />
                                 }
@@ -238,7 +239,7 @@
                 <div class="cl-overlay">
                     @if (panel == "Settings")
                     {
-                        <SettingsDialog Close="Close" Changed="UpdateLanguage" />
+                        <SettingsDialog Close="Close" Changed="FollowSettings" />
                     }
                     else if (panel == "Folders")
                     {
