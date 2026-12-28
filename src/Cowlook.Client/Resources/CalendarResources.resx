@@ -334,6 +334,7 @@
   <data name="Calendar.Add.file" xml:space="preserve"><value>From a file</value></data>
   <data name="Calendar.Add.file.hint" xml:space="preserve"><value>The events of an .ics file, copied into one of your calendars.</value></data>
   <data name="Calendar.Import.title" xml:space="preserve"><value>Import events</value></data>
+  <data name="Calendar.Import.fromMail" xml:space="preserve"><value>Add to calendar…</value></data>
   <data name="Calendar.Import.drop" xml:space="preserve"><value>Drop calendar files here to import them</value></data>
   <data name="Calendar.Import.file" xml:space="preserve"><value>File</value></data>
   <data name="Calendar.Import.into" xml:space="preserve"><value>Into this calendar</value></data>

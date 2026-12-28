@@ -52,6 +52,8 @@ public sealed class ContactService : IContactService
         await Task.WhenAll(ReadBooksAsync(), ShowAsync(BookId, Search));
     }
 
+    public Task LoadBooksAsync() => ReadBooksAsync();
+
     public void Leave() => _isOpen = false;
 
     public async Task<ContactSummary?> FindAsync(string address)

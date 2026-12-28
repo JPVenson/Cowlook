@@ -80,6 +80,9 @@ public interface IContactService
     /// <returns>Whether it exists now.</returns>
     Task<bool> CreateBookAsync(string name);
 
+    /// <summary>For something outside the page of people that needs the address books.</summary>
+    Task LoadBooksAsync();
+
     /// <summary>Puts the contacts of files into an address book.</summary>
     /// <param name="progressed">Told how far it is, as often as that is known.</param>
     /// <returns>What became of them. The problem is a constant of <see cref="ProblemCodes"/> or <c>offline</c>.</returns>

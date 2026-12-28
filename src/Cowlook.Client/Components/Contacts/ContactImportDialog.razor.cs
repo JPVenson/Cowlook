@@ -21,6 +21,9 @@ public sealed partial class ContactImportDialog : IDisposable
 
     /// <summary>The address book the files were dropped on.</summary>
     [Parameter] public Guid? Into { get; set; }
+
+    /// <summary>The file, if it is known already.</summary>
+    [Parameter] public LocalFile? Given { get; set; }
     [Parameter] public EventCallback Closed { get; set; }
 
     private IReadOnlyList<AddressBookSummary> Books => [.. Contacts.Books.Where(book => book.CanWrite)];
@@ -29,18 +32,25 @@ public sealed partial class ContactImportDialog : IDisposable
 
     public void Dispose() => isGone = true;
 
-    protected override void OnInitialized() => target = Into ?? Contacts.TargetBook?.Id ?? default;
+    protected override void OnInitialized()
+    {
+        target = Into ?? Contacts.TargetBook?.Id ?? default;
+        if (Given is { } file)
+        {
+            Take([file]);
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-        {
-            await dialog.FocusAsync();
-        }
-        else if (focusesConfirm)
+        if (focusesConfirm)
         {
             focusesConfirm = false;
             await confirm.FocusAsync();
+        }
+        else if (firstRender)
+        {
+            await dialog.FocusAsync();
         }
     }
 

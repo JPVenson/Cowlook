@@ -555,6 +555,8 @@ body { margin: 0; }
 .cl-attachments { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 20px 14px; padding: 0; list-style: none; }
 .cl-attachments a { display: flex; align-items: center; gap: 10px; max-inline-size: 260px; min-block-size: 46px; padding: 6px 12px 6px 8px; color: inherit; text-decoration: none; border: 1px solid var(--cl-stroke); border-radius: var(--cl-small); }
 .cl-attachments a:hover { background: var(--cl-hover); }
+.cl-attachments li > button { display: flex; align-items: center; gap: 6px; margin-block-start: 4px; }
+.cl-given-file { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; min-inline-size: 0; }
 .cl-attachments img { inline-size: 36px; block-size: 36px; object-fit: cover; border-radius: 3px; }
 .cl-attachments span { display: grid; min-inline-size: 0; }
 .cl-attachments small { color: var(--cl-muted); }

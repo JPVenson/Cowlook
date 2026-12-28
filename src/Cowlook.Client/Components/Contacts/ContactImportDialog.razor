@@ -1,7 +1,14 @@
 <section class="cl-text-dialog cl-import-dialog" role="dialog" tabindex="-1" aria-modal="true" aria-label="@Text["Person.Import"]" aria-busy="@(isBusy ? "true" : "false")" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation @ref="dialog">
     <h2>@Text["Person.Import"]</h2>
-    <p>@Text["Person.Import.hint"]</p>
-    <FileChoice Label="@Text["Person.Import.file"]" Accept=".vcf,.vcard,text/vcard" Disabled="isBusy" Chosen="Take" />
+    @if (Given is { } given)
+    {
+        <p class="cl-given-file"><Icon Name="attachment" /><span class="cl-truncate">@given.Name</span></p>
+    }
+    else
+    {
+        <p>@Text["Person.Import.hint"]</p>
+        <FileChoice Label="@Text["Person.Import.file"]" Accept=".vcf,.vcard,text/vcard" Disabled="isBusy" Chosen="Take" />
+    }
     @if (Books.Count > 1)
     {
         <label class="cl-field">

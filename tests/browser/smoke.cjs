@@ -740,6 +740,32 @@ async function checkSharing(page, screenshot) {
     for (const {person, rights} of before) await call(page, "PUT", `folders/${inbox.id}/shares`, {person, rights});
 }
 
+// A message with a contact and an event as files, which go where they belong.
+async function checkAttachedFiles(page, engine, screenshot) {
+    const name = `Attached ${engine} ${Date.now()}`;
+    await command(page, "mail.new").click();
+    await page.locator("#cl-to").fill(`${address}, `);
+    await page.fill("#cl-subject", name);
+    await dropFiles(page, ".cl-compose", [
+        {name: "person.vcf", type: "text/vcard", text: `BEGIN:VCARD\r\nVERSION:3.0\r\nUID:${name}\r\nN:${name};;;;\r\nFN:${name}\r\nEND:VCARD\r\n`},
+        {name: "event.ics", type: "text/calendar", text: `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Smoke//EN\r\nBEGIN:VEVENT\r\nUID:${name}\r\nDTSTAMP:20261201T080000Z\r\nSUMMARY:${name}\r\nDTSTART:20270301T110000Z\r\nDTEND:20270301T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`}
+    ]);
+    await page.locator(".cl-compose", {hasText: "event.ics"}).waitFor();
+    await command(page, "compose.send").click();
+    await row(page, name).click({timeout: 40000});
+    for (const [button, dialog, expected] of [["people", ".cl-import-dialog", "One contact was added."], ["calendar", ".cl-calendar-dialog", "1 event was imported."]]) {
+        await command(page, `mail.attachment.${button}`).click();
+        if (button === "people") await screenshot("attached-files");
+        await page.locator(`${dialog} [data-cl-command="dialog.confirm"]:focus`).click();
+        await page.locator(".cl-import-result", {hasText: expected}).waitFor();
+        await command(page, "dialog.cancel").click();
+        await page.locator(dialog).waitFor({state: "detached"});
+    }
+    for (const {contactId} of (await call(page, "POST", "contacts/query", {text: name})).items) await call(page, "DELETE", `contacts/${contactId}`);
+    for (const {eventId} of (await call(page, "POST", "events/search", {text: name, zone: "UTC"})).items) await call(page, "DELETE", `events/${eventId}`);
+    await deleteForGood(page, name);
+}
+
 // Events of a file, and the next days beside mail.
 async function checkAgenda(page, engine, screenshot) {
     const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10).replaceAll("-", "");
@@ -1225,7 +1251,7 @@ async function run(engine) {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot),
-            flagged: () => checkFlagged(page, screenshot),
+            flagged: () => checkFlagged(page, screenshot), "attached files": () => checkAttachedFiles(page, engine, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), appearance: () => checkAppearance(page, screenshot)
         };

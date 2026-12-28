@@ -24,6 +24,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private ITaskService Tasks { get; set; } = default!;
     [Inject] private ICalendarService Calendar { get; set; } = default!;
+    [Inject] private IContactService Contacts { get; set; } = default!;
     [Inject] private ISenderService Senders { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
@@ -43,6 +44,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     private bool? hasUnsubscribed;
     private AttachmentSummary? viewed, read;
     private bool showsDetails;
+    private (LocalFile File, bool IsForPeople)? importing;
 
     private IEnumerable<Category> Labels => Message.Categories.Select(Categories.Find).OfType<Category>();
 
@@ -139,6 +141,19 @@ public sealed partial class MessageCard : IAsyncDisposable
         {
             await Open(AddressOf(file));
         }
+    }
+
+    private async Task ImportContactsAsync(AttachmentSummary file)
+    {
+        // The dialog asks for the address book, so it has to know them.
+        await Contacts.LoadBooksAsync();
+        importing = (Reading.ToFile(Message.Id, file), IsForPeople: true);
+    }
+
+    private async Task ImportEventsAsync(AttachmentSummary file)
+    {
+        await Calendar.OpenAsync();
+        importing = (Reading.ToFile(Message.Id, file), IsForPeople: false);
     }
 
     private Task ShowDetails()

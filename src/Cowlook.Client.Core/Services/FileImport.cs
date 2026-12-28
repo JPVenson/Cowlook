@@ -21,9 +21,8 @@ internal static class FileImport
         foreach (var (index, file) in files.Index())
         {
             progressed(new(index, null));
-            var content = file.Size > MaxBytes ? null : await file.ReadAsync(session.Lifetime);
-            var (result, problem) = content is not null ? await SendAsync(session, content, send, part => progressed(new(index, part)), offline)
-                : (null, file.Size > MaxBytes ? ProblemCodes.LimitExceeded : unreadable);
+            var (result, problem) = file.Size > MaxBytes ? (null, ProblemCodes.LimitExceeded)
+                : await SendAsync(session, file, send, part => progressed(new(index, part)), unreadable, offline);
             all = result is null ? all : Add(all, result) with { Total = result.Total + (all?.Total ?? 0) };
             if (problem is ProblemCodes.NoCalendar or ProblemCodes.NoContacts or ProblemCodes.LimitExceeded or ProblemCodes.PayloadTooLarge)
             {
@@ -40,11 +39,16 @@ internal static class FileImport
     }
 
     private static async Task<(ImportResponse? Result, string? Problem)> SendAsync(
-        ClientSession session, byte[] content, Func<byte[], int, Task<ImportResponse>> send, Action<ImportResponse> progressed, string offline)
+        ClientSession session, LocalFile file, Func<byte[], int, Task<ImportResponse>> send, Action<ImportResponse> progressed, string unreadable, string offline)
     {
         ImportResponse? all = null;
         try
         {
+            if (await file.ReadAsync(session.Lifetime) is not { } content)
+            {
+                return (null, unreadable);
+            }
+
             do
             {
                 all = Add(all, await send(content, all?.Next ?? 0));

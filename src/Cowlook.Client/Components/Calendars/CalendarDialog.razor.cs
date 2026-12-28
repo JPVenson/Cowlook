@@ -27,6 +27,9 @@ public sealed partial class CalendarDialog
     /// <summary>Files were dropped, and nothing else is to be added.</summary>
     [Parameter] public bool IsForFiles { get; set; }
 
+    /// <summary>The file, if it is known already.</summary>
+    [Parameter] public LocalFile? Given { get; set; }
+
     /// <summary>The calendar they were dropped on.</summary>
     [Parameter] public Guid? Into { get; set; }
 
@@ -63,6 +66,10 @@ public sealed partial class CalendarDialog
     {
         Choose(Source?.Kind ?? (IsForFiles ? "file" : Colleague is not null && Service.SharingAccount is not null ? "colleague" : Kinds[0]));
         userName = Source?.UserName ?? "";
+        if (Given is { } file)
+        {
+            Take([file]);
+        }
     }
 
     private void Take(IReadOnlyList<LocalFile> chosen) => (files, progress, outcome, focuses) = (chosen, null, null, chosen.Count > 0);

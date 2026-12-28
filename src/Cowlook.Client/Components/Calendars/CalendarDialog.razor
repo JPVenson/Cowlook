@@ -48,7 +48,14 @@
         }
         @if (kind == "file")
         {
-            <FileChoice Label="@Text["Calendar.Import.file"]" Accept=".ics,.ical,text/calendar" Disabled="isBusy" Chosen="Take" />
+            @if (Given is { } given)
+            {
+                <p class="cl-given-file"><Icon Name="attachment" /><span class="cl-truncate">@given.Name</span></p>
+            }
+            else
+            {
+                <FileChoice Label="@Text["Calendar.Import.file"]" Accept=".ics,.ical,text/calendar" Disabled="isBusy" Chosen="Take" />
+            }
             <label class="cl-field">
                 <span>@Text["Calendar.Import.into"]</span>
                 <select data-cl-field="calendar" disabled="@isBusy" @bind="target">

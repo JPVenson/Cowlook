@@ -363,6 +363,7 @@ public sealed class ClientServiceTests : IDisposable
         public Task<MessageBody> GetBodyAsync(Guid id, bool showRemote, bool asText, CancellationToken cancellationToken) => Task.FromResult(Body(id));
         public Task<MessageHeaders> GetHeadersAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<AttachmentText> GetAttachmentTextAsync(Guid id, string partId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<byte[]> GetAttachmentAsync(Guid id, string partId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task TrustSenderAsync(string address, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<Category>> ListCategoriesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();

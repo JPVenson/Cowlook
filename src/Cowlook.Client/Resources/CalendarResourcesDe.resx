@@ -334,6 +334,7 @@
   <data name="Calendar.Add.file" xml:space="preserve"><value>Aus einer Datei</value></data>
   <data name="Calendar.Add.file.hint" xml:space="preserve"><value>Die Termine einer .ics-Datei, kopiert in einen Ihrer Kalender.</value></data>
   <data name="Calendar.Import.title" xml:space="preserve"><value>Termine importieren</value></data>
+  <data name="Calendar.Import.fromMail" xml:space="preserve"><value>Zum Kalender hinzufügen…</value></data>
   <data name="Calendar.Import.drop" xml:space="preserve"><value>Kalenderdateien hier ablegen, um sie zu importieren</value></data>
   <data name="Calendar.Import.file" xml:space="preserve"><value>Datei</value></data>
   <data name="Calendar.Import.into" xml:space="preserve"><value>In diesen Kalender</value></data>

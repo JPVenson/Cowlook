@@ -90,6 +90,9 @@ public sealed class ReadingService : IReadingService
 
     public Task<AttachmentText?> GetAttachmentTextAsync(Guid messageId, string partId) => TryGetAsync(token => _repository.GetAttachmentTextAsync(messageId, partId, token));
 
+    public LocalFile ToFile(Guid messageId, AttachmentSummary attachment) =>
+        new(attachment.Name, attachment.Size, async token => await _repository.GetAttachmentAsync(messageId, attachment.PartId, token));
+
     public Task DistrustSenderAsync(string address) => TryAsync(token => _repository.DistrustSenderAsync(address, token));
 
     public Task<bool> UnsubscribeAsync(Guid messageId) => TryAsync(token => _repository.UnsubscribeAsync(messageId, token));

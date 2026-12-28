@@ -164,6 +164,14 @@
                                 }
                                 <span><strong class="cl-truncate">@file.Name</strong><small>@Text.Size(file.Size)</small></span>
                             </a>
+                            @if (AttachedFile.HasContacts(file))
+                            {
+                                <button type="button" class="cl-text-link" data-cl-command="mail.attachment.people" @onclick="() => ImportContactsAsync(file)"><Icon Name="people" />@Text["Person.Import.fromMail"]</button>
+                            }
+                            else if (AttachedFile.HasEvents(file) && !Message.HasInvitation)
+                            {
+                                <button type="button" class="cl-text-link" data-cl-command="mail.attachment.calendar" @onclick="() => ImportEventsAsync(file)"><Icon Name="calendar" />@Text["Calendar.Import.fromMail"]</button>
+                            }
                         </li>
                     }
                     @if (Files.Count > 1)
@@ -204,6 +212,19 @@
 @if (read is { } textFile)
 {
     <TextViewer MessageId="Message.Id" File="textFile" Address="@AddressOf(textFile)" Closed="() => read = null" />
+}
+@if (importing is { } import)
+{
+    <Overlay>
+        @if (import.IsForPeople)
+        {
+            <ContactImportDialog Given="import.File" Closed="() => importing = null" />
+        }
+        else
+        {
+            <CalendarDialog IsForFiles Given="import.File" Closed="() => importing = null" />
+        }
+    </Overlay>
 }
 @if (showsDetails && Body is { } shown)
 {
