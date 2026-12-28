@@ -1,0 +1,41 @@
+name: release
+
+# A tag such as v1.0.3 publishes the image of its commit as ghcr.io/<owner>/<repository>:1.0.3 and :1.0.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write   # the page of the release with the files for operators
+  packages: write   # the image
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore locked packages, build and test
+        run: scripts/test.sh
+      - name: Enable the multi-platform image store
+        uses: docker/setup-docker-action@v4
+        with:
+          daemon-config: |
+            { "features": { "containerd-snapshotter": true } }
+      - name: Enable Arm64 smoke tests on the x64 runner
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Sign in at the registry
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+        env:
+          TOKEN: ${{ github.token }}
+      - name: Build, test and publish the image
+        run: scripts/release.sh "${GITHUB_REF_NAME#v}" "ghcr.io/${GITHUB_REPOSITORY,,}" --push
+      - name: Publish the files for operators
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes artifacts/release/cowlook-*.tar.gz*
+        env:
+          GH_TOKEN: ${{ github.token }}

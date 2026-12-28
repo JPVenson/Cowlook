@@ -12,8 +12,11 @@
     <InternalsVisibleTo Include="Cowlook.Integration.Tests" />
   </ItemGroup>
   <!-- An image asks the registry it was published to whether there is a newer version. Its tag has to be the version of the build. -->
-  <ItemGroup Condition="'$(ContainerRegistry)' != '' And '$(ContainerRepository)' != ''">
-    <AssemblyMetadata Include="Image" Value="$(ContainerRegistry)/$(ContainerRepository)" />
+  <PropertyGroup Condition="'$(CowlookImage)' == '' And '$(ContainerRegistry)' != '' And '$(ContainerRepository)' != ''">
+    <CowlookImage>$(ContainerRegistry)/$(ContainerRepository)</CowlookImage>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(CowlookImage)' != ''">
+    <AssemblyMetadata Include="Image" Value="$(CowlookImage)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />

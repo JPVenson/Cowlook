@@ -129,7 +129,7 @@ public sealed class VersionCheckTests : IDisposable
         _fake.Answers[Tags] = _ => Json("""{"tags":["1.0.0","1.0.4","1.1.0"]}""");
         await check.LookAsync(_token);
         const string Newer = "1.0.4 corrects this version, get it with \"docker compose pull\" and \"docker compose up -d\"; "
-            + "1.1.0 is a new version, for which the tag in the Compose file has to change (registry.example/owner/cowlook)";
+            + "1.1.0 is a new version, for which the tag of the image in .env has to change (registry.example/owner/cowlook)";
         Assert.Equal(new("newer version", SystemCheck.Notice, Newer), check.Describe());
 
         // What is known stays known while the registry is silent.

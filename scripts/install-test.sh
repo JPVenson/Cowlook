@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Installs a release as an operator does, with its files and its image, and rehearses a restore. There is no mailcow behind it, which a
+# start has to survive. Usage: scripts/install-test.sh <cowlook-version.tar.gz>   It needs Docker and sudo, and leaves nothing behind.
+set -Eeuo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+[[ $# == 1 && -f $1 ]] || { sed -n '3s/.*Usage: \([^>]*>\).*/Usage: \1/p' "${BASH_SOURCE[0]}" >&2; exit 64; }
+
+root=$PWD/artifacts/install-test
+project=cowlook-install-test
+compose() { sudo docker compose --project-name "$project" --project-directory "$root/cowlook" "$@"; }
+finish() {
+    local status=$?
+    (( status == 0 )) || compose logs --tail 30 >&2 || true
+    compose down --volumes --timeout 5 > /dev/null 2>&1 || true
+    sudo rm -rf "$root"
+    exit "$status"
+}
+mkdir -p "$root"
+tar --extract --gzip --file "$1" --directory "$root"
+trap finish EXIT
+cd "$root/cowlook"
+
+sudo ./setup.sh < /dev/null > /dev/null
+sudo sed -i -e 's/^MAILCOW_HOST=.*/MAILCOW_HOST=mail.invalid/' -e 's/^COWLOOK_SUBNET=.*/COWLOOK_SUBNET=172.30.8.0\/24/' -e 's/^BROKER_SUBNET=.*/BROKER_SUBNET=172.30.9.0\/24/' .env
+sudo sed -i -e 's/mail\.example\.org/mail.invalid/' -e 's/172\.30\.0\.1/172.30.8.1/' config/cowlook.json
+for name in mailcow-oauth.secret mailcow-api.key; do echo 'stand-in-of-enough-length' | sudo install -o root -g 1654 -m 0640 /dev/stdin "secrets/broker/$name"; done
+digest() { sudo sh -c 'sha256sum .env config/* secrets/*/*'; }
+before=$(digest)
+sudo ./setup.sh < /dev/null > /dev/null
+[[ $(digest) == "$before" ]] || { echo 'A second set-up changed something.' >&2; exit 1; }
+
+# It is healthy only with a first backup.
+compose up --detach --wait --wait-timeout 120
+compose exec -T cowlook-db psql -U postgres -d cowlook -qc "INSERT INTO audit.event (at, name) VALUES (now(), 'install.test')"
+sudo install -D -o 1654 -g 1654 -m 0600 /dev/stdin data/files/rehearsal/file <<< 'uploaded'
+compose restart cowlook-backup
+[[ $(find backup -mindepth 1 -maxdepth 1 | wc -l) == 1 ]] || { echo 'A restart made another backup.' >&2; exit 1; }
+set=$(compose exec -T cowlook-backup bash bin/cowlook-backup | tr -d '\r')
+
+compose down --volumes
+sudo rm -rf data/files data/spool data/cache
+compose run --rm cowlook migrate
+compose run --rm cowlook-restore "backup/${set##*/}"
+compose run --rm cowlook restore-finalize
+compose up --detach --wait --wait-timeout 120
+[[ $(sudo cat data/files/rehearsal/file) == uploaded ]]
+[[ $(compose exec -T cowlook-db psql -U postgres -d cowlook -Atc "SELECT string_agg(name, ' ' ORDER BY name) FROM audit.event") == 'install.test restore.finalized' ]]
+echo 'Installed, saved and restored.'

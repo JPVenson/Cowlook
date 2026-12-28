@@ -20,7 +20,7 @@ internal sealed partial record NewerVersions(Version? Fix, Version? Release)
     public override string ToString() => string.Join("; ", new[]
     {
         Fix is null ? null : string.Create(CultureInfo.InvariantCulture, $"{Fix} corrects this version, get it with \"docker compose pull\" and \"docker compose up -d\""),
-        Release is null ? null : string.Create(CultureInfo.InvariantCulture, $"{Release} is a new version, for which the tag in the Compose file has to change")
+        Release is null ? null : string.Create(CultureInfo.InvariantCulture, $"{Release} is a new version, for which the tag of the image in .env has to change")
     }.OfType<string>());
 
     [GeneratedRegex(@"^(0|[1-9][0-9]{0,5})(\.(0|[1-9][0-9]{0,5})){2}\z")]

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Run after the locked restore. Docker needs a containerd image store and Arm64 support.
+# Builds the image for both platforms and starts each of them. Run after the locked restore. Docker needs a containerd image store
+# and Arm64 support. scripts/release.sh sets COWLOOK_VERSION and COWLOOK_IMAGE, which then are part of the program.
 set -Eeuo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
 # The index for aspnet:11.0-resolute-chiseled-extra includes ICU and time zone data.
 base=mcr.microsoft.com/dotnet/aspnet@sha256:62902a8f21a98ade71a906ba685357939da9c385528ca7b36a3708f04e676e7f
-tag=${GITHUB_SHA:-$(git rev-parse HEAD)}
+tag=${COWLOOK_VERSION:-${GITHUB_SHA:-$(git rev-parse HEAD)}}
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git show -s --format=%ct HEAD)}
 
 # Fingerprinted files of an earlier publish would be measured and shipped as well.
@@ -16,7 +17,8 @@ rm -rf src/Cowlook.Server/bin/Release/net11.0/linux-{x64,arm64}/publish
 dotnet publish src/Cowlook.Server -c Release --no-restore -t:PublishContainer \
     -p:ContainerRegistry= -p:ContainerRepository=cowlook -p:ContainerImageTag="$tag" \
     -p:ContainerBaseImage="$base" -p:ContainerFamily= -p:ContainerUser=1654:1654 \
-    -p:ContainerPublishInParallel=false -p:BlazorWebAssemblyOmitDebugProxyOutput=true
+    -p:ContainerPublishInParallel=false -p:BlazorWebAssemblyOmitDebugProxyOutput=true \
+    ${COWLOOK_VERSION:+-p:Version="$COWLOOK_VERSION"} ${COWLOOK_IMAGE:+-p:CowlookImage="$COWLOOK_IMAGE"}
 
 for rid in linux-x64 linux-arm64; do
     publish="src/Cowlook.Server/bin/Release/net11.0/$rid/publish"
@@ -52,6 +54,7 @@ check_image() (
         --publish 127.0.0.1::8080 "cowlook:$tag")
     trap 'docker rm --force "$container" >/dev/null' EXIT
     [[ $(docker inspect --format '{{.Config.User}}' "$container") == 1654:1654 ]]
+    [[ -z ${COWLOOK_VERSION:-} || $(docker exec "$container" /app/Cowlook.Server version) == "cowlook $COWLOOK_VERSION"* ]]
     if ! address=$(docker port "$container" 8080/tcp) || \
        ! curl --silent --show-error --fail --retry 20 --retry-delay 1 --retry-all-errors \
         --max-time 10 --header 'Host: cowlook.invalid' "http://$address/status" || \
@@ -61,5 +64,5 @@ check_image() (
     fi
     echo
 )
-check_image linux/amd64
-check_image linux/arm64
+# A machine without emulation can only try its own platform.
+for platform in ${COWLOOK_TEST_PLATFORMS:-linux/amd64 linux/arm64}; do check_image "$platform"; done
