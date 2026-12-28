@@ -1,0 +1,25 @@
+{
+  "dotnet.defaultSolution": "Cowlook.slnx",
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.exclude": {
+    "**/bin": true,
+    "**/obj": true
+  },
+  "files.watcherExclude": {
+    "**/artifacts/**": true,
+    "**/.claude/worktrees/**": true
+  },
+  "search.exclude": {
+    "**/packages.lock.json": true
+  },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.patterns": {
+    "*.razor": "${capture}.razor.cs, ${capture}.razor.js",
+    "*Resources.resx": "${capture}ResourcesDe.resx",
+    "appsettings.json": "appsettings.*.json"
+  },
+  "[json][jsonc][yaml][xml]": {
+    "editor.tabSize": 2
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "recommendations": [
+    "ms-dotnettools.csharp",
+    "ms-dotnettools.csdevkit",
+    "ms-azuretools.vscode-containers",
+    "dominicvonk.vscode-resx-editor",
+    "eamodio.gitlens"
+  ],
+  // .editorconfig asks for a byte order mark, which no file here has. This extension would add one with every save, and a shell script
+  // that begins with it does not start.
+  "unwantedRecommendations": [
+    "editorconfig.editorconfig"
+  ]
+}

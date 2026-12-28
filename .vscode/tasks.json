@@ -1,0 +1,78 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "Cowlook.slnx", "-property:GenerateFullPaths=true", "-consoleLoggerParameters:NoSummary;ForceNoAlign"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build server",
+      "detail": "The server with the client in it, without the tests",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "src/Cowlook.Server", "-property:GenerateFullPaths=true", "-consoleLoggerParameters:NoSummary;ForceNoAlign"],
+      "group": "build",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test",
+      "detail": "The fast tests. They need no service",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["test", "--project", "tests/Cowlook.Tests"],
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test everything",
+      "detail": "The gate: Release build, all tests, checks of the configuration. Needs Docker and a few minutes",
+      "type": "process",
+      "command": "scripts/test.sh",
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test browser",
+      "detail": "The journey in Chromium. Needs the running server",
+      "type": "process",
+      "command": "scripts/browser-test.sh",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "services: start",
+      "detail": "PostgreSQL, Dovecot, Postfix, Radicale and pgAdmin",
+      "type": "process",
+      "command": "scripts/dev-services.sh",
+      "args": ["start"],
+      "problemMatcher": []
+    },
+    {
+      "label": "services: status",
+      "type": "process",
+      "command": "scripts/dev-services.sh",
+      "args": ["status"],
+      "problemMatcher": []
+    },
+    {
+      "label": "services: seed mailbox",
+      "detail": "Twelve letters for a test person. Those that are there are left out",
+      "type": "process",
+      "command": "scripts/dev-services.sh",
+      "args": ["seed", "${input:address}"],
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "address",
+      "type": "promptString",
+      "description": "Mailbox to fill",
+      "default": "alice@example.test"
+    }
+  ]
+}
