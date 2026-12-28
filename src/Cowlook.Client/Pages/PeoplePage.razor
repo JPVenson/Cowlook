@@ -57,7 +57,11 @@
         }
     </Overlay>
 }
+@if (Contacts.Books.Any(book => book.CanWrite))
+{
+    <FileDrop Label="@Text["Person.Import.drop"]" Dropped="OpenDropped" />
+}
 @if (isImporting)
 {
-    <Overlay><ContactImportDialog Closed="() => isImporting = false" /></Overlay>
+    <Overlay><ContactImportDialog Into="droppedInto" Closed="() => isImporting = false" /></Overlay>
 }

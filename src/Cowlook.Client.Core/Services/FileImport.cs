@@ -3,22 +3,51 @@ using Cowlook.Contracts;
 
 namespace Cowlook.Client.Core.Services;
 
-/// <summary>Sends a file until everything in it is done. A large one takes several requests.</summary>
+/// <summary>Sends files one after the other until everything in them is done. A large one takes several requests.</summary>
 internal static class FileImport
 {
-    /// <param name="send">Gets where to begin.</param>
+    /// <summary>The server takes no more, neither for a calendar nor for an address book.</summary>
+    private const long MaxBytes = 10 * 1024 * 1024;
+
+    /// <param name="send">Gets a file and where to begin in it.</param>
     /// <param name="progressed">Told how far it is, as often as that is known.</param>
+    /// <param name="unreadable">What the server calls a file that is none of this kind.</param>
     /// <param name="offline">What to call it if there is no answer.</param>
-    /// <returns>What became of the entries, and what went wrong. Both if it stopped in the middle.</returns>
-    public static async Task<(ImportResponse? Result, string? Problem)> RunAsync(ClientSession session, Func<int, Task<ImportResponse>> send, Action<ImportResponse> progressed, string offline)
+    public static async Task<ImportOutcome> RunAsync(ClientSession session, IReadOnlyList<LocalFile> files, Func<byte[], int, Task<ImportResponse>> send, Action<ImportProgress> progressed,
+        string unreadable, string offline)
+    {
+        ImportResponse? all = null;
+        List<RefusedFile> refused = [];
+        foreach (var (index, file) in files.Index())
+        {
+            progressed(new(index, null));
+            var content = file.Size > MaxBytes ? null : await file.ReadAsync(session.Lifetime);
+            var (result, problem) = content is not null ? await SendAsync(session, content, send, part => progressed(new(index, part)), offline)
+                : (null, file.Size > MaxBytes ? ProblemCodes.LimitExceeded : unreadable);
+            all = result is null ? all : Add(all, result) with { Total = result.Total + (all?.Total ?? 0) };
+            if (problem is ProblemCodes.NoCalendar or ProblemCodes.NoContacts or ProblemCodes.LimitExceeded or ProblemCodes.PayloadTooLarge)
+            {
+                // This one is no good. The others may be.
+                refused.Add(new(file.Name, problem));
+            }
+            else if (problem is not null)
+            {
+                return new(all, refused, problem);
+            }
+        }
+
+        return new(all, refused, null);
+    }
+
+    private static async Task<(ImportResponse? Result, string? Problem)> SendAsync(
+        ClientSession session, byte[] content, Func<byte[], int, Task<ImportResponse>> send, Action<ImportResponse> progressed, string offline)
     {
         ImportResponse? all = null;
         try
         {
             do
             {
-                var part = await send(all?.Next ?? 0);
-                all = part with { Created = part.Created + (all?.Created ?? 0), Existing = part.Existing + (all?.Existing ?? 0), Failed = part.Failed + (all?.Failed ?? 0) };
+                all = Add(all, await send(content, all?.Next ?? 0));
                 progressed(all);
             }
             while (all.Next is not null);
@@ -30,4 +59,7 @@ internal static class FileImport
             return (all, (exception as ApiException)?.Problem?.Code ?? offline);
         }
     }
+
+    private static ImportResponse Add(ImportResponse? before, ImportResponse part) => before is null ? part
+        : part with { Created = part.Created + before.Created, Existing = part.Existing + before.Existing, Failed = part.Failed + before.Failed };
 }

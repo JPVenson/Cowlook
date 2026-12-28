@@ -12,6 +12,18 @@ const password = process.env.COWLOOK_PASSWORD || "cowlook-dev-only";
 const command = (page, name) => page.locator(`[data-cl-command="${name}"]:visible`).first();
 const row = (page, text) => page.locator(".cl-row:not(.cl-placeholder)", {hasText: text}).first();
 
+// Holds files over something, and lets them go if they are given. Says what the page made of it.
+const dragFiles = (page, selector, type, files) => page.locator(selector).first().evaluate((element, {type, files}) => {
+    const data = new DataTransfer();
+    for (const {name, type, text, size, base64} of files) data.items.add(new File([text ?? (base64 ? Uint8Array.from(atob(base64), sign => sign.charCodeAt()) : new Uint8Array(size))], name, {type}));
+    const send = type => element.dispatchEvent(new DragEvent(type, {dataTransfer: data, bubbles: true, cancelable: true}));
+    const isTaken = !send("dragover"), isWelcome = !!document.querySelector("[data-cl-over]");
+    if (type === "drop") send("drop");
+    return {isTaken, isWelcome};
+}, {type, files});
+const dropFiles = (page, selector, files) => dragFiles(page, selector, "drop", files);
+const holdFiles = (page, selector) => dragFiles(page, selector, "dragover", [{name: "events.ics", type: "text/calendar", text: ""}]);
+
 const openSettings = async (page, category, name) => {
     await command(page, "settings.open").click();
     await page.locator(`[data-cl-category="${category}"]`).click();
@@ -735,15 +747,36 @@ async function checkAgenda(page, engine, screenshot) {
     const event = page.locator(".cl-agenda-pane .cl-event", {hasText: title});
     const file = {name: "events.ics", mimeType: "text/calendar", buffer: Buffer.from(["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Smoke//EN", "BEGIN:VEVENT", `UID:${title}`, "DTSTAMP:20261201T080000Z",
         `SUMMARY:${title}`, `DTSTART:${tomorrow}T110000Z`, `DTEND:${tomorrow}T120000Z`, "END:VEVENT", "END:VCALENDAR", ""].join("\r\n"))};
+    // A file that misses its goal stays out of the way.
+    const misses = await dropFiles(page, "body", [{name: "events.ics", type: "text/calendar", text: file.buffer.toString()}]);
+    assert.deepEqual(misses, {isTaken: true, isWelcome: false});
     await command(page, "module.calendar").click();
     await command(page, "calendar.calendar.add").click();
     await page.locator("input[name=cl-calendar-kind][value=file]").check();
-    for (const expected of [/imported/, /already/]) {
-        await page.setInputFiles("[data-cl-field=file]", file);
-        await command(page, "dialog.confirm").click();
-        await page.locator(".cl-import-result", {hasText: expected}).waitFor();
-    }
+    await page.setInputFiles("[data-cl-field=file]", file);
+    await command(page, "dialog.confirm").click();
+    await page.locator(".cl-import-result", {hasText: /imported/}).waitFor();
+    await command(page, "dialog.cancel").click();
+
+    // The same file once more, dropped on the calendar together with one that is too large.
+    const own = page.locator(".cl-calendar-entry[data-cl-files-into]").first();
+    await own.waitFor();
+    const files = [{name: "events.ics", type: "text/calendar", text: file.buffer.toString()}, {name: "huge.ics", type: "text/calendar", size: 11 << 20}];
+    await holdFiles(page, ".cl-calendar-surface");
+    await page.locator(".cl-file-drop[data-cl-over]").waitFor();
+    await screenshot("drop");
+    await page.locator(".cl-file-drop[data-cl-over]").waitFor({state: "detached"});
+    assert.deepEqual(await dropFiles(page, ".cl-calendar-entry[data-cl-files-into]", files), {isTaken: true, isWelcome: true});
+    await page.locator('.cl-calendar-dialog [data-cl-command="dialog.confirm"]:focus').click();
+    await page.locator(".cl-import-result", {hasText: /already/}).waitFor();
+    await page.locator(".cl-import-refused", {hasText: "huge.ics: The file is too large."}).waitFor();
     await screenshot("import");
+
+    // The open dialog takes others.
+    await dropFiles(page, ".cl-calendar-dialog h2", files.slice(0, 1));
+    await page.locator(".cl-import-refused").waitFor({state: "detached"});
+    await command(page, "dialog.confirm").click();
+    await page.locator(".cl-import-result", {hasText: /already/}).waitFor();
     await command(page, "dialog.cancel").click();
 
     await command(page, "module.mail").click();
@@ -899,6 +932,12 @@ async function checkPeople(page, screenshot) {
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), command(page, "people.photo.choose").click()]);
     await chooser.setFiles([{name: "ada.png", mimeType: "image/png", buffer: Buffer.from(drawn, "base64")}]);
     await page.locator(".cl-form-photo img").waitFor();
+
+    // It can be dropped on the form as well.
+    await command(page, "people.photo.remove").click();
+    await page.locator(".cl-form-photo img").waitFor({state: "detached"});
+    assert.deepEqual(await dropFiles(page, ".cl-contact-form h2", [{name: "ada.png", type: "image/png", base64: drawn}]), {isTaken: true, isWelcome: true});
+    await page.locator(".cl-form-photo img").waitFor();
     await command(page, "people.save").click();
     await page.locator('.cl-contact[aria-busy="false"] img.cl-avatar').waitFor();
     assert.equal(await page.locator(".cl-contact img.cl-avatar").evaluate(async image => { await image.decode(); return image.naturalWidth; }), 256);
@@ -983,6 +1022,15 @@ async function checkPeople(page, screenshot) {
     await screenshot("people-import");
     await command(page, "dialog.cancel").click();
     await page.locator(".cl-contact-row", {hasText: `Jörg ${family}`}).waitFor();
+
+    // Two more are dropped on that address book.
+    await book.waitFor();
+    await dropFiles(page, `.cl-folder:has-text("Club ${family}")`, ["Ina", "Kai"].map(name => ({name: `${name}.vcf`, type: "text/vcard", text: `BEGIN:VCARD\r\nVERSION:3.0\r\nUID:${name}-${family}\r\nN:${family};${name};;;\r\nFN:${name} ${family}\r\nEND:VCARD\r\n`})));
+    assert.equal(await page.locator('.cl-import-dialog [data-cl-field="book"]').evaluate(field => field.selectedOptions[0].text), `Club ${family}`);
+    await page.locator('.cl-import-dialog [data-cl-command="dialog.confirm"]:focus').click();
+    await page.locator(".cl-import-result", {hasText: "2 contacts were added."}).waitFor();
+    await command(page, "dialog.cancel").click();
+    await page.locator(".cl-contact-row", {hasText: `Kai ${family}`}).waitFor();
     await book.locator('[data-cl-command="people.book.menu"]').click();
     const [saved] = await Promise.all([page.waitForEvent("download"), command(page, "people.book.export").click()]);
     assert.equal(saved.suggestedFilename(), `Club ${family}.vcf`);

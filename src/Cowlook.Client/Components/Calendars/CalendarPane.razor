@@ -24,7 +24,7 @@
         {
             var swatch = Swatch.Match(calendar.Color);
             var source = SourceOf(calendar);
-            <div class="cl-calendar-entry" data-cl-calendar="@calendar.Name" data-cl-swatch="@swatch" style="@(swatch is null ? Swatch.Style(calendar.Color) : null)" @key="calendar.Id">
+            <div class="cl-calendar-entry" data-cl-calendar="@calendar.Name" data-cl-files-into="@(calendar.CanWrite ? calendar.Id : null)" data-cl-swatch="@swatch" style="@(swatch is null ? Swatch.Style(calendar.Color) : null)" @key="calendar.Id">
                 <button type="button" role="checkbox" aria-checked="@(calendar.IsVisible ? "true" : "false")" data-cl-command="calendar.calendar.toggle" title="@NameOf(calendar)"
                         aria-label="@NameOf(calendar)" @onclick="() => Service.SetVisibleAsync(calendar.Id, !calendar.IsVisible)">
                     <span class="cl-calendar-check">

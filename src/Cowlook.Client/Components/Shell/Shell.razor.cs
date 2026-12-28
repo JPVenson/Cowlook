@@ -1,3 +1,4 @@
+using Cowlook.Client.Components.Common;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Pages;
 using Cowlook.Client.Services;
@@ -103,6 +104,8 @@ public sealed partial class Shell : IAsyncDisposable
         {
             watchesKeys = true;
             await Module.RunAsync("watchKeys", workspace, Reference);
+            await using var files = new ScriptModule(Script, FileDrop.ScriptPath);
+            await files.RunAsync("guard");
         }
     }
 

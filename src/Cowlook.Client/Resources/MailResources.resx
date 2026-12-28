@@ -71,6 +71,8 @@
   <data name="Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="Discard" xml:space="preserve"><value>Discard</value></data>
   <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Import.dropHint" xml:space="preserve"><value>You can also drop files here or anywhere on the page.</value></data>
+  <data name="Import.files" xml:space="preserve"><value>File {0} of {1}…</value></data>
   <data name="NoSubject" xml:space="preserve"><value>(No subject)</value></data>
   <data name="ReplyPrefix" xml:space="preserve"><value>Re</value></data>
   <data name="ForwardPrefix" xml:space="preserve"><value>Fwd</value></data>

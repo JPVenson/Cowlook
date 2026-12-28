@@ -116,6 +116,8 @@
   <data name="Person.Export" xml:space="preserve"><value>Als Datei speichern</value></data>
   <data name="Person.Import" xml:space="preserve"><value>Kontakte importieren</value></data>
   <data name="Person.Import.hint" xml:space="preserve"><value>Telefone und die meisten Mailprogramme speichern Kontakte als .vcf-Datei. Wer schon im Adressbuch steht, bleibt unverändert.</value></data>
+  <data name="Person.Import.drop" xml:space="preserve"><value>Kontaktdateien hier ablegen, um sie zu importieren</value></data>
+  <data name="Person.Import.none" xml:space="preserve"><value>Diese Datei enthält keine Kontakte.</value></data>
   <data name="Person.Import.file" xml:space="preserve"><value>Datei</value></data>
   <data name="Person.Import.into" xml:space="preserve"><value>In dieses Adressbuch</value></data>
   <data name="Person.Import.confirm" xml:space="preserve"><value>Importieren</value></data>

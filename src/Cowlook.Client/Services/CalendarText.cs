@@ -152,7 +152,7 @@ internal static class CalendarText
         ProblemCodes.CredentialsRefused => text[kind == "web" ? "Calendar.Source.Problem.private" : "Calendar.Source.Problem.password"],
         ProblemCodes.NoCalendar => text[kind switch { "web" => "Calendar.Source.Problem.noFile", "file" => "Calendar.Import.noFile", _ => "Calendar.Source.Problem.noServer" }],
         ProblemCodes.PolicyViolation => text["Calendar.Source.Problem.own"],
-        ProblemCodes.LimitExceeded or ProblemCodes.PayloadTooLarge => text["Calendar.Source.Problem.tooMuch"],
+        ProblemCodes.LimitExceeded or ProblemCodes.PayloadTooLarge => text[kind == "file" ? "Calendar.Import.tooMuch" : "Calendar.Source.Problem.tooMuch"],
         ProblemCodes.RateLimited => text["Calendar.Source.Problem.tooOften"],
         ProblemCodes.ProviderUnreachable => text["Calendar.Source.Problem.unreachable"],
         _ => text["Calendar.Source.Problem.other"]

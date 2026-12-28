@@ -2,7 +2,7 @@
 <section class="cl-text-dialog cl-calendar-dialog" role="dialog" aria-modal="true" aria-label="@Title" aria-busy="@(isBusy ? "true" : "false")" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
     <h2>@Title</h2>
     <form novalidate @onsubmit="ConfirmAsync" @onsubmit:preventDefault>
-        @if (Source is null && Kinds.Count > 1)
+        @if (Source is null && !IsForFiles && Kinds.Count > 1)
         {
             <div class="cl-choices" role="radiogroup" aria-label="@Title">
                 @foreach (var choice in Kinds)
@@ -48,10 +48,7 @@
         }
         @if (kind == "file")
         {
-            <label class="cl-field">
-                <span>@Text["Calendar.Import.file"]</span>
-                <InputFile data-cl-field="file" accept=".ics,.ical,text/calendar" disabled="@isBusy" OnChange="TakeFile" />
-            </label>
+            <FileChoice Label="@Text["Calendar.Import.file"]" Accept=".ics,.ical,text/calendar" Disabled="isBusy" Chosen="Take" />
             <label class="cl-field">
                 <span>@Text["Calendar.Import.into"]</span>
                 <select data-cl-field="calendar" disabled="@isBusy" @bind="target">
@@ -62,20 +59,20 @@
                 </select>
             </label>
         }
-        @if (result is not null)
+        @if (kind == "file")
         {
-            <p class="cl-import-result" role="status">@Describe(result)</p>
+            <ImportReport Prefix="Calendar.Import" FileCount="files.Count" Progress="progress" Outcome="outcome" Explain="@(code => Text.SourceProblem(code, "file"))" />
         }
         @if (problem is not null)
         {
             <p class="cl-dialog-problem" role="alert">@problem</p>
         }
         <footer>
-            @if (kind != "colleague" && (result is null || problem is not null || isBusy))
+            @if (kind != "colleague" && !IsImported)
             {
-                <button type="submit" class="cl-primary" data-cl-command="dialog.confirm" disabled="@(isBusy || !IsComplete)">@Text[isBusy ? kind == "file" ? "Calendar.Import.running" : "Calendar.Add.checking" : kind == "file" ? "Calendar.Import.confirm" : Source is null ? "Calendar.Add.confirm" : "Calendar.Save"]</button>
+                <button type="submit" class="cl-primary" data-cl-command="dialog.confirm" disabled="@(isBusy || !IsComplete)" @ref="confirmButton">@Text[isBusy ? kind == "file" ? "Calendar.Import.running" : "Calendar.Add.checking" : kind == "file" ? "Calendar.Import.confirm" : Source is null ? "Calendar.Add.confirm" : "Calendar.Save"]</button>
             }
-            <button type="button" data-cl-command="dialog.cancel" @onclick="Closed" @ref="closeButton">@Text[kind != "colleague" && (result is null || problem is not null || isBusy) ? "Cancel" : "Close"]</button>
+            <button type="button" data-cl-command="dialog.cancel" @onclick="Closed" @ref="closeButton">@Text[kind != "colleague" && !IsImported ? "Cancel" : "Close"]</button>
         </footer>
     </form>
 </section>

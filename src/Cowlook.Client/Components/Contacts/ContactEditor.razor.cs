@@ -19,7 +19,8 @@ public sealed partial class ContactEditor : IAsyncDisposable
 
     private bool showsNames, isRefused, hasBadPhoto;
     private ScriptModule? module;
-    private ElementReference first;
+    private ElementReference editor, first;
+    private DotNetObjectReference<ContactEditor>? reference;
     private RecipientField? members;
 
     [Inject] private IJSRuntime Script { get; set; } = default!;
@@ -56,7 +57,11 @@ public sealed partial class ContactEditor : IAsyncDisposable
 
     private bool IsConflict => Problem == ProblemCodes.StateMismatch;
 
-    public ValueTask DisposeAsync() => module?.DisposeAsync() ?? ValueTask.CompletedTask;
+    public ValueTask DisposeAsync()
+    {
+        reference?.Dispose();
+        return module?.DisposeAsync() ?? ValueTask.CompletedTask;
+    }
 
     protected override void OnInitialized()
     {
@@ -83,19 +88,30 @@ public sealed partial class ContactEditor : IAsyncDisposable
         if (firstRender)
         {
             await first.FocusAsync();
+            if (!Form.IsList)
+            {
+                reference = DotNetObjectReference.Create(this);
+                await Module.RunAsync("watch", editor, reference);
+            }
         }
     }
 
+    private ScriptModule Module => module ??= new(Script, "./Components/Contacts/ContactEditor.razor.js");
+
     /// <summary>The browser makes a small square of it, so that no phone has to carry a photo of several megabytes.</summary>
-    private async Task ChoosePhotoAsync()
+    private async Task ChoosePhotoAsync() => TakePhoto(await Module.GetAsync<string?>("choose", ""));
+
+    /// <param name="photo">In base64, or empty if the browser cannot read it. Null if nobody has chosen one.</param>
+    [JSInvokable]
+    public void TakePhoto(string? photo)
     {
-        module ??= new(Script, "./Components/Contacts/ContactEditor.razor.js");
-        var chosen = await module.GetAsync<string?>("choose", "");
-        hasBadPhoto = chosen is "";
-        if (chosen is { Length: > 0 })
+        hasBadPhoto = photo is "";
+        if (photo is { Length: > 0 })
         {
-            Form.Photo = Convert.FromBase64String(chosen);
+            Form.Photo = Convert.FromBase64String(photo);
         }
+
+        StateHasChanged();
     }
 
     private static string UseOf(ContactFormLine line) => line.Label is null ? line.Use : OwnLabel;

@@ -333,6 +333,8 @@
   <data name="Agenda" xml:space="preserve"><value>Agenda</value></data>
   <data name="Calendar.Add.file" xml:space="preserve"><value>From a file</value></data>
   <data name="Calendar.Add.file.hint" xml:space="preserve"><value>The events of an .ics file, copied into one of your calendars.</value></data>
+  <data name="Calendar.Import.title" xml:space="preserve"><value>Import events</value></data>
+  <data name="Calendar.Import.drop" xml:space="preserve"><value>Drop calendar files here to import them</value></data>
   <data name="Calendar.Import.file" xml:space="preserve"><value>File</value></data>
   <data name="Calendar.Import.into" xml:space="preserve"><value>Into this calendar</value></data>
   <data name="Calendar.Import.confirm" xml:space="preserve"><value>Import</value></data>
@@ -347,6 +349,7 @@
   <data name="Calendar.Import.failed.1" xml:space="preserve"><value>{0} could not be stored.</value></data>
   <data name="Calendar.Import.stopped" xml:space="preserve"><value>The import has stopped. Start it again to go on. Nothing will be there twice.</value></data>
   <data name="Calendar.Import.noFile" xml:space="preserve"><value>This is no calendar file.</value></data>
+  <data name="Calendar.Import.tooMuch" xml:space="preserve"><value>The file is too large. It may have 10 MB.</value></data>
   <data name="Calendar.TimeUnclear" xml:space="preserve"><value>This is no time. Write it like {0}.</value></data>
   <data name="Calendar.TimeSkipped" xml:space="preserve"><value>The clocks change on that day, and {0} does not exist. {1} is taken instead.</value></data>
   <data name="Calendar.TimeTwice" xml:space="preserve"><value>The clocks change on that day, and {0} comes twice. The first one is taken.</value></data>

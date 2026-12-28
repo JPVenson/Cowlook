@@ -1,0 +1,27 @@
+@if (Outcome is null)
+{
+    @if (Progress is { } now && Describe(now) is { } text)
+    {
+        <p class="cl-import-result" role="status">@text</p>
+    }
+}
+else
+{
+    @if (Outcome.Result is { } result)
+    {
+        <p class="cl-import-result" role="status">@Describe(result)</p>
+    }
+    @if (Outcome.Refused.Count > 0)
+    {
+        <div class="cl-dialog-problem cl-import-refused" role="alert">
+            @foreach (var file in Outcome.Refused)
+            {
+                <p>@(FileCount > 1 ? $"{file.Name}: " : "")@Explain(file.Problem)</p>
+            }
+        </div>
+    }
+    @if (Outcome.Problem is { } problem)
+    {
+        <p class="cl-dialog-problem" role="alert">@(Outcome.Result is null ? Explain(problem) : Text[$"{Prefix}.stopped"])</p>
+    }
+}

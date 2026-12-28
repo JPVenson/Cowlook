@@ -90,6 +90,10 @@
     <ContextMenu Label="@Text.TitleOf(target.Event)" Items="MenuItemsOf(target)" Left="menuAt.ClientX" Top="menuAt.ClientY" Closed="CloseMenu" />
 }
 <EventDialogs @ref="dialogs" />
+@if (Calendar.Calendars.Any(calendar => calendar.CanWrite))
+{
+    <FileDrop Label="@Text["Calendar.Import.drop"]" Dropped="ImportDropped" />
+}
 @if (panel is not null)
 {
     <Overlay>
@@ -102,7 +106,7 @@
         }
         else if (panel == "Add")
         {
-            <CalendarDialog Source="changedSource" Colleague="@colleague" Closed="ClosePanel" />
+            <CalendarDialog Source="changedSource" Colleague="@colleague" IsForFiles="hasDropped" Into="droppedInto" Closed="ClosePanel" />
         }
         else if (panel == "Share" && renamed is { } own)
         {

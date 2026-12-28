@@ -1,20 +1,18 @@
+using Cowlook.Client.Core.Services;
 using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace Cowlook.Client.Components.Calendars;
 
 /// <summary>
-/// Adds a calendar: a new one, one from the web, or those of another server, or puts the events of a file into one (specs/ui-05, section
+/// Adds a calendar: a new one, one from the web, or those of another server, or puts the events of files into one (specs/ui-05, section
 /// 3.6). It stays open until the server has read what was entered, and says what is wrong with it.
 /// </summary>
 public sealed partial class CalendarDialog
 {
-    /// <summary>The server takes no more for a calendar.</summary>
-    private const int MaxFileBytes = 10 * 1024 * 1024;
 
     [Inject] private ICalendarService Service { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
@@ -26,16 +24,25 @@ public sealed partial class CalendarDialog
     /// <summary>Set to begin with the calendars of this colleague.</summary>
     [Parameter] public string? Colleague { get; set; }
 
+    /// <summary>Files were dropped, and nothing else is to be added.</summary>
+    [Parameter] public bool IsForFiles { get; set; }
+
+    /// <summary>The calendar they were dropped on.</summary>
+    [Parameter] public Guid? Into { get; set; }
+
     private readonly Guid id = Guid.CreateVersion7();
     private string kind = "own", address = "", name = "", userName = "", password = "";
     private string? problem;
     private bool isBusy, isGone, isRefused, focuses = true;
-    private ElementReference addressInput, nameInput, userInput, passwordInput, closeButton;
-    private IBrowserFile? file;
+    private ElementReference addressInput, nameInput, userInput, passwordInput, confirmButton, closeButton;
+    private IReadOnlyList<LocalFile> files = [];
     private Guid target;
-    private ImportResponse? result;
+    private ImportProgress? progress;
+    private ImportOutcome? outcome;
 
-    private string Title => Text[Source is null ? "Calendar.AddCalendar" : kind == "web" ? "Calendar.Source.changeAddress" : "Calendar.Source.changePassword"];
+    private bool IsImported => outcome is { Result: not null, Problem: null };
+
+    private string Title => Text[IsForFiles ? "Calendar.Import.title" : Source is null ? "Calendar.AddCalendar" : kind == "web" ? "Calendar.Source.changeAddress" : "Calendar.Source.changePassword"];
 
     private IReadOnlyList<string> Kinds => [.. Service.Accounts.Any(account => account.CanCreateCalendars) ? ["own"] : Array.Empty<string>(), .. Service.SharingAccount is null ? Array.Empty<string>() : ["colleague"], "web", "server", .. Targets.Count == 0 ? Array.Empty<string>() : ["file"]];
 
@@ -45,16 +52,20 @@ public sealed partial class CalendarDialog
     {
         "own" => name.Trim().Length != 0,
         "web" => address.Trim().Length != 0,
-        "file" => file is not null,
+        "file" => files.Count > 0,
         "colleague" => false, // It has buttons of its own.
         _ => (Source is not null || address.Trim().Length != 0) && userName.Trim().Length != 0 && password.Length != 0
     };
 
     public void Dispose() => isGone = true;
 
-    protected override void OnInitialized() => (kind, userName) = (Source?.Kind ?? (Colleague is not null && Service.SharingAccount is not null ? "colleague" : Kinds[0]), Source?.UserName ?? "");
+    protected override void OnInitialized()
+    {
+        Choose(Source?.Kind ?? (IsForFiles ? "file" : Colleague is not null && Service.SharingAccount is not null ? "colleague" : Kinds[0]));
+        userName = Source?.UserName ?? "";
+    }
 
-    private void TakeFile(InputFileChangeEventArgs args) => (file, result, problem) = (args.File, null, null);
+    private void Take(IReadOnlyList<LocalFile> chosen) => (files, progress, outcome, focuses) = (chosen, null, null, chosen.Count > 0);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -66,12 +77,13 @@ public sealed partial class CalendarDialog
                 return;
             }
 
-            await (result is not null || kind == "file" ? closeButton : kind == "own" ? nameInput : kind == "web" || (Source is null && !isRefused) ? addressInput : userName.Length == 0 ? userInput : passwordInput).FocusAsync();
+            await (kind == "file" ? files.Count > 0 && !IsImported ? confirmButton : closeButton : kind == "own" ? nameInput : kind == "web" || (Source is null && !isRefused) ? addressInput : userName.Length == 0 ? userInput : passwordInput).FocusAsync();
         }
     }
 
     /// <summary>The focus stays at the choice, so that the arrow keys can go on.</summary>
-    private void Choose(string choice) => (kind, problem, result, target) = (choice, null, null, Service.DefaultCalendar?.Id ?? (Targets is [var first, ..] ? first.Id : default));
+    private void Choose(string choice) =>
+        (kind, problem, files, outcome, target) = (choice, null, [], null, Into ?? Service.DefaultCalendar?.Id ?? (Targets is [var first, ..] ? first.Id : default));
 
     private async Task ConfirmAsync()
     {
@@ -111,35 +123,17 @@ public sealed partial class CalendarDialog
 
     private async Task ImportAsync()
     {
-        string? code;
-        try
+        (progress, outcome) = (null, null);
+        var result = await Service.ImportAsync(target, files, now =>
         {
-            using var content = new MemoryStream();
-            await using var stream = file!.OpenReadStream(MaxFileBytes);
-            await stream.CopyToAsync(content);
-            (result, code) = await Service.ImportAsync(target, content.ToArray(), part =>
-            {
-                result = part;
-                StateHasChanged();
-            });
-        }
-        catch (IOException)
-        {
-            // Too large, or it cannot be read any more.
-            code = file!.Size > MaxFileBytes ? ProblemCodes.LimitExceeded : ProblemCodes.NoCalendar;
-        }
-
+            progress = now;
+            StateHasChanged();
+        });
         if (!isGone)
         {
-            (isBusy, focuses, problem) = (false, true, code is null ? null : result is not null ? Text["Calendar.Import.stopped"] : Text.SourceProblem(code, "file"));
-            StateHasChanged();
+            (isBusy, focuses, outcome) = (false, true, result);
         }
     }
-
-    private string Describe(ImportResponse done) => done.Next is { } next ? Text.Say("Import.progress", Text.Number(next), Text.Number(done.Total))
-        : done.Total == 0 ? Text["Calendar.Import.none"]
-        : string.Join(' ', new (string Key, int Count)[] { ("created", done.Created), ("existing", done.Existing), ("failed", done.Failed) }
-            .Where(part => part.Count > 0).Select(part => Text.Say(part.Count == 1 ? $"Import.{part.Key}.1" : $"Import.{part.Key}", Text.Number(part.Count))));
 
     private Task HandleKeyAsync(KeyboardEventArgs args) => args.Key == "Escape" ? Closed.InvokeAsync() : Task.CompletedTask;
 }

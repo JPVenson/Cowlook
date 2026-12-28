@@ -13,7 +13,7 @@
     </div>
     @foreach (var book in Contacts.Books)
     {
-        <div class="cl-folder" @key="book.Id">
+        <div class="cl-folder" data-cl-files-into="@(book.CanWrite ? book.Id : null)" @key="book.Id">
             <button class="cl-folder-open" data-cl-command="people.book" data-cl-book="@book.Kind" aria-current="@(Contacts.BookId == book.Id ? "page" : null)" @onclick="() => Select.InvokeAsync(book.Id)">
                 <Icon Name="@(book.Kind == "directory" ? "building" : "book")" /><span class="cl-truncate">@NameOf(book) @if (book.Owner is not null) { <small class="cl-owner">@book.Owner</small> }</span>
                 @if (book.ContactCount > 0)

@@ -18,7 +18,7 @@ public sealed partial class PeoplePage : IDisposable
     private string? colleague;
     private ContactForm? form;
     private ContactDetail? edited;
-    private Guid? bookId;
+    private Guid? bookId, droppedInto;
     private string? formProblem;
     private ContactList? list;
     private ContactCard? card;
@@ -94,7 +94,9 @@ public sealed partial class PeoplePage : IDisposable
     /// <summary>The dialog waits until it is known whether the server of the address books can share.</summary>
     private void OpenShared(string? owner) => (showsBooks, opensShared, colleague) = (false, true, owner);
 
-    private void OpenImport() => (showsBooks, isImporting) = (false, true);
+    private void OpenImport() => OpenDropped(null);
+
+    private void OpenDropped(Guid? into) => (showsBooks, isImporting, droppedInto) = (false, true, into);
 
     private void CloseSharing() => (sharedBook, opensShared, colleague) = (null, false, null);
 

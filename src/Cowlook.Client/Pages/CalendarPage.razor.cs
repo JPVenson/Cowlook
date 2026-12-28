@@ -82,6 +82,10 @@ public sealed partial class CalendarPage : IDisposable
     /// <summary>Whose calendars the dialog looks for, and the same before the own calendars are known.</summary>
     private string? colleague, awaitedColleague;
 
+    /// <summary>The dialog is there for files that were dropped, perhaps on a calendar.</summary>
+    private bool hasDropped;
+    private Guid? droppedInto;
+
     private DayOfWeek FirstDay => Settings.Calendar.FirstDay(Text.Culture);
     private string Title => days.Count == 0 ? "" : Text.RangeTitle(view, anchor, days);
     private bool IsSearching => Search.Text.Trim().Length > 0;
@@ -886,6 +890,13 @@ public sealed partial class CalendarPage : IDisposable
 
     private void ChangeSource(CalendarSourceSummary source) => OpenCalendarDialog(source);
 
+    private void ImportDropped(Guid? into)
+    {
+        ClosePeek();
+        (hasDropped, droppedInto) = (true, into);
+        OpenCalendarDialog(null);
+    }
+
     private void OpenCalendarDialog(CalendarSourceSummary? source)
     {
         (changedSource, panel) = (source, "Add");
@@ -900,7 +911,7 @@ public sealed partial class CalendarPage : IDisposable
 
     private void ClosePanel()
     {
-        (panel, colleague) = (null, null);
+        (panel, colleague, hasDropped, droppedInto) = (null, null, false, null);
         Shell.Cover(this, false);
     }
 

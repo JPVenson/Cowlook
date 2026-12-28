@@ -66,11 +66,29 @@ public sealed class CalendarServiceTests : IDisposable
     public async Task A_long_file_is_sent_until_everything_is_done()
     {
         var steps = new List<int?>();
-        Assert.Equal((new ImportResponse(5, 5, 0, 0, null), null), await _service.ImportAsync(CalendarId, new byte[5], part => steps.Add(part.Next)));
-        Assert.Equal([2, 4, null], steps);
-        _repository.Failures.Enqueue(Refusal(422, ProblemCodes.NoCalendar));
-        Assert.Equal((null, ProblemCodes.NoCalendar), await _service.ImportAsync(CalendarId, new byte[5], _ => { }));
+        var outcome = await _service.ImportAsync(CalendarId, [File("long", 5)], now => steps.Add(now.Part?.Next));
+        Assert.Equal((new ImportResponse(5, 5, 0, 0, null), null, 0), (outcome.Result, outcome.Problem, outcome.Refused.Count));
+        Assert.Equal([null, 2, 4, null], steps);
     }
+
+    [Fact]
+    public async Task Of_several_files_the_good_ones_are_taken_and_the_others_named()
+    {
+        _repository.Failures.Enqueue(Refusal(422, ProblemCodes.NoCalendar));
+        var steps = new List<int>();
+        var outcome = await _service.ImportAsync(CalendarId, [File("letter", 5), File("one", 1), new("folder", 0, _ => Task.FromResult<byte[]?>(null)), new("huge", 11 << 20, _ => throw new InvalidOperationException()), File("three", 3)],
+            now => steps.Add(now.File));
+        Assert.Equal((new ImportResponse(4, 4, 0, 0, null), null), (outcome.Result, outcome.Problem));
+        Assert.Equal([new("letter", ProblemCodes.NoCalendar), new("folder", ProblemCodes.NoCalendar), new("huge", ProblemCodes.LimitExceeded)], outcome.Refused);
+        Assert.Equal([0, 1, 1, 2, 3, 4, 4, 4], steps);
+
+        // Without an answer it makes no sense to go on.
+        _repository.Failures.Enqueue(new HttpRequestException("offline"));
+        outcome = await _service.ImportAsync(CalendarId, [File("one", 1), File("two", 2)], _ => { });
+        Assert.Equal((null, EventResult.NoAnswer, 0), (outcome.Result, outcome.Problem, outcome.Refused.Count));
+    }
+
+    private static LocalFile File(string name, int length) => new(name, length, _ => Task.FromResult<byte[]?>(new byte[length]));
 
     [Fact]
     public async Task Hiding_a_calendar_needs_no_events_and_an_error_shows_it_again()

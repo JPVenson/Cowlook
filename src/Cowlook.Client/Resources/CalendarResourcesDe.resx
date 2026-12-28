@@ -333,6 +333,8 @@
   <data name="Agenda" xml:space="preserve"><value>Agenda</value></data>
   <data name="Calendar.Add.file" xml:space="preserve"><value>Aus einer Datei</value></data>
   <data name="Calendar.Add.file.hint" xml:space="preserve"><value>Die Termine einer .ics-Datei, kopiert in einen Ihrer Kalender.</value></data>
+  <data name="Calendar.Import.title" xml:space="preserve"><value>Termine importieren</value></data>
+  <data name="Calendar.Import.drop" xml:space="preserve"><value>Kalenderdateien hier ablegen, um sie zu importieren</value></data>
   <data name="Calendar.Import.file" xml:space="preserve"><value>Datei</value></data>
   <data name="Calendar.Import.into" xml:space="preserve"><value>In diesen Kalender</value></data>
   <data name="Calendar.Import.confirm" xml:space="preserve"><value>Importieren</value></data>
@@ -347,6 +349,7 @@
   <data name="Calendar.Import.failed.1" xml:space="preserve"><value>{0} konnte nicht gespeichert werden.</value></data>
   <data name="Calendar.Import.stopped" xml:space="preserve"><value>Der Import wurde unterbrochen. Starten Sie ihn noch einmal, um fortzufahren. Nichts wird doppelt angelegt.</value></data>
   <data name="Calendar.Import.noFile" xml:space="preserve"><value>Das ist keine Kalenderdatei.</value></data>
+  <data name="Calendar.Import.tooMuch" xml:space="preserve"><value>Die Datei ist zu groß. Sie darf 10 MB haben.</value></data>
   <data name="Calendar.TimeUnclear" xml:space="preserve"><value>Das ist keine Uhrzeit. Schreiben Sie sie wie {0}.</value></data>
   <data name="Calendar.TimeSkipped" xml:space="preserve"><value>An diesem Tag wird die Uhr umgestellt, und {0} gibt es nicht. Stattdessen gilt {1}.</value></data>
   <data name="Calendar.TimeTwice" xml:space="preserve"><value>An diesem Tag wird die Uhr umgestellt, und {0} kommt zweimal vor. Es gilt das erste Mal.</value></data>

@@ -82,10 +82,10 @@ public interface ICalendarService
 
     Task<bool> DeleteCalendarAsync(Guid calendarId);
 
-    /// <summary>Puts the events of a file into a calendar.</summary>
+    /// <summary>Puts the events of files into a calendar.</summary>
     /// <param name="progressed">Told how far it is, as often as that is known.</param>
-    /// <returns>What became of the events, and what went wrong as for <see cref="AddSourceAsync"/>. Both if it stopped in the middle.</returns>
-    Task<(ImportResponse? Result, string? Problem)> ImportAsync(Guid calendarId, byte[] file, Action<ImportResponse> progressed);
+    /// <returns>What became of the events. The problem is one as for <see cref="AddSourceAsync"/>.</returns>
+    Task<ImportOutcome> ImportAsync(Guid calendarId, IReadOnlyList<LocalFile> files, Action<ImportProgress> progressed);
 
     /// <summary>Where the browser gets a calendar with its events and tasks as a file.</summary>
     string GetExportAddress(Guid calendarId);

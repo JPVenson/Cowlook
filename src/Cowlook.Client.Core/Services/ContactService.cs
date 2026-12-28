@@ -176,8 +176,8 @@ public sealed class ContactService : IContactService
         return isDone;
     }
 
-    public Task<(ImportResponse? Result, string? Problem)> ImportAsync(Guid bookId, byte[] file, Action<ImportResponse> progressed) =>
-        FileImport.RunAsync(_session, start => _repository.ImportAsync(bookId, file, start, _session.Lifetime), progressed, "offline");
+    public Task<ImportOutcome> ImportAsync(Guid bookId, IReadOnlyList<LocalFile> files, Action<ImportProgress> progressed) =>
+        FileImport.RunAsync(_session, files, (file, start) => _repository.ImportAsync(bookId, file, start, _session.Lifetime), progressed, ProblemCodes.NoContacts, "offline");
 
     public string GetExportAddress(Guid bookId) => _repository.GetExportAddress(bookId);
 

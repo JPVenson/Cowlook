@@ -1,4 +1,4 @@
-<form class="cl-contact cl-contact-form" autocomplete="off" aria-label="@Text[Title]" @onsubmit="SaveAsync" @onsubmit:preventDefault @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+<form class="cl-contact cl-contact-form" autocomplete="off" aria-label="@Text[Title]" @onsubmit="SaveAsync" @onsubmit:preventDefault @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation @ref="editor">
     <h2>@Text[Title]</h2>
     @if (Problem is not null)
     {
