@@ -12,7 +12,7 @@
   <data name="Calendar.Answer.accepted" xml:space="preserve"><value>Zusagen</value></data>
   <data name="Calendar.Answer.declined" xml:space="preserve"><value>Absagen</value></data>
   <data name="Calendar.Answer.tentative" xml:space="preserve"><value>Mit Vorbehalt</value></data>
-  <data name="Calendar.AnswersHint" xml:space="preserve"><value>Antworten von außerhalb erscheinen, sobald du die Mail mit der Antwort geöffnet hast.</value></data>
+  <data name="Calendar.AnswersHint" xml:space="preserve"><value>Antworten von außerhalb erscheinen, sobald Sie die Mail mit der Antwort geöffnet haben.</value></data>
   <data name="Calendar.ApplyAgain" xml:space="preserve"><value>Meine Änderung erneut anwenden</value></data>
   <data name="Calendar.ApplyMine" xml:space="preserve"><value>Meine Änderungen übernehmen</value></data>
   <data name="Calendar.Attendees" xml:space="preserve"><value>Teilnehmer</value></data>
@@ -55,7 +55,7 @@
   <data name="Calendar.Delete" xml:space="preserve"><value>Löschen</value></data>
   <data name="Calendar.Delete.title" xml:space="preserve"><value>Diesen Termin löschen?</value></data>
   <data name="Calendar.DeleteCalendar" xml:space="preserve"><value>Kalender löschen</value></data>
-  <data name="Calendar.DeleteCalendar.text" xml:space="preserve"><value>„{0}“ wird mit allem Inhalt auf dem Server und auf deinen anderen Geräten gelöscht.</value></data>
+  <data name="Calendar.DeleteCalendar.text" xml:space="preserve"><value>„{0}“ wird mit allem Inhalt auf dem Server und auf Ihren anderen Geräten gelöscht.</value></data>
   <data name="Calendar.DeleteCalendar.title" xml:space="preserve"><value>Diesen Kalender löschen?</value></data>
   <data name="Calendar.DetailsError" xml:space="preserve"><value>Die Einzelheiten konnten nicht geladen werden.</value></data>
   <data name="Calendar.Discard" xml:space="preserve"><value>Verwerfen</value></data>
@@ -90,16 +90,16 @@
   <data name="Calendar.In" xml:space="preserve"><value>in {0}</value></data>
   <data name="Calendar.InCalendar" xml:space="preserve"><value>Kalender {0}</value></data>
   <data name="Calendar.Invitation" xml:space="preserve"><value>Einladung</value></data>
-  <data name="Calendar.Invitation.applied" xml:space="preserve"><value>Dein Kalender wurde aktualisiert.</value></data>
+  <data name="Calendar.Invitation.applied" xml:space="preserve"><value>Ihr Kalender wurde aktualisiert.</value></data>
   <data name="Calendar.Invitation.cancelled" xml:space="preserve"><value>{0} hat diese Besprechung abgesagt.</value></data>
   <data name="Calendar.Invitation.error" xml:space="preserve"><value>Die Einladung konnte nicht geladen werden.</value></data>
   <data name="Calendar.Invitation.foreign" xml:space="preserve"><value>Der Absender nimmt an dieser Besprechung nicht teil.</value></data>
-  <data name="Calendar.Invitation.my.accepted" xml:space="preserve"><value>Du hast zugesagt.</value></data>
-  <data name="Calendar.Invitation.my.declined" xml:space="preserve"><value>Du hast abgesagt.</value></data>
-  <data name="Calendar.Invitation.my.tentative" xml:space="preserve"><value>Du hast mit Vorbehalt zugesagt.</value></data>
-  <data name="Calendar.Invitation.notAnswered" xml:space="preserve"><value>Du hast noch nicht geantwortet.</value></data>
+  <data name="Calendar.Invitation.my.accepted" xml:space="preserve"><value>Sie haben zugesagt.</value></data>
+  <data name="Calendar.Invitation.my.declined" xml:space="preserve"><value>Sie haben abgesagt.</value></data>
+  <data name="Calendar.Invitation.my.tentative" xml:space="preserve"><value>Sie haben mit Vorbehalt zugesagt.</value></data>
+  <data name="Calendar.Invitation.notAnswered" xml:space="preserve"><value>Sie haben noch nicht geantwortet.</value></data>
   <data name="Calendar.Invitation.notInformed" xml:space="preserve"><value>Der Organisator wurde nicht benachrichtigt.</value></data>
-  <data name="Calendar.Invitation.notInvited" xml:space="preserve"><value>Du bist kein Teilnehmer dieser Besprechung.</value></data>
+  <data name="Calendar.Invitation.notInvited" xml:space="preserve"><value>Sie sind kein Teilnehmer dieser Besprechung.</value></data>
   <data name="Calendar.Invitation.other" xml:space="preserve"><value>Diese Nachricht enthält Kalenderdaten, mit denen cowlook nichts anfangen kann.</value></data>
   <data name="Calendar.Invitation.outdated" xml:space="preserve"><value>Diese Einladung ist veraltet.</value></data>
   <data name="Calendar.Invitation.reply.accepted" xml:space="preserve"><value>{0} hat zugesagt.</value></data>
@@ -108,7 +108,7 @@
   <data name="Calendar.Invitation.reply.tentative" xml:space="preserve"><value>{0} hat mit Vorbehalt zugesagt.</value></data>
   <data name="Calendar.Invitation.unreadable" xml:space="preserve"><value>Diese Einladung konnte nicht gelesen werden.</value></data>
   <data name="Calendar.Invitation.updated" xml:space="preserve"><value>Geändert: {0}</value></data>
-  <data name="Calendar.InvitedBy" xml:space="preserve"><value>{0} hat dich eingeladen</value></data>
+  <data name="Calendar.InvitedBy" xml:space="preserve"><value>{0} hat Sie eingeladen</value></data>
   <data name="Calendar.ItsReminders" xml:space="preserve"><value>Erinnerungen zeigen</value></data>
   <data name="Calendar.Join" xml:space="preserve"><value>Online teilnehmen</value></data>
   <data name="Calendar.JumpTo" xml:space="preserve"><value>Gehe zu einem Datum</value></data>
@@ -145,7 +145,7 @@
   <data name="Calendar.NothingWritable" xml:space="preserve"><value>Kein Kalender kann bearbeitet werden.</value></data>
   <data name="Calendar.Now" xml:space="preserve"><value>jetzt</value></data>
   <data name="Calendar.Ok" xml:space="preserve"><value>OK</value></data>
-  <data name="Calendar.OneOccurrence" xml:space="preserve"><value>Du bearbeitest einen einzelnen Termin einer Serie.</value></data>
+  <data name="Calendar.OneOccurrence" xml:space="preserve"><value>Sie bearbeiten einen einzelnen Termin einer Serie.</value></data>
   <data name="Calendar.Open" xml:space="preserve"><value>Öffnen</value></data>
   <data name="Calendar.OpenDay" xml:space="preserve"><value>Tag öffnen</value></data>
   <data name="Calendar.Optional" xml:space="preserve"><value>Optional</value></data>
@@ -160,10 +160,10 @@
   <data name="Calendar.PreviousYear" xml:space="preserve"><value>Voriges Jahr</value></data>
   <data name="Calendar.Private" xml:space="preserve"><value>Privat</value></data>
   <data name="Calendar.Problem.changed" xml:space="preserve"><value>Dieser Termin wurde an anderer Stelle geändert.</value></data>
-  <data name="Calendar.Problem.denied" xml:space="preserve"><value>In diesem Kalender ist dir das nicht erlaubt.</value></data>
+  <data name="Calendar.Problem.denied" xml:space="preserve"><value>In diesem Kalender ist Ihnen das nicht erlaubt.</value></data>
   <data name="Calendar.Problem.deniedBecause" xml:space="preserve"><value>Der Kalenderserver erlaubt das nicht: {0}</value></data>
   <data name="Calendar.Problem.gone" xml:space="preserve"><value>Diesen Termin gibt es nicht mehr.</value></data>
-  <data name="Calendar.Problem.invalid" xml:space="preserve"><value>Einige Angaben passen nicht zusammen. Prüfe Zeit und Wiederholung.</value></data>
+  <data name="Calendar.Problem.invalid" xml:space="preserve"><value>Einige Angaben passen nicht zusammen. Prüfen Sie Zeit und Wiederholung.</value></data>
   <data name="Calendar.Problem.recurrence" xml:space="preserve"><value>Die Wiederholung dieser Serie ist für diese Änderung zu ungewöhnlich.</value></data>
   <data name="Calendar.Problem.refused" xml:space="preserve"><value>Der Kalenderserver hat die Änderung abgelehnt.</value></data>
   <data name="Calendar.Problem.refusedBecause" xml:space="preserve"><value>Der Kalenderserver hat die Änderung abgelehnt: {0}</value></data>
@@ -182,8 +182,8 @@
   <data name="Calendar.ReminderError" xml:space="preserve"><value>Die Erinnerungen konnten nicht aktualisiert werden.</value></data>
   <data name="Calendar.Reminders" xml:space="preserve"><value>Erinnerungen</value></data>
   <data name="Calendar.Remove" xml:space="preserve"><value>Entfernen</value></data>
-  <data name="Calendar.Remove.text" xml:space="preserve"><value>Der Server teilt dem Organisator mit, dass du absagst.</value></data>
-  <data name="Calendar.Remove.title" xml:space="preserve"><value>Diese Besprechung aus deinem Kalender entfernen?</value></data>
+  <data name="Calendar.Remove.text" xml:space="preserve"><value>Der Server teilt dem Organisator mit, dass Sie absagen.</value></data>
+  <data name="Calendar.Remove.title" xml:space="preserve"><value>Diese Besprechung aus Ihrem Kalender entfernen?</value></data>
   <data name="Calendar.RemoveFromCalendar" xml:space="preserve"><value>Aus dem Kalender entfernen</value></data>
   <data name="Calendar.Rename" xml:space="preserve"><value>Umbenennen</value></data>
   <data name="Calendar.Repeat" xml:space="preserve"><value>Wiederholung</value></data>
@@ -292,20 +292,20 @@
   <data name="Calendar.FromMail" xml:space="preserve"><value>Termin erstellen</value></data>
   <data name="Calendar.AddCalendar" xml:space="preserve"><value>Kalender hinzufügen</value></data>
   <data name="Calendar.Add.own" xml:space="preserve"><value>Neuer Kalender</value></data>
-  <data name="Calendar.Add.own.hint" xml:space="preserve"><value>Ein leerer in deinem eigenen Konto</value></data>
+  <data name="Calendar.Add.own.hint" xml:space="preserve"><value>Ein leerer in Ihrem eigenen Konto</value></data>
   <data name="Calendar.Add.web" xml:space="preserve"><value>Aus dem Internet</value></data>
-  <data name="Calendar.Add.web.hint" xml:space="preserve"><value>Ein veröffentlichter Kalender, zum Beispiel mit Feiertagen oder einem Stundenplan. Du kannst ihn lesen, aber nicht ändern.</value></data>
+  <data name="Calendar.Add.web.hint" xml:space="preserve"><value>Ein veröffentlichter Kalender, zum Beispiel mit Feiertagen oder einem Stundenplan. Sie können ihn lesen, aber nicht ändern.</value></data>
   <data name="Calendar.Add.server" xml:space="preserve"><value>Von einem anderen Kalenderserver</value></data>
-  <data name="Calendar.Add.server.hint" xml:space="preserve"><value>Alle deine Kalender bei einem anderen Anbieter mit CalDAV, zum Beispiel Nextcloud. Du kannst die Termine auch hier ändern.</value></data>
+  <data name="Calendar.Add.server.hint" xml:space="preserve"><value>Alle Ihre Kalender bei einem anderen Anbieter mit CalDAV, zum Beispiel Nextcloud. Sie können die Termine auch hier ändern.</value></data>
   <data name="Calendar.Add.address" xml:space="preserve"><value>Adresse des Kalenders</value></data>
   <data name="Calendar.Add.web.address" xml:space="preserve"><value>Sie beginnt mit https:// oder webcal:// und endet oft auf .ics. Bei Google heißt sie Privatadresse im iCal-Format.</value></data>
   <data name="Calendar.Add.serverAddress" xml:space="preserve"><value>Adresse des Servers</value></data>
-  <data name="Calendar.Add.server.address" xml:space="preserve"><value>Die Hilfe deines Anbieters nennt sie unter CalDAV.</value></data>
+  <data name="Calendar.Add.server.address" xml:space="preserve"><value>Die Hilfe Ihres Anbieters nennt sie unter CalDAV.</value></data>
   <data name="Calendar.Add.name" xml:space="preserve"><value>Name</value></data>
   <data name="Calendar.Add.nameOptional" xml:space="preserve"><value>Name (optional)</value></data>
   <data name="Calendar.Add.userName" xml:space="preserve"><value>Benutzername</value></data>
   <data name="Calendar.Add.password" xml:space="preserve"><value>Passwort</value></data>
-  <data name="Calendar.Add.password.hint" xml:space="preserve"><value>Nimm ein App-Passwort, wenn dein Anbieter welche hat. cowlook speichert es verschlüsselt.</value></data>
+  <data name="Calendar.Add.password.hint" xml:space="preserve"><value>Nehmen Sie ein App-Passwort, wenn Ihr Anbieter welche hat. cowlook speichert es verschlüsselt.</value></data>
   <data name="Calendar.Add.confirm" xml:space="preserve"><value>Hinzufügen</value></data>
   <data name="Calendar.Add.checking" xml:space="preserve"><value>Wird geprüft …</value></data>
   <data name="Calendar.Add.failed" xml:space="preserve"><value>Der Kalender konnte nicht angelegt werden.</value></data>
@@ -318,16 +318,16 @@
   <data name="Calendar.Source.stale" xml:space="preserve"><value>Nicht mehr aktuell seit {0}.</value></data>
   <data name="Calendar.Source.neverRead" xml:space="preserve"><value>Noch nicht gelesen.</value></data>
   <data name="Calendar.Source.Problem.address" xml:space="preserve"><value>Diese Adresse ist nicht verwendbar. Sie muss mit https:// oder webcal:// beginnen und darf kein Passwort enthalten.</value></data>
-  <data name="Calendar.Source.Problem.private" xml:space="preserve"><value>Dieser Kalender ist nicht öffentlich. Suche eine Adresse, die ohne Anmeldung funktioniert.</value></data>
+  <data name="Calendar.Source.Problem.private" xml:space="preserve"><value>Dieser Kalender ist nicht öffentlich. Suchen Sie eine Adresse, die ohne Anmeldung funktioniert.</value></data>
   <data name="Calendar.Source.Problem.password" xml:space="preserve"><value>Der Server lehnt den Benutzernamen oder das Passwort ab. Manche Anbieter verlangen ein App-Passwort.</value></data>
   <data name="Calendar.Source.Problem.noFile" xml:space="preserve"><value>Unter dieser Adresse gibt es keinen Kalender. Es muss die Adresse der Datei sein, nicht die der Seite, die den Kalender zeigt.</value></data>
-  <data name="Calendar.Source.Problem.noServer" xml:space="preserve"><value>Dort wurden keine Kalender gefunden. Suche in der Hilfe deines Anbieters nach der CalDAV-Adresse.</value></data>
-  <data name="Calendar.Source.Problem.own" xml:space="preserve"><value>Das ist dein eigener Server. Seine Kalender sind schon hier.</value></data>
-  <data name="Calendar.Source.Problem.tooMuch" xml:space="preserve"><value>Der Kalender ist zu groß, oder du hast schon zu viele hinzugefügt.</value></data>
+  <data name="Calendar.Source.Problem.noServer" xml:space="preserve"><value>Dort wurden keine Kalender gefunden. Suchen Sie in der Hilfe Ihres Anbieters nach der CalDAV-Adresse.</value></data>
+  <data name="Calendar.Source.Problem.own" xml:space="preserve"><value>Das ist Ihr eigener Server. Seine Kalender sind schon hier.</value></data>
+  <data name="Calendar.Source.Problem.tooMuch" xml:space="preserve"><value>Der Kalender ist zu groß, oder Sie haben schon zu viele hinzugefügt.</value></data>
   <data name="Calendar.Source.Problem.tooOften" xml:space="preserve"><value>Zu viele Versuche. Warte eine Minute.</value></data>
   <data name="Calendar.Source.Problem.unreachable" xml:space="preserve"><value>Die Adresse ist nicht erreichbar. Sie muss im öffentlichen Internet liegen.</value></data>
   <data name="Calendar.Source.Problem.noAnswer" xml:space="preserve"><value>Der Server antwortet nicht. cowlook versucht es von selbst wieder.</value></data>
-  <data name="Calendar.Source.Problem.other" xml:space="preserve"><value>Das hat nicht geklappt. Versuche es später noch einmal.</value></data>
+  <data name="Calendar.Source.Problem.other" xml:space="preserve"><value>Das hat nicht geklappt. Versuchen Sie es später noch einmal.</value></data>
   <data name="Agenda" xml:space="preserve"><value>Agenda</value></data>
   <data name="Calendar.Add.file" xml:space="preserve"><value>Aus einer Datei</value></data>
   <data name="Calendar.Add.file.hint" xml:space="preserve"><value>Die Termine einer .ics-Datei, kopiert in einen Ihrer Kalender.</value></data>
@@ -353,7 +353,7 @@
   <data name="Calendar.WebNotice.open" xml:space="preserve"><value>Kalender von SOGo öffnen</value></data>
   <data name="Calendar.WebNotice.close" xml:space="preserve"><value>Verstanden</value></data>
   <data name="Calendar.Add.colleague" xml:space="preserve"><value>Von jemand anderem</value></data>
-  <data name="Calendar.Add.colleague.hint" xml:space="preserve"><value>Ein Kalender, den jemand auf diesem Mailserver mit dir teilt.</value></data>
+  <data name="Calendar.Add.colleague.hint" xml:space="preserve"><value>Ein Kalender, den jemand auf diesem Mailserver mit Ihnen teilt.</value></data>
   <data name="Calendar.Busy" xml:space="preserve"><value>Zeiten der Teilnehmer</value></data>
   <data name="Calendar.Busy.you" xml:space="preserve"><value>Sie</value></data>
   <data name="Calendar.Busy.unknown" xml:space="preserve"><value>Keine Angaben</value></data>

@@ -250,12 +250,12 @@
   <data name="CheckNone" xml:space="preserve"><value>nicht geprüft</value></data>
   <data name="CheckError" xml:space="preserve"><value>konnte nicht geprüft werden</value></data>
   <data name="External" xml:space="preserve"><value>Extern</value></data>
-  <data name="ExternalHint" xml:space="preserve"><value>Dieser Absender gehört nicht zu deiner Organisation.</value></data>
+  <data name="ExternalHint" xml:space="preserve"><value>Dieser Absender gehört nicht zu Ihrer Organisation.</value></data>
   <data name="NamedAddress" xml:space="preserve"><value>Im Namen des Absenders steht {0}, die Nachricht kommt aber von {1}.</value></data>
   <data name="InJunk" xml:space="preserve"><value>Diese Nachricht liegt im Junk-Ordner. Bilder bleiben blockiert.</value></data>
   <data name="RepliesGoTo" xml:space="preserve"><value>Antworten gehen an {0}.</value></data>
-  <data name="OnlyBeginning" xml:space="preserve"><value>Das ist nur der Anfang. Lade die Datei herunter, um alles zu sehen.</value></data>
-  <data name="NotReadable" xml:space="preserve"><value>Diese Datei lässt sich nicht anzeigen. Du kannst sie herunterladen.</value></data>
+  <data name="OnlyBeginning" xml:space="preserve"><value>Das ist nur der Anfang. Laden Sie die Datei herunter, um alles zu sehen.</value></data>
+  <data name="NotReadable" xml:space="preserve"><value>Diese Datei lässt sich nicht anzeigen. Sie können sie herunterladen.</value></data>
   <data name="SearchConditions" xml:space="preserve"><value>Suche mit Bedingungen</value></data>
   <data name="SearchWords" xml:space="preserve"><value>Enthält die Wörter</value></data>
   <data name="SearchAfter" xml:space="preserve"><value>Ab diesem Tag</value></data>
