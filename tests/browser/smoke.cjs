@@ -520,7 +520,41 @@ async function checkCalendarSources(page, screenshot) {
     await row(page, "Harbour project").waitFor();
 }
 
-// A list of its own with tasks that are arranged, repeated, done and taken back, and a task made from a message.
+// A mail folder is shared with a colleague, with one right less than usual, and taken back.
+async function checkSharing(page, screenshot) {
+    const colleague = "bob@example.test";
+    const inbox = (await call(page, "GET", "folders")).items.find(folder => folder.role === "inbox");
+    const before = (await call(page, "GET", `folders/${inbox.id}/shares`)).items;
+    const line = page.locator(`[data-cl-share="${colleague}"]`);
+    await page.goto(`${base}mail`);
+    const folder = page.locator(".cl-folder", {hasText: "Inbox"}).first();
+    await folder.hover();
+    await folder.locator('[data-cl-command="folder.menu"]').click();
+    await command(page, "folder.share").click();
+    await page.locator(".cl-share-dialog h3").waitFor();
+    await page.locator("#cl-share").fill(colleague);
+    await page.locator('.cl-share-dialog [data-cl-field="level"]').selectOption("editor");
+    await command(page, "share.add").click();
+    await page.locator(".cl-share-notice").waitFor();
+    assert.equal(await line.locator('[data-cl-field="shareLevel"]').inputValue(), "editor");
+    await line.locator('[data-cl-command="share.details"]').click();
+    await line.locator('[data-cl-right="insert"]').uncheck();
+    await page.waitForFunction(name => document.querySelector(`[data-cl-share="${name}"] select`).value === "custom", colleague);
+    // Whoever uses the keyboard keeps their place after a change, and stays in the dialog when the line has gone.
+    await line.locator('[data-cl-right="flag"]').focus();
+    await page.keyboard.press("Space");
+    await page.locator('.cl-share-dialog[aria-busy="false"]').waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.clRight), "flag");
+    await screenshot("sharing");
+    await line.locator('[data-cl-command="share.remove"]').click();
+    await line.waitFor({state: "detached"});
+    await page.keyboard.press("Escape");
+    await page.locator(".cl-share-dialog").waitFor({state: "detached"});
+
+    // The development server shares this folder from the beginning.
+    for (const {person, rights} of before) await call(page, "PUT", `folders/${inbox.id}/shares`, {person, rights});
+}
+
 // Events of a file, and the next days beside mail.
 async function checkAgenda(page, engine, screenshot) {
     const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10).replaceAll("-", "");
@@ -571,6 +605,7 @@ async function checkAgenda(page, engine, screenshot) {
     await page.waitForFunction(() => document.activeElement.dataset.clCommand === "agenda.toggle");
 }
 
+// A list of its own with tasks that are arranged, repeated, done and taken back, and a task made from a message.
 async function checkTasks(page, screenshot) {
     const name = `Smoke ${Date.now()}`;
     const task = text => page.locator(".cl-task-board .cl-task", {has: page.locator(".cl-task-title", {hasText: text})}).first();
@@ -860,7 +895,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), reading: () => checkReading(page, screenshot), search: () => checkSearch(page, screenshot),
+            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot),
             flagged: () => checkFlagged(page, screenshot),

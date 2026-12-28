@@ -23,6 +23,9 @@ public sealed partial class CalendarDialog
     [Parameter] public CalendarSourceSummary? Source { get; set; }
     [Parameter] public EventCallback Closed { get; set; }
 
+    /// <summary>Set to begin with the calendars of this colleague.</summary>
+    [Parameter] public string? Colleague { get; set; }
+
     private readonly Guid id = Guid.CreateVersion7();
     private string kind = "own", address = "", name = "", userName = "", password = "";
     private string? problem;
@@ -34,7 +37,7 @@ public sealed partial class CalendarDialog
 
     private string Title => Text[Source is null ? "Calendar.AddCalendar" : kind == "web" ? "Calendar.Source.changeAddress" : "Calendar.Source.changePassword"];
 
-    private IReadOnlyList<string> Kinds => [.. Service.Accounts.Any(account => account.CanCreateCalendars) ? ["own"] : Array.Empty<string>(), "web", "server", .. Targets.Count == 0 ? Array.Empty<string>() : ["file"]];
+    private IReadOnlyList<string> Kinds => [.. Service.Accounts.Any(account => account.CanCreateCalendars) ? ["own"] : Array.Empty<string>(), .. Service.SharingAccount is null ? Array.Empty<string>() : ["colleague"], "web", "server", .. Targets.Count == 0 ? Array.Empty<string>() : ["file"]];
 
     private IReadOnlyList<CalendarSummary> Targets => [.. Service.Calendars.Where(calendar => calendar.CanWrite)];
 
@@ -43,12 +46,13 @@ public sealed partial class CalendarDialog
         "own" => name.Trim().Length != 0,
         "web" => address.Trim().Length != 0,
         "file" => file is not null,
+        "colleague" => false, // It has buttons of its own.
         _ => (Source is not null || address.Trim().Length != 0) && userName.Trim().Length != 0 && password.Length != 0
     };
 
     public void Dispose() => isGone = true;
 
-    protected override void OnInitialized() => (kind, userName) = (Source?.Kind ?? Kinds[0], Source?.UserName ?? "");
+    protected override void OnInitialized() => (kind, userName) = (Source?.Kind ?? (Colleague is not null && Service.SharingAccount is not null ? "colleague" : Kinds[0]), Source?.UserName ?? "");
 
     private void TakeFile(InputFileChangeEventArgs args) => (file, result, problem) = (args.File, null, null);
 
@@ -57,6 +61,11 @@ public sealed partial class CalendarDialog
         if (focuses)
         {
             focuses = false;
+            if (kind == "colleague")
+            {
+                return;
+            }
+
             await (result is not null || kind == "file" ? closeButton : kind == "own" ? nameInput : kind == "web" || (Source is null && !isRefused) ? addressInput : userName.Length == 0 ? userInput : passwordInput).FocusAsync();
         }
     }

@@ -224,7 +224,7 @@ internal sealed class FolderReader(AccountScope scope)
         var known = _folders.ToDictionary(folder => folder.Path, StringComparer.Ordinal);
         var paths = _folders.ToDictionary(folder => folder.Id, folder => folder.Path);
         return resolved.Count == known.Count && resolved.All(folder => known.TryGetValue(folder.Path, out var stored)
-            && (folder.Name, folder.Role, folder.IsSelectable, folder.IsShared) == (stored.Name, stored.Role, stored.IsSelectable, stored.IsShared)
+            && (folder.Name, folder.Role, folder.IsSelectable, folder.IsShared, folder.Rights) == (stored.Name, stored.Role, stored.IsSelectable, stored.IsShared, stored.Rights)
             && folder.ParentPath == (stored.ParentId is { } parent ? paths.GetValueOrDefault(parent) : null)
             && (stored.Cursor is { IsComplete: true } || (folder.Total, folder.Unread) == (stored.Total, stored.Unread)));
     }

@@ -284,4 +284,5 @@
   <data name="LightReadingPane" xml:space="preserve"><value>Show messages on white</value></data>
   <data name="RiskyFileQuestion" xml:space="preserve"><value>Download “{0}”?</value></data>
   <data name="RiskyFileHint" xml:space="preserve"><value>This file can run a program on your computer. Open it only if you expected it and know who sent it.</value></data>
+  <data name="FolderRefused" xml:space="preserve"><value>The person who shares this folder has not allowed that.</value></data>
 </root>

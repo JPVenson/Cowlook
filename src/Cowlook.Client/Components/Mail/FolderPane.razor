@@ -57,6 +57,10 @@
         </div>
     }
 </nav>
+@if (shared is { } folderToShare)
+{
+    <div class="cl-overlay"><FolderShareDialog Folder="folderToShare" HasChildren="Mail.Folders.Any(folder => folder.ParentId == folderToShare.Id)" Closed="() => Share(null)" /></div>
+}
 @if (asking is { } question)
 {
     <div class="cl-overlay">

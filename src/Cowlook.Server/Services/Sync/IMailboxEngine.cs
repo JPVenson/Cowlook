@@ -16,7 +16,8 @@ public interface IMailboxEngine
     Task<T> RunAsync<T>(AccountScope scope, JobPriority priority, Func<IMailStore, IServiceProvider, Task<T>> work, CancellationToken cancellationToken);
 
     /// <summary>Looks for changes now instead of waiting for the server to report them.</summary>
-    void RequestSync(AccountScope scope);
+    /// <param name="wantsFresh">Somebody is looking for something new, for example a folder a colleague has just shared.</param>
+    void RequestSync(AccountScope scope, bool wantsFresh = false);
 
     /// <summary>Somebody has scrolled to the end of what is known of a folder.</summary>
     void RequestOlder(AccountScope scope, FolderId folderId);

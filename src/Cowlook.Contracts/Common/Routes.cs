@@ -15,6 +15,9 @@ public static class Routes
     public const string Folders = "folders";
     public const string FolderEmpty = "actions/empty";
     public const string FolderMarkAllRead = "actions/mark-all-read";
+
+    /// <summary>Below a mail folder.</summary>
+    public const string FolderShares = "shares";
     public const string Messages = "messages";
     public const string MessageWindow = "messages/query";
     public const string MessageList = "messages/get";
@@ -60,7 +63,11 @@ public static class Routes
 
     /// <summary>Below a calendar.</summary>
     public const string CalendarImport = "actions/import";
+    public const string CalendarShares = "sharing";
     public const string CalendarSources = "calendar-sources";
+
+    /// <summary>What colleagues share with the person.</summary>
+    public const string SharedCalendars = "shared-calendars";
     public const string Events = "events";
     public const string EventWindow = "events/query";
     public const string EventMove = "actions/move-event";

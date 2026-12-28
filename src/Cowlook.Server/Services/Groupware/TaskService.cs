@@ -23,7 +23,7 @@ internal sealed class TaskService(
         return new([.. lists.Select(list => new TaskListSummary(list.Id.Value, list.AccountId.Value, list.Name, list.Preference.Color,
                 list.Listed.Kind == Model.CalendarKind.Own ? null : list.Listed.OwnerAddress, list.Preference.IsDefaultTaskList,
                 list.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.WriteEvents), list.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.ManageCalendar),
-                counts.GetValueOrDefault(list.Id)))],
+                counts.GetValueOrDefault(list.Id), list.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.Sharing), list.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.Unsubscribe)))],
             Views.ToDictionary(view => view, view => open.Count(task => IsIn(task, view, today))));
     }
 

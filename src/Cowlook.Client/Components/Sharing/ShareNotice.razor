@@ -1,0 +1,7 @@
+@if (People.Count > 0)
+{
+    <div class="cl-share-notice" role="status">
+        <span>@Text.Format("Share.done", string.Join(", ", People.Select(person => person.Name ?? person.Address)))</span>
+        <button type="button" data-cl-command="share.write" @onclick="WriteAsync"><Icon Name="mail" />@Text["Share.write"]</button>
+    </div>
+}

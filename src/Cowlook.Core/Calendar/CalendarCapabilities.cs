@@ -35,5 +35,10 @@ public enum CalendarCapabilities : long
     HtmlDescription = 1 << 14,
     ServerReminderState = 1 << 15,
     SchedulingMessage = 1 << 16,
-    Sharing = 1 << 17
+
+    /// <summary>The owner can decide who else may use the calendar.</summary>
+    Sharing = 1 << 17,
+
+    /// <summary>It belongs to a colleague and can be taken out of the list.</summary>
+    Unsubscribe = 1 << 18
 }

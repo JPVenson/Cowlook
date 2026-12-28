@@ -21,6 +21,7 @@ public sealed partial class CalendarPane
     [Parameter] public EventCallback Added { get; set; }
     [Parameter] public EventCallback<CalendarSummary> Renamed { get; set; }
     [Parameter] public EventCallback<CalendarSummary> Deleted { get; set; }
+    [Parameter] public EventCallback<CalendarSummary> Shared { get; set; }
 
     /// <summary>A source needs another address or password.</summary>
     [Parameter] public EventCallback<CalendarSourceSummary> SourceChanged { get; set; }
@@ -47,7 +48,16 @@ public sealed partial class CalendarPane
         items.Add(new("calendar.calendar.up", Text["Calendar.MoveUp"], () => Service.MoveCalendarAsync(calendar.Id, -1), IsDisabled: index == 0));
         items.Add(new("calendar.calendar.down", Text["Calendar.MoveDown"], () => Service.MoveCalendarAsync(calendar.Id, 1), IsDisabled: index == Service.Calendars.Count - 1));
         items.Add(new("calendar.calendar.rename", Text["Calendar.Rename"], () => Renamed.InvokeAsync(calendar), "compose"));
-        if (calendar is { CanManage: true, IsDefault: false })
+        if (calendar.CanShare)
+        {
+            items.Add(new("calendar.calendar.share", Text["Share.menu"], () => Shared.InvokeAsync(calendar), "people"));
+        }
+
+        if (calendar.CanLeave)
+        {
+            items.Add(new("calendar.calendar.leave", Text["Share.leave"], () => Deleted.InvokeAsync(calendar), "trash"));
+        }
+        else if (calendar is { CanManage: true, IsDefault: false })
         {
             items.Add(new("calendar.calendar.delete", Text["Calendar.DeleteCalendar"], () => Deleted.InvokeAsync(calendar), "trash"));
         }

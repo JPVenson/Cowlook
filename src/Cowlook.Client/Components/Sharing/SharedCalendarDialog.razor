@@ -1,0 +1,5 @@
+<section class="cl-text-dialog cl-share-dialog" role="dialog" tabindex="-1" aria-modal="true" aria-label="@Text["Share.list.add"]" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <h2>@Text["Share.list.add"]</h2>
+    <SharedCalendarPicker AccountId="AccountId" Owner="@Owner" />
+    <footer><button type="button" data-cl-command="dialog.cancel" @onclick="Closed">@Text["Close"]</button></footer>
+</section>

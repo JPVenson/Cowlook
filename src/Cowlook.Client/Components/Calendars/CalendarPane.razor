@@ -25,7 +25,7 @@
             var swatch = Swatch.Match(calendar.Color);
             var source = SourceOf(calendar);
             <div class="cl-calendar-entry" data-cl-calendar="@calendar.Name" data-cl-swatch="@swatch" style="@(swatch is null ? Swatch.Style(calendar.Color) : null)" @key="calendar.Id">
-                <button type="button" role="checkbox" aria-checked="@(calendar.IsVisible ? "true" : "false")" data-cl-command="calendar.calendar.toggle" title="@calendar.Name"
+                <button type="button" role="checkbox" aria-checked="@(calendar.IsVisible ? "true" : "false")" data-cl-command="calendar.calendar.toggle" title="@NameOf(calendar)"
                         aria-label="@NameOf(calendar)" @onclick="() => Service.SetVisibleAsync(calendar.Id, !calendar.IsVisible)">
                     <span class="cl-calendar-check">
                         @if (calendar.IsVisible)
@@ -33,7 +33,7 @@
                             <Icon Name="check" />
                         }
                     </span>
-                    <span class="cl-truncate">@calendar.Name @if ((calendar.Owner ?? HostOf(source)) is { } from) { <small>@from</small> }</span>
+                    <span class="cl-truncate">@calendar.Name @if ((calendar.Owner ?? HostOf(source)) is { } from) { <small class="@(calendar.Owner is null ? "" : "cl-owner")">@from</small> }</span>
                     @if (calendar.IsDefault)
                     {
                         <small>@Text["Calendar.Default"]</small>

@@ -1,0 +1,28 @@
+<div class="cl-shared-picker" aria-busy="@(isBusy ? "true" : "false")">
+    <RecipientField Name="owner" Label="@Text["Share.colleague"]" People="owner" PeopleChanged="LookAsync" @ref="field" />
+    @if (isBusy && found is null)
+    {
+        <p class="cl-hint" role="status">@Text["Share.looking"]</p>
+    }
+    @if (problem is not null)
+    {
+        <p class="cl-dialog-problem" role="alert">@problem</p>
+    }
+    @if (found is { Items.Count: 0 })
+    {
+        <p class="cl-hint" role="status">@Text.Format("Share.offersNothing", found.Name ?? found.Owner)</p>
+    }
+    else if (found is not null)
+    {
+        <ul class="cl-share-list">
+            @foreach (var calendar in found.Items)
+            {
+                <li @key="calendar.Key" data-cl-shared="@calendar.Name">
+                    <span class="cl-share-name"><span class="cl-truncate">@calendar.Name</span><small>@Text[$"Share.access.{calendar.Access}"]</small></span>
+                    <button type="button" class="@(calendar.IsAdded ? "" : "cl-primary")" data-cl-command="share.take" aria-disabled="@(isBusy || calendar.IsAdded ? "true" : "false")" aria-label="@Text.Format("Share.takeOf", calendar.Name)"
+                            @onclick="() => AddAsync(calendar)">@Text[calendar.IsAdded ? "Share.taken" : "Share.take"]</button>
+                </li>
+            }
+        </ul>
+    }
+</div>

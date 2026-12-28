@@ -28,6 +28,15 @@ public sealed partial class TaskPlaces : IDisposable
     /// <summary>A task was dropped on this list.</summary>
     [Parameter] public EventCallback<Guid> Dropped { get; set; }
 
+    /// <summary>Somebody wants to share this list.</summary>
+    [Parameter] public EventCallback<TaskListSummary> Shared { get; set; }
+
+    /// <summary>Somebody wants a list of a colleague.</summary>
+    [Parameter] public EventCallback SharedWanted { get; set; }
+
+    private IReadOnlyList<MenuItem> AddItems =>
+        [new("tasks.list.new", Text["Share.list.new"], AskForList, "tasks"), new("tasks.list.addShared", Text["Share.list.add"], () => SharedWanted.InvokeAsync(), "people")];
+
     private sealed record Question(string Title, string Confirm, string Value, Func<string, Task> Answer);
 
     public void Dispose()
@@ -51,7 +60,9 @@ public sealed partial class TaskPlaces : IDisposable
         new("tasks.list.rename", Text["Todo.RenameList"], () => Ask(new(Text["Todo.RenameList"], Text["Save"], list.Name, name => Tasks.ChangeListAsync(list.CalendarId, new(Name: name)))), "compose"),
         new("tasks.list.default", Text[list.IsDefault ? "Todo.IsDefaultList" : "Todo.DefaultList"], () => Tasks.ChangeListAsync(list.CalendarId, new(IsDefaultTaskList: true)),
             IsChecked: list.IsDefault, IsDisabled: list.IsDefault || !list.CanWrite),
-        new("tasks.list.delete", Text["Todo.DeleteList"], () => DeleteAsync(list), "trash", IsDisabled: !list.CanManage),
+        .. list.CanShare ? [new MenuItem("tasks.list.share", Text["Share.menu"], () => Shared.InvokeAsync(list), "people")] : Array.Empty<MenuItem>(),
+        list.CanLeave ? new("tasks.list.leave", Text["Share.leave"], () => LeaveAsync(list), "trash")
+            : new("tasks.list.delete", Text["Todo.DeleteList"], () => DeleteAsync(list), "trash", IsDisabled: !list.CanManage),
         .. TaskColours.All.Select((colour, index) => new MenuItem($"tasks.list.colour.{colour.Key}", Text[$"Todo.Colour.{colour.Key}"],
             () => Tasks.ChangeListAsync(list.CalendarId, new(Color: colour.Colour)), Colour: colour.Colour, StartsGroup: index == 0,
             IsChecked: string.Equals(list.Color, colour.Colour, StringComparison.OrdinalIgnoreCase) ? true : null))
@@ -59,6 +70,14 @@ public sealed partial class TaskPlaces : IDisposable
 
     private Task AskForList() => Ask(new(Text["Todo.NewList"], Text["Create"], "", name =>
         Tasks.CreateListAsync(name, TaskColours.All[Tasks.Lists.Count % TaskColours.All.Count].Colour)));
+
+    private async Task LeaveAsync(TaskListSummary list)
+    {
+        if (await Shell.ConfirmAsync(Text["Share.leave"], Text.Format("Share.leave.question", list.Name, list.Owner), Text["Share.leave"]))
+        {
+            await Tasks.DeleteListAsync(list.CalendarId);
+        }
+    }
 
     private async Task DeleteAsync(TaskListSummary list)
     {

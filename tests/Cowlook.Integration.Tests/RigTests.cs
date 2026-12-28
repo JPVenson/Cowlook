@@ -120,6 +120,91 @@ public sealed class RigTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_calendar_and_its_tasks_are_shared_with_a_colleague_who_adds_and_leaves_them()
+    {
+        const string Owner = "plain@rig.test", Colleague = "alias@rig.test";
+        await using var rig = await RigInstallation.StartAsync(server);
+        var contract = CowlookJsonContext.Default;
+        var (mine, theirs) = (await OpenAsync(Owner), await OpenAsync(Colleague));
+        using var first = mine.Browser;
+        using var second = theirs.Browser;
+        var id = Guid.CreateVersion7();
+        await SendAsync(first, HttpMethod.Post, "calendars", new(id, mine.Account, "Shared harbour"), contract.CalendarCreateRequest, contract.CalendarSummary);
+        try
+        {
+            await SendAsync(first, HttpMethod.Post, "events", new(Guid.CreateVersion7(), id, Draft("Open"), "Europe/Berlin"), contract.EventCreateRequest, contract.EventChangeResponse);
+            await SendAsync(first, HttpMethod.Post, "events", new(Guid.CreateVersion7(), id, Draft("Secret surprise") with { Classification = "private" }, "Europe/Berlin"), contract.EventCreateRequest, contract.EventChangeResponse);
+
+            using var unknown = await first.PutAsJsonAsync($"api/v1/calendars/{id}/sharing", new("nobody-there@rig.test", "read", "busy", "busy"), contract.CalendarShareRequest, _token);
+            Assert.Equal(["/person"], (await unknown.AssertProblemAsync(400, ProblemCodes.ValidationFailed)).Pointers());
+            var shares = await SendAsync(first, HttpMethod.Put, $"calendars/{id}/sharing", new(Colleague, "write", "busy", "none", CanCreate: true), contract.CalendarShareRequest, contract.CalendarShareList);
+            Assert.Equal(["everybody", "person"], shares.Items.Select(share => share.Kind).Order());
+            Assert.Equal(new(Colleague, "person", "Anna Alias", "write", "busy", "none", true, false), shares.Items.Single(share => share.Kind == "person"));
+
+            var offered = (await second.GetFromJsonAsync($"api/v1/shared-calendars?accountId={theirs.Account}&owner={Uri.EscapeDataString(Owner)}", contract.SharedCalendarList, _token))!;
+            Assert.Equal("Paula Plain", offered.Name);
+            var shown = Assert.Single(offered.Items, calendar => calendar.Name == "Shared harbour");
+            Assert.False(shown.IsAdded);
+            var added = await SendAsync(second, HttpMethod.Post, "shared-calendars", new(theirs.Account, Owner, shown.Key), contract.SharedCalendarRequest, contract.CalendarSummary);
+            Assert.Equal((Owner, "shared", true, true, false, false), (added.Owner, added.Kind, added.CanLeave, added.CanWrite, added.CanShare, added.RemindersEnabled));
+            Assert.Equal(added.Id, (await SendAsync(second, HttpMethod.Post, "shared-calendars", new(theirs.Account, Owner, shown.Key), contract.SharedCalendarRequest, contract.CalendarSummary)).Id);
+
+            // They see the title of one entry and of the other only when it is.
+            var titles = Array.Empty<string>();
+            for (var attempt = 0; attempt < 100 && titles.Length < 2; attempt++)
+            {
+                await Task.Delay(200, _token);
+                titles = [.. (await SendAsync(second, HttpMethod.Post, "events/query", new(At("2027-01-01T00:00:00Z"), At("2027-02-01T00:00:00Z"), "Europe/Berlin", [added.Id]), contract.EventQuery, contract.EventWindow)).Items.Select(item => item.Title)];
+            }
+
+            Assert.Equal(2, titles.Length);
+            Assert.Contains("Open", titles);
+            Assert.DoesNotContain(titles, title => title.Contains("Secret", StringComparison.Ordinal));
+
+            // The same as a list of tasks, in which both of them write.
+            var lists = (await second.GetFromJsonAsync("api/v1/task-lists?today=2026-12-28", contract.TaskListResponse, _token))!.Items;
+            Assert.True(lists.Single(list => list.CalendarId == added.Id) is { CanLeave: true, CanWrite: true, Owner: Owner });
+            await SendAsync(second, HttpMethod.Post, "tasks", new(Guid.CreateVersion7(), added.Id, new("From the colleague")), contract.TaskCreateRequest, contract.TaskDetail);
+            using var refreshed = await first.PostAsync("api/v1/calendars/actions/refresh", null, _token);
+            var tasks = await SendAsync(first, HttpMethod.Post, "tasks/query", new(new(2026, 12, 28), "all", [id]), contract.TaskQuery, contract.TaskWindow);
+            Assert.Equal("From the colleague", Assert.Single(tasks.Items).Title);
+
+            // Leaving takes it out of the list, and the calendar is still there.
+            using var left = await second.DeleteAsync($"api/v1/calendars/{added.Id}", _token);
+            Assert.Equal(HttpStatusCode.NoContent, left.StatusCode);
+            Assert.DoesNotContain((await second.GetFromJsonAsync("api/v1/calendars", contract.CalendarListResponse, _token))!.Items, calendar => calendar.Id == added.Id);
+            Assert.Contains((await first.GetFromJsonAsync("api/v1/calendars", contract.CalendarListResponse, _token))!.Items, calendar => calendar.Id == id);
+            using var removed = await first.DeleteAsync($"api/v1/calendars/{id}/sharing?person={Uri.EscapeDataString(Colleague)}", _token);
+            Assert.Equal("everybody", Assert.Single((await removed.Content.ReadFromJsonAsync(contract.CalendarShareList, _token))!.Items).Kind);
+        }
+        finally
+        {
+            using var deleted = await first.DeleteAsync($"api/v1/calendars/{id}", _token);
+        }
+
+        static DateTimeOffset At(string text) => DateTimeOffset.Parse(text, null);
+
+        static EventDraft Draft(string title) => new(new("zoned", Local: "2027-01-05T09:00:00", Zone: "Europe/Berlin"), new("zoned", Local: "2027-01-05T10:00:00", Zone: "Europe/Berlin"), title);
+
+        async Task<(HttpClient Browser, Guid Account)> OpenAsync(string mailbox)
+        {
+            var (browser, principal) = await SignInAsync(rig, mailbox);
+            browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+            using var refreshed = await browser.PostAsync("api/v1/calendars/actions/refresh", null, _token);
+            var accounts = (await browser.GetFromJsonAsync("api/v1/calendars", contract.CalendarListResponse, _token))!.Accounts;
+            return (browser, Assert.Single(accounts, account => account.CanOpenShared).AccountId);
+        }
+
+        async Task<TAnswer> SendAsync<TRequest, TAnswer>(HttpClient browser, HttpMethod method, string path, TRequest body, JsonTypeInfo<TRequest> requestType, JsonTypeInfo<TAnswer> answerType)
+        {
+            using var request = new HttpRequestMessage(method, $"api/v1/{path}") { Content = JsonContent.Create(body, requestType) };
+            using var response = await browser.SendAsync(request, _token);
+            Assert.True(response.IsSuccessStatusCode, $"{path}: {await response.Content.ReadAsStringAsync(_token)}");
+            return (await response.Content.ReadFromJsonAsync(answerType, _token))!;
+        }
+    }
+
+    [Fact]
     public async Task A_meeting_is_made_moved_and_cancelled_in_SOGo_with_an_app_password()
     {
         await using var rig = await RigInstallation.StartAsync(server);

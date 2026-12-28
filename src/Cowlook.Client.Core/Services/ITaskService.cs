@@ -32,6 +32,9 @@ public interface ITaskService
     TaskListSummary? TargetList { get; }
     bool CanCreateLists { get; }
 
+    /// <summary>The account whose colleagues share lists, or null.</summary>
+    Guid? SharingAccount { get; }
+
     IReadOnlyList<TaskSummary> Open { get; }
     IReadOnlyList<TaskSummary> Completed { get; }
     int CompletedTotal { get; }

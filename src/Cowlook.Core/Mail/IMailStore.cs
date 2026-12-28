@@ -73,6 +73,15 @@ public interface IMailStore : IAsyncDisposable
     /// <summary>Deletes the folder with everything below it.</summary>
     Task DeleteFolderAsync(string path, CancellationToken cancellationToken);
 
+    /// <summary>Who may do what in the folder. The owner is in the list too.</summary>
+    /// <exception cref="NotSupportedException">The server has no rights.</exception>
+    Task<IReadOnlyList<FolderGrant>> ListGrantsAsync(string path, CancellationToken cancellationToken);
+
+    /// <summary>Gives somebody exactly these rights in all of the folders, or takes everything away. It can be repeated.</summary>
+    /// <param name="rights"><see cref="FolderRights.None"/> removes the entry.</param>
+    /// <exception cref="NotSupportedException">The server has no rights.</exception>
+    Task SetGrantAsync(IReadOnlyList<string> paths, string person, FolderRights rights, CancellationToken cancellationToken);
+
     /// <summary>
     /// Waits until something happens in the inbox, but not longer than the time given. The first call on a connection returns
     /// true at once: it begins to watch, and what came before that is for the caller to find.

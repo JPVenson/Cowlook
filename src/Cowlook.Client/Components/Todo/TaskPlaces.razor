@@ -27,7 +27,11 @@
     }
     <div class="cl-folders-title cl-task-lists">
         <h2>@Text["Todo.Lists"]</h2>
-        @if (Tasks.CanCreateLists)
+        @if (Tasks.CanCreateLists && Tasks.SharingAccount is not null)
+        {
+            <Menu Label="@Text["Share.list.adding"]" Icon="plus" Command="tasks.list.add" Items="AddItems" />
+        }
+        else if (Tasks.CanCreateLists)
         {
             <button class="cl-icon-button" data-cl-command="tasks.list.new" title="@Text["Todo.NewList"]" aria-label="@Text["Todo.NewList"]" @onclick="AskForList"><Icon Name="plus" /></button>
         }
@@ -39,7 +43,7 @@
             <button class="cl-folder-open" data-cl-command="tasks.list.open" title="@(list.Owner is null ? list.Name : $"{list.Name} · {Text.Format("Todo.SharedBy", list.Owner)}")"
                     aria-current="@(IsOpen(TaskPlace.List(list.CalendarId)) ? "page" : null)" @onclick="() => Select.InvokeAsync(TaskPlace.List(list.CalendarId))">
                 <span class="cl-task-list-mark" style="--cl-list-colour: @list.Color"><Icon Name="tasks" /></span>
-                <span class="cl-truncate">@list.Name</span>
+                <span class="cl-truncate">@list.Name @if (list.Owner is not null) { <small class="cl-owner">@list.Owner</small> }</span>
                 @if (list.OpenCount > 0)
                 {
                     <span class="cl-count">@list.OpenCount <span class="cl-sr-only">@Text["Todo.OpenTasks"]</span></span>

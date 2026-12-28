@@ -20,7 +20,7 @@
     </div>
 }
 <div class="cl-todo @(Tasks.Selected is not null || showsSuggestions ? "cl-with-pane" : "")">
-    <div class="cl-wide cl-task-side"><TaskPlaces Select="ShowAsync" FlaggedSelected="ShowFlagged" Dropped="DropAsync" /></div>
+    <div class="cl-wide cl-task-side"><TaskPlaces Shared="ShareList" SharedWanted="() => OpenShared(null)" Select="ShowAsync" FlaggedSelected="ShowFlagged" Dropped="DropAsync" /></div>
     @if (Flagged.IsShown)
     {
         <FlaggedMail @ref="flaggedMail"><LeadingContent>@PlacesButton</LeadingContent></FlaggedMail>
@@ -43,7 +43,20 @@
     <Overlay>
         <section class="cl-drawer" role="dialog" aria-modal="true" aria-label="@Text["Todo.Lists"]" @onkeydown="ClosePlacesOnEscape">
             <button class="cl-icon-button" data-cl-command="tasks.lists" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="ClosePlaces" @ref="placesClose"><Icon Name="close" /></button>
-            <TaskPlaces Select="ShowAsync" FlaggedSelected="ShowFlagged" />
+            <TaskPlaces Shared="ShareList" SharedWanted="() => OpenShared(null)" Select="ShowAsync" FlaggedSelected="ShowFlagged" />
         </section>
+    </Overlay>
+}
+@if (sharedList is not null || opensShared)
+{
+    <Overlay>
+        @if (sharedList is { } list)
+        {
+            <CalendarShareDialog CalendarId="list.CalendarId" Name="@list.Name" IsList Closed="CloseSharing" />
+        }
+        else if (Tasks.SharingAccount is { } account)
+        {
+            <SharedCalendarDialog AccountId="account" Owner="@colleague" Closed="CloseSharing" />
+        }
     </Overlay>
 }

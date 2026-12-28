@@ -8,6 +8,7 @@ namespace Cowlook.Contracts;
 /// <param name="To">Recipients of a new message, for example from a link.</param>
 /// <param name="TimeZone">In which the date of a quoted message is written, for example <c>Europe/Berlin</c>.</param>
 /// <param name="Language">Of the lines above a quoted message, for example <c>de</c>.</param>
+/// <param name="Text">What a new message says at first, above the signature.</param>
 /// <param name="IsPlainText">Begin without formatting. A draft that is there already stays as it is.</param>
 public sealed record DraftSeed(
     [Required, AllowedValues("new", "reply", "replyAll", "forward", "open")] string Mode,
@@ -16,4 +17,5 @@ public sealed record DraftSeed(
     [StringLength(998)] string? Subject = null,
     [StringLength(64)] string? TimeZone = null,
     [StringLength(10)] string? Language = null,
-    bool IsPlainText = false);
+    bool IsPlainText = false,
+    [StringLength(4000)] string? Text = null);

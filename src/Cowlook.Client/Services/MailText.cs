@@ -27,6 +27,8 @@ internal sealed class MailText(string language, string fallback, string timeForm
     private static readonly ResourceManager TasksGerman = new("Cowlook.Client.Resources.TaskResourcesDe", typeof(MailText).Assembly);
     private static readonly ResourceManager ContactsEnglish = new("Cowlook.Client.Resources.ContactResources", typeof(MailText).Assembly);
     private static readonly ResourceManager ContactsGerman = new("Cowlook.Client.Resources.ContactResourcesDe", typeof(MailText).Assembly);
+    private static readonly ResourceManager SharingEnglish = new("Cowlook.Client.Resources.SharingResources", typeof(MailText).Assembly);
+    private static readonly ResourceManager SharingGerman = new("Cowlook.Client.Resources.SharingResourcesDe", typeof(MailText).Assembly);
 
     /// <summary>Of dates in figures. The slashes stand in quotes, because otherwise the language puts its own sign there.</summary>
     public static readonly IReadOnlyList<(string Name, string Pattern)> DateFormats =
@@ -89,6 +91,7 @@ internal sealed class MailText(string language, string fallback, string timeForm
         ?? (IsGerman ? CalendarGerman : CalendarEnglish).GetString(key, CultureInfo.InvariantCulture)
         ?? (IsGerman ? TasksGerman : TasksEnglish).GetString(key, CultureInfo.InvariantCulture)
         ?? (IsGerman ? ContactsGerman : ContactsEnglish).GetString(key, CultureInfo.InvariantCulture)
+        ?? (IsGerman ? SharingGerman : SharingEnglish).GetString(key, CultureInfo.InvariantCulture)
         ?? throw new MissingManifestResourceException(key);
 
     /// <summary>What a problem of the API means for somebody who writes a message.</summary>
@@ -107,6 +110,10 @@ internal sealed class MailText(string language, string fallback, string timeForm
     public string TaskProblem(string code) => (IsGerman ? TasksGerman : TasksEnglish).GetString($"Todo.Problem.{code}", CultureInfo.InvariantCulture) ?? this["Todo.Problem.other"];
 
     public string ContactProblem(string code) => (IsGerman ? ContactsGerman : ContactsEnglish).GetString($"Person.Problem.{code}", CultureInfo.InvariantCulture) ?? this["Person.Problem.other"];
+
+    /// <param name="person">Whom it was about, if it was about somebody.</param>
+    public string SharingProblem(string code, string? person) => string.Format(Culture,
+        (IsGerman ? SharingGerman : SharingEnglish).GetString($"Share.problem.{code}", CultureInfo.InvariantCulture) ?? this["Share.problem.other"], person);
 
     public string FolderName(FolderSummary folder) => folder.Role switch
     {

@@ -14,6 +14,8 @@ namespace Cowlook.Contracts;
 /// <param name="CanInvite">Meetings with attendees are possible.</param>
 /// <param name="IsLoaded">False while its content is read for the first time.</param>
 /// <param name="SourceId">Set if the person has added it from somewhere else. It is removed together with its source.</param>
+/// <param name="CanShare">The person can decide who else may use it.</param>
+/// <param name="CanLeave">It belongs to a colleague. Deleting it only takes it out of the list.</param>
 public sealed record CalendarSummary(
     Guid Id,
     Guid AccountId,
@@ -35,4 +37,6 @@ public sealed record CalendarSummary(
     bool CanInvite,
     CalendarScheduling Scheduling,
     bool IsLoaded,
-    Guid? SourceId = null);
+    Guid? SourceId = null,
+    bool CanShare = false,
+    bool CanLeave = false);

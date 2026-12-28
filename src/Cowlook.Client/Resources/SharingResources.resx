@@ -1,0 +1,102 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Share.title" xml:space="preserve"><value>Share “{0}”</value></data>
+  <data name="Share.menu" xml:space="preserve"><value>Share…</value></data>
+  <data name="Share.with" xml:space="preserve"><value>With</value></data>
+  <data name="Share.may" xml:space="preserve"><value>What they may do</value></data>
+  <data name="Share.mayOf" xml:space="preserve"><value>What {0} may do</value></data>
+  <data name="Share.add" xml:space="preserve"><value>Share</value></data>
+  <data name="Share.who" xml:space="preserve"><value>Who has access</value></data>
+  <data name="Share.loading" xml:space="preserve"><value>Loading…</value></data>
+  <data name="Share.unknown" xml:space="preserve"><value>Who has access could not be read.</value></data>
+  <data name="Share.nobody" xml:space="preserve"><value>Nobody but you.</value></data>
+  <data name="Share.removal" xml:space="preserve"><value>Whoever loses access to a calendar is told by the mail server.</value></data>
+  <data name="Share.everybody" xml:space="preserve"><value>Everybody else</value></data>
+  <data name="Share.everybody.hint" xml:space="preserve"><value>Everybody at this mail server without an entry here</value></data>
+  <data name="Share.group" xml:space="preserve"><value>Group {0}</value></data>
+  <data name="Share.custom" xml:space="preserve"><value>Something else…</value></data>
+  <data name="Share.details" xml:space="preserve"><value>Each right</value></data>
+  <data name="Share.remove" xml:space="preserve"><value>Take access away</value></data>
+  <data name="Share.removeOf" xml:space="preserve"><value>Take access away from {0}</value></data>
+  <data name="Share.done" xml:space="preserve"><value>Shared with {0}.</value></data>
+  <data name="Share.write" xml:space="preserve"><value>Write to them</value></data>
+  <data name="Share.scope" xml:space="preserve"><value>What to share</value></data>
+  <data name="Share.scope.folder" xml:space="preserve"><value>This folder</value></data>
+  <data name="Share.scope.below" xml:space="preserve"><value>This folder and all below it</value></data>
+  <data name="Share.scope.mailbox" xml:space="preserve"><value>The whole mailbox</value></data>
+  <data name="Share.scope.mailbox.hint" xml:space="preserve"><value>All folders there are now. A new folder at the top has to be shared separately.</value></data>
+  <data name="Share.folder.reader" xml:space="preserve"><value>Read</value></data>
+  <data name="Share.folder.editor" xml:space="preserve"><value>Read, file and delete</value></data>
+  <data name="Share.folder.full" xml:space="preserve"><value>Everything, sharing too</value></data>
+  <data name="Share.folder.subject" xml:space="preserve"><value>I share the folder “{0}” with you</value></data>
+  <data name="Share.folder.message" xml:space="preserve"><value>Hello,
+
+I have shared my mail folder “{0}” with you. You find it in your list of folders, under “Shared with me”.
+
+{1}</value></data>
+  <data name="Share.right.see" xml:space="preserve"><value>See the folder in the list</value></data>
+  <data name="Share.right.read" xml:space="preserve"><value>Read messages</value></data>
+  <data name="Share.right.keepSeen" xml:space="preserve"><value>Mark messages as read, for you too</value></data>
+  <data name="Share.right.flag" xml:space="preserve"><value>Change flags and categories</value></data>
+  <data name="Share.right.insert" xml:space="preserve"><value>Put messages in</value></data>
+  <data name="Share.right.post" xml:space="preserve"><value>Send messages to the folder</value></data>
+  <data name="Share.right.createFolders" xml:space="preserve"><value>Create folders below it</value></data>
+  <data name="Share.right.deleteFolder" xml:space="preserve"><value>Delete the folder</value></data>
+  <data name="Share.right.delete" xml:space="preserve"><value>Mark messages as deleted</value></data>
+  <data name="Share.right.expunge" xml:space="preserve"><value>Remove messages for good</value></data>
+  <data name="Share.right.administer" xml:space="preserve"><value>Share the folder with others</value></data>
+  <data name="Share.calendar.hint" xml:space="preserve"><value>The tasks of this calendar are shared with it. Private events show only when they are, unless you choose otherwise.</value></data>
+  <data name="Share.list.hint" xml:space="preserve"><value>A list is a calendar too, so events in it are shared as well.</value></data>
+  <data name="Share.calendar.none" xml:space="preserve"><value>Nothing</value></data>
+  <data name="Share.calendar.busy" xml:space="preserve"><value>See when something is</value></data>
+  <data name="Share.calendar.read" xml:space="preserve"><value>See everything</value></data>
+  <data name="Share.calendar.edit" xml:space="preserve"><value>See and change everything</value></data>
+  <data name="Share.calendar.editAll" xml:space="preserve"><value>Change everything, private entries too</value></data>
+  <data name="Share.calendar.subject" xml:space="preserve"><value>I share the calendar “{0}” with you</value></data>
+  <data name="Share.calendar.message" xml:space="preserve"><value>Hello,
+
+I have shared my calendar “{0}” with you. This link adds it to yours:
+{1}
+
+{2}</value></data>
+  <data name="Share.list.subject" xml:space="preserve"><value>I share the list “{0}” with you</value></data>
+  <data name="Share.list.message" xml:space="preserve"><value>Hello,
+
+I have shared my to-do list “{0}” with you. This link adds it to yours:
+{1}
+
+{2}</value></data>
+  <data name="Share.entries.normal" xml:space="preserve"><value>Entries</value></data>
+  <data name="Share.entries.private" xml:space="preserve"><value>Private entries</value></data>
+  <data name="Share.entries.confidential" xml:space="preserve"><value>Confidential entries</value></data>
+  <data name="Share.level.none" xml:space="preserve"><value>Hidden</value></data>
+  <data name="Share.level.busy" xml:space="preserve"><value>Only the time</value></data>
+  <data name="Share.level.read" xml:space="preserve"><value>See everything</value></data>
+  <data name="Share.level.respond" xml:space="preserve"><value>See, and answer invitations</value></data>
+  <data name="Share.level.write" xml:space="preserve"><value>See and change</value></data>
+  <data name="Share.canCreate" xml:space="preserve"><value>Add entries</value></data>
+  <data name="Share.canDelete" xml:space="preserve"><value>Delete entries</value></data>
+  <data name="Share.colleague" xml:space="preserve"><value>Whose</value></data>
+  <data name="Share.looking" xml:space="preserve"><value>Looking…</value></data>
+  <data name="Share.offersNothing" xml:space="preserve"><value>{0} shares nothing with you.</value></data>
+  <data name="Share.access.write" xml:space="preserve"><value>You may change it</value></data>
+  <data name="Share.access.read" xml:space="preserve"><value>You may read it</value></data>
+  <data name="Share.access.freeBusy" xml:space="preserve"><value>You see only when something is</value></data>
+  <data name="Share.take" xml:space="preserve"><value>Add</value></data>
+  <data name="Share.takeOf" xml:space="preserve"><value>Add “{0}”</value></data>
+  <data name="Share.taken" xml:space="preserve"><value>Added</value></data>
+  <data name="Share.leave" xml:space="preserve"><value>Remove from my list</value></data>
+  <data name="Share.leave.question" xml:space="preserve"><value>“{0}” belongs to {1}. It only disappears from your list, and you can add it again.</value></data>
+  <data name="Share.list.new" xml:space="preserve"><value>New list</value></data>
+  <data name="Share.list.add" xml:space="preserve"><value>List of a colleague</value></data>
+  <data name="Share.list.adding" xml:space="preserve"><value>Add a list</value></data>
+  <data name="Share.problem.validation-failed" xml:space="preserve"><value>There is no mailbox {0} at this mail server that you could choose here.</value></data>
+  <data name="Share.problem.unsupported-by-account" xml:space="preserve"><value>The server lets nobody share this.</value></data>
+  <data name="Share.problem.permission-denied" xml:space="preserve"><value>The server does not allow that.</value></data>
+  <data name="Share.problem.provider-refused" xml:space="preserve"><value>The server has refused that.</value></data>
+  <data name="Share.problem.not-found" xml:space="preserve"><value>It is not there any more.</value></data>
+  <data name="Share.problem.other" xml:space="preserve"><value>That did not work. Try again in a moment.</value></data>
+</root>

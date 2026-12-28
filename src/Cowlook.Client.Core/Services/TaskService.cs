@@ -75,6 +75,7 @@ public sealed class TaskService : ITaskService
     public IReadOnlyList<TaskListSummary> Lists => _shownLists;
     public TaskListSummary? List => _shownLists.FirstOrDefault(list => list.CalendarId == Place.ListId);
     public TaskListSummary? TargetList => Place.ListId is null ? DefaultList : List is { CanWrite: true } open ? open : null;
+    public Guid? SharingAccount => _accounts.FirstOrDefault(account => account.CanOpenShared)?.AccountId;
     public bool CanCreateLists => _accounts.Any(account => account.CanCreateCalendars);
     public IReadOnlyList<TaskSummary> Open { get; private set; } = [];
     public IReadOnlyList<TaskSummary> Completed { get; private set; } = [];

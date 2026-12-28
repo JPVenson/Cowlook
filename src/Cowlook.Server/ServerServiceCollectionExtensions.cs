@@ -113,6 +113,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IMessageListService, MessageListService>();
         services.AddScoped<IMessageActionService, MessageActionService>();
         services.AddScoped<IFolderCommandService, FolderCommandService>();
+        services.AddScoped<IFolderSharingService, FolderSharingService>();
         services.AddScoped<IMessageContentService, MessageContentService>();
         services.AddScoped<ITrustedSenderService, TrustedSenderService>();
         services.AddCowlookSieve();
@@ -197,6 +198,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<SplitRepair>();
         services.AddScoped<ICalendarService, CalendarService>();
         services.AddScoped<ICalendarSourceService, CalendarSourceService>();
+        services.AddScoped<ICalendarSharingService, CalendarSharingService>();
         services.AddScoped<ICalendarImportService, CalendarImportService>();
         services.AddScoped<EventService>();
         services.AddScoped<IEventService>(provider => provider.GetRequiredService<EventService>());

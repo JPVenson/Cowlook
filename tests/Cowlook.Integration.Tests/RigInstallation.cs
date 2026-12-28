@@ -17,6 +17,7 @@ internal sealed class RigInstallation : IAsyncDisposable
     private const string TrustAnchor = "/mnt/mailcow-rig/opt/rig-ca/ca.pem";
     private const string Token = "a-token-between-server-and-broker-only";
 
+    private readonly string _label = $"rig-{Guid.NewGuid():N}";
     private readonly string _root = Path.Combine(AppContext.BaseDirectory, $"rig-{Guid.NewGuid():N}");
     private readonly HttpClient _api = new(CreateHandler()) { BaseAddress = new(Mailcow, "api/v1/"), DefaultRequestHeaders = { { "X-API-Key", "rig-rig-rig-rig-rig" } } };
     private readonly Dictionary<string, string> _environment = [];
@@ -62,10 +63,24 @@ internal sealed class RigInstallation : IAsyncDisposable
         if (_clientNumber is not null)
         {
             await CallAsync("delete/oauth2-client", new[] { _clientNumber });
+            await RemoveAppPasswordsAsync();
         }
 
         _api.Dispose();
         Directory.Delete(_root, recursive: true);
+    }
+
+    /// <summary>The mailcow stays from run to run, and what the tests have created there must not pile up.</summary>
+    private async Task RemoveAppPasswordsAsync()
+    {
+        foreach (var mailbox in (await CallAsync("get/mailbox/all"))!.AsArray())
+        {
+            if (await CallAsync($"get/app-passwd/all/{mailbox!["username"]}") is JsonArray entries
+                && entries.Where(entry => ((string)entry!["name"]!).Contains(_label, StringComparison.Ordinal)).Select(entry => entry!["id"]!.ToString()).ToArray() is { Length: > 0 } ids)
+            {
+                await CallAsync("delete/app-passwd", ids);
+            }
+        }
     }
 
     private async Task StartBrokerAsync(CowlookServer server)
@@ -92,7 +107,7 @@ internal sealed class RigInstallation : IAsyncDisposable
             ("Cowlook:BackEnds:mailcow:Dav:BaseUrl", new Uri(Mailcow, "SOGo/dav/").AbsoluteUri), ("Cowlook:BackEnds:mailcow:Dav:MaxConcurrentRequests", "4"),
             ("Cowlook:BackEnds:mailcow:OAuth2:ClientId", (string)client["client_id"]!),
             ("Cowlook:BackEnds:mailcow:Tls:TrustAnchorFile", TrustAnchor),
-            ("Cowlook:BackEnds:mailcow:Credentials:AppPassword:InstanceLabel", $"rig-{Guid.NewGuid():N}")
+            ("Cowlook:BackEnds:mailcow:Credentials:AppPassword:InstanceLabel", _label)
         ];
         (_environment["ASPNETCORE_ENVIRONMENT"], _environment["COWLOOK_ROOT_DIRECTORY"], _environment["COWLOOK_CONFIG_FILE"]) = ("Development", _root, "");
         foreach (var (key, value) in settings)

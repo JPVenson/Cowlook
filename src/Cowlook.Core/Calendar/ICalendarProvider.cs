@@ -9,6 +9,9 @@ namespace Cowlook.Core.Calendar;
 /// </summary>
 public interface ICalendarProvider : ICollectionProvider
 {
+    /// <summary>Null if the server lets nobody share.</summary>
+    ICalendarSharing? Sharing => null;
+
     Task<CalendarBackEndInfo> GetInfoAsync(CancellationToken cancellationToken);
 
     /// <summary>One request for all calendars. It is also the cheap check for changes.</summary>

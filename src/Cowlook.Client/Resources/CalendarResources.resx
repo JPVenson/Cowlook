@@ -352,4 +352,6 @@
   <data name="Calendar.WebNotice" xml:space="preserve"><value>Have you subscribed to calendars from the web in SOGo, for example holidays? They are shown here as SOGo last loaded them. They are refreshed only when you open SOGo’s calendar.</value></data>
   <data name="Calendar.WebNotice.open" xml:space="preserve"><value>Open SOGo’s calendar</value></data>
   <data name="Calendar.WebNotice.close" xml:space="preserve"><value>Got it</value></data>
+  <data name="Calendar.Add.colleague" xml:space="preserve"><value>From a colleague</value></data>
+  <data name="Calendar.Add.colleague.hint" xml:space="preserve"><value>A calendar somebody at this mail server shares with you.</value></data>
 </root>

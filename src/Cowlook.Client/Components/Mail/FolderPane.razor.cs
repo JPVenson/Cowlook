@@ -23,6 +23,7 @@ public sealed partial class FolderPane : IDisposable
     [Parameter] public EventCallback OutboxOpened { get; set; }
 
     private Question? asking;
+    private FolderSummary? shared;
     private Guid? dropTarget;
     private Guid? draggedFolder;
 
@@ -112,6 +113,7 @@ public sealed partial class FolderPane : IDisposable
             new("folder.rename", Text["Rename"], () => Ask(new(Text["Rename"], null, Text["Save"], true, folder.Name, name => Mail.ChangeFolderAsync(folder.Id, new(Name: name)))),
                 "compose", IsDisabled: !isOwn, StartsGroup: true),
             new("folder.move", $"{Text["MoveTo"]}…", () => AskPlaceAsync(folder), "move", IsDisabled: !isOwn),
+            new("folder.share", Text["Share.menu"], () => Share(folder), "people", IsDisabled: folder.IsShared || !folder.IsSelectable || folder.Role == "snoozed", StartsGroup: true),
             new("folder.empty", Text["EmptyFolder"], () => Ask(new(Text["EmptyFolder"], string.Format(Text.Culture, Text[isBin ? "EmptyFolderForGood" : "EmptyFolderToTrash"], Text.FolderName(folder)),
                 Text["EmptyFolder"], false, "", _ => Mail.EmptyFolderAsync(folder.Id))), "trash", IsDisabled: folder.Total == 0 || folder.IsShared, StartsGroup: true),
             new("folder.delete", Text["DeleteFolder"], () => AskDeleteAsync(folder), "trash", IsDisabled: !isOwn)
@@ -145,6 +147,15 @@ public sealed partial class FolderPane : IDisposable
     private Task AskName(FolderSummary? parent) =>
         Ask(new(parent is null ? Text["NewFolder"] : string.Format(Text.Culture, Text["NewFolderIn"], Text.FolderName(parent)), null, Text["Create"], true, "",
             name => Mail.CreateFolderAsync(parent?.Id, name)));
+
+    private Task Share(FolderSummary? folder)
+    {
+        shared = folder;
+
+        // Called from an entry of a menu, which renders only itself.
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
 
     private Task Ask(Question question)
     {

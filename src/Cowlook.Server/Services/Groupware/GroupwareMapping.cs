@@ -47,15 +47,19 @@ internal static class GroupwareMapping
         var canWrite = listed.Capabilities.HasFlag(CalendarCapabilities.WriteEvents);
         return new(calendar.Id.Value, calendar.AccountId.Value, calendar.Name, listed.Description, calendar.Preference.Color,
             listed.Kind.ToKindName(),
-            listed.Access switch { CalendarAccess.Owner => "owner", CalendarAccess.ReadWrite => "write", CalendarAccess.ReadOnly => "read", _ => "freeBusy" },
+            listed.Access.ToAccessName(),
             listed.Kind == CalendarKind.Own ? null : listed.OwnerAddress,
             listed.Contents.HasFlag(CalendarContents.Events), listed.Contents.HasFlag(CalendarContents.Tasks), calendar.Preference.IsVisible, calendar.Preference.SortOrder,
             calendar.Preference.RemindersEnabled, calendar.Preference.IsDefault, calendar.Preference.IsDefaultTaskList, canWrite,
             listed.Capabilities.HasFlag(CalendarCapabilities.ManageCalendar), listed.Capabilities.HasFlag(CalendarCapabilities.Attendees),
             listed.Kind == CalendarKind.External ? new(SchedulingMode.None.ToName(), SchedulingMode.None.ToName())
                 : new((account?.OrganizerMail ?? SchedulingMode.None).ToName(), (account?.Replies ?? SchedulingMode.None).ToName()),
-            calendar.ComparedAt is not null, CalendarSourceKey.FindSource(listed.RemoteKey));
+            calendar.ComparedAt is not null, CalendarSourceKey.FindSource(listed.RemoteKey),
+            CanShare: listed.Capabilities.HasFlag(CalendarCapabilities.Sharing), CanLeave: listed.Capabilities.HasFlag(CalendarCapabilities.Unsubscribe));
     }
+
+    public static string ToAccessName(this CalendarAccess access) =>
+        access switch { CalendarAccess.Owner => "owner", CalendarAccess.ReadWrite => "write", CalendarAccess.ReadOnly => "read", _ => "freeBusy" };
 
     private static string ToKindName(this CalendarKind kind) => kind == CalendarKind.SharedWithMe ? "shared" : kind.ToName();
 

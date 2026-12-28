@@ -9,6 +9,8 @@ internal static class DavNames
     public static readonly XNamespace CalDav = "urn:ietf:params:xml:ns:caldav";
     public static readonly XNamespace CardDav = "urn:ietf:params:xml:ns:carddav";
     public static readonly XNamespace CalendarServer = "http://calendarserver.org/ns/";
+    /// <summary>What SOGo adds to the standards.</summary>
+    public static readonly XNamespace Inverse = "urn:inverse:params:xml:ns:inverse-dav";
     public static readonly XNamespace Apple = "http://apple.com/ns/ical/";
 
     public static readonly XName ResourceType = Dav + "resourcetype";

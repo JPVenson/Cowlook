@@ -38,6 +38,9 @@ public interface IMailService
     (int Done, int Total)? Progress { get; }
     bool HasReadError { get; }
     bool HasWriteError { get; }
+
+    /// <summary>The colleague who shares the folder has not allowed what was tried last.</summary>
+    bool IsRefused { get; }
     bool CanUndo { get; }
 
     Task OpenAsync(IReadOnlyList<FolderSummary> folders);

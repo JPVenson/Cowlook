@@ -43,7 +43,7 @@ internal sealed partial class MailboxEngine(
     public Task<T> RunAsync<T>(AccountScope scope, JobPriority priority, Func<IMailStore, IServiceProvider, Task<T>> work, CancellationToken cancellationToken) =>
         GetActor(scope).RunAsync(priority, work, cancellationToken);
 
-    public void RequestSync(AccountScope scope) => GetActor(scope).RequestSync();
+    public void RequestSync(AccountScope scope, bool wantsFresh = false) => GetActor(scope).RequestSync(wantsFresh);
 
     public void RequestOlder(AccountScope scope, FolderId folderId) => GetActor(scope).RequestOlder(folderId);
 

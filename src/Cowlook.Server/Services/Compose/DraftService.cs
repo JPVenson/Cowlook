@@ -35,7 +35,7 @@ internal sealed partial class DraftService(
             var signature = options.Signatures.FirstOrDefault(signature => signature.Id == sender.SignatureForNew)?.Html;
             return await AddAsync(account, "new", null, null, [], new(sender.DisplayName, sender.Address),
                 [.. (seed.To ?? []).Select(address => new RemoteAddress(address.Name, address.Address))], [], seed.Subject ?? "",
-                signature is null ? EmptyLine : $"{EmptyLine}{EmptyLine}{Mark(signature, seed)}", 0, [], null, null, cancellationToken, isPlainText: seed.IsPlainText);
+                (string.IsNullOrWhiteSpace(seed.Text) ? "" : plain.ToHtml(seed.Text)) + (signature is null ? EmptyLine : $"{EmptyLine}{EmptyLine}{Mark(signature, seed)}"), 0, [], null, null, cancellationToken, isPlainText: seed.IsPlainText);
         }
 
         var original = await messages.FindDetailAsync(scope, new(messageId), cancellationToken) ?? throw new ResourceNotFoundException("message");

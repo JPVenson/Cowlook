@@ -26,7 +26,15 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
     /// <summary>Longer than the wait for news, which is a minute. While it works for long, for example on a search, Dovecot says so every few seconds.</summary>
     private static readonly TimeSpan Silence = TimeSpan.FromMinutes(2);
 
+    /// <summary>RFC 4314, section 2.1.</summary>
+    private static readonly (FolderRights Right, char Letter)[] RightLetters =
+    [
+        (FolderRights.See, 'l'), (FolderRights.Read, 'r'), (FolderRights.KeepSeen, 's'), (FolderRights.Flag, 'w'), (FolderRights.Insert, 'i'), (FolderRights.Post, 'p'),
+        (FolderRights.CreateFolders, 'k'), (FolderRights.DeleteFolder, 'x'), (FolderRights.Delete, 't'), (FolderRights.Expunge, 'e'), (FolderRights.Administer, 'a')
+    ];
+
     private readonly ImapClient _client = new() { Timeout = 60_000 };
+    private readonly Dictionary<string, FolderRights> _rights = new(StringComparer.Ordinal);
     private IMailFolder? _open;
 
     public bool IsConnected => _client is { IsConnected: true, IsAuthenticated: true };
@@ -77,10 +85,12 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
                 // Dovecot lists the folders of others among the own ones as well, so only the name tells whose they are.
                 var isShared = foreign.Any(other => other.Path.Length == 0 ? space == other
                     : folder.FullName == other.Path || folder.FullName.StartsWith(other.Path + other.DirectorySeparator, StringComparison.Ordinal));
-                if (folder.FullName.Length != 0 && !folder.Attributes.HasFlag(FolderAttributes.NonExistent)
+
+                // The owner above their folders is no folder, but somebody has to know whose they are.
+                if (folder.FullName.Length != 0 && (isShared || !folder.Attributes.HasFlag(FolderAttributes.NonExistent))
                     && foreign.All(other => other.Path != folder.FullName) && result.All(known => known.Path != folder.FullName))
                 {
-                    result.Add(ToFolder(folder, isShared));
+                    result.Add(ToFolder(folder, isShared) with { Rights = isShared ? await FindRightsAsync(folder) : null });
                 }
             }
         }
@@ -334,6 +344,30 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
         return true;
     });
 
+    public Task<IReadOnlyList<FolderGrant>> ListGrantsAsync(string path, CancellationToken cancellationToken) => RunAsync(path, async () =>
+    {
+        var folder = await FindAsync(path);
+        return (IReadOnlyList<FolderGrant>)[.. (await folder.GetAccessControlListAsync(CancellationToken.None)).Select(entry => new FolderGrant(entry.Name, ToRights(entry.Rights)))];
+    });
+
+    public Task SetGrantAsync(IReadOnlyList<string> paths, string person, FolderRights rights, CancellationToken cancellationToken) => RunAsync(paths.Count == 0 ? "" : paths[0], async () =>
+    {
+        foreach (var path in paths)
+        {
+            var folder = await FindAsync(path);
+            if (rights == FolderRights.None)
+            {
+                await folder.RemoveAccessAsync(person, CancellationToken.None);
+            }
+            else
+            {
+                await folder.SetAccessRightsAsync(person, new(string.Concat(RightLetters.Where(right => rights.HasFlag(right.Right)).Select(right => right.Letter))), CancellationToken.None);
+            }
+        }
+
+        return true;
+    });
+
     public Task<bool> WaitForChangeAsync(TimeSpan limit, CancellationToken cancellationToken) => RunAsync("INBOX", async () =>
     {
         var folder = _client.Inbox ?? throw new BackEndRefusedException("The server has no inbox.");
@@ -418,6 +452,32 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
     private static UniqueId[] ToUids(RemoteLocation location) =>
         [.. location.Uids.Select(uid => new UniqueId((uint)location.UidValidity, (uint)uid))];
 
+    /// <summary>What the person may do in a folder of somebody else. It is asked once for each connection, which does not get old.</summary>
+    private async Task<FolderRights?> FindRightsAsync(IMailFolder folder)
+    {
+        if (folder.Attributes.HasFlag(FolderAttributes.NoSelect) || folder.Attributes.HasFlag(FolderAttributes.NonExistent) || !_client.Capabilities.Contains(ImapCapability.Acl))
+        {
+            return null;
+        }
+
+        if (!_rights.TryGetValue(folder.FullName, out var rights))
+        {
+            try
+            {
+                rights = ToRights(await folder.GetMyAccessRightsAsync(CancellationToken.None));
+            }
+            catch (ImapCommandException)
+            {
+                // It has just been taken away. The next list does not have it any more.
+                return null;
+            }
+
+            _rights.Add(folder.FullName, rights);
+        }
+
+        return rights;
+    }
+
     private static RemoteFolder ToFolder(IMailFolder folder, bool isShared)
     {
         var attributes = folder.Attributes;
@@ -428,7 +488,7 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
             : attributes.HasFlag(FolderAttributes.Archive) ? FolderRoles.Archive
             : attributes.HasFlag(FolderAttributes.Junk) ? FolderRoles.Junk
             : attributes.HasFlag(FolderAttributes.Trash) ? FolderRoles.Trash : null;
-        var isSelectable = !attributes.HasFlag(FolderAttributes.NoSelect);
+        var isSelectable = !attributes.HasFlag(FolderAttributes.NoSelect) && !attributes.HasFlag(FolderAttributes.NonExistent);
         return new(folder.FullName, folder.Name, folder.ParentFolder is { FullName.Length: > 0 } parent ? parent.FullName : null, role,
             isSelectable, isShared, isSelectable ? folder.Count : 0, isSelectable ? folder.Unread : 0,
             string.Create(CultureInfo.InvariantCulture, $"{folder.UidValidity}.{folder.UidNext?.Id}.{folder.HighestModSeq}.{folder.Count}"),
@@ -437,6 +497,10 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
 
     private static string Combine(IMailFolder parent, string name) =>
         parent.FullName.Length == 0 ? name : $"{parent.FullName}{parent.DirectorySeparator}{name}";
+
+    /// <summary>Letters without a right of their own are left out, for example the old <c>c</c> and <c>d</c>.</summary>
+    private static FolderRights ToRights(AccessRights rights) => RightLetters.Where(right => rights.Contains(new AccessRight(right.Letter)))
+        .Aggregate(FolderRights.None, (all, right) => all | right.Right);
 
     private static bool IsConnectionFailure(Exception exception) => exception is IOException or SocketException or ProtocolException
         or ServiceNotConnectedException or ServiceNotAuthenticatedException or OperationCanceledException or TimeoutException;

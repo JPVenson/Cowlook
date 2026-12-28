@@ -73,6 +73,12 @@ public sealed partial class CalendarPage : IDisposable
     /// <summary>Only makes every address below the calendar lead here. What it says is read from the address itself.</summary>
     [Parameter] public string? Rest { get; set; }
 
+    /// <summary>A colleague who shares a calendar, as the link in a message says.</summary>
+    [SupplyParameterFromQuery(Name = "share")] private string? WantedShare { get; set; }
+
+    /// <summary>Whose calendars the dialog looks for, and the same before the own calendars are known.</summary>
+    private string? colleague, awaitedColleague;
+
     private DayOfWeek FirstDay => Settings.Calendar.FirstDay(Text.Culture);
     private string Title => days.Count == 0 ? "" : Text.RangeTitle(view, anchor, days);
     private CalendarItem? Peeked => peekKey is null ? null : Calendar.Items.FirstOrDefault(item => item.Key == peekKey);
@@ -108,7 +114,9 @@ public sealed partial class CalendarPage : IDisposable
 
         // The events are asked for at the same time. They appear as soon as both answers are there.
         _ = Calendar.OpenAsync();
+        awaitedColleague = WantedShare;
         await FollowAddressAsync();
+        OfferColleague();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -148,6 +156,7 @@ public sealed partial class CalendarPage : IDisposable
         }
 
         isRefreshing = true;
+        OfferColleague();
         await Task.Yield();
         isRefreshing = false;
         StateHasChanged();
@@ -816,6 +825,21 @@ public sealed partial class CalendarPage : IDisposable
 
     private void AddCalendar() => OpenCalendarDialog(null);
 
+    private void OfferColleague()
+    {
+        if (awaitedColleague is { } owner && Calendar.HasCalendars && panel is null)
+        {
+            (colleague, awaitedColleague) = (owner, null);
+            OpenCalendarDialog(null);
+        }
+    }
+
+    private void ShareCalendar(CalendarSummary calendar)
+    {
+        (renamed, panel) = (calendar, "Share");
+        Shell.Cover(this, true);
+    }
+
     private void ChangeSource(CalendarSourceSummary source) => OpenCalendarDialog(source);
 
     private void OpenCalendarDialog(CalendarSourceSummary? source)
@@ -832,7 +856,7 @@ public sealed partial class CalendarPage : IDisposable
 
     private void ClosePanel()
     {
-        panel = null;
+        (panel, colleague) = (null, null);
         Shell.Cover(this, false);
     }
 
@@ -848,7 +872,9 @@ public sealed partial class CalendarPage : IDisposable
     private async Task DeleteCalendarAsync(CalendarSummary calendar)
     {
         ClosePanel();
-        if (await dialogs.ConfirmAsync(Text["Calendar.DeleteCalendar.title"], Text.Say("DeleteCalendar.text", calendar.Name), Text["Calendar.DeleteCalendar"]))
+        if (calendar.CanLeave
+            ? await dialogs.ConfirmAsync(Text["Share.leave"], Text.Format("Share.leave.question", calendar.Name, calendar.Owner), Text["Share.leave"])
+            : await dialogs.ConfirmAsync(Text["Calendar.DeleteCalendar.title"], Text.Say("DeleteCalendar.text", calendar.Name), Text["Calendar.DeleteCalendar"]))
         {
             await Calendar.DeleteCalendarAsync(calendar.Id);
         }

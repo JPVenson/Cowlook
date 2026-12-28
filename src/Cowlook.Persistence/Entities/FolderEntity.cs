@@ -11,6 +11,9 @@ internal sealed class FolderEntity
     public int Unread { get; set; }
     public bool IsSelectable { get; set; } = true;
     public bool IsShared { get; set; }
+
+    /// <summary>Flags of <see cref="Core.Mail.FolderRights"/>, for folders of others.</summary>
+    public int? Rights { get; set; }
     public long UpdatedChange { get; set; }
 
     /// <summary>Moves with every change of the messages, back-filling included.</summary>

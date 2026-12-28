@@ -42,6 +42,10 @@
                 <small>@Text["Calendar.Add.password.hint"]</small>
             </label>
         }
+        @if (kind == "colleague" && Service.SharingAccount is { } account)
+        {
+            <SharedCalendarPicker AccountId="account" Owner="@Colleague" />
+        }
         @if (kind == "file")
         {
             <label class="cl-field">
@@ -67,11 +71,11 @@
             <p class="cl-dialog-problem" role="alert">@problem</p>
         }
         <footer>
-            @if (result is null || problem is not null || isBusy)
+            @if (kind != "colleague" && (result is null || problem is not null || isBusy))
             {
                 <button type="submit" class="cl-primary" data-cl-command="dialog.confirm" disabled="@(isBusy || !IsComplete)">@Text[isBusy ? kind == "file" ? "Calendar.Import.running" : "Calendar.Add.checking" : kind == "file" ? "Calendar.Import.confirm" : Source is null ? "Calendar.Add.confirm" : "Calendar.Save"]</button>
             }
-            <button type="button" data-cl-command="dialog.cancel" @onclick="Closed" @ref="closeButton">@Text[result is null || problem is not null || isBusy ? "Cancel" : "Close"]</button>
+            <button type="button" data-cl-command="dialog.cancel" @onclick="Closed" @ref="closeButton">@Text[kind != "colleague" && (result is null || problem is not null || isBusy) ? "Cancel" : "Close"]</button>
         </footer>
     </form>
 </section>

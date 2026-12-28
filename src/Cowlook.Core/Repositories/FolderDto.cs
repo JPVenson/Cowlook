@@ -7,6 +7,7 @@ namespace Cowlook.Core.Repositories;
 /// <param name="Role">One of <see cref="FolderRoles"/>, or null.</param>
 /// <param name="Cursor">How far the folder has been read, or null if nobody has looked into it yet.</param>
 /// <param name="ContentChange">Counter value of the last change of its messages, back-filling included.</param>
+/// <param name="Rights">See <see cref="RemoteFolder"/>.</param>
 /// <param name="SyncedToken">The server's change token of the last complete reading.</param>
 public sealed record FolderDto(
     FolderId Id,
@@ -21,4 +22,5 @@ public sealed record FolderDto(
     string Path,
     FolderCursor? Cursor,
     long ContentChange,
-    string? SyncedToken);
+    string? SyncedToken,
+    FolderRights? Rights = null);

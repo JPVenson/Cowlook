@@ -12,7 +12,7 @@
         <div class="cl-columns">
             @if (showsPane)
             {
-                <aside class="cl-wide" role="region" aria-label="@Text["Calendar.Calendars"]"><CalendarPane Date="anchor" Visible="days" Picked="Jump" Added="AddCalendar" Renamed="Rename" Deleted="DeleteCalendarAsync" SourceChanged="ChangeSource" SourceRemoved="RemoveSourceAsync" /></aside>
+                <aside class="cl-wide" role="region" aria-label="@Text["Calendar.Calendars"]"><CalendarPane Date="anchor" Visible="days" Picked="Jump" Added="AddCalendar" Renamed="Rename" Deleted="DeleteCalendarAsync" Shared="ShareCalendar" SourceChanged="ChangeSource" SourceRemoved="RemoveSourceAsync" /></aside>
             }
             <section class="cl-calendar-surface" role="region" aria-label="@Text["Calendar"]" tabindex="-1" @ref="main">
                 <header class="cl-surface-head">
@@ -89,12 +89,16 @@
         {
             <section class="cl-drawer" role="dialog" aria-modal="true" aria-label="@Text["Calendar.Calendars"]" @onkeydown="@(args => { if (args.Key == "Escape") OpenDrawer(false); })">
                 <button type="button" class="cl-icon-button" data-cl-command="view.closeCalendarPane" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="() => OpenDrawer(false)" @ref="drawerClose"><Icon Name="close" /></button>
-                <CalendarPane Date="anchor" Visible="days" Picked="Jump" Added="AddCalendar" Renamed="Rename" Deleted="DeleteCalendarAsync" SourceChanged="ChangeSource" SourceRemoved="RemoveSourceAsync" />
+                <CalendarPane Date="anchor" Visible="days" Picked="Jump" Added="AddCalendar" Renamed="Rename" Deleted="DeleteCalendarAsync" Shared="ShareCalendar" SourceChanged="ChangeSource" SourceRemoved="RemoveSourceAsync" />
             </section>
         }
         else if (panel == "Add")
         {
-            <CalendarDialog Source="changedSource" Closed="ClosePanel" />
+            <CalendarDialog Source="changedSource" Colleague="@colleague" Closed="ClosePanel" />
+        }
+        else if (panel == "Share" && renamed is { } own)
+        {
+            <CalendarShareDialog CalendarId="own.Id" Name="@own.Name" Closed="ClosePanel" />
         }
         else
         {

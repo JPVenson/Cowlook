@@ -45,6 +45,9 @@ internal sealed record DavProfile
     /// <summary>Colours have a fourth byte for the opacity.</summary>
     public required bool HasColorsWithAlpha { get; init; }
 
+    /// <summary>People share calendars by the requests of SOGo.</summary>
+    public required bool HasSogoSharing { get; init; }
+
     /// <summary>The version contacts are written in.</summary>
     public required ContactCardVersion CardVersion { get; init; }
 
@@ -66,6 +69,7 @@ internal sealed record DavProfile
         KeepsFloatingTimes = false,
         SendsMeetingMail = true,
         HasColorsWithAlpha = true,
+        HasSogoSharing = true,
         CardVersion = ContactCardVersion.V3,
         RefusesOtherCardVersions = true
     };
@@ -82,6 +86,7 @@ internal sealed record DavProfile
         KeepsFloatingTimes = true,
         SendsMeetingMail = false,
         HasColorsWithAlpha = false,
+        HasSogoSharing = false,
         CardVersion = ContactCardVersion.V3,
         RefusesOtherCardVersions = false
     };

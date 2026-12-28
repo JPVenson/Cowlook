@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Cowlook.Contracts;
 using Cowlook.Core.Identifiers;
 using Cowlook.Server.Http;
@@ -9,7 +10,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Cowlook.Server.Controllers;
 
 [Route(Routes.ApiPrefix + "/" + Routes.Folders)]
-public sealed class FoldersController(IFolderService folders, IFolderCommandService commands) : ApiControllerBase
+public sealed class FoldersController(IFolderService folders, IFolderCommandService commands, IFolderSharingService sharing) : ApiControllerBase
 {
     /// <param name="accountIds">Repeat <c>accountId</c> to select accounts. Omit it for all of them.</param>
     [HttpGet, Problems(ProblemCodes.ValidationFailed, ProblemCodes.NotFound)]
@@ -49,4 +50,19 @@ public sealed class FoldersController(IFolderService folders, IFolderCommandServ
     [Problems(ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
     public async Task<FolderActionResponse> MarkAllReadAsync(Guid folderId, CancellationToken cancellationToken) =>
         new(await commands.MarkAllReadAsync(Scope, folderId, cancellationToken));
+
+    /// <summary>Who else may use the folder.</summary>
+    [HttpGet("{folderId:guid}/" + Routes.FolderShares), Problems(ProblemCodes.NotFound, ProblemCodes.UnsupportedByAccount, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+    public Task<FolderShareList> ListSharesAsync(Guid folderId, CancellationToken cancellationToken) => sharing.ListAsync(Scope, folderId, cancellationToken);
+
+    [HttpPut("{folderId:guid}/" + Routes.FolderShares), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), GroupwareProblems, TakesBody]
+    public Task<FolderShareList> ShareAsync(Guid folderId, [FromBody] FolderShareRequest request, CancellationToken cancellationToken) =>
+        sharing.ShareAsync(Scope, folderId, request, cancellationToken);
+
+    /// <param name="person">Of an entry of the list.</param>
+    /// <param name="scope"><c>folder</c>, <c>below</c> or <c>mailbox</c>.</param>
+    [HttpDelete("{folderId:guid}/" + Routes.FolderShares), EnableRateLimiting(RateLimits.Write), GroupwareProblems]
+    public Task<FolderShareList> UnshareAsync(Guid folderId, [FromQuery, Required, StringLength(320)] string person,
+        [FromQuery, AllowedValues("folder", "below", "mailbox")] string scope = "folder", CancellationToken cancellationToken = default) =>
+        sharing.UnshareAsync(Scope, folderId, person, scope, cancellationToken);
 }

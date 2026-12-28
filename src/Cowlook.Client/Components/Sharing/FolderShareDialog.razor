@@ -1,0 +1,74 @@
+<section class="cl-text-dialog cl-share-dialog" role="dialog" tabindex="-1" aria-modal="true" aria-label="@Title" aria-busy="@(isBusy ? "true" : "false")" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <h2>@Title</h2>
+    <label class="cl-field">
+        <span>@Text["Share.scope"]</span>
+        <select data-cl-field="scope" @bind="scope">
+            @foreach (var choice in Scopes)
+            {
+                <option value="@choice">@Text[$"Share.scope.{choice}"]</option>
+            }
+        </select>
+        @if (scope == "mailbox")
+        {
+            <small>@Text["Share.scope.mailbox.hint"]</small>
+        }
+    </label>
+    <div class="cl-share-add">
+        <RecipientField Name="share" Label="@Text["Share.with"]" People="people" PeopleChanged="chosen => people = chosen" @ref="field" />
+        <div>
+            <select data-cl-field="level" aria-label="@Text["Share.may"]" @bind="preset">
+                @foreach (var choice in SharePresets.OfFolders)
+                {
+                    <option value="@choice">@Text[$"Share.folder.{choice}"]</option>
+                }
+            </select>
+            <button type="button" class="cl-primary" data-cl-command="share.add" @onclick="AddAsync">@Text["Share.add"]</button>
+        </div>
+    </div>
+    @if (problem is not null)
+    {
+        <p class="cl-dialog-problem" role="alert">@problem</p>
+    }
+    <ShareNotice People="added" Subject="@Text.Format("Share.folder.subject", Text.FolderName(Folder))" Message="@Text.Format("Share.folder.message", Text.FolderName(Folder), Session.DisplayName)" Leaving="Closed" />
+    <h3 tabindex="-1" @ref="heading">@Text["Share.who"]</h3>
+    @if (shares is null)
+    {
+        <p class="cl-hint">@Text[problem is null ? "Share.loading" : "Share.unknown"]</p>
+    }
+    else if (shares.Count == 0)
+    {
+        <p class="cl-hint">@Text["Share.nobody"]</p>
+    }
+    else
+    {
+        <ul class="cl-share-list">
+            @foreach (var share in shares)
+            {
+                <li @key="share.Person" data-cl-share="@share.Person">
+                    <span class="cl-truncate">@NameOf(share)</span>
+                    <select data-cl-field="shareLevel" aria-label="@Text.Format("Share.mayOf", NameOf(share))" value="@SharePresets.Of(share)" @onchange="args => ChooseAsync(share, args.Value as string)">
+                        @foreach (var choice in SharePresets.OfFolders)
+                        {
+                            <option value="@choice">@Text[$"Share.folder.{choice}"]</option>
+                        }
+                        <option value="custom">@Text["Share.custom"]</option>
+                    </select>
+                    <button type="button" class="cl-icon-button" data-cl-command="share.details" aria-expanded="@(share.Person == opened ? "true" : "false")" title="@Text["Share.details"]" aria-label="@Text["Share.details"]"
+                            @onclick="() => opened = opened == share.Person ? null : share.Person"><Icon Name="settings" /></button>
+                    <button type="button" class="cl-icon-button" data-cl-command="share.remove" title="@Text["Share.remove"]" aria-label="@Text.Format("Share.removeOf", NameOf(share))"
+                            @onclick="() => RemoveAsync(share)"><Icon Name="close" /></button>
+                    @if (share.Person == opened)
+                    {
+                        <div class="cl-share-details" role="group" aria-label="@Text["Share.details"]">
+                            @foreach (var right in FolderRightNames.All)
+                            {
+                                <label class="cl-check"><input type="checkbox" data-cl-right="@right" checked="@share.Rights.Contains(right)" @onchange="args => ToggleAsync(share, right, args.Value is true)" />@Text[$"Share.right.{right}"]</label>
+                            }
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    <footer><button type="button" data-cl-command="dialog.cancel" @onclick="Closed">@Text["Close"]</button></footer>
+</section>

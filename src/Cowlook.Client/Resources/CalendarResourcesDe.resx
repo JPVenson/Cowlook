@@ -352,4 +352,6 @@
   <data name="Calendar.WebNotice" xml:space="preserve"><value>Haben Sie in SOGo Kalender aus dem Web abonniert, zum Beispiel Feiertage? Hier erscheinen sie so, wie SOGo sie zuletzt geladen hat. Aktualisiert werden sie nur, wenn Sie den Kalender von SOGo öffnen.</value></data>
   <data name="Calendar.WebNotice.open" xml:space="preserve"><value>Kalender von SOGo öffnen</value></data>
   <data name="Calendar.WebNotice.close" xml:space="preserve"><value>Verstanden</value></data>
+  <data name="Calendar.Add.colleague" xml:space="preserve"><value>Von jemand anderem</value></data>
+  <data name="Calendar.Add.colleague.hint" xml:space="preserve"><value>Ein Kalender, den jemand auf diesem Mailserver mit dir teilt.</value></data>
 </root>

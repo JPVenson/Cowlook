@@ -56,6 +56,7 @@ public sealed class MailService : IMailService
     public (int Done, int Total)? Progress { get; private set; }
     public bool HasReadError { get; private set; }
     public bool HasWriteError { get; private set; }
+    public bool IsRefused { get; private set; }
     public bool CanUndo => _undo.Length != 0;
     public IReadOnlyList<MessageRow> LoadedRows => [.. _rows.OrderBy(entry => entry.Key).Select(entry => entry.Value)];
 
@@ -202,6 +203,11 @@ public sealed class MailService : IMailService
     public async Task ApplyToListAsync(MessageAction action, IReadOnlyCollection<Guid> except, DateTimeOffset until)
     {
         if (Folder is not { } folder)
+        {
+            return;
+        }
+
+        if (!IsAcrossFolders && Refuses(folder.Id, action, isByItself: false))
         {
             return;
         }
@@ -516,8 +522,27 @@ public sealed class MailService : IMailService
         ListChanged?.Invoke();
     }
 
+    /// <summary>The server would refuse it as well, but could not say why.</summary>
+    private bool Refuses(Guid? folderId, MessageAction action, bool isByItself)
+    {
+        var isRefused = Folders.Any(folder => (folder.Id == folderId && !folder.Allows(action)) || (folder.Id == action.FolderId && !folder.CanInsert));
+        if (!isByItself)
+        {
+            IsRefused = isRefused;
+            Changed?.Invoke();
+        }
+
+        return isRefused;
+    }
+
     private async Task ApplyAsync(MessageBatchRequest request, bool isByItself = false)
     {
+        if (Refuses(request.Target.SourceFolderId, request.Action, isByItself))
+        {
+            HasWriteError = false;
+            return;
+        }
+
         (IsApplyingAction, HasWriteError) = (true, false);
         Changed?.Invoke();
         try

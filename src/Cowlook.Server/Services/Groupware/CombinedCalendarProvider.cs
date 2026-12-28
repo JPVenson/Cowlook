@@ -18,6 +18,9 @@ internal sealed partial class CombinedCalendarProvider(
 {
     private readonly ConcurrentDictionary<Guid, CalendarSource> _sources = new();
 
+    /// <summary>Only at the own server there are colleagues.</summary>
+    public ICalendarSharing? Sharing => own.Sharing;
+
     public Task<CalendarBackEndInfo> GetInfoAsync(CancellationToken cancellationToken) => own.GetInfoAsync(cancellationToken);
 
     public async Task<IReadOnlyList<RemoteCalendar>> ListCalendarsAsync(CancellationToken cancellationToken)

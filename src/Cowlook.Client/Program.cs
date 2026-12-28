@@ -1,6 +1,7 @@
 using Cowlook.Client.Core.Repositories;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Core.Services.Calendars;
+using Cowlook.Client.Core.Services.Sharing;
 using Cowlook.Client.Services;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +27,7 @@ builder.Services.AddScoped<IInvitationRepository, HttpInvitationRepository>();
 builder.Services.AddScoped<IReminderRepository, HttpReminderRepository>();
 builder.Services.AddScoped<ITaskRepository, HttpTaskRepository>();
 builder.Services.AddScoped<IContactRepository, HttpContactRepository>();
+builder.Services.AddScoped<ISharingRepository, HttpSharingRepository>();
 
 // Application: state and use cases. Components know only these interfaces.
 builder.Services.AddScoped<INavigator, BrowserNavigator>();
@@ -47,6 +49,7 @@ builder.Services.AddScoped<IReminderService, ReminderService>();
 builder.Services.AddScoped<ITaskService, TaskService>();
 builder.Services.AddScoped<IFlaggedMailService, FlaggedMailService>();
 builder.Services.AddScoped<IContactService, ContactService>();
+builder.Services.AddScoped<ISharingService, SharingService>();
 builder.Services.AddScoped<ISessionService, SessionService>();
 
 await builder.Build().RunAsync();

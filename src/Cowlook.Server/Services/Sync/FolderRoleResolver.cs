@@ -37,6 +37,6 @@ internal static class FolderRoleResolver
             .ThenBy(folder => roles.TryGetValue(folder.Path, out var role) ? order[role] : order.Count)
             .ThenBy(folder => folder.Path, StringComparer.CurrentCultureIgnoreCase)
             .Select((folder, index) => new ListedFolderDto(folder.Path, folder.Name, folder.ParentPath, roles.GetValueOrDefault(folder.Path),
-                folder.IsSelectable, folder.IsShared, folder.Total, folder.Unread, index))];
+                folder.IsSelectable, folder.IsShared, folder.Total, folder.Unread, index, folder.Rights))];
     }
 }

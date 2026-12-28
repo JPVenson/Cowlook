@@ -131,7 +131,7 @@ public sealed partial class MailPage : IAsyncDisposable
             reading = false;
         }
 
-        Shell.Report(Mail.Progress is { } progress ? Text.Format("UpdatingMany", progress.Done.ToString("N0", Text.Culture), progress.Total.ToString("N0", Text.Culture)) : Mail.IsApplyingAction ? Text["Updating"] : Mail.HasWriteError ? Text["UpdateError"] : Writer.HasOpenError ? Text["ComposeError"] : null);
+        Shell.Report(Mail.Progress is { } progress ? Text.Format("UpdatingMany", progress.Done.ToString("N0", Text.Culture), progress.Total.ToString("N0", Text.Culture)) : Mail.IsApplyingAction ? Text["Updating"] : Mail.IsRefused ? Text["FolderRefused"] : Mail.HasWriteError ? Text["UpdateError"] : Writer.HasOpenError ? Text["ComposeError"] : null);
         StateHasChanged();
     });
 

@@ -23,6 +23,9 @@ public interface ICalendarService
     /// <summary>The accounts that have calendars, and how their server is doing.</summary>
     IReadOnlyList<CalendarAccountStatus> Accounts { get; }
 
+    /// <summary>The account whose colleagues share calendars, or null.</summary>
+    Guid? SharingAccount => Accounts.FirstOrDefault(account => account.CanOpenShared)?.AccountId;
+
     /// <summary>Where calendars come from that are not at the own server, and how the last look at each went.</summary>
     IReadOnlyList<CalendarSourceSummary> Sources { get; }
 

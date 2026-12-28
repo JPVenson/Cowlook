@@ -249,7 +249,7 @@ public sealed class SynchronizationTests : IAsyncLifetime
         Assert.Equal(("#AABBCC", CalendarAccess.Owner, "5", "me@example.org"), (calendars["personal"].Color, calendars["personal"].Access, calendars["personal"].ChangeMarker, calendars["personal"].OwnerAddress));
         Assert.Equal((CalendarAccess.ReadWrite, CalendarKind.SharedWithMe, "boss@example.org"), (calendars["team"].Access, calendars["team"].Kind, calendars["team"].OwnerAddress));
         Assert.False(calendars["team"].Capabilities.HasFlag(CalendarCapabilities.Attendees));
-        Assert.Equal((CalendarAccess.ReadOnly, CalendarCapabilities.None), (calendars["read"].Access, calendars["read"].Capabilities));
+        Assert.Equal((CalendarAccess.ReadOnly, CalendarCapabilities.Unsubscribe), (calendars["read"].Access, calendars["read"].Capabilities));
         Assert.Equal((CalendarKind.Subscription, CalendarContents.Events), (calendars["web"].Kind, calendars["web"].Contents));
 
         var books = await providers.Contacts.ListAddressBooksAsync(Token);

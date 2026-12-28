@@ -28,12 +28,15 @@ public sealed partial class CommandBar : IDisposable
         ? [.. Selection.RowIds.Select(Mail.FindRow).OfType<MessageRow>()]
         : Reading.RowId is { } id && Mail.FindRow(id) is { } row ? [row] : [];
 
+    /// <summary>In a folder of somebody else not everything is allowed.</summary>
+    private bool Blocks(string action) => Mail.IsApplyingAction || (Mail is { IsAcrossFolders: false, Folder: { } folder } && !folder.Allows(action));
+
     private bool HasUnread => (Selection.IsWholeList && Mail.Folder?.Unread > 0) || Targets.Any(row => row.Thread is { } thread ? thread.UnreadCount > 0 : row.Message.IsUnread);
     private bool AllFlagged => Targets.All(row => row.Thread?.IsFlagged ?? row.Message.IsFlagged);
     private bool AllPinned => Targets.All(row => row.Thread?.IsPinned ?? row.Message.IsPinned);
 
     private IReadOnlyList<MenuItem> MoveItems => [.. Mail.Folders.Where(folder => folder.IsSelectable && folder.Id != Mail.Folder?.Id)
-        .Select(folder => new MenuItem("mail.move.to", Text.FolderName(folder), () => ActAsync(new("move", FolderId: folder.Id)), folder.Role ?? "folder", Depth: DepthOf(folder)))];
+        .Select(folder => new MenuItem("mail.move.to", Text.FolderName(folder), () => ActAsync(new("move", FolderId: folder.Id)), folder.Role ?? "folder", IsDisabled: !folder.CanInsert, Depth: DepthOf(folder)))];
 
     private IReadOnlyList<MenuItem> CategoryItems =>
     [

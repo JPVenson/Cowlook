@@ -1,6 +1,10 @@
 namespace Cowlook.Contracts;
 
 /// <param name="IsShared">It belongs to somebody else, who lets this person see it.</param>
+/// <param name="CanMarkRead">The owner of a shared folder has allowed it, as the next three.</param>
+/// <param name="CanFlag">Flags, categories and pins.</param>
+/// <param name="CanInsert">Messages can be moved or copied into it.</param>
+/// <param name="CanDelete">Messages can be deleted, or moved out of it.</param>
 public sealed record FolderSummary(
     Guid Id,
     Guid AccountId,
@@ -10,4 +14,8 @@ public sealed record FolderSummary(
     int Total,
     int Unread,
     bool IsSelectable = true,
-    bool IsShared = false);
+    bool IsShared = false,
+    bool CanMarkRead = true,
+    bool CanFlag = true,
+    bool CanInsert = true,
+    bool CanDelete = true);

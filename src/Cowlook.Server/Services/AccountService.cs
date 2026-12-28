@@ -27,7 +27,7 @@ internal sealed class AccountService(IAccountRepository accounts, IFolderReposit
     }
 
     public async Task SynchroniseAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken) =>
-        engine.RequestSync(await FindAsync(scope, accountId, cancellationToken));
+        engine.RequestSync(await FindAsync(scope, accountId, cancellationToken), wantsFresh: true);
 
     private async Task<AccountScope> FindAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken) =>
         (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == accountId)?.Scope ?? throw new ResourceNotFoundException("account");

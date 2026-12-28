@@ -15,6 +15,12 @@ namespace Cowlook.Server.Services.Sync;
 internal sealed partial class AccountActor : IAsyncDisposable
 {
     private static readonly TimeSpan WatchInterval = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Dovecot looks only once an hour on the same connection whether somebody else has begun to share folders. So the folders are listed
+    /// on one that is younger than this.
+    /// </summary>
+    private static readonly TimeSpan FreshFor = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ShortestPause = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan LongestPause = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan AfterRefusal = TimeSpan.FromMinutes(5);
@@ -35,8 +41,9 @@ internal sealed partial class AccountActor : IAsyncDisposable
     private readonly Task _watch;
 
     private IMailStore? _store;
+    private DateTimeOffset _openedAt;
     private long _number;
-    private bool _isSyncQueued;
+    private bool _isSyncQueued, _isRenewalWanted;
     private int _failures;
     private DateTimeOffset _nextAttempt;
     private DateTimeOffset _nextRepeat;
@@ -70,10 +77,12 @@ internal sealed partial class AccountActor : IAsyncDisposable
         return completion.Task;
     }
 
-    public void RequestSync()
+    /// <param name="wantsFresh">Somebody is looking for something new, for example a folder a colleague has just shared.</param>
+    public void RequestSync(bool wantsFresh = false)
     {
         lock (_gate)
         {
+            _isRenewalWanted |= wantsFresh;
             if (_isSyncQueued)
             {
                 return;
@@ -101,7 +110,7 @@ internal sealed partial class AccountActor : IAsyncDisposable
             {
                 _isSyncQueued = false;
             }
-        }));
+        }, NeedsFreshConnection: true));
     }
 
     public void RequestOlder(FolderId folderId) =>
@@ -180,7 +189,7 @@ internal sealed partial class AccountActor : IAsyncDisposable
     {
         try
         {
-            var store = await ConnectAsync();
+            var store = await ConnectAsync(job.NeedsFreshConnection);
             await using var scope = _scopes.CreateAsyncScope();
             scope.ServiceProvider.GetRequiredService<DataScope>().Bind(new SystemScope(Scope));
             try
@@ -213,10 +222,20 @@ internal sealed partial class AccountActor : IAsyncDisposable
         }
     }
 
-    /// <summary>The open connection, or a new one. After a failure it is not tried again at once, so that callers do not queue up for it.</summary>
-    private async Task<IMailStore> ConnectAsync()
+    private bool TakeRenewal()
     {
-        if (_store is { IsConnected: true })
+        lock (_gate)
+        {
+            var isWanted = _isRenewalWanted;
+            _isRenewalWanted = false;
+            return isWanted;
+        }
+    }
+
+    /// <summary>The open connection, or a new one. After a failure it is not tried again at once, so that callers do not queue up for it.</summary>
+    private async Task<IMailStore> ConnectAsync(bool needsFresh)
+    {
+        if (_store is { IsConnected: true } && !(needsFresh && (_clock.GetUtcNow() - _openedAt >= FreshFor || TakeRenewal())))
         {
             return _store;
         }
@@ -235,7 +254,7 @@ internal sealed partial class AccountActor : IAsyncDisposable
         try
         {
             var store = await OpenAsync();
-            (_store, _failures, _lastFailure) = (store, 0, null);
+            (_store, _openedAt, _failures, _lastFailure) = (store, _clock.GetUtcNow(), 0, null);
             Activity = Activity.Connection == "active" ? Activity : new(_reader.HasGaps ? "backfilling" : "live");
             return store;
         }
@@ -318,7 +337,7 @@ internal sealed partial class AccountActor : IAsyncDisposable
     [LoggerMessage(711, LogLevel.Error, "Work of account {AccountId} failed unexpectedly.")]
     private partial void LogUnexpected(Exception exception, Guid accountId);
 
-    private sealed record Job(Func<IMailStore, IServiceProvider, Task> Work, Action<Exception> Fail, Func<bool>? HasGone = null)
+    private sealed record Job(Func<IMailStore, IServiceProvider, Task> Work, Action<Exception> Fail, Func<bool>? HasGone = null, bool NeedsFreshConnection = false)
     {
         public bool IsAbandoned() => HasGone?.Invoke() == true;
     }

@@ -27,7 +27,7 @@ internal sealed class CalendarService(
                 .. known.Where(calendar => CalendarSourceKey.FindSource(calendar.Listed.RemoteKey) is not { } id || added.Any(source => source.Id == id))
                     .Select(calendar => calendar.ToSummary(infos[calendar.AccountId]))
             ],
-            ToStatus(infos), [.. added.Select(source => source.ToSummary())]);
+            ToStatus(infos, known), [.. added.Select(source => source.ToSummary())]);
     }
 
     public async Task<CalendarSummary> CreateAsync(PrincipalScope scope, CalendarCreateRequest request, CancellationToken cancellationToken)
@@ -112,7 +112,8 @@ internal sealed class CalendarService(
     public async Task DeleteAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
     {
         var calendar = await FindAsync(scope, id, cancellationToken);
-        if (!calendar.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.ManageCalendar))
+        var isLeaving = calendar.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.Unsubscribe);
+        if (!isLeaving && !calendar.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.ManageCalendar))
         {
             throw new GroupwareRefusedException(ProblemCodes.PermissionDenied, "This calendar cannot be deleted.");
         }
@@ -120,7 +121,8 @@ internal sealed class CalendarService(
         var account = new AccountScope(scope.PrincipalId, calendar.AccountId);
         await engine.RunAsync(account, async (providers, services) =>
         {
-            await providers.Calendars.DeleteCalendarAsync(calendar.Listed.RemoteKey, CancellationToken.None);
+            await (isLeaving && providers.Calendars.Sharing is { } sharing
+                ? sharing.UnsubscribeAsync(calendar.Listed.RemoteKey, CancellationToken.None) : providers.Calendars.DeleteCalendarAsync(calendar.Listed.RemoteKey, CancellationToken.None));
             await ReaderFor(account).ListCalendarsAsync(providers.Calendars, await services.GetRequiredService<GroupwareStore>().GetAccountAsync(account, CancellationToken.None), CancellationToken.None);
             return true;
         }, cancellationToken);
@@ -144,7 +146,7 @@ internal sealed class CalendarService(
             isComplete = false;
         }
 
-        return new(isComplete, ToStatus(await ReadAccountsAsync(scope, cancellationToken)));
+        return new(isComplete, ToStatus(await ReadAccountsAsync(scope, cancellationToken), await calendars.ListAsync(scope, cancellationToken)));
     }
 
     private static bool CanHold(CalendarDto calendar, Model.CalendarContents contents) =>
@@ -152,9 +154,10 @@ internal sealed class CalendarService(
 
     private GroupwareReader ReaderFor(AccountScope account) => new(account, scopes, objects, contacts, clock);
 
-    private IReadOnlyList<CalendarAccountStatus> ToStatus(IReadOnlyDictionary<AccountId, GroupwareAccountDto?> infos) =>
+    private IReadOnlyList<CalendarAccountStatus> ToStatus(IReadOnlyDictionary<AccountId, GroupwareAccountDto?> infos, IReadOnlyList<CalendarDto> known) =>
         [.. infos.Select(info => (info.Key, info.Value, Activity: engine.GetActivity(info.Key)))
-            .Select(item => new CalendarAccountStatus(item.Key.Value, item.Activity.State, item.Value?.CanCreateCalendars == true, item.Activity.CheckedAt, item.Activity.Problem))];
+            .Select(item => new CalendarAccountStatus(item.Key.Value, item.Activity.State, item.Value?.CanCreateCalendars == true, item.Activity.CheckedAt, item.Activity.Problem,
+                CanOpenShared: known.Any(calendar => calendar.AccountId == item.Key && calendar.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.Sharing))))];
 
     private async Task<Dictionary<AccountId, GroupwareAccountDto?>> ReadAccountsAsync(PrincipalScope scope, CancellationToken cancellationToken)
     {

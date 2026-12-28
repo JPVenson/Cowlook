@@ -13,7 +13,7 @@ internal sealed class FolderRepository(CowlookDbContext database) : IFolderRepos
         new FolderId(row.Id), new AccountId(row.AccountId), row.Name, row.ParentId == null ? null : new FolderId(row.ParentId.Value),
         row.Container!.Role, row.Total, row.Unread, row.IsSelectable, row.IsShared, row.Container!.RemoteKey,
         row.UidValidity == null ? null : new FolderCursor(row.UidValidity.Value, row.UidNext!.Value, row.HighestModSeq!.Value, row.CoveredFrom!.Value),
-        row.ContentChange, row.SyncedToken);
+        row.ContentChange, row.SyncedToken, (FolderRights?)row.Rights);
 
     public async Task<IReadOnlyList<FolderDto>> ListAsync(
         PrincipalScope scope, IReadOnlyCollection<AccountId> accountIds, CancellationToken cancellationToken)
@@ -80,7 +80,7 @@ internal sealed class FolderRepository(CowlookDbContext database) : IFolderRepos
 
             // Where everything is known, the messages are counted. Between two listings that is the better number.
             var isCounted = row.CoveredFrom <= 1;
-            (row.Name, row.IsSelectable, row.IsShared) = (folder.Name, folder.IsSelectable, folder.IsShared);
+            (row.Name, row.IsSelectable, row.IsShared, row.Rights) = (folder.Name, folder.IsSelectable, folder.IsShared, (int?)folder.Rights);
             (row.Total, row.Unread) = isCounted ? (row.Total, row.Unread) : (folder.Total, folder.Unread);
             row.ParentId = folder.ParentPath is not null && containers.TryGetValue(folder.ParentPath, out var parent) && listed.ContainsKey(folder.ParentPath)
                 ? parent.Id : null;

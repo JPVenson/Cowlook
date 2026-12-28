@@ -294,7 +294,8 @@ body { margin: 0; }
 .cl-empty button { color: var(--cl-accent); }
 .cl-workspace .cl-error, .cl-settings [role="alert"] { color: var(--cl-danger); padding: 12px 20px; }
 
-.cl-overlay { position: fixed; inset: 0; background: var(--cl-shade); display: grid; place-items: center; }
+/* Above the page and its menus, below notices. A dialog can stand anywhere in the page, and rows after it must not lie on top. */
+.cl-overlay { position: fixed; z-index: 25; inset: 0; background: var(--cl-shade); display: grid; place-items: center; }
 .cl-overlay > section {
     background: var(--cl-surface);
     border-radius: var(--cl-radius);
@@ -483,6 +484,30 @@ body { margin: 0; }
 .cl-overlay > section.cl-text-dialog { inline-size: 380px; display: grid; gap: 14px; }
 .cl-text-dialog :is(input, select) { padding: 9px; border: 1px solid var(--cl-border); border-radius: var(--cl-small); background: var(--cl-alt); }
 .cl-text-dialog footer { display: flex; gap: 10px; justify-content: flex-end; flex-direction: row-reverse; }
+.cl-overlay > section.cl-share-dialog { inline-size: min(600px, calc(100vw - 32px)); max-block-size: calc(100dvh - 32px); overflow: auto; }
+.cl-share-dialog :is(h3, p) { margin: 0; padding: 0; }
+.cl-share-dialog h3 { font-size: 14px; }
+.cl-share-dialog .cl-field { margin: 0; }
+.cl-text-dialog .cl-people input { padding: 6px 4px; border: 0; background: transparent; }
+.cl-share-add { display: grid; gap: 10px; }
+.cl-share-add > div:last-child { display: flex; flex-wrap: wrap; gap: 8px; }
+.cl-share-add select { flex: 1; min-inline-size: 200px; }
+.cl-share-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; border-radius: var(--cl-small); background: var(--cl-selected); }
+.cl-share-notice > span { flex: 1; min-inline-size: 160px; }
+.cl-share-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.cl-share-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px) 40px 40px; align-items: center; gap: 6px; padding-block: 6px; border-block-end: 1px solid var(--cl-stroke); }
+.cl-share-name { display: grid; min-inline-size: 0; }
+.cl-share-name small { color: var(--cl-muted); }
+.cl-share-gap { inline-size: 40px; }
+.cl-share-details { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 14px; padding: 6px 0 8px 12px; }
+.cl-share-details label:not(.cl-check) { display: grid; gap: 3px; }
+.cl-share-details label > span { color: var(--cl-muted); font-size: 12px; }
+.cl-shared-picker { display: grid; gap: 12px; }
+.cl-shared-picker li { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 600px) {
+    .cl-share-list li { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .cl-share-list li > select { grid-column: 1 / -1; grid-row: 2; }
+}
 .cl-external { margin-inline-start: 6px; padding: 1px 7px; border: 1px solid var(--cl-border); border-radius: 9px; font-size: 11px; }
 .cl-plain-text { margin: 0; padding: 10px 12px; overflow: auto; background: var(--cl-alt); border: 1px solid var(--cl-stroke); border-radius: var(--cl-small); font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .cl-overlay > section.cl-message-details { inline-size: min(760px, calc(100vw - 32px)); max-block-size: calc(100dvh - 32px); overflow: auto; gap: 10px; }

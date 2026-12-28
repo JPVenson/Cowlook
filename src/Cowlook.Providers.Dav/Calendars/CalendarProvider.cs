@@ -26,6 +26,8 @@ internal sealed class CalendarProvider(DavSession session, DavOptions options, C
 
     protected override (XName Report, XName Data) Multiget => (DavNames.CalDav + "calendar-multiget", DavNames.CalendarData);
 
+    public ICalendarSharing? Sharing => Session.Profile.HasSogoSharing ? new SogoSharing(Session, CollectionProperties, ReadCalendar) : null;
+
     public async Task<CalendarBackEndInfo> GetInfoAsync(CancellationToken cancellationToken)
     {
         var homes = await Session.GetHomesAsync(cancellationToken);
@@ -229,12 +231,17 @@ internal sealed class CalendarProvider(DavSession session, DavOptions options, C
         var kind = resource.HasChild(DavNames.ResourceType, DavNames.CalendarServer + "subscribed") ? CalendarKind.Subscription
             : isMine ? CalendarKind.Own : CalendarKind.SharedWithMe;
         var ownerName = owner is null ? null : DavPath.Name(owner);
-        return new(path, resource.Text(DavNames.DisplayName) ?? DavPath.Name(path), resource.Text(DavNames.CalendarDescription),
+        return new(path, ReadName(resource.Text(DavNames.DisplayName), isMine ? null : ownerName) ?? DavPath.Name(path), resource.Text(DavNames.CalendarDescription),
             CalendarValues.ReadColor(resource.Text(DavNames.CalendarColor)),
             isMine ? Session.Address : ownerName?.Contains('@', StringComparison.Ordinal) == true ? ownerName : null,
             access, kind, contents, FindCapabilities(access, kind, path),
             new(int.MaxValue, int.TryParse(resource.Text(DavNames.MaxCalendarSize), out var size) && size > 0 ? size : null, null), ReadTag(resource));
     }
+
+    /// <summary>SOGo writes the owner behind the name, "Work (Ada &lt;ada@example.org&gt;)", and the owner is known anyway.</summary>
+    private static string? ReadName(string? text, string? owner) =>
+        text is not null && owner is not null && text.EndsWith($"<{owner}>)", StringComparison.OrdinalIgnoreCase) && text.LastIndexOf(" (", StringComparison.Ordinal) is > 0 and var start
+            ? text[..start] : text;
 
     private static CalendarAccess FindAccess(DavResource resource, bool isMine)
     {
@@ -253,12 +260,14 @@ internal sealed class CalendarProvider(DavSession session, DavOptions options, C
 
     private CalendarCapabilities FindCapabilities(CalendarAccess access, CalendarKind kind, string path)
     {
+        var sharing = !Session.Profile.HasSogoSharing ? CalendarCapabilities.None
+            : access == CalendarAccess.Owner ? CalendarCapabilities.Sharing : kind == CalendarKind.SharedWithMe ? CalendarCapabilities.Unsubscribe : CalendarCapabilities.None;
         if (access is CalendarAccess.ReadOnly or CalendarAccess.FreeBusyOnly || kind == CalendarKind.Subscription)
         {
-            return CalendarCapabilities.None;
+            return sharing;
         }
 
-        var result = CalendarCapabilities.WriteEvents | CalendarCapabilities.ServerColor | CalendarCapabilities.FreeFormRecurrence
+        var result = sharing | CalendarCapabilities.WriteEvents | CalendarCapabilities.ServerColor | CalendarCapabilities.FreeFormRecurrence
             | CalendarCapabilities.ExtraDates | CalendarCapabilities.Classification;
         if (Session.Profile.KeepsFloatingTimes)
         {

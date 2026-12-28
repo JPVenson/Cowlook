@@ -11,7 +11,9 @@ namespace Cowlook.Client.Pages;
 /// <summary>The to-do list. A wide screen shows lists, tasks and details side by side, a phone one of them.</summary>
 public sealed partial class TasksPage : IDisposable
 {
-    private bool showsPlaces, showsSuggestions;
+    private bool showsPlaces, showsSuggestions, opensShared;
+    private TaskListSummary? sharedList;
+    private string? colleague;
     private TaskSummary? dragged;
     private TaskBoard? board;
     private TaskPane? pane;
@@ -45,8 +47,18 @@ public sealed partial class TasksPage : IDisposable
     /// <summary>A task that shall be open, as the link of a reminder says. Text, because anything can stand in an address.</summary>
     [SupplyParameterFromQuery(Name = "task")] private string? Wanted { get; set; }
 
+    /// <summary>A colleague who shares a list, as the link in a message says.</summary>
+    [SupplyParameterFromQuery(Name = "share")] private string? WantedShare { get; set; }
+
     protected override async Task OnParametersSetAsync()
     {
+        if (WantedShare is { } owner)
+        {
+            Navigation.NavigateTo("tasks", replace: true);
+            OpenShared(owner);
+            return;
+        }
+
         if (Wanted is not { } wanted)
         {
             return;
@@ -65,7 +77,7 @@ public sealed partial class TasksPage : IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        Shell.Cover(this, showsPlaces);
+        Shell.Cover(this, showsPlaces || sharedList is not null || opensShared);
         if (focusAfterRender is { } focus)
         {
             focusAfterRender = null;
@@ -124,6 +136,12 @@ public sealed partial class TasksPage : IDisposable
         showsPlaces = true;
         focusAfterRender = () => placesClose.FocusAsync();
     }
+
+    private void ShareList(TaskListSummary list) => (showsPlaces, sharedList) = (false, list);
+
+    private void OpenShared(string? owner) => (showsPlaces, opensShared, colleague) = (false, Tasks.SharingAccount is not null, owner);
+
+    private void CloseSharing() => (sharedList, opensShared, colleague) = (null, false, null);
 
     private void ClosePlaces()
     {

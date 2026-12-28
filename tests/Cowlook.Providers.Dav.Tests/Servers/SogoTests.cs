@@ -154,4 +154,80 @@ public sealed class SogoTests : IDisposable
             calendars.FetchAsync("/SOGo/dav/large@rig.test/Calendar/personal/", ["/SOGo/dav/large@rig.test/Calendar/personal/x.ics"], Token));
         Assert.Equal(ProviderErrorKind.NotFound, refusal.Kind);
     }
+
+    [Fact]
+    public async Task A_calendar_is_shared_with_a_colleague_who_adds_it_and_loses_it_again()
+    {
+        const string Colleague = "plain@rig.test";
+        var (mine, theirs) = (_server.Open(User, TestServer.RigPassword).Calendars, _server.Open(Colleague, TestServer.RigPassword).Calendars);
+        var id = Guid.CreateVersion7();
+        var calendar = await mine.CreateCalendarAsync(new(id, "Shared work", "#107C10", CalendarContents.Events | CalendarContents.Tasks), Token);
+        try
+        {
+            Assert.True(calendar.Capabilities.HasFlag(CalendarCapabilities.Sharing));
+            var sharing = mine.Sharing!;
+            Assert.Equal("Paula Plain", await sharing.FindPersonAsync(Colleague, Token));
+            Assert.Null(await sharing.FindPersonAsync("nobody-there@rig.test", Token));
+
+            // At first there is only everybody, with what mailcow has decided for them.
+            var everybody = Assert.Single(await sharing.ListGrantsAsync(calendar.Key, Token));
+            Assert.Equal((null, new(ShareLevel.Read, ShareLevel.Busy, ShareLevel.Busy, false, false)), (everybody.Person, everybody.Rights));
+            var closed = new CalendarRights(ShareLevel.None, ShareLevel.None, ShareLevel.None, false, false);
+            await sharing.SetGrantAsync(calendar.Key, null, closed, Token);
+            Assert.Equal(closed, Assert.Single(await sharing.ListGrantsAsync(calendar.Key, Token)).Rights);
+            Assert.DoesNotContain(await theirs.Sharing!.ListOfferedAsync(User, Token), offered => offered.Key == calendar.Key);
+
+            foreach (var rights in new CalendarRights[]
+            {
+                new(ShareLevel.Respond, ShareLevel.Read, ShareLevel.None, true, false), new(ShareLevel.Busy, ShareLevel.None, ShareLevel.Busy, false, false),
+                new(ShareLevel.Read, ShareLevel.Busy, ShareLevel.Busy, false, false)
+            })
+            {
+                await sharing.SetGrantAsync(calendar.Key, Colleague, rights, Token);
+                Assert.Equal(new CalendarGrant(Colleague, false, "Paula Plain", rights), (await sharing.ListGrantsAsync(calendar.Key, Token)).Single(grant => grant.Person is not null));
+            }
+
+            await mine.CreateAsync(Event("Open"), Token);
+            await mine.CreateAsync(Event("Secret", "CLASS:PRIVATE\r\n"), Token);
+            var shown = Assert.Single(await theirs.Sharing!.ListOfferedAsync(User, Token), offered => offered.Key == calendar.Key);
+            Assert.Equal(("Shared work", CalendarAccess.ReadOnly, CalendarKind.SharedWithMe, User), (shown.Name, shown.Access, shown.Kind, shown.OwnerAddress));
+            for (var count = 0; count < 2; count++)
+            {
+                await theirs.Sharing.SubscribeAsync(User, shown.Key, Token);
+            }
+
+            var added = Assert.Single(await theirs.ListCalendarsAsync(Token), item => item.OwnerAddress == User);
+            Assert.Equal(("Shared work", CalendarAccess.ReadOnly, CalendarCapabilities.Unsubscribe), (added.Name, added.Access, added.Capabilities));
+            Assert.EndsWith($"_{id}/", added.Key, StringComparison.Ordinal);
+            var seen = string.Concat((await theirs.QueryRangeAsync(added.Key, new(NodaTime.Instant.FromUtc(2027, 1, 1, 0, 0), NodaTime.Instant.FromUtc(2027, 2, 1, 0, 0)), CalendarContents.Events, Token)).Select(item => item.Raw));
+            Assert.Contains("SUMMARY:Open", seen, StringComparison.Ordinal);
+            Assert.DoesNotContain("Secret", seen, StringComparison.Ordinal);
+
+            // Now they may write, and what they write is there for the owner.
+            await sharing.SetGrantAsync(calendar.Key, Colleague, new(ShareLevel.Write, ShareLevel.None, ShareLevel.None, true, true), Token);
+            added = Assert.Single(await theirs.ListCalendarsAsync(Token), item => item.OwnerAddress == User);
+            Assert.Equal(CalendarAccess.ReadWrite, added.Access);
+            Assert.True(added.Capabilities.HasFlag(CalendarCapabilities.WriteEvents | CalendarCapabilities.Unsubscribe));
+            Assert.False(added.Capabilities.HasFlag(CalendarCapabilities.Sharing));
+            var written = await theirs.CreateAsync(Event("From Paula") with { CollectionKey = added.Key }, Token);
+            Assert.Equal(WriteOutcome.Applied, written.Outcome);
+            Assert.Equal(WriteOutcome.Applied, (await theirs.DeleteAsync(written.Current!.Key, written.Current.Version!, Token)).Outcome);
+
+            await theirs.Sharing.UnsubscribeAsync(added.Key, Token);
+            Assert.DoesNotContain(await theirs.ListCalendarsAsync(Token), item => item.OwnerAddress == User);
+            await sharing.RemoveGrantAsync(calendar.Key, Colleague, Token);
+            Assert.Null(Assert.Single(await sharing.ListGrantsAsync(calendar.Key, Token)).Person);
+        }
+        finally
+        {
+            await mine.DeleteCalendarAsync(calendar.Key, Token);
+        }
+
+        NewObject Event(string title, string more = "")
+        {
+            var uid = Guid.CreateVersion7();
+            return new(calendar.Key, $"{uid}", PayloadFormat.ICalendar, $"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nBEGIN:VEVENT\r\nUID:{uid}\r\nDTSTAMP:20270101T000000Z\r\n"
+                + $"DTSTART:20270104T090000Z\r\nDTEND:20270104T100000Z\r\nSUMMARY:{title}\r\n{more}END:VEVENT\r\nEND:VCALENDAR\r\n");
+        }
+    }
 }
