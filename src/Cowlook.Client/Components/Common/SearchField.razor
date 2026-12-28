@@ -1,0 +1,7 @@
+<SectionContent SectionName="search">
+    <label class="cl-search">
+        <Icon Name="search" />
+        <input type="search" maxlength="200" placeholder="@Label" aria-label="@Label" autocomplete="off" disabled="@IsDisabled" @ref="input"
+               @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation value="@Value" @oninput="args => ValueChanged.InvokeAsync(args.Value as string ?? string.Empty)" />
+    </label>
+</SectionContent>

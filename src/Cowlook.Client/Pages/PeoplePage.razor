@@ -1,12 +1,6 @@
 @page "/people"
 
-<SectionContent SectionName="search">
-    <label class="cl-search">
-        <Icon Name="search" />
-        <input type="search" maxlength="200" placeholder="@Text["Person.Search"]" aria-label="@Text["Person.Search"]" autocomplete="off" @ref="searchBox" @onkeydown:stopPropagation
-               value="@Contacts.Search" @oninput="SearchAsync" />
-    </label>
-</SectionContent>
+<SearchField Label="@Text["Person.Search"]" Value="@Contacts.Search" ValueChanged="SearchAsync" @ref="searchBox" />
 <NavigationLock ConfirmExternalNavigation="IsDirty" OnBeforeInternalNavigation="HoldAsync" />
 <div class="cl-columns @(IsDetailOpen ? "cl-reading" : "")">
     <aside class="cl-wide"><ContactBooks Select="id => GuardAsync(() => ShowAsync(id))" Shared="Share" SharedWanted="() => OpenShared(null)" /></aside>

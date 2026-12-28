@@ -1,3 +1,4 @@
+using Cowlook.Client.Components.Common;
 using Cowlook.Client.Components.Shell;
 using Cowlook.Client.Components.Todo;
 using Cowlook.Client.Core.Services;
@@ -18,7 +19,8 @@ public sealed partial class TasksPage : IDisposable
     private TaskBoard? board;
     private TaskPane? pane;
     private FlaggedMail? flaggedMail;
-    private ElementReference searchBox, placesButton, placesClose;
+    private SearchField? searchBox;
+    private ElementReference placesButton, placesClose;
     private Func<ValueTask>? focusAfterRender;
 
     [Inject] private ITaskService Tasks { get; set; } = default!;
@@ -101,11 +103,11 @@ public sealed partial class TasksPage : IDisposable
         focusAfterRender = () => flaggedMail?.FocusTitleAsync() ?? ValueTask.CompletedTask;
     }
 
-    private Task SearchAsync(ChangeEventArgs args)
+    private Task SearchAsync(string text)
     {
         // The search looks for tasks.
         (showsSuggestions, Flagged.IsShown) = (false, false);
-        return Tasks.SearchAsync(args.Value as string ?? "");
+        return Tasks.SearchAsync(text);
     }
 
     private Task OpenAsync(TaskSummary task)
@@ -175,7 +177,7 @@ public sealed partial class TasksPage : IDisposable
         switch (args.Key)
         {
             case "/":
-                await searchBox.FocusAsync();
+                await searchBox!.FocusAsync();
                 break;
             case "n" when board is not null:
                 await board.FocusInputAsync();

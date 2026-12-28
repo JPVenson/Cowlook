@@ -41,6 +41,8 @@ export function notify(title, body, id, callback) {
 const Regions = ".cl-topbar, .cl-module-bar, .cl-command-bar, [role=region]:not([role=region] [role=region]), .cl-list";
 const Stops = "button, a[href], input, select, textarea, [tabindex='0']";
 
+const isTyping = target => !!target.closest?.("input:not([type=checkbox]), textarea, select, [contenteditable]");
+
 /** Keys that mean something else to the browser, so they have to be stopped before it takes them. */
 export function watchKeys(workspace, callback) {
     const last = new WeakMap();
@@ -64,9 +66,12 @@ export function watchKeys(workspace, callback) {
         } else if (event.key === "F9" && !hasControl && !event.altKey && !event.shiftKey) {
             event.preventDefault();
             callback.invokeMethodAsync("SynchroniseAsync");
-        } else if (event.key.toLowerCase() === "z" && hasControl && !event.shiftKey && !event.altKey && !event.target.closest?.("input:not([type=checkbox]), textarea, select, [contenteditable]")) {
+        } else if (event.key.toLowerCase() === "z" && hasControl && !event.shiftKey && !event.altKey && !isTyping(event.target)) {
             event.preventDefault();
             callback.invokeMethodAsync("UndoAsync");
+        } else if (event.key === "/" && !hasControl && !event.altKey && !isTyping(event.target)) {
+            // It leads into the search field and must not stand there. Firefox would open a search of its own.
+            event.preventDefault();
         }
     });
 }

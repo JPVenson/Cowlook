@@ -1,3 +1,4 @@
+using Cowlook.Client.Components.Common;
 using Cowlook.Client.Components.Contacts;
 using Cowlook.Client.Components.Shell;
 using Cowlook.Client.Core.Services;
@@ -21,7 +22,8 @@ public sealed partial class PeoplePage : IDisposable
     private string? formProblem;
     private ContactList? list;
     private ContactCard? card;
-    private ElementReference searchBox, booksButton, booksClose;
+    private SearchField? searchBox;
+    private ElementReference booksButton, booksClose;
     private Func<ValueTask>? focusAfterRender;
 
     [Inject] private IContactService Contacts { get; set; } = default!;
@@ -102,7 +104,7 @@ public sealed partial class PeoplePage : IDisposable
         return Contacts.ShowAsync(id, Contacts.Search);
     }
 
-    private Task SearchAsync(ChangeEventArgs args) => Contacts.ShowAsync(Contacts.BookId, args.Value as string ?? "");
+    private Task SearchAsync(string text) => Contacts.ShowAsync(Contacts.BookId, text);
 
     private Task OpenAsync(ContactSummary contact)
     {
@@ -225,7 +227,7 @@ public sealed partial class PeoplePage : IDisposable
         switch (args.Key)
         {
             case "/":
-                await searchBox.FocusAsync();
+                await searchBox!.FocusAsync();
                 break;
             case "n" when form is null && Contacts.TargetBook is not null:
                 await Create();

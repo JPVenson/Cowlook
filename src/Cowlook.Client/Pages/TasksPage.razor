@@ -1,12 +1,6 @@
 @page "/tasks"
 
-<SectionContent SectionName="search">
-    <label class="cl-search">
-        <Icon Name="search" />
-        <input type="search" maxlength="200" placeholder="@Text["Todo.Search"]" aria-label="@Text["Todo.Search"]" autocomplete="off" @ref="searchBox" @onkeydown:stopPropagation
-               value="@Tasks.Search" @oninput="SearchAsync" />
-    </label>
-</SectionContent>
+<SearchField Label="@Text["Todo.Search"]" Value="@Tasks.Search" ValueChanged="SearchAsync" @ref="searchBox" />
 @{
     RenderFragment PlacesButton =
         @<button class="cl-icon-button cl-narrow" data-cl-command="tasks.lists" title="@Text["Todo.ShowLists"]" aria-label="@Text["Todo.ShowLists"]" @onclick="OpenPlaces" @ref="placesButton"><Icon Name="menu" /></button>;
