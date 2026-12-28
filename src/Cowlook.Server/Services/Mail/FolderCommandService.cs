@@ -3,11 +3,12 @@ using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Rules;
 using Cowlook.Server.Services.Sync;
 
 namespace Cowlook.Server.Services.Mail;
 
-internal sealed class FolderCommandService(IFolderRepository folders, IAccountRepository accounts, IMailboxEngine engine) : IFolderCommandService
+internal sealed class FolderCommandService(IFolderRepository folders, IAccountRepository accounts, IMailboxEngine engine, FilterWatcher filters) : IFolderCommandService
 {
     private const int ChunkSize = 500;
 
@@ -64,6 +65,7 @@ internal sealed class FolderCommandService(IFolderRepository folders, IAccountRe
                 await store.DeleteFolderAsync(folder.Path, cancellationToken);
                 return folder.Path;
             }, cancellationToken);
+            filters.NoteFoldersChanged(account);
             return;
         }
 
@@ -132,8 +134,9 @@ internal sealed class FolderCommandService(IFolderRepository folders, IAccountRe
         return uids.Count;
     }
 
-    private Task<string> MoveAsync(AccountScope account, FolderDto folder, string? parentPath, string name, CancellationToken cancellationToken) =>
-        engine.RunAsync(account, JobPriority.Command, async (store, services) =>
+    private async Task<string> MoveAsync(AccountScope account, FolderDto folder, string? parentPath, string name, CancellationToken cancellationToken)
+    {
+        var moved = await engine.RunAsync(account, JobPriority.Command, async (store, services) =>
         {
             var path = await store.MoveFolderAsync(folder.Path, parentPath, name, cancellationToken);
             await using (var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(cancellationToken))
@@ -146,6 +149,9 @@ internal sealed class FolderCommandService(IFolderRepository folders, IAccountRe
             await new FolderReader(account).ListAsync(store, services, cancellationToken);
             return path;
         }, cancellationToken);
+        filters.NoteFoldersChanged(account);
+        return moved;
+    }
 
     private Task<string> RunAsync(AccountScope account, Func<IMailStore, Task<string>> work, CancellationToken cancellationToken) =>
         engine.RunAsync(account, JobPriority.Command, async (store, services) =>

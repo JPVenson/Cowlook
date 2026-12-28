@@ -1,0 +1,119 @@
+@if (editing is not null)
+{
+    <RuleEditor Rule="editing" Closed="CloseEditor" />
+}
+else
+{
+    <section class="cl-settings-page cl-rules">
+        <header class="cl-page-title">
+            <h1 tabindex="-1" @ref="title">@Text["Rules"]</h1>
+            @if (MenuItems.Count > 0)
+            {
+                <Menu Label="@Text["RulesMenu"]" Icon="more" Command="rules.more" Items="MenuItems" />
+            }
+        </header>
+        <p class="cl-settings-lede">@Text["RulesLede"]</p>
+        <FilterNotice />
+        @if (question is { RuleId: null } asked)
+        {
+            <div class="cl-bar" role="group" aria-label="@asked.Text">
+                <div>
+                    <p>@asked.Text</p>
+                    <div class="cl-bar-actions">
+                        <button class="cl-primary" data-cl-command="rules.confirm" @onclick="AnswerAsync" @ref="confirm">@asked.Confirm</button>
+                        <button data-cl-command="rules.cancel" @onclick="() => question = null">@Text["Cancel"]</button>
+                    </div>
+                </div>
+            </div>
+        }
+        @if (Filters.Rules is { } rules && State is not (RuleStates.ForeignActive or RuleStates.ModifiedExternally))
+        {
+            <div class="cl-rule-bar">
+                <button class="cl-link" data-cl-command="rules.add" disabled="@(!Filters.CanEdit || rules.Items.Count >= rules.Abilities.MaxRules)" @onclick="Add"><span aria-hidden="true">+</span> @Text["RuleAdd"]</button>
+                @if (Filters.Reply?.Status is "active" or "scheduled")
+                {
+                    <button class="cl-chip" data-cl-command="rules.replies" @onclick="@(() => OpenPage.InvokeAsync("replies"))">@Text[Filters.Reply.Status == "active" ? "RepliesAreOn" : "RepliesArePlanned"]</button>
+                }
+                @if (Filters.Forwarding?.Enabled == true && State != RuleStates.ManagedInactive)
+                {
+                    <button class="cl-chip" data-cl-command="rules.forwarding" @onclick="@(() => OpenPage.InvokeAsync("forwarding"))">@Text["ForwardingIsOn"]</button>
+                }
+                <span class="cl-hint" role="status">@(Filters.IsSaving && !Filters.IsLoading ? Text["FiltersSaving"] : announcement)</span>
+            </div>
+            @if (rules.Items.Count >= rules.Abilities.MaxRules)
+            {
+                <p class="cl-hint">@Text.Format("RulesMaximum", rules.Abilities.MaxRules)</p>
+            }
+            @if (rules.Items.Count == 0)
+            {
+                <div class="cl-rules-empty">
+                    <Icon Name="filter" />
+                    <strong>@Text["RulesNone"]</strong>
+                    <p>@Text["RulesNoneHint"]</p>
+                </div>
+            }
+            else
+            {
+                <ol class="cl-rule-list" aria-label="@Text["RulesList"]">
+                    @foreach (var (index, rule) in rules.Items.Index())
+                    {
+                        <li @key="KeyOf(rule)" class="@(rule.Enabled ? "" : "cl-off")" data-cl-rule="@rule.Name">
+                            @if (question is { } removal && removal.RuleId is not null && removal.RuleId == rule.Id)
+                            {
+                                <div class="cl-rule-question" role="group" aria-label="@removal.Text">
+                                    <span>@removal.Text</span>
+                                    <button class="cl-primary" data-cl-command="rules.confirm" @onclick="AnswerAsync" @ref="confirm">@removal.Confirm</button>
+                                    <button data-cl-command="rules.cancel" @onclick="() => question = null">@Text["Cancel"]</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <Switch IsOn="rule.Enabled" AccessibleName="@Text.Format("RuleOn", rule.Name)" Command="rules.toggle" Disabled="!Filters.CanEdit" Changed="isOn => ToggleAsync(rule, isOn)" />
+                                <div class="cl-rule-text">
+                                    <strong>@rule.Name</strong>
+                                    <p>@Sentences.Describe(rule)</p>
+                                    @foreach (var warning in rule.Warnings ?? [])
+                                    {
+                                        <p class="cl-rule-warning"><Icon Name="important" />@Text[$"Warning.{warning}"]</p>
+                                    }
+                                </div>
+                                <div class="cl-rule-buttons">
+                                    <button class="cl-icon-button cl-up" data-cl-command="rules.up" disabled="@(!Filters.CanEdit || index == 0)" title="@Text.Format("RuleUp", rule.Name)" aria-label="@Text.Format("RuleUp", rule.Name)"
+                                            @onclick="() => MoveAsync(rule, index, -1)" @ref="upButtons[KeyOf(rule)]"><Icon Name="chevron" /></button>
+                                    <button class="cl-icon-button cl-down" data-cl-command="rules.down" disabled="@(!Filters.CanEdit || index == rules.Items.Count - 1)" title="@Text.Format("RuleDown", rule.Name)" aria-label="@Text.Format("RuleDown", rule.Name)"
+                                            @onclick="() => MoveAsync(rule, index, 1)" @ref="downButtons[KeyOf(rule)]"><Icon Name="chevron" /></button>
+                                    <button class="cl-icon-button" data-cl-command="rules.edit" disabled="@(!Filters.CanEdit || rule.Id is null)" title="@Text.Format("RuleEdit", rule.Name)" aria-label="@Text.Format("RuleEdit", rule.Name)"
+                                            @onclick="() => Edit(rule)"><Icon Name="compose" /></button>
+                                    <Menu Label="@Text.Format("RuleMore", rule.Name)" Icon="more" Command="rules.item.more" Disabled="!Filters.CanEdit" Items="ItemsOf(rule)" />
+                                </div>
+                            }
+                        </li>
+                    }
+                </ol>
+            }
+            @if (rules.PreviousScript is { } previous)
+            {
+                <section class="cl-previous" aria-label="@Text.Format("PreviousTitle", previous.Name)">
+                    <header>
+                        <h2>@Text.Format("PreviousTitle", previous.Name)</h2>
+                        <Switch IsOn="previous.IsIncluded" Label="@Text["PreviousKeep"]" Command="rules.previous" Disabled="!Filters.CanEdit" Changed="SwitchPreviousAsync" @key="switchVersion" />
+                    </header>
+                    <p class="cl-hint">@Text[previous.IsMissing ? "ScriptMissing" : "PreviousText"]</p>
+                    @if (previous.Findings.Contains("vacation"))
+                    {
+                        <p class="cl-hint">@Text["Finding.vacation"]</p>
+                    }
+                    @if (previous.Findings.Contains("redirect"))
+                    {
+                        <p class="cl-hint">@Text["Finding.redirect"]</p>
+                    }
+                    @if (!previous.IsMissing)
+                    {
+                        <ScriptDetails Name="@previous.Name" IsPrevious />
+                    }
+                </section>
+            }
+            <p class="cl-settings-note">@Text["RulesAdminNote"]</p>
+        }
+    </section>
+}

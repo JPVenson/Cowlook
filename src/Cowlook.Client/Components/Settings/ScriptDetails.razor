@@ -1,0 +1,19 @@
+<details class="cl-script" @ontoggle="LoadAsync">
+    <summary>@Text.Format("ScriptShow", Name)</summary>
+    @if (script is not null)
+    {
+        @foreach (var finding in script.Findings)
+        {
+            <p class="cl-hint">@Text[$"Finding.{finding}"]</p>
+        }
+        <pre tabindex="0" translate="no" aria-label="@Text["ScriptCopy"]">@script.Text</pre>
+    }
+    else if (isRead)
+    {
+        <p class="cl-hint">@Text["ScriptMissing"]</p>
+    }
+    else
+    {
+        <p class="cl-hint" role="status">@Text["FiltersLoading"]</p>
+    }
+</details>

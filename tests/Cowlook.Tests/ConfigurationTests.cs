@@ -126,7 +126,7 @@ public sealed class ConfigurationTests : IDisposable
                     "Type": "mailcow",
                     "Hostname": "mail.example.org",
                     "Imap": { "Port": 99999 },
-                    "Sieve": { "Port": 4190 }
+                    "Sieve": { "Security": "Tls" }
                   },
                   "Partner": { "Type": "imap" }
                 },
@@ -147,7 +147,7 @@ public sealed class ConfigurationTests : IDisposable
             ("E CFG300", "Cowlook:BackEnds", "cowlook.json:6"),
             ("E CFG301", "Cowlook:BackEnds:Partner", "cowlook.json:13"),
             ("E CFG302", "Cowlook:BackEnds:Partner:Type", "cowlook.json:13"),
-            ("E CFG302", "Cowlook:BackEnds:mailcow:Sieve:Port", "cowlook.json:11"),
+            ("E CFG302", "Cowlook:BackEnds:mailcow:Sieve:Security", "cowlook.json:11"),
             ("E CFG410", "Cowlook:Broker:Token", "cowlook.json:5"),
             ("W CFG140", "Kestrel", "cowlook.json:18"),
             ("W CFG433", "Cowlook:Hosting:TrustedProxies", null)
@@ -287,7 +287,7 @@ public sealed class ConfigurationTests : IDisposable
         }
     }
 
-    /// <summary>The table of plan/00-r1-core.md, section 7.1, as far as it belongs to R1.0.</summary>
+    /// <summary>The table of plan/00-r1-core.md, section 7.1, as far as it is built.</summary>
     [Fact]
     public void The_keys_and_defaults_are_those_of_the_plan()
     {
@@ -313,6 +313,9 @@ public sealed class ConfigurationTests : IDisposable
             ["BackEnds:mailcow:Imap:MaxConnections"] = "400",
             ["BackEnds:mailcow:Smtp:Host"] = "mail.example.org",
             ["BackEnds:mailcow:Smtp:Port"] = "465",
+            ["BackEnds:mailcow:Sieve:Host"] = "mail.example.org",
+            ["BackEnds:mailcow:Sieve:Port"] = "4190",
+            ["BackEnds:mailcow:Rules:AllowedRedirectDomains"] = "(not set)",
             ["BackEnds:mailcow:Tls:TrustAnchorFile"] = "(not set)",
             ["BackEnds:mailcow:Identities:AllowFreeFormFrom"] = "true",
             ["BackEnds:mailcow:Identities:WhenServerDoesNotEnforce"] = "Refuse",

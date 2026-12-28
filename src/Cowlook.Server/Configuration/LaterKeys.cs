@@ -8,7 +8,7 @@ internal static class LaterKeys
     // "*" stands for one level, "**" at the end for everything below.
     private static readonly (string Release, string[] Patterns)[] Catalog =
     [
-        ("R1.1", ["Features:Rules", "BackEnds:*:Rules:AllowedRedirectDomains:**", "BackEnds:*:Sieve:Host", "BackEnds:*:Sieve:Port"]),
+        ("R1.1", ["Features:Rules"]),
         ("R1.2", ["Features:Calendar", "BackEnds:*:Dav:BaseUrl", "BackEnds:*:Dav:MaxConcurrentRequests"]),
         ("R3", ["SignIn:OpenIdConnect:**", "BackEnds:*:Graph:**"]),
         ("R2", ["SignIn:**", "Accounts:**", "Retention:AttentionRequiredGrace", "BackEnds:*:Enabled", "BackEnds:*:Domains:**",

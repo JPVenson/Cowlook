@@ -28,6 +28,8 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
     public DbSet<IdentityEntity> Identities => Set<IdentityEntity>();
     public DbSet<SignatureEntity> Signatures => Set<SignatureEntity>();
     public DbSet<PersonEntity> People => Set<PersonEntity>();
+    public DbSet<RuleVersionEntity> RuleVersions => Set<RuleVersionEntity>();
+
     public DbSet<PendingAuthorizationEntity> PendingAuthorizations => Set<PendingAuthorizationEntity>();
     public DbSet<AppPasswordEntity> AppPasswords => Set<AppPasswordEntity>();
     public DbSet<AuditEventEntity> AuditEvents => Set<AuditEventEntity>();
@@ -61,6 +63,7 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
         modelBuilder.Entity<SignatureEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<PersonEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
         modelBuilder.Entity<AppPasswordEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<RuleVersionEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<FolderEntity>().HasQueryFilter(row => row.Container!.Account!.PrincipalId == Owner);
     }
 }

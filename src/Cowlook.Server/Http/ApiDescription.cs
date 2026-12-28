@@ -69,9 +69,9 @@ internal static class ApiDescription
         operation.Parameters ??= [];
         AddHeader(operation, ApiHeaders.Client, isRequired: true, "Build id of the client.");
         AddHeader(operation, ApiHeaders.Principal, isRequired: use == SessionUse.Principal, "The principal the client works for.");
-        if (metadata.OfType<AcceptsIfMatchAttribute>().Any())
+        if (metadata.OfType<AcceptsIfMatchAttribute>().LastOrDefault() is { } condition)
         {
-            AddHeader(operation, "If-Match", isRequired: false, "ETags the caller accepts.");
+            AddHeader(operation, "If-Match", condition.IsRequired, "ETags the caller accepts.");
         }
 
         if (use != SessionUse.Optional)

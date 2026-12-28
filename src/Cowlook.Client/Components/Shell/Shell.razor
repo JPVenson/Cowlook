@@ -37,7 +37,7 @@
                                 <a class="cl-icon-button" data-cl-command="app.help" href="@help" target="_blank" rel="noopener noreferrer"
                                    title="@Text["Help"]" aria-label="@Text["Help"]"><Icon Name="help" /></a>
                             }
-                            <button class="cl-icon-button" data-cl-command="settings.open" @onclick="() => OpenSettings(null)"
+                            <button class="cl-icon-button" data-cl-command="settings.open" @onclick="() => OpenSettings(null, null)"
                                     title="@Text["Settings"]" aria-label="@Text["Settings"]" @ref="settingsButton">
                                 <Icon Name="settings" />
                             </button>
@@ -54,7 +54,7 @@
                 <SectionOutlet SectionName="overlay" />
                 @if (showsSettings)
                 {
-                    <div class="cl-overlay"><SettingsDialog Page="@settingsPage" Close="CloseSettings" Changed="FollowSettings" /></div>
+                    <div class="cl-overlay"><SettingsDialog InitialPage="@settingsPage" NewRule="newRule" Close="CloseSettings" Changed="FollowSettings" /></div>
                 }
             </CascadingValue>
         }

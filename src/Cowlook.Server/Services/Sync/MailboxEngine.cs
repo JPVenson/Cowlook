@@ -49,6 +49,13 @@ internal sealed partial class MailboxEngine(
 
     public AccountActivity GetActivity(AccountId accountId) => _actors.TryGetValue(accountId, out var actor) ? actor.Activity : AccountActivity.Stopped;
 
+    public IReadOnlyList<AccountScope> ListPresentAccounts()
+    {
+        var now = clock.GetUtcNow();
+        return [.. _actors.Values.Where(actor => actor.Activity is { Sync: "live" or "backfilling" } && IsPresent(actor.Scope.PrincipalId, now))
+            .Select(actor => actor.Scope)];
+    }
+
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         await base.StopAsync(cancellationToken);

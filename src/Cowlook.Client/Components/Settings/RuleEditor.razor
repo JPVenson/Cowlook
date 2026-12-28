@@ -1,0 +1,98 @@
+<section class="cl-settings-page cl-rule-editor" aria-labelledby="cl-rule-title">
+    <button type="button" class="cl-link" data-cl-command="rules.editor.back" @onclick="Closed"><Icon Name="back" />@Text["RuleBack"]</button>
+    <h1 id="cl-rule-title">@Text[Rule.Id is null ? "RuleNew" : "RuleEditTitle"]</h1>
+    @if (conflict is not null)
+    {
+        <div class="cl-bar cl-bar-warning" role="alert"><Icon Name="important" /><div>
+            <p>@Text[conflict]</p>
+            <div class="cl-bar-actions">
+                <button class="cl-primary" data-cl-command="rules.editor.saveMine" @onclick="() => SaveAsync(overwrites: true)">@Text["RuleSaveMine"]</button>
+                <button data-cl-command="rules.editor.discard" @onclick="Closed">@Text["RuleDiscard"]</button>
+            </div>
+        </div></div>
+    }
+    else if (failure is not null)
+    {
+        <div class="cl-bar cl-bar-error" role="alert"><Icon Name="important" /><div>
+            <p>@RuleErrors.Describe(Text, failure)</p>
+            @if (failure.ServerText is { Length: > 0 } said)
+            {
+                <p class="cl-bar-label">@Text["ServerSaid"]</p>
+                <pre translate="no">@said</pre>
+            }
+        </div></div>
+    }
+    <ol class="cl-steps">
+        <li>
+            <label for="cl-rule-name">@Text["RuleName"]</label>
+            <input id="cl-rule-name" class="cl-input" maxlength="255" placeholder="@Text["RuleNameHint"]" aria-invalid="@(ErrorAt("/name") is null ? null : "true")"
+                   aria-describedby="@(ErrorAt("/name") is null ? null : "cl-rule-name-error")" value="@name" @oninput="args => Rename(args.Value as string ?? string.Empty)" @ref="nameInput" />
+            @if (ErrorAt("/name") is { } nameError)
+            {
+                <p class="cl-field-error" id="cl-rule-name-error">@nameError</p>
+            }
+        </li>
+        <li>
+            <h2>@Text["RuleConditionsStep"]</h2>
+            @foreach (var (index, row) in conditions.Index())
+            {
+                <RuleConditionRow @key="row" @ref="row.Component" Condition="row.Value" Label="@Text.Format("RuleConditionOf", index + 1, conditions.Count)" Path="@($"/conditions/{index}")"
+                                  Abilities="Abilities" Failure="failure" AllowsAll Changed="value => ChangeCondition(row, value)" Removed="() => Remove(conditions, row)" />
+            }
+            @if (conditions.Count == 0 && ErrorAt("/conditions") is { } conditionError)
+            {
+                <p class="cl-field-error">@conditionError</p>
+            }
+            @if (!IsForAll)
+            {
+                <button type="button" class="cl-link" data-cl-command="rules.condition.add" @onclick="() => Add(conditions)"><span aria-hidden="true">+</span> @Text[conditions.Count == 0 ? "RuleConditions" : "RuleConditionAdd"]</button>
+            }
+            @if (conditions.Count > 1)
+            {
+                <fieldset class="cl-match">
+                    <legend>@Text["RuleMatch"]</legend>
+                    <label><input type="radio" name="ruleMatch" checked="@(match == "all")" @onchange="@(() => SetMatch("all"))" /> <span>@Text["RuleMatchAll"]</span></label>
+                    <label><input type="radio" name="ruleMatch" checked="@(match == "any")" @onchange="@(() => SetMatch("any"))" /> <span>@Text["RuleMatchAny"]</span></label>
+                </fieldset>
+            }
+        </li>
+        <li>
+            <h2>@Text["RuleActionsStep"]</h2>
+            @foreach (var (index, row) in actions.Index())
+            {
+                <RuleActionRow @key="row" @ref="row.Component" Action="row.Value" Label="@Text.Format("RuleActionOf", index + 1, actions.Count)" Path="@($"/actions/{index}")"
+                               Abilities="Abilities" Failure="failure" Changed="value => ChangeAction(row, value)" Removed="() => Remove(actions, row)" />
+            }
+            @if (actions.Count == 0 && ErrorAt("/actions") is { } actionError)
+            {
+                <p class="cl-field-error">@actionError</p>
+            }
+            <button type="button" class="cl-link" data-cl-command="rules.action.add" @onclick="() => Add(actions)"><span aria-hidden="true">+</span> @Text["RuleActionAdd"]</button>
+        </li>
+        <li>
+            <h2>@Text["RuleExceptionsStep"]</h2>
+            @foreach (var (index, row) in exceptions.Index())
+            {
+                <RuleConditionRow @key="row" @ref="row.Component" Condition="row.Value" Label="@Text.Format("RuleExceptionOf", index + 1, exceptions.Count)" Path="@($"/exceptions/{index}")"
+                                  Abilities="Abilities" Failure="failure" Changed="value => ChangeException(row, value)" Removed="() => Remove(exceptions, row)" />
+            }
+            <button type="button" class="cl-link" data-cl-command="rules.exception.add" @onclick="() => Add(exceptions)"><span aria-hidden="true">+</span> @Text["RuleExceptionAdd"]</button>
+        </li>
+    </ol>
+    <label class="cl-check"><input type="checkbox" checked="@stops" data-cl-command="rules.stop" @onchange="args => { stops = args.Value is true; Touch(); }" /> <span>@Text["RuleStop"]</span></label>
+    <p class="cl-hint">@Text["RuleStopHint"]</p>
+    @if (outside.Count > 0)
+    {
+        <div class="cl-bar cl-bar-warning" role="alert"><Icon Name="important" /><div>
+            <p>@Text.Format("RedirectQuestion", string.Join(", ", outside))</p>
+            <div class="cl-bar-actions">
+                <button class="cl-primary" data-cl-command="rules.redirect.confirm" @onclick="WriteAsync">@Text["RedirectConfirm"]</button>
+                <button data-cl-command="rules.redirect.cancel" @onclick="() => outside = []">@Text["Cancel"]</button>
+            </div>
+        </div></div>
+    }
+    <footer class="cl-form-footer">
+        <button class="cl-primary" data-cl-command="rules.save" disabled="@(Filters.IsSaving || !Filters.CanEdit)" @onclick="() => SaveAsync()">@Text[Filters.IsSaving ? "FiltersSaving" : "Save"]</button>
+        <button data-cl-command="rules.discard" @onclick="Closed">@Text["Cancel"]</button>
+    </footer>
+</section>

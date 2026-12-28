@@ -57,6 +57,18 @@ internal static partial class ApiRequests
         ["getTrustedSenders"] = new("GET trusted-senders"),
         ["postTrustedSenders"] = new("""POST trusted-senders {"address":"ben@example.org"}""", Ok),
         ["deleteTrustedSender"] = new("DELETE trusted-senders/ben@example.org", Ok),
+        ["getRules"] = new("GET accounts/{accountId}/rules"),
+        ["putRules"] = new("""
+            PUT accounts/{accountId}/rules {"items":[{"name":"New","enabled":true,"match":"all","conditions":[{"type":"all"}],"exceptions":[],"actions":[{"type":"moveToFolder","folderId":"{folderId}"}],"stopProcessing":true}]}
+            """, Ok, IfMatch: "*", ValidatedId: "folderId"),
+        ["getRuleScript"] = new("GET accounts/{accountId}/rules/script", Refusal: HttpStatusCode.NotFound),
+        ["postRuleTakeOver"] = new("""POST accounts/{accountId}/rules/actions/take-over {"scriptRevision":"none"}""", HttpStatusCode.PreconditionFailed),
+        ["postRuleRelease"] = new("POST accounts/{accountId}/rules/actions/release", IfMatch: "*", Refusal: HttpStatusCode.NotFound),
+        ["postRuleRestore"] = new("POST accounts/{accountId}/rules/actions/restore", IfMatch: "*", Refusal: HttpStatusCode.NotFound),
+        ["getAutomaticReply"] = new("GET accounts/{accountId}/auto-reply"),
+        ["putAutomaticReply"] = new("""PUT accounts/{accountId}/auto-reply {"mode":"alwaysEnabled","text":"Away"}""", Ok, IfMatch: "*"),
+        ["getForwarding"] = new("GET accounts/{accountId}/forwarding"),
+        ["putForwarding"] = new("""PUT accounts/{accountId}/forwarding {"enabled":true,"addresses":["else@example.org"]}""", Ok, IfMatch: "*"),
         ["getThread"] = new("GET threads/{threadId}"),
         ["postMessageBatch"] = new("""POST messages/batch {"target":{"messageIds":["{messageId}"],"sourceFolderId":"{inboxId}"},"action":{"type":"archive"}}""", Ok, IgnoresUnknown: true)
     };
@@ -66,10 +78,16 @@ internal static partial class ApiRequests
     public static HttpRequestMessage Create(ApiRequest request, Func<string, Guid> idOf)
     {
         var parts = Placeholder().Replace(request.Text, match => idOf(match.Groups[1].Value).ToString()).Split(' ', 3);
-        return new(new(parts[0]), $"{Routes.ApiPrefix}/{parts[1]}") 
+        var message = new HttpRequestMessage(new(parts[0]), $"{Routes.ApiPrefix}/{parts[1]}")
         {
             Content = parts.Length != 3 ? null : request.IsFile ? new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(parts[2])) : HttpAssertions.Json(parts[2])
         };
+        if (request.IfMatch is not null)
+        {
+            message.Headers.TryAddWithoutValidation("If-Match", request.IfMatch);
+        }
+
+        return message;
     }
 
     public static string FillPath(string path) => AnyPlaceholder().Replace(path, _ => Guid.CreateVersion7().ToString());

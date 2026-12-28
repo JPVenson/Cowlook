@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using Cowlook.Client.Core.Services;
 using Cowlook.Contracts;
 
@@ -15,7 +16,7 @@ public sealed class HttpComposeRepository(ApiClient api) : IComposeRepository
         api.GetAsync($"{Routes.Drafts}/{id}", CowlookJsonContext.Default.Draft, cancellationToken);
 
     public Task<Draft> SaveAsync(Guid id, DraftContent content, string? etag, CancellationToken cancellationToken) => api.SendAsync(
-        HttpMethod.Put, $"{Routes.Drafts}/{id}", content, etag, CowlookJsonContext.Default.DraftContent, CowlookJsonContext.Default.Draft, cancellationToken);
+        HttpMethod.Put, $"{Routes.Drafts}/{id}", JsonContent.Create(content, CowlookJsonContext.Default.DraftContent), CowlookJsonContext.Default.Draft, cancellationToken, etag);
 
     public Task DeleteAsync(Guid id, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Delete, $"{Routes.Drafts}/{id}", cancellationToken);
 

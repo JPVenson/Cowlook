@@ -26,7 +26,6 @@ public sealed partial class ApiContractTests(CowlookServer server)
     {
         [nameof(Routes.Session)] = "WP-106, periodic check of the session",
         [nameof(Routes.EndAllSessions)] = "WP-106, sign out everywhere",
-        [nameof(Routes.Accounts)] = "WP-111, refresh of the account list",
         [nameof(Routes.ClientErrors)] = "WP-111, error reports"
     };
 
@@ -160,12 +159,16 @@ public sealed partial class ApiContractTests(CowlookServer server)
         {
             foreach (var attacked in ApiRequests.IdsOf(request))
             {
-                using var response = await callerBrowser.SendAsync(ApiRequests.Create(request, name => (name == attacked ? foreign : own)[name]), _token);
+                using var response = await callerBrowser.SendPatientlyAsync(() => ApiRequests.Create(request, name => (name == attacked ? foreign : own)[name]));
                 if (request.IgnoresUnknown && response.StatusCode != HttpStatusCode.NotFound)
                 {
                     // Nothing happens, and that is no error (D-121).
                     Assert.True(response.IsSuccessStatusCode, $"{operation}: {response.StatusCode}");
                     Assert.DoesNotContain("Private", await response.Content.ReadAsStringAsync(_token), StringComparison.Ordinal);
+                }
+                else if (request.ValidatedId == attacked)
+                {
+                    await response.AssertProblemAsync(400, ProblemCodes.ValidationFailed);
                 }
                 else
                 {
@@ -191,14 +194,14 @@ public sealed partial class ApiContractTests(CowlookServer server)
             var user = await TestUser.SignInAsync(server, MailServer.Letter("One"), MailServer.Letter("Two"));
             using var browser = user.OpenBrowser(server);
             var ids = await ApiRequests.ReadIdsAsync(browser);
-            using var first = await browser.SendAsync(ApiRequests.Create(request, name => ids[name]), _token);
+            using var first = await browser.SendPatientlyAsync(() => ApiRequests.Create(request, name => ids[name]));
             Assert.True(first.IsSuccessStatusCode, $"{operation}: {await first.Content.ReadAsStringAsync(_token)}");
 
             // The state is read by another browser of the same person, because this one may be signed out now.
             var witness = await user.SignInAgainAsync(server);
             using var witnessBrowser = witness.OpenBrowser(server);
             var once = request.IsSessionOver ? "" : await ReadAsync();
-            using var second = await browser.SendAsync(ApiRequests.Create(request, name => ids[name]), _token);
+            using var second = await browser.SendPatientlyAsync(() => ApiRequests.Create(request, name => ids[name]));
             Assert.Equal((operation, request.SecondAnswer), (operation, second.StatusCode));
             Assert.Equal((operation, once), (operation, request.IsSessionOver ? "" : await ReadAsync()));
 

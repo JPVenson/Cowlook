@@ -101,6 +101,12 @@ public sealed class RigTests(CowlookServer server)
         Assert.Equal(name == "alias", details.Senders.Contains(new("office@rig.test", "alias")));
 
         browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+
+        // The same password opens the filters, over STARTTLS, and mailcow's Pigeonhole can do everything the editor offers.
+        var accounts = (await browser.GetFromJsonAsync("api/v1/accounts", CowlookJsonContext.Default.AccountListResponse, _token))!.Items;
+        var rules = (await browser.GetFromJsonAsync($"api/v1/accounts/{accounts[0].Id}/rules?refresh=true", CowlookJsonContext.Default.RuleSetDocument, _token))!;
+        Assert.False(rules.IsStale);
+        Assert.Equal((12, 7, true), (rules.Abilities.Conditions.Count, rules.Abilities.Actions.Count, rules.Abilities.PreviousScript));
         Assert.Equal(HttpStatusCode.OK, (await browser.PostAsync("api/v1/sessions/actions/end-all", null, _token)).StatusCode);
         await rig.Server.Services.GetRequiredService<GrantSynchronizer>().SynchronizeAsync(_token);
         for (var attempt = 0; attempt < 40 && (await rig.ListAppPasswordsAsync(mailbox)).Except(others).Any(); attempt++)

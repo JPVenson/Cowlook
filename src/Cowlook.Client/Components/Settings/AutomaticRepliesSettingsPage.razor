@@ -1,0 +1,104 @@
+<section class="cl-settings-page cl-form">
+    <h1>@Text["Replies"]</h1>
+    <p class="cl-settings-lede">@Text["RepliesLede"]</p>
+    <FilterNotice ShowsFieldErrors="false" />
+    @if (Filters.Reply is { } reply && Filters.Rules is { } rules && rules.Backend.State is not (RuleStates.ForeignActive or RuleStates.ModifiedExternally))
+    {
+        @if (!reply.IsSupported && reply.Etag.Length > 0 && !rules.IsStale)
+        {
+            <p class="cl-bar">@Text["RepliesUnsupported"]</p>
+        }
+        <p class="cl-status-line" role="status" data-cl-status="@reply.Status">@Status(reply)</p>
+        @if (hasConflict)
+        {
+            <div class="cl-bar cl-bar-warning" role="alert"><Icon Name="important" /><div>
+                <p>@Text["FormConflict"]</p>
+                <div class="cl-bar-actions">
+                    <button data-cl-command="replies.load" @onclick="Reset">@Text["FormLoadCurrent"]</button>
+                    <button data-cl-command="replies.overwrite" @onclick="() => WriteAsync(overwrites: true)">@Text["FormOverwrite"]</button>
+                </div>
+            </div></div>
+        }
+        @if (hasTwoReplies)
+        {
+            <div class="cl-bar cl-bar-warning" role="alert"><Icon Name="important" /><div>
+                <p>@Text["TwoRepliesRefused"]</p>
+                <div class="cl-bar-actions">
+                    <button class="cl-primary" data-cl-command="replies.switch" @onclick="() => WriteAsync(includePrevious: false)">@Text["TwoRepliesSwitch"]</button>
+                    <button data-cl-command="replies.cancel" @onclick="() => hasTwoReplies = false">@Text["Cancel"]</button>
+                </div>
+            </div></div>
+        }
+        else if (!isOn && rules.PreviousScript is { IsIncluded: true } previous && previous.Findings.Contains("vacation"))
+        {
+            <p class="cl-bar">@Text["RepliesPrevious"]</p>
+        }
+        <fieldset class="cl-plain" disabled="@(!Filters.CanEdit || Filters.IsSaving || !reply.IsSupported)">
+            <Switch IsOn="isOn" Label="@Text["RepliesOn"]" Command="replies.on" Changed="value => { isOn = value; Touch(); }" />
+            @if (isOn)
+            {
+                @if (reply.CanSchedule)
+                {
+                    <label class="cl-check"><input type="checkbox" checked="@hasPeriod" data-cl-command="replies.period" @onchange="args => SetPeriod(args.Value is true)" /> <span>@Text["RepliesPeriod"]</span></label>
+                    @if (hasPeriod)
+                    {
+                        <div class="cl-period">
+                            <label><span>@Text["RepliesStart"]</span><input class="cl-input" type="datetime-local" aria-invalid="@(ErrorAt("/start") is null ? null : "true")" value="@Local(start)" @onchange="@(args => { start = Parse(args); Touch("/start"); })" /></label>
+                            <label><span>@Text["RepliesEnd"]</span><input class="cl-input" type="datetime-local" aria-invalid="@(ErrorAt("/end") is null ? null : "true")" value="@Local(end)" @onchange="@(args => { end = Parse(args); Touch("/end"); })" /></label>
+                        </div>
+                        @if ((ErrorAt("/start") ?? ErrorAt("/end")) is { } periodError)
+                        {
+                            <p class="cl-field-error">@periodError</p>
+                        }
+                        <p class="cl-hint">@Text["RepliesPeriodHint"]</p>
+                    }
+                }
+                <label class="cl-form-field"><span>@Text["RepliesText"]</span>
+                    <textarea class="cl-input" rows="6" aria-invalid="@(ErrorAt("/text") is null ? null : "true")" value="@text" data-cl-command="replies.text" @onchange="@(args => { text = args.Value as string; Touch("/text"); })" @oninput="@(() => Touch("/text"))"></textarea></label>
+                @if (ErrorAt("/text") is { } textError)
+                {
+                    <p class="cl-field-error">@textError</p>
+                }
+                @if (reply.CanTellOutsiders)
+                {
+                    <fieldset class="cl-match">
+                        <legend>@Text["RepliesOutside"]</legend>
+                        @foreach (var (value, label) in Outsiders)
+                        {
+                            <label><input type="radio" name="outsiders" checked="@(outsiders == value)" data-cl-command="@($"replies.outside.{value}")" @onchange="() => { outsiders = value; Touch(); }" /> <span>@Text[label]</span></label>
+                        }
+                    </fieldset>
+                    @if (outsiders == "other")
+                    {
+                        <label class="cl-form-field"><span>@Text["RepliesOutsideText"]</span>
+                            <textarea class="cl-input" rows="5" aria-invalid="@(ErrorAt("/externalText") is null ? null : "true")" value="@externalText" data-cl-command="replies.outsideText" @onchange="@(args => { externalText = args.Value as string; Touch("/externalText"); })" @oninput="@(() => Touch("/externalText"))"></textarea></label>
+                        @if (ErrorAt("/externalText") is { } externalError)
+                        {
+                            <p class="cl-field-error">@externalError</p>
+                        }
+                    }
+                }
+                <label class="cl-form-field"><span>@Text["RepliesSubject"]</span>
+                    <input class="cl-input" maxlength="255" value="@subject" aria-describedby="cl-reply-subject" @onchange="@(args => { subject = args.Value as string; Touch("/subject"); })" @oninput="@(() => Touch("/subject"))" /></label>
+                @if (ErrorAt("/subject") is { } subjectError)
+                {
+                    <p class="cl-field-error">@subjectError</p>
+                }
+                <p class="cl-hint" id="cl-reply-subject">@Text["RepliesSubjectHint"]</p>
+                <label class="cl-form-field"><span>@Text["RepliesInterval"]</span>
+                    <select value="@days" @onchange="args => { days = int.Parse((string)args.Value!, System.Globalization.CultureInfo.InvariantCulture); Touch(); }">
+                        @foreach (var choice in Intervals.Append(days).Distinct().Order())
+                        {
+                            <option value="@choice">@(choice == 1 ? Text["RepliesDay"] : Text.Format("RepliesDays", choice))</option>
+                        }
+                    </select></label>
+                <p class="cl-hint">@Text["RepliesPhone"]</p>
+            }
+        </fieldset>
+        <footer class="cl-form-footer">
+            <button class="cl-primary" data-cl-command="replies.save" disabled="@(!Guard.IsDirty || Filters.IsSaving || !Filters.CanEdit)" @onclick="() => WriteAsync()">@Text[Filters.IsSaving ? "FiltersSaving" : "Save"]</button>
+            <button data-cl-command="replies.discard" disabled="@(!Guard.IsDirty)" @onclick="Reset">@Text["Discard"]</button>
+            <span class="cl-hint" role="status">@(Guard.IsDirty ? Text["FormUnsaved"] : isSaved ? Text["FiltersSaved"] : "")</span>
+        </footer>
+    }
+</section>

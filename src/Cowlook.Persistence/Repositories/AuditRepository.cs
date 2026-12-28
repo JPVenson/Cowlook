@@ -16,7 +16,8 @@ internal sealed class AuditRepository(CowlookDbContext database) : IAuditReposit
         SessionId = auditEvent.SessionId?.Value,
         ClientAddress = auditEvent.ClientAddress,
         UserAgent = auditEvent.UserAgent,
-        TraceId = auditEvent.TraceId
+        TraceId = auditEvent.TraceId,
+        Detail = auditEvent.Detail
     });
 
     public Task DeleteOlderThanAsync(DateTimeOffset limit, CancellationToken cancellationToken) =>

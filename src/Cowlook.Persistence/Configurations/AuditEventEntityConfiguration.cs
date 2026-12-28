@@ -23,5 +23,6 @@ internal sealed class AuditEventEntityConfiguration : IEntityTypeConfiguration<A
         builder.Property(row => row.ClientAddress).HasColumnName("client_address");
         builder.Property(row => row.UserAgent).HasColumnName("user_agent");
         builder.Property(row => row.TraceId).HasColumnName("trace_id");
+        builder.Property(row => row.Detail).HasColumnName("detail");
     }
 }

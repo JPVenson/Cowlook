@@ -1,5 +1,6 @@
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
+using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
 
 namespace Cowlook.Client.Components.Shell;
@@ -13,6 +14,7 @@ public sealed partial class Shell : IDisposable
     private readonly ShellContext context;
     private bool showsSettings;
     private string? settingsPage;
+    private RuleEntry? newRule;
     private bool focusesSettingsButton;
     private ElementReference settingsButton;
 
@@ -74,9 +76,9 @@ public sealed partial class Shell : IDisposable
         Text = Text.IsFor(Settings.Language, fallback) ? Text : new(Settings.Language, fallback);
     }
 
-    private void OpenSettings(string? page)
+    private void OpenSettings(string? page, RuleEntry? rule)
     {
-        (showsSettings, settingsPage) = (true, page);
+        (showsSettings, settingsPage, newRule) = (true, page, rule);
         StateHasChanged();
     }
 

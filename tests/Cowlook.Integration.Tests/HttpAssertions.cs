@@ -1,6 +1,8 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using Cowlook.Contracts;
+using Cowlook.Server.Http;
 using Xunit;
 
 namespace Cowlook.Integration.Tests;
@@ -8,6 +10,26 @@ namespace Cowlook.Integration.Tests;
 internal static class HttpAssertions
 {
     public static StringContent Json(string json) => new(json, Encoding.UTF8, "application/json");
+
+    /// <summary>
+    /// Sends a request again if the mail server was out of reach, as a client may do (architecture/05, section 3.9). Dovecot starts a
+    /// process for every look at the filters, and starts none for a while when the clock of the machine steps back.
+    /// </summary>
+    public static async Task<HttpResponseMessage> SendPatientlyAsync(this HttpClient browser, Func<HttpRequestMessage> create)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            using var request = create();
+            var response = await browser.SendAsync(request, TestContext.Current.CancellationToken);
+            if (response.StatusCode != HttpStatusCode.ServiceUnavailable || attempt == 3)
+            {
+                return response;
+            }
+
+            response.Dispose();
+            await Task.Delay(500, TestContext.Current.CancellationToken);
+        }
+    }
 
     /// <summary>Checks everything a client may rely on in an error, and that the endpoint declares it.</summary>
     public static async Task<Problem> AssertProblemAsync(this HttpResponseMessage response, int status, string code)
@@ -24,7 +46,7 @@ internal static class HttpAssertions
         Assert.NotNull(problem);
         Assert.Equal((status, code, $"urn:cowlook:problem:{code}"), (problem.Status, problem.Code, problem.Type));
         Assert.Matches("^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$", problem.TraceId);
-        Assert.Equal(code == ProblemCodes.RateLimited, problem.Retryable);
+        Assert.Equal(ProblemCatalog.Entries[code].IsRetryable, problem.Retryable);
         Assert.Equal(response.Headers.RetryAfter?.Delta?.TotalSeconds, problem.RetryAfter);
 
         var request = response.RequestMessage!;

@@ -1,0 +1,7 @@
+<label class="cl-switch">
+    <input type="checkbox" role="switch" checked="@IsOn" disabled="@Disabled" aria-label="@AccessibleName" data-cl-command="@Command" @onchange="ToggleAsync" />
+    @if (Label is not null)
+    {
+        <span>@Label</span>
+    }
+</label>

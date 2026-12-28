@@ -42,7 +42,7 @@ internal sealed class FakeMailcow : IAsyncDisposable
 
         var backEnd = new BackEndOptions("mailcow", "mailcow", "mailcow", "mailcow.example", new("https://mailcow.example/"), null, null,
             new("client", new("secret", Path.Combine(_directory, "secret")), new("key", Path.Combine(_directory, "key")), "mail.example"),
-            new(new("mailcow.example", 993), 400), new("mailcow.example", 465), new(true, false, false));
+            new(new("mailcow.example", 993), 400), new("mailcow.example", 465), new(true, false, false), new(new("mailcow.example", 4190)));
         var hosting = new HostingOptions(new("https://mail.example/"), [], 1);
         var broker = WebApplication.CreateSlimBuilder();
         broker.WebHost.UseTestServer();

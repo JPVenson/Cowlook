@@ -21,6 +21,8 @@ public sealed partial class MailServer : IAsyncDisposable
 {
     public const string Password = "integration-only";
     private const int ImapPort = 143;
+    private const int SievePort = 4190;
+    private const int DeliveryPort = 24;
     private const string Image = "cowlook-test-dovecot:latest";
 
     private IContainer? _container;
@@ -30,8 +32,13 @@ public sealed partial class MailServer : IAsyncDisposable
 
     public EndpointOptions Imap => new(_container!.Hostname, _container.GetMappedPublicPort(ImapPort));
 
+    public EndpointOptions Sieve => new(_container!.Hostname, _container.GetMappedPublicPort(SievePort));
+
+    /// <summary>Where mail arrives, after which the filters run.</summary>
+    public EndpointOptions Delivery => new(_container!.Hostname, _container.GetMappedPublicPort(DeliveryPort));
+
     public BackEndOptions BackEnd => new("mail", "imap", "Test mail", "localhost", new("https://localhost/"), null, null,
-        new("", new("", ""), new("", ""), "tests"), new(Imap, 100), new("localhost", 25), new(true, true, false));
+        new("", new("", ""), new("", ""), "tests"), new(Imap, 100), new("localhost", 25), new(true, true, false), new(Sieve));
 
     public async Task StartAsync()
     {
@@ -48,9 +55,14 @@ public sealed partial class MailServer : IAsyncDisposable
             }
 
             """);
+
+        // The kernel tells one user about changes of at most 128 mailboxes at a time, for all containers of the machine together.
+        // A whole run watches more. Beyond that Dovecot looks by itself, but only every 30 seconds.
+        configuration += "\nmailbox_idle_check_interval = 1 secs\n";
         _container = new ContainerBuilder(Image).WithName($"cowlook-integration-mail-{Guid.NewGuid():N}")
             .WithResourceMapping(System.Text.Encoding.UTF8.GetBytes(configuration), FilePath.Of("/etc/dovecot/dovecot.conf"))
-            .WithPortBinding(ImapPort, assignRandomHostPort: true).Build();
+            .WithPortBinding(ImapPort, assignRandomHostPort: true)
+            .WithPortBinding(SievePort, assignRandomHostPort: true).WithPortBinding(DeliveryPort, assignRandomHostPort: true).Build();
         await _container.StartAsync();
 
         // The clock of a WSL machine can step back, so waiting for a line in the log is not reliable.

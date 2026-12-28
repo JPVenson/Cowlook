@@ -123,6 +123,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("Cowlook:BackEnds:mailcow:Hostname", "localhost");
         builder.UseSetting("Cowlook:BackEnds:mailcow:Imap:Port", $"{Mail.Imap.Port}");
         builder.UseSetting("Cowlook:BackEnds:mailcow:Smtp:Port", $"{Submission.Port}");
+        builder.UseSetting("Cowlook:BackEnds:mailcow:Sieve:Port", $"{Mail.Sieve.Port}");
         builder.ConfigureTestServices(services => services.ConfigureDbContext<CowlookDbContext>(
             options => options.AddInterceptors(new OwnerConditionInterceptor())));
     }

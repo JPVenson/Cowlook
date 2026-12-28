@@ -91,6 +91,22 @@ public sealed class ClientTests(CowlookServer server)
         await changed.Task.WaitAsync(TimeSpan.FromSeconds(10), _token);
         Assert.Equal("dark", tab.Settings.Theme);
 
+        // Rules are followed only where somebody looks at them.
+        await tab.Filters.LoadAsync();
+        await other.Filters.LoadAsync();
+        var followed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        tab.Filters.Changed += () =>
+        {
+            if (tab.Filters.Rules is { Items.Count: 1 } && tab.Filters.Forwarding is { Enabled: true })
+            {
+                followed.TrySetResult();
+            }
+        };
+        Assert.True(await other.Filters.SaveRuleAsync(new("Mine", true, "all", [new(RuleConditionTypes.All)], [], [new(RuleActionTypes.Flag)], StopProcessing: true)));
+        Assert.True(await other.Filters.SaveForwardingAsync(new(true, ["else@example.org"])));
+        await followed.Task.WaitAsync(TimeSpan.FromSeconds(10), _token);
+        Assert.Equal("else@example.org", Assert.Single(tab.Filters.Rules!.RedirectTargets).Address);
+
         await other.Session.SignOutAsync();
         Assert.False(tab.HasLeft);
         await tab.Session.SignOutAsync();
@@ -208,12 +224,14 @@ public sealed class ClientTests(CowlookServer server)
             Senders = new SenderService(new HttpSenderRepository(api), _session);
             Outbox = new OutboxService(new HttpComposeRepository(api), _session, TimeProvider.System);
             Compose = new ComposeService(new HttpComposeRepository(api), Senders, Outbox, Settings, _session, TimeProvider.System);
-            Live = new LiveService(new HttpEventRepository(api), Mail, Reading, Settings, Compose, Outbox, Senders, _session, TimeProvider.System);
+            Filters = new FilterService(new HttpFilterRepository(api), Mail, _session);
+            Live = new LiveService(new HttpEventRepository(api), Mail, Reading, Settings, Compose, Outbox, Senders, Filters, _session, TimeProvider.System);
         }
 
         public MailService Mail { get; }
         public SettingsService Settings { get; }
         public ReadingService Reading { get; }
+        public FilterService Filters { get; }
         public LiveService Live { get; }
         public SenderService Senders { get; }
         public OutboxService Outbox { get; }

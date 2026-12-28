@@ -180,7 +180,7 @@ public sealed class ClientServiceTests : IDisposable
         return settings;
     }
 
-    private sealed class FakeNavigator : INavigator
+    internal sealed class FakeNavigator : INavigator
     {
         public string? Destination { get; private set; }
 
@@ -197,7 +197,7 @@ public sealed class ClientServiceTests : IDisposable
             Task.FromException<SettingsDocument>(refusal);
     }
 
-    private sealed class FakeMailRepository : IMailRepository
+    internal sealed class FakeMailRepository : IMailRepository
     {
         public FakeMailRepository() => Query = query => Task.FromResult(Window(query, 1, "row"));
 

@@ -19,15 +19,6 @@ public sealed class ApiClient(HttpClient http, ClientSession session)
         JsonTypeInfo<TRequest> requestType, JsonTypeInfo<TResponse> responseType, CancellationToken cancellationToken) =>
         SendAsync(method, route, JsonContent.Create(body, requestType), responseType, cancellationToken);
 
-    /// <summary>For a change that is refused if the thing has another version by now.</summary>
-    internal async Task<TResponse> SendAsync<TRequest, TResponse>(HttpMethod method, string route, TRequest body, string? etag,
-        JsonTypeInfo<TRequest> requestType, JsonTypeInfo<TResponse> responseType, CancellationToken cancellationToken)
-    {
-        using var response = await SendAsync(method, route, JsonContent.Create(body, requestType), HttpCompletionOption.ResponseContentRead, cancellationToken, etag);
-        return await response.Content.ReadFromJsonAsync(responseType, cancellationToken)
-            ?? throw new JsonException("The server answered with an empty document.");
-    }
-
     /// <summary>For a request the browser sends by itself, because .NET should not hold the file.</summary>
     internal UploadTarget CreateUploadTarget(string route)
     {
@@ -51,26 +42,27 @@ public sealed class ApiClient(HttpClient http, ClientSession session)
         SendAsync(HttpMethod.Get, route, body: null, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
     internal async Task<TResponse> SendAsync<TResponse>(HttpMethod method, string route, HttpContent? body,
-        JsonTypeInfo<TResponse> responseType, CancellationToken cancellationToken)
+        JsonTypeInfo<TResponse> responseType, CancellationToken cancellationToken, string? ifMatch = null)
     {
-        using var response = await SendAsync(method, route, body, HttpCompletionOption.ResponseContentRead, cancellationToken);
+        using var response = await SendAsync(method, route, body, HttpCompletionOption.ResponseContentRead, cancellationToken, ifMatch);
         return await response.Content.ReadFromJsonAsync(responseType, cancellationToken)
             ?? throw new JsonException("The server answered with an empty document.");
     }
 
     private async Task<HttpResponseMessage> SendAsync(
-        HttpMethod method, string route, HttpContent? body, HttpCompletionOption completion, CancellationToken cancellationToken, string? etag = null)
+        HttpMethod method, string route, HttpContent? body, HttpCompletionOption completion, CancellationToken cancellationToken,
+        string? ifMatch = null)
     {
         using var request = new HttpRequestMessage(method, $"{Routes.ApiPrefix}/{route}") { Content = body };
         request.Headers.Add(ApiHeaders.Client, BuildId);
+        if (ifMatch is not null)
+        {
+            request.Headers.TryAddWithoutValidation("If-Match", ifMatch);
+        }
+
         if (session.PrincipalId is { } principalId)
         {
             request.Headers.Add(ApiHeaders.Principal, principalId.ToString("D"));
-        }
-
-        if (etag is not null)
-        {
-            request.Headers.TryAddWithoutValidation("If-Match", etag);
         }
 
         var response = await http.SendAsync(request, completion, cancellationToken);

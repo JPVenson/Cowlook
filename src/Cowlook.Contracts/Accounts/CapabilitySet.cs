@@ -9,5 +9,5 @@ public sealed record CapabilitySet(
     bool RawMessage = true,
     bool Archive = true,
     bool ReportJunk = true,
-    bool Rules = false,
+    bool Rules = true,
     bool Calendar = false);

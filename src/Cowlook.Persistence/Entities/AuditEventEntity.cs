@@ -13,4 +13,6 @@ internal sealed class AuditEventEntity
     public string? ClientAddress { get; init; }
     public string? UserAgent { get; init; }
     public string? TraceId { get; init; }
+
+    public string? Detail { get; init; }
 }

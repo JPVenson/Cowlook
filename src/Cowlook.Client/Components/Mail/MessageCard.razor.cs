@@ -21,6 +21,9 @@ public sealed partial class MessageCard
     [Parameter] public EventCallback Toggled { get; set; }
     [Parameter] public EventCallback<DraftSeed> Compose { get; set; }
 
+    /// <summary>Somebody wants a rule for messages like this one.</summary>
+    [Parameter] public EventCallback<MessageSummary> CreateRule { get; set; }
+
     private MessageBody? Body { get; set; }
     private bool HasError { get; set; }
 
@@ -30,6 +33,7 @@ public sealed partial class MessageCard
     [
         new("mail.message.unread", Text[Message.IsUnread ? "MarkRead" : "MarkUnread"], () => Mail.ApplyToMessagesAsync([Message], new("setRead", Message.IsUnread)), "mail"),
         new("mail.message.trash", Text["DeleteMessage"], () => Mail.ApplyToMessagesAsync([Message], new("delete")), "trash"),
+        new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(Message), "filter", IsDisabled: Message.From is null, StartsGroup: true),
         new("mail.message.text", Text["ShowAsText"], () => Reading.ReloadBodyAsync(Message.Id, asText: true), StartsGroup: true),
         new("mail.message.source", Text["ShowSource"], () => Open($"{Root}/{Message.Id}/raw?inline=true"), "drafts"),
         new("mail.message.save", Text["SaveMessage"], () => Open($"{Root}/{Message.Id}/raw"), "download")

@@ -1,0 +1,88 @@
+@if (Filters.Failure is { } failure && (ShowsFieldErrors || failure.Errors.Count == 0))
+{
+    <div class="cl-bar cl-bar-error" role="alert">
+        <Icon Name="important" />
+        <div>
+            <p>@FailureText(failure)</p>
+            @if (failure.ServerText is { Length: > 0 } said)
+            {
+                <p class="cl-bar-label">@Text["ServerSaid"]</p>
+                <pre translate="no">@said</pre>
+            }
+            <div class="cl-bar-actions">
+                @if (Filters.Rules is null || failure.Code == ProblemCodes.ProviderUnreachable)
+                {
+                    <button data-cl-command="rules.retry" @onclick="Filters.LoadAsync">@Text["Retry"]</button>
+                }
+                else
+                {
+                    <button data-cl-command="rules.dismiss" @onclick="Filters.ForgetFailure">@Text["Close"]</button>
+                }
+            </div>
+        </div>
+    </div>
+}
+@if (Filters.Rules is { } rules)
+{
+    @if (State is RuleStates.Unavailable or RuleStates.ForeignActive or RuleStates.ManagedInactive or RuleStates.ModifiedExternally)
+    {
+        <div class="cl-bar cl-bar-warning" role="status" data-cl-filter-state="@State">
+            <Icon Name="important" />
+            <div>
+                <p>@Text.Format($"State.{State}", rules.Backend.ActiveScriptName)</p>
+                @if (isAsking)
+                {
+                    <fieldset class="cl-take-over">
+                        <legend>@Text["TakeOverTitle"]</legend>
+                        <p>@Text["TakeOverText"]</p>
+                        <label><input type="radio" name="takeOver" checked="@keepsPrevious" @onchange="() => keepsPrevious = true" @ref="keepChoice" /> <span>@Text["TakeOverKeep"]</span></label>
+                        <label><input type="radio" name="takeOver" checked="@(!keepsPrevious)" @onchange="() => keepsPrevious = false" /> <span>@Text["TakeOverOff"]</span></label>
+                        @if (rules.Backend.ActiveScriptName == "sogo")
+                        {
+                            <p class="cl-hint">@Text["TakeOverPhone"]</p>
+                        }
+                    </fieldset>
+                }
+                <div class="cl-bar-actions">
+                    @if (State == RuleStates.Unavailable)
+                    {
+                        <button data-cl-command="rules.retry" @onclick="Filters.LoadAsync">@Text["Retry"]</button>
+                    }
+                    else if (State == RuleStates.ModifiedExternally)
+                    {
+                        <button class="cl-primary" data-cl-command="rules.repair" disabled="@Filters.IsSaving" @onclick="Filters.RestoreAsync">@Text["RulesRestore"]</button>
+                    }
+                    else if (isAsking)
+                    {
+                        <button class="cl-primary" data-cl-command="rules.takeOver.confirm" disabled="@Filters.IsSaving" @onclick="() => TakeOverAsync(keepsPrevious)">@Text["TakeOverConfirm"]</button>
+                        <button data-cl-command="rules.takeOver.cancel" @onclick="() => isAsking = false">@Text["Cancel"]</button>
+                    }
+                    else
+                    {
+                        <button class="cl-primary" data-cl-command="rules.takeOver" disabled="@Filters.IsSaving" @onclick="BeginAsync">@Text[State == RuleStates.ForeignActive ? "RulesSetUp" : "RulesActivate"]</button>
+                    }
+                </div>
+                @if (rules.Backend.ActiveScriptName is { } script && State != RuleStates.Unavailable)
+                {
+                    <ScriptDetails @key="rules.ScriptRevision" Name="@script" />
+                }
+            </div>
+        </div>
+    }
+    @if (rules.Warnings.Contains("two-replies"))
+    {
+        <div class="cl-bar cl-bar-warning" role="alert" data-cl-filter-state="two-replies">
+            <Icon Name="important" />
+            <div>
+                <p>@Text["TwoReplies"]</p>
+                <div class="cl-bar-actions">
+                    <button data-cl-command="rules.previous.off" disabled="@(!Filters.CanEdit || Filters.IsSaving)" @onclick="() => Filters.SaveRulesAsync(rules.Items, includePrevious: false)">@Text["TwoRepliesKeepNew"]</button>
+                </div>
+            </div>
+        </div>
+    }
+}
+else if (Filters.IsLoading)
+{
+    <div class="cl-skeleton" role="status"><span class="cl-sr-only">@Text["FiltersLoading"]</span><i></i><i></i><i></i></div>
+}

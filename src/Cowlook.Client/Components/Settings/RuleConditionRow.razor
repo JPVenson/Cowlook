@@ -1,0 +1,67 @@
+<div class="cl-rule-row" role="group" aria-label="@Label">
+    <div class="cl-rule-row-head">
+        <select aria-label="@Label" aria-invalid="@(OwnError is null ? null : "true")" value="@Key" @onchange="ChooseAsync" @ref="select" data-cl-command="rules.condition.type">
+            <option value="" disabled>@Text["RuleChooseCondition"]</option>
+            @foreach (var (group, keys) in RuleChoices.Supported(RuleChoices.Conditions, Abilities.Conditions))
+            {
+                <optgroup label="@Text[$"Group.{group}"]">
+                    @foreach (var key in keys.Where(key => AllowsAll || key != RuleConditionTypes.All))
+                    {
+                        <option value="@key">@(group == "size" ? $"{Text["Group.size"]}: " : "")@Text[$"Choice.{key}"]</option>
+                    }
+                </optgroup>
+            }
+            @if (Condition is not null && !Abilities.Conditions.Contains(Condition.Type))
+            {
+                <option value="@Key">@Text[$"Choice.{Key}"]</option>
+            }
+        </select>
+        <button type="button" class="cl-icon-button" data-cl-command="rules.condition.remove" title="@Text["RuleRemove"]" aria-label="@($"{Text["RuleRemove"]}: {Label}")" @onclick="Removed"><Icon Name="close" /></button>
+    </div>
+    @if (OwnError is { } error)
+    {
+        <p class="cl-field-error">@error</p>
+    }
+    @if (Condition is { } condition)
+    {
+        @if (condition.Type == RuleConditionTypes.Header)
+        {
+            <input class="cl-input" maxlength="76" placeholder="@Text["HeaderName"]" aria-label="@Text["HeaderName"]" aria-invalid="@(ErrorAt("name") is null ? null : "true")"
+                   value="@condition.Name" @onchange="args => Changed.InvokeAsync(condition with { Name = args.Value as string })" />
+            @if (ErrorAt("name") is { } nameError)
+            {
+                <p class="cl-field-error">@nameError</p>
+            }
+        }
+        @if (condition.Addresses is { } addresses)
+        {
+            <TokenInput IsAddress Values="addresses" Label="@($"{Label}: {Text["Addresses"]}")" Error="@ErrorAt("addresses")" Changed="values => Changed.InvokeAsync(condition with { Addresses = values })" />
+        }
+        else if (condition.Values is { } words)
+        {
+            <TokenInput Values="words" Label="@($"{Label}: {Text["Words"]}")" Error="@ErrorAt("values")" Changed="values => Changed.InvokeAsync(condition with { Values = values })" />
+        }
+        else if (condition.Type == RuleConditionTypes.Size)
+        {
+            <div class="cl-size">
+                @if (condition.MinBytes is { } least)
+                {
+                    <label><span>@Text["SizeAtLeast"]</span><input class="cl-input" type="number" min="1" step="any" aria-invalid="@(ErrorAt("minBytes") is null ? null : "true")" value="@Amount(least)" @onchange="args => SetSizeAsync(args, isLeast: true)" /></label>
+                }
+                @if (condition.MaxBytes is { } most)
+                {
+                    <label><span>@Text["SizeAtMost"]</span><input class="cl-input" type="number" min="1" step="any" aria-invalid="@(ErrorAt("maxBytes") is null ? null : "true")" value="@Amount(most)" @onchange="args => SetSizeAsync(args, isLeast: false)" /></label>
+                }
+                <select aria-label="@Text["SizeUnit"]" value="@unit" @onchange="ChangeUnitAsync"><option value="1024">KB</option><option value="1048576">MB</option></select>
+            </div>
+            @if ((ErrorAt("minBytes") ?? ErrorAt("maxBytes")) is { } sizeError)
+            {
+                <p class="cl-field-error">@sizeError</p>
+            }
+        }
+        else if (condition.Type == RuleConditionTypes.HasAttachment && Abilities.AttachmentsAreGuessed)
+        {
+            <p class="cl-hint">@Text["Hint.hasAttachment"]</p>
+        }
+    }
+</div>

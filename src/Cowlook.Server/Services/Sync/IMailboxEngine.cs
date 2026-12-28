@@ -25,4 +25,7 @@ public interface IMailboxEngine
     void Drop(AccountScope scope);
 
     AccountActivity GetActivity(AccountId accountId);
+
+    /// <summary>Accounts of people who are here, as far as their mail server answers.</summary>
+    IReadOnlyList<AccountScope> ListPresentAccounts();
 }

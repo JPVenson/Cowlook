@@ -16,6 +16,7 @@ builder.Services.AddScoped<IEventRepository, HttpEventRepository>();
 builder.Services.AddScoped<IComposeRepository, HttpComposeRepository>();
 builder.Services.AddScoped<ISenderRepository, HttpSenderRepository>();
 builder.Services.AddScoped<ISettingsRepository, HttpSettingsRepository>();
+builder.Services.AddScoped<IFilterRepository, HttpFilterRepository>();
 
 // Application: state and use cases. Components know only these interfaces.
 builder.Services.AddScoped<INavigator, BrowserNavigator>();
@@ -26,6 +27,7 @@ builder.Services.AddScoped<ISelectionService, SelectionService>();
 builder.Services.AddScoped<ISenderService, SenderService>();
 builder.Services.AddScoped<IOutboxService, OutboxService>();
 builder.Services.AddScoped<IComposeService, ComposeService>();
+builder.Services.AddScoped<IFilterService, FilterService>();
 builder.Services.AddScoped<ILiveService, LiveService>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
 builder.Services.AddScoped<ISessionService, SessionService>();

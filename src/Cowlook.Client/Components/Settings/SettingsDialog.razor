@@ -2,7 +2,7 @@
     <header class="cl-settings-header">
         <h2 id="cl-settings-title">@Text["Settings"]</h2>
         <button class="cl-icon-button" data-cl-command="settings.close" aria-label="@Text["Close"]" title="@Text["Close"]"
-                @ref="closeButton" @onclick="Close"><Icon Name="close" /></button>
+                @ref="closeButton" @onclick="CloseAsync"><Icon Name="close" /></button>
     </header>
     <div class="cl-settings-grid">
         <aside class="cl-settings-categories" aria-label="@Text["SettingsCategories"]">
@@ -17,7 +17,7 @@
                     @foreach (var category in Categories)
                     {
                         <button data-cl-category="@category.Name" class="@(Category == category ? "is-active" : "")"
-                                aria-current="@(Category == category ? "page" : null)" @onclick="() => SelectCategory(category)">
+                                aria-current="@(Category == category ? "page" : null)" @onclick="() => SelectCategoryAsync(category)">
                             <Icon Name="@category.Icon" /> @Text[category.Label]
                         </button>
                     }
@@ -28,7 +28,7 @@
                 <div class="cl-settings-results" role="listbox" aria-label="@Text["SettingsResults"]">
                     @foreach (var item in SearchResults)
                     {
-                        <button role="option" data-cl-page="@item.Name" @onclick="() => SelectResult(item)">
+                        <button role="option" data-cl-page="@item.Name" @onclick="() => SelectResultAsync(item)">
                             <strong>@Text[item.Label]</strong><small>@Text[item.Category.Label]</small>
                         </button>
                     }
@@ -49,6 +49,17 @@
             }
         </nav>
         <main class="cl-settings-content" tabindex="-1" @ref="content">
+            @if (leaving is not null)
+            {
+                <div class="cl-bar cl-bar-warning" role="alert"><Icon Name="important" /><div>
+                    <p>@Text["FormGuard"]</p>
+                    <div class="cl-bar-actions">
+                        <button data-cl-command="settings.leave" @onclick="LeaveAsync">@Text["Discard"]</button>
+                        <button class="cl-primary" data-cl-command="settings.stay" @onclick="() => leaving = null" @ref="stayButton">@Text["FormKeep"]</button>
+                    </div>
+                </div></div>
+            }
+            <CascadingValue Value="guard" IsFixed>
             @if (Current.Name == "account")
             {
                 <AccountSettingsPage />
@@ -69,10 +80,23 @@
             {
                 <ComposeSettingsPage />
             }
+            else if (Current.Name == "rules")
+            {
+                <RulesSettingsPage Draft="draft" DraftTaken="() => draft = null" OpenPage="OpenPageAsync" />
+            }
+            else if (Current.Name == "replies")
+            {
+                <AutomaticRepliesSettingsPage />
+            }
+            else if (Current.Name == "forwarding")
+            {
+                <ForwardingSettingsPage />
+            }
             else
             {
                 <MessageListSettingsPage Changed="Changed" />
             }
+            </CascadingValue>
         </main>
     </div>
 </section>

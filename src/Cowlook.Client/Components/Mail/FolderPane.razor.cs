@@ -10,6 +10,8 @@ public sealed partial class FolderPane : IDisposable
 {
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private IOutboxService Outbox { get; set; } = default!;
+    [Inject] private IFilterService Filters { get; set; } = default!;
+
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter] public EventCallback<Guid> Select { get; set; }
 
@@ -84,9 +86,22 @@ public sealed partial class FolderPane : IDisposable
             new("folder.toTop", Text["MoveToTop"], () => Mail.ChangeFolderAsync(folder.Id, new(ToTopLevel: true)), "move", IsDisabled: !isOwn || folder.ParentId is null),
             new("folder.empty", Text["EmptyFolder"], () => Ask(new(Text["EmptyFolder"], string.Format(Text.Culture, Text[isBin ? "EmptyFolderForGood" : "EmptyFolderToTrash"], Text.FolderName(folder)),
                 Text["EmptyFolder"], false, "", _ => Mail.EmptyFolderAsync(folder.Id))), "trash", IsDisabled: folder.Total == 0, StartsGroup: true),
-            new("folder.delete", Text["DeleteFolder"], () => Ask(new(Text["DeleteFolder"], string.Format(Text.Culture, Text["DeleteFolderQuestion"], folder.Name),
-                Text["Delete"], false, "", _ => Mail.DeleteFolderAsync(folder.Id))), "trash", IsDisabled: !isOwn)
+            new("folder.delete", Text["DeleteFolder"], () => AskDeleteAsync(folder), "trash", IsDisabled: !isOwn)
         ];
+    }
+
+    private async Task AskDeleteAsync(FolderSummary folder)
+    {
+        var question = new Question(Text["DeleteFolder"], string.Format(Text.Culture, Text["DeleteFolderQuestion"], folder.Name), Text["Delete"], false, "",
+            _ => Mail.DeleteFolderAsync(folder.Id));
+        await Ask(question);
+        StateHasChanged();
+
+        // The mail server may have to be asked, and nobody should wait for that.
+        if (await Filters.FindRulesUsingAsync(folder.Id) is { Count: > 0 } rules && asking == question)
+        {
+            asking = question with { Message = $"{question.Message} {Text.Format("DeleteFolderRules", string.Join(", ", rules))}" };
+        }
     }
 
     private Task AskName(FolderSummary? parent) =>

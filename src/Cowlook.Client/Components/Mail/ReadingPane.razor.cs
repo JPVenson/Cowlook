@@ -19,6 +19,8 @@ public sealed partial class ReadingPane : IDisposable
     /// <summary>A message was sent, or its form was closed.</summary>
     [Parameter] public EventCallback Closed { get; set; }
 
+    [Parameter] public EventCallback<MessageSummary> CreateRule { get; set; }
+
     private ElementReference subject;
 
     /// <summary>The form fills the pane, unless it answers a message that is shown here.</summary>

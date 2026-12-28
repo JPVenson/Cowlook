@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Cowlook.Persistence.Migrations;
 
 [DbContext(typeof(CowlookDbContext))]
-[Migration("20261227234540_InitialStore")]
-partial class _20261227234540_InitialStore
+[Migration("20261228002855_InitialStore")]
+partial class _20261228002855_InitialStore
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -137,6 +137,10 @@ partial class _20261227234540_InitialStore
                 b.Property<string>("ClientAddress")
                     .HasColumnType("text")
                     .HasColumnName("client_address");
+
+                b.Property<string>("Detail")
+                    .HasColumnType("text")
+                    .HasColumnName("detail");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -833,6 +837,43 @@ partial class _20261227234540_InitialStore
                 b.ToTable("principal", "core");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.RuleVersionEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<bool>("IsPreviousGenuine")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_previous_genuine");
+
+                b.Property<byte[]>("Previous")
+                    .HasColumnType("bytea")
+                    .HasColumnName("previous");
+
+                b.PrimitiveCollection<string[]>("RedirectTargets")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("redirect_targets");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<byte[]>("Written")
+                    .HasColumnType("bytea")
+                    .HasColumnName("written");
+
+                b.Property<string>("WrittenRevision")
+                    .HasColumnType("text")
+                    .HasColumnName("written_revision")
+                    .UseCollation("C");
+
+                b.HasKey("AccountId");
+
+                b.ToTable("rule_version", "core");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.SendOperationEntity", b =>
             {
                 b.Property<Guid>("AccountId")
@@ -1243,6 +1284,17 @@ partial class _20261227234540_InitialStore
                     .HasForeignKey("PrincipalId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.RuleVersionEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithOne()
+                    .HasForeignKey("Cowlook.Persistence.Entities.RuleVersionEntity", "AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.SendOperationEntity", b =>

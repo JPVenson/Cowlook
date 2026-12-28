@@ -7,6 +7,7 @@ using Cowlook.Persistence;
 using Cowlook.Core.Broker;
 using Cowlook.Providers.Imap;
 using Cowlook.Providers.Mailcow;
+using Cowlook.Providers.Sieve;
 using Cowlook.Rendering;
 using Cowlook.Server.Configuration;
 using Cowlook.Server.Http;
@@ -14,6 +15,7 @@ using Cowlook.Server.Services;
 using Cowlook.Server.Services.Compose;
 using Cowlook.Server.Services.Development;
 using Cowlook.Server.Services.Mail;
+using Cowlook.Server.Services.Rules;
 using Cowlook.Server.Services.Sync;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
@@ -77,6 +79,12 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IFolderCommandService, FolderCommandService>();
         services.AddScoped<IMessageContentService, MessageContentService>();
         services.AddScoped<ITrustedSenderService, TrustedSenderService>();
+        services.AddCowlookSieve();
+        services.AddSingleton<AccountFilters>();
+        services.AddScoped<FilterContextReader>();
+        services.AddScoped<IMailboxFilterService, MailboxFilterService>();
+        services.AddSingleton<FilterWatcher>();
+        services.AddHostedService(provider => provider.GetRequiredService<FilterWatcher>());
         services.AddSingleton<MessageCache>();
         services.AddHostedService(provider => provider.GetRequiredService<MessageCache>());
         services.AddCowlookRendering();
@@ -94,7 +102,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<RenderPool>();
         services.AddSingleton<RemoteImageAddress>();
         services.AddSingleton(new RemoteImageClient(
-            [options.Hosting.PublicUrl.Host, backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Imap.Endpoint.Host, backEnd.Smtp.Host, options.Broker.Address.Host],
+            [options.Hosting.PublicUrl.Host, backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Imap.Endpoint.Host, backEnd.Smtp.Host, backEnd.Filters.Endpoint.Host, options.Broker.Address.Host],
             options.Content.AdditionalDeniedNetworks));
         services.AddScoped<IRemoteImageService, RemoteImageService>();
         services.AddScoped<IEventStreamService, EventStreamService>();

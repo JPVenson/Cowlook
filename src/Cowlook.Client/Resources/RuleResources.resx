@@ -1,0 +1,254 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Rules" xml:space="preserve"><value>Rules</value></data>
+  <data name="RulesLede" xml:space="preserve"><value>Rules run on incoming mail in the order shown, from top to bottom.</value></data>
+  <data name="RulesNone" xml:space="preserve"><value>No rules yet</value></data>
+  <data name="RulesNoneHint" xml:space="preserve"><value>A rule sorts mail for you as it arrives: it can move it to a folder, mark it, or send it on.</value></data>
+  <data name="RuleAdd" xml:space="preserve"><value>Add new rule</value></data>
+  <data name="RulesMaximum" xml:space="preserve"><value>You have reached the highest number of rules, {0}.</value></data>
+  <data name="RulesAdminNote" xml:space="preserve"><value>Your administrator can set up further filters on the mail server that are not shown here.</value></data>
+  <data name="RulesList" xml:space="preserve"><value>Your rules, in the order in which they run</value></data>
+  <data name="RuleOn" xml:space="preserve"><value>Rule {0} is on</value></data>
+  <data name="RuleUp" xml:space="preserve"><value>Move {0} up</value></data>
+  <data name="RuleDown" xml:space="preserve"><value>Move {0} down</value></data>
+  <data name="RuleMoved" xml:space="preserve"><value>{0} is now rule {1} of {2}.</value></data>
+  <data name="RuleEdit" xml:space="preserve"><value>Edit {0}</value></data>
+  <data name="RuleMore" xml:space="preserve"><value>More actions for {0}</value></data>
+  <data name="RuleDuplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="RuleCopyOf" xml:space="preserve"><value>{0} (copy)</value></data>
+  <data name="RuleDelete" xml:space="preserve"><value>Delete rule</value></data>
+  <data name="RuleDeleteQuestion" xml:space="preserve"><value>Delete the rule “{0}”?</value></data>
+  <data name="RulesMenu" xml:space="preserve"><value>More actions for all rules</value></data>
+  <data name="RulesUndo" xml:space="preserve"><value>Return to the previous version</value></data>
+  <data name="RulesUndoQuestion" xml:space="preserve"><value>Rules, automatic replies and forwarding go back to how they were before the last change. You can undo this in the same way.</value></data>
+  <data name="RulesRelease" xml:space="preserve"><value>Stop managing rules here</value></data>
+  <data name="RulesReleaseQuestion" xml:space="preserve"><value>The filters of {0} take over again. Your rules here are kept, but they no longer run until you activate them again.</value></data>
+  <data name="RulesGoOn" xml:space="preserve"><value>Continue</value></data>
+  <data name="RepliesAreOn" xml:space="preserve"><value>Automatic replies are on</value></data>
+  <data name="RepliesArePlanned" xml:space="preserve"><value>Automatic replies are scheduled</value></data>
+  <data name="ForwardingIsOn" xml:space="preserve"><value>Your mail is forwarded</value></data>
+  <data name="FiltersSaving" xml:space="preserve"><value>Saving…</value></data>
+  <data name="FiltersSaved" xml:space="preserve"><value>Saved</value></data>
+  <data name="FiltersLoading" xml:space="preserve"><value>Asking the mail server…</value></data>
+  <data name="Warning.missing-folder" xml:space="preserve"><value>A folder of this rule no longer exists. The messages stay in the inbox.</value></data>
+  <data name="Warning.policy-violation" xml:space="preserve"><value>Your administrator no longer allows one of the redirect addresses.</value></data>
+  <data name="Warning.unsupported-on-server" xml:space="preserve"><value>The mail server no longer supports a part of this rule.</value></data>
+  <data name="State.unavailable" xml:space="preserve"><value>The mail server cannot be reached. This is what it said last, and it cannot be changed now.</value></data>
+  <data name="State.foreignActive" xml:space="preserve"><value>This mailbox already has filters made with another program ({0}). They keep running. To change anything here, cowlook has to become the active filter program.</value></data>
+  <data name="State.managedInactive" xml:space="preserve"><value>Another program has taken over the filters of this mailbox. Your rules, automatic replies and forwarding are kept here, but they are not active.</value></data>
+  <data name="State.modifiedExternally" xml:space="preserve"><value>Another program has changed cowlook’s filter. Restore it to go on here. The changes of the other program are lost then.</value></data>
+  <data name="RulesRestore" xml:space="preserve"><value>Restore cowlook’s filter</value></data>
+  <data name="RulesSetUp" xml:space="preserve"><value>Set up rules here</value></data>
+  <data name="RulesActivate" xml:space="preserve"><value>Activate again</value></data>
+  <data name="TakeOverTitle" xml:space="preserve"><value>What happens to your existing filters?</value></data>
+  <data name="TakeOverText" xml:space="preserve"><value>Your existing filters are not changed. If they keep running, they run after the rules you make here: a message that one of your rules stops does not reach them, and neither do messages marked as spam.</value></data>
+  <data name="TakeOverKeep" xml:space="preserve"><value>Keep running my existing filters</value></data>
+  <data name="TakeOverOff" xml:space="preserve"><value>Switch them off</value></data>
+  <data name="TakeOverPhone" xml:space="preserve"><value>An out-of-office message set in SOGo or on a phone works only as long as these filters keep running.</value></data>
+  <data name="TakeOverConfirm" xml:space="preserve"><value>Set up</value></data>
+  <data name="ScriptShow" xml:space="preserve"><value>Show the filters of {0}</value></data>
+  <data name="ScriptMissing" xml:space="preserve"><value>These filters do not exist on the mail server at the moment. They run again as soon as the other program writes them.</value></data>
+  <data name="ScriptCopy" xml:space="preserve"><value>Text of the filters</value></data>
+  <data name="PreviousTitle" xml:space="preserve"><value>Filters from {0}</value></data>
+  <data name="PreviousText" xml:space="preserve"><value>These filters were made with another program. They run after the rules above, for every message no rule has stopped.</value></data>
+  <data name="PreviousKeep" xml:space="preserve"><value>Keep running</value></data>
+  <data name="PreviousOffQuestion" xml:space="preserve"><value>Filters, automatic reply and forwarding of these filters stop working, also an out-of-office message set on a phone. They stay on the mail server, and you can switch them on again.</value></data>
+  <data name="PreviousOff" xml:space="preserve"><value>Switch off</value></data>
+  <data name="Finding.vacation" xml:space="preserve"><value>They seem to contain an automatic reply.</value></data>
+  <data name="Finding.redirect" xml:space="preserve"><value>They seem to send mail on to another address.</value></data>
+  <data name="Finding.notify" xml:space="preserve"><value>They seem to send notifications.</value></data>
+  <data name="TwoReplies" xml:space="preserve"><value>Your previous filters also contain an automatic reply. As long as both are on, the mail server sends neither, and your rules do not work.</value></data>
+  <data name="TwoRepliesRefused" xml:space="preserve"><value>Your previous filters also contain an automatic reply. Only one can be active.</value></data>
+  <data name="TwoRepliesSwitch" xml:space="preserve"><value>Switch off the previous filters and turn this reply on</value></data>
+  <data name="TwoRepliesKeepNew" xml:space="preserve"><value>Switch off the previous filters</value></data>
+  <data name="Failure.provider-unreachable" xml:space="preserve"><value>The mail server cannot be reached. Nothing was changed.</value></data>
+  <data name="Failure.permission-denied" xml:space="preserve"><value>Rules are not available for this mailbox. Ask your administrator whether it may use Sieve filters.</value></data>
+  <data name="Failure.state-mismatch" xml:space="preserve"><value>This was changed elsewhere. You see the current state, and your last change was not applied.</value></data>
+  <data name="Failure.rules-foreign-script" xml:space="preserve"><value>Another program has become the active filter program meanwhile. Nothing was changed.</value></data>
+  <data name="Failure.rules-script-rejected" xml:space="preserve"><value>The mail server did not accept the rules. The old ones are still active.</value></data>
+  <data name="Failure.validation-failed" xml:space="preserve"><value>Something is missing or wrong. Please check the marked fields.</value></data>
+  <data name="Failure.unsupported-by-account" xml:space="preserve"><value>The mail server does not support this.</value></data>
+  <data name="Failure.policy-violation" xml:space="preserve"><value>Your administrator does not allow mail to be sent to this address.</value></data>
+  <data name="Failure.limit-exceeded" xml:space="preserve"><value>That is more than the mail server can take: too many rules, addresses or characters.</value></data>
+  <data name="Failure.over-quota" xml:space="preserve"><value>The mailbox has no room left for the rules.</value></data>
+  <data name="Failure.conflict" xml:space="preserve"><value>This contradicts something else that is switched on.</value></data>
+  <data name="Failure.other" xml:space="preserve"><value>That did not work. Please try again.</value></data>
+  <data name="ServerSaid" xml:space="preserve"><value>Message from the mail server</value></data>
+  <data name="AllowedDomains" xml:space="preserve"><value>Allowed domains: {0}</value></data>
+  <data name="AllowedDomainsNone" xml:space="preserve"><value>Only addresses of your own domains are allowed.</value></data>
+  <data name="Error.required" xml:space="preserve"><value>Please fill this in.</value></data>
+  <data name="Error.too-long" xml:space="preserve"><value>This is too long.</value></data>
+  <data name="Error.too-many" xml:space="preserve"><value>These are too many.</value></data>
+  <data name="Error.out-of-range" xml:space="preserve"><value>This value is not possible.</value></data>
+  <data name="Error.invalid-value" xml:space="preserve"><value>This value is not possible.</value></data>
+  <data name="Error.invalid-character" xml:space="preserve"><value>This contains characters that are not allowed.</value></data>
+  <data name="Error.invalid-address" xml:space="preserve"><value>This is not a complete mail address.</value></data>
+  <data name="Error.invalid-header-name" xml:space="preserve"><value>This is not the name of a message header.</value></data>
+  <data name="Error.exclusive-condition" xml:space="preserve"><value>“Apply to all messages” can only stand alone.</value></data>
+  <data name="Error.several-final-actions" xml:space="preserve"><value>A message can only be moved, deleted or marked as junk once.</value></data>
+  <data name="Error.folder-not-found" xml:space="preserve"><value>Please choose a folder that exists.</value></data>
+  <data name="Error.own-address" xml:space="preserve"><value>This is your own address. The message would come back.</value></data>
+  <data name="Error.period-ended" xml:space="preserve"><value>This is in the past.</value></data>
+  <data name="Error.unsupported" xml:space="preserve"><value>The mail server does not support this.</value></data>
+  <data name="Error.policy-violation" xml:space="preserve"><value>Your administrator does not allow this domain.</value></data>
+  <data name="Error.duplicate-id" xml:space="preserve"><value>This rule exists twice.</value></data>
+  <data name="RuleNew" xml:space="preserve"><value>New rule</value></data>
+  <data name="RuleEditTitle" xml:space="preserve"><value>Edit rule</value></data>
+  <data name="RuleBack" xml:space="preserve"><value>Back to the rules</value></data>
+  <data name="RuleName" xml:space="preserve"><value>Name</value></data>
+  <data name="RuleNameHint" xml:space="preserve"><value>Name your rule</value></data>
+  <data name="RuleConditions" xml:space="preserve"><value>Add a condition</value></data>
+  <data name="RuleConditionsStep" xml:space="preserve"><value>Conditions</value></data>
+  <data name="RuleConditionAdd" xml:space="preserve"><value>Add another condition</value></data>
+  <data name="RuleActionsStep" xml:space="preserve"><value>Actions</value></data>
+  <data name="RuleActionAdd" xml:space="preserve"><value>Add another action</value></data>
+  <data name="RuleExceptionsStep" xml:space="preserve"><value>Exceptions</value></data>
+  <data name="RuleExceptionAdd" xml:space="preserve"><value>Add an exception</value></data>
+  <data name="RuleChooseCondition" xml:space="preserve"><value>Select a condition</value></data>
+  <data name="RuleChooseAction" xml:space="preserve"><value>Select an action</value></data>
+  <data name="RuleConditionOf" xml:space="preserve"><value>Condition {0} of {1}</value></data>
+  <data name="RuleActionOf" xml:space="preserve"><value>Action {0} of {1}</value></data>
+  <data name="RuleExceptionOf" xml:space="preserve"><value>Exception {0} of {1}</value></data>
+  <data name="RuleRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="RuleMatch" xml:space="preserve"><value>When does the rule apply?</value></data>
+  <data name="RuleMatchAll" xml:space="preserve"><value>All conditions must match</value></data>
+  <data name="RuleMatchAny" xml:space="preserve"><value>Any condition may match</value></data>
+  <data name="RuleStop" xml:space="preserve"><value>Stop processing more rules</value></data>
+  <data name="RuleStopHint" xml:space="preserve"><value>Later rules and the previous filters do not see a message this rule applies to.</value></data>
+  <data name="RuleConflictOther" xml:space="preserve"><value>Other rules were changed elsewhere while you were editing. Your rule is still here and not saved yet.</value></data>
+  <data name="RuleConflictSame" xml:space="preserve"><value>This rule was changed or deleted elsewhere while you were editing it.</value></data>
+  <data name="RuleSaveMine" xml:space="preserve"><value>Save my version</value></data>
+  <data name="RuleDiscard" xml:space="preserve"><value>Discard</value></data>
+  <data name="RedirectQuestion" xml:space="preserve"><value>Messages will be sent to {0}, outside your organisation. Is that what you want?</value></data>
+  <data name="RedirectConfirm" xml:space="preserve"><value>Yes, save</value></data>
+  <data name="TokenHint.addresses" xml:space="preserve"><value>Mail address, then Enter</value></data>
+  <data name="TokenHint.words" xml:space="preserve"><value>Word or phrase, then Enter</value></data>
+  <data name="TokenRemove" xml:space="preserve"><value>Remove {0}</value></data>
+  <data name="HeaderName" xml:space="preserve"><value>Name of the header</value></data>
+  <data name="Words" xml:space="preserve"><value>Words</value></data>
+  <data name="Addresses" xml:space="preserve"><value>Addresses</value></data>
+  <data name="SizeAtLeast" xml:space="preserve"><value>At least</value></data>
+  <data name="SizeAtMost" xml:space="preserve"><value>At most</value></data>
+  <data name="SizeUnit" xml:space="preserve"><value>Unit</value></data>
+  <data name="FolderChoose" xml:space="preserve"><value>Select a folder</value></data>
+  <data name="FolderLabel" xml:space="preserve"><value>Folder</value></data>
+  <data name="FolderGone" xml:space="preserve"><value>a deleted folder</value></data>
+  <data name="Hint.hasAttachment" xml:space="preserve"><value>The mail server decides by the structure of the message and can be wrong, for example with pictures in a signature.</value></data>
+  <data name="Hint.redirectTo" xml:space="preserve"><value>The message is sent on unchanged and also stays in your mailbox.</value></data>
+  <data name="Hint.markAsJunk" xml:space="preserve"><value>Moves the message to the junk folder. The spam filter does not learn from it.</value></data>
+  <data name="Hint.delete" xml:space="preserve"><value>Moves the message to the deleted items.</value></data>
+  <data name="Group.people" xml:space="preserve"><value>People</value></data>
+  <data name="Group.me" xml:space="preserve"><value>My name is</value></data>
+  <data name="Group.subject" xml:space="preserve"><value>Subject</value></data>
+  <data name="Group.keywords" xml:space="preserve"><value>Keywords</value></data>
+  <data name="Group.message" xml:space="preserve"><value>Message includes</value></data>
+  <data name="Group.size" xml:space="preserve"><value>Message size</value></data>
+  <data name="Group.all" xml:space="preserve"><value>All messages</value></data>
+  <data name="Group.organize" xml:space="preserve"><value>Organize</value></data>
+  <data name="Group.mark" xml:space="preserve"><value>Mark message</value></data>
+  <data name="Group.route" xml:space="preserve"><value>Route</value></data>
+  <data name="Choice.from" xml:space="preserve"><value>From</value></data>
+  <data name="Choice.to" xml:space="preserve"><value>To</value></data>
+  <data name="Choice.recipientIsMe:to" xml:space="preserve"><value>I’m on the To line</value></data>
+  <data name="Choice.recipientIsMe:cc" xml:space="preserve"><value>I’m on the Cc line</value></data>
+  <data name="Choice.recipientIsMe:toOrCc" xml:space="preserve"><value>I’m on the To or Cc line</value></data>
+  <data name="Choice.recipientIsMe:notTo" xml:space="preserve"><value>I’m not on the To line</value></data>
+  <data name="Choice.recipientIsMe:only" xml:space="preserve"><value>I’m the only recipient</value></data>
+  <data name="Choice.subject" xml:space="preserve"><value>Subject includes</value></data>
+  <data name="Choice.subjectOrBody" xml:space="preserve"><value>Subject or body includes</value></data>
+  <data name="Choice.body" xml:space="preserve"><value>Message body includes</value></data>
+  <data name="Choice.senderAddress" xml:space="preserve"><value>Sender address includes</value></data>
+  <data name="Choice.recipientAddress" xml:space="preserve"><value>Recipient address includes</value></data>
+  <data name="Choice.header" xml:space="preserve"><value>Message header includes</value></data>
+  <data name="Choice.hasAttachment" xml:space="preserve"><value>Has attachment</value></data>
+  <data name="Choice.size:min" xml:space="preserve"><value>At least</value></data>
+  <data name="Choice.size:max" xml:space="preserve"><value>At most</value></data>
+  <data name="Choice.size:range" xml:space="preserve"><value>Between</value></data>
+  <data name="Choice.all" xml:space="preserve"><value>Apply to all messages</value></data>
+  <data name="Choice.moveToFolder" xml:space="preserve"><value>Move to</value></data>
+  <data name="Choice.copyToFolder" xml:space="preserve"><value>Copy to</value></data>
+  <data name="Choice.delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Choice.markAsRead" xml:space="preserve"><value>Mark as read</value></data>
+  <data name="Choice.flag" xml:space="preserve"><value>Flag</value></data>
+  <data name="Choice.markAsJunk" xml:space="preserve"><value>Mark as junk</value></data>
+  <data name="Choice.redirectTo" xml:space="preserve"><value>Redirect to</value></data>
+  <data name="Say.if" xml:space="preserve"><value>If {0}</value></data>
+  <data name="Say.all" xml:space="preserve"><value>it is any message</value></data>
+  <data name="Say.every" xml:space="preserve"><value>For every message</value></data>
+  <data name="Say.unless" xml:space="preserve"><value>{0}, unless {1}</value></data>
+  <data name="Say.then" xml:space="preserve"><value>{0}: {1}.</value></data>
+  <data name="Say.and" xml:space="preserve"><value>and</value></data>
+  <data name="Say.or" xml:space="preserve"><value>or</value></data>
+  <data name="Say.stop" xml:space="preserve"><value>stop processing more rules</value></data>
+  <data name="Say.quote" xml:space="preserve"><value>“{0}”</value></data>
+  <data name="Say.from" xml:space="preserve"><value>the message is from {0}</value></data>
+  <data name="Say.to" xml:space="preserve"><value>the message is addressed to {0}</value></data>
+  <data name="Say.recipientIsMe:to" xml:space="preserve"><value>I’m on the To line</value></data>
+  <data name="Say.recipientIsMe:cc" xml:space="preserve"><value>I’m on the Cc line</value></data>
+  <data name="Say.recipientIsMe:toOrCc" xml:space="preserve"><value>I’m on the To or Cc line</value></data>
+  <data name="Say.recipientIsMe:notTo" xml:space="preserve"><value>I’m not on the To line</value></data>
+  <data name="Say.recipientIsMe:only" xml:space="preserve"><value>I’m the only recipient</value></data>
+  <data name="Say.subject" xml:space="preserve"><value>the subject includes {0}</value></data>
+  <data name="Say.subjectOrBody" xml:space="preserve"><value>the subject or body includes {0}</value></data>
+  <data name="Say.body" xml:space="preserve"><value>the message body includes {0}</value></data>
+  <data name="Say.senderAddress" xml:space="preserve"><value>the sender’s address includes {0}</value></data>
+  <data name="Say.recipientAddress" xml:space="preserve"><value>a recipient’s address includes {0}</value></data>
+  <data name="Say.header" xml:space="preserve"><value>the header {1} includes {0}</value></data>
+  <data name="Say.hasAttachment" xml:space="preserve"><value>the message has an attachment</value></data>
+  <data name="Say.size:min" xml:space="preserve"><value>the message has at least {0}</value></data>
+  <data name="Say.size:max" xml:space="preserve"><value>the message has at most {1}</value></data>
+  <data name="Say.size:range" xml:space="preserve"><value>the message has between {0} and {1}</value></data>
+  <data name="Say.moveToFolder" xml:space="preserve"><value>move it to {0}</value></data>
+  <data name="Say.copyToFolder" xml:space="preserve"><value>copy it to {0}</value></data>
+  <data name="Say.delete" xml:space="preserve"><value>delete it</value></data>
+  <data name="Say.markAsRead" xml:space="preserve"><value>mark it as read</value></data>
+  <data name="Say.flag" xml:space="preserve"><value>flag it</value></data>
+  <data name="Say.markAsJunk" xml:space="preserve"><value>mark it as junk</value></data>
+  <data name="Say.redirectTo" xml:space="preserve"><value>redirect it to {0}</value></data>
+  <data name="Replies" xml:space="preserve"><value>Automatic replies</value></data>
+  <data name="RepliesLede" xml:space="preserve"><value>Tell people that you are away. Whoever writes to one of your addresses in To or Cc gets one reply, mailing lists and automatic messages never do.</value></data>
+  <data name="RepliesOn" xml:space="preserve"><value>Automatic replies on</value></data>
+  <data name="RepliesPeriod" xml:space="preserve"><value>Send replies only during a time period</value></data>
+  <data name="RepliesStart" xml:space="preserve"><value>Start time</value></data>
+  <data name="RepliesEnd" xml:space="preserve"><value>End time</value></data>
+  <data name="RepliesPeriodHint" xml:space="preserve"><value>One of the two may stay empty. The times are those of this device.</value></data>
+  <data name="RepliesText" xml:space="preserve"><value>Message</value></data>
+  <data name="RepliesSubject" xml:space="preserve"><value>Subject</value></data>
+  <data name="RepliesSubjectHint" xml:space="preserve"><value>Leave it empty for “Auto:” and the subject of the message.</value></data>
+  <data name="RepliesInterval" xml:space="preserve"><value>Reply to each sender at most</value></data>
+  <data name="RepliesDays" xml:space="preserve"><value>every {0} days</value></data>
+  <data name="RepliesDay" xml:space="preserve"><value>once a day</value></data>
+  <data name="RepliesOutside" xml:space="preserve"><value>Senders outside your organisation</value></data>
+  <data name="RepliesOutsideSame" xml:space="preserve"><value>Get the same message</value></data>
+  <data name="RepliesOutsideOther" xml:space="preserve"><value>Get a different message</value></data>
+  <data name="RepliesOutsideNone" xml:space="preserve"><value>Get no reply</value></data>
+  <data name="RepliesOutsideText" xml:space="preserve"><value>Message to senders outside</value></data>
+  <data name="RepliesPhone" xml:space="preserve"><value>Do not also set an out-of-office message in SOGo or on a phone. The mail server then sends neither, and your rules stop working.</value></data>
+  <data name="RepliesPrevious" xml:space="preserve"><value>Your previous filters contain an automatic reply. It is changed in the program that made it.</value></data>
+  <data name="RepliesUnsupported" xml:space="preserve"><value>The mail server does not support automatic replies.</value></data>
+  <data name="Status.off" xml:space="preserve"><value>Off</value></data>
+  <data name="Status.scheduled" xml:space="preserve"><value>Scheduled from {0}</value></data>
+  <data name="Status.active" xml:space="preserve"><value>Active</value></data>
+  <data name="Status.activeUntil" xml:space="preserve"><value>Active until {0}</value></data>
+  <data name="Status.ended" xml:space="preserve"><value>Ended on {0}</value></data>
+  <data name="Forwarding" xml:space="preserve"><value>Forwarding</value></data>
+  <data name="ForwardingLede" xml:space="preserve"><value>Send a copy of all incoming mail to another address. Messages the mail server has marked as spam are not forwarded.</value></data>
+  <data name="ForwardingOn" xml:space="preserve"><value>Enable forwarding</value></data>
+  <data name="ForwardingTo" xml:space="preserve"><value>Forward my mail to</value></data>
+  <data name="ForwardingKeep" xml:space="preserve"><value>Keep a copy of forwarded messages</value></data>
+  <data name="ForwardingNoCopy" xml:space="preserve"><value>Forwarded messages then leave this mailbox and reach neither your rules nor the previous filters. Automatic replies are still sent.</value></data>
+  <data name="ForwardingPrevious" xml:space="preserve"><value>Your previous filters also seem to send mail on. Both apply.</value></data>
+  <data name="ForwardingUnsupported" xml:space="preserve"><value>The mail server does not support forwarding.</value></data>
+  <data name="FormUnsaved" xml:space="preserve"><value>Unsaved changes</value></data>
+  <data name="FormGuard" xml:space="preserve"><value>This page has unsaved changes.</value></data>
+  <data name="FormKeep" xml:space="preserve"><value>Keep editing</value></data>
+  <data name="FormLoadCurrent" xml:space="preserve"><value>Load current</value></data>
+  <data name="FormOverwrite" xml:space="preserve"><value>Overwrite</value></data>
+  <data name="FormConflict" xml:space="preserve"><value>These settings were changed elsewhere.</value></data>
+  <data name="CreateRule" xml:space="preserve"><value>Create rule from this message</value></data>
+  <data name="MessagesFrom" xml:space="preserve"><value>Messages from {0}</value></data>
+  <data name="DeleteFolderRules" xml:space="preserve"><value>These rules use the folder and will leave messages in the inbox: {0}.</value></data>
+</root>

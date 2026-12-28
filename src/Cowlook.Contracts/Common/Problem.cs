@@ -6,9 +6,16 @@ namespace Cowlook.Contracts;
 /// <param name="TraceId">Finds the request in the log of the server.</param>
 /// <param name="Retryable">Whether the same request may succeed later without a change.</param>
 /// <param name="RetryAfter">Seconds to wait, the same as the header <c>Retry-After</c>.</param>
-/// <param name="Reason">For <c>unauthenticated</c>: why there is no session, a constant of <see cref="SignInReasons"/>.</param>
+/// <param name="Reason">
+/// For <c>unauthenticated</c>: why there is no session, a constant of <see cref="SignInReasons"/>. For <c>conflict</c>: with what,
+/// for example <c>two-replies</c>.
+/// </param>
 /// <param name="CurrentEtag">For <c>state-mismatch</c>: the version that is stored now.</param>
-/// <param name="Errors">For <c>validation-failed</c>: every finding.</param>
+/// <param name="Errors">For <c>validation-failed</c> and every other code that is about single members: every finding.</param>
+/// <param name="State">For <c>rules-foreign-script</c>: a constant of <see cref="RuleStates"/>.</param>
+/// <param name="ItemId">For <c>rules-script-rejected</c>: the rule it is about.</param>
+/// <param name="Line">For <c>rules-script-rejected</c>: line of the refused script.</param>
+/// <param name="ProviderDiagnostic">What the mail server said. To be shown as plain text.</param>
 public sealed record Problem(
     string Type,
     string Title,
@@ -20,4 +27,8 @@ public sealed record Problem(
     string? Detail = null,
     string? Reason = null,
     string? CurrentEtag = null,
-    IReadOnlyList<FieldError>? Errors = null);
+    IReadOnlyList<FieldError>? Errors = null,
+    string? State = null,
+    Guid? ItemId = null,
+    int? Line = null,
+    string? ProviderDiagnostic = null);

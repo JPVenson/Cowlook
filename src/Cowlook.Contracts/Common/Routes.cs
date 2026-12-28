@@ -31,6 +31,15 @@ public static class Routes
     public const string Signatures = "signatures";
     public const string People = "people";
     public const string TrustedSenders = "trusted-senders";
+    /// <summary>Below an account.</summary>
+    public const string Rules = "rules";
+
+    public const string RuleScript = "rules/script";
+    public const string RuleTakeOver = "rules/actions/take-over";
+    public const string RuleRelease = "rules/actions/release";
+    public const string RuleRestore = "rules/actions/restore";
+    public const string AutomaticReply = "auto-reply";
+    public const string Forwarding = "forwarding";
     public const string Threads = "threads";
     public const string Stream = "stream";
     public const string States = "states";

@@ -179,6 +179,16 @@ public sealed partial class MailPage : IDisposable
 
     private void OpenOutbox() => panel = "Outbox";
 
+    /// <summary>Opens the rule editor with the sender of a message filled in.</summary>
+    private void CreateRule(MessageSummary message)
+    {
+        if (message.From is { } sender)
+        {
+            Shell.OpenSettings("rules", new(Text.Format("MessagesFrom", sender.Name ?? sender.Address), true, "all", [new(RuleConditionTypes.From, Addresses: [sender.Address])], [],
+                [new(RuleActionTypes.MoveToFolder)], StopProcessing: true));
+        }
+    }
+
     private void OpenFolders()
     {
         panel = "Folders";

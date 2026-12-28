@@ -10,6 +10,10 @@ public static class StateTypes
     // Counted for each account.
     public const string Folder = "folder";
     public const string Message = "message";
+    public const string Rules = "rules";
+
+    /// <summary>Automatic replies and forwarding.</summary>
+    public const string MailboxSettings = "mailboxSettings";
 
     public const string Draft = "draft";
     public const string Outbox = "outbox";

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Cowlook.Core.Configuration;
+using Cowlook.Core.Rules;
 using Microsoft.Extensions.Configuration.EnvironmentVariables;
 using Microsoft.Extensions.Configuration.Json;
 
@@ -233,6 +234,9 @@ internal sealed partial class ConfigurationReader(IConfigurationRoot configurati
         MailAddressPattern().IsMatch(text) || DomainPattern().IsMatch(text)
             ? (text.ToLowerInvariant(), null)
             : (null, "must be a mail address, a domain, or *. followed by a domain");
+
+    public static (string? Value, string? Error) ParseDomain(string text) =>
+        MailAddressSyntax.TryNormalizeDomain(text, out var domain) ? (domain, null) : (null, "must be a domain");
 
     private const string EnvironmentPrefix = "environment variable ";
 

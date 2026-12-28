@@ -41,7 +41,7 @@ public sealed class MailcowSignInController(IMailcowSignInService signIn, BackEn
         CorrelationCookie.Delete(HttpContext, security);
         try
         {
-            var completed = await signIn.CompleteAsync(state, code, correlation, ClientOf(HttpContext), cancellationToken);
+            var completed = await signIn.CompleteAsync(state, code, correlation, RequestClient.Of(HttpContext), cancellationToken);
             SessionCookie.Append(HttpContext, security, completed.Session);
             Response.Headers.Location = completed.ReturnPath;
         }
@@ -51,11 +51,5 @@ public sealed class MailcowSignInController(IMailcowSignInService signIn, BackEn
         }
 
         return StatusCode(StatusCodes.Status303SeeOther);
-    }
-
-    private static ClientInfo ClientOf(HttpContext http)
-    {
-        var userAgent = http.Request.Headers.UserAgent.ToString();
-        return new(http.Connection.RemoteIpAddress?.ToString(), userAgent.Length > 256 ? userAgent[..256] : userAgent);
     }
 }

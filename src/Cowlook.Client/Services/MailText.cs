@@ -16,6 +16,8 @@ internal sealed class MailText(string language, string fallback)
 
     private static readonly ResourceManager ComposeEnglish = new("Cowlook.Client.Resources.ComposeResources", typeof(MailText).Assembly);
     private static readonly ResourceManager ComposeGerman = new("Cowlook.Client.Resources.ComposeResourcesDe", typeof(MailText).Assembly);
+    private static readonly ResourceManager RulesEnglish = new("Cowlook.Client.Resources.RuleResources", typeof(MailText).Assembly);
+    private static readonly ResourceManager RulesGerman = new("Cowlook.Client.Resources.RuleResourcesDe", typeof(MailText).Assembly);
 
     public bool IsGerman { get; } = (language, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) switch
     {
@@ -34,10 +36,14 @@ internal sealed class MailText(string language, string fallback)
         (IsGerman ? German : English).GetString(key, CultureInfo.InvariantCulture)
         ?? (IsGerman ? SettingsGerman : SettingsEnglish).GetString(key, CultureInfo.InvariantCulture)
         ?? (IsGerman ? ComposeGerman : ComposeEnglish).GetString(key, CultureInfo.InvariantCulture)
+        ?? (IsGerman ? RulesGerman : RulesEnglish).GetString(key, CultureInfo.InvariantCulture)
         ?? throw new MissingManifestResourceException(key);
 
     /// <summary>What a problem of the API means for somebody who writes a message.</summary>
     public string Problem(string code) => (IsGerman ? ComposeGerman : ComposeEnglish).GetString($"Problem.{code}", CultureInfo.InvariantCulture) ?? this["Problem.other"];
+
+    /// <summary>A text with values in it.</summary>
+    public string Format(string key, params object?[] values) => string.Format(Culture, this[key], values);
 
     public string FolderName(FolderSummary folder) => folder.Role switch
     {

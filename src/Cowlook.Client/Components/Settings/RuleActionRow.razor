@@ -1,0 +1,42 @@
+<div class="cl-rule-row" role="group" aria-label="@Label">
+    <div class="cl-rule-row-head">
+        <select aria-label="@Label" aria-invalid="@(OwnError is null ? null : "true")" value="@(Action?.Type ?? "")" @onchange="ChooseAsync" @ref="select" data-cl-command="rules.action.type">
+            <option value="" disabled>@Text["RuleChooseAction"]</option>
+            @foreach (var (group, keys) in RuleChoices.Supported(RuleChoices.Actions, Abilities.Actions))
+            {
+                <optgroup label="@Text[$"Group.{group}"]">
+                    @foreach (var key in keys)
+                    {
+                        <option value="@key">@Text[$"Choice.{key}"]</option>
+                    }
+                </optgroup>
+            }
+            @if (Action is not null && !Abilities.Actions.Contains(Action.Type))
+            {
+                <option value="@Action.Type">@Text[$"Choice.{Action.Type}"]</option>
+            }
+        </select>
+        <button type="button" class="cl-icon-button" data-cl-command="rules.action.remove" title="@Text["RuleRemove"]" aria-label="@($"{Text["RuleRemove"]}: {Label}")" @onclick="Removed"><Icon Name="close" /></button>
+    </div>
+    @if (OwnError is { } error)
+    {
+        <p class="cl-field-error">@error</p>
+    }
+    @if (Action is { } action)
+    {
+        @if (action.Type is RuleActionTypes.MoveToFolder or RuleActionTypes.CopyToFolder)
+        {
+            <FolderSelect Folders="Mail.Folders" Selected="action.FolderId" MissingName="@action.FolderPath" Label="@($"{Label}: {Text["FolderLabel"]}")"
+                          Error="@RuleErrors.At(Text, Failure, $"{Path}/folderId")" Changed="id => Changed.InvokeAsync(action with { FolderId = id, FolderPath = null })" />
+        }
+        else if (action.Recipients is { } recipients)
+        {
+            <TokenInput IsAddress Values="recipients" Label="@($"{Label}: {Text["Addresses"]}")"
+                        Error="@RuleErrors.At(Text, Failure, $"{Path}/recipients", Abilities.AllowedRedirectDomains)" Changed="values => Changed.InvokeAsync(action with { Recipients = values })" />
+        }
+        @if (action.Type is RuleActionTypes.RedirectTo or RuleActionTypes.MarkAsJunk or RuleActionTypes.Delete)
+        {
+            <p class="cl-hint">@Text[$"Hint.{action.Type}"]</p>
+        }
+    }
+</div>

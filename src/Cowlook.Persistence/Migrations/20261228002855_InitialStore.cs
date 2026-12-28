@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Cowlook.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261227234540_InitialStore : Migration
+public partial class _20261228002855_InitialStore : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -39,7 +39,8 @@ public partial class _20261227234540_InitialStore : Migration
                 session_id = table.Column<Guid>(type: "uuid", nullable: true),
                 client_address = table.Column<string>(type: "text", nullable: true),
                 user_agent = table.Column<string>(type: "text", nullable: true),
-                trace_id = table.Column<string>(type: "text", nullable: true)
+                trace_id = table.Column<string>(type: "text", nullable: true),
+                detail = table.Column<string>(type: "text", nullable: true)
             },
             constraints: table =>
             {
@@ -355,6 +356,31 @@ public partial class _20261227234540_InitialStore : Migration
                 table.PrimaryKey("PK_identity", x => new { x.account_id, x.id });
                 table.ForeignKey(
                     name: "FK_identity_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "rule_version",
+            schema: "core",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                written_revision = table.Column<string>(type: "text", nullable: true, collation: "C"),
+                written = table.Column<byte[]>(type: "bytea", nullable: true),
+                previous = table.Column<byte[]>(type: "bytea", nullable: true),
+                is_previous_genuine = table.Column<bool>(type: "boolean", nullable: false),
+                redirect_targets = table.Column<string[]>(type: "text[]", nullable: false),
+                updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_rule_version", x => x.account_id);
+                table.ForeignKey(
+                    name: "FK_rule_version_account_account_id",
                     column: x => x.account_id,
                     principalSchema: "core",
                     principalTable: "account",
@@ -792,6 +818,10 @@ public partial class _20261227234540_InitialStore : Migration
         migrationBuilder.DropTable(
             name: "pending_authorization",
             schema: "auth");
+
+        migrationBuilder.DropTable(
+            name: "rule_version",
+            schema: "core");
 
         migrationBuilder.DropTable(
             name: "send_operation",

@@ -1,5 +1,6 @@
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
+using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
@@ -15,26 +16,39 @@ public sealed partial class SettingsDialog
     private static readonly SettingsPage[] Catalog =
     [
         new("list", "Mail", MailCategory, ["list", "density", "sender", "preview"]),
+        new("rules", "Rules", MailCategory, ["rules", "filter", "sort", "move", "sieve", "Filter"]),
+        new("forwarding", "Forwarding", MailCategory, ["forward", "redirect", "Umleitung"]),
         new("reading", "SettingsReading", MailCategory, ["reading", "pane", "position"]),
         new("compose", "SettingsCompose", MailCategory, ["compose", "signature", "signatur", "sender", "absender", "undo", "bcc", "reply"]),
         new("appearance", "SettingsAppearance", General, ["theme", "light", "dark"]),
         new("language", "Language", General, ["language", "culture", "date"]),
-        new("account", "SettingsAccount", Account, ["account", "profile"])
+        new("account", "SettingsAccount", Account, ["account", "profile"]),
+        new("replies", "Replies", Account, ["automatic", "reply", "out of office", "vacation", "away", "Abwesenheit"])
     ];
 
     private ElementReference closeButton;
     private ElementReference content;
+    private readonly SettingsGuard guard = new();
+    private ElementReference stayButton;
     private string query = string.Empty;
+    private RuleEntry? draft;
+
+    /// <summary>What was asked for while a page had unsaved changes.</summary>
+    private Func<Task>? leaving;
+    private bool focusesStay;
 
     [Inject] private ISessionService Session { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter] public EventCallback Close { get; set; }
 
-    /// <summary>The page to begin with, or null for the first.</summary>
-    [Parameter] public string? Page { get; set; }
-
     /// <summary>Raised after a setting was saved, so that the page behind the dialog follows.</summary>
     [Parameter] public EventCallback Changed { get; set; }
+
+    /// <summary>Name of the page to open first.</summary>
+    [Parameter] public string? InitialPage { get; set; }
+
+    /// <summary>A new rule to open in the editor.</summary>
+    [Parameter] public RuleEntry? NewRule { get; set; }
 
     private SettingsPage Current { get; set; } = Catalog[0];
 
@@ -52,32 +66,67 @@ public sealed partial class SettingsDialog
         }
     }
 
-    protected override void OnInitialized() => Current = Catalog.FirstOrDefault(page => page.Name == Page) ?? Catalog[0];
+    protected override void OnInitialized() => (Current, draft) = (Catalog.FirstOrDefault(page => page.Name == InitialPage) ?? Catalog[0], NewRule);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (focusesStay)
+        {
+            focusesStay = false;
+            await stayButton.FocusAsync();
+        }
+
         if (firstRender)
         {
             await closeButton.FocusAsync();
         }
     }
 
-    private void SelectCategory(SettingsCategory category) => Current = Catalog.First(page => page.Category == category);
+    private Task SelectCategoryAsync(SettingsCategory category) => GoAsync(() =>
+    {
+        Current = Catalog.First(page => page.Category == category);
+        return Task.CompletedTask;
+    });
 
-    private async Task SelectPageAsync(SettingsPage page)
+    private Task OpenPageAsync(string name) => SelectPageAsync(Catalog.First(page => page.Name == name));
+
+    private Task CloseAsync() => GoAsync(Close.InvokeAsync);
+
+    /// <summary>Goes somewhere else, unless something would be lost. Then it asks first.</summary>
+    private Task GoAsync(Func<Task> go)
+    {
+        if (!guard.IsDirty)
+        {
+            leaving = null;
+            return go();
+        }
+
+        (leaving, focusesStay) = (go, true);
+        return Task.CompletedTask;
+    }
+
+    private Task LeaveAsync()
+    {
+        var go = leaving!;
+        (leaving, guard.IsDirty) = (null, false);
+        return go();
+    }
+
+    private Task SelectPageAsync(SettingsPage page) => GoAsync(async () =>
     {
         Current = page;
         await content.FocusAsync();
-    }
+    });
 
-    private void SelectResult(SettingsPage page)
+    private Task SelectResultAsync(SettingsPage page) => GoAsync(() =>
     {
         query = string.Empty;
         Current = page;
-    }
+        return Task.CompletedTask;
+    });
 
     private Task CloseOnEscape(KeyboardEventArgs args) =>
-        args.Key == "Escape" ? Close.InvokeAsync() : Task.CompletedTask;
+        args.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
 
     /// <param name="Label">Resource key.</param>
     private sealed record SettingsCategory(string Name, string Label, string Icon);

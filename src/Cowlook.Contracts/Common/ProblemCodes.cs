@@ -34,6 +34,29 @@ public static class ProblemCodes
     public const string MessageRefused = "message-refused";
     public const string AttachmentUnavailable = "attachment-unavailable";
     public const string AccessEnded = "access-ended";
+    /// <summary>The header <c>If-Match</c> is missing.</summary>
+    public const string PreconditionRequired = "precondition-required";
+
+    /// <summary>The request contradicts something else that is set. <see cref="Problem.Reason"/> says what.</summary>
+    public const string Conflict = "conflict";
+
+    /// <summary>The mail server does not let this mailbox do that.</summary>
+    public const string PermissionDenied = "permission-denied";
+
+    public const string UnsupportedByAccount = "unsupported-by-account";
+    public const string LimitExceeded = "limit-exceeded";
+
+    /// <summary>The mailbox has no room left.</summary>
+    public const string OverQuota = "over-quota";
+
+    /// <summary>The operator does not allow this target.</summary>
+    public const string PolicyViolation = "policy-violation";
+
+    /// <summary>Another program filters the mail or has changed cowlook's filter. <see cref="Problem.State"/> says which.</summary>
+    public const string RulesForeignScript = "rules-foreign-script";
+
+    /// <summary>The mail server did not accept what cowlook wrote.</summary>
+    public const string RulesScriptRejected = "rules-script-rejected";
 
     public const string InternalError = "internal-error";
 }

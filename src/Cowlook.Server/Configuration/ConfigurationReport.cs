@@ -36,7 +36,8 @@ internal static class ConfigurationReport
         {
             output.WriteLine($"Back end {backEnd.Id} [{backEnd.Type}] {backEnd.WebUrl}");
             output.WriteLine($"  imap {backEnd.Imap.Endpoint.Host}:{backEnd.Imap.Endpoint.Port}, at most {backEnd.Imap.MaxConnections} connections"
-                + $" | smtp {backEnd.Smtp.Host}:{backEnd.Smtp.Port}");
+                + $" | smtp {backEnd.Smtp.Host}:{backEnd.Smtp.Port}"
+                + $" | sieve {backEnd.Filters.Endpoint.Host}:{backEnd.Filters.Endpoint.Port}");
             output.WriteLine($"  redirect address to register: {hosting.PublicUrl}auth/oauth/{backEnd.Id}/callback");
         }
         else

@@ -178,7 +178,8 @@ public sealed class ApiTests(CowlookServer server)
         var before = await ReadStatesAsync();
         Assert.Equal([StateTypes.Account, StateTypes.Settings], before.Principal.Keys.Order(StringComparer.Ordinal));
         var account = Assert.Single(before.Accounts);
-        Assert.Equal([StateTypes.Draft, StateTypes.Folder, StateTypes.Identity, StateTypes.Message, StateTypes.Outbox], account.Value.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal([StateTypes.Draft, StateTypes.Folder, StateTypes.Identity, StateTypes.MailboxSettings, StateTypes.Message, StateTypes.Outbox, StateTypes.Rules],
+            account.Value.Keys.Order(StringComparer.Ordinal));
 
         using var saved = await browser.PatchAsync("api/v1/settings", HttpAssertions.Json("""{"general":{"language":"de"}}"""), _token);
         saved.EnsureSuccessStatusCode();

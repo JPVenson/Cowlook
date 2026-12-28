@@ -99,6 +99,13 @@ public sealed class IsolationTests(CowlookServer server)
         },
         ["ITrustedSenderRepository.DeleteAsync(PrincipalScope)"] = (services, scope, _) =>
             RunAsync(services.GetRequiredService<ITrustedSenderRepository>().DeleteAsync(scope, "friend@example.org", _token)),
+        ["IRuleVersionRepository.FindAsync(AccountScope)"] = async (services, scope, victim) =>
+        {
+            Assert.Null(await services.GetRequiredService<IRuleVersionRepository>().FindAsync(new(scope.PrincipalId, victim.Account), _token));
+            return null;
+        },
+        ["IRuleVersionRepository.PutAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () =>
+            services.GetRequiredService<IRuleVersionRepository>().PutAsync(new(scope.PrincipalId, victim.Account), RuleVersionDto.None, Now, _token)),
         ["ISettingsRepository.GetAsync(PrincipalScope)"] = async (services, scope, _) =>
             await services.GetRequiredService<ISettingsRepository>().GetAsync(scope, _token),
         ["ISettingsRepository.ReplaceAsync(PrincipalScope)"] = (services, scope, _) => CommitAsync(services, () =>
@@ -279,6 +286,8 @@ public sealed class IsolationTests(CowlookServer server)
                 await Identities(services).PutSignatureAsync(account.Scope, signature, _token);
                 await People(services).NoteUsedAsync(user.Scope, [new("Secret", "secret@example.org")], Now, _token);
                 await services.GetRequiredService<ITrustedSenderRepository>().PutAsync(user.Scope, "friend@example.org", Now, _token);
+                await services.GetRequiredService<IRuleVersionRepository>().PutAsync(
+                    account.Scope, new("sha256:1", null, null, []), Now, _token);
                 await transaction.CommitAsync(_token);
             }
 
@@ -327,6 +336,7 @@ public sealed class IsolationTests(CowlookServer server)
             await database.Sessions.AsNoTracking().ToListAsync(_token),
             await database.AppPasswords.AsNoTracking().ToListAsync(_token),
             await database.TrustedSenders.AsNoTracking().ToListAsync(_token),
+            await database.RuleVersions.AsNoTracking().ToListAsync(_token),
             await database.Containers.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
             await database.Messages.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
             await database.MessageDetails.AsNoTracking().OrderBy(row => row.MessageId).ToListAsync(_token),

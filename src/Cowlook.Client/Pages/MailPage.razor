@@ -26,7 +26,7 @@
     }
     <MessageList Opened="OpenAsync" DragStarted="id => dragged = id" @ref="list" />
     <div class="cl-pane">
-        <ReadingPane Back="Back" Write="WriteAsync" Closed="EndWriting" @ref="pane" />
+        <ReadingPane Back="Back" Write="WriteAsync" Closed="EndWriting" CreateRule="CreateRule" @ref="pane" />
         <ComposeTabs Activated="ContinueAsync" />
     </div>
 </div>

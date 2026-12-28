@@ -27,6 +27,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IOutboxRepository, OutboxRepository>();
         services.AddScoped<IIdentityRepository, IdentityRepository>();
         services.AddScoped<IPeopleRepository, PeopleRepository>();
+        services.AddScoped<IRuleVersionRepository, RuleVersionRepository>();
         services.AddScoped<ISettingsRepository, SettingsRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<IPendingAuthorizationRepository, PendingAuthorizationRepository>();

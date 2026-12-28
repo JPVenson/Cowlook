@@ -1,0 +1,55 @@
+<section class="cl-settings-page cl-form">
+    <h1>@Text["Forwarding"]</h1>
+    <p class="cl-settings-lede">@Text["ForwardingLede"]</p>
+    <FilterNotice ShowsFieldErrors="false" />
+    @if (Filters.Forwarding is { } forwarding && Filters.Rules is { } rules && rules.Backend.State is not (RuleStates.ForeignActive or RuleStates.ModifiedExternally))
+    {
+        @if (!forwarding.IsSupported && !rules.IsStale)
+        {
+            <p class="cl-bar">@Text["ForwardingUnsupported"]</p>
+        }
+        @if (hasConflict)
+        {
+            <div class="cl-bar cl-bar-warning" role="alert"><Icon Name="important" /><div>
+                <p>@Text["FormConflict"]</p>
+                <div class="cl-bar-actions">
+                    <button data-cl-command="forwarding.load" @onclick="Reset">@Text["FormLoadCurrent"]</button>
+                    <button data-cl-command="forwarding.overwrite" @onclick="() => WriteAsync(overwrites: true)">@Text["FormOverwrite"]</button>
+                </div>
+            </div></div>
+        }
+        <fieldset class="cl-plain" disabled="@(!Filters.CanEdit || Filters.IsSaving || !forwarding.IsSupported)">
+            <Switch IsOn="isOn" Label="@Text["ForwardingOn"]" Command="forwarding.on" Changed="value => { isOn = value; Touch(); }" />
+            @if (isOn)
+            {
+                <label class="cl-label" for="cl-forward-to">@Text["ForwardingTo"]</label>
+                <TokenInput InputId="cl-forward-to" IsAddress Values="addresses" Label="@Text["ForwardingTo"]" Error="@RuleErrors.At(Text, failure, "/addresses", forwarding.AllowedDomains)"
+                            Disabled="@(!Filters.CanEdit || Filters.IsSaving)" Changed="@(values => { addresses = values; failure = failure?.Without("/addresses"); Touch(); })" />
+                <label class="cl-check"><input type="checkbox" checked="@keepsCopy" data-cl-command="forwarding.copy" @onchange="args => { keepsCopy = args.Value is true; Touch(); }" /> <span>@Text["ForwardingKeep"]</span></label>
+                @if (!keepsCopy)
+                {
+                    <p class="cl-hint">@Text["ForwardingNoCopy"]</p>
+                }
+                @if (rules.PreviousScript is { IsIncluded: true } previous && previous.Findings.Contains("redirect"))
+                {
+                    <p class="cl-hint">@Text["ForwardingPrevious"]</p>
+                }
+            }
+        </fieldset>
+        @if (outside.Count > 0)
+        {
+            <div class="cl-bar cl-bar-warning" role="alert"><Icon Name="important" /><div>
+                <p>@Text.Format("RedirectQuestion", string.Join(", ", outside))</p>
+                <div class="cl-bar-actions">
+                    <button class="cl-primary" data-cl-command="forwarding.confirm" @onclick="() => WriteAsync()">@Text["RedirectConfirm"]</button>
+                    <button data-cl-command="forwarding.cancel" @onclick="() => outside = []">@Text["Cancel"]</button>
+                </div>
+            </div></div>
+        }
+        <footer class="cl-form-footer">
+            <button class="cl-primary" data-cl-command="forwarding.save" disabled="@(!Guard.IsDirty || Filters.IsSaving || !Filters.CanEdit)" @onclick="SaveAsync">@Text[Filters.IsSaving ? "FiltersSaving" : "Save"]</button>
+            <button data-cl-command="forwarding.discard" disabled="@(!Guard.IsDirty)" @onclick="Reset">@Text["Discard"]</button>
+            <span class="cl-hint" role="status">@(Guard.IsDirty ? Text["FormUnsaved"] : isSaved ? Text["FiltersSaved"] : "")</span>
+        </footer>
+    }
+</section>

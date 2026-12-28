@@ -1,0 +1,40 @@
+using Cowlook.Contracts;
+
+namespace Cowlook.Client.Services;
+
+/// <summary>Says in one sentence what a rule does. Every condition and every action has a complete clause of its own.</summary>
+/// <param name="folderName">Name of a folder, or null if it does not exist any more.</param>
+internal sealed class RuleText(MailText text, Func<Guid, string?> folderName)
+{
+    public string Describe(RuleEntry rule)
+    {
+        var isEvery = rule.Conditions is [{ Type: RuleConditionTypes.All }];
+        var when = isEvery ? text["Say.every"] : text.Format("Say.if", Join(rule.Conditions.Select(Say), text[rule.Match == "any" ? "Say.or" : "Say.and"]));
+        if (rule.Exceptions.Count > 0)
+        {
+            when = text.Format("Say.unless", when, Join(rule.Exceptions.Select(Say), text["Say.or"]));
+        }
+
+        var actions = rule.Actions.Select(Say);
+        return text.Format("Say.then", when, Join(rule.StopProcessing ? actions.Append(text["Say.stop"]) : actions, text["Say.and"], isList: true));
+    }
+
+    private static string Join(IEnumerable<string> parts, string word, bool isList = false)
+    {
+        var all = parts.ToArray();
+        return isList && all.Length > 2 ? $"{string.Join(", ", all[..^1])} {word} {all[^1]}" : string.Join($" {word} ", all);
+    }
+
+    private string Say(RuleCondition condition) => text.Format($"Say.{RuleChoices.KeyOf(condition)}",
+        condition.Type is RuleConditionTypes.Size
+            ? [text.Size(condition.MinBytes ?? 0), text.Size(condition.MaxBytes ?? 0)]
+            : [Values(condition), condition.Name]);
+
+    private string Values(RuleCondition condition) => condition.Addresses is { } addresses
+        ? Join(addresses, text["Say.or"], isList: true)
+        : Join((condition.Values ?? []).Select(value => text.Format("Say.quote", value)), text["Say.or"], isList: true);
+
+    private string Say(RuleAction action) => text.Format($"Say.{action.Type}", action.Type is RuleActionTypes.RedirectTo
+        ? Join(action.Recipients ?? [], text["Say.and"], isList: true)
+        : action.FolderId is { } id && folderName(id) is { } name ? text.Format("Say.quote", name) : text["FolderGone"]);
+}

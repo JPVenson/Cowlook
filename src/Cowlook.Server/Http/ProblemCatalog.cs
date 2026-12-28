@@ -35,6 +35,15 @@ internal static class ProblemCatalog
             [ProblemCodes.MessageRefused] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.AttachmentUnavailable] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.AccessEnded] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.PreconditionRequired] = (StatusCodes.Status428PreconditionRequired, false),
+            [ProblemCodes.Conflict] = (StatusCodes.Status409Conflict, false),
+            [ProblemCodes.PermissionDenied] = (StatusCodes.Status403Forbidden, false),
+            [ProblemCodes.UnsupportedByAccount] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.LimitExceeded] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.OverQuota] = (StatusCodes.Status507InsufficientStorage, false),
+            [ProblemCodes.PolicyViolation] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.RulesForeignScript] = (StatusCodes.Status409Conflict, false),
+            [ProblemCodes.RulesScriptRejected] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.InternalError] = (StatusCodes.Status500InternalServerError, false)
         }.ToFrozenDictionary(StringComparer.Ordinal);
 }
