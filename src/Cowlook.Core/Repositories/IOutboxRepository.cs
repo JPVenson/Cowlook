@@ -27,8 +27,12 @@ public interface IOutboxRepository
     /// <summary>Lets everything of the person that waits for a later time be tried now.</summary>
     Task BringForwardAsync(PrincipalScope scope, DateTimeOffset now, CancellationToken cancellationToken);
 
-    /// <summary>After a start: what was running is due again, except where the message had begun to leave.</summary>
-    Task RecoverAsync(DateTimeOffset now, CancellationToken cancellationToken);
+    /// <summary>
+    /// What is called running although nobody works on it is due again, except where the message had begun to leave. That happens when the
+    /// server or the database has stopped in between.
+    /// </summary>
+    /// <param name="busy">Accounts somebody works on.</param>
+    Task RecoverAsync(IReadOnlyCollection<AccountId> busy, DateTimeOffset now, CancellationToken cancellationToken);
 
     Task DeleteEndedAsync(DateTimeOffset before, CancellationToken cancellationToken);
 }

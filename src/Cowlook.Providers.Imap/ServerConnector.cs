@@ -19,6 +19,12 @@ internal sealed class ServerConnector(BackEndOptions backEnd)
     /// <summary>Which name the certificate must have.</summary>
     public string ServerName => backEnd.Hostname;
 
+    /// <param name="silence">
+    /// How long the server may say nothing, or not take what it gets. It has to be longer than any wait a protocol has of its own.
+    /// </param>
+    public async Task<Stream> OpenAsync(EndpointOptions endpoint, TimeSpan silence, CancellationToken cancellationToken) =>
+        new TimeLimitedStream(await OpenAsync(endpoint, cancellationToken), silence);
+
     public async Task<Stream> OpenAsync(EndpointOptions endpoint, CancellationToken cancellationToken)
     {
         var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };

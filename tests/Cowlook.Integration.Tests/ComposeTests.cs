@@ -8,6 +8,7 @@ using Cowlook.Core.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 using MimeKit;
 using Xunit;
+using static Cowlook.Integration.Tests.ComposeCalls;
 
 namespace Cowlook.Integration.Tests;
 
@@ -311,73 +312,5 @@ public sealed class ComposeTests(CowlookServer server)
             response.EnsureSuccessStatusCode();
             return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.SenderOptions, _token))!;
         }
-    }
-
-    private static DraftContent ContentOf(Draft draft) => new(draft.From, draft.To, draft.Cc, draft.Bcc, draft.Subject, draft.Html, draft.Importance);
-
-    private async Task<Draft> WriteAsync(HttpClient browser, string from, string to)
-    {
-        var draft = await CreateAsync(browser, new("new"));
-        return await SaveAsync(browser, draft, new(new(null, from), [new(null, to)], [], [], "Test", "<p>Hello</p>"));
-    }
-
-    private async Task<Draft> CreateAsync(HttpClient browser, DraftSeed seed)
-    {
-        using var response = await browser.PostAsJsonAsync("api/v1/drafts", seed, CowlookJsonContext.Default.DraftSeed, _token);
-        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
-        return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.Draft, _token))!;
-    }
-
-    private async Task<Draft> SaveAsync(HttpClient browser, Draft draft, DraftContent content)
-    {
-        using var response = await browser.PutAsJsonAsync($"api/v1/drafts/{draft.Id}", content, CowlookJsonContext.Default.DraftContent, _token);
-        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
-        return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.Draft, _token))!;
-    }
-
-    private async Task<DraftAttachment> UploadAsync(HttpClient browser, Guid draft, string name, string type, byte[] content, bool inline = false)
-    {
-        using var body = new ByteArrayContent(content) { Headers = { ContentType = new(type) } };
-        using var response = await browser.PostAsync($"api/v1/drafts/{draft}/attachments?name={Uri.EscapeDataString(name)}&inline={(inline ? "true" : "false")}", body, _token);
-        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
-        return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.DraftAttachment, _token))!;
-    }
-
-    private async Task<OutboxItem> SendAsync(HttpClient browser, Draft draft, int undoSeconds = 0)
-    {
-        using var response = await browser.PostAsJsonAsync($"api/v1/drafts/{draft.Id}/actions/send", new(draft.Etag, undoSeconds), CowlookJsonContext.Default.SendRequest, _token);
-        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
-        return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.OutboxItem, _token))!;
-    }
-
-    private async Task<OutboxItem> WaitAsync(HttpClient browser, Guid id, string state)
-    {
-        for (var attempt = 0; ; attempt++)
-        {
-            var item = (await GetAsync(browser, "outbox", CowlookJsonContext.Default.OutboxList)).Items.Single(item => item.Id == id);
-            if (item.State == state)
-            {
-                return item;
-            }
-
-            Assert.True(attempt < 300 && item.State is SendStates.Scheduled or SendStates.Running, $"The message is {item.State} because of {item.Problem}: {item.Detail}");
-            await Task.Delay(100, _token);
-        }
-    }
-
-    private async Task<MessageSummary> FindFirstAsync(HttpClient browser, string role)
-    {
-        var folder = (await GetAsync(browser, "folders", CowlookJsonContext.Default.FolderListResponse)).Items.Single(folder => folder.Role == role);
-        using var response = await browser.PostAsJsonAsync("api/v1/messages/query", new MessageQuery(new([folder.Id])), CowlookJsonContext.Default.MessageQuery, _token);
-        return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.MessageWindow, _token))!.Items[0].Message;
-    }
-
-    private async Task<T> GetAsync<T>(HttpClient browser, string path, JsonTypeInfo<T> type) => (await browser.GetFromJsonAsync($"api/v1/{path}", type, _token))!;
-
-    private async Task<T> PostAsync<T>(HttpClient browser, string path, JsonTypeInfo<T> type)
-    {
-        using var response = await browser.PostAsync($"api/v1/{path}", null, _token);
-        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
-        return (await response.Content.ReadFromJsonAsync(type, _token))!;
     }
 }

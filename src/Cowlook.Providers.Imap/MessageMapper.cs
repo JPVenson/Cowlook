@@ -13,6 +13,7 @@ internal static class MessageMapper
     private const int MaxTextLength = 1000;
     private const int MaxPreviewLength = 255;
     private const int MaxReferences = 50;
+    private const int MaxMethodLength = 32;
 
     public static RemoteMessage ToMessage(IMessageSummary summary)
     {
@@ -125,7 +126,7 @@ internal static class MessageMapper
             case BodyPartMessage:
                 return (true, null);
             case BodyPartBasic basic:
-                var method = basic.ContentType.IsMimeType("text", "calendar") ? basic.ContentType.Parameters["method"]?.Trim().ToUpperInvariant() : null;
+                var method = basic.ContentType.IsMimeType("text", "calendar") ? Shorten(basic.ContentType.Parameters["method"], MaxMethodLength)?.ToUpperInvariant() : null;
                 var isShownInText = isRelated && basic.ContentId is { Length: > 0 } && !basic.IsAttachment;
                 var isBody = basic.ContentType.IsMimeType("text", "plain") || basic.ContentType.IsMimeType("text", "html");
                 var isSignature = basic.ContentType.IsMimeType("application", "pgp-signature") || basic.ContentType.IsMimeType("application", "pkcs7-signature")

@@ -108,6 +108,31 @@ public sealed partial class MailServer : IAsyncDisposable
         return store;
     }
 
+    /// <summary>Runs a shell command as the administrator of the mail server.</summary>
+    public async Task ExecuteAsync(string script)
+    {
+        var result = await _container!.ExecAsync(["sh", "-c", script]);
+        if (result.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"{script}: {result.Stderr}");
+        }
+    }
+
+    public async Task<int> CountAsync(string address, string folder)
+    {
+        using var client = await OpenAsync(address);
+        try
+        {
+            var found = await client.GetFolderAsync(folder);
+            await found.StatusAsync(StatusItems.Count);
+            return found.Count;
+        }
+        catch (FolderNotFoundException)
+        {
+            return 0;
+        }
+    }
+
     /// <summary>Another mail program of the same person.</summary>
     public async Task<ImapClient> OpenAsync(string address)
     {

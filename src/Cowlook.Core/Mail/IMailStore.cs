@@ -20,10 +20,12 @@ public interface IMailStore : IAsyncDisposable
     Task<IReadOnlyList<RemoteFolder>> ListFoldersAsync(CancellationToken cancellationToken);
 
     /// <summary>Reads what happened since the cursor. Without one it reads the newest messages.</summary>
-    Task<FolderStep> ReadChangesAsync(string path, FolderCursor? cursor, int limit, CancellationToken cancellationToken);
+    /// <param name="isPassingOver">Goes past the messages without reading them, because the server cannot read them itself.</param>
+    Task<FolderStep> ReadChangesAsync(string path, FolderCursor? cursor, int limit, CancellationToken cancellationToken, bool isPassingOver = false);
 
     /// <summary>Reads the next messages below what the cursor covers, newest first and without previews.</summary>
-    Task<FolderStep> ReadOlderAsync(string path, FolderCursor cursor, int limit, CancellationToken cancellationToken);
+    /// <param name="isPassingOver">Goes past the messages without reading them, because the server cannot read them itself.</param>
+    Task<FolderStep> ReadOlderAsync(string path, FolderCursor cursor, int limit, CancellationToken cancellationToken, bool isPassingOver = false);
 
     /// <summary>Reads the marks of every message the cursor covers, to compare them with what is known.</summary>
     Task<IReadOnlyList<RemoteMarks>> ReadMarksAsync(string path, FolderCursor cursor, CancellationToken cancellationToken);

@@ -67,7 +67,13 @@ internal sealed partial class DraftService(
             UpdatedAt = clock.GetUtcNow()
         };
         var account = new AccountScope(scope.PrincipalId, draft.AccountId);
-        return await StoreAsync(account, change => drafts.UpdateAsync(account, changed, draft.Revision, change, cancellationToken), cancellationToken) ? ToContract(changed) : null;
+        if (await StoreAsync(account, change => drafts.UpdateAsync(account, changed, draft.Revision, expectedLock: null, change, cancellationToken), cancellationToken))
+        {
+            return ToContract(changed);
+        }
+
+        RefuseIfLocked(await RequireAsync(scope, id, cancellationToken));
+        return null;
     }
 
     public async Task DeleteAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
@@ -82,10 +88,19 @@ internal sealed partial class DraftService(
         var account = new AccountScope(scope.PrincipalId, draft.AccountId);
         await StoreAsync(account, async _ =>
         {
+            await RefuseIfSentAsync(scope, id, cancellationToken);
             await drafts.DeleteAsync(account, id, cancellationToken);
             return true;
         }, cancellationToken);
-        copier.Discard(account, draft);
+        if (draft.Revision == 1)
+        {
+            // Nobody has changed anything. What it was made from is the message of another program, and it stays.
+            copier.DeleteFiles(draft);
+        }
+        else
+        {
+            copier.Discard(account, draft);
+        }
     }
 
     public async Task<DraftAttachment> AddFileAsync(
@@ -121,10 +136,11 @@ internal sealed partial class DraftService(
 
             // Only a real picture can stand in the text. Everything else is a file beside it.
             var attachment = new DraftAttachmentDto(attachmentId, FileNames.Clean(name), image ?? CleanType(mediaType), size, isInline && image is not null ? ContentIdOf(attachmentId) : null);
-            await StoreAsync(account, _ =>
+            await StoreAsync(account, async _ =>
             {
+                await RefuseIfSentAsync(scope, id, cancellationToken);
                 drafts.AddAttachment(account, id, attachment);
-                return Task.FromResult(true);
+                return true;
             }, cancellationToken);
             return ToContract(id, attachment);
         }
@@ -146,6 +162,7 @@ internal sealed partial class DraftService(
         var account = new AccountScope(scope.PrincipalId, draft.AccountId);
         await StoreAsync(account, async _ =>
         {
+            await RefuseIfSentAsync(scope, id, cancellationToken);
             await drafts.DeleteAttachmentAsync(account, id, attachmentId, cancellationToken);
             return true;
         }, cancellationToken);
@@ -166,6 +183,15 @@ internal sealed partial class DraftService(
         if (await drafts.FindAsync(scope, id, cancellationToken) is { LockedBy: null, Revision: > 1 } draft && draft.Copy?.Revision != draft.Revision)
         {
             await copier.StoreAsync(new(scope.PrincipalId, draft.AccountId), id, cancellationToken);
+        }
+    }
+
+    /// <summary>For the inside of a transaction: somebody may have sent the draft since it was read.</summary>
+    private async Task RefuseIfSentAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
+    {
+        if (await drafts.FindAsync(scope, id, cancellationToken) is { } draft)
+        {
+            RefuseIfLocked(draft);
         }
     }
 
@@ -262,11 +288,42 @@ internal sealed partial class DraftService(
             }
         });
         var body = await contents.GetBodyAsync(scope, original.Message.Id.Value, showRemote: false, asText: false, cancellationToken);
-        var attachments = body.Attachments.Where(attachment => !attachment.IsInline).Select(attachment =>
-            new DraftAttachmentDto(Guid.CreateVersion7(), attachment.Name, attachment.MediaType, attachment.Size, null, original.Message.Id, attachment.PartId)).Concat(pictures).ToArray();
+        var attachments = await KeepFilesAsync(scope, account, [.. body.Attachments.Where(attachment => !attachment.IsInline).Select(attachment =>
+            new DraftAttachmentDto(Guid.CreateVersion7(), attachment.Name, attachment.MediaType, attachment.Size, null, original.Message.Id, attachment.PartId)), .. pictures], cancellationToken);
         return await AddAsync(account, "edit", null, null, original.References, original.Message.From ?? new(null, ""), original.To, original.Cc, original.Message.Subject ?? "",
             QuoteElement().Replace(quote.Html, "$1"), original.Message.Importance, attachments, id, null, cancellationToken,
             new(target.Path, target.UidValidity, target.Uid, Revision: 1), original.Bcc);
+    }
+
+    /// <summary>The first copy of the draft takes the place of the original, so what is in there has to be kept as files.</summary>
+    private async Task<IReadOnlyList<DraftAttachmentDto>> KeepFilesAsync(
+        PrincipalScope scope, AccountScope account, IReadOnlyList<DraftAttachmentDto> attachments, CancellationToken cancellationToken)
+    {
+        if (attachments.Count != 0 && storage.Check() == StorageLevel.Critical)
+        {
+            throw new RequestRefusedException(ProblemCodes.StorageLow);
+        }
+
+        var kept = new List<DraftAttachmentDto>();
+        try
+        {
+            foreach (var attachment in attachments)
+            {
+                var part = await contents.OpenPartAsync(scope, attachment.SourceId!.Value.Value, attachment.SourcePart!, cancellationToken);
+                await using var content = part.Content;
+                await using var file = ComposeFiles.Create(files.PathOfAttachment(account.AccountId, attachment.Id));
+                kept.Add(attachment with { SourceId = null, SourcePart = null });
+                await content.CopyToAsync(file, cancellationToken);
+                kept[^1] = kept[^1] with { Size = file.Length };
+            }
+
+            return kept;
+        }
+        catch
+        {
+            kept.ForEach(attachment => ComposeFiles.Delete(files.PathOfAttachment(account.AccountId, attachment.Id)));
+            throw;
+        }
     }
 
     private async Task<Draft> AddAsync(AccountScope account, string mode, MessageId? source, string? inReplyTo, IReadOnlyList<string> references, RemoteAddress from,

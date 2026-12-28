@@ -19,7 +19,8 @@ internal sealed partial class MailboxEngine(
     private static readonly TimeSpan VisitInterval = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan VisitLength = TimeSpan.FromMinutes(1);
 
-    private readonly ConcurrentDictionary<AccountId, AccountActor> _actors = new();
+    // Lazy, because the dictionary may ask for a new value twice at the same moment, and an actor begins to work as soon as it exists.
+    private readonly ConcurrentDictionary<AccountId, Lazy<AccountActor>> _actors = new();
     private readonly ConcurrentDictionary<PrincipalId, DateTimeOffset> _presence = new();
     private readonly ConcurrentDictionary<PrincipalId, Task> _activations = new();
 
@@ -33,7 +34,7 @@ internal sealed partial class MailboxEngine(
             follower.NotePresence(scope);
         }
 
-        if (isNew || _actors.Values.All(actor => actor.Scope.PrincipalId != scope.PrincipalId))
+        if (isNew || Actors.All(actor => actor.Scope.PrincipalId != scope.PrincipalId))
         {
             _activations.GetOrAdd(scope.PrincipalId, _ => Task.Run(() => ActivateAsync(scope)));
         }
@@ -55,24 +56,24 @@ internal sealed partial class MailboxEngine(
             follower.Drop(scope);
         }
 
-        return _actors.TryRemove(scope.AccountId, out var actor) ? StopAsync(actor) : Task.CompletedTask;
+        return _actors.TryRemove(scope.AccountId, out var actor) ? StopAsync(actor.Value) : Task.CompletedTask;
     }
 
-    public AccountActivity GetActivity(AccountId accountId) => _actors.TryGetValue(accountId, out var actor) ? actor.Activity : AccountActivity.Stopped;
+    public AccountActivity GetActivity(AccountId accountId) => _actors.TryGetValue(accountId, out var actor) ? actor.Value.Activity : AccountActivity.Stopped;
 
-    public IReadOnlyList<AccountActivity> ListActivities() => [.. _actors.Values.Select(actor => actor.Activity)];
+    public IReadOnlyList<AccountActivity> ListActivities() => [.. Actors.Select(actor => actor.Activity)];
 
     public IReadOnlyList<AccountScope> ListPresentAccounts()
     {
         var now = clock.GetUtcNow();
-        return [.. _actors.Values.Where(actor => actor.Activity is { Sync: "live" or "backfilling" } && IsPresent(actor.Scope.PrincipalId, now))
+        return [.. Actors.Where(actor => actor.Activity is { Sync: "live" or "backfilling" } && IsPresent(actor.Scope.PrincipalId, now))
             .Select(actor => actor.Scope)];
     }
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         await base.StopAsync(cancellationToken);
-        await Task.WhenAll(_actors.Values.Select(StopAsync));
+        await Task.WhenAll(Actors.Select(StopAsync));
         _actors.Clear();
     }
 
@@ -83,7 +84,7 @@ internal sealed partial class MailboxEngine(
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             var now = clock.GetUtcNow();
-            foreach (var actor in _actors.Values.Where(actor => now >= actor.KeepUntil && !IsPresent(actor.Scope.PrincipalId, now)))
+            foreach (var actor in Actors.Where(actor => now >= actor.KeepUntil && !IsPresent(actor.Scope.PrincipalId, now)))
             {
                 Drop(actor.Scope);
             }
@@ -98,8 +99,10 @@ internal sealed partial class MailboxEngine(
 
     private bool IsPresent(PrincipalId principal, DateTimeOffset now) => _presence.TryGetValue(principal, out var last) && now - last <= Linger;
 
-    private AccountActor GetActor(AccountScope scope) => _actors.GetOrAdd(scope.AccountId, _ => new AccountActor(
-        scope, scopes, stores, refusals, storage, clock, loggers.CreateLogger<AccountActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength });
+    private IEnumerable<AccountActor> Actors => _actors.Values.Select(actor => actor.Value);
+
+    private AccountActor GetActor(AccountScope scope) => _actors.GetOrAdd(scope.AccountId, _ => new(() => new AccountActor(
+        scope, scopes, stores, refusals, storage, clock, loggers.CreateLogger<AccountActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength })).Value;
 
     private async Task ActivateAsync(PrincipalScope scope)
     {

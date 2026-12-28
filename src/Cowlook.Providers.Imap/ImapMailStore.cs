@@ -23,6 +23,9 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
 
     private static readonly string[] ListHeaders = ["Importance", "X-Priority", MessageMapper.DraftHeader];
 
+    /// <summary>Longer than the wait for news, which is a minute. While it works for long, for example on a search, Dovecot says so every few seconds.</summary>
+    private static readonly TimeSpan Silence = TimeSpan.FromMinutes(2);
+
     private readonly ImapClient _client = new() { Timeout = 60_000 };
     private IMailFolder? _open;
 
@@ -30,7 +33,7 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
 
     public async Task ConnectAsync(BackEndCredential credential, CancellationToken cancellationToken)
     {
-        var stream = await connector.OpenAsync(endpoint, cancellationToken);
+        var stream = await connector.OpenAsync(endpoint, Silence, cancellationToken);
         try
         {
             await _client.ConnectAsync(stream, endpoint.Host, endpoint.Port, SecureSocketOptions.None, cancellationToken);
@@ -85,7 +88,7 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
         return (IReadOnlyList<RemoteFolder>)result;
     });
 
-    public Task<FolderStep> ReadChangesAsync(string path, FolderCursor? cursor, int limit, CancellationToken cancellationToken) =>
+    public Task<FolderStep> ReadChangesAsync(string path, FolderCursor? cursor, int limit, CancellationToken cancellationToken, bool isPassingOver = false) =>
         RunAsync(path, async () =>
         {
             var folder = await FindAsync(path);
@@ -121,7 +124,7 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
             var isReset = cursor is not null && cursor.UidValidity != validity;
             if (cursor is null || isReset)
             {
-                return await ReadNewestAsync(folder, validity, next, change, total, limit, isReset);
+                return await ReadNewestAsync(folder, validity, next, change, total, limit, isReset, isPassingOver);
             }
 
             var messages = new List<RemoteMessage>();
@@ -132,7 +135,7 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
                 var fresh = await folder.SearchAsync(SearchQuery.Uids(new UniqueIdRange(validity, (uint)known, next - 1)), CancellationToken.None);
                 var chunk = fresh.OrderBy(uid => uid.Id).Take(limit).ToArray();
                 hasMore = fresh.Count > chunk.Length;
-                if (chunk.Length != 0)
+                if (chunk.Length != 0 && !isPassingOver)
                 {
                     messages.AddRange(await FetchAsync(folder, chunk, withPreview: true));
                 }
@@ -145,14 +148,14 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
                 IsReset: false, messages, marks, removed, total, hasMore);
         });
 
-    public Task<FolderStep> ReadOlderAsync(string path, FolderCursor cursor, int limit, CancellationToken cancellationToken) =>
+    public Task<FolderStep> ReadOlderAsync(string path, FolderCursor cursor, int limit, CancellationToken cancellationToken, bool isPassingOver = false) =>
         RunAsync(path, async () =>
         {
             var folder = await OpenAsync(path, cursor.UidValidity);
             var older = await folder.SearchAsync(
                 SearchQuery.Uids(new UniqueIdRange(folder.UidValidity, 1, (uint)cursor.CoveredFrom - 1)), CancellationToken.None);
             var chunk = older.OrderByDescending(uid => uid.Id).Take(limit).ToArray();
-            var messages = chunk.Length == 0 ? [] : await FetchAsync(folder, chunk, withPreview: false);
+            var messages = chunk.Length == 0 || isPassingOver ? [] : await FetchAsync(folder, chunk, withPreview: false);
             return new FolderStep(cursor with { CoveredFrom = older.Count > chunk.Length ? chunk[^1].Id : 1 },
                 IsReset: false, messages, [], [], folder.Count);
         });
@@ -378,8 +381,14 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
     }
 
     private static async Task<FolderStep> ReadNewestAsync(
-        IMailFolder folder, uint validity, uint next, long change, int total, int limit, bool isReset)
+        IMailFolder folder, uint validity, uint next, long change, int total, int limit, bool isReset, bool isPassingOver)
     {
+        if (isPassingOver && total != 0)
+        {
+            var passed = await folder.FetchAsync(Math.Max(0, total - limit), -1, new FetchRequest(MessageSummaryItems.UniqueId), CancellationToken.None);
+            return new(new(validity, next, change, total <= limit || passed.Count == 0 ? 1 : passed.Min(summary => summary.UniqueId.Id)), isReset, [], [], [], total);
+        }
+
         var messages = total == 0
             ? []
             : (await folder.FetchAsync(Math.Max(0, total - limit), -1, CreateRequest(withPreview: true), CancellationToken.None))

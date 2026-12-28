@@ -60,17 +60,23 @@ internal sealed class OutboxService(
             $"{Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant()}@{domain}", notBefore, Deadline: notBefore + Patience, NextAttemptAt: notBefore,
             Attempts: 0, DataStartedAt: null, BccHeader: null, Problem: null, Detail: null, Warnings: [], CreatedAt: now, FinishedAt: null);
         var account = new AccountScope(scope.PrincipalId, draft.AccountId);
+        bool isLocked;
         await using (var transaction = await unitOfWork.BeginAsync(cancellationToken))
         {
             await changes.AdvanceAsync(account, StateTypes.Outbox, cancellationToken);
             var change = await changes.AdvanceAsync(account, StateTypes.Draft, cancellationToken);
-            if (!await drafts.UpdateAsync(account, draft with { LockedBy = item.Id }, draft.Revision, change, cancellationToken))
+            isLocked = await drafts.UpdateAsync(account, draft with { LockedBy = item.Id }, draft.Revision, expectedLock: null, change, cancellationToken);
+            if (isLocked)
             {
-                return null;
+                outbox.Add(account, item);
+                await transaction.CommitAsync(cancellationToken);
             }
+        }
 
-            outbox.Add(account, item);
-            await transaction.CommitAsync(cancellationToken);
+        if (!isLocked)
+        {
+            // Asked for twice at the same moment, for example in two tabs. Both get the one that is on its way.
+            return await drafts.FindAsync(scope, draftId, cancellationToken) is { LockedBy: { } other } && await outbox.FindAsync(scope, other, cancellationToken) is { } first ? ToItem(first) : null;
         }
 
         await PublishAsync(account, cancellationToken);
@@ -132,7 +138,7 @@ internal sealed class OutboxService(
 
             if (await drafts.FindAsync(scope, item.DraftId, cancellationToken) is { } draft && draft.LockedBy == item.Id)
             {
-                await drafts.UpdateAsync(account, draft with { LockedBy = null, UpdatedAt = clock.GetUtcNow() }, draft.Revision,
+                await drafts.UpdateAsync(account, draft with { LockedBy = null, UpdatedAt = clock.GetUtcNow() }, draft.Revision, expectedLock: item.Id,
                     await changes.AdvanceAsync(account, StateTypes.Draft, cancellationToken), cancellationToken);
             }
 

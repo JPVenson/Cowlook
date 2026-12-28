@@ -12,13 +12,16 @@ internal sealed class SmtpTransport(ServerConnector connector, EndpointOptions e
     /// <summary>What cowlook calls itself. It reveals no host name of the installation.</summary>
     private const string OwnName = "cowlook.invalid";
 
+    /// <summary>The session has shorter limits for its answers. This one is for a server that does not take the message.</summary>
+    private static readonly TimeSpan Silence = TimeSpan.FromMinutes(11);
+
     public async Task<SubmissionResult> SubmitAsync(
         BackEndCredential credential, Submission submission, Func<Task> beforeData, CancellationToken cancellationToken)
     {
         var hasBegun = false;
         try
         {
-            await using var session = new SmtpSession(await connector.OpenAsync(endpoint, cancellationToken));
+            await using var session = new SmtpSession(await connector.OpenAsync(endpoint, Silence, cancellationToken));
             await session.OpenAsync(credential, OwnName, cancellationToken);
             var reply = await session.MailFromAsync(submission.From, submission.Size, cancellationToken);
             if (!reply.IsPositive)
@@ -67,7 +70,7 @@ internal sealed class SmtpTransport(ServerConnector connector, EndpointOptions e
     {
         try
         {
-            await using var session = new SmtpSession(await connector.OpenAsync(endpoint, cancellationToken));
+            await using var session = new SmtpSession(await connector.OpenAsync(endpoint, Silence, cancellationToken));
             await session.OpenAsync(credential, OwnName, cancellationToken);
             var (isAllowed, reply) = await AskAsync(session, candidate, credential.UserName, cancellationToken);
             if (isAllowed != true)

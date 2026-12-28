@@ -35,12 +35,21 @@ internal sealed partial class SnoozeWorker(IServiceScopeFactory scopes, IMailbox
         {
             try
             {
+                var isDone = true;
                 foreach (var snooze in group)
                 {
-                    await engine.RunAsync(group.Key, JobPriority.Delivery, (store, services) => ReturnAsync(store, services, snooze), cancellationToken);
+                    isDone &= await engine.RunAsync(group.Key, JobPriority.Delivery, (store, services) => ReturnAsync(store, services, snooze), cancellationToken);
                 }
 
-                _pauses.TryRemove(group.Key.AccountId, out _);
+                if (isDone)
+                {
+                    _pauses.TryRemove(group.Key.AccountId, out _);
+                }
+                else
+                {
+                    _pauses[group.Key.AccountId] = now + Round;
+                }
+
                 engine.RequestSync(group.Key);
             }
             catch (Exception exception) when (exception is BackEndUnavailableException or BackEndRefusedException or CredentialRefusedException or FolderChangedException or IOException)
@@ -67,28 +76,39 @@ internal sealed partial class SnoozeWorker(IServiceScopeFactory scopes, IMailbox
         }
     }
 
+    /// <returns>False if nobody can tell yet where the message is.</returns>
     private async Task<bool> ReturnAsync(IMailStore store, IServiceProvider services, SnoozeDto snooze)
     {
         var principal = new PrincipalScope(snooze.Account.PrincipalId);
         var folders = await services.GetRequiredService<IFolderRepository>().ListAsync(principal, [snooze.Account.AccountId], CancellationToken.None);
         var waiting = folders.FirstOrDefault(folder => folder.Role == FolderRoles.Snoozed);
 
+        if (folders.All(folder => folder.Role != FolderRoles.Inbox) || waiting is { Cursor: null })
+        {
+            // The folders of this mailbox have not been read yet, for example after the store was emptied or restored from a backup.
+            return false;
+        }
+
         // Somebody who has taken the message out of the folder does not want to be reminded any more.
         if (waiting?.Cursor is { } cursor && await store.FindAsync(waiting.Path, snooze.InternetMessageId, CancellationToken.None) is { } uid)
         {
             var target = folders.FirstOrDefault(folder => folder.Path == snooze.ReturnPath && folder.IsSelectable) ?? folders.First(folder => folder.Role == FolderRoles.Inbox);
 
-            // It is there already if the last attempt broke off after storing it.
-            if (await store.FindAsync(target.Path, snooze.InternetMessageId, CancellationToken.None) is null)
+            // It is there already if the last attempt broke off after storing it. It can also be another one with the same id, for example of
+            // a mailing list. So nothing is deleted then: at worst there are two.
+            if (await store.FindAsync(target.Path, snooze.InternetMessageId, CancellationToken.None) is not null)
+            {
+                await store.MoveAsync(new(waiting.Path, cursor.UidValidity, [uid]), target.Path, CancellationToken.None);
+            }
+            else
             {
                 await using var content = files.CreateTemporary();
                 await store.ReadContentAsync(waiting.Path, cursor.UidValidity, uid, content, CancellationToken.None);
                 content.Position = 0;
                 var stored = await store.AppendAsync(target.Path, content, isDraft: false, clock.GetUtcNow(), CancellationToken.None, isRead: false);
                 await CopyMarksAsync(store, services, snooze.Account, waiting.Id, uid, target.Path, stored);
+                await store.DeleteAsync(new(waiting.Path, cursor.UidValidity, [uid]), CancellationToken.None);
             }
-
-            await store.DeleteAsync(new(waiting.Path, cursor.UidValidity, [uid]), CancellationToken.None);
         }
 
         await services.GetRequiredService<ISnoozeRepository>().DeleteAsync(snooze.Account, snooze.Id, CancellationToken.None);

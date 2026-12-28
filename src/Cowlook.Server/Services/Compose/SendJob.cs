@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Text;
 using Cowlook.Contracts;
 using Cowlook.Core.Credentials;
@@ -174,16 +175,15 @@ internal sealed partial class SendJob(
                 await StoreSentCopyAsync(store, services, account, item, path);
                 if (draft?.SourceId is { } source && await services.GetRequiredService<IMessageRepository>().ListTargetsAsync(scope, [source], CancellationToken.None) is [var target])
                 {
-                    await store.ChangeMarksAsync(new(target.Path, target.UidValidity, [target.Uid]),
-                        draft.Mode == "forward" ? new(IsForwarded: true) : new(IsAnswered: true), CancellationToken.None);
+                    await MarkSourceAsync(store, target, draft.Mode == "forward" ? new(IsForwarded: true) : new(IsAnswered: true));
                 }
 
                 return true;
             }, CancellationToken.None);
         }
-        catch (Exception exception) when (exception is BackEndUnavailableException or CredentialRefusedException or FolderChangedException or BackEndRefusedException or IOException)
+        catch (Exception exception) when (exception is not (OutOfMemoryException or DbException))
         {
-            if (exception is not BackEndRefusedException && clock.GetUtcNow() < item.Deadline)
+            if (exception is BackEndUnavailableException or CredentialRefusedException or FolderChangedException or IOException && clock.GetUtcNow() < item.Deadline)
             {
                 await StoreAsync(account, item with { State = SendStates.Waiting, NextAttemptAt = clock.GetUtcNow() + PauseAfter(item.Attempts), Attempts = item.Attempts + 1 },
                     SendStates.Running, SendStates.Scheduled, SendStates.Waiting);
@@ -221,6 +221,20 @@ internal sealed partial class SendJob(
 
         await publisher.PublishAsync(account, [StateTypes.Outbox, StateTypes.Draft, StateTypes.Identity], null, null, CancellationToken.None);
         engine.RequestSync(account);
+    }
+
+    /// <summary>The mark of the message that was answered is worth nothing compared to the message that has left.</summary>
+    private async Task MarkSourceAsync(IMailStore store, MessageTargetDto target, MarkChange mark)
+    {
+        try
+        {
+            await store.ChangeMarksAsync(new(target.Path, target.UidValidity, [target.Uid]), mark, CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // It may have been moved, or it lies in a folder of somebody else that can only be read.
+            LogMark(exception.Message);
+        }
     }
 
     private async Task StoreSentCopyAsync(IMailStore store, IServiceProvider services, AccountScope account, SendOperationDto item, string path)
@@ -280,13 +294,11 @@ internal sealed partial class SendJob(
                 [SendStates.Scheduled, SendStates.Running, SendStates.Waiting], CancellationToken.None);
             if (await drafts.FindAsync(new(account.PrincipalId), item.DraftId, CancellationToken.None) is { } draft && draft.LockedBy == item.Id)
             {
-                await drafts.UpdateAsync(account, draft with { LockedBy = null, UpdatedAt = clock.GetUtcNow() }, draft.Revision, change, CancellationToken.None);
+                await drafts.UpdateAsync(account, draft with { LockedBy = null, UpdatedAt = clock.GetUtcNow() }, draft.Revision, expectedLock: item.Id, change, CancellationToken.None);
             }
 
             await transaction.CommitAsync(CancellationToken.None);
         }
-
-        ComposeFiles.Delete(files.PathOfMessage(item.Id));
 
         ComposeFiles.Delete(files.PathOfMessage(item.Id));
         await publisher.PublishAsync(account, [StateTypes.Outbox, StateTypes.Draft], null, null, CancellationToken.None);
@@ -311,6 +323,9 @@ internal sealed partial class SendJob(
 
     [LoggerMessage(770, LogLevel.Information, "Message {OperationId}: {Outcome}.", EventName = "SubmissionResult")]
     private partial void LogResult(Guid operationId, SubmissionOutcome outcome);
+
+    [LoggerMessage(772, LogLevel.Information, "The answered message could not be marked: {Reason}")]
+    private partial void LogMark(string reason);
 
     [LoggerMessage(771, LogLevel.Warning, "The copy of message {OperationId} could not be stored: {Reason}")]
     private partial void LogCopy(Guid operationId, string reason);

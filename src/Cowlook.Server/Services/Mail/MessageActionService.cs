@@ -55,9 +55,9 @@ internal sealed class MessageActionService(
         {
             await engine.RunAsync(account, JobPriority.Command, async (store, services) =>
             {
-                await store.ChangeMarksAsync(location, marks, cancellationToken);
+                await store.ChangeMarksAsync(location, marks, CancellationToken.None);
                 await StoreAsync(services, account, [folderId],
-                    change => services.GetRequiredService<IMessageRepository>().ChangeMarksAsync(account, folderId, location.Uids, marks, change, cancellationToken), cancellationToken);
+                    change => services.GetRequiredService<IMessageRepository>().ChangeMarksAsync(account, folderId, location.Uids, marks, change, CancellationToken.None), CancellationToken.None);
                 return true;
             }, cancellationToken);
             return ToResults(chunk, folderId);
@@ -69,9 +69,9 @@ internal sealed class MessageActionService(
         {
             await engine.RunAsync(account, JobPriority.Command, async (store, services) =>
             {
-                await store.DeleteAsync(location, cancellationToken);
+                await store.DeleteAsync(location, CancellationToken.None);
                 await StoreAsync(services, account, [folderId],
-                    change => services.GetRequiredService<IMessageRepository>().RemoveAsync(account, folderId, location.Uids, change, cancellationToken), cancellationToken);
+                    change => services.GetRequiredService<IMessageRepository>().RemoveAsync(account, folderId, location.Uids, change, CancellationToken.None), CancellationToken.None);
                 return true;
             }, cancellationToken);
             return ToResults(chunk, null);
@@ -98,12 +98,12 @@ internal sealed class MessageActionService(
         {
             if (action.Type == "copy")
             {
-                await store.CopyAsync(location, target.Path, cancellationToken);
+                await store.CopyAsync(location, target.Path, CancellationToken.None);
                 engine.RequestSync(account);
                 return true;
             }
 
-            var moved = await store.MoveAsync(location, target.Path, cancellationToken);
+            var moved = await store.MoveAsync(location, target.Path, CancellationToken.None);
             await StoreAsync(services, account, [folderId, target.Id], async change =>
             {
                 var repository = services.GetRequiredService<IMessageRepository>();
@@ -111,11 +111,11 @@ internal sealed class MessageActionService(
                 // New numbers fit only the numbering the store knows. Otherwise the next reading brings the messages with new ids.
                 if (target.Cursor?.UidValidity == moved.UidValidity)
                 {
-                    await repository.RelocateAsync(account, folderId, target.Id, moved.NewUids, change, cancellationToken);
+                    await repository.RelocateAsync(account, folderId, target.Id, moved.NewUids, change, CancellationToken.None);
                 }
 
-                await repository.RemoveAsync(account, folderId, location.Uids, change, cancellationToken);
-            }, cancellationToken);
+                await repository.RemoveAsync(account, folderId, location.Uids, change, CancellationToken.None);
+            }, CancellationToken.None);
             engine.RequestSync(account);
             return target.Cursor?.UidValidity == moved.UidValidity;
         }, cancellationToken);
@@ -144,7 +144,7 @@ internal sealed class MessageActionService(
                 throw new RequestRefusedException(ProblemCodes.UnsupportedByAccount, "A message without an id of its own cannot be found again.");
             }
 
-            snoozes.Add(new(Guid.CreateVersion7(), account, id, path, time.ToUniversalTime()));
+            await snoozes.PutAsync(new(Guid.CreateVersion7(), account, id, path, time.ToUniversalTime()), cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);

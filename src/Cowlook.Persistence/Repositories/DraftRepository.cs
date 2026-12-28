@@ -32,14 +32,15 @@ internal sealed class DraftRepository(CowlookDbContext database) : IDraftReposit
             UpdatedAt = draft.UpdatedAt
         };
         Set(row, draft, change);
+        SetCopy(row, draft.Copy);
         row.Attachments.AddRange(draft.Attachments.Select(attachment => ToEntity(scope, draft.Id, attachment)));
         database.Drafts.Add(row);
     }
 
-    public async Task<bool> UpdateAsync(AccountScope scope, DraftDto draft, int expectedRevision, long change, CancellationToken cancellationToken)
+    public async Task<bool> UpdateAsync(AccountScope scope, DraftDto draft, int expectedRevision, Guid? expectedLock, long change, CancellationToken cancellationToken)
     {
         // Writers take the counter of the account first, so nobody can come between this read and the commit.
-        var row = await Of(scope).AsTracking().SingleOrDefaultAsync(row => row.Id == draft.Id && row.Revision == expectedRevision, cancellationToken);
+        var row = await Of(scope).AsTracking().SingleOrDefaultAsync(row => row.Id == draft.Id && row.Revision == expectedRevision && row.LockedBy == expectedLock, cancellationToken);
         if (row is null)
         {
             return false;
@@ -47,6 +48,20 @@ internal sealed class DraftRepository(CowlookDbContext database) : IDraftReposit
 
         Set(row, draft, change);
         return true;
+    }
+
+    public async Task<(bool IsKnown, DraftCopyDto? Before)> SetCopyAsync(AccountScope scope, Guid id, DraftCopyDto? copy, long change, CancellationToken cancellationToken)
+    {
+        var row = await Of(scope).AsTracking().SingleOrDefaultAsync(row => row.Id == id, cancellationToken);
+        if (row is null)
+        {
+            return (false, null);
+        }
+
+        var before = ToCopy(row);
+        SetCopy(row, copy);
+        row.UpdatedChange = change;
+        return (true, before);
     }
 
     public Task DeleteAsync(AccountScope scope, Guid id, CancellationToken cancellationToken) =>
@@ -82,9 +97,12 @@ internal sealed class DraftRepository(CowlookDbContext database) : IDraftReposit
         (row.To, row.Cc, row.Bcc) = (ToColumn(draft.To), ToColumn(draft.Cc), ToColumn(draft.Bcc));
         (row.Subject, row.Html, row.Importance, row.Revision) = (draft.Subject, draft.Html, (short)draft.Importance, draft.Revision);
         (row.LockedBy, row.UpdatedAt, row.UpdatedChange) = (draft.LockedBy, draft.UpdatedAt, change);
-        (row.CopyPath, row.CopyUidValidity, row.CopyUid, row.CopyRevision) =
-            (draft.Copy?.Path, draft.Copy?.UidValidity, draft.Copy?.Uid, draft.Copy?.Revision);
     }
+
+    private static void SetCopy(DraftEntity row, DraftCopyDto? copy) =>
+        (row.CopyPath, row.CopyUidValidity, row.CopyUid, row.CopyRevision) = (copy?.Path, copy?.UidValidity, copy?.Uid, copy?.Revision);
+
+    private static DraftCopyDto? ToCopy(DraftEntity row) => row.CopyPath is null ? null : new(row.CopyPath, row.CopyUidValidity!.Value, row.CopyUid!.Value, row.CopyRevision!.Value);
 
     private static DraftAttachmentEntity ToEntity(AccountScope scope, Guid draftId, DraftAttachmentDto attachment) => new()
     {
@@ -106,7 +124,7 @@ internal sealed class DraftRepository(CowlookDbContext database) : IDraftReposit
     private static DraftDto ToDto(DraftEntity row) => new(row.Id, new(row.AccountId), row.Mode, row.SourceId is { } source ? new MessageId(source) : null, row.InReplyTo,
         row.References, new(row.FromName, row.FromAddress), ToAddresses(row.To), ToAddresses(row.Cc), ToAddresses(row.Bcc), row.Subject, row.Html, row.Importance,
         row.Revision, row.LockedBy,
-        row.CopyPath is null ? null : new(row.CopyPath, row.CopyUidValidity!.Value, row.CopyUid!.Value, row.CopyRevision!.Value), row.CreatedAt, row.UpdatedAt,
+        ToCopy(row), row.CreatedAt, row.UpdatedAt,
         [.. row.Attachments.OrderBy(attachment => attachment.Id).Select(attachment => new DraftAttachmentDto(attachment.Id, attachment.Name, attachment.MediaType,
             attachment.Size, attachment.ContentId, attachment.SourceId is { } id ? new MessageId(id) : null, attachment.SourcePart))]);
 

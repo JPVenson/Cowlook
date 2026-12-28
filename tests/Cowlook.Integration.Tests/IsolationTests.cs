@@ -138,7 +138,9 @@ public sealed partial class IsolationTests(CowlookServer server)
         ["IDraftRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) => await Drafts(services).ListAsync(scope, _token),
         ["IDraftRepository.FindAsync(PrincipalScope)"] = async (services, scope, victim) => await Drafts(services).FindAsync(scope, victim.Draft.Id, _token),
         ["IDraftRepository.UpdateAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Drafts(services).UpdateAsync(
-            new(scope.PrincipalId, victim.Account), victim.Draft with { Subject = "stolen" }, victim.Draft.Revision, 666, _token)),
+            new(scope.PrincipalId, victim.Account), victim.Draft with { Subject = "stolen" }, victim.Draft.Revision, expectedLock: null, 666, _token)),
+        ["IDraftRepository.SetCopyAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Drafts(services).SetCopyAsync(
+            new(scope.PrincipalId, victim.Account), victim.Draft.Id, new("stolen", 1, 1, 1), 666, _token)),
         ["IDraftRepository.DeleteAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Drafts(services).DeleteAsync(
             new(scope.PrincipalId, victim.Account), victim.Draft.Id, _token)),
         ["IDraftRepository.DeleteAttachmentAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Drafts(services).DeleteAttachmentAsync(
@@ -303,7 +305,7 @@ public sealed partial class IsolationTests(CowlookServer server)
                 Drafts(services).Add(account.Scope, draft, change: 1);
                 Outbox(services).Add(account.Scope, operation);
                 await services.GetRequiredService<ICategoryRepository>().ReplaceAsync(account.Scope, [new("private", "Private", "#000000")], _token);
-                services.GetRequiredService<ISnoozeRepository>().Add(new(draft.Id, account.Scope, "private@example.org", "INBOX", Now.AddDays(300)));
+                await services.GetRequiredService<ISnoozeRepository>().PutAsync(new(draft.Id, account.Scope, "private@example.org", "INBOX", Now.AddDays(300)), _token);
                 await Identities(services).PutAsync(account.Scope, identity, _token);
                 await Identities(services).PutSignatureAsync(account.Scope, signature, _token);
                 await People(services).NoteUsedAsync(user.Scope, [new("Secret", "secret@example.org")], Now, _token);

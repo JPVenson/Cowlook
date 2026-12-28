@@ -71,14 +71,15 @@ internal sealed class OutboxRepository(CowlookDbContext database) : IOutboxRepos
     public Task BringForwardAsync(PrincipalScope scope, DateTimeOffset now, CancellationToken cancellationToken) =>
         InScope(scope).Where(row => row.NextAttemptAt > now).ExecuteUpdateAsync(set => set.SetProperty(row => row.NextAttemptAt, now), cancellationToken);
 
-    public async Task RecoverAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task RecoverAsync(IReadOnlyCollection<AccountId> busy, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        var accounts = busy.Select(account => account.Value).ToArray();
         await database.Database.ExecuteSqlAsync($"""
-            -- unscoped: what the last process was sending
+            -- unscoped: what nobody works on any more
             UPDATE core.send_operation
                SET state = CASE WHEN stage = {SendStages.Submitting} AND data_started_at IS NOT NULL THEN {SendStates.Unknown} ELSE {SendStates.Scheduled} END,
                    next_attempt_at = CASE WHEN stage = {SendStages.Submitting} AND data_started_at IS NOT NULL THEN NULL ELSE {now} END
-             WHERE state = {SendStates.Running}
+             WHERE state = {SendStates.Running} AND account_id <> ALL ({accounts})
             """, cancellationToken);
     }
 

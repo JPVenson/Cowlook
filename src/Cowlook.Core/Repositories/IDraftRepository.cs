@@ -11,9 +11,14 @@ public interface IDraftRepository
 
     void Add(AccountScope scope, DraftDto draft, long change);
 
-    /// <summary>Stores content, lock and copy. Attachments have methods of their own.</summary>
-    /// <returns>False if the draft has another revision by now.</returns>
-    Task<bool> UpdateAsync(AccountScope scope, DraftDto draft, int expectedRevision, long change, CancellationToken cancellationToken);
+    /// <summary>Stores content and lock. Attachments and the copy in the mailbox have methods of their own.</summary>
+    /// <param name="expectedLock">The operation that sends the draft, or null for a draft nobody sends.</param>
+    /// <returns>False if the draft has another revision or another lock by now.</returns>
+    Task<bool> UpdateAsync(AccountScope scope, DraftDto draft, int expectedRevision, Guid? expectedLock, long change, CancellationToken cancellationToken);
+
+    /// <summary>Notes where the copy in the mailbox is. It is true whatever has become of the text and the lock meanwhile.</summary>
+    /// <returns>Whether the draft is still there, and the copy it had until now.</returns>
+    Task<(bool IsKnown, DraftCopyDto? Before)> SetCopyAsync(AccountScope scope, Guid id, DraftCopyDto? copy, long change, CancellationToken cancellationToken);
 
     Task DeleteAsync(AccountScope scope, Guid id, CancellationToken cancellationToken);
 

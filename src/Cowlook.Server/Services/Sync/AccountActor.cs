@@ -18,6 +18,7 @@ internal sealed partial class AccountActor : IAsyncDisposable
     private static readonly TimeSpan ShortestPause = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan LongestPause = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan AfterRefusal = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan AfterTrouble = TimeSpan.FromMilliseconds(250);
 
     private readonly IServiceScopeFactory _scopes;
     private readonly IMailStoreFactory _stores;
@@ -38,6 +39,7 @@ internal sealed partial class AccountActor : IAsyncDisposable
     private bool _isSyncQueued;
     private int _failures;
     private DateTimeOffset _nextAttempt;
+    private DateTimeOffset _nextRepeat;
     private Exception? _lastFailure;
 
     public AccountActor(
@@ -157,11 +159,15 @@ internal sealed partial class AccountActor : IAsyncDisposable
                     await RunAsync(job);
                 }
             }
-            else if (_reader.HasGaps && _store is { IsConnected: true } && _storage.Level == StorageLevel.Normal)
+            else if (_reader.HasGaps && (_store is { IsConnected: true } || (_reader.IsLookingForTrouble && _lastFailure is null)) && _storage.Level == StorageLevel.Normal)
             {
                 // Nothing else to do: fetch older mail, one step at a time, so that whoever comes does not wait for long.
                 await RunAsync(new((store, services) => _reader.ReadOlderAsync(store, services, folderId: null, _stop.Token), Ignore));
                 Activity = _reader.HasGaps || Activity.Sync != "backfilling" ? Activity : new("live");
+                if (_store is not { IsConnected: true })
+                {
+                    await Task.Delay(AfterTrouble, _stop.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                }
             }
             else
             {
@@ -183,9 +189,15 @@ internal sealed partial class AccountActor : IAsyncDisposable
             }
             catch (FolderChangedException)
             {
-                // What was known about the folder is out of date. Read it, and let the caller decide.
+                // What was known about the folder is out of date. Read it, and let the caller decide. A folder that can never be opened
+                // looks the same, so this happens once in a while and otherwise with the next round.
                 _reader.Forget();
-                RequestSync();
+                if (_clock.GetUtcNow() >= _nextRepeat)
+                {
+                    _nextRepeat = _clock.GetUtcNow() + WatchInterval;
+                    RequestSync();
+                }
+
                 throw;
             }
         }

@@ -4,7 +4,8 @@ namespace Cowlook.Core.Repositories;
 
 public interface ISnoozeRepository
 {
-    void Add(SnoozeDto snooze);
+    /// <summary>Notes when a message comes back. An older note about the same message is void.</summary>
+    Task PutAsync(SnoozeDto snooze, CancellationToken cancellationToken);
 
     Task DeleteAsync(AccountScope scope, Guid id, CancellationToken cancellationToken);
 

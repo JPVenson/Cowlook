@@ -16,14 +16,15 @@ internal sealed partial class GroupwareEngine(
     /// <summary>How long an account stays after a request of somebody who is not noted as present.</summary>
     private static readonly TimeSpan VisitLength = TimeSpan.FromMinutes(1);
 
-    private readonly ConcurrentDictionary<AccountId, GroupwareActor> _actors = new();
+    // Lazy, because the dictionary may ask for a new value twice at the same moment, and an actor begins to work as soon as it exists.
+    private readonly ConcurrentDictionary<AccountId, Lazy<GroupwareActor>> _actors = new();
     private readonly ConcurrentDictionary<PrincipalId, DateTimeOffset> _presence = new();
     private readonly ConcurrentDictionary<PrincipalId, Task> _activations = new();
 
     public void NotePresence(PrincipalScope scope)
     {
         _presence[scope.PrincipalId] = clock.GetUtcNow();
-        if (_actors.Values.All(actor => actor.Scope.PrincipalId != scope.PrincipalId))
+        if (Actors.All(actor => actor.Scope.PrincipalId != scope.PrincipalId))
         {
             _activations.GetOrAdd(scope.PrincipalId, _ => Task.Run(() => ActivateAsync(scope)));
         }
@@ -33,7 +34,7 @@ internal sealed partial class GroupwareEngine(
     {
         if (_actors.TryRemove(scope.AccountId, out var actor))
         {
-            _ = StopAsync(actor);
+            _ = StopAsync(actor.Value);
         }
     }
 
@@ -43,12 +44,12 @@ internal sealed partial class GroupwareEngine(
     public Task SynchronizeAsync(AccountScope scope, CancellationToken cancellationToken) => GetActor(scope).SynchronizeAsync(cancellationToken);
 
     public GroupwareActivity GetActivity(AccountId accountId) =>
-        _actors.TryGetValue(accountId, out var actor) ? actor.Activity : GroupwareActivity.Stopped;
+        _actors.TryGetValue(accountId, out var actor) ? actor.Value.Activity : GroupwareActivity.Stopped;
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         await base.StopAsync(cancellationToken);
-        await Task.WhenAll(_actors.Values.Select(StopAsync));
+        await Task.WhenAll(Actors.Select(StopAsync));
         _actors.Clear();
     }
 
@@ -58,7 +59,7 @@ internal sealed partial class GroupwareEngine(
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             var now = clock.GetUtcNow();
-            foreach (var actor in _actors.Values.Where(actor => now >= actor.KeepUntil && !IsPresent(actor.Scope.PrincipalId, now)))
+            foreach (var actor in Actors.Where(actor => now >= actor.KeepUntil && !IsPresent(actor.Scope.PrincipalId, now)))
             {
                 Drop(actor.Scope);
             }
@@ -68,8 +69,10 @@ internal sealed partial class GroupwareEngine(
     private bool IsPresent(PrincipalId principal, DateTimeOffset now) =>
         _presence.TryGetValue(principal, out var last) && now - last <= MailboxEngine.Linger;
 
-    private GroupwareActor GetActor(AccountScope scope) => _actors.GetOrAdd(scope.AccountId, _ => new GroupwareActor(
-        scope, scopes, providers, objects, contacts, clock, loggers.CreateLogger<GroupwareActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength });
+    private IEnumerable<GroupwareActor> Actors => _actors.Values.Select(actor => actor.Value);
+
+    private GroupwareActor GetActor(AccountScope scope) => _actors.GetOrAdd(scope.AccountId, _ => new(() => new GroupwareActor(
+        scope, scopes, providers, objects, contacts, clock, loggers.CreateLogger<GroupwareActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength })).Value;
 
     private async Task ActivateAsync(PrincipalScope scope)
     {

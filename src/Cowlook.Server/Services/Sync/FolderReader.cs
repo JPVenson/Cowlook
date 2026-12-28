@@ -15,6 +15,7 @@ internal sealed class FolderReader(AccountScope scope)
     private const int StepSize = 500;
     private static readonly TimeSpan NewMailAge = TimeSpan.FromMinutes(10);
 
+    private readonly TroubleFinder _trouble = new();
     private readonly HashSet<string> _incomplete = new(StringComparer.Ordinal);
     private IReadOnlyList<RemoteFolder> _listed = [];
     private IReadOnlyList<FolderDto> _folders = [];
@@ -22,6 +23,9 @@ internal sealed class FolderReader(AccountScope scope)
 
     /// <summary>Whether older messages wait to be fetched.</summary>
     public bool HasGaps => _incomplete.Count != 0;
+
+    /// <summary>Older messages could not be read, and it is worth trying again at once.</summary>
+    public bool IsLookingForTrouble => _trouble.IsNarrowing;
 
     /// <summary>Something was not as it was known, so everything is looked at again.</summary>
     public void Forget() => _listed = [];
@@ -76,7 +80,8 @@ internal sealed class FolderReader(AccountScope scope)
         FolderStep step;
         do
         {
-            step = await store.ReadChangesAsync(path, folder.Cursor, folder.Cursor is null ? FirstPage : StepSize, cancellationToken);
+            var cursor = folder.Cursor;
+            step = await _trouble.RunAsync(path, cursor is null ? FirstPage : StepSize, (size, isPassingOver) => store.ReadChangesAsync(path, cursor, size, cancellationToken, isPassingOver));
             folder = await ApplyAsync(services, folder, step, step.HasMore ? null : token, isFirst, cancellationToken);
         }
         while (step.HasMore);
@@ -104,7 +109,7 @@ internal sealed class FolderReader(AccountScope scope)
             return;
         }
 
-        var step = await store.ReadOlderAsync(folder.Path, cursor, StepSize, cancellationToken);
+        var step = await _trouble.RunAsync(folder.Path, StepSize, (size, isPassingOver) => store.ReadOlderAsync(folder.Path, cursor, size, cancellationToken, isPassingOver));
         await ApplyAsync(services, folder, step, syncedToken: null, isFirst: true, cancellationToken, StateTypes.Older);
     }
 
@@ -120,17 +125,33 @@ internal sealed class FolderReader(AccountScope scope)
 
         var messages = services.GetRequiredService<IMessageRepository>();
         var known = await messages.ListMarksAsync(scope, folder.Id, cancellationToken);
-        if (known.Count == last.Total)
+        if (known.Count + _trouble.CountUnreadable(folder.Path) == last.Total)
         {
             return;
         }
 
         var actual = (await store.ReadMarksAsync(folder.Path, cursor, cancellationToken)).ToDictionary(item => item.Uid);
-        var missing = actual.Keys.Except(known.Select(item => item.Uid)).ToArray();
+        var missing = new Queue<long>(actual.Keys.Except(known.Select(item => item.Uid)).Where(uid => !_trouble.IsUnreadable(folder.Path, uid)).OrderDescending());
         var fetched = new List<RemoteMessage>();
-        foreach (var uids in missing.Chunk(StepSize))
+        while (missing.Count != 0)
         {
-            fetched.AddRange(await store.ReadMessagesAsync(new(folder.Path, cursor.UidValidity, uids), withPreview: false, cancellationToken));
+            var found = await _trouble.RunAsync(folder.Path, StepSize, async (size, isPassingOver) =>
+            {
+                long[] uids = [.. missing.Take(size)];
+                if (isPassingOver)
+                {
+                    _trouble.NoteUnreadable(folder.Path, uids[0]);
+                }
+
+                var read = isPassingOver ? [] : await store.ReadMessagesAsync(new(folder.Path, cursor.UidValidity, uids), withPreview: false, cancellationToken);
+                for (var index = 0; index < uids.Length; index++)
+                {
+                    missing.Dequeue();
+                }
+
+                return read;
+            });
+            fetched.AddRange(found);
         }
 
         var step = new FolderStep(cursor, IsReset: false, fetched, [.. actual.Values],
@@ -168,7 +189,6 @@ internal sealed class FolderReader(AccountScope scope)
         return _folders.FirstOrDefault(known => known.Id == folder.Id) ?? folder;
     }
 
-    /// <summary>Whether the store has the folders exactly like this. Then no counter moves, and nobody reads anything again.</summary>
     /// <summary>
     /// Folders another program has renamed or moved. They keep their id, and with it favourites, rules and everything that was read.
     /// Only a clear case counts: one folder is gone, one is new, and both have the number nobody else has.
@@ -198,6 +218,7 @@ internal sealed class FolderReader(AccountScope scope)
         return renamed;
     }
 
+    /// <summary>Whether the store has the folders exactly like this. Then no counter moves, and nobody reads anything again.</summary>
     private bool IsKnown(IReadOnlyList<ListedFolderDto> resolved)
     {
         var known = _folders.ToDictionary(folder => folder.Path, StringComparer.Ordinal);

@@ -14,55 +14,70 @@ namespace Cowlook.Server.Services.Compose;
 /// </summary>
 internal sealed class DraftCopier(IMailboxEngine engine, IServiceScopeFactory scopes, ComposeFiles files, TimeProvider clock)
 {
-    public Task StoreAsync(AccountScope account, Guid id, CancellationToken cancellationToken) =>
-        engine.RunAsync(account, JobPriority.Command, async (store, services) =>
+    public async Task StoreAsync(AccountScope account, Guid id, CancellationToken cancellationToken)
+    {
+        DraftDto draft;
+        await using (var services = Open(account))
         {
-            var drafts = services.GetRequiredService<IDraftRepository>();
-            var scope = new PrincipalScope(account.PrincipalId);
-            if (await drafts.FindAsync(scope, id, cancellationToken) is not { LockedBy: null } draft || draft.Copy?.Revision == draft.Revision)
+            if (await services.ServiceProvider.GetRequiredService<IDraftRepository>().FindAsync(new(account.PrincipalId), id, cancellationToken) is not { LockedBy: null } found
+                || found.Copy?.Revision == found.Revision)
             {
-                return true;
+                return;
             }
 
-            var folder = (await services.GetRequiredService<IFolderRepository>().ListAsync(scope, [account.AccountId], cancellationToken)).FirstOrDefault(folder => folder.Role == FolderRoles.Drafts);
+            draft = found;
+        }
+
+        // Outside of the work of the account: parts of a forwarded message may have to be fetched, and that is work of the account as well.
+        await using var message = await BuildAsync(account, draft, cancellationToken);
+        await engine.RunAsync(account, JobPriority.Command, async (store, services) =>
+        {
+            var folder = (await services.GetRequiredService<IFolderRepository>().ListAsync(new(account.PrincipalId), [account.AccountId], cancellationToken)).FirstOrDefault(folder => folder.Role == FolderRoles.Drafts);
             if (folder is null)
             {
                 return false;
             }
 
-            // Built outside of this connection, because forwarded parts may have to be fetched over it.
-            await using var message = await BuildAsync(account, draft, cancellationToken);
             var place = await store.AppendAsync(folder.Path, message, isDraft: true, clock.GetUtcNow(), cancellationToken);
-            if (draft.Copy is { } old && old.Path == folder.Path)
+            var copy = place is { UidValidity: { } validity, Uid: { } uid } ? new DraftCopyDto(folder.Path, validity, uid, draft.Revision) : null;
+            bool isKnown;
+            DraftCopyDto? before;
+            await using (var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(CancellationToken.None))
             {
-                await TryDeleteAsync(store, old, cancellationToken);
+                var change = await services.GetRequiredService<IChangeScopeRepository>().AdvanceAsync(account, StateTypes.Draft, CancellationToken.None);
+
+                // If somebody has gone on writing meanwhile, the next round takes this one's place.
+                (isKnown, before) = await services.GetRequiredService<IDraftRepository>().SetCopyAsync(account, id, copy, change, CancellationToken.None);
+                await transaction.CommitAsync(CancellationToken.None);
             }
 
-            await using (var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(cancellationToken))
+            // Only now the old one goes, or the new one if the draft has been sent or thrown away in the meantime. So there is always one copy.
+            if ((isKnown ? before : copy) is { } obsolete)
             {
-                var change = await services.GetRequiredService<IChangeScopeRepository>().AdvanceAsync(account, StateTypes.Draft, cancellationToken);
-                var copy = place is { UidValidity: { } validity, Uid: { } uid } ? new DraftCopyDto(folder.Path, validity, uid, draft.Revision) : null;
-
-                // If somebody has gone on writing meanwhile, the next round stores that.
-                await drafts.UpdateAsync(account, draft with { Copy = copy }, draft.Revision, change, cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
+                await TryDeleteAsync(store, obsolete, CancellationToken.None);
             }
 
             engine.RequestSync(account);
             return true;
         }, cancellationToken);
+    }
 
     /// <summary>Removes files and copy of a draft that is gone. Nobody waits for it.</summary>
     public void Discard(AccountScope account, DraftDto draft)
     {
-        foreach (var attachment in draft.Attachments.Where(attachment => attachment.SourceId is null))
-        {
-            ComposeFiles.Delete(files.PathOfAttachment(draft.AccountId, attachment.Id));
-        }
+        DeleteFiles(draft);
 
         if (draft.Copy is { } copy)
         {
             _ = DeleteAsync(account, copy);
+        }
+    }
+
+    public void DeleteFiles(DraftDto draft)
+    {
+        foreach (var attachment in draft.Attachments.Where(attachment => attachment.SourceId is null))
+        {
+            ComposeFiles.Delete(files.PathOfAttachment(draft.AccountId, attachment.Id));
         }
     }
 
@@ -95,17 +110,27 @@ internal sealed class DraftCopier(IMailboxEngine engine, IServiceScopeFactory sc
         }
     }
 
+    private AsyncServiceScope Open(AccountScope account)
+    {
+        var services = scopes.CreateAsyncScope();
+        services.ServiceProvider.GetRequiredService<DataScope>().Bind(new SystemScope(account));
+        return services;
+    }
+
     private async Task<Stream> BuildAsync(AccountScope account, DraftDto draft, CancellationToken cancellationToken)
     {
-        await using var services = scopes.CreateAsyncScope();
-        services.ServiceProvider.GetRequiredService<DataScope>().Bind(new SystemScope(account));
+        await using var services = Open(account);
+        await using var message = files.CreateTemporary();
+        var domain = draft.From.Address[(draft.From.Address.LastIndexOf('@') + 1)..];
+        var composed = await services.ServiceProvider.GetRequiredService<MessageBuilder>().BuildAsync(
+            account, draft, $"{draft.Id:N}.{draft.Revision}@{domain}", clock.GetUtcNow(), message, cancellationToken);
         var target = files.CreateTemporary();
         try
         {
-            await target.WriteAsync(Encoding.ASCII.GetBytes($"X-Cowlook-Draft: {draft.Id:N}.{draft.Revision}\r\n"), cancellationToken);
-            var domain = draft.From.Address[(draft.From.Address.LastIndexOf('@') + 1)..];
-            await services.ServiceProvider.GetRequiredService<MessageBuilder>().BuildAsync(
-                account, draft, $"{draft.Id:N}.{draft.Revision}@{domain}", clock.GetUtcNow(), target, cancellationToken);
+            // Hidden recipients are named here, so that nobody loses them who goes on writing with another program.
+            await target.WriteAsync(Encoding.UTF8.GetBytes($"X-Cowlook-Draft: {draft.Id:N}.{draft.Revision}\r\n{composed.BccHeader}"), cancellationToken);
+            message.Position = 0;
+            await message.CopyToAsync(target, cancellationToken);
             target.Position = 0;
             return target;
         }

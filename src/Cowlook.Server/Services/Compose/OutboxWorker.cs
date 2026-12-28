@@ -37,7 +37,6 @@ internal sealed partial class OutboxWorker(IServiceScopeFactory scopes, DraftCop
 
     private async Task SendAsync(CancellationToken stoppingToken)
     {
-        await RunAsync((services, now) => services.GetRequiredService<IOutboxRepository>().RecoverAsync(now, stoppingToken));
         var nextCleanUp = DateTimeOffset.MinValue;
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -45,6 +44,7 @@ internal sealed partial class OutboxWorker(IServiceScopeFactory scopes, DraftCop
             await RunAsync(async (services, now) =>
             {
                 var outbox = services.GetRequiredService<IOutboxRepository>();
+                await outbox.RecoverAsync([.. _busy.Keys], now, stoppingToken);
                 foreach (var group in (await outbox.ListDueAsync(now, stoppingToken)).GroupBy(item => item.Account))
                 {
                     Start(group.Key, [.. group.Select(item => item.Id)], stoppingToken);
@@ -100,8 +100,11 @@ internal sealed partial class OutboxWorker(IServiceScopeFactory scopes, DraftCop
             return;
         }
 
+        // The entry is there before the work begins, or the work could end before it and leave the account busy for ever.
+        var begin = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _busy[account.AccountId] = Task.Run(async () =>
         {
+            await begin.Task;
             try
             {
                 foreach (var operation in operations.TakeWhile(_ => !stoppingToken.IsCancellationRequested))
@@ -123,22 +126,26 @@ internal sealed partial class OutboxWorker(IServiceScopeFactory scopes, DraftCop
                 Wake();
             }
         }, CancellationToken.None);
+        begin.SetResult();
     }
 
     private async Task CopyDraftsAsync(AccountScope account, IReadOnlyList<Guid> drafts, CancellationToken cancellationToken)
     {
-        try
+        foreach (var draft in drafts)
         {
-            foreach (var draft in drafts)
+            try
             {
                 await copier.StoreAsync(account, draft, cancellationToken);
             }
-        }
-        catch (Exception exception) when (exception is BackEndUnavailableException or BackEndRefusedException or CredentialRefusedException or RequestRefusedException
-            or FolderChangedException or ResourceNotFoundException)
-        {
-            // The draft is safe in the store. The next round tries again.
-            LogCopy(exception.Message);
+            catch (Exception exception) when (exception is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
+            {
+                // The draft is safe in the store, and the next round tries again. One that never works must not keep the others from theirs.
+                LogCopy(exception.Message);
+                if (exception is BackEndUnavailableException or CredentialRefusedException)
+                {
+                    return;
+                }
+            }
         }
     }
 
@@ -149,7 +156,12 @@ internal sealed partial class OutboxWorker(IServiceScopeFactory scopes, DraftCop
         {
             await using var scope = scopes.CreateAsyncScope();
             scope.ServiceProvider.GetRequiredService<DataScope>().Bind(new SystemScope(account));
-            await scope.ServiceProvider.GetRequiredService<IDraftRepository>().DeleteAsync(account, id, cancellationToken);
+            var drafts = scope.ServiceProvider.GetRequiredService<IDraftRepository>();
+            if (await drafts.FindAsync(new(account.PrincipalId), id, cancellationToken) is { LockedBy: null, Revision: 1 } draft)
+            {
+                await drafts.DeleteAsync(account, id, cancellationToken);
+                copier.DeleteFiles(draft);
+            }
         }
     }
 
