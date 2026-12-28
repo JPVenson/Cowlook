@@ -25,7 +25,7 @@ internal sealed partial record ReplyPlan(
         var subject = original.Message.Subject ?? "";
         if (mode == "forward")
         {
-            return new(from, toCheck, [], [], ForwardPrefix().IsMatch(subject) ? subject : $"FW: {subject}");
+            return new(from, toCheck, [], [], ForwardSubject(subject));
         }
 
         string[] own = [.. candidates, mailbox, .. deliveredTo is null ? Array.Empty<string>() : [deliveredTo]];
@@ -43,6 +43,8 @@ internal sealed partial record ReplyPlan(
 
         return new(from, toCheck, to, cc, ReplyPrefix().IsMatch(subject) ? subject : $"RE: {subject}");
     }
+
+    public static string ForwardSubject(string subject) => ForwardPrefix().IsMatch(subject) ? subject : $"FW: {subject}";
 
     private static string? Find(string address, IReadOnlyList<string> candidates) =>
         candidates.FirstOrDefault(candidate => candidate.Equals(address, StringComparison.OrdinalIgnoreCase));

@@ -64,6 +64,52 @@ public sealed class ComposeTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task Messages_go_along_as_files_just_as_they_came()
+    {
+        var letters = new[] { MailServer.Letter("Größe: alt/neu"), MailServer.Letter("Größe: alt/neu"), MailServer.Letter("Third") };
+        var user = await TestUser.SignInAsync(server, letters);
+        using var browser = user.OpenBrowser(server);
+        var ids = (await ListInboxAsync(browser)).OrderBy(message => message.Subject).ToList();
+        var draft = await CreateAsync(browser, new("new", AttachedMessageIds: [ids[0].Id, ids[1].Id, ids[0].Id]));
+        Assert.Equal(("new", "", 2), (draft.Mode, draft.Subject, draft.Attachments.Count));
+        Assert.Equal(["Größe_ alt_neu.eml", "Größe_ alt_neu (1).eml"], draft.Attachments.Select(file => file.Name));
+        Assert.All(draft.Attachments, file => Assert.True(file.Size > 0));
+
+        draft = await SaveAsync(browser, draft, ContentOf(draft) with { To = [new(null, "ann@example.org")] });
+        await WaitAsync(browser, (await SendAsync(browser, draft)).Id, SendStates.Done);
+        var data = Assert.Single(server.Submission.Received, message => message.From == user.Address).Data;
+        var message = await MimeMessage.LoadAsync(new MemoryStream(Encoding.Latin1.GetBytes(data)), _token);
+        var (sent, originals) = (new HashSet<string>(), new HashSet<string>());
+        foreach (var (part, id) in message.Attachments.Cast<MimePart>().Zip(ids))
+        {
+            using var content = new MemoryStream();
+            await part.Content!.DecodeToAsync(content, _token);
+            sent.Add(Convert.ToBase64String(content.ToArray()));
+            originals.Add(Convert.ToBase64String(await browser.GetByteArrayAsync($"api/v1/messages/{id.Id}/raw", _token)));
+        }
+
+        Assert.Equal(2, sent.Count);
+        Assert.Equal(originals, sent);
+
+        // Both count as forwarded, for other programs as well.
+        await user.SynchronizeAsync(server);
+        Assert.Equal([true, true, false], (await ListInboxAsync(browser)).OrderBy(entry => entry.Subject).Select(entry => entry.IsForwarded));
+
+        Assert.Equal("FW: Third", (await CreateAsync(browser, new("new", AttachedMessageIds: [ids[2].Id]))).Subject);
+        var stranger = await TestUser.SignInAsync(server);
+        using var other = stranger.OpenBrowser(server);
+        using var refused = await other.PostAsJsonAsync("api/v1/drafts", new("new", AttachedMessageIds: [ids[2].Id]), CowlookJsonContext.Default.DraftSeed, _token);
+        await refused.AssertProblemAsync(404, ProblemCodes.NotFound);
+
+        async Task<IReadOnlyList<MessageSummary>> ListInboxAsync(HttpClient reader)
+        {
+            var inbox = (await GetAsync(reader, "folders", CowlookJsonContext.Default.FolderListResponse)).Items.Single(folder => folder.Role == "inbox").Id;
+            using var response = await reader.PostAsJsonAsync("api/v1/messages/query", new(new([inbox])), CowlookJsonContext.Default.MessageQuery, _token);
+            return [.. (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.MessageWindow, _token))!.Items.Select(row => row.Message)];
+        }
+    }
+
+    [Fact]
     public async Task A_message_in_plain_text_has_no_second_version_with_formatting()
     {
         var user = await TestUser.SignInAsync(server);

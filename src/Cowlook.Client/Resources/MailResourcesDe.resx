@@ -140,6 +140,7 @@
   <data name="ShowImages" xml:space="preserve"><value>Bilder anzeigen</value></data>
   <data name="AlwaysShowFrom" xml:space="preserve"><value>Immer anzeigen von {0}</value></data>
   <data name="Attachments" xml:space="preserve"><value>Anlagen</value></data>
+  <data name="ForwardAttached" xml:space="preserve"><value>Als Anhang weiterleiten</value></data>
   <data name="DownloadAll" xml:space="preserve"><value>Alle herunterladen</value></data>
   <data name="NoText" xml:space="preserve"><value>Diese Nachricht hat keinen Text.</value></data>
   <data name="MoreActions" xml:space="preserve"><value>Weitere Aktionen</value></data>

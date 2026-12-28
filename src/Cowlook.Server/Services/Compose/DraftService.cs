@@ -39,9 +39,10 @@ internal sealed partial class DraftService(
             sender = proposal is null || proposal.Attendee.Equals(sender.Address, StringComparison.OrdinalIgnoreCase) ? sender
                 : options.Identities.FirstOrDefault(identity => identity.Address.Equals(proposal.Attendee, StringComparison.OrdinalIgnoreCase)) ?? sender with { Address = proposal.Attendee };
             var signature = options.Signatures.FirstOrDefault(signature => signature.Id == sender.SignatureForNew)?.Html;
+            var (attached, subject) = await AttachMessagesAsync(scope, seed.AttachedMessageIds ?? [], cancellationToken);
             return await AddAsync(account, "new", null, null, [], new(sender.DisplayName, sender.Address),
-                proposal is not null ? [proposal.Organizer] : [.. (seed.To ?? []).Select(address => new RemoteAddress(address.Name, address.Address))], [], seed.Subject ?? "",
-                (string.IsNullOrWhiteSpace(seed.Text) ? "" : plain.ToHtml(seed.Text)) + (signature is null ? EmptyLine : $"{EmptyLine}{EmptyLine}{Mark(signature, seed)}"), 0, [], null, null, cancellationToken, isPlainText: seed.IsPlainText, proposal: proposal?.Text);
+                proposal is not null ? [proposal.Organizer] : [.. (seed.To ?? []).Select(address => new RemoteAddress(address.Name, address.Address))], [], seed.Subject ?? subject,
+                (string.IsNullOrWhiteSpace(seed.Text) ? "" : plain.ToHtml(seed.Text)) + (signature is null ? EmptyLine : $"{EmptyLine}{EmptyLine}{Mark(signature, seed)}"), 0, attached, null, null, cancellationToken, isPlainText: seed.IsPlainText, proposal: proposal?.Text);
         }
 
         var original = await messages.FindDetailAsync(scope, new(messageId), cancellationToken) ?? throw new ResourceNotFoundException("message");
@@ -274,10 +275,31 @@ internal sealed partial class DraftService(
                 new DraftAttachmentDto(Guid.CreateVersion7(), attachment.Name, attachment.MediaType, attachment.Size, null, original.Message.Id, attachment.PartId)));
         }
 
+        attachments.AddRange((await AttachMessagesAsync(scope, seed.AttachedMessageIds ?? [], cancellationToken)).Files);
         var signature = options.Signatures.FirstOrDefault(signature => signature.Id == profile.SignatureForReply)?.Html;
         var references = original.References.Append(original.InternetMessageId).OfType<string>().TakeLast(50).ToArray();
         return await AddAsync(account, mode, original.Message.Id, original.InternetMessageId, references, new(sender.DisplayName ?? profile.DisplayName, sender.Address), plan.To, plan.Cc, plan.Subject,
             $"{EmptyLine}{(signature is null ? "" : EmptyLine + Mark(signature, seed))}{EmptyLine}{(seed.IsPlainText ? plain.ToHtml(quote.Text) : quote.Html)}", 0, attachments, id, plan.AddressToCheck, cancellationToken, isPlainText: seed.IsPlainText);
+    }
+
+    /// <summary>Messages as files. They are read when the new message is built, so nothing is stored twice.</summary>
+    /// <returns>The files, and what the new message is about if there is only one.</returns>
+    private async Task<(IReadOnlyList<DraftAttachmentDto> Files, string Subject)> AttachMessagesAsync(PrincipalScope scope, IReadOnlyList<Guid> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+        {
+            return ([], "");
+        }
+
+        var found = (await messages.ListAsync(scope, [.. ids.Distinct().Select(id => new MessageId(id))], cancellationToken)).ToDictionary(message => message.Id.Value);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        IReadOnlyList<DraftAttachmentDto> files =
+        [
+            .. ids.Distinct().Select(id => found.GetValueOrDefault(id) ?? throw new ResourceNotFoundException("message")).Select(message => new DraftAttachmentDto(
+                Guid.CreateVersion7(), FileNames.MakeUnique(FileNames.Clean($"{(string.IsNullOrWhiteSpace(message.Subject) ? "message" : message.Subject)}.eml"), names), "message/rfc822", message.Size, null,
+                message.Id, DraftAttachmentDto.WholeMessage))
+        ];
+        return (files, files.Count == 1 ? ReplyPlan.ForwardSubject(found[ids[0]].Subject ?? "") : "");
     }
 
     /// <summary>Continues a message of the Drafts folder: cowlook's own draft if it is one, otherwise a new one made from it.</summary>

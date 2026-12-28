@@ -170,6 +170,11 @@ internal sealed class MessageContentService(
 
     public async Task<MessageFile> OpenPartAsync(PrincipalScope scope, Guid id, string partId, CancellationToken cancellationToken)
     {
+        if (partId == DraftAttachmentDto.WholeMessage)
+        {
+            return await OpenRawAsync(scope, id, cancellationToken);
+        }
+
         var (raw, last) = await OpenAroundAsync(scope, id, partId, cancellationToken);
         try
         {

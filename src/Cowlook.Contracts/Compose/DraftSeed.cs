@@ -10,6 +10,7 @@ namespace Cowlook.Contracts;
 /// <param name="Language">Of the lines above a quoted message, for example <c>de</c>.</param>
 /// <param name="Text">What a new message says at first, above the signature.</param>
 /// <param name="Proposal">Asks the organiser of a meeting for another time. They become the recipient, and <c>To</c> is not used.</param>
+/// <param name="AttachedMessageIds">Messages that go along as files. They count as forwarded once this one has left.</param>
 /// <param name="IsPlainText">Begin without formatting. A draft that is there already stays as it is.</param>
 public sealed record DraftSeed(
     [Required, AllowedValues("new", "reply", "replyAll", "forward", "open")] string Mode,
@@ -20,4 +21,5 @@ public sealed record DraftSeed(
     [StringLength(10)] string? Language = null,
     bool IsPlainText = false,
     [StringLength(4000)] string? Text = null,
-    TimeProposal? Proposal = null);
+    TimeProposal? Proposal = null,
+    [MaxItems(50)] IReadOnlyList<Guid>? AttachedMessageIds = null);

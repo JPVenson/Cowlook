@@ -22462,6 +22462,16 @@
                 "$ref": "#/components/schemas/TimeProposal"
               }
             ]
+          },
+          "attachedMessageIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },

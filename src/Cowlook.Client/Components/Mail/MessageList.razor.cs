@@ -17,6 +17,9 @@ public sealed partial class MessageList : IAsyncDisposable
     private static readonly (string By, string Key)[] Sorts =
         [("receivedAt", "SortDate"), ("from", "SortFrom"), ("subject", "SortSubject"), ("size", "SortSize"), ("importance", "SortImportance")];
 
+    /// <summary>The server takes no more messages as files of a new one.</summary>
+    private const int MostAttached = 50;
+
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private ISessionService Session { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
@@ -264,7 +267,8 @@ public sealed partial class MessageList : IAsyncDisposable
                 new("mail.replyAll", Text["ReplyAll"], () => Write.InvokeAsync(new("replyAll", message.Id)), "replyAll"),
                 new("mail.forward", Text["Forward"], () => Write.InvokeAsync(new("forward", message.Id)), "forward")
             ],
-            new("mail.markRead", Text[isUnread ? "MarkRead" : "MarkUnread"], () => ActAsync(row, new("setRead", isUnread)), "mail", StartsGroup: !isMany),
+            new("mail.forwardAttached", Text["ForwardAttached"], () => ForwardAttachedAsync(row), IsDisabled: isMany && (Selection.IsWholeList || Selection.Count > MostAttached)),
+            new("mail.markRead", Text[isUnread ? "MarkRead" : "MarkUnread"], () => ActAsync(row, new("setRead", isUnread)), "mail", StartsGroup: true),
             new("mail.flag", Text[isFlagged ? "Unflag" : "Flag"], () => ActAsync(row, new("setFlagged", !isFlagged)), "flag"),
             new("mail.pin", Text[isPinned ? "Unpin" : "Pin"], () => ActAsync(row, new("setPinned", !isPinned)), "pin"),
             new("mail.categorize", $"{Text["Categorize"]}…", () => ChooseCategory(row, args), "tag"),
@@ -284,6 +288,13 @@ public sealed partial class MessageList : IAsyncDisposable
             module ??= new(Script, "./Components/Mail/MessageList.razor.js");
             await module.RunAsync("openWindow", $"{Navigation.BaseUri}mail/message/{row.Message.Id}");
         }
+    }
+
+    /// <summary>Of a conversation the message that stands in the list.</summary>
+    private Task ForwardAttachedAsync(MessageRow row)
+    {
+        IEnumerable<MessageRow> rows = Selection.Contains(row.RowId) ? Selection.RowIds.Select(Mail.FindRow).OfType<MessageRow>() : [row];
+        return Write.InvokeAsync(new("new", AttachedMessageIds: [.. rows.Select(chosen => chosen.Message.Id)]));
     }
 
     private Task ChooseCategory(MessageRow row, MouseEventArgs args)

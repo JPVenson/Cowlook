@@ -869,6 +869,17 @@ async function checkAttachedFiles(page, engine, screenshot) {
     for (const {eventId} of (await call(page, "POST", "events/search", {text: name, zone: "UTC"})).items) await call(page, "DELETE", `events/${eventId}`);
     await command(page, "mail.close").click();
     await page.locator(".cl-card").first().waitFor({state: "detached"});
+
+    // Both messages go along with a new one.
+    await row(page, name).locator("input[type=checkbox]").check();
+    await row(page, "Lunch on Friday?").locator("input[type=checkbox]").check();
+    await row(page, name).click({button: "right"});
+    await page.locator('.cl-context-menu [data-cl-command="mail.forwardAttached"]').click();
+    for (const file of [name, "Lunch on Friday_"]) await page.locator(".cl-compose-files", {hasText: `${file}.eml`}).waitFor();
+    await screenshot("forward-attached");
+    await command(page, "compose.discard").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+    if (await command(page, "mail.clearSelection").count()) await command(page, "mail.clearSelection").click();
     await deleteForGood(page, name);
 }
 

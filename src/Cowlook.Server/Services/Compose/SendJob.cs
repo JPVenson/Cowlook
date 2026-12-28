@@ -172,9 +172,16 @@ internal sealed partial class SendJob(
             await engine.RunAsync(account, JobPriority.Delivery, async (store, services) =>
             {
                 await copies.StoreAsync(store, services, account, item);
-                if (draft?.SourceId is { } source && await services.GetRequiredService<IMessageRepository>().ListTargetsAsync(scope, [source], CancellationToken.None) is [var target])
+                var repository = services.GetRequiredService<IMessageRepository>();
+                if (draft?.SourceId is { } source && await repository.ListTargetsAsync(scope, [source], CancellationToken.None) is [var target])
                 {
                     await MarkSourceAsync(store, target, draft.Mode == "forward" ? new(IsForwarded: true) : new(IsAnswered: true));
+                }
+
+                MessageId[] attached = [.. draft?.Attachments.Where(file => file.SourcePart == DraftAttachmentDto.WholeMessage).Select(file => file.SourceId).OfType<MessageId>() ?? []];
+                foreach (var forwarded in attached.Length == 0 ? [] : await repository.ListTargetsAsync(scope, attached, CancellationToken.None))
+                {
+                    await MarkSourceAsync(store, forwarded, new(IsForwarded: true));
                 }
 
                 return true;

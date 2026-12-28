@@ -75,6 +75,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     [
         new("mail.message.unread", Text[Message.IsUnread ? "MarkRead" : "MarkUnread"], () => Mail.ApplyToMessagesAsync([Message], new("setRead", Message.IsUnread)), "mail"),
         new("mail.message.trash", Text["DeleteMessage"], DeleteAsync, "trash"),
+        new("mail.message.forwardAttached", Text["ForwardAttached"], () => Compose.InvokeAsync(new("new", AttachedMessageIds: [Message.Id])), "forward"),
         new("mail.message.task", Text["Todo.FromMail"], CreateTaskAsync, "tasks", IsDisabled: taskState == "Working"),
         new("mail.message.event", Text["Calendar.FromMail"], CreateEventAsync, "calendar"),
         new("mail.message.block", Text["BlockSender"], BlockAsync, "block", IsDisabled: Message.From is null, StartsGroup: true),
