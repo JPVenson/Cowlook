@@ -49,7 +49,8 @@ public sealed class DraftsController(IDraftService drafts, IOutboxService outbox
     /// <summary>Hands the draft over for sending. It leaves after the time to undo.</summary>
     [HttpPost("{draftId:guid}/" + Routes.DraftSend), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Send)]
     [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.StateMismatch, ProblemCodes.DraftLocked, ProblemCodes.NoRecipients,
-        ProblemCodes.SenderNotGranted, ProblemCodes.RecipientRefused, ProblemCodes.TooManyRecipients, ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
+        ProblemCodes.SenderNotGranted, ProblemCodes.RecipientRefused, ProblemCodes.TooManyRecipients, ProblemCodes.MessageTooLarge,
+        ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
     public async Task<ActionResult<OutboxItem>> SendAsync(Guid draftId, [FromBody] SendRequest request, CancellationToken cancellationToken) =>
         await outbox.SendAsync(Scope, draftId, request, cancellationToken) is { } item ? item : CreateProblem(ProblemCodes.StateMismatch).ToResult();
 

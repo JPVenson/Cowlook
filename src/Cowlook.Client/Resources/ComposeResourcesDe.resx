@@ -19,6 +19,7 @@
   <data name="RemoveFile" xml:space="preserve"><value>{0} entfernen</value></data>
   <data name="Remove" xml:space="preserve"><value>Entfernen</value></data>
   <data name="FileTooLarge" xml:space="preserve"><value>Diese Datei ist zu groß.</value></data>
+  <data name="FileOverLimit" xml:space="preserve"><value>„{0}“ ({1}) ist zu groß. Der Mailserver nimmt Nachrichten bis {2} an, und in dieser ist noch Platz für etwa {3}.</value></data>
   <data name="FileFailed" xml:space="preserve"><value>Konnte nicht hochgeladen werden.</value></data>
   <data name="InsertPicture" xml:space="preserve"><value>Bild im Text</value></data>
   <data name="Signature" xml:space="preserve"><value>Signatur</value></data>

@@ -90,6 +90,20 @@ internal sealed class SmtpTransport(ServerConnector connector, EndpointOptions e
         }
     }
 
+    public async Task<long> GetMaxSizeAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var session = new SmtpSession(await connector.OpenAsync(endpoint, Silence, cancellationToken), trace: null);
+            await session.GreetAsync(OwnName, cancellationToken);
+            return session.MaxSize;
+        }
+        catch (Exception exception) when (exception is IOException or SocketException)
+        {
+            throw new BackEndUnavailableException(exception.Message, exception);
+        }
+    }
+
     /// <summary>The recipient is the mailbox itself, so a refusal can only mean the sender.</summary>
     private static async Task<(bool? IsAllowed, string Reply)> AskAsync(
         SmtpSession session, string candidate, string ownAddress, CancellationToken cancellationToken)

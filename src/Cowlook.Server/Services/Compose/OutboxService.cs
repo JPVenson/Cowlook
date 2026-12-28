@@ -9,7 +9,7 @@ using Cowlook.Server.Services.Sync;
 namespace Cowlook.Server.Services.Compose;
 
 internal sealed class OutboxService(
-    IDraftRepository drafts, IOutboxRepository outbox, ISenderService senders, IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher,
+    IDraftRepository drafts, IOutboxRepository outbox, ISenderService senders, MessageLimit limit, IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher,
     OutboxWorker worker, ComposeFiles files, SentCopies copies, IMailboxEngine engine, IAuditRepository audit, TimeProvider clock) : IOutboxService
 {
     private const int MaxRecipients = 500;
@@ -44,6 +44,11 @@ internal sealed class OutboxService(
         {
             throw new RequestRefusedException(recipients.Length > MaxRecipients ? ProblemCodes.TooManyRecipients : ProblemCodes.RecipientRefused,
                 recipients.FirstOrDefault(address => !AddressPattern.IsAddress(address)));
+        }
+
+        if (await limit.FindAsync(cancellationToken) is { } most && MessageSize.Of(draft.Html, draft.Attachments.Select(attachment => attachment.Size)) > most)
+        {
+            throw new RequestRefusedException(ProblemCodes.MessageTooLarge);
         }
 
         if (await senders.CheckAsync(scope, draft.AccountId.Value, draft.From.Address, canAsk: false, cancellationToken) is { Verdict: "denied" } verdict)

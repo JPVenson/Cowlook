@@ -29,6 +29,7 @@ public sealed class ComposeService : IComposeService
     public IReadOnlyList<ComposeSession> Sessions => _sessions;
     public ComposeSession? Active { get; private set; }
     public bool HasOpenError { get; private set; }
+    public long? MaxMessageBytes => _senders.Options.MaxMessageBytes;
 
     public Task OpenAsync(DraftSeed seed)
     {
@@ -178,6 +179,9 @@ public sealed class ComposeService : IComposeService
         _outbox.Expect(session.Id);
         Remove(session);
     }
+
+    public long FindRoom(ComposeSession session) => MaxMessageBytes is not { } most ? long.MaxValue : MessageSize.FileFor(most - MessageSize.Of(session.Html,
+        session.Attachments.Select(attachment => attachment.Size).Concat(session.Uploads.Where(upload => upload.Problem is null).Select(upload => upload.Size))));
 
     public UploadTarget BeginUpload(ComposeSession session, UploadItem item)
     {

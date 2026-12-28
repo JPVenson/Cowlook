@@ -282,6 +282,31 @@ public sealed class ComposeTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task What_the_mail_server_would_refuse_for_its_size_is_not_even_queued()
+    {
+        using var small = new FakeSubmission(maxSize: 200_000);
+        await using var host = server.StartAnother(await server.CreateDatabaseAsync(), null, ("Cowlook:BackEnds:mailcow:Smtp:Port", $"{small.Port}"));
+        var user = await TestUser.SignInAsync(host);
+        using var browser = user.OpenBrowser(host);
+        Assert.Equal(200_000, (await GetAsync(browser, "senders", CowlookJsonContext.Default.SenderOptions)).MaxMessageBytes);
+
+        // On the disk it would fit.
+        var draft = await WriteAsync(browser, user.Address, "ann@example.org");
+        var file = await UploadAsync(browser, draft.Id, "plan.bin", "application/octet-stream", new byte[150_000]);
+        using (var refused = await browser.PostAsJsonAsync($"api/v1/drafts/{draft.Id}/actions/send", new(draft.Etag, 0), CowlookJsonContext.Default.SendRequest, _token))
+        {
+            Assert.Equal(ProblemCodes.MessageTooLarge, (await refused.Content.ReadFromJsonAsync(CowlookJsonContext.Default.Problem, _token))!.Code);
+        }
+
+        using (await browser.DeleteAsync($"api/v1/drafts/{draft.Id}/attachments/{file.Id}", _token))
+        {
+            await WaitAsync(browser, (await SendAsync(browser, await GetAsync(browser, $"drafts/{draft.Id}", CowlookJsonContext.Default.Draft))).Id, SendStates.Done);
+        }
+
+        Assert.Single(small.Received);
+    }
+
+    [Fact]
     public async Task After_a_restart_nothing_is_sent_twice_and_nothing_is_forgotten()
     {
         var database = await server.CreateDatabaseAsync();

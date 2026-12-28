@@ -18,6 +18,7 @@ public sealed partial class ComposeForm : IAsyncDisposable
     private ElementReference host;
     private bool showsCc, showsBcc, hasInvalid, picksTime, namesTemplate, isBlocked;
     private ScriptModule? module;
+    private IReadOnlyList<string> tooLarge = [];
     private Question? question;
 
     [Inject] private IComposeService Compose { get; set; } = default!;
@@ -295,9 +296,18 @@ public sealed partial class ComposeForm : IAsyncDisposable
 
     private async Task AddFilesAsync(IReadOnlyList<PickedFile> files)
     {
+        tooLarge = [];
         foreach (var file in files)
         {
-            await UploadAsync(file);
+            var room = Compose.FindRoom(Session);
+            if (file.Size <= room)
+            {
+                await UploadAsync(file);
+                continue;
+            }
+
+            tooLarge = [.. tooLarge, Text.Format("FileOverLimit", file.Name, Text.Size(file.Size), Text.Size(Compose.MaxMessageBytes!.Value), Text.Size(room))];
+            await editor!.ForgetFileAsync(file.Key);
         }
     }
 
@@ -310,6 +320,12 @@ public sealed partial class ComposeForm : IAsyncDisposable
         {
             _ = editor!.InsertPictureAsync(address, attachment.Name);
         }
+    }
+
+    private Task RemoveAttachmentAsync(DraftAttachment file)
+    {
+        tooLarge = [];
+        return Compose.RemoveAttachmentAsync(Session, file);
     }
 
     private Task ForgetAsync(int key)

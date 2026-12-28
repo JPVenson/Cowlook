@@ -12,4 +12,6 @@ internal sealed class HookedTransport(IMailTransport inner) : IMailTransport
         IsBusy ? Task.FromResult(new SubmissionResult(SubmissionOutcome.Postponed, "421 4.3.0 restarting")) : inner.SubmitAsync(credential, submission, beforeData, cancellationToken);
 
     public Task<ProbeResult> ProbeAsync(BackEndCredential credential, string candidate, CancellationToken cancellationToken) => inner.ProbeAsync(credential, candidate, cancellationToken);
+
+    public Task<long> GetMaxSizeAsync(CancellationToken cancellationToken) => inner.GetMaxSizeAsync(cancellationToken);
 }

@@ -15,4 +15,9 @@ public interface IMailTransport
 
     /// <summary>Asks whether the mailbox may send as an address, without sending anything.</summary>
     Task<ProbeResult> ProbeAsync(BackEndCredential credential, string candidate, CancellationToken cancellationToken);
+
+    /// <summary>Asks for the size of the largest message the server takes. Nobody signs in for it.</summary>
+    /// <returns>Bytes, or 0 if the server names no limit.</returns>
+    /// <exception cref="Errors.BackEndUnavailableException">There is no answer.</exception>
+    Task<long> GetMaxSizeAsync(CancellationToken cancellationToken);
 }

@@ -50,6 +50,12 @@ public interface IComposeService
     /// <summary>Lets go of a saved message that goes on in a window of its own.</summary>
     void HandOver(ComposeSession session);
 
+    /// <summary>The largest message the mail server takes, or null if that is not known.</summary>
+    long? MaxMessageBytes { get; }
+
+    /// <summary>The size of the largest file for which the message still has room.</summary>
+    long FindRoom(ComposeSession session);
+
     UploadTarget BeginUpload(ComposeSession session, UploadItem item);
 
     void NoteProgress(ComposeSession session, int key, int percent);

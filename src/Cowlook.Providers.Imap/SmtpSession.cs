@@ -25,14 +25,23 @@ internal sealed class SmtpSession(Stream stream, ITraceWriter? trace) : IAsyncDi
 
     public IReadOnlyList<string> Extensions { get; private set; } = [];
 
-    /// <summary>Greets the server and signs in. There is no way around signing in.</summary>
-    /// <exception cref="CredentialRefusedException">The server does not accept the credential.</exception>
-    public async Task OpenAsync(BackEndCredential credential, string ownName, CancellationToken cancellationToken)
+    /// <summary>The largest message the server takes, or 0 if it names no limit.</summary>
+    public long MaxSize => Extensions.FirstOrDefault(extension => extension.StartsWith("SIZE ", StringComparison.Ordinal)) is { } size
+        && long.TryParse(size.AsSpan(5), NumberStyles.None, CultureInfo.InvariantCulture, out var bytes) ? bytes : 0;
+
+    public async Task GreetAsync(string ownName, CancellationToken cancellationToken)
     {
         Expect(await ReadAsync(CommandTimeout, cancellationToken));
         var greeting = await CommandAsync($"EHLO {ownName}", cancellationToken);
         Expect(greeting);
         Extensions = [.. greeting.Text.Split('\n').Skip(1).Select(line => line.Trim().ToUpperInvariant())];
+    }
+
+    /// <summary>Greets the server and signs in. There is no way around signing in.</summary>
+    /// <exception cref="CredentialRefusedException">The server does not accept the credential.</exception>
+    public async Task OpenAsync(BackEndCredential credential, string ownName, CancellationToken cancellationToken)
+    {
+        await GreetAsync(ownName, cancellationToken);
         if (!Extensions.Any(extension => extension.StartsWith("AUTH ", StringComparison.Ordinal) && extension.Split(' ').Contains("PLAIN")))
         {
             throw new BackEndUnavailableException("The mail server does not offer to sign in, and without it nothing is sent.");

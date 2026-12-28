@@ -35,6 +35,10 @@
             }
         </p>
     }
+    @foreach (var refusal in tooLarge)
+    {
+        <p class="cl-notice cl-warning" role="alert"><span>@refusal</span></p>
+    }
     @if (isBlocked)
     {
         <p class="cl-notice cl-warning" role="alert"><span>@Text["WindowBlocked"]</span></p>
@@ -80,7 +84,7 @@
                     <Icon Name="attachment" />
                     <span><strong class="cl-truncate" title="@file.Name">@file.Name</strong><small>@(file.Size == 0 ? "" : Text.Size(file.Size))</small></span>
                     <button type="button" class="cl-icon-button" data-cl-command="compose.removeAttachment" aria-label="@string.Format(Text["RemoveFile"], file.Name)" title="@Text["Remove"]"
-                            @onclick="() => Compose.RemoveAttachmentAsync(Session, file)"><Icon Name="close" /></button>
+                            @onclick="() => RemoveAttachmentAsync(file)"><Icon Name="close" /></button>
                 </li>
             }
             @foreach (var upload in Session.Uploads)

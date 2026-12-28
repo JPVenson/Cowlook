@@ -13,9 +13,11 @@ namespace Cowlook.Integration.Tests;
 internal sealed class FakeSubmission : IDisposable
 {
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+    private readonly long _maxSize;
 
-    public FakeSubmission()
+    public FakeSubmission(long maxSize = 104857600)
     {
+        _maxSize = maxSize;
         _listener.Start();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
         _ = AcceptAsync();
@@ -57,7 +59,7 @@ internal sealed class FakeSubmission : IDisposable
             switch (line.Split(' ', ':')[0].ToUpperInvariant())
             {
                 case "EHLO":
-                    await ReplyAsync("250-fake\r\n250-SIZE 104857600\r\n250-AUTH PLAIN LOGIN\r\n250 8BITMIME");
+                    await ReplyAsync($"250-fake\r\n250-SIZE {_maxSize}\r\n250-AUTH PLAIN LOGIN\r\n250 8BITMIME");
                     break;
                 case "AUTH":
                     userName = Encoding.UTF8.GetString(Convert.FromBase64String(line.Split(' ')[2])).Split('\0')[1];

@@ -147,6 +147,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<DraftCopier>();
         services.AddSingleton<SentCopies>();
         services.AddSingleton<SenderEnforcement>();
+        services.AddSingleton<MessageLimit>();
         services.AddSingleton<OutboxWorker>();
         services.AddHostedService(provider => provider.GetRequiredService<OutboxWorker>());
         services.AddSingleton<RenderPool>();

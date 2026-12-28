@@ -372,6 +372,12 @@ async function checkWriting(page, engine, screenshot) {
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), command(page, "compose.attachFile").click()]);
     await chooser.setFiles([{name: "Größe.txt", mimeType: "text/plain", buffer: Buffer.from("hello")}]);
     await page.locator(".cl-file progress").waitFor({state: "detached"});
+
+    // The mail server of the development stack takes ten megabytes. What cannot fit is refused before it is uploaded.
+    const [another] = await Promise.all([page.waitForEvent("filechooser"), command(page, "compose.attachFile").click()]);
+    await another.setFiles([{name: "film.bin", mimeType: "application/octet-stream", buffer: Buffer.alloc(9e6)}]);
+    await page.locator(".cl-compose .cl-notice", {hasText: "film.bin"}).waitFor();
+    assert.equal(await page.locator(".cl-file").count(), 1);
     await page.locator('[data-cl-save-state="Saved"]').waitFor();
     await screenshot("compose");
     await page.keyboard.press("ControlOrMeta+Enter");

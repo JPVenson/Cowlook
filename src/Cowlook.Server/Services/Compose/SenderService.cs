@@ -14,7 +14,7 @@ namespace Cowlook.Server.Services.Compose;
 
 internal sealed class SenderService(
     IIdentityRepository identities, IAccountRepository accounts, IFolderRepository folders, IBackEndCredentialProvider credentials, IBroker broker, IMailTransport transport,
-    IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher, IOutgoingHtmlSanitizer sanitizer, SenderEnforcement enforcement,
+    IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher, IOutgoingHtmlSanitizer sanitizer, SenderEnforcement enforcement, MessageLimit limit,
     IMemoryCache cache, BackEndOptions backEnd, HostingOptions hosting) : ISenderService
 {
     private static readonly TimeSpan DetailsLifetime = TimeSpan.FromMinutes(15);
@@ -47,7 +47,8 @@ internal sealed class SenderService(
         }
 
         var signatures = (await identities.ListSignaturesAsync(scope, cancellationToken)).Select(signature => new Signature(signature.Id, signature.AccountId.Value, signature.Name, signature.Html, signature.IsTemplate));
-        return new(all, [.. signatures], [.. domains.Distinct(StringComparer.OrdinalIgnoreCase)], backEnd.Identities.AllowFreeFormFrom, grants);
+        return new(all, [.. signatures], [.. domains.Distinct(StringComparer.OrdinalIgnoreCase)], backEnd.Identities.AllowFreeFormFrom, grants,
+            await limit.FindAsync(cancellationToken));
     }
 
     public async Task<SenderVerdict> CheckAsync(PrincipalScope scope, Guid accountId, string address, bool canAsk, CancellationToken cancellationToken, bool isAgain = false)
