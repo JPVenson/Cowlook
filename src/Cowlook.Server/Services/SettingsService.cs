@@ -48,7 +48,7 @@ internal sealed class SettingsService(
     private static SettingsDocument ToDocument(SettingsDto settings)
     {
         return new(SchemaVersion, EtagOf(settings), new ViewSettings(
-            new AppearanceSettings(Value(SettingsCatalog.Theme), Value(SettingsCatalog.Accent)),
+            new AppearanceSettings(Value(SettingsCatalog.Theme), Value(SettingsCatalog.Accent), bool.Parse(Value(SettingsCatalog.LightReadingPane))),
             new GeneralSettings(Value(SettingsCatalog.Language), bool.Parse(Value(SettingsCatalog.DesktopNotifications)), Value(SettingsCatalog.TimeFormat),
                 Value(SettingsCatalog.DateFormat), Value(SettingsCatalog.TimeZone), bool.Parse(Value(SettingsCatalog.Shortcuts)), bool.Parse(Value(SettingsCatalog.MailNotices)),
                 bool.Parse(Value(SettingsCatalog.ReminderWindow))),

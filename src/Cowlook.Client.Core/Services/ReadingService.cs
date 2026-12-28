@@ -56,6 +56,23 @@ public sealed class ReadingService : IReadingService
         Changed?.Invoke();
     }
 
+    public async Task RecoverAsync()
+    {
+        foreach (var (id, _) in _bodies.Where(entry => entry.Value.HasError).ToArray())
+        {
+            // Shown again as loading. What nobody looks at is asked for when somebody does.
+            _bodies.Remove(id);
+        }
+
+        if (HasError && _row is not null)
+        {
+            HasError = false;
+            await LoadAsync(isFirst: true);
+        }
+
+        Changed?.Invoke();
+    }
+
     public async Task<IReadOnlyList<string>> ListTrustedSendersAsync()
     {
         try

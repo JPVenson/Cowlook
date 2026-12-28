@@ -782,6 +782,18 @@ async function checkAppearance(page, screenshot) {
     await page.reload();
     await page.locator('.cl-workspace[lang="de"][data-cl-theme="dark"][data-cl-density="compact"] .cl-row').first().waitFor();
     await screenshot("dark");
+
+    // A message on white, in the dark. The switch is in the menu and stays.
+    const isDark = () => page.locator(".cl-card iframe").first().evaluate(frame => frame.style.colorScheme);
+    await row(page, "Lunch on Friday?").click();
+    await page.locator('.cl-card iframe[style*="block-size"]').first().waitFor();
+    assert.equal(await isDark(), "dark");
+    await command(page, "view.menu").click();
+    await command(page, "view.lightReadingPane").click();
+    await page.locator('.cl-card iframe.cl-light-card[style*="block-size"]').first().waitFor();
+    assert.equal(await isDark(), "light");
+    await screenshot("dark-with-light-pane");
+    await page.keyboard.press("Escape");
     await page.setViewportSize({width: 360, height: 780});
     const width = () => page.evaluate(() => document.documentElement.scrollWidth);
     assert.equal(await width(), 360);

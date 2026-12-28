@@ -355,6 +355,8 @@ public sealed class MailService : IMailService
 
     public Task EmptyFolderAsync(Guid folderId) => RunAsync(cancellationToken => _repository.EmptyFolderAsync(folderId, cancellationToken));
 
+    public Task RecoverAsync() => HasReadError ? ShowAsync(View) : Task.CompletedTask;
+
     public Task SynchroniseAsync() => RunAsync(cancellationToken =>
         Task.WhenAll(Folders.Select(folder => folder.AccountId).Distinct().Select(account => _repository.SynchroniseAsync(account, cancellationToken))));
 

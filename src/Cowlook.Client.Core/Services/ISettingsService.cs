@@ -14,6 +14,9 @@ public interface ISettingsService
     /// <summary>Name of the colour of the frame.</summary>
     string Accent { get; }
 
+    /// <summary>Messages stand on white even if everything around them is dark.</summary>
+    bool LightReadingPane { get; }
+
     /// <summary><c>auto</c>, <c>24h</c> or <c>12h</c>.</summary>
     string TimeFormat { get; }
     string DateFormat { get; }
@@ -83,6 +86,7 @@ public interface ISettingsService
 
     Task SetThemeAsync(string value);
     Task SetAccentAsync(string value);
+    Task SetLightReadingPaneAsync(bool value);
     Task SetTimeFormatAsync(string value);
     Task SetGeneralAsync(GeneralSettingsPatch value);
     Task SetLanguageAsync(string value);

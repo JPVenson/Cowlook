@@ -5,6 +5,7 @@ public static class SettingsCatalog
 {
     public const string Theme = "appearance.theme";
     public const string Accent = "appearance.accent";
+    public const string LightReadingPane = "appearance.lightReadingPane";
     public const string Language = "general.language";
     public const string TimeFormat = "general.timeFormat";
     public const string DateFormat = "general.dateFormat";
@@ -47,6 +48,7 @@ public static class SettingsCatalog
     {
         SettingDefinition.Choice(Theme, "system", "light", "dark"),
         SettingDefinition.Choice(Accent, "blue", "teal", "green", "purple", "red", "orange", "graphite"),
+        SettingDefinition.Boolean(LightReadingPane, fallback: false),
         SettingDefinition.Choice(TimeFormat, "auto", "24h", "12h"),
         SettingDefinition.Choice(DateFormat, "auto", "iso", "dmyDots", "dmySlashes", "mdySlashes"),
         SettingDefinition.Zone(TimeZone),

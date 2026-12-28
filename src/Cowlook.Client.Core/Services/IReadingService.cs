@@ -24,6 +24,9 @@ public interface IReadingService
     /// <summary>The body of a message that is open. Asking for it starts fetching it.</summary>
     OpenBody GetBody(Guid messageId);
 
+    /// <summary>Reads again what could not be read, because the server answers again.</summary>
+    Task RecoverAsync();
+
     /// <summary>Fetches a body again, this time with pictures from the Internet or as plain text.</summary>
     Task ReloadBodyAsync(Guid messageId, bool showRemote = false, bool asText = false);
 

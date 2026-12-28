@@ -103,6 +103,9 @@ public interface IMailService
 
     Task RefreshFoldersAsync();
 
+    /// <summary>Reads again what could not be read, because the server answers again.</summary>
+    Task RecoverAsync();
+
     /// <summary>Lets the server ask the mail server for news now. What it finds comes over the stream.</summary>
     Task SynchroniseAsync();
 

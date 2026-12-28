@@ -7,6 +7,7 @@
         <ChoiceCard Name="theme" Value="dark" Label="Dark" Selected="@Settings.Theme" Changed="SetThemeAsync" Diagram="◐" />
         <ChoiceCard Name="theme" Value="system" Label="System" Selected="@Settings.Theme" Changed="SetThemeAsync" Diagram="◑" />
     </div>
+    <label class="cl-settings-check"><input type="checkbox" checked="@Settings.LightReadingPane" disabled="@(Settings.Theme == "light")" data-cl-command="settings.lightReadingPane" @onchange="args => Settings.SetLightReadingPaneAsync(args.Value is true)" /><span>@Text["LightReadingPane"]</span></label>
 
     <h2>@Text["SettingsAccent"]</h2>
     <div class="cl-accents" role="radiogroup" aria-label="@Text["SettingsAccent"]">

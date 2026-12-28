@@ -26,6 +26,8 @@ public sealed partial class ViewMenu
         Choice("view.preview.0", "ViewPreviewOff", Settings.PreviewLines == 0, () => Settings.SetPreviewLinesAsync(0), startsGroup: true),
         Choice("view.preview.1", "ViewPreviewOne", Settings.PreviewLines == 1, () => Settings.SetPreviewLinesAsync(1)),
         Choice("view.preview.2", "ViewPreviewTwo", Settings.PreviewLines == 2, () => Settings.SetPreviewLinesAsync(2)),
+        .. Settings.Theme == "light" ? Array.Empty<MenuItem>()
+            : [Choice("view.lightReadingPane", "LightReadingPane", Settings.LightReadingPane, () => Settings.SetLightReadingPaneAsync(!Settings.LightReadingPane), startsGroup: true)],
         new("view.sync", Text["SyncNow"], Mail.SynchroniseAsync, "refresh", StartsGroup: true),
         new("view.openSettings", Text["ViewSettings"], OpenSettings, "settings")
     ];

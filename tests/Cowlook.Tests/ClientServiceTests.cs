@@ -39,6 +39,34 @@ public sealed class ClientServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task What_could_not_be_read_is_read_when_the_server_is_back()
+    {
+        await OpenAsync();
+        _repository.Query = _ => throw new HttpRequestException("Nobody is there.");
+        await _mail.ShowAsync(new("words"));
+        var body = new MessageBody(null!, null!, "<p>Hello</p>", "Hello", []);
+        var (isThere, asked) = (false, 0);
+        _repository.Body = _ => ++asked > 0 && isThere ? body : throw new HttpRequestException("Nobody is there.");
+        var reading = new ReadingService(_repository, _session);
+        var id = Guid.CreateVersion7();
+        reading.GetBody(id);
+        Assert.Equal((true, true), (_mail.HasReadError, reading.GetBody(id).HasError));
+        (isThere, _repository.Query) = (true, query => Task.FromResult(FakeMailRepository.Window(query, 1, "found")));
+        await _mail.RecoverAsync();
+        await reading.RecoverAsync();
+        Assert.Equal((false, "found"), (_mail.HasReadError, Assert.Single(_mail.LoadedRows).Message.Subject));
+        reading.GetBody(id);
+        Assert.Equal((body, false), (reading.GetBody(id).Body, reading.GetBody(id).HasError));
+
+        // What works is left alone.
+        var before = _repository.LastQuery;
+        await _mail.RecoverAsync();
+        await reading.RecoverAsync();
+        reading.GetBody(id);
+        Assert.Equal((before, 2), (_repository.LastQuery, asked));
+    }
+
+    [Fact]
     public async Task A_search_the_mail_server_could_not_do_is_told_and_can_be_stopped()
     {
         await OpenAsync();
@@ -330,7 +358,9 @@ public sealed class ClientServiceTests : IDisposable
         public Task SynchroniseAsync(Guid accountId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<MessageSummary>> ListAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<MessageDetail> GetAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<MessageBody> GetBodyAsync(Guid id, bool showRemote, bool asText, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Func<Guid, MessageBody> Body { get; set; } = _ => throw new NotSupportedException();
+
+        public Task<MessageBody> GetBodyAsync(Guid id, bool showRemote, bool asText, CancellationToken cancellationToken) => Task.FromResult(Body(id));
         public Task<MessageHeaders> GetHeadersAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<AttachmentText> GetAttachmentTextAsync(Guid id, string partId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task TrustSenderAsync(string address, CancellationToken cancellationToken) => throw new NotSupportedException();

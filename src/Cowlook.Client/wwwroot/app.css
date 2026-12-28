@@ -513,6 +513,9 @@ body { margin: 0; }
 .cl-frame { display: block; inline-size: 100%; block-size: 60px; border: 0; }
 .cl-card > .cl-frame { inline-size: calc(100% - 40px); margin: 4px 20px 20px; }
 .cl-frame.cl-light-card { background: #fff; border-radius: var(--cl-small); }
+/* On a dark page the white card needs a margin of its own. The script measures the text without it. */
+.cl-workspace[data-cl-theme="dark"] .cl-frame.cl-light-card { box-sizing: content-box; inline-size: calc(100% - 64px); padding: 10px 12px; }
+@media (prefers-color-scheme: dark) { .cl-workspace[data-cl-theme="system"] .cl-frame.cl-light-card { box-sizing: content-box; inline-size: calc(100% - 64px); padding: 10px 12px; } }
 .cl-card > .cl-notice { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 0 20px 10px; padding: 7px 12px; font-size: 13px; background: var(--cl-alt); border: 1px solid var(--cl-stroke); border-radius: var(--cl-small); }
 .cl-notice button { color: var(--cl-accent); min-block-size: 28px; padding: 3px 8px; }
 .cl-card > .cl-notice.cl-warning { color: var(--cl-danger); }

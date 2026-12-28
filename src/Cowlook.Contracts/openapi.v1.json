@@ -13123,6 +13123,12 @@
                           "null",
                           "string"
                         ]
+                      },
+                      "lightReadingPane": {
+                        "type": [
+                          "null",
+                          "boolean"
+                        ]
                       }
                     }
                   },
@@ -15985,6 +15991,10 @@
           "accent": {
             "type": "string",
             "default": "blue"
+          },
+          "lightReadingPane": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

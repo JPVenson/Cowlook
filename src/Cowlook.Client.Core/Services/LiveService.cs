@@ -147,12 +147,22 @@ public sealed class LiveService(
         }
     }
 
+    private async Task RecoverAsync()
+    {
+        await mail.RecoverAsync();
+        await reading.RecoverAsync();
+    }
+
     private void SetConnected(bool isConnected)
     {
         if (IsConnected != isConnected)
         {
             IsConnected = isConnected;
             ConnectionChanged?.Invoke();
+            if (isConnected)
+            {
+                _ = RecoverAsync();
+            }
         }
     }
 }

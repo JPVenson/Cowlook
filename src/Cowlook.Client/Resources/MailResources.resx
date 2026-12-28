@@ -281,4 +281,7 @@
   <data name="ViewSettings" xml:space="preserve"><value>All view settings</value></data>
   <data name="NewMailNotices" xml:space="preserve"><value>Notices of new mail</value></data>
   <data name="NewMessages" xml:space="preserve"><value>{0} new messages</value></data>
+  <data name="LightReadingPane" xml:space="preserve"><value>Show messages on white</value></data>
+  <data name="RiskyFileQuestion" xml:space="preserve"><value>Download “{0}”?</value></data>
+  <data name="RiskyFileHint" xml:space="preserve"><value>This file can run a program on your computer. Open it only if you expected it and know who sent it.</value></data>
 </root>

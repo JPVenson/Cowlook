@@ -59,6 +59,7 @@ public sealed class SettingsPatchTests
     [InlineData("""{"mail":{"list":{"senderFirst":0}}}""", "/mail/list/senderFirst", "invalid-value")]
     [InlineData("""{"mail":{"list":{"leadingElement":"initials"}}}""", "/mail/list/leadingElement", "invalid-value")]
     [InlineData("""{"mail":{"readingPane":{"position":"left"}}}""", "/mail/readingPane/position", "invalid-value")]
+    [InlineData("""{"appearance":{"lightReadingPane":"yes"}}""", "/appearance/lightReadingPane", "invalid-value")]
     [InlineData("""{"general":{"dateFormat":"d.M."}}""", "/general/dateFormat", "invalid-value")]
     [InlineData("""{"general":{"timeZone":"Mars/Olympus"}}""", "/general/timeZone", "invalid-value")]
     [InlineData("""{"general":{"timeZone":1}}""", "/general/timeZone", "invalid-value")]

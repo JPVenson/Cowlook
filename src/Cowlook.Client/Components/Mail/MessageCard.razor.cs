@@ -25,6 +25,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     [Inject] private ITaskService Tasks { get; set; } = default!;
     [Inject] private ICalendarService Calendar { get; set; } = default!;
     [Inject] private ISenderService Senders { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
@@ -72,7 +73,7 @@ public sealed partial class MessageCard : IAsyncDisposable
         new("mail.message.window", Text["OpenInWindow"], OpenWindowAsync, "window", StartsGroup: true),
         new("mail.message.print", Text["Print"], PrintAsync, "print", IsDisabled: Body is null),
         new("mail.message.text", Text["ShowAsText"], () => Reading.ReloadBodyAsync(Message.Id, asText: true)),
-        new("mail.message.original", Text["ShowOriginalColours"], ShowOriginal, IsChecked: showsOriginal || Body?.Info.HasOwnColours == true, IsDisabled: Body?.Info.HasOwnColours != false),
+        new("mail.message.original", Text["ShowOriginalColours"], ShowOriginal, IsChecked: showsOriginal || Settings.LightReadingPane || Body?.Info.HasOwnColours == true, IsDisabled: Body?.Info.HasOwnColours != false || Settings.LightReadingPane),
         new("mail.message.details", Text["MessageDetails"], ShowDetails, "note", IsDisabled: Body is null),
         new("mail.message.source", Text["ShowSource"], () => Open($"{Root}/{Message.Id}/raw?inline=true"), "drafts"),
         new("mail.message.save", Text["SaveMessage"], () => Open($"{Root}/{Message.Id}/raw"), "download")
@@ -128,7 +129,17 @@ public sealed partial class MessageCard : IAsyncDisposable
         return Task.CompletedTask;
     }
 
-    private void View(AttachmentSummary file) => (viewed, read) = (file.IsImage ? file : null, file.IsText ? file : null);
+    private async Task ViewAsync(AttachmentSummary file)
+    {
+        if (!RiskyFiles.Contains(file.Name))
+        {
+            (viewed, read) = (file.IsImage ? file : null, file.IsText ? file : null);
+        }
+        else if (await Shell.ConfirmAsync(Text.Format("RiskyFileQuestion", file.Name), Text["RiskyFileHint"], Text["Download"]))
+        {
+            await Open(AddressOf(file));
+        }
+    }
 
     private Task ShowDetails()
     {

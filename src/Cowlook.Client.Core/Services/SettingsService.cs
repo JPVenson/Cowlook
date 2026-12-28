@@ -18,6 +18,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
 
     public string Theme => _values.Appearance.Theme;
     public string Accent => _values.Appearance.Accent;
+    public bool LightReadingPane => _values.Appearance.LightReadingPane;
     public string TimeFormat => _values.General.TimeFormat;
     public string DateFormat => _values.General.DateFormat;
     public string TimeZone => _values.General.TimeZone;
@@ -55,6 +56,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
 
     public Task SetThemeAsync(string value) => SaveAsync(new(Appearance: new(Theme: value)));
     public Task SetAccentAsync(string value) => SaveAsync(new(Appearance: new(Accent: value)));
+    public Task SetLightReadingPaneAsync(bool value) => SaveAsync(new(Appearance: new(LightReadingPane: value)));
     public Task SetTimeFormatAsync(string value) => SaveAsync(new(General: new(TimeFormat: value)));
     public Task SetGeneralAsync(GeneralSettingsPatch value) => SaveAsync(new(General: value));
     public Task SetLanguageAsync(string value) => SaveAsync(new(General: new(Language: value)));
