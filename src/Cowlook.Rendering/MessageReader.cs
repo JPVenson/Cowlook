@@ -1,4 +1,5 @@
 using Cowlook.Core.Rendering;
+using Cowlook.Rendering.Mime;
 using Cowlook.Rendering.Text;
 
 namespace Cowlook.Rendering;
@@ -6,6 +7,8 @@ namespace Cowlook.Rendering;
 internal sealed class MessageReader : IMessageReader
 {
     public MessageContent Read(Stream message) => MessageSource.Read(message).ToContent(null);
+
+    public MessageLetterhead ReadLetterhead(Stream message) => LetterheadReader.Read(message);
 
     public string ReadPreview(Stream message)
     {

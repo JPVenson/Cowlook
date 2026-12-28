@@ -1,0 +1,44 @@
+<Overlay>
+    <section class="cl-text-dialog cl-text-viewer cl-attached-message" role="dialog" aria-modal="true" aria-label="@Title" aria-busy="@(message is null && !hasFailed ? "true" : "false")" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+        <div class="cl-viewer-head">
+            <h2 class="cl-truncate">@Title</h2>
+            <a class="cl-icon-button" href="@AddressOf(File)" download="@File.Name" title="@Text["Download"]" aria-label="@Text["Download"]" data-cl-command="viewer.download"><Icon Name="download" /></a>
+            <button type="button" class="cl-icon-button" title="@Text["Close"]" aria-label="@Text["Close"]" data-cl-command="viewer.close" @onclick="Closed" @ref="close"><Icon Name="close" /></button>
+        </div>
+        @if (message is { } shown)
+        {
+            <div class="cl-attached-content">
+                <dl>
+                    @foreach (var (label, value) in Lines(shown))
+                    {
+                        <div><dt>@label</dt><dd>@value</dd></div>
+                    }
+                </dl>
+                @if (shown.Info.Links.Count > 0)
+                {
+                    <p class="cl-notice cl-warning" role="alert"><Icon Name="important" /><span>@Text.Format("SuspiciousLinks", string.Join(", ", shown.Info.Links.Select(link => link.Host).Distinct().Take(5)))</span></p>
+                }
+                @if (shown.Info is { RemoteImages: > 0, AreRemoteImagesShown: false })
+                {
+                    <p class="cl-notice"><span>@Text["ImagesBlocked"]</span> <button type="button" data-cl-command="mail.showImages" @onclick="() => LoadAsync(showRemote: true)">@Text["ShowImages"]</button></p>
+                }
+                @if (Files.Count > 0)
+                {
+                    <AttachmentCards Files="Files" AddressOf="AddressOf" Opened="FileOpened" ContactsWanted="ContactsWanted" EventsWanted="EventsWanted" />
+                }
+                @if (shown.Info.State == "empty")
+                {
+                    <p class="cl-list-note">@Text["NoText"]</p>
+                }
+                else
+                {
+                    <MessageFrame Html="@shown.Html" HasOwnColours="shown.Info.HasOwnColours || Settings.LightReadingPane" />
+                }
+            </div>
+        }
+        else
+        {
+            <p class="@(hasFailed ? "cl-error" : "cl-list-note")" role="@(hasFailed ? "alert" : "status")">@Text[hasFailed ? "NotReadable" : "LoadingMessages"]</p>
+        }
+    </section>
+</Overlay>

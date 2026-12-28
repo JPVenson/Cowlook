@@ -517,18 +517,20 @@ body { margin: 0; }
 .cl-plain-text { margin: 0; padding: 10px 12px; overflow: auto; background: var(--cl-alt); border: 1px solid var(--cl-stroke); border-radius: var(--cl-small); font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .cl-overlay > section.cl-message-details { inline-size: min(760px, calc(100vw - 32px)); max-block-size: calc(100dvh - 32px); overflow: auto; gap: 10px; }
 .cl-message-details h3 { margin: 6px 0 0; font-size: 14px; }
-.cl-message-details dl { display: grid; gap: 5px; margin: 0; }
-.cl-message-details dl > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; }
-.cl-message-details dt { color: var(--cl-muted); }
-.cl-message-details dd { margin: 0; overflow-wrap: anywhere; }
+:is(.cl-message-details, .cl-attached-content) dl { display: grid; gap: 5px; margin: 0; }
+:is(.cl-message-details, .cl-attached-content) dl > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; }
+:is(.cl-message-details, .cl-attached-content) dt { color: var(--cl-muted); }
+:is(.cl-message-details, .cl-attached-content) dd { margin: 0; overflow-wrap: anywhere; }
+.cl-attached-content { display: grid; align-content: start; gap: 12px; overflow: auto; }
+.cl-attached-content > :is(.cl-attachments, .cl-notice) { margin-inline: 0; }
 .cl-message-details .cl-plain-text { max-block-size: 38dvh; }
 .cl-checks { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; }
 .cl-checks li { display: inline-flex; align-items: center; gap: 6px; }
 .cl-checks .cl-icon { inline-size: 16px; block-size: 16px; }
 .cl-overlay > section.cl-text-viewer { inline-size: min(900px, calc(100vw - 32px)); grid-template-rows: auto minmax(0, 1fr) auto; max-block-size: calc(100dvh - 32px); }
-.cl-text-viewer header { display: flex; align-items: center; gap: 8px; }
+.cl-viewer-head { display: flex; align-items: center; gap: 8px; }
 .cl-text-viewer h2 { flex: 1; margin: 0; }
-@media (max-width: 639px) { .cl-message-details dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+@media (max-width: 639px) { :is(.cl-message-details, .cl-attached-content) dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 .cl-detail article + article { margin-block-start: 10px; }
 /* Without room for both, the time goes below. */
 .cl-message-header > div { flex: 1 1 200px; min-inline-size: 0; }

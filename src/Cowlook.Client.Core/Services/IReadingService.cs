@@ -42,6 +42,9 @@ public interface IReadingService
     /// <returns>Null if it cannot be read now, or is no text.</returns>
     Task<AttachmentText?> GetAttachmentTextAsync(Guid messageId, string partId);
 
+    /// <returns>Null if it cannot be read now.</returns>
+    Task<AttachedMessage?> GetAttachedMessageAsync(Guid messageId, string partId, bool showRemote);
+
     /// <summary>For a file cowlook does something with. Every other one goes from the server to the disk.</summary>
     LocalFile ToFile(Guid messageId, AttachmentSummary attachment);
 

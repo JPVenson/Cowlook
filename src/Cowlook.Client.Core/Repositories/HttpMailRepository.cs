@@ -71,6 +71,9 @@ public sealed class HttpMailRepository(ApiClient api) : IMailRepository
     public Task<AttachmentText> GetAttachmentTextAsync(Guid id, string partId, CancellationToken cancellationToken) =>
         api.GetAsync($"{Routes.Messages}/{id}/parts/{Uri.EscapeDataString(partId)}/{Routes.AttachmentText}", CowlookJsonContext.Default.AttachmentText, cancellationToken);
 
+    public Task<AttachedMessage> GetAttachedMessageAsync(Guid id, string partId, bool showRemote, CancellationToken cancellationToken) =>
+        api.GetAsync($"{Routes.Messages}/{id}/parts/{Uri.EscapeDataString(partId)}/{Routes.AttachedMessage}?remote={(showRemote ? "true" : "false")}", CowlookJsonContext.Default.AttachedMessage, cancellationToken);
+
     public async Task<byte[]> GetAttachmentAsync(Guid id, string partId, CancellationToken cancellationToken)
     {
         using var response = await api.OpenAsync($"{Routes.Messages}/{id}/parts/{Uri.EscapeDataString(partId)}", cancellationToken);

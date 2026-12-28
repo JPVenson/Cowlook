@@ -21,6 +21,10 @@ public interface IMessageContentService
     /// <exception cref="RequestRefusedException">It is no text.</exception>
     Task<AttachmentText> GetTextAsync(PrincipalScope scope, Guid id, string partId, CancellationToken cancellationToken);
 
+    /// <summary>Opens a message that is attached to another one. No sender in it is trusted, because anybody can write a header.</summary>
+    /// <exception cref="Core.Errors.ResourceNotFoundException">The part is none.</exception>
+    Task<AttachedMessage> GetAttachedAsync(PrincipalScope scope, Guid id, string partId, bool showRemote, CancellationToken cancellationToken);
+
     Task UnsubscribeAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 
     /// <summary>The message as it is stored. The caller closes the stream.</summary>

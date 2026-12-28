@@ -1,0 +1,31 @@
+<ul class="cl-attachments" aria-label="@Text["Attachments"]">
+    @foreach (var file in Files)
+    {
+        var isOpened = file.IsImage || file.IsText || file.IsMessage;
+        <li>
+            <a href="@AddressOf(file)" download="@file.Name" data-cl-command="@(isOpened ? "mail.attachment.view" : "mail.attachment")" @onclick="() => Opened.InvokeAsync(file)" @onclick:preventDefault="@(isOpened || RiskyFiles.Contains(file.Name))">
+                @if (file.IsImage)
+                {
+                    <img src="@($"{AddressOf(file)}?inline=true")" alt="" loading="lazy" />
+                }
+                else
+                {
+                    <Icon Name="@(RiskyFiles.Contains(file.Name) ? "important" : file.IsMessage ? "mail" : file.IsText ? "drafts" : "attachment")" />
+                }
+                <span><strong class="cl-truncate">@file.Name</strong><small>@Text.Size(file.Size)</small></span>
+            </a>
+            @if (AttachedFile.HasContacts(file))
+            {
+                <button type="button" class="cl-text-link" data-cl-command="mail.attachment.people" @onclick="() => ContactsWanted.InvokeAsync(file)"><Icon Name="people" />@Text["Person.Import.fromMail"]</button>
+            }
+            else if (AttachedFile.HasEvents(file) && OffersEvents)
+            {
+                <button type="button" class="cl-text-link" data-cl-command="mail.attachment.calendar" @onclick="() => EventsWanted.InvokeAsync(file)"><Icon Name="calendar" />@Text["Calendar.Import.fromMail"]</button>
+            }
+        </li>
+    }
+    @if (ArchiveAddress is { } archive && Files.Count > 1)
+    {
+        <li><a href="@archive" download data-cl-command="mail.attachments.all"><Icon Name="download" /><span>@Text["DownloadAll"]</span></a></li>
+    }
+</ul>

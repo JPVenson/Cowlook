@@ -161,36 +161,8 @@
             }
             @if (Files.Count > 0)
             {
-                <ul class="cl-attachments" aria-label="@Text["Attachments"]">
-                    @foreach (var file in Files)
-                    {
-                        <li>
-                            <a href="@AddressOf(file)" download="@file.Name" data-cl-command="@(file.IsImage || file.IsText ? "mail.attachment.view" : "mail.attachment")" @onclick="() => ViewAsync(file)" @onclick:preventDefault="@(file.IsImage || file.IsText || RiskyFiles.Contains(file.Name))">
-                                @if (file.IsImage)
-                                {
-                                    <img src="@($"{AddressOf(file)}?inline=true")" alt="" loading="lazy" />
-                                }
-                                else
-                                {
-                                    <Icon Name="@(RiskyFiles.Contains(file.Name) ? "important" : file.IsText ? "drafts" : "attachment")" />
-                                }
-                                <span><strong class="cl-truncate">@file.Name</strong><small>@Text.Size(file.Size)</small></span>
-                            </a>
-                            @if (AttachedFile.HasContacts(file))
-                            {
-                                <button type="button" class="cl-text-link" data-cl-command="mail.attachment.people" @onclick="() => ImportContactsAsync(file)"><Icon Name="people" />@Text["Person.Import.fromMail"]</button>
-                            }
-                            else if (AttachedFile.HasEvents(file) && !Message.HasInvitation)
-                            {
-                                <button type="button" class="cl-text-link" data-cl-command="mail.attachment.calendar" @onclick="() => ImportEventsAsync(file)"><Icon Name="calendar" />@Text["Calendar.Import.fromMail"]</button>
-                            }
-                        </li>
-                    }
-                    @if (Files.Count > 1)
-                    {
-                        <li><a href="@($"{Root}/{Message.Id}/attachments/archive")" download data-cl-command="mail.attachments.all"><Icon Name="download" /><span>@Text["DownloadAll"]</span></a></li>
-                    }
-                </ul>
+                <AttachmentCards Files="Files" AddressOf="AddressOf" ArchiveAddress="@($"{Root}/{Message.Id}/attachments/archive")" OffersEvents="!Message.HasInvitation"
+                                 Opened="ViewAsync" ContactsWanted="ImportContactsAsync" EventsWanted="ImportEventsAsync" />
             }
             @if (body.Info.State == "empty")
             {
@@ -219,13 +191,13 @@
 </article>
 @if (viewed is { } picture)
 {
-    <PictureViewer Pictures="Pictures" Current="picture" AddressOf="AddressOf" Closed="() => viewed = null" />
+    <PictureViewer Pictures="picture.PartId.Contains('~') ? [picture] : Pictures" Current="picture" AddressOf="AddressOf" Closed="() => viewed = null" />
 }
-@if (read is { } textFile)
+else if (read is { } textFile)
 {
     <TextViewer MessageId="Message.Id" File="textFile" Address="@AddressOf(textFile)" Closed="() => read = null" />
 }
-@if (importing is { } import)
+else if (importing is { } import)
 {
     <Overlay>
         @if (import.IsForPeople)
@@ -237,6 +209,10 @@
             <CalendarDialog IsForFiles Given="import.File" Closed="() => importing = null" />
         }
     </Overlay>
+}
+else if (attached.TryPeek(out var letter))
+{
+    <AttachedMessageViewer @key="letter.PartId" MessageId="Message.Id" File="letter" AddressOf="AddressOf" FileOpened="ViewAsync" ContactsWanted="ImportContactsAsync" EventsWanted="ImportEventsAsync" Closed="() => attached.Pop()" />
 }
 @if (showsDetails && Body is { } shown)
 {

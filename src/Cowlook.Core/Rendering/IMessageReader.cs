@@ -5,6 +5,9 @@ public interface IMessageReader
 {
     MessageContent Read(Stream message);
 
+    /// <summary>Who wrote it to whom, when and about what. Empty for something that is no message.</summary>
+    MessageLetterhead ReadLetterhead(Stream message);
+
     /// <summary>The first words of the message on one line, at most <see cref="RenderingLimits.MaxPreviewLength"/> characters.</summary>
     string ReadPreview(Stream message);
 

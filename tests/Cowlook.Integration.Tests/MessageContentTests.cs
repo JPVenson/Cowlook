@@ -172,6 +172,66 @@ public sealed class MessageContentTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task An_attached_message_opens_with_everything_that_is_in_it()
+    {
+        var deepest = MailServer.Letter("Deepest", "At the bottom");
+        var inner = MailServer.Letter("Übersicht", from: "\"Jörg, Müller\" <joerg@example.org>", to: "Ann <ann@example.org>, team: ben@example.org;");
+        inner.Body = new Multipart("mixed")
+        {
+            new MultipartRelated
+            {
+                new TextPart("html") { Text = "<p>Inside</p><script>evil()</script><img src=\"cid:logo@example\"><img src=\"https://tracker.example/x.png\">" },
+                new MimePart("image", "png") { ContentId = "logo@example", ContentDisposition = new(ContentDisposition.Inline), ContentTransferEncoding = ContentEncoding.Base64, Content = new MimeContent(new MemoryStream(Png)) }
+            },
+            Attachment("notes.txt", "text/plain", "Hello"u8.ToArray()),
+            new MessagePart { Message = deepest }
+        };
+        using var saved = new MemoryStream();
+        await inner.WriteToAsync(saved, _token);
+        var letter = MailServer.Letter("Outer");
+        letter.Body = new Multipart("mixed") { new TextPart("plain") { Text = "See below" }, new MessagePart { Message = inner }, Attachment("saved.eml", "application/octet-stream", saved.ToArray()), Attachment("fake.eml", "application/octet-stream", [0, 1, 2]) };
+        var user = await TestUser.SignInAsync(server, letter);
+        using var browser = user.OpenBrowser(server);
+        using var plain = user.OpenBrowser(server, withApiHeaders: false);
+        var id = await FindIdAsync(browser);
+        var files = (await browser.GetFromJsonAsync($"api/v1/messages/{id}/body", Contract.MessageBody, _token))!.Attachments;
+        Assert.Equal([true, true, true], files.Select(file => file.IsMessage));
+
+        // Attached as a message, and as a file that somebody has saved before.
+        foreach (var file in files.Take(2))
+        {
+            var message = await OpenAsync(file.PartId);
+            Assert.Equal((new("Jörg, Müller", "joerg@example.org"), "Übersicht", new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero)), (message.From, message.Subject, message.SentAt));
+            Assert.Equal([new("Ann", "ann@example.org"), new(null, "ben@example.org")], message.To);
+            Assert.Contains("Inside", message.Html, StringComparison.Ordinal);
+            Assert.DoesNotContain("evil", message.Html, StringComparison.Ordinal);
+            Assert.Equal((1, false, false), (message.Info.RemoteImages, message.Info.AreRemoteImagesShown, message.Info.IsTrustedSender));
+            Assert.True((await OpenAsync(file.PartId, remote: true)).Info.AreRemoteImagesShown);
+
+            var picture = Assert.Single(message.Attachments, attachment => attachment.IsInline);
+            Assert.Contains($"/images/parts/{id}/{picture.PartId}", message.Html, StringComparison.Ordinal);
+            Assert.Equal(Png, await plain.GetByteArrayAsync($"api/v1/images/parts/{id}/{picture.PartId}", _token));
+            var notes = Assert.Single(message.Attachments, attachment => attachment.Name == "notes.txt");
+            Assert.Equal("Hello", await plain.GetStringAsync($"api/v1/messages/{id}/parts/{notes.PartId}", _token));
+            Assert.Equal("Hello", (await browser.GetFromJsonAsync($"api/v1/messages/{id}/parts/{notes.PartId}/text", Contract.AttachmentText, _token))!.Text);
+            var last = await OpenAsync(Assert.Single(message.Attachments, attachment => attachment.IsMessage).PartId);
+            Assert.Equal("Deepest", last.Subject);
+            Assert.Contains("At the bottom", last.Html, StringComparison.Ordinal);
+        }
+
+        // What only has the name of a message is an empty one, and other parts are none.
+        Assert.Equal((null, null), ((await OpenAsync(files[2].PartId)).From, (await OpenAsync(files[2].PartId)).Subject));
+        foreach (var wrong in new[] { "1", "9", "2~9", "9~1", "2~", "~", string.Join('~', Enumerable.Repeat("2", 40)) })
+        {
+            using var response = await browser.GetAsync($"api/v1/messages/{id}/parts/{wrong}/message", _token);
+            await response.AssertProblemAsync(404, ProblemCodes.NotFound);
+        }
+
+        async Task<AttachedMessage> OpenAsync(string partId, bool remote = false) =>
+            (await browser.GetFromJsonAsync($"api/v1/messages/{id}/parts/{partId}/message?remote={remote}", Contract.AttachedMessage, _token))!;
+    }
+
+    [Fact]
     public async Task The_header_and_attached_text_are_given_as_text()
     {
         var letter = MailServer.Letter("Minutes");

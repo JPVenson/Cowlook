@@ -1,10 +1,10 @@
 <Overlay>
     <section class="cl-text-dialog cl-text-viewer" role="dialog" aria-modal="true" aria-label="@File.Name" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
-        <header>
+        <div class="cl-viewer-head">
             <h2 class="cl-truncate">@File.Name</h2>
             <a class="cl-icon-button" href="@Address" download="@File.Name" title="@Text["Download"]" aria-label="@Text["Download"]" data-cl-command="viewer.download"><Icon Name="download" /></a>
             <button type="button" class="cl-icon-button" title="@Text["Close"]" aria-label="@Text["Close"]" data-cl-command="viewer.close" @onclick="Closed" @ref="close"><Icon Name="close" /></button>
-        </header>
+        </div>
         @if (content is { } known)
         {
             <pre class="cl-plain-text" tabindex="0" aria-label="@File.Name">@known.Text</pre>

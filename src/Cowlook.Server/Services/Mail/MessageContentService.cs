@@ -20,6 +20,12 @@ internal sealed class MessageContentService(
     private const long MaxArchive = 1L << 30;
     private const int MaxText = 1024 * 1024;
 
+    /// <summary>Between the place of an attached message and a place in it: <c>2~1.2</c>.</summary>
+    private const char Inside = '~';
+
+    /// <summary>So many messages can lie in each other.</summary>
+    private const int MaxLayers = 6;
+
     public async Task<MessageBody> GetBodyAsync(PrincipalScope scope, Guid id, bool showRemote, bool asText, CancellationToken cancellationToken)
     {
         var detail = await lists.FindAsync(scope, id, cancellationToken) ?? throw new ResourceNotFoundException("message");
@@ -27,25 +33,108 @@ internal sealed class MessageContentService(
         var isTrusted = detail.Summary.From is { } from && await trusted.ContainsAsync(scope, from.Address.ToLowerInvariant(), cancellationToken);
         var isJunk = isTrusted && (await folders.FindAsync(scope, new(detail.Summary.FolderId), cancellationToken))?.Role == FolderRoles.Junk;
         var isShown = content.RemoteContentEnabled && (showRemote || (isTrusted && !isJunk));
+        var rendered = await RenderAsync(scope, id, within: "", () => OpenAsync(scope, id, CancellationToken.None), isShown, asText, cancellationToken);
+        var headers = await RawHeaders.ReadAsync(raw, cancellationToken);
+        return new(detail,
+            Describe(rendered, isShown) with
+            {
+                IsTrustedSender = isTrusted, IsForged = ListHeaders.IsForged(headers, backEnd.Hostname), Unsubscribe = ListHeaders.ReadUnsubscribe(headers),
+                Receipt = await receipts.FindAsync(scope, detail, headers, cancellationToken)
+            },
+            rendered.Body.Html, rendered.Body.Text, ListAttachments(rendered, within: ""));
+    }
+
+    public async Task<AttachedMessage> GetAttachedAsync(PrincipalScope scope, Guid id, string partId, bool showRemote, CancellationToken cancellationToken)
+    {
+        await using var message = await OpenAttachedAsync(cancellationToken);
+        var letterhead = reader.ReadLetterhead(message);
+        var isShown = content.RemoteContentEnabled && showRemote;
+        var within = $"{partId}{Inside}";
+        var rendered = await RenderAsync(scope, id, within, () => OpenAttachedAsync(CancellationToken.None), isShown, asText: false, cancellationToken);
+        return new(letterhead.From?.ToAddress(), letterhead.To.ToAddresses(), letterhead.Cc.ToAddresses(), letterhead.Subject, letterhead.Date, Describe(rendered, isShown),
+            rendered.Body.Html, ListAttachments(rendered, within));
+
+        async Task<FileStream> OpenAttachedAsync(CancellationToken token)
+        {
+            var (around, last) = await OpenAroundAsync(scope, id, partId, token);
+            await using (around)
+            {
+                return await ExtractAsync(around, last, token);
+            }
+        }
+    }
+
+    /// <param name="within">What the ids of the parts begin with, for a message that is attached to the one with this id.</param>
+    private Task<RenderedMessage> RenderAsync(
+        PrincipalScope scope, Guid id, string within, Func<Task<FileStream>> open, bool isShown, bool asText, CancellationToken cancellationToken)
+    {
         var images = $"{hosting.PublicUrl}{Routes.ApiPrefix}/images/";
-        var rendered = await renderer.RenderAsync(scope.PrincipalId, () => OpenAsync(scope, id, CancellationToken.None), new RenderOptions
+        return renderer.RenderAsync(scope.PrincipalId, open, new RenderOptions
         {
             ImageSource = images,
-            InlineImageUrl = image => $"{images}parts/{id}/{Uri.EscapeDataString(image.PartId)}",
+            InlineImageUrl = image => $"{images}parts/{id}/{Uri.EscapeDataString(within + image.PartId)}",
             RemoteImageUrl = isShown ? reference => $"{images}remote/{remoteImages.Protect(scope, reference.Target)}" : null,
             TextOnly = asText || content.TextOnly
         }, cancellationToken);
+    }
+
+    private static BodyInfo Describe(RenderedMessage rendered, bool isShown)
+    {
         var body = rendered.Body;
-        var headers = await RawHeaders.ReadAsync(raw, cancellationToken);
-        return new(detail,
-            new(ToName(body.State), body.HasOwnColours, body.IsTruncated || rendered.Content.IsTruncated, body.RemoteContent.References.Count,
-                isShown && body.RemoteContent.References.Count != 0, body.RemoteContent.TrackersRemoved,
-                [.. body.LinkWarnings.Select(warning => new LinkNotice(ToName(warning.Reason), warning.Host))],
-                rendered.Content.IsSigned, rendered.Content.IsEncrypted, isTrusted,
-                ListHeaders.IsForged(headers, backEnd.Hostname), ListHeaders.ReadUnsubscribe(headers), await receipts.FindAsync(scope, detail, headers, cancellationToken)),
-            body.Html, body.Text,
-            [.. rendered.Content.Attachments.Select(attachment => new AttachmentSummary(attachment.PartId, attachment.Name, attachment.MediaType, attachment.Size,
-                attachment.IsInline, attachment.MediaType is "image/png" or "image/jpeg" or "image/gif" or "image/webp", PlainText.IsText(attachment.MediaType, attachment.Name)))]);
+        return new(ToName(body.State), body.HasOwnColours, body.IsTruncated || rendered.Content.IsTruncated, body.RemoteContent.References.Count,
+            isShown && body.RemoteContent.References.Count != 0, body.RemoteContent.TrackersRemoved,
+            [.. body.LinkWarnings.Select(warning => new LinkNotice(ToName(warning.Reason), warning.Host))],
+            rendered.Content.IsSigned, rendered.Content.IsEncrypted, IsTrustedSender: false);
+    }
+
+    private static IReadOnlyList<AttachmentSummary> ListAttachments(RenderedMessage rendered, string within) =>
+        [.. rendered.Content.Attachments.Select(attachment => new AttachmentSummary(within + attachment.PartId, attachment.Name, attachment.MediaType, attachment.Size,
+            attachment.IsInline, attachment.MediaType is "image/png" or "image/jpeg" or "image/gif" or "image/webp", PlainText.IsText(attachment.MediaType, attachment.Name), IsMessage(attachment)))];
+
+    /// <summary>Some programs attach a saved message like any other file.</summary>
+    private static bool IsMessage(MessageAttachment attachment) => attachment.IsMessage || attachment.Name.EndsWith(".eml", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Opens the message a part lies in, which can be attached to another one, and says where in it the part is.</summary>
+    private async Task<(FileStream Message, string PartId)> OpenAroundAsync(PrincipalScope scope, Guid id, string partId, CancellationToken cancellationToken)
+    {
+        var steps = partId.Split(Inside);
+        if (steps.Length > MaxLayers)
+        {
+            throw new ResourceNotFoundException("attachment");
+        }
+
+        var message = await OpenAsync(scope, id, cancellationToken);
+        foreach (var step in steps[..^1])
+        {
+            await using var around = message;
+            message = await ExtractAsync(around, step, cancellationToken);
+        }
+
+        return (message, steps[^1]);
+    }
+
+    /// <summary>Copies an attached message to a file of its own, because reading it goes back and forth.</summary>
+    private async Task<FileStream> ExtractAsync(FileStream around, string partId, CancellationToken cancellationToken)
+    {
+        if (reader.Read(around).Attachments.FirstOrDefault(attachment => attachment.PartId == partId) is not { } attachment || !IsMessage(attachment)
+            || reader.OpenPart(around, partId) is not { } part)
+        {
+            throw new ResourceNotFoundException("attachment");
+        }
+
+        await using var original = part;
+        var copy = files.CreateTemporary();
+        try
+        {
+            await original.CopyToAsync(copy, cancellationToken);
+            copy.Position = 0;
+            return copy;
+        }
+        catch
+        {
+            await copy.DisposeAsync();
+            throw;
+        }
     }
 
     public async Task<MessageHeaders> GetHeadersAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
@@ -81,11 +170,11 @@ internal sealed class MessageContentService(
 
     public async Task<MessageFile> OpenPartAsync(PrincipalScope scope, Guid id, string partId, CancellationToken cancellationToken)
     {
-        var raw = await OpenAsync(scope, id, cancellationToken);
+        var (raw, last) = await OpenAroundAsync(scope, id, partId, cancellationToken);
         try
         {
-            var attachment = reader.Read(raw).Attachments.FirstOrDefault(attachment => attachment.PartId == partId);
-            return attachment is null || reader.OpenPart(raw, partId) is not { } part ? throw new ResourceNotFoundException("attachment")
+            var attachment = reader.Read(raw).Attachments.FirstOrDefault(attachment => attachment.PartId == last);
+            return attachment is null || reader.OpenPart(raw, last) is not { } part ? throw new ResourceNotFoundException("attachment")
                 : new(new OwningStream(part, raw), FileNames.Clean(attachment.Name));
         }
         catch

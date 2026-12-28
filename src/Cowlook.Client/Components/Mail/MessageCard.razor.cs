@@ -44,6 +44,9 @@ public sealed partial class MessageCard : IAsyncDisposable
     private bool? hasUnsubscribed;
     private bool hasReceiptFailed;
     private AttachmentSummary? viewed, read;
+
+    /// <summary>Attached messages that are open. One can lie in another one, and closing it leads back.</summary>
+    private readonly Stack<AttachmentSummary> attached = new();
     private bool showsDetails;
     private (LocalFile File, bool IsForPeople)? importing;
 
@@ -148,7 +151,11 @@ public sealed partial class MessageCard : IAsyncDisposable
 
     private async Task ViewAsync(AttachmentSummary file)
     {
-        if (!RiskyFiles.Contains(file.Name))
+        if (file.IsMessage)
+        {
+            attached.Push(file);
+        }
+        else if (!RiskyFiles.Contains(file.Name))
         {
             (viewed, read) = (file.IsImage ? file : null, file.IsText ? file : null);
         }

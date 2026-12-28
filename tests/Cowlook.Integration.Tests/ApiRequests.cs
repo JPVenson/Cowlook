@@ -49,6 +49,7 @@ internal static partial class ApiRequests
         ["getMessage"] = new("GET messages/{messageId}"),
         ["getMessageBody"] = new("GET messages/{messageId}/body"),
         ["getMessageHeaders"] = new("GET messages/{messageId}/headers"),
+        ["getAttachedMessage"] = new("GET messages/{messageId}/parts/9/message", Refusal: HttpStatusCode.NotFound),
         ["getAttachmentText"] = new("GET messages/{messageId}/parts/9/text", Refusal: HttpStatusCode.NotFound),
         ["getDrafts"] = new("GET drafts"),
         ["postDrafts"] = new("""POST drafts {"mode":"reply","messageId":"{messageId}"}""", Ok),

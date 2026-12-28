@@ -836,7 +836,12 @@ async function checkAttachedFiles(page, engine, screenshot) {
         {name: "person.vcf", type: "text/vcard", text: `BEGIN:VCARD\r\nVERSION:3.0\r\nUID:${name}\r\nN:${name};;;;\r\nFN:${name}\r\nEND:VCARD\r\n`},
         {name: "event.ics", type: "text/calendar", text: `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Smoke//EN\r\nBEGIN:VEVENT\r\nUID:${name}\r\nDTSTAMP:20261201T080000Z\r\nSUMMARY:${name}\r\nDTSTART:20270301T110000Z\r\nDTEND:20270301T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`}
     ]);
+    const letter = ["From: Clara <clara@example.org>", "To: ben@example.org", "Subject: From another day", "Date: Tue, 01 Dec 2026 08:00:00 +0000", "MIME-Version: 1.0",
+        "Content-Type: multipart/mixed; boundary=b", "", "--b", "Content-Type: text/html", "", "<p>Kept for later</p>", "--b", "Content-Type: text/plain; name=notes.txt",
+        "Content-Disposition: attachment; filename=notes.txt", "", "Written beside", "--b--", ""].join("\r\n");
+    await dropFiles(page, ".cl-compose", [{name: "letter.eml", type: "message/rfc822", text: letter}]);
     await page.locator(".cl-compose", {hasText: "event.ics"}).waitFor();
+    await page.locator(".cl-compose", {hasText: "letter.eml"}).waitFor();
     await command(page, "compose.send").click();
     await row(page, name).click({timeout: 40000});
     for (const [button, dialog, expected] of [["people", ".cl-import-dialog", "One contact was added."], ["calendar", ".cl-calendar-dialog", "1 event was imported."]]) {
@@ -847,8 +852,23 @@ async function checkAttachedFiles(page, engine, screenshot) {
         await command(page, "dialog.cancel").click();
         await page.locator(dialog).waitFor({state: "detached"});
     }
+
+    // A message among the files opens above this one, and so does what is in it.
+    await page.locator(".cl-attachments a", {hasText: "letter.eml"}).click();
+    const viewer = page.locator(".cl-attached-message");
+    await viewer.locator("h2", {hasText: "From another day"}).waitFor();
+    await viewer.locator("iframe").contentFrame().getByText("Kept for later").waitFor();
+    await screenshot("attached-message");
+    await viewer.locator(".cl-attachments a", {hasText: "notes.txt"}).click();
+    await page.locator(".cl-text-viewer pre", {hasText: "Written beside"}).waitFor();
+    await page.keyboard.press("Escape");
+    await viewer.locator("h2", {hasText: "From another day"}).waitFor();
+    await page.keyboard.press("Escape");
+    await viewer.waitFor({state: "detached"});
     for (const {contactId} of (await call(page, "POST", "contacts/query", {text: name})).items) await call(page, "DELETE", `contacts/${contactId}`);
     for (const {eventId} of (await call(page, "POST", "events/search", {text: name, zone: "UTC"})).items) await call(page, "DELETE", `events/${eventId}`);
+    await command(page, "mail.close").click();
+    await page.locator(".cl-card").first().waitFor({state: "detached"});
     await deleteForGood(page, name);
 }
 

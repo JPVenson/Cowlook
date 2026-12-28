@@ -59,6 +59,14 @@ public sealed class MessagesController(
     [Problems(ProblemCodes.NotFound, ProblemCodes.UnsupportedMediaType, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
     public Task<AttachmentText> GetAttachmentTextAsync(Guid messageId, string partId, CancellationToken cancellationToken) => contents.GetTextAsync(Scope, messageId, partId, cancellationToken);
 
+    /// <summary>A message that is attached to another one, as something to read.</summary>
+    /// <param name="partId">Of an attachment whose <c>isMessage</c> is true.</param>
+    /// <param name="remote">Show pictures from the Internet this time.</param>
+    [HttpGet(Routes.Messages + "/{messageId:guid}/parts/{partId}/" + Routes.AttachedMessage)]
+    [Problems(ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+    public Task<AttachedMessage> GetAttachedMessageAsync(Guid messageId, string partId, [FromQuery] bool remote, CancellationToken cancellationToken) =>
+        contents.GetAttachedAsync(Scope, messageId, partId, remote, cancellationToken);
+
     [HttpGet(Routes.Threads + "/{threadId:guid}"), Problems(ProblemCodes.NotFound)]
     public async Task<ActionResult<ThreadResponse>> GetThreadAsync(Guid threadId, CancellationToken cancellationToken) =>
         await messages.FindThreadAsync(Scope, threadId, cancellationToken) is { } thread ? thread : CreateProblem(ProblemCodes.NotFound).ToResult();
