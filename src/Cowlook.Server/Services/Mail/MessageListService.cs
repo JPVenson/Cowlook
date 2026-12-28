@@ -27,18 +27,11 @@ internal sealed class MessageListService(
 
     public async Task<MessageWindow> QueryAsync(PrincipalScope scope, MessageQuery query, CancellationToken cancellationToken)
     {
-        var wanted = (query.Scope.FolderIds ?? []).Select(id => new FolderId(id)).ToHashSet();
-        var owned = (await accounts.ListAsync(scope, cancellationToken)).Select(account => account.Id).ToArray();
-        var scoped = (await folders.ListAsync(scope, owned, cancellationToken)).Where(folder => wanted.Contains(folder.Id)).ToArray();
-        if (wanted.Count == 0 || scoped.Length != wanted.Count)
-        {
-            throw new ResourceNotFoundException("folder");
-        }
-
+        var scoped = await FindFoldersAsync(scope, query.Scope, cancellationToken);
         var order = await GetOrderAsync(scope, query, scoped, cancellationToken);
         var (position, isAnchorFound) = FindPosition(order, query);
         var page = order.Rows.Skip(position).Take(query.Limit).ToArray();
-        var rows = await ReadRowsAsync(scope, page, order.IsCollapsed, [.. wanted], cancellationToken);
+        var rows = await ReadRowsAsync(scope, page, order.IsCollapsed, [.. scoped.Select(folder => folder.Id)], cancellationToken);
         var isComplete = scoped.All(folder => !folder.IsSelectable || folder.Cursor is { IsComplete: true });
         RequestMissing(scope, scoped, rows, isAtEnd: position + page.Length >= order.Rows.Count);
 
@@ -47,6 +40,27 @@ internal sealed class MessageListService(
             ? DateGroups.Create(order.Rows, sort.PinnedFirst, DateGroups.FindZone(query.Zone), Enum.Parse<DayOfWeek>(query.FirstDayOfWeek, ignoreCase: true), clock.GetUtcNow())
             : null;
         return new(order.State, order.Rows.Count, position, isAnchorFound, rows, groups, isComplete, order.WasBodySearched);
+    }
+
+    public async Task<IReadOnlyList<MessageId>> ResolveAsync(PrincipalScope scope, MessageListTarget target, CancellationToken cancellationToken)
+    {
+        var scoped = await FindFoldersAsync(scope, target.Scope, cancellationToken);
+        var order = await GetOrderAsync(scope, new(target.Scope, target.Filter, CollapseThreads: target.CollapseThreads), scoped, cancellationToken);
+        if (target.Filter?.IsInBody == true && !order.WasBodySearched)
+        {
+            // The list on the screen has what the mail server found. Without that it would be another list.
+            throw new BackEndUnavailableException("The mail server did not search the messages.");
+        }
+
+        var except = (target.Except ?? []).ToHashSet();
+        if (!order.IsCollapsed)
+        {
+            return [.. order.Rows.Select(row => row.Id).Where(id => !except.Contains(id.Value))];
+        }
+
+        var threads = order.Rows.Select(row => row.ThreadId).Where(id => !except.Contains(id.Value)).ToArray();
+        var places = scoped.Select(folder => folder.Id).ToHashSet();
+        return [.. (await messages.ListThreadMembersAsync(scope, threads, cancellationToken)).Where(member => places.Contains(member.FolderId)).Select(member => member.Id)];
     }
 
     public async Task<IReadOnlyList<MessageSummary>> ListAsync(PrincipalScope scope, IReadOnlyList<Guid> ids, CancellationToken cancellationToken)
@@ -71,6 +85,14 @@ internal sealed class MessageListService(
 
         var found = await messages.ListAsync(scope, [.. members.Select(member => member.Id)], cancellationToken);
         return new(id, [.. found.OrderBy(message => message.ReceivedAt).ThenBy(message => message.Id.Value).Select(message => message.ToSummary())]);
+    }
+
+    private async Task<FolderDto[]> FindFoldersAsync(PrincipalScope scope, MessageScope wanted, CancellationToken cancellationToken)
+    {
+        var ids = (wanted.FolderIds ?? []).Select(id => new FolderId(id)).ToHashSet();
+        var owned = (await accounts.ListAsync(scope, cancellationToken)).Select(account => account.Id).ToArray();
+        var found = (await folders.ListAsync(scope, owned, cancellationToken)).Where(folder => ids.Contains(folder.Id)).ToArray();
+        return ids.Count != 0 && found.Length == ids.Count ? found : throw new ResourceNotFoundException("folder");
     }
 
     private async Task<MessageOrder> GetOrderAsync(

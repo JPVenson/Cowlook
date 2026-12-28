@@ -60,7 +60,7 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
         var values = ids.Select(id => id.Value).ToArray();
         return await InScope(scope).Where(row => values.Contains(row.Id))
             .Select(row => new MessageTargetDto(new MessageId(row.Id), new ThreadId(row.ThreadId), new AccountScope(scope.PrincipalId, new AccountId(row.AccountId)),
-                new FolderId(row.FolderId), row.Folder!.Container!.RemoteKey, row.Folder!.UidValidity ?? 0, row.Uid))
+                new FolderId(row.FolderId), row.Folder!.Container!.RemoteKey, row.Folder!.UidValidity ?? 0, row.Uid, row.IsSeen, row.IsFlagged, row.IsPinned, row.Keywords))
             .ToArrayAsync(cancellationToken);
     }
 

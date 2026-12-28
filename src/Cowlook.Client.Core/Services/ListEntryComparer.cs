@@ -11,5 +11,5 @@ public sealed class ListEntryComparer : IEqualityComparer<ListEntry>
 
     public int GetHashCode([DisallowNull] ListEntry obj) => KeyOf(obj).GetHashCode();
 
-    private static (string?, Guid?) KeyOf(ListEntry entry) => (entry.GroupKey, entry.Row?.RowId);
+    private static (string?, Guid?, Guid?) KeyOf(ListEntry entry) => (entry.GroupKey, entry.Row?.RowId, entry.Child?.Id);
 }

@@ -15,6 +15,9 @@ public interface IReadingService
     bool IsLoading { get; }
     bool HasError { get; }
 
+    /// <summary>The message of the conversation somebody has chosen, or null if they took the conversation as a whole.</summary>
+    Guid? WantedMessage { get; }
+
     /// <summary>Whether a message shows its body. The latest and every unread one do so from the start.</summary>
     bool IsExpanded(Guid messageId);
 
@@ -35,7 +38,8 @@ public interface IReadingService
 
     Task TrustSenderAsync(MessageSummary message);
 
-    Task OpenAsync(MessageRow row);
+    /// <param name="messageId">Show this message of the conversation, and the others closed.</param>
+    Task OpenAsync(MessageRow row, Guid? messageId = null);
 
     Task ToggleAsync(Guid messageId);
 

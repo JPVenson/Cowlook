@@ -1,0 +1,40 @@
+<div class="cl-row-child @(Message.IsUnread ? "cl-unread" : "")" role="listitem" tabindex="0" data-cl-child="@Message.Id" data-cl-command="mail.openMessage" aria-current="@(IsActive ? "true" : null)"
+     @onclick="Opened" @onkeydown="HandleKeyAsync">
+    <span class="cl-sender cl-truncate">
+        @if (Message.IsDraft)
+        {
+            <span class="cl-draft-mark">@Text["DraftMark"]</span>
+        }
+        @(Message.From?.Name ?? Message.From?.Address ?? Text["UnknownSender"])
+    </span>
+    <span class="cl-preview-line cl-truncate">
+        @if (Place is not null)
+        {
+            <span class="cl-place">@Place</span>
+        }
+        @Message.Preview
+    </span>
+    <span class="cl-time">
+        @if (Message.HasAttachments)
+        {
+            <span class="cl-sr-only">@Text["HasAttachments"]</span><Icon Name="attachment" />
+        }
+        @if (Message.IsFlagged)
+        {
+            <span class="cl-sr-only">@Text["Flagged"]</span><span class="cl-mark"><Icon Name="flag" /></span>
+        }
+        <time datetime="@Message.ReceivedAt.ToString("O")">@Text.ShortTime(Message.ReceivedAt, Clock.GetLocalNow())</time>
+    </span>
+    @if (Message.IsUnread)
+    {
+        <span class="cl-sr-only">@Text["Unread"]</span>
+    }
+    <span class="cl-row-actions" @onclick:stopPropagation @onkeydown:stopPropagation>
+        <button class="cl-icon-button" data-cl-command="mail.child.read" title="@Text[Message.IsUnread ? "MarkRead" : "MarkUnread"]" aria-label="@Text[Message.IsUnread ? "MarkRead" : "MarkUnread"]"
+                @onclick="@(() => Act.InvokeAsync(new("setRead", Message.IsUnread)))"><Icon Name="mail" /></button>
+        <button class="cl-icon-button" data-cl-command="mail.child.flag" title="@Text[Message.IsFlagged ? "Unflag" : "Flag"]" aria-label="@Text[Message.IsFlagged ? "Unflag" : "Flag"]"
+                @onclick="@(() => Act.InvokeAsync(new("setFlagged", !Message.IsFlagged)))"><Icon Name="flag" /></button>
+        <button class="cl-icon-button" data-cl-command="mail.child.trash" title="@Text["Delete"]" aria-label="@Text["Delete"]"
+                @onclick="@(() => Act.InvokeAsync(new("delete")))"><Icon Name="trash" /></button>
+    </span>
+</div>

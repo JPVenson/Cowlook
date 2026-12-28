@@ -142,11 +142,11 @@ async function checkViewSettings(page, screenshot) {
 }
 
 // Ticking, a command for many, undo, the menu of the right button, favourites.
-async function checkOrganising(page) {
+async function checkOrganising(page, screenshot) {
     const rows = page.locator(".cl-row:not(.cl-placeholder)");
     await rows.nth(0).locator("input[type=checkbox]").check();
     await rows.nth(1).locator("input[type=checkbox]").check();
-    assert.equal(await page.locator(".cl-selection-count").innerText(), "2 selected");
+    assert.equal(await page.locator(".cl-selection-count").innerText().then(text => text.trim()), "2 selected");
     const names = await rows.locator(".cl-subject").allInnerTexts();
     await command(page, "mail.archive").click();
     await page.waitForFunction(name => document.querySelector(".cl-row .cl-subject")?.innerText !== name, names[0]);
@@ -158,6 +158,30 @@ async function checkOrganising(page) {
     await row(page, "This week on the coast").locator(".cl-mark").first().waitFor();
     await command(page, "mail.undo").click();
     await row(page, "This week on the coast").locator(".cl-mark").first().waitFor({state: "detached"});
+
+    // A conversation opens in the list, by keys too, and one of its messages is read.
+    await row(page, "Harbour project").focus();
+    await page.keyboard.press("ArrowRight");
+    const answer = page.locator(".cl-row-child", {hasText: "Thursday works"});
+    await answer.click();
+    await page.locator('.cl-card:not(.cl-collapsed) iframe[style*="block-size"]').first().waitFor();
+    assert.equal(await page.locator(".cl-card:not(.cl-collapsed)").count(), 1);
+    await screenshot("conversation");
+    await answer.focus();
+    await page.keyboard.press("ArrowLeft");
+    await answer.waitFor({state: "detached"});
+
+    // A group keeps its heading, and everything means what is in it as well.
+    const count = await rows.count();
+    const heading = page.locator('[data-cl-command="mail.group"]').first();
+    await heading.click();
+    await page.waitForFunction(count => document.querySelectorAll(".cl-row:not(.cl-placeholder)").length < count, count);
+    await row(page, "").focus();
+    await page.keyboard.press("Control+a");
+    assert.equal(await page.locator(".cl-selection-count").innerText().then(text => text.trim()), `${count} selected`);
+    await command(page, "mail.clearSelection").click();
+    await heading.click();
+    await page.waitForFunction(count => document.querySelectorAll(".cl-row:not(.cl-placeholder)").length === count, count);
 }
 
 // Reading: a conversation, pictures from the Internet stay away, a forged link is pointed out, nothing foreign runs.
@@ -622,7 +646,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page), reading: () => checkReading(page, screenshot), search: () => checkSearch(page),
+            organising: () => checkOrganising(page, screenshot), reading: () => checkReading(page, screenshot), search: () => checkSearch(page),
             writing: () => checkWriting(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "calendar sources": () => checkCalendarSources(page, screenshot), tasks: () => checkTasks(page, screenshot),
             flagged: () => checkFlagged(page, screenshot),

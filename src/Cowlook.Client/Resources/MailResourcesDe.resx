@@ -39,7 +39,7 @@
   <data name="Messages" xml:space="preserve"><value>Nachrichtenliste</value></data>
   <data name="ReadingPane" xml:space="preserve"><value>Lesebereich</value></data>
   <data name="Updating" xml:space="preserve"><value>Postfach wird aktualisiert…</value></data>
-  <data name="SelectAll" xml:space="preserve"><value>Alle sichtbaren Nachrichten auswählen</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>Alle Nachrichten auswählen</value></data>
   <data name="ClearSelection" xml:space="preserve"><value>Auswahl löschen</value></data>
   <data name="SelectMessage" xml:space="preserve"><value>Nachricht auswählen: {0}</value></data>
   <data name="Undo" xml:space="preserve"><value>Rückgängig</value></data>
@@ -227,4 +227,10 @@
   <data name="PersonMessages" xml:space="preserve"><value>Nachrichten dieser Person anzeigen</value></data>
   <data name="PersonAdd" xml:space="preserve"><value>Zu den Kontakten hinzufügen</value></data>
   <data name="PersonOpen" xml:space="preserve"><value>Kontakt öffnen</value></data>
+  <data name="ShowConversation" xml:space="preserve"><value>Nachrichten dieser Unterhaltung zeigen</value></data>
+  <data name="HideConversation" xml:space="preserve"><value>Nachrichten dieser Unterhaltung verbergen</value></data>
+  <data name="DraftMark" xml:space="preserve"><value>[Entwurf]</value></data>
+  <data name="ActOnListQuestion" xml:space="preserve"><value>Mit {0} Nachrichten ausführen?</value></data>
+  <data name="ActOnListHint" xml:space="preserve"><value>Das lässt sich nicht mit einem Klick rückgängig machen.</value></data>
+  <data name="UpdatingMany" xml:space="preserve"><value>{0} von {1} Nachrichten erledigt …</value></data>
 </root>

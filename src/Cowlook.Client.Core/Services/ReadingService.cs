@@ -24,6 +24,7 @@ public sealed class ReadingService : IReadingService
 
     public Guid? RowId => _row?.RowId;
     public IReadOnlyList<MessageSummary> Messages { get; private set; } = [];
+    public Guid? WantedMessage { get; private set; }
     public bool IsLoading { get; private set; }
     public bool HasError { get; private set; }
 
@@ -92,16 +93,23 @@ public sealed class ReadingService : IReadingService
         }
     }
 
-    public async Task OpenAsync(MessageRow row)
+    public async Task OpenAsync(MessageRow row, Guid? messageId = null)
     {
         if (_bodies.Count > MaxBodies)
         {
             _bodies.Clear();
         }
 
-        _row = row;
+        // Going from one message to another inside of a conversation, everything is there already.
+        var isKnown = _row?.RowId == row.RowId && Messages.Any(message => message.Id == messageId);
+        (_row, WantedMessage) = (row, messageId);
         _expanded.Clear();
-        _expanded.Add(row.Message.Id);
+        _expanded.Add(messageId ?? row.Message.Id);
+        if (isKnown)
+        {
+            Changed?.Invoke();
+            return;
+        }
 
         // The row already tells everything about the latest message, so the header is there at once.
         Messages = [row.Message];
@@ -128,7 +136,7 @@ public sealed class ReadingService : IReadingService
 
     public void Close()
     {
-        (_row, Messages, HasError) = (null, [], false);
+        (_row, WantedMessage, Messages, HasError) = (null, null, [], false);
         _expanded.Clear();
         Changed?.Invoke();
     }
@@ -161,7 +169,7 @@ public sealed class ReadingService : IReadingService
                 return;
             }
 
-            if (isFirst)
+            if (isFirst && WantedMessage is null)
             {
                 _expanded.UnionWith(messages.Where(message => message.IsUnread).Select(message => message.Id));
             }

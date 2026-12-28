@@ -39,9 +39,11 @@
     }
     <span class="cl-other-lines">
         <span class="cl-truncate @Lines[1].Class">
-            @if (Row.Thread is { MessageCount: > 1 } thread)
+            @if (Row.Thread is { TotalCount: > 1 } thread)
             {
-                <span class="cl-thread-count" title="@string.Format(Text["MessagesInConversation"], thread.MessageCount)">@thread.MessageCount</span>
+                <button type="button" class="cl-thread-count" data-cl-command="mail.conversation" aria-expanded="@(IsOpen ? "true" : "false")" tabindex="-1"
+                        title="@Text[IsOpen ? "HideConversation" : "ShowConversation"]" aria-label="@string.Format(Text["MessagesInConversation"], thread.TotalCount)"
+                        @onclick="OpenChanged" @onclick:stopPropagation @onkeydown:stopPropagation>@(thread.MessageCount > 1 ? thread.MessageCount : null)<Icon Name="@(IsOpen ? "expand" : "chevron")" /></button>
             }
             @Lines[1].Text
         </span>

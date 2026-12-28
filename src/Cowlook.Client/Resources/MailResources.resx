@@ -39,7 +39,7 @@
   <data name="Messages" xml:space="preserve"><value>Message list</value></data>
   <data name="ReadingPane" xml:space="preserve"><value>Reading pane</value></data>
   <data name="Updating" xml:space="preserve"><value>Updating mailbox…</value></data>
-  <data name="SelectAll" xml:space="preserve"><value>Select all visible messages</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>Select all messages</value></data>
   <data name="ClearSelection" xml:space="preserve"><value>Clear selection</value></data>
   <data name="SelectMessage" xml:space="preserve"><value>Select message: {0}</value></data>
   <data name="Undo" xml:space="preserve"><value>Undo</value></data>
@@ -227,4 +227,10 @@
   <data name="PersonMessages" xml:space="preserve"><value>Show messages from this person</value></data>
   <data name="PersonAdd" xml:space="preserve"><value>Add to contacts</value></data>
   <data name="PersonOpen" xml:space="preserve"><value>Open contact</value></data>
+  <data name="ShowConversation" xml:space="preserve"><value>Show the messages of this conversation</value></data>
+  <data name="HideConversation" xml:space="preserve"><value>Hide the messages of this conversation</value></data>
+  <data name="DraftMark" xml:space="preserve"><value>[Draft]</value></data>
+  <data name="ActOnListQuestion" xml:space="preserve"><value>Do this with {0} messages?</value></data>
+  <data name="ActOnListHint" xml:space="preserve"><value>This cannot be undone with one click.</value></data>
+  <data name="UpdatingMany" xml:space="preserve"><value>{0} of {1} messages done…</value></data>
 </root>

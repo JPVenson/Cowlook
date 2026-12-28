@@ -381,6 +381,30 @@ public sealed class MailboxTests(CowlookServer server)
         Assert.Equal("me@example.test", Assert.Single(detail!.To).Address);
     }
 
+    [Fact]
+    public async Task An_action_reaches_everything_a_list_shows_but_nothing_else()
+    {
+        var user = await TestUser.SignInAsync(server, [.. Enumerable.Range(0, 230).Select(index => MailServer.Letter(index % 2 == 0 ? $"even {index}" : $"odd {index}"))]);
+        using var browser = user.OpenBrowser(server);
+        var inbox = await FolderAsync(browser, "inbox");
+        var first = (await QueryAsync(browser, new(new([inbox.Id]), new(Subject: "even"), Limit: 1))).Items[0];
+        var even = new MessageListTarget(new([inbox.Id]), new(Subject: "even"), Except: [first.RowId]);
+        var done = await ApplyAsync(browser, new(List: even), new("setRead", true));
+        Assert.Equal((114, 0, 0), (done.Done, done.Results.Count, done.Remaining));
+        Assert.Equal(116, (await FolderAsync(browser, "inbox")).Unread);
+
+        // The same again changes nothing, as after a lost answer.
+        Assert.Equal(114, (await ApplyAsync(browser, new(List: even), new("setRead", true))).Done);
+
+        // Mail that came after the list was looked at is not in it.
+        Assert.Equal(0, (await ApplyAsync(browser, new(List: even with { Filter = new(Subject: "even", Before: DateTimeOffset.UnixEpoch) }), new("delete"))).Done);
+        Assert.Equal(115, (await ApplyAsync(browser, new(List: even with { Except = null, CollapseThreads = true }), new("archive"))).Done);
+        Assert.Equal((115, 115), ((await FolderAsync(browser, "inbox")).Total, (await FolderAsync(browser, "archive")).Total));
+        Assert.All((await QueryAsync(browser, new(new([inbox.Id]), Limit: 200))).Items, row => Assert.StartsWith("odd", row.Message.Subject, StringComparison.Ordinal));
+        using var refused = await browser.PostAsJsonAsync("api/v1/messages/batch", new(new(List: new(new([inbox.Id]))), new("copy", FolderId: inbox.Id)), Contract.MessageBatchRequest, _token);
+        await refused.AssertProblemAsync(400, ProblemCodes.BadRequest);
+    }
+
     private async Task<IReadOnlyList<FolderSummary>> FoldersAsync(HttpClient browser) =>
         (await browser.GetFromJsonAsync("api/v1/folders", Contract.FolderListResponse, _token))!.Items;
 

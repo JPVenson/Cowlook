@@ -3,7 +3,7 @@
 <section class="cl-list" @ref="host" aria-label="@Text["Messages"]" aria-busy="@(Mail.Total is null && !Mail.HasReadError ? "true" : "false")">
     <div class="cl-list-header">
         <label class="cl-select-all" title="@Text["SelectAll"]">
-            <input type="checkbox" checked="@(Selection.RowIds.Count > 0 && Selection.RowIds.Count >= Mail.LoadedRows.Count)"
+            <input type="checkbox" checked="@(Selection.Count > 0 && Selection.Count >= Mail.Total)"
                    @onchange="ToggleAll" aria-label="@Text["SelectAll"]" />
         </label>
         <h1 class="cl-truncate" tabindex="-1" @ref="title">@(Mail.IsAcrossFolders ? Text["SearchResults"] : Mail.Folder is null ? "" : Text.FolderName(Mail.Folder))</h1>
@@ -37,7 +37,7 @@
         </div>
     }
     <div class="cl-rows" role="@(Mail.Total > 0 ? "list" : null)" aria-label="@(Mail.Total > 0 ? Text["Messages"] : null)" @key="listKey" data-cl-leading="@Settings.LeadingElement" data-cl-preview="@Settings.PreviewLines"
-         data-cl-selecting="@(Selection.RowIds.Count > 0 ? "true" : null)">
+         data-cl-selecting="@(Selection.Count > 0 ? "true" : null)">
         @if (Mail.HasReadError)
         {
             <div class="cl-empty" role="alert">
@@ -65,11 +65,21 @@
                 <ItemContent>
                     @if (entry.GroupKey is { } group)
                     {
-                        <div @key="group" class="cl-date-group" role="listitem">@Text.GroupLabel(group)</div>
+                        var isOpen = Mail.IsGroupOpen(group);
+                        <div @key="group" class="cl-date-group" role="listitem">
+                            <button type="button" data-cl-command="mail.group" aria-expanded="@(isOpen ? "true" : "false")" @onclick="() => Mail.ToggleGroup(group)" @onkeydown="args => HandleGroupKey(args, group, isOpen)">
+                                <Icon Name="@(isOpen ? "expand" : "chevron")" />@Text.GroupLabel(group) @if (!isOpen) { <span>@entry.GroupCount.ToString("N0", Text.Culture)</span> }
+                            </button>
+                        </div>
+                    }
+                    else if (entry is { Child: { } child, Row: { } parent })
+                    {
+                        <ConversationLine @key="child.Id" Message="child" Place="@PlaceOf(child)" IsActive="parent.RowId == Reading.RowId && Reading.WantedMessage == child.Id"
+                                          Opened="() => MessageOpened.InvokeAsync((parent, child))" Left="() => CloseConversationAsync(parent.RowId)" Act="action => ActOnMessage.InvokeAsync((child, action))" />
                     }
                     else if (entry.Row is { } row)
                     {
-                        <MessageItem @key="row.RowId" Row="row" ShowsRecipients="ShowsRecipients" Place="@PlaceOf(row)" IsActive="row.RowId == Reading.RowId" IsSelected="Selection.RowIds.Contains(row.RowId)"
+                        <MessageItem @key="row.RowId" Row="row" ShowsRecipients="ShowsRecipients" Place="@PlaceOf(row)" IsActive="row.RowId == Reading.RowId" IsSelected="Selection.Contains(row.RowId)" IsOpen="Mail.IsConversationOpen(row.RowId)" OpenChanged="() => Mail.ToggleConversationAsync(row.RowId)"
                                      Opened="() => Opened.InvokeAsync(row)" SelectionChanged="isRange => Select(row.RowId, isRange)"
                                      Act="action => ActOn.InvokeAsync((row.RowId, action))" DragStarted="DragStarted" MenuWanted="args => OpenMenu(row, args)" WindowWanted="() => OpenWindowAsync(row)" />
                     }

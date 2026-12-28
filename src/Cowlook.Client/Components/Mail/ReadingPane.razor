@@ -1,4 +1,4 @@
-<section class="cl-detail @(IsWriting ? "cl-writing" : "")" role="region" aria-label="@Text["ReadingPane"]" @key="Reading.RowId">
+<section @ref="host" class="cl-detail @(IsWriting ? "cl-writing" : "")" role="region" aria-label="@Text["ReadingPane"]" @key="Reading.RowId">
     @if (IsWriting)
     {
         <ComposeForm Session="Compose.Active!" Closed="Closed" @key="Compose.Active!.Id" />

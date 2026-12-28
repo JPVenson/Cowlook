@@ -126,16 +126,82 @@ public sealed class ClientServiceTests : IDisposable
         _repository.Query = query => Task.FromResult(FakeMailRepository.Window(query, 10, "row"));
         await OpenAsync();
         var rows = _mail.LoadedRows.Select(row => row.RowId).ToArray();
-        var selection = new SelectionService(_mail, _session);
+        var selection = new SelectionService(_mail, _session, TimeProvider.System);
         selection.Toggle(rows[6]);
         selection.ExtendTo(rows[3]);
         Assert.Equal(rows[3..7].Order(), selection.RowIds.Order());
         selection.Toggle(rows[4]);
         Assert.Equal(3, selection.RowIds.Count);
         selection.SelectAll();
-        Assert.Equal(10, selection.RowIds.Count);
+        Assert.Equal((10, false), (selection.RowIds.Count, selection.IsWholeList));
         selection.Clear();
         Assert.Empty(selection.RowIds);
+    }
+
+    [Fact]
+    public async Task A_long_list_is_ticked_as_a_whole_and_done_in_several_requests()
+    {
+        _repository.Query = query => Task.FromResult(FakeMailRepository.Window(query, 250, "row"));
+        await OpenAsync();
+        var selection = new SelectionService(_mail, _session, TimeProvider.System);
+        selection.SelectAll();
+        Assert.Equal((true, 250, 100), (selection.IsWholeList, selection.Count, selection.RowIds.Count));
+        var left = _mail.LoadedRows[3].RowId;
+        selection.Toggle(left);
+        Assert.Equal((249, false, true), (selection.Count, selection.Contains(left), selection.Contains(_mail.LoadedRows[4].RowId)));
+
+        var progress = new List<(int, int)?>();
+        var answers = new Queue<MessageBatchResponse>([new(100, [], 149), new(149, [])]);
+        _repository.Next = () => answers.Dequeue();
+        _mail.Changed += () => progress.Add(_mail.Progress);
+        await _mail.ApplyToListAsync(new("archive"), selection.Except, selection.MadeAt);
+        var target = _repository.LastBatch!.Target;
+        Assert.Equal((null, _mail.Folder!.Id, true, selection.MadeAt), (target.MessageIds, target.List!.Scope.FolderIds![0], target.List.CollapseThreads, target.List.Filter!.Before));
+        Assert.Equal([left], target.List.Except!);
+        Assert.Equal([(100, 249), (249, 249)], progress.OfType<(int, int)>().Distinct());
+        Assert.Equal((false, false), (_mail.CanUndo, _mail.IsApplyingAction));
+
+        // Another list starts with nothing.
+        await _mail.ShowAsync(new(Filter: "unread"));
+        Assert.Equal((false, 0), (selection.IsWholeList, selection.Count));
+    }
+
+    [Fact]
+    public async Task A_conversation_opens_in_the_list_and_a_closed_group_is_passed_over()
+    {
+        _repository.Groups = [new("today", 0, 2), new("yesterday", 2, 2), new("lastWeek", 4, 2)];
+        _repository.Query = query => Task.FromResult(FakeMailRepository.Window(query, 6, "row", _repository.Groups));
+        await OpenAsync();
+        var rows = _mail.LoadedRows;
+        _repository.Thread = id => new(id, [rows[4].Message, rows[1].Message]);
+        await _mail.ToggleConversationAsync(rows[1].RowId);
+        _mail.ToggleGroup("yesterday");
+        var (entries, total) = await _mail.ReadAsync(0, 50, _token);
+        Assert.Equal(9, total);
+        Assert.Equal(["today", "row 0", "row 1", "> row 1", "> row 4", "yesterday", "lastWeek", "row 4", "row 5"],
+            entries.Select(entry => entry.GroupKey ?? (entry.Child is { } child ? $"> {child.Subject}" : entry.Row!.Message.Subject)));
+        Assert.Equal(rows[4].RowId, _mail.FindNeighbour(rows[1].RowId, 1)!.RowId);
+        Assert.Equal(rows[1].RowId, _mail.FindNeighbour(rows[4].RowId, -1)!.RowId);
+
+        // Somebody closes it while it is read again. It stays closed.
+        var late = new TaskCompletionSource<ThreadResponse>();
+        _repository.LateThread = late.Task;
+        _mail.NoteMessagesChanged(null);
+        await _mail.ReadAsync(0, 50, _token);
+        await _mail.ToggleConversationAsync(rows[1].RowId);
+        late.SetResult(_repository.Thread(rows[1].RowId));
+        await Task.Yield();
+        Assert.False(_mail.IsConversationOpen(rows[1].RowId));
+        _repository.LateThread = null;
+        await _mail.ToggleConversationAsync(rows[1].RowId);
+        Assert.True(_mail.IsConversationOpen(rows[1].RowId));
+
+        // One message is left, so there is nothing to open any more.
+        _repository.Thread = id => new(id, [rows[1].Message]);
+        _mail.NoteMessagesChanged(null);
+        await _mail.ReadAsync(0, 50, _token);
+        Assert.False(_mail.IsConversationOpen(rows[1].RowId));
+        Assert.Equal(7, (await _mail.ReadAsync(0, 50, _token)).Total);
     }
 
     private Task OpenAsync() => _mail.OpenAsync([new(Guid.CreateVersion7(), Guid.CreateVersion7(), "Inbox", null, "inbox", 1, 0)]);
@@ -209,6 +275,11 @@ public sealed class ClientServiceTests : IDisposable
 
         /// <summary>Why the server does not carry out an action. Null if it does.</summary>
         public ApiException? Refusal { get; set; }
+
+        /// <summary>Answers instead of <see cref="Answer"/>.</summary>
+        public Func<MessageBatchResponse>? Next { get; set; }
+        public Func<Guid, ThreadResponse>? Thread { get; set; }
+        public Task<ThreadResponse>? LateThread { get; set; }
         public MessageQuery? LastQuery { get; private set; }
         public MessageBatchRequest? LastBatch { get; private set; }
         public int QueryCount { get; private set; }
@@ -226,7 +297,7 @@ public sealed class ClientServiceTests : IDisposable
         public Task<MessageBatchResponse> ApplyAsync(MessageBatchRequest request, CancellationToken cancellationToken)
         {
             LastBatch = request;
-            return Refusal is null ? Task.FromResult(Answer) : Task.FromException<MessageBatchResponse>(Refusal);
+            return Refusal is null ? Task.FromResult(Next?.Invoke() ?? Answer) : Task.FromException<MessageBatchResponse>(Refusal);
         }
 
         public Task<IReadOnlyList<FolderSummary>> ListFoldersAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<FolderSummary>>([]);
@@ -249,7 +320,7 @@ public sealed class ClientServiceTests : IDisposable
         public Task<IReadOnlyList<string>> ListTrustedSendersAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task DistrustSenderAsync(string address, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<ThreadResponse> GetThreadAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ThreadResponse> GetThreadAsync(Guid id, CancellationToken cancellationToken) => LateThread ?? Task.FromResult(Thread!(id));
 
         private static MessageSummary Message(string subject) => new(Guid.CreateVersion7(), Guid.Empty, Guid.Empty, Guid.Empty, "mail", subject, null, [], 0,
             DateTimeOffset.UnixEpoch, null, 1, "", false, false, false, false, false, false, "normal", false, false, []);

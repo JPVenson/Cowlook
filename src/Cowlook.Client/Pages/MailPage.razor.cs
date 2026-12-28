@@ -124,7 +124,7 @@ public sealed partial class MailPage : IAsyncDisposable
             reading = false;
         }
 
-        Shell.Report(Mail.IsApplyingAction ? Text["Updating"] : Mail.HasWriteError ? Text["UpdateError"] : Writer.HasOpenError ? Text["ComposeError"] : null);
+        Shell.Report(Mail.Progress is { } progress ? Text.Format("UpdatingMany", progress.Done.ToString("N0", Text.Culture), progress.Total.ToString("N0", Text.Culture)) : Mail.IsApplyingAction ? Text["Updating"] : Mail.HasWriteError ? Text["UpdateError"] : Writer.HasOpenError ? Text["ComposeError"] : null);
         StateHasChanged();
     });
 
@@ -142,6 +142,36 @@ public sealed partial class MailPage : IAsyncDisposable
         focusAfterRender = () => pane?.FocusSubjectAsync() ?? ValueTask.CompletedTask;
         await Reading.OpenAsync(row);
         await MarkReadAsync(row);
+    }
+
+    /// <summary>One message of a conversation that is open in the list.</summary>
+    private async Task OpenMessageAsync((MessageRow Row, MessageSummary Message) wanted)
+    {
+        Selection.Clear();
+        await Writer.ParkAsync();
+        if (wanted.Message.IsDraft)
+        {
+            await WriteAsync(new("open", wanted.Message.Id));
+            return;
+        }
+
+        reading = true;
+        await Reading.OpenAsync(wanted.Row, wanted.Message.Id);
+        if (wanted.Message.IsUnread && Settings.MarkAsRead == "immediately")
+        {
+            await Mail.ApplyToMessagesAsync([wanted.Message], new("setRead", true), isByItself: true);
+            await Reading.RefreshAsync();
+        }
+    }
+
+    private async Task ActOnMessageAsync(MessageSummary message, MessageAction action)
+    {
+        if (action.Type != "delete" || Mail.Folders.FirstOrDefault(folder => folder.Id == message.FolderId)?.Role is not ("trash" or "junk")
+            || await Shell.ConfirmAsync(Text["DeleteForGood"], Text["DeleteForGoodHint"], Text["Delete"]))
+        {
+            await Mail.ApplyToMessagesAsync([message], action);
+            await Reading.RefreshAsync();
+        }
     }
 
     private async Task MarkReadAsync(MessageRow row)
@@ -182,6 +212,12 @@ public sealed partial class MailPage : IAsyncDisposable
     /// <summary>Applies a command to the ticked rows or to the open one. When the open one leaves the list, its neighbour opens.</summary>
     private async Task ActAsync(MessageAction action)
     {
+        if (Selection.IsWholeList)
+        {
+            await ActOnListAsync(action);
+            return;
+        }
+
         Guid[] ids = Selection.RowIds.Count > 0 ? [.. Selection.RowIds] : Reading.RowId is { } open ? [open] : [];
         if (ids.Length == 0 || !await MayApplyAsync(action, ids.Length))
         {
@@ -209,6 +245,30 @@ public sealed partial class MailPage : IAsyncDisposable
         }
     }
 
+    /// <summary>So many messages are easily moved by mistake, and nobody can undo that with a click.</summary>
+    private async Task ActOnListAsync(MessageAction action)
+    {
+        var count = Selection.Count;
+        var isMark = action.Type is "setRead" or "setFlagged" or "setPinned" or "categorize";
+        var number = count.ToString("N0", Text.Culture);
+        if (!isMark && !(Mail.Folder?.Role is "trash" or "junk" && !Mail.IsAcrossFolders && action.Type == "delete"
+            ? await MayApplyAsync(action, count)
+            : await Shell.ConfirmAsync(Text.Format("ActOnListQuestion", number), Text["ActOnListHint"], Text[action.Type switch { "delete" => "Delete", "archive" => "Archive", "markJunk" => "MarkJunk", "markNotJunk" => "NotJunk", _ => "Move" }])))
+        {
+            return;
+        }
+
+        var (except, until) = (Selection.Except.ToArray(), Selection.MadeAt);
+        Selection.Clear();
+        if (!isMark)
+        {
+            Reading.Close();
+            Back();
+        }
+
+        await Mail.ApplyToListAsync(action, except, until);
+    }
+
     private async Task ActOnAsync((Guid RowId, MessageAction Action) wanted)
     {
         if (await MayApplyAsync(wanted.Action, count: 1))
@@ -230,7 +290,7 @@ public sealed partial class MailPage : IAsyncDisposable
         }
 
         dragged = null;
-        if (!Selection.RowIds.Contains(rowId))
+        if (!Selection.Contains(rowId))
         {
             Selection.Clear();
             return Mail.ApplyAsync([rowId], new("move", FolderId: folderId));
@@ -354,7 +414,7 @@ public sealed partial class MailPage : IAsyncDisposable
             case "Escape" when reading && IsFullView:
                 Back();
                 break;
-            case "Escape" when Selection.RowIds.Count == 0 && Reading.RowId is not null && !IsFullView:
+            case "Escape" when Selection.Count == 0 && Reading.RowId is not null && !IsFullView:
                 await CloseMessageAsync();
                 break;
             case "Escape":

@@ -8,15 +8,23 @@ using Cowlook.Server.Services.Sync;
 namespace Cowlook.Server.Services.Mail;
 
 internal sealed class MessageActionService(
-    IMessageRepository messages, IFolderRepository folders, IDraftRepository drafts, ISnoozeRepository snoozes, IUnitOfWork unitOfWork,
+    IMessageRepository messages, IMessageListService lists, IFolderRepository folders, IDraftRepository drafts, ISnoozeRepository snoozes, IUnitOfWork unitOfWork,
     IMailboxEngine engine, TimeProvider clock) : IMessageActionService
 {
     private const int ChunkSize = 200;
     private static readonly TimeSpan LongestSnooze = TimeSpan.FromDays(366);
 
+    /// <summary>A long list is done in several requests, so that the person sees how far it is and nothing in between gives up (D-108).</summary>
+    private static readonly TimeSpan LongestRun = TimeSpan.FromSeconds(15);
+
     public async Task<MessageBatchResponse> ApplyAsync(PrincipalScope scope, MessageBatchRequest request, CancellationToken cancellationToken)
     {
         var action = request.Action;
+        if (request.Target.List is { } list)
+        {
+            return await ApplyAsync(scope, action, list, cancellationToken);
+        }
+
         var isRelocation = action.Type is "move" or "archive" or "delete" or "markJunk" or "markNotJunk" or "snooze";
         var source = request.Target.SourceFolderId is { } sourceId ? new FolderId(sourceId) : (FolderId?)null;
         var ids = request.Target.MessageIds?.Select(id => new MessageId(id)).ToArray()
@@ -35,6 +43,44 @@ internal sealed class MessageActionService(
         }
 
         return new(ids.Length, results);
+    }
+
+    private async Task<MessageBatchResponse> ApplyAsync(PrincipalScope scope, MessageAction action, MessageListTarget list, CancellationToken cancellationToken)
+    {
+        if (action.Type is "copy" or "snooze")
+        {
+            // A second request could not tell which of them are done.
+            throw new RequestRefusedException(ProblemCodes.BadRequest, "This is not possible for a whole list.");
+        }
+
+        var ids = await lists.ResolveAsync(scope, list, cancellationToken);
+        var targets = (await messages.ListTargetsAsync(scope, ids, cancellationToken)).Where(target => IsNeeded(action, target)).ToList();
+        var (started, done) = (clock.GetTimestamp(), ids.Count - targets.Count);
+        foreach (var chunk in targets.GroupBy(target => (target.Account, target.FolderId, target.Path, target.UidValidity)).SelectMany(group => group.Chunk(ChunkSize)))
+        {
+            if (done > ids.Count - targets.Count && clock.GetElapsedTime(started) > LongestRun)
+            {
+                break;
+            }
+
+            await ApplyAsync(scope, action, chunk, cancellationToken);
+            done += chunk.Length;
+        }
+
+        return new(done, [], ids.Count - done);
+    }
+
+    /// <summary>What already is as it should be costs the mail server nothing, and a repeated request gets on.</summary>
+    private static bool IsNeeded(MessageAction action, MessageTargetDto target)
+    {
+        var value = action.Value ?? true;
+        return action.Type switch
+        {
+            "setRead" => target.IsSeen != value, "setFlagged" => target.IsFlagged != value, "setPinned" => target.IsPinned != value,
+            "categorize" when action.Category is { } category => target.Keywords.Contains(category, StringComparer.OrdinalIgnoreCase) != value,
+            "move" => target.FolderId.Value != action.FolderId,
+            _ => true
+        };
     }
 
     private async Task<IReadOnlyList<MessageResult>> ApplyAsync(

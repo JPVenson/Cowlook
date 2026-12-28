@@ -24,11 +24,11 @@ public sealed partial class CommandBar : IDisposable
 
     private bool picksTime;
 
-    private IReadOnlyList<MessageRow> Targets => Selection.RowIds.Count > 0
+    private IReadOnlyList<MessageRow> Targets => Selection.Count > 0
         ? [.. Selection.RowIds.Select(Mail.FindRow).OfType<MessageRow>()]
         : Reading.RowId is { } id && Mail.FindRow(id) is { } row ? [row] : [];
 
-    private bool HasUnread => Targets.Any(row => row.Thread is { } thread ? thread.UnreadCount > 0 : row.Message.IsUnread);
+    private bool HasUnread => (Selection.IsWholeList && Mail.Folder?.Unread > 0) || Targets.Any(row => row.Thread is { } thread ? thread.UnreadCount > 0 : row.Message.IsUnread);
     private bool AllFlagged => Targets.All(row => row.Thread?.IsFlagged ?? row.Message.IsFlagged);
     private bool AllPinned => Targets.All(row => row.Thread?.IsPinned ?? row.Message.IsPinned);
 

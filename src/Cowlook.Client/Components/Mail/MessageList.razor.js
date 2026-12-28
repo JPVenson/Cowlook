@@ -2,6 +2,15 @@ export { openWindow } from "./MessageCard.razor.js";
 
 const places = new WeakMap();
 
+export function watchKeys(list, callback) {
+    list.addEventListener("keydown", event => {
+        if (event.key.toLowerCase() === "a" && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+            event.preventDefault();
+            callback.invokeMethodAsync("SelectAll");
+        }
+    });
+}
+
 export function reveal(list) {
     list.querySelector(".cl-row[aria-current]")?.scrollIntoView({ block: "nearest" });
 }

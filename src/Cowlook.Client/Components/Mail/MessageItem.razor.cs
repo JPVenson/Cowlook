@@ -25,6 +25,10 @@ public sealed partial class MessageItem
     [Parameter] public bool ShowsRecipients { get; set; }
     [Parameter] public bool IsActive { get; set; }
     [Parameter] public bool IsSelected { get; set; }
+
+    /// <summary>Whether the messages of the conversation are shown below.</summary>
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback OpenChanged { get; set; }
     [Parameter] public EventCallback Opened { get; set; }
 
     /// <summary>True if everything up to this row is meant.</summary>
@@ -63,5 +67,12 @@ public sealed partial class MessageItem
         : args.CtrlKey || args.MetaKey ? Toggle()
         : Opened.InvokeAsync();
 
-    private Task OpenOnKeyDown(KeyboardEventArgs args) => args.Key == "Enter" ? Opened.InvokeAsync() : args.Key == " " ? Toggle() : Task.CompletedTask;
+    private Task OpenOnKeyDown(KeyboardEventArgs args) => args.Key switch
+    {
+        "Enter" => Opened.InvokeAsync(),
+        " " => Toggle(),
+        "ArrowRight" when !IsOpen && Row.Thread is { TotalCount: > 1 } => OpenChanged.InvokeAsync(),
+        "ArrowLeft" when IsOpen => OpenChanged.InvokeAsync(),
+        _ => Task.CompletedTask
+    };
 }

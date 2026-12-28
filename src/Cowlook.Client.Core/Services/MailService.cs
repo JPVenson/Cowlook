@@ -22,6 +22,11 @@ public sealed class MailService : IMailService
     private readonly TimeZoneInfo _zone;
     private readonly Dictionary<int, MessageRow> _rows = [];
     private readonly Dictionary<int, Task<bool>> _pages = [];
+    private readonly HashSet<string> _closedGroups = [];
+
+    /// <summary>Conversations that show their messages in the list. They are read again when the list was.</summary>
+    private readonly Dictionary<Guid, IReadOnlyList<MessageSummary>> _conversations = [];
+    private readonly HashSet<Guid> _outdatedConversations = [];
     private IReadOnlyList<MessageGroup> _groups = [];
     private string? _queryState;
     private int _generation;
@@ -46,6 +51,7 @@ public sealed class MailService : IMailService
     public bool IsAcrossFolders => View is { IsSearch: true, IsEverywhere: true };
     public bool IsSearchingBodies => View.IsInBody && _queryState is null;
     public bool IsApplyingAction { get; private set; }
+    public (int Done, int Total)? Progress { get; private set; }
     public bool HasReadError { get; private set; }
     public bool HasWriteError { get; private set; }
     public bool CanUndo => _undo.Length != 0;
@@ -87,11 +93,12 @@ public sealed class MailService : IMailService
         while (true)
         {
             var generation = _generation;
-            var entries = Lay(start, count);
+            var layout = CreateLayout();
+            var entries = layout.Lay(start, count);
             var missing = entries.Where(entry => entry.GroupKey is null && !_rows.ContainsKey(entry.Position)).Select(entry => entry.Position / PageSize).Distinct().ToArray();
             if (_queryState is not null && missing.Length == 0)
             {
-                return ([.. entries.Select(entry => entry.GroupKey is null ? entry with { Row = _rows[entry.Position] } : entry)], (Total ?? 0) + _groups.Count);
+                return ([.. entries.Select(entry => entry.GroupKey is null ? entry with { Row = _rows[entry.Position] } : entry)], layout.Count);
             }
 
             var answers = await Task.WhenAll((missing.Length == 0 ? [0] : missing).Select(page => ReadPageAsync(page * PageSize)));
@@ -120,15 +127,47 @@ public sealed class MailService : IMailService
 
     public MessageRow? FindNeighbour(Guid rowId, int offset)
     {
+        var layout = CreateLayout();
         foreach (var (position, row) in _rows)
         {
             if (row.RowId == rowId)
             {
-                return _rows.GetValueOrDefault(position + offset);
+                var next = position + offset;
+                while (_rows.ContainsKey(next) && !layout.IsShown(next))
+                {
+                    next += offset;
+                }
+
+                return _rows.GetValueOrDefault(next);
             }
         }
 
         return null;
+    }
+
+    public bool IsGroupOpen(string key) => !_closedGroups.Contains(key);
+
+    public void ToggleGroup(string key)
+    {
+        if (!_closedGroups.Remove(key))
+        {
+            _closedGroups.Add(key);
+        }
+
+        ListChanged?.Invoke();
+    }
+
+    public bool IsConversationOpen(Guid rowId) => _conversations.ContainsKey(rowId);
+
+    public Task ToggleConversationAsync(Guid rowId)
+    {
+        if (!_conversations.Remove(rowId))
+        {
+            return ReadConversationAsync(rowId);
+        }
+
+        ListChanged?.Invoke();
+        return Task.CompletedTask;
     }
 
     public Task ApplyAsync(IReadOnlyCollection<Guid> rowIds, MessageAction action, bool isByItself = false)
@@ -149,16 +188,51 @@ public sealed class MailService : IMailService
             : new(new(MessageIds: [.. rowIds], SourceFolderId: folder.Id), action), isByItself);
     }
 
-    public async Task ApplyToMessagesAsync(IReadOnlyCollection<MessageSummary> messages, MessageAction action)
+    public async Task ApplyToListAsync(MessageAction action, IReadOnlyCollection<Guid> except, DateTimeOffset until)
     {
-        var undo = new List<MessageBatchRequest>();
+        if (Folder is not { } folder)
+        {
+            return;
+        }
+
+        var filter = View.ToFilter() ?? new();
+        var list = new MessageListTarget(new(IsAcrossFolders ? SearchedFolders : [folder.Id]), filter with { Before = filter.Before < until ? filter.Before : until },
+            HasConversations, except.Count == 0 ? null : [.. except]);
+        (IsApplyingAction, HasWriteError, _undo) = (true, false, []);
+        Changed?.Invoke();
+        try
+        {
+            for (int done = 0, remaining = 1; remaining > 0;)
+            {
+                var answer = await _repository.ApplyAsync(new(new(List: list), action), _session.Lifetime);
+                (done, remaining) = (done + answer.Done, answer.Done == 0 ? 0 : answer.Remaining);
+                Progress = (done, done + remaining);
+                Changed?.Invoke();
+            }
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            HasWriteError = !_session.Lifetime.IsCancellationRequested;
+            _session.EndIfRefused(exception);
+        }
+        finally
+        {
+            (IsApplyingAction, Progress) = (false, null);
+            Reload();
+            Changed?.Invoke();
+        }
+    }
+
+    public async Task ApplyToMessagesAsync(IReadOnlyCollection<MessageSummary> messages, MessageAction action, bool isByItself = false)
+    {
+        var (undo, before) = (new List<MessageBatchRequest>(), _undo);
         foreach (var group in messages.GroupBy(message => message.FolderId))
         {
             await ApplyAsync(new MessageBatchRequest(new(MessageIds: [.. group.Select(message => message.Id)], SourceFolderId: group.Key), action));
             undo.AddRange(_undo);
         }
 
-        _undo = [.. undo];
+        _undo = isByItself ? before : [.. undo];
         Changed?.Invoke();
     }
 
@@ -275,46 +349,11 @@ public sealed class MailService : IMailService
     private IReadOnlyList<Guid> SearchedFolders =>
         [.. Folders.Where(folder => folder.IsSelectable && folder.Role is not ("junk" or "trash")).Select(folder => folder.Id).Take(MaxSearchedFolders)];
 
-    /// <summary>The lines from a start on, rows still empty. A group has one line more than it has rows.</summary>
-    private List<ListEntry> Lay(int start, int count)
-    {
-        var result = new List<ListEntry>(count);
-        var total = Total ?? 0;
-        if (_groups.Count == 0)
-        {
-            for (var position = start; position < Math.Min(total, start + count); position++)
-            {
-                result.Add(new(position, null));
-            }
-
-            return result;
-        }
-
-        var line = 0;
-        foreach (var group in _groups)
-        {
-            if (line + group.Count + 1 > start)
-            {
-                for (var offset = Math.Max(0, start - line); offset <= group.Count && result.Count < count; offset++)
-                {
-                    result.Add(offset == 0 ? new(group.Position, null, group.Key, group.Count) : new(group.Position + offset - 1, null));
-                }
-            }
-
-            line += group.Count + 1;
-            if (result.Count >= count)
-            {
-                break;
-            }
-        }
-
-        return result;
-    }
-
     private Task StartListAsync(ListView view)
     {
         View = view;
         Reset();
+        _conversations.Clear();
         Total = null;
         IsComplete = true;
         HasReadError = false;
@@ -335,6 +374,41 @@ public sealed class MailService : IMailService
         _pages.Clear();
         _rows.Clear();
         _queryState = null;
+        _outdatedConversations.UnionWith(_conversations.Keys);
+    }
+
+    private ListLayout CreateLayout() => new(Total ?? 0, _groups, _closedGroups,
+        _conversations.Count == 0 ? new() : _rows.Where(entry => _conversations.ContainsKey(entry.Value.RowId)).ToDictionary(entry => entry.Key, entry => _conversations[entry.Value.RowId]));
+
+    /// <summary>Newest first, as the list is. A conversation that is gone or of which one message is left is closed.</summary>
+    /// <param name="isOpen">It is only read again. If somebody closes it meanwhile, it stays closed.</param>
+    private async Task ReadConversationAsync(Guid rowId, bool isOpen = false)
+    {
+        _outdatedConversations.Remove(rowId);
+        try
+        {
+            var messages = (await _repository.GetThreadAsync(rowId, _session.Lifetime)).Messages;
+            if (isOpen && !_conversations.ContainsKey(rowId))
+            {
+                return;
+            }
+
+            if (messages.Count > 1)
+            {
+                _conversations[rowId] = [.. messages.Reverse()];
+            }
+            else
+            {
+                _conversations.Remove(rowId);
+            }
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _conversations.Remove(rowId);
+            _session.EndIfRefused(exception);
+        }
+
+        ListChanged?.Invoke();
     }
 
     private Task<bool> ReadPageAsync(int position)
@@ -383,6 +457,10 @@ public sealed class MailService : IMailService
             foreach (var (index, row) in window.Items.Index())
             {
                 _rows[window.Position + index] = row;
+                if (_outdatedConversations.Contains(row.RowId))
+                {
+                    _ = ReadConversationAsync(row.RowId, isOpen: true);
+                }
             }
 
             Changed?.Invoke();
@@ -479,6 +557,9 @@ public sealed class MailService : IMailService
     private void Clear()
     {
         Reset();
+        _conversations.Clear();
+        _outdatedConversations.Clear();
+        _closedGroups.Clear();
         (Folders, Folder, Total, _groups, _undo) = ([], null, null, [], []);
     }
 }

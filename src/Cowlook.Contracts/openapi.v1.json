@@ -18619,6 +18619,11 @@
             "items": {
               "$ref": "#/components/schemas/MessageResult"
             }
+          },
+          "remaining": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -18872,6 +18877,44 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MessageSummary"
+            }
+          }
+        }
+      },
+      "MessageListTarget": {
+        "required": [
+          "scope"
+        ],
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/MessageScope"
+          },
+          "filter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MessageFilter"
+              }
+            ]
+          },
+          "collapseThreads": {
+            "type": "boolean",
+            "default": false
+          },
+          "except": {
+            "maxItems": 1000,
+            "minItems": 1,
+            "uniqueItems": true,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         }
@@ -19224,6 +19267,16 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "list": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MessageListTarget"
+              }
+            ]
           }
         }
       },

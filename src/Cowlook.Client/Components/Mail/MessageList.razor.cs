@@ -29,6 +29,10 @@ public sealed partial class MessageList : IAsyncDisposable
     [Parameter] public EventCallback<MessageRow> Opened { get; set; }
     [Parameter] public EventCallback<Guid> DragStarted { get; set; }
 
+    /// <summary>Somebody wants one message of a conversation.</summary>
+    [Parameter] public EventCallback<(MessageRow Row, MessageSummary Message)> MessageOpened { get; set; }
+    [Parameter] public EventCallback<(MessageSummary Message, MessageAction Action)> ActOnMessage { get; set; }
+
     /// <summary>Applies to the ticked rows if the row under the pointer is one of them. The page decides which row comes next.</summary>
     [Parameter] public EventCallback<MessageAction> Act { get; set; }
 
@@ -44,6 +48,7 @@ public sealed partial class MessageList : IAsyncDisposable
     private ElementReference title, host;
     private ScriptModule? module;
     private Guid? shownRow;
+    private DotNetObjectReference<MessageList>? reference;
     private OpenMenuState? menu;
     private (Guid?, ListView, bool) listKey;
 
@@ -73,6 +78,10 @@ public sealed partial class MessageList : IAsyncDisposable
 
     public ValueTask FocusTitleAsync() => title.FocusAsync();
 
+    /// <summary>Ctrl and A inside of the list. Elsewhere it means the text, as everywhere.</summary>
+    [JSInvokable]
+    public void SelectAll() => Selection.SelectAll();
+
     /// <summary>The row, or the title if it is not there any more.</summary>
     public async ValueTask FocusRowAsync(Guid rowId)
     {
@@ -87,6 +96,7 @@ public sealed partial class MessageList : IAsyncDisposable
         Reading.Changed -= Refresh;
         Selection.Changed -= Refresh;
         Categories.Changed -= Refresh;
+        reference?.Dispose();
         if (module is not null)
         {
             await module.DisposeAsync();
@@ -105,6 +115,13 @@ public sealed partial class MessageList : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender)
+        {
+            reference = DotNetObjectReference.Create(this);
+            module ??= new(Script, "./Components/Mail/MessageList.razor.js");
+            await module.RunAsync("watchKeys", host, reference);
+        }
+
         if (shownRow != Reading.RowId)
         {
             // Whoever goes through the list by keyboard sees where they are.
@@ -148,6 +165,24 @@ public sealed partial class MessageList : IAsyncDisposable
     private string? PlaceOf(MessageRow row) =>
         Mail.IsAcrossFolders && Mail.Folders.FirstOrDefault(folder => folder.Id == row.Message.FolderId) is { } folder ? Text.FolderName(folder) : null;
 
+    /// <summary>A message of a conversation is often in another folder, such as an own answer.</summary>
+    private string? PlaceOf(MessageSummary message) =>
+        message.FolderId != Mail.Folder?.Id && Mail.Folders.FirstOrDefault(folder => folder.Id == message.FolderId) is { } folder ? Text.FolderName(folder) : null;
+
+    private void HandleGroupKey(KeyboardEventArgs args, string group, bool isOpen)
+    {
+        if (args.Key == (isOpen ? "ArrowLeft" : "ArrowRight"))
+        {
+            Mail.ToggleGroup(group);
+        }
+    }
+
+    private async Task CloseConversationAsync(Guid rowId)
+    {
+        await Mail.ToggleConversationAsync(rowId);
+        await FocusRowAsync(rowId);
+    }
+
     private async Task SearchInAsync(bool isEverywhere)
     {
         await Mail.ShowAsync(Mail.View with { IsEverywhere = isEverywhere, IsInBody = false });
@@ -156,7 +191,7 @@ public sealed partial class MessageList : IAsyncDisposable
 
     private void OpenMenu(MessageRow row, MouseEventArgs args)
     {
-        var isMany = Selection.RowIds.Contains(row.RowId) && Selection.RowIds.Count > 1;
+        var isMany = Selection.Contains(row.RowId) && Selection.Count > 1;
         var message = row.Message;
         var isUnread = row.Thread is { } thread ? thread.UnreadCount > 0 : message.IsUnread;
         var (isFlagged, isPinned) = (row.Thread?.IsFlagged ?? message.IsFlagged, row.Thread?.IsPinned ?? message.IsPinned);
@@ -175,7 +210,7 @@ public sealed partial class MessageList : IAsyncDisposable
             new("mail.archive", Text["Archive"], () => ActAsync(row, new("archive")), "archive", StartsGroup: true),
             new("mail.trash", Text["Delete"], () => ActAsync(row, new("delete")), "trash"),
             new("mail.move", $"{Text["MoveTo"]}…", () => ChooseFolderAsync(row, "move", "MoveTo", "Move"), "move"),
-            new("mail.copy", $"{Text["CopyTo"]}…", () => ChooseFolderAsync(row, "copy", "CopyTo", "Copy")),
+            new("mail.copy", $"{Text["CopyTo"]}…", () => ChooseFolderAsync(row, "copy", "CopyTo", "Copy"), IsDisabled: isMany && Selection.IsWholeList),
             Mail.Folder?.Role == "junk" ? new("mail.notJunk", Text["NotJunk"], () => ActAsync(row, new("markNotJunk")), "inbox") : new("mail.junk", Text["MarkJunk"], () => ActAsync(row, new("markJunk")), "junk"),
             .. isMany ? Array.Empty<MenuItem>() : [new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(message), "filter", IsDisabled: message.From is null, StartsGroup: true)]
         ]);
@@ -209,7 +244,7 @@ public sealed partial class MessageList : IAsyncDisposable
     }
 
     private Task ActAsync(MessageRow row, MessageAction action) =>
-        Selection.RowIds.Contains(row.RowId) || row.RowId == Reading.RowId ? Act.InvokeAsync(action) : ActOn.InvokeAsync((row.RowId, action));
+        Selection.Contains(row.RowId) || row.RowId == Reading.RowId ? Act.InvokeAsync(action) : ActOn.InvokeAsync((row.RowId, action));
 
     private Task FilterAsync(string value) => Mail.ShowAsync(Mail.View with { Filter = value });
 

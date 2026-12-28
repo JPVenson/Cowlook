@@ -30,6 +30,9 @@ public interface IMailService
     /// <summary>False while the server still fetches older mail.</summary>
     bool IsComplete { get; }
     bool IsApplyingAction { get; }
+
+    /// <summary>How far an action on a whole list is, or null.</summary>
+    (int Done, int Total)? Progress { get; }
     bool HasReadError { get; }
     bool HasWriteError { get; }
     bool CanUndo { get; }
@@ -60,11 +63,28 @@ public interface IMailService
 
     IReadOnlyList<MessageRow> LoadedRows { get; }
 
+    /// <param name="key">See <see cref="MessageGroup.Key"/>.</param>
+    bool IsGroupOpen(string key);
+
+    /// <summary>Hides the rows below a heading, or shows them again. It holds until the person leaves.</summary>
+    void ToggleGroup(string key);
+
+    bool IsConversationOpen(Guid rowId);
+
+    /// <summary>Shows every message of a conversation below its row, those of other folders included, or hides them again.</summary>
+    Task ToggleConversationAsync(Guid rowId);
+
     /// <param name="isByItself">Nobody asked for it, so there is nothing to undo.</param>
     Task ApplyAsync(IReadOnlyCollection<Guid> rowIds, MessageAction action, bool isByItself = false);
 
+    /// <summary>Applies an action to everything the list has, whether it was read or not. It cannot be undone.</summary>
+    /// <param name="except">Rows that are left out.</param>
+    /// <param name="until">Mail that came later is not meant.</param>
+    Task ApplyToListAsync(MessageAction action, IReadOnlyCollection<Guid> except, DateTimeOffset until);
+
     /// <summary>Applies an action to single messages of an open conversation.</summary>
-    Task ApplyToMessagesAsync(IReadOnlyCollection<MessageSummary> messages, MessageAction action);
+    /// <param name="isByItself">Nobody asked for it, so there is nothing to undo.</param>
+    Task ApplyToMessagesAsync(IReadOnlyCollection<MessageSummary> messages, MessageAction action, bool isByItself = false);
 
     Task UndoAsync();
 
