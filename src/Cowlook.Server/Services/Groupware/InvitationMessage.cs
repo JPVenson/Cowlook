@@ -29,6 +29,15 @@ internal sealed record InvitationMessage(
 
     public bool IsOrganizer => (StoredItem ?? Item) is { } item && Model.MyParticipation.Of(item, Info.UserAddresses).Role == Model.ParticipationRole.Organizer;
 
+    /// <summary>
+    /// The message claims to be written by the reader. Nobody gets an invitation of their own, but a stranger could list thousands of
+    /// people in one, and the calendar server would write to all of them in the name of the reader.
+    /// </summary>
+    public bool ClaimsToBeMine => Item is { } item && Model.MyParticipation.Of(item, Info.UserAddresses).Role == Model.ParticipationRole.Organizer;
+
+    /// <summary>The event in the calendar belongs to somebody else than the message says.</summary>
+    public bool HasOtherOrganizer => StoredItem?.Organizer is { } known && !known.Address.Equals(Item?.Organizer?.Address, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>What differs between the message and the calendar.</summary>
     public IReadOnlyList<string> Changes => Item is not { } item || StoredItem is not { } stored ? [] :
     [

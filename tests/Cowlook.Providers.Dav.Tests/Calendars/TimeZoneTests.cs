@@ -30,6 +30,8 @@ public sealed class TimeZoneTests
     [InlineData("(UTC+01:00) Amsterdam, Berlin", "UTC+01", ZoneSource.FixedOffsetFallback)]
     [InlineData("GMT-0330", "UTC-03:30", ZoneSource.FixedOffsetFallback)]
     [InlineData("Middle/Earth", "UTC", ZoneSource.FixedOffsetFallback)]
+    [InlineData("UTC+19", "UTC", ZoneSource.FixedOffsetFallback)]
+    [InlineData("GMT-99:99", "UTC", ZoneSource.FixedOffsetFallback)]
     public void Names_are_resolved_in_a_fixed_order(string name, string expected, ZoneSource source)
     {
         var resolution = Samples.Zones.Resolve(name, null);
@@ -54,6 +56,24 @@ public sealed class TimeZoneTests
             Samples.Occurrences.Build(item, Samples.Window(2027, 2028), ExpansionLimits.Default).Items.Select(o => Samples.Format(o.Start)));
         Assert.Equal("Customized Time Zone", item.Events.Single().Start.SourceZoneId);
         Assert.Equal(CalendarObjectMarks.None, item.Marks);
+    }
+
+    [Fact]
+    public void Zones_made_to_keep_a_server_busy_are_given_up_quickly()
+    {
+        // Rules a clock never has, in as many observances and definitions as fit into a mail.
+        var days = string.Join(',', Enumerable.Range(1, 53).Select(week => $"{week}SU,-{week}MO"));
+        var zones = Enumerable.Range(1, 12).SelectMany(zone => Enumerable.Range(1, 48).SelectMany(rule => new[]
+            {
+                "BEGIN:STANDARD", $"DTSTART:19700101T{rule % 24:00}0000", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100",
+                (rule % 3) switch { 0 => $"RRULE:FREQ=YEARLY;BYDAY={days};BYSETPOS=-1", 1 => "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", _ => "RRULE:FREQ=YEARLY;BYWEEKNO=53;BYYEARDAY=-1" },
+                "END:STANDARD"
+            }).Prepend($"TZID:Slow {zone}").Prepend("BEGIN:VTIMEZONE").Append("END:VTIMEZONE"));
+        var events = Enumerable.Range(1, 12).SelectMany(zone => new[] { "BEGIN:VEVENT", $"UID:{zone}", $"DTSTART;TZID=Slow {zone}:20270322T090000", "END:VEVENT" });
+        var text = Samples.Calendar([.. zones, .. events]);
+        var watch = Stopwatch.StartNew();
+        Assert.Equal(12, Samples.Parse(text).Events.Count());
+        Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(3));
     }
 
     [Fact]

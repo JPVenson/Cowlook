@@ -53,10 +53,25 @@ internal sealed class ObjectIndexer(ICalendarObjectParser parser, OccurrenceBuil
         var isTask = content.Items.Count != 0 && content.Items[0] is CalendarTask;
         if (content.Items.Count == 0 || content.Status is ParseStatus.Failed or ParseStatus.TooLarge)
         {
-            return new(id, item.Key, item.Version, raw, uid, isTask, content.Status == ParseStatus.Ok ? ParseStatus.Failed : content.Status,
-                IsRecurring: false, null, null, null, version, [], []);
+            return Unreadable(content.Status == ParseStatus.Ok ? ParseStatus.Failed : content.Status);
         }
 
+        try
+        {
+            return Index(item, id, account, raw, content, uid, isTask, version);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // One object nobody can make sense of must not keep the others out of the calendar.
+            return Unreadable(ParseStatus.Failed);
+        }
+
+        IndexedObjectDto Unreadable(ParseStatus status) => new(id, item.Key, item.Version, raw, uid, isTask, status, IsRecurring: false, null, null, null, version, [], []);
+    }
+
+    private IndexedObjectDto Index(
+        RemoteObject item, CalendarItemId? id, GroupwareAccountDto account, string raw, ParsedCalendarObject content, string? uid, bool isTask, string version)
+    {
         var extent = builder.FindExtent(content, ExpansionLimits.Default);
         var end = extent.End?.ToDateTimeOffset();
         var first = extent.FirstStart?.CoarseInstant.ToDateTimeOffset();

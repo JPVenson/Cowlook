@@ -27,7 +27,7 @@ internal sealed class MessageContentService(
         var isJunk = isTrusted && (await folders.FindAsync(scope, new(detail.Summary.FolderId), cancellationToken))?.Role == FolderRoles.Junk;
         var isShown = content.RemoteContentEnabled && (showRemote || (isTrusted && !isJunk));
         var images = $"{hosting.PublicUrl}{Routes.ApiPrefix}/images/";
-        var rendered = await renderer.RenderAsync(raw, new RenderOptions
+        var rendered = await renderer.RenderAsync(scope.PrincipalId, () => OpenAsync(scope, id, CancellationToken.None), new RenderOptions
         {
             ImageSource = images,
             InlineImageUrl = image => $"{images}parts/{id}/{Uri.EscapeDataString(image.PartId)}",
@@ -35,7 +35,6 @@ internal sealed class MessageContentService(
             TextOnly = asText || content.TextOnly
         }, cancellationToken);
         var body = rendered.Body;
-        raw.Position = 0;
         var headers = await RawHeaders.ReadAsync(raw, cancellationToken);
         return new(detail,
             new(ToName(body.State), body.HasOwnColours, body.IsTruncated || rendered.Content.IsTruncated, body.RemoteContent.References.Count,

@@ -60,6 +60,13 @@ internal sealed class CalendarObjectEditor(ITimeZoneCatalog catalog, RecurrenceE
         return editor.Write();
     }
 
+    public string TakeFromMessage(string raw, bool keepsPeople)
+    {
+        var editor = Open(raw, new(Instant.MinValue, []));
+        editor.TakeFromMessage(keepsPeople);
+        return editor.Write();
+    }
+
     public string ResolveFloatingTimes(string raw, DateTimeZone zone)
     {
         var editor = Open(raw, new(Instant.MinValue, []));

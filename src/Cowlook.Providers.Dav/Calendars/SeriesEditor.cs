@@ -302,6 +302,22 @@ internal sealed class SeriesEditor
         Refresh();
     }
 
+    public void TakeFromMessage(bool keepsPeople)
+    {
+        _calendar.RemoveAll("METHOD");
+        foreach (var component in _calendar.Components.Where(CalendarObject.IsItem).ToList())
+        {
+            component.Components.Where(part => part.Name == "VALARM" && part.Find("ACTION")?.Value.Trim().ToUpperInvariant() is not ("DISPLAY" or "AUDIO"))
+                .ToList().ForEach(component.Remove);
+            if (!keepsPeople)
+            {
+                component.RemoveAll("ORGANIZER", "ATTENDEE");
+            }
+        }
+
+        Refresh();
+    }
+
     public void ResolveFloatingTimes(DateTimeZone zone)
     {
         foreach (var component in _calendar.Components.Where(CalendarObject.IsItem).ToList())

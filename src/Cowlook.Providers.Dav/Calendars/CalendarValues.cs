@@ -173,5 +173,5 @@ internal static class CalendarValues
     }
 
     // Arithmetic near the ends of the calendar would overflow.
-    private static bool IsUsable(LocalDate date) => date.Year is > 0 and < 9990;
+    private static bool IsUsable(LocalDate date) => date.Year is > 1 and < 9990;
 }

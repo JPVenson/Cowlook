@@ -8,8 +8,16 @@ internal sealed class CalendarObjectParser(ITimeZoneCatalog catalog) : ICalendar
 {
     public ParsedCalendarObject Parse(string raw, ParseLimits limits)
     {
-        var document = ContentDocument.Read(raw, limits, out var status);
-        return document is null ? new(status, CalendarObjectMarks.None, null, null, []) : Parse(document);
+        try
+        {
+            var document = ContentDocument.Read(raw, limits, out var status);
+            return document is null ? new(status, CalendarObjectMarks.None, null, null, []) : Parse(document);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // Strangers send these objects. Whatever goes wrong with one concerns this one only.
+            return new(ParseStatus.Failed, CalendarObjectMarks.None, null, null, []);
+        }
     }
 
     public ParsedCalendarObject Parse(ContentDocument document)

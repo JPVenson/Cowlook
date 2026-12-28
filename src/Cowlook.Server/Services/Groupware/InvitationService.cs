@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.RegularExpressions;
 using Cowlook.Contracts;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
@@ -12,7 +11,7 @@ using Model = Cowlook.Core.Calendar;
 
 namespace Cowlook.Server.Services.Groupware;
 
-internal sealed partial class InvitationService(
+internal sealed class InvitationService(
     IMessageListService messages, IMessageContentService contents, IMessageReader reader, IFolderRepository folders, ICalendarRepository calendars,
     ICalendarItemRepository items, IGroupwareAccountRepository groupware, IGroupwareEngine engine, CalendarObjectWriter writer, EventService events,
     Model.ICalendarObjectParser parser, Model.ICalendarObjectEditor editor, ObjectIndexer objects) : IInvitationService
@@ -31,7 +30,7 @@ internal sealed partial class InvitationService(
     {
         var zone = GroupwareInput.ToZone(request.Zone);
         var message = await ReadAsync(scope, messageId, cancellationToken);
-        if (!message.CanAct || message is not { Method: "REQUEST", Item: not null } || message.IsOlder || (message.Stored is null ? message.MyAddress is null : AddressIn(message) is null))
+        if (!message.CanAct || message is not { Method: "REQUEST", Item: not null } || message.IsOlder || message.ClaimsToBeMine || message.HasOtherOrganizer || (message.Stored is null ? message.MyAddress is null : AddressIn(message) is null))
         {
             throw new GroupwareRefusedException(ProblemCodes.PermissionDenied, "This message cannot be answered.");
         }
@@ -48,8 +47,8 @@ internal sealed partial class InvitationService(
         {
             switch (request.Change)
             {
-                case "add" when message is { Method: "REQUEST" or "PUBLISH", Stored: null }:
-                case "update" when message is { Method: "REQUEST", Stored: not null, IsNewer: true }:
+                case "add" when message is { Method: "REQUEST", Stored: null, ClaimsToBeMine: false } or { Method: "PUBLISH", Stored: null }:
+                case "update" when message is { Method: "REQUEST", Stored: not null, IsNewer: true, ClaimsToBeMine: false, HasOtherOrganizer: false }:
                     await StoreAsync(scope, message, request.CalendarId, null, zone, cancellationToken);
                     break;
                 case "reply" when await CanRecordAsync(message, cancellationToken):
@@ -73,10 +72,6 @@ internal sealed partial class InvitationService(
     /// <summary>The address under which the person takes part, in the message or in the calendar.</summary>
     private static string? AddressIn(InvitationMessage message) => message.IsNewer || message.StoredItem is null
         ? message.MyAddress : Model.MyParticipation.Of(message.StoredItem, message.Info.UserAddresses).Address;
-
-    /// <summary>The method belongs to the message. A stored event has none.</summary>
-    [GeneratedRegex(@"^METHOD[:;][^\r\n]*\r?\n(?:[ \t][^\r\n]*\r?\n)*", RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.CultureInvariant)]
-    private static partial Regex MethodLine();
 
     private async Task StoreAsync(
         PrincipalScope scope, InvitationMessage message, Guid? calendarId, Model.ResponseStatus? answer, DateTimeZone zone, CancellationToken cancellationToken)
@@ -135,7 +130,8 @@ internal sealed partial class InvitationService(
 
     private string ToStoredText(InvitationMessage message, CalendarDto calendar, DateTimeZone zone, Model.ResponseStatus? answer)
     {
-        var text = MethodLine().Replace(message.Text, "");
+        // An event that is no invitation is a note to the reader, and nobody takes part in it.
+        var text = editor.TakeFromMessage(message.Text, keepsPeople: message is { Method: "REQUEST", ClaimsToBeMine: false });
         text = calendar.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.FloatingTimes) ? text : editor.ResolveFloatingTimes(text, zone);
         return answer is { } given && message.MyAddress is { } address ? editor.SetResponse(text, null, address, given, writer.ContextFor(message.Info)) : text;
     }
@@ -220,8 +216,9 @@ internal sealed partial class InvitationService(
             : isInvited ? Model.ResponseStatus.NeedsAction : null;
         var (state, actions, appliesOnOpen) = method switch
         {
-            "request" when message.StoredItem is null => ("new", isInvited ? ["respond"] : message.IsOrganizer ? [] : ["add"], false),
+            "request" when message.StoredItem is null => ("new", message.ClaimsToBeMine ? [] : isInvited ? ["respond"] : ["add"], false),
             "request" when message.IsOrganizer => ("current", ["show"], false),
+            "request" when message.ClaimsToBeMine || message.HasOtherOrganizer => ("foreignSender", ["show"], false),
             "request" when message.IsOlder => ("outdated", ["show"], false),
             "request" when message.IsNewer => ("updated", [.. isInvited ? ["respond"] : Array.Empty<string>(), .. message.Changes.Contains("time") && isInvited ? Array.Empty<string>() : ["update"], "show"], false),
             "request" => ("current", response is null ? ["show"] : ["respond", "show"], false),

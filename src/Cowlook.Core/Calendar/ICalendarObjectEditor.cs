@@ -54,6 +54,15 @@ public interface ICalendarObjectEditor
     string MergeOccurrences(string raw, string message, EditContext context);
 
     /// <summary>
+    /// Makes an event for a calendar from the calendar part of a mail: without its method, and without alarms that would write mail or
+    /// start something in the name of the reader.
+    /// </summary>
+    /// <param name="keepsPeople">
+    /// False for an event that is only a note to the reader. Organiser and attendees go, because a server may write to them.
+    /// </param>
+    string TakeFromMessage(string raw, bool keepsPeople);
+
+    /// <summary>
     /// Turns floating times into times of the given zone. SOGo needs this, because it would store them as UTC.
     /// </summary>
     string ResolveFloatingTimes(string raw, DateTimeZone zone);

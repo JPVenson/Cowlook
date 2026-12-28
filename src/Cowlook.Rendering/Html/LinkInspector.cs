@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Cowlook.Core.Rendering;
 
@@ -38,10 +39,21 @@ internal static partial class LinkInspector
     /// <summary>The host the reader believes to see, if the text looks like a web address.</summary>
     private static string? ReadHost(string text)
     {
-        var shown = text.Trim();
-        if (shown.Length is 0 or > MaxTextLength || !WebAddress().IsMatch(shown))
+        if (text.Length > MaxTextLength)
         {
             return null;
+        }
+
+        // Characters without a shape, such as soft hyphens, would hide the address from here but not from the reader.
+        var shown = string.Concat(text.Where(character => char.GetUnicodeCategory(character) != UnicodeCategory.Format)).Trim();
+        if (!WebAddress().IsMatch(shown))
+        {
+            // An address inside a sentence counts only if it says that it is one.
+            shown = AddressInText().Match(shown).Value;
+            if (shown.Length == 0)
+            {
+                return null;
+            }
         }
 
         var address = shown.Contains("://", StringComparison.Ordinal) ? shown : "http://" + shown;
@@ -65,7 +77,7 @@ internal static partial class LinkInspector
         {
             try
             {
-                label = new System.Globalization.IdnMapping().GetUnicode(label);
+                label = new IdnMapping().GetUnicode(label);
             }
             catch (ArgumentException)
             {
@@ -104,4 +116,7 @@ internal static partial class LinkInspector
     [GeneratedRegex(@"^(https?://)?([\p{L}\p{N}_-]+\.)+\p{L}[\p{L}\p{N}-]+(:[0-9]+)?([/?#]\S*)?$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex WebAddress();
+
+    [GeneratedRegex(@"(https?://|\bwww\.)([\p{L}\p{N}_-]+\.)+\p{L}[\p{L}\p{N}-]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    private static partial Regex AddressInText();
 }

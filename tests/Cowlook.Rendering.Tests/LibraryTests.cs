@@ -27,12 +27,12 @@ public sealed class LibraryTests
         Assert.Equal([typeof(RenderingServiceCollectionExtensions)], typeof(RenderingServiceCollectionExtensions).Assembly.GetExportedTypes());
 
     [Fact]
-    public void The_contracts_show_no_type_of_a_library()
+    public void The_contracts_show_no_type_of_a_library_but_that_for_time()
     {
         var types = typeof(IMessageRenderer).Assembly.GetExportedTypes().Where(type => type.Namespace == typeof(IMessageRenderer).Namespace).ToArray();
         Assert.True(types.Length > 20);
         Assert.All(typeof(IMessageRenderer).Assembly.GetReferencedAssemblies(), reference => Assert.True(
-            reference.Name is "Cowlook.Contracts" || reference.Name!.StartsWith("System", StringComparison.Ordinal), reference.Name));
+            reference.Name is "Cowlook.Contracts" or "NodaTime" || reference.Name!.StartsWith("System", StringComparison.Ordinal), reference.Name));
     }
 
     private static string VersionOf(Type type) =>

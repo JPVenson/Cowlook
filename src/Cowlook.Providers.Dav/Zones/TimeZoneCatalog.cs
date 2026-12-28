@@ -116,8 +116,13 @@ internal sealed partial class TimeZoneCatalog(TimeProvider clock) : ITimeZoneCat
 
         var hours = int.Parse(match.Groups[2].ValueSpan, CultureInfo.InvariantCulture);
         var minutes = match.Groups[3].Success ? int.Parse(match.Groups[3].ValueSpan, CultureInfo.InvariantCulture) : 0;
+        if (hours > 14)
+        {
+            return Offset.Zero;
+        }
+
         var offset = Offset.FromSeconds((hours * 3600) + (minutes * 60));
-        return hours > 14 ? Offset.Zero : match.Groups[1].Value == "-" ? -offset : offset;
+        return match.Groups[1].Value == "-" ? -offset : offset;
     }
 
     [GeneratedRegex(@"^\(?(?:UTC|GMT)?\s*([+-])(\d{1,2})(?::?(\d{2}))?(?:\)|\s|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

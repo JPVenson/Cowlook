@@ -13,6 +13,9 @@ internal sealed class EmbeddedZone : DateTimeZone
     private const int MaxObservances = 100;
     private const int LastYear = 2100;
 
+    /// <summary>A long history has a few rules one after the other. Each costs a look at more than a hundred years.</summary>
+    private const int MaxRules = 24;
+
     // For the whole definition. A real one has two rules with one change a year each. The bounds do not depend on the
     // clock, because a busy machine must not change the time of an event.
     private const int MaxChanges = 10_000;
@@ -50,8 +53,14 @@ internal sealed class EmbeddedZone : DateTimeZone
         var id = definition.Find("TZID")?.Value ?? "";
         var budget = new ExpansionBudget(Limits, clock);
         var changes = new SortedDictionary<Instant, (Offset Before, Offset After, string Name, bool IsDaylight)>();
+        var rules = 0;
         foreach (var observance in definition.Components.Where(item => item.Name is "STANDARD" or "DAYLIGHT").Take(MaxObservances))
         {
+            if (observance.Find("RRULE") is not null && ++rules > MaxRules)
+            {
+                return null;
+            }
+
             var name = observance.Find("TZNAME")?.Text ?? id;
             if (CalendarValues.ReadOffset(observance.Find("TZOFFSETFROM")?.Value) is not { } before
                 || CalendarValues.ReadOffset(observance.Find("TZOFFSETTO")?.Value) is not { } after
@@ -93,6 +102,13 @@ internal sealed class EmbeddedZone : DateTimeZone
     private static ZoneInterval CreateInterval(Instant? start, Instant? end, (Offset Offset, string Name, bool IsDaylight) state) =>
         new(state.Name, start, end, state.Offset, state.IsDaylight ? Offset.FromHours(1) : Offset.Zero);
 
+    /// <summary>Clocks change once a year, on a day of one month such as the last Sunday or the first one from the eighth. Any other rule is a mistake or an attack.</summary>
+    private static bool IsPlain(RecurrenceRule rule) => rule is
+    {
+        Frequency: RecurrenceFrequency.Yearly, YearDays.Count: 0, WeekNumbers.Count: 0, Hours.Count: <= 1, Minutes.Count: <= 1, Seconds.Count: <= 1,
+        Weekdays.Count: <= 7, MonthDays.Count: <= 7, SetPositions.Count: <= 1
+    } && (rule.Months.Count == 1 || rule is { Months.Count: 0, Weekdays.Count: 0, MonthDays.Count: 0 });
+
     private static IEnumerable<LocalDateTime> FindOnsets(
         ContentComponent observance, EventTime start, Offset before, ExpansionBudget budget)
     {
@@ -105,8 +121,7 @@ internal sealed class EmbeddedZone : DateTimeZone
             }
         }
 
-        // Clocks change by the year. Any other rule is a mistake or an attack.
-        if (observance.Find("RRULE") is not { } line || RecurrenceRule.Parse(line.Value) is not { Frequency: RecurrenceFrequency.Yearly } rule)
+        if (observance.Find("RRULE") is not { } line || RecurrenceRule.Parse(line.Value) is not { } rule || !IsPlain(rule))
         {
             yield break;
         }

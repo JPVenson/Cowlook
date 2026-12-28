@@ -126,6 +126,50 @@ public sealed class InvitationTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_stranger_cannot_make_the_reader_the_organiser_of_a_meeting()
+    {
+        // The calendar server would write to everybody on the list in the name of the reader.
+        using var client = await GroupwareClient.OpenAsync(server);
+        var me = client.User.Address;
+        string[] crowd = [.. Enumerable.Range(1, 30).Select(number => $"ATTENDEE;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:victim{number}@example.org"),
+            "BEGIN:VALARM", "ACTION:EMAIL", "TRIGGER:-PT5M", "SUMMARY:Offer", "DESCRIPTION:Offer", "ATTENDEE:mailto:victim@example.org", "END:VALARM"];
+        var request = await DeliverAsync(client, Invitations.Letter("REQUEST", me, "crowd", "Offer", organizer: me, lines: crowd));
+        Assert.Empty((await GetAsync(client, request)).Actions!);
+        Assert.Empty((await ApplyAsync(client, request, "add")).Actions!);
+        using (var refused = await client.SendAsync("POST", $"messages/{request}/invitation/actions/respond", new("accepted", "UTC"), Contract.InvitationAnswerRequest))
+        {
+            await refused.AssertProblemAsync(403, ProblemCodes.PermissionDenied);
+        }
+
+        Assert.Empty((await client.QueryAsync("2027-01-01T00:00:00Z", "2027-02-01T00:00:00Z")).Items);
+        var card = await ApplyAsync(client, await DeliverAsync(client, Invitations.Letter("PUBLISH", me, "crowd", "Offer", organizer: me, lines: crowd)), "add");
+        var stored = await client.GetAsync($"events/{card.EventId}?zone=UTC", Contract.EventDetail);
+        Assert.Equal(("Offer", false, 0, 0), (stored.Summary.Title, stored.Summary.IsOrganizer, stored.Attendees.Count, stored.Reminders.Count));
+
+        // Neither does an event that is there already change hands.
+        await AnswerAsync(client, await DeliverAsync(client, Invitations.Letter("REQUEST", me, "real", "Real meeting")), "accepted");
+        var stolen = await DeliverAsync(client, Invitations.Letter("REQUEST", me, "real", "Offer", ":20270106T090000Z", ":20270106T100000Z", organizer: me, sequence: 3, stamp: "20261224T080000Z", lines: crowd));
+        Assert.Equal("foreignSender", (await GetAsync(client, stolen)).State);
+        Assert.Equal("Real meeting", (await client.GetAsync($"events/{(await ApplyAsync(client, stolen, "update")).EventId}?zone=UTC", Contract.EventDetail)).Summary.Title);
+    }
+
+    [Theory]
+    [InlineData(";TZID=UTC+19:20270104T090000")]
+    [InlineData(";TZID=Asia/Tokyo:00010101T000000")]
+    [InlineData(";TZID=Asia/Tokyo:99991231T235959")]
+    public async Task Times_nobody_can_mean_break_neither_the_card_nor_the_calendar(string start)
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var card = await GetAsync(client, await DeliverAsync(client, Invitations.Letter("REQUEST", client.User.Address, "odd", "Odd", start, start)));
+        Assert.True(card.Method is "request" or "unreadable", card.Method);
+        var path = await client.FindCalendarPathAsync();
+        await DavServer.Current.PutAsync(client.User.Address, $"{path}odd.ics", CalendarSamples.Event("odd", "Odd", start, start));
+        await DavServer.Current.PutAsync(client.User.Address, $"{path}good.ics", CalendarSamples.Event("good", "Good"));
+        await client.SynchronizeAsync();
+        Assert.Contains((await client.QueryAsync("2027-01-01T00:00:00Z", "2027-02-01T00:00:00Z")).Items, item => item.Title == "Good");
+    }
+
+    [Fact]
     public async Task One_occurrence_of_a_series_is_moved_and_answered_by_mail()
     {
         using var client = await GroupwareClient.OpenAsync(server);
