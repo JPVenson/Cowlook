@@ -49,6 +49,7 @@ public sealed class SettingsPatchTests
     [InlineData("""{"mail":{"list":{"senderFirst":0}}}""", "/mail/list/senderFirst", "invalid-value")]
     [InlineData("""{"mail":{"list":{"leadingElement":"initials"}}}""", "/mail/list/leadingElement", "invalid-value")]
     [InlineData("""{"mail":{"readingPane":{"position":"left"}}}""", "/mail/readingPane/position", "invalid-value")]
+    [InlineData("""{"mail":{"compose":{"defaultFormat":"rtf"}}}""", "/mail/compose/defaultFormat", "invalid-value")]
     [InlineData("""{"calendar":{"workDays":[]}}""", "/calendar/workDays", "invalid-value")]
     [InlineData("""{"calendar":{"workDays":["monday","someday"]}}""", "/calendar/workDays", "invalid-value")]
     [InlineData("""{"calendar":{"workingHours":{"start":"24:00"}}}""", "/calendar/workingHours/start", "invalid-value")]

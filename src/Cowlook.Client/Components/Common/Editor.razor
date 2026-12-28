@@ -1,6 +1,6 @@
-<div class="cl-editor @(IsBusyWithDrop ? "cl-dropping" : "")">
+<div class="cl-editor @(IsBusyWithDrop ? "cl-dropping" : "") @(IsPlainText ? "cl-plain" : "")">
     <div class="cl-editor-tools" role="toolbar" aria-label="@Text["Formatting"]" @ref="tools" @onkeydown="LeaveToolsAsync">
-        @foreach (var tool in Tools)
+        @foreach (var tool in IsPlainText ? Tools.Take(2) : Tools)
         {
             @if (tool.StartsGroup)
             {
@@ -11,12 +11,15 @@
                 <Icon Name="@tool.Icon" />
             </button>
         }
-        <Menu Label="@Text["FontSize"]" Icon="fontSize" Command="compose.format.size" Items="Sizes" />
-        <Menu Label="@Text["Font"]" Icon="font" Command="compose.format.font" Items="Fonts" />
-        <Menu Label="@Text["TextColour"]" Icon="textColour" Command="compose.format.colour" Items="Colours" />
-        <Menu Label="@Text["Highlight"]" Icon="highlight" Command="compose.format.highlight" Items="Highlights" />
-        <button type="button" class="cl-icon-button" data-cl-command="compose.insertLink" title="@Text["InsertLink"]" aria-label="@Text["InsertLink"]" @onmousedown:preventDefault @onclick="AskForLinkAsync"><Icon Name="link" /></button>
-        <Menu Label="@Text["InsertTable"]" Icon="table" Command="compose.insertTable" Items="Tables" />
+        @if (!IsPlainText)
+        {
+            <Menu Label="@Text["FontSize"]" Icon="fontSize" Command="compose.format.size" Items="Sizes" />
+            <Menu Label="@Text["Font"]" Icon="font" Command="compose.format.font" Items="Fonts" />
+            <Menu Label="@Text["TextColour"]" Icon="textColour" Command="compose.format.colour" Items="Colours" />
+            <Menu Label="@Text["Highlight"]" Icon="highlight" Command="compose.format.highlight" Items="Highlights" />
+            <button type="button" class="cl-icon-button" data-cl-command="compose.insertLink" title="@Text["InsertLink"]" aria-label="@Text["InsertLink"]" @onmousedown:preventDefault @onclick="AskForLinkAsync"><Icon Name="link" /></button>
+            <Menu Label="@Text["InsertTable"]" Icon="table" Command="compose.insertTable" Items="Tables" />
+        }
         @ChildContent
     </div>
     <iframe class="cl-editor-frame" title="@Label" @ref="frame"></iframe>

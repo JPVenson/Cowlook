@@ -185,4 +185,10 @@
   <data name="SignOutWaiting" xml:space="preserve"><value>{0} Nachrichten sind noch nicht hinausgegangen</value></data>
   <data name="SignOutWaitingHint" xml:space="preserve"><value>cowlook versucht es bis zu 24 Stunden lang weiter. Was bis dahin nicht hinausgegangen ist, finden Sie in den Entwürfen.</value></data>
   <data name="SendWithout" xml:space="preserve"><value>Ohne {0} senden</value></data>
+  <data name="PlainText" xml:space="preserve"><value>Nur Text</value></data>
+  <data name="PlainTextQuestion" xml:space="preserve"><value>Zu reinem Text wechseln?</value></data>
+  <data name="PlainTextHint" xml:space="preserve"><value>Dabei gehen Formatierung, Tabellen und Bilder im Text verloren. Deine eigenen Bilder bleiben als Anlagen erhalten.</value></data>
+  <data name="PlainTextSwitch" xml:space="preserve"><value>Wechseln</value></data>
+  <data name="ComposeFormat" xml:space="preserve"><value>Format neuer Nachrichten</value></data>
+  <data name="FormatHtml" xml:space="preserve"><value>Formatiert (HTML)</value></data>
 </root>

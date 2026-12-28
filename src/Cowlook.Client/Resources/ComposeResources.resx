@@ -185,4 +185,10 @@
   <data name="SignOutWaiting" xml:space="preserve"><value>{0} messages have not left yet</value></data>
   <data name="SignOutWaitingHint" xml:space="preserve"><value>cowlook goes on trying for up to 24 hours. What has not left by then is in your drafts.</value></data>
   <data name="SendWithout" xml:space="preserve"><value>Send without {0}</value></data>
+  <data name="PlainText" xml:space="preserve"><value>Plain text</value></data>
+  <data name="PlainTextQuestion" xml:space="preserve"><value>Switch to plain text?</value></data>
+  <data name="PlainTextHint" xml:space="preserve"><value>This removes formatting, tables and pictures in the text. Your own pictures are kept as attachments.</value></data>
+  <data name="PlainTextSwitch" xml:space="preserve"><value>Switch</value></data>
+  <data name="ComposeFormat" xml:space="preserve"><value>Format of new messages</value></data>
+  <data name="FormatHtml" xml:space="preserve"><value>Formatted (HTML)</value></data>
 </root>

@@ -55,6 +55,9 @@ public interface ISettingsService
     /// <summary>Ask before sending a text that speaks of an attachment and has none.</summary>
     bool RemindOfAttachments { get; }
 
+    /// <summary>Of new messages: <c>html</c> or <c>plainText</c>.</summary>
+    string DefaultFormat { get; }
+
     /// <summary>How the calendar is shown.</summary>
     CalendarPreferences Calendar { get; }
     bool IsSaving { get; }
@@ -86,6 +89,7 @@ public interface ISettingsService
     Task SetUndoSecondsAsync(int value);
     Task SetAlwaysShowBccAsync(bool value);
     Task SetRemindOfAttachmentsAsync(bool value);
+    Task SetDefaultFormatAsync(string value);
 
     /// <param name="view">What the calendar remembers by itself, or null to leave it.</param>
     Task SetCalendarAsync(CalendarSettingsPatch? settings, CalendarViewState? view = null);

@@ -59,6 +59,9 @@ public sealed partial class Editor : IAsyncDisposable
     [Parameter, EditorRequired] public string Label { get; set; } = "";
     [Parameter] public string Html { get; set; } = "";
 
+    /// <summary>Only text can be written and pasted. The rest of the toolbar is gone.</summary>
+    [Parameter] public bool IsPlainText { get; set; }
+
     /// <summary>Another number loads <see cref="Html"/> anew. While somebody types, the text only goes the other way.</summary>
     [Parameter] public int Version { get; set; }
     [Parameter] public EventCallback<string> HtmlChanged { get; set; }
@@ -102,7 +105,7 @@ public sealed partial class Editor : IAsyncDisposable
     public Task FocusAsync() => RunAsync("focus", frame);
 
     /// <summary>The text as it stands now, including what was typed a moment ago.</summary>
-    public Task<string> ReadAsync() => module is { } ready && opened.Task.IsCompleted ? ready.GetAsync("read", Html, frame) : Task.FromResult(Html);
+    public async Task<string> ReadAsync() => module is { } ready && opened.Task.IsCompleted ? await ready.GetAsync<string?>("read", null, frame) ?? Html : Html;
 
     /// <summary>What the person has written, without signature and quote.</summary>
     public Task<string> ReadOwnTextAsync() => module is { } ready && opened.Task.IsCompleted ? ready.GetAsync("readOwnText", "", frame) : Task.FromResult("");
@@ -202,7 +205,7 @@ public sealed partial class Editor : IAsyncDisposable
             var isFirst = shownVersion is null;
             shownVersion = Version;
             reference ??= DotNetObjectReference.Create(this);
-            await module.RunAsync(isFirst ? "open" : "load", frame, Html, reference);
+            await module.RunAsync(isFirst ? "open" : "load", frame, Html, IsPlainText, reference);
             opened.TrySetResult(module);
         }
     }

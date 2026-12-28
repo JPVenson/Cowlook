@@ -10,7 +10,7 @@ namespace Cowlook.Server.Services.Compose;
 
 /// <summary>Turns a draft into the message that leaves, or into its copy in the Drafts folder.</summary>
 internal sealed class MessageBuilder(
-    IMessageComposer composer, IMessageContentService contents, IIdentityRepository identities, ComposeFiles files, BackEndOptions backEnd, HostingOptions hosting,
+    IMessageComposer composer, IPlainTextConverter plain, IMessageContentService contents, IIdentityRepository identities, ComposeFiles files, BackEndOptions backEnd, HostingOptions hosting,
     IAccountRepository accounts)
 {
     /// <exception cref="RequestRefusedException">A file is gone, or an address is none.</exception>
@@ -35,10 +35,11 @@ internal sealed class MessageBuilder(
                 MessageId = messageId,
                 Date = date,
                 Importance = draft.Importance switch { > 0 => OutgoingImportance.High, < 0 => OutgoingImportance.Low, _ => OutgoingImportance.Normal },
-                HtmlBody = draft.Html,
+                HtmlBody = draft.IsPlainText ? null : draft.Html,
+                TextBody = draft.IsPlainText ? plain.ToText(draft.Html) : null,
                 InReplyTo = draft.InReplyTo,
                 References = draft.References,
-                Attachments = [.. draft.Attachments.Where(attachment => attachment.ContentId is null || draft.Html.Contains($"{attachment.Id:N}", StringComparison.Ordinal))
+                Attachments = [.. DraftService.FilesOf(draft).Where(attachment => attachment.ContentId is null || draft.Html.Contains($"{attachment.Id:N}", StringComparison.Ordinal))
                     .Select(attachment => new OutgoingAttachment(attachment.Name, attachment.MediaType, token => OpenAsync(scope, draft, attachment, token)) { ContentId = attachment.ContentId })]
             }, new OutgoingHtmlOptions { PublicUrl = hosting.PublicUrl.AbsoluteUri }, target, cancellationToken);
         }

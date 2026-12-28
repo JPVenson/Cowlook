@@ -36,6 +36,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public int UndoSeconds => _values.Mail.Compose.UndoSeconds;
     public bool AlwaysShowBcc => _values.Mail.Compose.AlwaysShowBcc;
     public bool RemindOfAttachments => _values.Mail.Compose.RemindOfAttachments;
+    public string DefaultFormat => _values.Mail.Compose.DefaultFormat;
     public CalendarPreferences Calendar { get; private set; } = CalendarPreferences.Default;
     public bool IsSaving { get; private set; }
     public bool HasWriteError { get; private set; }
@@ -60,6 +61,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public Task SetUndoSecondsAsync(int value) => SaveComposeAsync(new(UndoSeconds: value));
     public Task SetAlwaysShowBccAsync(bool value) => SaveComposeAsync(new(AlwaysShowBcc: value));
     public Task SetRemindOfAttachmentsAsync(bool value) => SaveComposeAsync(new(RemindOfAttachments: value));
+    public Task SetDefaultFormatAsync(string value) => SaveComposeAsync(new(DefaultFormat: value));
     public Task SetDensityAsync(string value) => SaveListAsync(new(Density: value));
     public Task SetLeadingElementAsync(string value) => SaveListAsync(new(LeadingElement: value));
     public Task SetPreviewLinesAsync(int value) => SaveListAsync(new(PreviewLines: value));

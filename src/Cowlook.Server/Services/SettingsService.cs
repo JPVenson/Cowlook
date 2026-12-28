@@ -62,7 +62,8 @@ internal sealed class SettingsService(
                 new ComposeSettings(
                     Number(SettingsCatalog.UndoSeconds),
                     bool.Parse(Value(SettingsCatalog.AlwaysShowBcc)),
-                    bool.Parse(Value(SettingsCatalog.RemindOfAttachments))),
+                    bool.Parse(Value(SettingsCatalog.RemindOfAttachments)),
+                    Value(SettingsCatalog.DefaultFormat)),
                 new FolderSettings(Ids(SettingsCatalog.FavouriteFolders), Ids(SettingsCatalog.CollapsedFolders)),
                 new ReadingSettings(Value(SettingsCatalog.MarkAsRead), Value(SettingsCatalog.AfterRemoval)),
                 new LayoutSettings(Number(SettingsCatalog.FolderWidth), Number(SettingsCatalog.ListWidth), Number(SettingsCatalog.ListHeight))),

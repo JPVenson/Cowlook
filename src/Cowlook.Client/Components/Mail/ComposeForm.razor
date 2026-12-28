@@ -99,9 +99,12 @@
             }
         </ul>
     }
-    <Editor Label="@Text["Message"]" Html="@Session.Html" Version="Session.Loads" HtmlChanged="@(html => Compose.Edit(Session, content => content with { Html = html }))" Command="RunAsync"
+    <Editor Label="@Text["Message"]" IsPlainText="Session.IsPlainText" Html="@Session.Html" Version="Session.Loads" HtmlChanged="@(html => Compose.Edit(Session, content => content with { Html = html }))" Command="RunAsync"
             FilesAdded="AddFilesAsync" Progressed="(key, percent) => Compose.NoteProgress(Session, key, percent)" Uploaded="EndUpload" @ref="editor">
-        <button type="button" class="cl-icon-button" data-cl-command="compose.insertPicture" title="@Text["InsertPicture"]" aria-label="@Text["InsertPicture"]" @onclick="() => PickAsync(isInline: true)"><Icon Name="picture" /></button>
+        @if (!Session.IsPlainText)
+        {
+            <button type="button" class="cl-icon-button" data-cl-command="compose.insertPicture" title="@Text["InsertPicture"]" aria-label="@Text["InsertPicture"]" @onclick="() => PickAsync(isInline: true)"><Icon Name="picture" /></button>
+        }
         <Menu Label="@Text["Templates"]" Icon="template" Command="compose.templates" Items="TemplateItems" />
         <Menu Label="@Text["Signature"]" Icon="signature" Command="compose.insertSignature" Items="SignatureItems" />
     </Editor>

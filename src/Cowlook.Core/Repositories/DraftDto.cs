@@ -10,6 +10,7 @@ namespace Cowlook.Core.Repositories;
 /// <param name="Revision">Goes up with every change of the content.</param>
 /// <param name="LockedBy">The send operation that has it at the moment, or null.</param>
 /// <param name="Copy">The copy in the mailbox's Drafts folder, or null.</param>
+/// <param name="IsPlainText">It leaves as text only.</param>
 public sealed record DraftDto(
     Guid Id,
     AccountId AccountId,
@@ -29,4 +30,5 @@ public sealed record DraftDto(
     DraftCopyDto? Copy,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    IReadOnlyList<DraftAttachmentDto> Attachments);
+    IReadOnlyList<DraftAttachmentDto> Attachments,
+    bool IsPlainText = false);

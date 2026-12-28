@@ -41,7 +41,7 @@ public sealed class ComposeService : IComposeService
 
         // The lines above a quoted message are written by the server, for this person's clock and language.
         var language = _settings.Language == "auto" ? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName : _settings.Language;
-        return OpenAsync(token => _repository.CreateAsync(seed with { TimeZone = TimeZoneInfo.Local.Id, Language = language }, token));
+        return OpenAsync(token => _repository.CreateAsync(seed with { TimeZone = TimeZoneInfo.Local.Id, Language = language, IsPlainText = _settings.DefaultFormat == "plainText" }, token));
     }
 
     public Task OpenAsync(Guid draftId) => OpenAsync(token => _repository.GetAsync(draftId, token));
@@ -100,6 +100,22 @@ public sealed class ComposeService : IComposeService
         }
 
         return session.State is SaveState.Saved or SaveState.Untouched;
+    }
+
+    public async Task<bool> SetPlainTextAsync(ComposeSession session, bool isPlainText)
+    {
+        var before = session.Content;
+        Edit(session, content => content with { IsPlainText = isPlainText });
+        if (!await SaveAsync(session))
+        {
+            session.Content = session.Content with { IsPlainText = before.IsPlainText };
+            Changed?.Invoke();
+            return false;
+        }
+
+        session.Load(session.Draft);
+        Changed?.Invoke();
+        return true;
     }
 
     public async Task ResolveConflictAsync(ComposeSession session, bool keepsMine)

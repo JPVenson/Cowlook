@@ -29,6 +29,16 @@ const call = (page, method, path, body) => page.evaluate(async ([method, path, b
     return response.status === 204 ? null : response.json();
 }, [method, path, body]);
 
+async function deleteForGood(page, subject) {
+    const folders = (await call(page, "GET", "folders")).items;
+    for (const {id} of folders.filter(folder => ["inbox", "sent", "trash"].includes(folder.role))) {
+        const found = await call(page, "POST", "messages/query", {scope: {folderIds: [id]}, filter: {subject}});
+        if (found.items.length > 0) {
+            await call(page, "POST", "messages/batch", {target: {messageIds: found.items.map(item => item.message.id), sourceFolderId: id}, action: {type: "delete", isPermanent: true}});
+        }
+    }
+}
+
 // Whatever is worth a picture is also looked at with the rules of WCAG 2.2 AA that a program can check.
 async function checkAccessibility(page, name) {
     await page.evaluate(axe);
@@ -277,11 +287,26 @@ async function checkWriting(page, engine, screenshot) {
     // Nothing may be open that is deleted behind the back of the page. It would ask for it once more and be told 404.
     await page.reload();
     await row(page, subject).waitFor();
-    const folders = (await call(page, "GET", "folders")).items;
-    for (const role of ["inbox", "sent"]) {
-        const {id} = folders.find(folder => folder.role === role);
-        const found = await call(page, "POST", "messages/query", {scope: {folderIds: [id]}, filter: {subject}});
-        await call(page, "POST", "messages/batch", {target: {messageIds: found.items.map(item => item.message.id), sourceFolderId: id}, action: {type: "delete", isPermanent: true}});
+    await deleteForGood(page, subject);
+    await row(page, subject).waitFor({state: "detached"});
+
+    // Without formatting: asked first, then the buttons are gone, and the original below has its marks.
+    await row(page, "Lunch on Friday?").click();
+    await command(page, "mail.reply").click();
+    await text.getByText("harbour cafe").waitFor();
+    await text.click({position: {x: 20, y: 8}});
+    await page.keyboard.type("Yes, gladly");
+    await command(page, "compose.more").click();
+    await command(page, "compose.plainText").click();
+    await command(page, "dialog.confirm").click();
+    await command(page, "compose.format.bold").waitFor({state: "detached"});
+    await text.getByText(/^> .*harbour cafe/).waitFor();
+    assert.match(await text.innerText(), /^Yes, gladly/);
+    await screenshot("plain-text");
+    await command(page, "compose.discard").click();
+    if (await command(page, "dialog.confirm").isVisible()) await command(page, "dialog.confirm").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+}
     }
     await row(page, subject).waitFor({state: "detached"});
 }

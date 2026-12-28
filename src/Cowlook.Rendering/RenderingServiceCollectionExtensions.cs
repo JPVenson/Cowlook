@@ -18,6 +18,7 @@ public static class RenderingServiceCollectionExtensions
         services.AddSingleton<IMessageReader, MessageReader>();
         services.AddSingleton<IQuoteRenderer, QuoteRenderer>();
         services.AddSingleton<IOutgoingHtmlSanitizer, OutgoingHtmlSanitizer>();
+        services.AddSingleton<IPlainTextConverter, PlainTextConverter>();
         services.AddSingleton<IMessageComposer, MessageComposer>();
         return services;
     }

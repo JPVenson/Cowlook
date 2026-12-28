@@ -12614,6 +12614,12 @@
                               "null",
                               "boolean"
                             ]
+                          },
+                          "defaultFormat": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
                           }
                         }
                       },
@@ -16294,6 +16300,10 @@
           },
           "remindOfAttachments": {
             "type": "boolean"
+          },
+          "defaultFormat": {
+            "type": "string",
+            "default": "html"
           }
         }
       },
@@ -17142,6 +17152,10 @@
               "null",
               "string"
             ]
+          },
+          "isPlainText": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -17228,6 +17242,10 @@
             ],
             "type": "string",
             "default": "normal"
+          },
+          "isPlainText": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -17297,6 +17315,10 @@
               "null",
               "string"
             ]
+          },
+          "isPlainText": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

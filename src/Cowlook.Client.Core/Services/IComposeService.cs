@@ -34,6 +34,10 @@ public interface IComposeService
     /// <returns>Whether everything is stored.</returns>
     Task<bool> SaveAsync(ComposeSession session);
 
+    /// <summary>Takes all formatting out, or lets the person format again. The server makes the text, and the editor shows it.</summary>
+    /// <returns>False if it could not be stored. Then everything stays as it is.</returns>
+    Task<bool> SetPlainTextAsync(ComposeSession session, bool isPlainText);
+
     /// <summary>Ends a conflict: either this version replaces the other, or the other way round.</summary>
     Task ResolveConflictAsync(ComposeSession session, bool keepsMine);
 

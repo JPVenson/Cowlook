@@ -8,6 +8,7 @@ namespace Cowlook.Contracts;
 /// <param name="AddressToCheck">
 /// The original was delivered to this address. If the mailbox may send from it, it is the right sender for the answer (D-106).
 /// </param>
+/// <param name="IsPlainText">The message leaves as text only. <paramref name="Html"/> has one block for each line then.</param>
 public sealed record Draft(
     Guid Id,
     Guid AccountId,
@@ -24,4 +25,5 @@ public sealed record Draft(
     IReadOnlyList<DraftAttachment> Attachments,
     DateTimeOffset SavedAt,
     Guid? LockedBy = null,
-    string? AddressToCheck = null);
+    string? AddressToCheck = null,
+    bool IsPlainText = false);

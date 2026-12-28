@@ -62,6 +62,51 @@ public sealed class ComposeTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_message_in_plain_text_has_no_second_version_with_formatting()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var draft = await CreateAsync(browser, new("new", IsPlainText: true));
+        Assert.True(draft.IsPlainText);
+        var picture = await UploadAsync(browser, draft.Id, "logo.png", "image/png", Picture, inline: true);
+        draft = await SaveAsync(browser, draft, new(new(null, user.Address), [new("Ann", "ann@example.org")], [], [], "Plain",
+            $"<div>Hello <b>Ann</b></div><div>1 &lt; 2</div><img src=\"{picture.Url}\"><div>--&nbsp;</div><div>Zoë</div>", IsPlainText: true));
+        Assert.DoesNotContain("<b>", draft.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<img", draft.Html, StringComparison.Ordinal);
+
+        // A text has no place for a picture, so it goes along as a file.
+        Assert.False(Assert.Single(draft.Attachments).IsInline);
+
+        await WaitAsync(browser, (await SendAsync(browser, draft)).Id, SendStates.Done);
+        var data = Assert.Single(server.Submission.Received, message => message.From == user.Address).Data;
+        var message = await MimeMessage.LoadAsync(new MemoryStream(Encoding.Latin1.GetBytes(data)), _token);
+        Assert.Null(message.HtmlBody);
+        Assert.Equal(["Hello Ann", "1 < 2", "-- ", "Zoë"], message.TextBody!.ReplaceLineEndings("\n").Split('\n').Where(line => line.Length > 0));
+        Assert.Equal("logo.png", Assert.Single(message.Attachments).ContentDisposition!.FileName);
+    }
+
+    [Fact]
+    public async Task An_answer_in_plain_text_quotes_with_marks_and_leaves_foreign_pictures_out()
+    {
+        var builder = new BodyBuilder { HtmlBody = "<p>See <b>this</b><img src=\"cid:pic\"></p>" };
+        builder.LinkedResources.Add("pic.png", Picture, new("image", "png")).ContentId = "pic";
+        var letter = MailServer.Letter("Plan");
+        letter.Body = builder.ToMessageBody();
+        var user = await TestUser.SignInAsync(server, letter);
+        using var browser = user.OpenBrowser(server);
+        var draft = await CreateAsync(browser, new("reply", (await FindFirstAsync(browser, "inbox")).Id, IsPlainText: true));
+        Assert.True(draft.IsPlainText);
+        Assert.Contains("<div>&gt; See this</div>", draft.Html.Replace("&nbsp;", " ", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.DoesNotContain("<blockquote", draft.Html, StringComparison.Ordinal);
+        Assert.Empty(draft.Attachments);
+
+        // Back to formatting, the text stays as it is.
+        var changed = await SaveAsync(browser, draft, ContentOf(draft) with { IsPlainText = false });
+        Assert.False(changed.IsPlainText);
+        Assert.Contains("See this", changed.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Whoever_undoes_in_time_gets_the_draft_back_and_nothing_leaves()
     {
         var user = await TestUser.SignInAsync(server);

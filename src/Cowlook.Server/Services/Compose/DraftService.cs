@@ -17,7 +17,7 @@ namespace Cowlook.Server.Services.Compose;
 
 internal sealed partial class DraftService(
     IDraftRepository drafts, IMessageRepository messages, IAccountRepository accounts, ISenderService senders, IMessageContentService contents,
-    IQuoteRenderer quotes, IOutgoingHtmlSanitizer sanitizer, ComposeFiles files, StorageGuard storage, DraftCopier copier, IUnitOfWork unitOfWork, IChangeScopeRepository changes,
+    IQuoteRenderer quotes, IOutgoingHtmlSanitizer sanitizer, IPlainTextConverter plain, ComposeFiles files, StorageGuard storage, DraftCopier copier, IUnitOfWork unitOfWork, IChangeScopeRepository changes,
     ChangePublisher publisher, HostingOptions hosting, IStringLocalizer<QuoteTexts> texts, TimeProvider clock) : IDraftService
 {
     private const string EmptyLine = "<div><br></div>";
@@ -32,7 +32,7 @@ internal sealed partial class DraftService(
             var signature = options.Signatures.FirstOrDefault(signature => signature.Id == sender.SignatureForNew)?.Html;
             return await AddAsync(account, "new", null, null, [], new(sender.DisplayName, sender.Address),
                 [.. (seed.To ?? []).Select(address => new RemoteAddress(address.Name, address.Address))], [], seed.Subject ?? "",
-                signature is null ? EmptyLine : $"{EmptyLine}{EmptyLine}{Wrap(signature)}", 0, [], null, null, cancellationToken);
+                signature is null ? EmptyLine : $"{EmptyLine}{EmptyLine}{Mark(signature, seed)}", 0, [], null, null, cancellationToken, isPlainText: seed.IsPlainText);
         }
 
         var original = await messages.FindDetailAsync(scope, new(messageId), cancellationToken) ?? throw new ResourceNotFoundException("message");
@@ -61,7 +61,8 @@ internal sealed partial class DraftService(
             Cc = [.. content.Cc.Select(ToAddress)],
             Bcc = [.. content.Bcc.Select(ToAddress)],
             Subject = content.Subject,
-            Html = Sanitize(content.Html, draft.Attachments),
+            Html = Clean(content.Html, draft.Attachments, content.IsPlainText),
+            IsPlainText = content.IsPlainText,
             Importance = content.Importance switch { "high" => 1, "low" => -1, _ => 0 },
             Revision = draft.Revision + 1,
             UpdatedAt = clock.GetUtcNow()
@@ -218,10 +219,14 @@ internal sealed partial class DraftService(
     private static DraftAttachment ToContract(Guid draft, DraftAttachmentDto attachment) => new(attachment.Id, attachment.Name, attachment.MediaType, attachment.Size,
         attachment.ContentId is not null, attachment.ContentId is null ? null : AddressOf(draft, attachment.Id));
 
+    /// <summary>A text has no place for pictures. Those of the person become files beside it, and those of a quoted message are left out.</summary>
+    internal static IEnumerable<DraftAttachmentDto> FilesOf(DraftDto draft) => !draft.IsPlainText ? draft.Attachments
+        : draft.Attachments.Where(attachment => attachment.ContentId is null || attachment.SourceId is null).Select(attachment => attachment with { ContentId = null });
+
     private static Draft ToContract(DraftDto draft, string? addressToCheck = null) => new(draft.Id, draft.AccountId.Value, EtagOf(draft), draft.Mode, draft.SourceId?.Value,
         draft.From.ToAddress(), draft.To.ToAddresses(), draft.Cc.ToAddresses(), draft.Bcc.ToAddresses(), draft.Subject,
         ContentReference().Replace(draft.Html, match => Guid.TryParseExact(match.Groups[1].Value, "N", out var id) ? AddressOf(draft.Id, id) : ""),
-        MessageMapping.ToImportance(draft.Importance), [.. draft.Attachments.Select(attachment => ToContract(draft.Id, attachment))], draft.UpdatedAt, draft.LockedBy, addressToCheck);
+        MessageMapping.ToImportance(draft.Importance), [.. FilesOf(draft).Select(attachment => ToContract(draft.Id, attachment))], draft.UpdatedAt, draft.LockedBy, addressToCheck, draft.IsPlainText);
 
     private async Task<Draft> AnswerAsync(PrincipalScope scope, DraftSeed seed, MessageDetailDto original, SenderOptions options, CancellationToken cancellationToken)
     {
@@ -260,7 +265,7 @@ internal sealed partial class DraftService(
         var signature = options.Signatures.FirstOrDefault(signature => signature.Id == sender.SignatureForReply)?.Html;
         var references = original.References.Append(original.InternetMessageId).OfType<string>().TakeLast(50).ToArray();
         return await AddAsync(account, mode, original.Message.Id, original.InternetMessageId, references, new(sender.DisplayName, sender.Address), plan.To, plan.Cc, plan.Subject,
-            $"{EmptyLine}{(signature is null ? "" : EmptyLine + Wrap(signature))}{EmptyLine}{quote.Html}", 0, attachments, id, plan.AddressToCheck, cancellationToken);
+            $"{EmptyLine}{(signature is null ? "" : EmptyLine + Mark(signature, seed))}{EmptyLine}{(seed.IsPlainText ? plain.ToHtml(quote.Text) : quote.Html)}", 0, attachments, id, plan.AddressToCheck, cancellationToken, isPlainText: seed.IsPlainText);
     }
 
     /// <summary>Continues a message of the Drafts folder: cowlook's own draft if it is one, otherwise a new one made from it.</summary>
@@ -328,17 +333,27 @@ internal sealed partial class DraftService(
 
     private async Task<Draft> AddAsync(AccountScope account, string mode, MessageId? source, string? inReplyTo, IReadOnlyList<string> references, RemoteAddress from,
         IReadOnlyList<RemoteAddress> to, IReadOnlyList<RemoteAddress> cc, string subject, string html, int importance, IReadOnlyList<DraftAttachmentDto> attachments, Guid? id,
-        string? addressToCheck, CancellationToken cancellationToken, DraftCopyDto? copy = null, IReadOnlyList<RemoteAddress>? bcc = null)
+        string? addressToCheck, CancellationToken cancellationToken, DraftCopyDto? copy = null, IReadOnlyList<RemoteAddress>? bcc = null, bool isPlainText = false)
     {
         var now = clock.GetUtcNow();
         var draft = new DraftDto(id ?? Guid.CreateVersion7(), account.AccountId, mode, source, inReplyTo, references, from, to, cc, bcc ?? [], subject,
-            Sanitize(html, attachments), importance, Revision: 1, LockedBy: null, copy, CreatedAt: now, UpdatedAt: now, attachments);
+            Clean(html, attachments, isPlainText), importance, Revision: 1, LockedBy: null, copy, CreatedAt: now, UpdatedAt: now, attachments, isPlainText);
         await StoreAsync(account, change =>
         {
             drafts.Add(account, draft, change);
             return Task.FromResult(true);
         }, cancellationToken);
         return ToContract(draft, addressToCheck);
+    }
+
+    /// <summary>Without formatting, a signature is told apart by the line above it, as it is the custom.</summary>
+    private static string Mark(string signature, DraftSeed seed) => seed.IsPlainText ? $"<div>--&nbsp;</div>{Wrap(signature)}" : Wrap(signature);
+
+    /// <summary>A text has one block for each line and nothing else, whatever the editor has made of it.</summary>
+    private string Clean(string html, IReadOnlyList<DraftAttachmentDto> attachments, bool isPlainText)
+    {
+        var clean = Sanitize(html, attachments);
+        return isPlainText ? plain.ToHtml(plain.ToText(clean)) : clean;
     }
 
     /// <summary>Only what a mail may contain is stored. Addresses of pictures become references to the attachments.</summary>

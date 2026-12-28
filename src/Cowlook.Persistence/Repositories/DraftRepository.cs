@@ -28,6 +28,7 @@ internal sealed class DraftRepository(CowlookDbContext database) : IDraftReposit
             FromAddress = draft.From.Address,
             Subject = draft.Subject,
             Html = draft.Html,
+            IsPlainText = draft.IsPlainText,
             CreatedAt = draft.CreatedAt,
             UpdatedAt = draft.UpdatedAt
         };
@@ -95,7 +96,7 @@ internal sealed class DraftRepository(CowlookDbContext database) : IDraftReposit
     {
         (row.FromName, row.FromAddress) = (draft.From.Name, draft.From.Address);
         (row.To, row.Cc, row.Bcc) = (ToColumn(draft.To), ToColumn(draft.Cc), ToColumn(draft.Bcc));
-        (row.Subject, row.Html, row.Importance, row.Revision) = (draft.Subject, draft.Html, (short)draft.Importance, draft.Revision);
+        (row.Subject, row.Html, row.IsPlainText, row.Importance, row.Revision) = (draft.Subject, draft.Html, draft.IsPlainText, (short)draft.Importance, draft.Revision);
         (row.LockedBy, row.UpdatedAt, row.UpdatedChange) = (draft.LockedBy, draft.UpdatedAt, change);
     }
 
@@ -126,7 +127,7 @@ internal sealed class DraftRepository(CowlookDbContext database) : IDraftReposit
         row.Revision, row.LockedBy,
         ToCopy(row), row.CreatedAt, row.UpdatedAt,
         [.. row.Attachments.OrderBy(attachment => attachment.Id).Select(attachment => new DraftAttachmentDto(attachment.Id, attachment.Name, attachment.MediaType,
-            attachment.Size, attachment.ContentId, attachment.SourceId is { } id ? new MessageId(id) : null, attachment.SourcePart))]);
+            attachment.Size, attachment.ContentId, attachment.SourceId is { } id ? new MessageId(id) : null, attachment.SourcePart))], row.IsPlainText);
 
     private IQueryable<DraftEntity> InScope(PrincipalScope scope) => database.Drafts.Where(row => row.Account!.PrincipalId == scope.PrincipalId.Value);
 

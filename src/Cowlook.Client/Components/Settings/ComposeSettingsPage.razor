@@ -110,6 +110,13 @@
     </label>
 
     <h2>@Text["SettingsComposeMore"]</h2>
+    <label class="cl-settings-field">
+        <span>@Text["ComposeFormat"]</span>
+        <select name="defaultFormat" disabled="@Settings.IsSaving" @bind:get="Settings.DefaultFormat" @bind:set="Settings.SetDefaultFormatAsync">
+            <option value="html">@Text["FormatHtml"]</option>
+            <option value="plainText">@Text["PlainText"]</option>
+        </select>
+    </label>
     <div class="cl-settings-stacked-radios">
         <label><input type="checkbox" checked="@Settings.AlwaysShowBcc" @onchange="args => Settings.SetAlwaysShowBccAsync(args.Value is true)" /><span>@Text["AlwaysShowBcc"]</span></label>
         <label><input type="checkbox" checked="@Settings.RemindOfAttachments" @onchange="args => Settings.SetRemindOfAttachmentsAsync(args.Value is true)" /><span>@Text["RemindOfAttachments"]</span></label>

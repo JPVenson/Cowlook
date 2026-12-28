@@ -13,6 +13,7 @@ html[data-dark] body{background:#242629;color:#f7f9ff}
 img{max-inline-size:100%;block-size:auto}
 blockquote{margin:0 0 0 .8ex;border-inline-start:2px solid #b8c0cc;padding-inline-start:1ex}
 table{max-inline-size:100%}
+html[data-plain] body{font:11pt/1.5 ui-monospace,"Cascadia Mono",Consolas,"Courier New",monospace}
 </style></head><body contenteditable="true" spellcheck="true"></body></html>`;
 
 const Toggles = ["bold", "italic", "underline", "strikeThrough", "insertUnorderedList", "insertOrderedList", "justifyCenter", "justifyRight"];
@@ -22,7 +23,7 @@ const Dropped = new Set(["STYLE", "SCRIPT", "META", "LINK", "TITLE", "NOSCRIPT",
 const Styles = ["color", "background-color", "font-weight", "font-style", "font-size", "font-family", "text-decoration", "text-align", "vertical-align", "border", "border-collapse", "padding", "width",
     "list-style-type", "white-space"];
 
-export function open(frame, html, callback) {
+export function open(frame, html, isPlain, callback) {
     const editor = { frame, callback, timer: 0, signature: null, range: null, state: "", stop: new AbortController() };
     editors.set(frame, editor);
     frame.addEventListener("load", () => {
@@ -49,7 +50,7 @@ export function open(frame, html, callback) {
                 enter(frame);
             }
         }, { signal: editor.stop.signal });
-        put(editor, html);
+        put(editor, html, isPlain);
         follow(editor);
         if (editor.wantsFocus) {
             focus(frame);
@@ -58,10 +59,10 @@ export function open(frame, html, callback) {
     frame.srcdoc = Page;
 }
 
-export function load(frame, html) {
+export function load(frame, html, isPlain) {
     const editor = editors.get(frame);
     if (editor && frame.contentDocument?.body) {
-        put(editor, html);
+        put(editor, html, isPlain);
     }
 }
 
@@ -95,6 +96,7 @@ export function focus(frame) {
     }
 }
 
+/** What stands there, or null while nobody has written anything. The browser writes the same content in its own way, which is no change. */
 export function read(frame) {
     const editor = editors.get(frame);
     if (!frame.contentDocument?.body?.isContentEditable) {
@@ -103,6 +105,10 @@ export function read(frame) {
     }
 
     clearTimeout(editor.timer);
+    if (!editor.isTouched) {
+        return null;
+    }
+
     tidy(editor);
     return frame.contentDocument.body.innerHTML;
 }
@@ -115,6 +121,12 @@ export function readOwnHtml(frame) {
 
 export function insert(frame, html) {
     enter(frame);
+    if (editors.get(frame).isPlain) {
+        frame.contentDocument.execCommand("insertText", false, textOf(html));
+        noteChange(editors.get(frame));
+        return;
+    }
+
     frame.contentDocument.execCommand("insertHTML", false, html);
     noteChange(editors.get(frame));
 }
@@ -122,6 +134,10 @@ export function insert(frame, html) {
 export function readOwnText(frame) {
     const copy = frame.contentDocument.body.cloneNode(true);
     copy.querySelectorAll(".cowlook-signature, .cowlook-quote, blockquote").forEach(element => element.remove());
+    if (editors.get(frame).isPlain) {
+        [...copy.children].filter(line => line.textContent.startsWith(">")).forEach(line => line.remove());
+    }
+
     return copy.textContent;
 }
 
@@ -170,6 +186,11 @@ export function insertPicture(frame, address, name) {
 
 export function setSignature(frame, html, isForced) {
     const editor = editors.get(frame);
+    if (editor.isPlain) {
+        html && insert(frame, html);
+        return;
+    }
+
     const body = frame.contentDocument?.body;
     if (!body) {
         return;
@@ -286,8 +307,12 @@ function tell(editor, method, ...values) {
     }
 }
 
-function put(editor, html) {
+function put(editor, html, isPlain) {
+    clearTimeout(editor.timer);
+    editor.isTouched = false;
     const body = editor.frame.contentDocument.body;
+    editor.isPlain = isPlain;
+    editor.frame.contentDocument.documentElement.toggleAttribute("data-plain", isPlain);
     body.innerHTML = html;
     editor.signature = body.querySelector(".cowlook-signature")?.innerHTML ?? null;
     editor.wasFocused = false;
@@ -295,6 +320,7 @@ function put(editor, html) {
 
 function noteChange(editor) {
     clearTimeout(editor.timer);
+    editor.isTouched = true;
     editor.timer = setTimeout(() => {
         tidy(editor);
         tell(editor, "ChangeAsync", editor.frame.contentDocument.body.innerHTML);
@@ -406,6 +432,11 @@ function handleKey(editor, event) {
 
 function handleCommand(editor, event) {
     const hasControl = event.ctrlKey || event.metaKey;
+    if (editor.isPlain && hasControl && ["b", "i", "u", "k"].includes(event.key.toLowerCase())) {
+        event.preventDefault();
+        return;
+    }
+
     const command = hasControl && event.key === "Enter" ? "send" : hasControl && event.key.toLowerCase() === "s" ? "save" : hasControl && event.key.toLowerCase() === "k" ? "link"
         : event.key === "Escape" && !event.defaultPrevented && event.view === editor.frame.contentWindow ? "close" : null;
     if (command) {
@@ -459,7 +490,13 @@ function paste(editor, event) {
     const pasted = [...data.files];
     if (pasted.length && !html) {
         event.preventDefault();
-        pasted.forEach(file => add(editor, [file], file.type.startsWith("image/")));
+        pasted.forEach(file => add(editor, [file], !editor.isPlain && file.type.startsWith("image/")));
+        return;
+    }
+
+    if (editor.isPlain) {
+        event.preventDefault();
+        page.execCommand("insertText", false, data.getData("text/plain"));
         return;
     }
 
@@ -475,6 +512,14 @@ function paste(editor, event) {
             page.execCommand("createLink", false, data.getData("text/plain").trim());
         }
     }
+}
+
+/** The text of a stored template or signature, line by line. */
+function textOf(html) {
+    const page = new DOMParser().parseFromString(html, "text/html");
+    page.querySelectorAll("br").forEach(line => line.replaceWith("\n"));
+    page.querySelectorAll("div, p, li, tr").forEach(block => block.append("\n"));
+    return page.body.textContent.replace(/\n{2,}$/, "\n").trimEnd();
 }
 
 /** Reduces foreign markup to what a mail may contain. The document is never shown, so nothing in it loads or runs. */
@@ -557,7 +602,7 @@ function drop(editor, event, isInText) {
     if (dropped.length) {
         event.preventDefault();
         event.stopPropagation();
-        dropped.forEach(file => add(editor, [file], isInText));
+        dropped.forEach(file => add(editor, [file], isInText && !editor.isPlain));
     }
 }
 

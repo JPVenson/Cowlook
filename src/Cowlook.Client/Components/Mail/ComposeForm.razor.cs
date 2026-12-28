@@ -65,6 +65,7 @@ public sealed partial class ComposeForm : IDisposable
     private IReadOnlyList<MenuItem> MoreItems =>
     [
         new("compose.saveDraft", Text["SaveDraft"], async () => await SaveAsync(), "drafts"),
+        new("compose.plainText", Text["PlainText"], TogglePlainTextAsync, IsChecked: Session.IsPlainText, StartsGroup: true),
         new("compose.importance.high", Text["ImportanceHigh"], () => SetImportance("high"), IsChecked: Session.Importance == "high", StartsGroup: true),
         new("compose.importance.normal", Text["ImportanceNormal"], () => SetImportance("normal"), IsChecked: Session.Importance == "normal"),
         new("compose.importance.low", Text["ImportanceLow"], () => SetImportance("low"), IsChecked: Session.Importance == "low")
@@ -125,7 +126,7 @@ public sealed partial class ComposeForm : IDisposable
         }
 
         var html = await editor!.ReadAsync();
-        if (html != Session.Html && Session.State != SaveState.Untouched)
+        if (html != Session.Html)
         {
             Compose.Edit(Session, content => content with { Html = html });
         }
@@ -220,13 +221,33 @@ public sealed partial class ComposeForm : IDisposable
         return answered.Confirmed();
     }
 
+    private async Task TogglePlainTextAsync()
+    {
+        if (Session.IsPlainText)
+        {
+            await SwitchAsync(isPlainText: false);
+            return;
+        }
+
+        question = new(Text["PlainTextQuestion"], Text["PlainTextHint"], Text["PlainTextSwitch"], () => SwitchAsync(isPlainText: true));
+        StateHasChanged();
+    }
+
+    private async Task SwitchAsync(bool isPlainText)
+    {
+        await CommitAsync();
+        await Compose.SetPlainTextAsync(Session, isPlainText);
+        await editor!.FocusAsync();
+    }
+
     private Task SetImportance(string importance)
     {
         Compose.Edit(Session, content => content with { Importance = importance });
         return Task.CompletedTask;
     }
 
-    private Task FollowSenderAsync() => editor!.SetSignatureAsync(Senders.FindSignature(Session.From.Address, Session.Mode is not ("new" or "edit")), isForced: false);
+    /// <summary>In a text nobody can tell the signature from what the person has written, so it stays.</summary>
+    private Task FollowSenderAsync() => Session.IsPlainText ? Task.CompletedTask : editor!.SetSignatureAsync(Senders.FindSignature(Session.From.Address, Session.Mode is not ("new" or "edit")), isForced: false);
 
     private Task PickAsync(bool isInline) => editor!.PickFilesAsync(isInline);
 

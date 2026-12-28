@@ -22,6 +22,7 @@ public sealed class ComposeSession
     public string Subject => Content.Subject;
     public string Html => Content.Html;
     public string Importance => Content.Importance;
+    public bool IsPlainText => Content.IsPlainText;
     public IReadOnlyList<DraftAttachment> Attachments { get; internal set; } = [];
     public IReadOnlyList<UploadItem> Uploads => _uploads;
 
@@ -62,7 +63,7 @@ public sealed class ComposeSession
     internal void Load(Draft draft)
     {
         Draft = draft;
-        Content = new(draft.From, draft.To, draft.Cc, draft.Bcc, draft.Subject, draft.Html, draft.Importance);
+        Content = new(draft.From, draft.To, draft.Cc, draft.Bcc, draft.Subject, draft.Html, draft.Importance, draft.IsPlainText);
         Attachments = draft.Attachments;
         State = draft.Etag == "\"1\"" ? SaveState.Untouched : SaveState.Saved;
         SavedAt = State == SaveState.Saved ? draft.SavedAt : null;
