@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
@@ -5,6 +6,7 @@ using System.Text.Json.Serialization.Metadata;
 using Cowlook.Contracts;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Compose;
 using Microsoft.Extensions.DependencyInjection;
 using MimeKit;
 using Xunit;
@@ -171,6 +173,112 @@ public sealed class ComposeTests(CowlookServer server)
         var sent = await other.GetFolderAsync("Sent", _token);
         await sent.OpenAsync(MailKit.FolderAccess.ReadOnly, _token);
         Assert.Equal(1, sent.Count);
+    }
+
+    [Fact]
+    public async Task A_message_with_an_unknown_fate_that_comes_back_to_its_sender_has_been_sent()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var draft = await CreateAsync(browser, new("new"));
+        draft = await SaveAsync(browser, draft, new(new(null, user.Address), [new(null, "ann@broken.test")], [], [new(null, "hidden@example.org")], "To: everybody", "<p>Hello</p>"));
+        var item = await WaitAsync(browser, (await SendAsync(browser, draft)).Id, SendStates.Unknown);
+
+        // What left can be looked at, with those only the sender knows about.
+        Assert.True(item.HasMessage);
+        using (var response = await browser.GetAsync($"api/v1/outbox/{item.Id}/message", _token))
+        {
+            Assert.Equal("To_ everybody.eml", response.Content.Headers.ContentDisposition?.FileNameStar);
+            Assert.Equal("hidden@example.org", (await MimeMessage.LoadAsync(await response.Content.ReadAsStreamAsync(_token), _token)).Bcc.Mailboxes.Single().Address);
+            using var stranger = (await TestUser.SignInAsync(server)).OpenBrowser(server);
+            Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"api/v1/outbox/{item.Id}/message", _token)).StatusCode);
+        }
+
+        var left = Assert.Single(server.Submission.Received, message => message.From == user.Address).Data;
+        await user.DeliverAsync(server, "INBOX", await MimeMessage.LoadAsync(new MemoryStream(Encoding.Latin1.GetBytes(left)), _token));
+        server.Services.GetRequiredService<OutboxWorker>().Wake();
+        for (var attempt = 0; attempt < 100 && item.State != SendStates.Done; attempt++)
+        {
+            await Task.Delay(100, _token);
+            item = Assert.Single((await GetAsync(browser, "outbox", CowlookJsonContext.Default.OutboxList)).Items);
+        }
+
+        Assert.Equal((SendStates.Done, false, 0), (item.State, item.HasMessage, item.Warnings.Count));
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"api/v1/outbox/{item.Id}/message", _token)).StatusCode);
+        Assert.Single(server.Submission.Received, message => message.From == user.Address);
+        Assert.Equal(1, await server.Mail.CountAsync(user.Address, "Sent"));
+    }
+
+    [Fact]
+    public async Task A_copy_that_could_not_be_stored_is_stored_later()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var item = await WaitAsync(browser, (await SendAsync(browser, await WriteAsync(browser, user.Address, "ann@broken.test"))).Id, SendStates.Unknown);
+        await server.Services.InScopeAsync(user.Scope, async services =>
+        {
+            // As it is after a mailbox was full for a day.
+            var outbox = services.GetRequiredService<IOutboxRepository>();
+            var stored = (await outbox.FindAsync(user.Scope, item.Id, _token))!;
+            Assert.True(await outbox.UpdateAsync(user.Account, stored with { State = SendStates.Done, Warnings = [OutboxWarnings.SentCopyNotSaved], FinishedAt = DateTimeOffset.UtcNow.AddDays(-3) }, [SendStates.Unknown], _token));
+        });
+        item = Assert.Single((await GetAsync(browser, "outbox", CowlookJsonContext.Default.OutboxList)).Items);
+        Assert.Equal((SendStates.Done, true), (item.State, item.HasMessage));
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            using var response = await browser.PostAsync($"api/v1/outbox/{item.Id}/actions/store-sent-copy", null, _token);
+            Assert.Empty((await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.OutboxItem, _token))!.Warnings);
+            Assert.Equal(1, await server.Mail.CountAsync(user.Address, "Sent"));
+        }
+
+        Assert.Empty((await GetAsync(browser, "outbox", CowlookJsonContext.Default.OutboxList)).Items);
+    }
+
+    [Fact]
+    public async Task A_message_for_later_can_leave_at_another_time_or_now()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var draft = await WriteAsync(browser, user.Address, "ann@example.org");
+        using var sent = await browser.PostAsJsonAsync($"api/v1/drafts/{draft.Id}/actions/send", new(draft.Etag, 0, DateTimeOffset.UtcNow.AddDays(2)), CowlookJsonContext.Default.SendRequest, _token);
+        var item = (await sent.Content.ReadFromJsonAsync(CowlookJsonContext.Default.OutboxItem, _token))!;
+        var later = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(5), TimeSpan.Zero);
+        Assert.Equal((SendStates.Scheduled, later), await RescheduleAsync(later));
+        Assert.DoesNotContain(server.Submission.Received, message => message.From == user.Address);
+        Assert.Equal(SendStates.Scheduled, (await RescheduleAsync(null)).State);
+        await WaitAsync(browser, item.Id, SendStates.Done);
+        using var late = await browser.PostAsJsonAsync($"api/v1/outbox/{item.Id}/actions/reschedule", new(later), CowlookJsonContext.Default.OutboxReschedule, _token);
+        await late.AssertProblemAsync(409, ProblemCodes.TooLate);
+
+        async Task<(string State, DateTimeOffset? NotBefore)> RescheduleAsync(DateTimeOffset? time)
+        {
+            using var response = await browser.PostAsJsonAsync($"api/v1/outbox/{item.Id}/actions/reschedule", new(time), CowlookJsonContext.Default.OutboxReschedule, _token);
+            var changed = (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.OutboxItem, _token))!;
+            return (changed.State, changed.NotBefore);
+        }
+    }
+
+    [Fact]
+    public async Task A_draft_without_a_copy_in_the_mailbox_can_be_found()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var draft = await WriteAsync(browser, user.Address, "ann@example.org");
+        await CreateAsync(browser, new("new"));
+        Assert.Empty(await FindAsync());
+        await server.Services.InScopeAsync(user.Scope, async services =>
+        {
+            var drafts = services.GetRequiredService<IDraftRepository>();
+            var stored = (await drafts.FindAsync(user.Scope, draft.Id, _token))!;
+            await using var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(_token);
+            Assert.True(await drafts.UpdateAsync(user.Account, stored with { UpdatedAt = stored.UpdatedAt.AddMinutes(-10) }, stored.Revision, expectedLock: null, change: 1, _token));
+            await transaction.CommitAsync(_token);
+        });
+        Assert.Equal((draft.Id, true), Assert.Single(await FindAsync()));
+        (await browser.PostAsync($"api/v1/drafts/{draft.Id}/actions/store-copy", null, _token)).EnsureSuccessStatusCode();
+        Assert.Empty(await FindAsync());
+
+        async Task<IEnumerable<(Guid, bool)>> FindAsync() => (await GetAsync(browser, "drafts?onlyHere=true", CowlookJsonContext.Default.DraftList)).Items.Select(item => (item.Id, item.IsOnlyHere));
     }
 
     [Fact]

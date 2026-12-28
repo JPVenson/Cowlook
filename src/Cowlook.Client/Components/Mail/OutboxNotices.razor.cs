@@ -87,6 +87,17 @@ public sealed partial class OutboxNotices : IDisposable
         sending = null;
     }
 
+    private async Task StoreCopyAsync(OutboxItem item)
+    {
+        sending = item.Id;
+        if (await Outbox.StoreSentCopyAsync(item.Id))
+        {
+            Outbox.Dismiss(item.Id);
+        }
+
+        sending = null;
+    }
+
     private Task OpenAsync(OutboxItem item)
     {
         Outbox.Dismiss(item.Id);

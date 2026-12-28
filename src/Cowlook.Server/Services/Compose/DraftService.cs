@@ -20,6 +20,9 @@ internal sealed partial class DraftService(
     IQuoteRenderer quotes, IOutgoingHtmlSanitizer sanitizer, IPlainTextConverter plain, ComposeFiles files, StorageGuard storage, DraftCopier copier, IUnitOfWork unitOfWork, IChangeScopeRepository changes,
     ChangePublisher publisher, HostingOptions hosting, IStringLocalizer<QuoteTexts> texts, TimeProvider clock) : IDraftService
 {
+    /// <summary>The copy in the mailbox follows much sooner if nothing is wrong.</summary>
+    private static readonly TimeSpan UsualDelay = TimeSpan.FromMinutes(2);
+
     private const string EmptyLine = "<div><br></div>";
 
     public async Task<Draft> CreateAsync(PrincipalScope scope, DraftSeed seed, CancellationToken cancellationToken)
@@ -39,8 +42,8 @@ internal sealed partial class DraftService(
         return seed.Mode == "open" ? await OpenAsync(scope, original, cancellationToken) : await AnswerAsync(scope, seed, original, options, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Draft>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
-        [.. (await drafts.ListAsync(scope, cancellationToken)).Select(draft => ToContract(draft))];
+    public async Task<IReadOnlyList<Draft>> ListAsync(PrincipalScope scope, bool onlyHere, CancellationToken cancellationToken) =>
+        [.. (await drafts.ListAsync(scope, cancellationToken)).Select(draft => ToContract(draft)).Where(draft => !onlyHere || draft.IsOnlyHere)];
 
     public async Task<Draft> GetAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) => ToContract(await RequireAsync(scope, id, cancellationToken));
 
@@ -223,10 +226,11 @@ internal sealed partial class DraftService(
     internal static IEnumerable<DraftAttachmentDto> FilesOf(DraftDto draft) => !draft.IsPlainText ? draft.Attachments
         : draft.Attachments.Where(attachment => attachment.ContentId is null || attachment.SourceId is null).Select(attachment => attachment with { ContentId = null });
 
-    private static Draft ToContract(DraftDto draft, string? addressToCheck = null) => new(draft.Id, draft.AccountId.Value, EtagOf(draft), draft.Mode, draft.SourceId?.Value,
+    private Draft ToContract(DraftDto draft, string? addressToCheck = null) => new(draft.Id, draft.AccountId.Value, EtagOf(draft), draft.Mode, draft.SourceId?.Value,
         draft.From.ToAddress(), draft.To.ToAddresses(), draft.Cc.ToAddresses(), draft.Bcc.ToAddresses(), draft.Subject,
         ContentReference().Replace(draft.Html, match => Guid.TryParseExact(match.Groups[1].Value, "N", out var id) ? AddressOf(draft.Id, id) : ""),
-        MessageMapping.ToImportance(draft.Importance), [.. FilesOf(draft).Select(attachment => ToContract(draft.Id, attachment))], draft.UpdatedAt, draft.LockedBy, addressToCheck, draft.IsPlainText);
+        MessageMapping.ToImportance(draft.Importance), [.. FilesOf(draft).Select(attachment => ToContract(draft.Id, attachment))], draft.UpdatedAt, draft.LockedBy, addressToCheck, draft.IsPlainText,
+        IsOnlyHere: draft is { Revision: > 1, LockedBy: null } && draft.Copy?.Revision != draft.Revision && draft.UpdatedAt < clock.GetUtcNow() - UsualDelay);
 
     private async Task<Draft> AnswerAsync(PrincipalScope scope, DraftSeed seed, MessageDetailDto original, SenderOptions options, CancellationToken cancellationToken)
     {

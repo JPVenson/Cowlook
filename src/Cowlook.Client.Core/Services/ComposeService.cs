@@ -259,6 +259,19 @@ public sealed class ComposeService : IComposeService
         }
     }
 
+    public async Task<IReadOnlyList<Draft>> FindOnlyHereAsync()
+    {
+        try
+        {
+            return await _repository.ListOnlyHereAsync(_session.Lifetime);
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return [];
+        }
+    }
+
     public async Task RefreshAsync()
     {
         // Only what is open and has nothing unsaved. Everything else notices when it saves.

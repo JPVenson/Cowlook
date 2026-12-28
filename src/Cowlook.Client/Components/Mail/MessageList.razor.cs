@@ -76,6 +76,9 @@ public sealed partial class MessageList : IAsyncDisposable
         new("mail.conversations", Text["ShowConversations"], () => ToggleConversationsAsync(!Settings.Conversations), IsChecked: Settings.Conversations, StartsGroup: true)
     ];
 
+    /// <summary>A draft that is in no folder.</summary>
+    [Parameter] public EventCallback<Guid> DraftOpened { get; set; }
+
     public ValueTask FocusTitleAsync() => title.FocusAsync();
 
     /// <summary>Ctrl and A inside of the list. Elsewhere it means the text, as everywhere.</summary>

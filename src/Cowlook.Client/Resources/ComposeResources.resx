@@ -213,4 +213,10 @@
   <data name="Grant.catchAll" xml:space="preserve"><value>catch-all</value></data>
   <data name="Grant.aliasDomain" xml:space="preserve"><value>alias domain</value></data>
   <data name="Grant.acl" xml:space="preserve"><value>granted by the administrator</value></data>
+  <data name="SendNow" xml:space="preserve"><value>Send now</value></data>
+  <data name="ChangeTime" xml:space="preserve"><value>Change time</value></data>
+  <data name="ChangeSendTime" xml:space="preserve"><value>When should the message leave?</value></data>
+  <data name="StoreCopyAgain" xml:space="preserve"><value>Store the copy again</value></data>
+  <data name="DraftOnlyHere" xml:space="preserve"><value>A draft is saved in cowlook only. The mail server does not take it, so other devices do not see it.</value></data>
+  <data name="DraftsOnlyHere" xml:space="preserve"><value>{0} drafts are saved in cowlook only. The mail server does not take them, so other devices do not see them.</value></data>
 </root>

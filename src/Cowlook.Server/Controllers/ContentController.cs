@@ -13,7 +13,7 @@ namespace Cowlook.Server.Controllers;
 /// <summary>Pictures and downloads. A failure is a bare status, because nobody reads more in a picture.</summary>
 [Route(Routes.ApiPrefix), ContentEndpoint, EnableRateLimiting(RateLimits.Content)]
 public sealed class ContentController(
-    IMessageContentService messages, IRemoteImageService remoteImages, IDraftService drafts, IContactService contacts) : ControllerBase
+    IMessageContentService messages, IRemoteImageService remoteImages, IDraftService drafts, IContactService contacts, IOutboxService outbox) : ControllerBase
 {
     private PrincipalScope Scope => SessionCookie.FindSession(HttpContext)!.Scope;
 
@@ -31,6 +31,14 @@ public sealed class ContentController(
     {
         var file = await messages.OpenRawAsync(Scope, messageId, cancellationToken);
         return new SafeFileResult(file.Content, file.Name, shownAs: inline ? "text/plain; charset=utf-8" : null);
+    });
+
+    /// <summary>A message whose fate is unknown, or whose copy could not be stored.</summary>
+    [HttpGet("outbox/{operationId:guid}/message")]
+    public Task<IActionResult> GetOutboxMessageAsync(Guid operationId, CancellationToken cancellationToken) => SendAsync(async () =>
+    {
+        var file = await outbox.OpenMessageAsync(Scope, operationId, cancellationToken);
+        return new SafeFileResult(file.Content, file.Name);
     });
 
     [HttpGet("messages/{messageId:guid}/attachments/archive")]

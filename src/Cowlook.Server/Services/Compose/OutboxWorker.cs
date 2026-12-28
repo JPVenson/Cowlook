@@ -50,6 +50,11 @@ internal sealed partial class OutboxWorker(IServiceScopeFactory scopes, DraftCop
                     Start(group.Key, [.. group.Select(item => item.Id)], stoppingToken);
                 }
 
+                foreach (var (account, id) in await outbox.ListArrivedAsync(now - KeepEnded, stoppingToken))
+                {
+                    await SettleAsync(account, id, stoppingToken);
+                }
+
                 if (await outbox.FindNextDueAsync(stoppingToken) is { } next && next > now && next - now < pause)
                 {
                     pause = next - now;
@@ -72,6 +77,21 @@ internal sealed partial class OutboxWorker(IServiceScopeFactory scopes, DraftCop
         }
 
         await Task.WhenAll(_busy.Values).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+    }
+
+    /// <summary>The sender was a recipient as well, so the message itself says that it was sent.</summary>
+    private async Task SettleAsync(AccountScope account, Guid id, CancellationToken cancellationToken)
+    {
+        await using var services = scopes.CreateAsyncScope();
+        services.ServiceProvider.GetRequiredService<DataScope>().Bind(new SystemScope(account));
+        try
+        {
+            await services.ServiceProvider.GetRequiredService<IOutboxService>().ResolveAsync(new(account.PrincipalId), id, "arrived", cancellationToken);
+        }
+        catch (RequestRefusedException)
+        {
+            // Somebody has decided a moment ago.
+        }
     }
 
     private async Task CopyAsync(CancellationToken stoppingToken)

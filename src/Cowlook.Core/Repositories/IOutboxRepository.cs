@@ -21,6 +21,10 @@ public interface IOutboxRepository
     /// <summary>Accounts with a message that has not left and is due before the time given. For the exchange with the broker only.</summary>
     Task<IReadOnlySet<AccountId>> ListAccountsWithPendingAsync(DateTimeOffset dueBefore, CancellationToken cancellationToken);
 
+    /// <summary>Messages of unknown fate that have turned up in the mailbox of the sender, for everybody. For the worker only.</summary>
+    /// <param name="createdAfter">Older ones are left to the person.</param>
+    Task<IReadOnlyList<(AccountScope Account, Guid Id)>> ListArrivedAsync(DateTimeOffset createdAfter, CancellationToken cancellationToken);
+
     /// <summary>When the next one is due, or null.</summary>
     Task<DateTimeOffset?> FindNextDueAsync(CancellationToken cancellationToken);
 

@@ -5,7 +5,8 @@ namespace Cowlook.Client.Core.Repositories;
 
 public interface IComposeRepository
 {
-    Task<IReadOnlyList<Draft>> ListAsync(CancellationToken cancellationToken);
+    /// <summary>Drafts the mailbox has no copy of, although it should have one by now.</summary>
+    Task<IReadOnlyList<Draft>> ListOnlyHereAsync(CancellationToken cancellationToken);
 
     Task<Draft> CreateAsync(DraftSeed seed, CancellationToken cancellationToken);
 
@@ -30,4 +31,11 @@ public interface IComposeRepository
     Task<OutboxItem> CancelAsync(Guid operationId, CancellationToken cancellationToken);
 
     Task<OutboxItem> ResolveAsync(Guid operationId, string decision, CancellationToken cancellationToken);
+
+    Task<OutboxItem> RescheduleAsync(Guid operationId, DateTimeOffset? sendAt, CancellationToken cancellationToken);
+
+    Task<OutboxItem> StoreSentCopyAsync(Guid operationId, CancellationToken cancellationToken);
+
+    /// <summary>Where the browser gets the message as it left.</summary>
+    string GetMessageAddress(Guid operationId);
 }

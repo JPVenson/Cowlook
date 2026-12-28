@@ -22,7 +22,7 @@ public sealed class OutboxService : IOutboxService
 
     public event Action? Changed;
 
-    public IReadOnlyList<OutboxItem> Open => [.. _items.Where(item => item.State is not ("done" or "canceled") && IsLatest(item))];
+    public IReadOnlyList<OutboxItem> Open => [.. _items.Where(item => (item.State is not ("done" or "canceled") || (item.State == "done" && item.Warnings.Count > 0)) && IsLatest(item))];
 
     /// <summary>
     /// Whatever needs a person is told even in a new tab. A message that simply leaves is told only where it was sent.
@@ -81,19 +81,25 @@ public sealed class OutboxService : IOutboxService
         }
     }
 
-    public async Task ResolveAsync(Guid id, string decision)
+    public Task ResolveAsync(Guid id, string decision)
     {
-        try
+        _watched.Add(id);
+        return ChangeAsync(token => _repository.ResolveAsync(id, decision, token));
+    }
+
+    public Task RescheduleAsync(Guid id, DateTimeOffset? sendAt)
+    {
+        if (sendAt is null)
         {
             _watched.Add(id);
-            Replace(await _repository.ResolveAsync(id, decision, _session.Lifetime));
         }
-        catch (Exception exception) when (RequestFailure.Matches(exception))
-        {
-            _session.EndIfRefused(exception);
-            await LoadAsync();
-        }
+
+        return ChangeAsync(token => _repository.RescheduleAsync(id, sendAt, token));
     }
+
+    public Task<bool> StoreSentCopyAsync(Guid id) => ChangeAsync(token => _repository.StoreSentCopyAsync(id, token));
+
+    public string GetMessageAddress(Guid id) => _repository.GetMessageAddress(id);
 
     public IReadOnlyList<string> FindRefused(OutboxItem item)
     {
@@ -114,7 +120,7 @@ public sealed class OutboxService : IOutboxService
         {
             var refused = FindRefused(item);
             var draft = await _repository.GetAsync(item.DraftId, _session.Lifetime);
-            draft = await _repository.SaveAsync(draft.Id, new(draft.From, Rest(draft.To), Rest(draft.Cc), Rest(draft.Bcc), draft.Subject, draft.Html, draft.Importance), draft.Etag, _session.Lifetime);
+            draft = await _repository.SaveAsync(draft.Id, new(draft.From, Rest(draft.To), Rest(draft.Cc), Rest(draft.Bcc), draft.Subject, draft.Html, draft.Importance, draft.IsPlainText), draft.Etag, _session.Lifetime);
             Track(await _repository.SendAsync(draft.Id, new(draft.Etag, undoSeconds), _session.Lifetime));
             return true;
 
@@ -134,6 +140,21 @@ public sealed class OutboxService : IOutboxService
     /// </summary>
     private bool IsLatest(OutboxItem item) => item.State != "failed" || !_items.Any(other => other.DraftId == item.DraftId && other.Id != item.Id
         && (other.State is not ("failed" or "canceled") || other.CreatedAt > item.CreatedAt));
+
+    private async Task<bool> ChangeAsync(Func<CancellationToken, Task<OutboxItem>> change)
+    {
+        try
+        {
+            Replace(await change(_session.Lifetime));
+            return true;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            await LoadAsync();
+            return false;
+        }
+    }
 
     private void Replace(OutboxItem item)
     {

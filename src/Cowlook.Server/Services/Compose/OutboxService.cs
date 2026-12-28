@@ -3,17 +3,21 @@ using Cowlook.Contracts;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Mail;
 using Cowlook.Server.Services.Sync;
 
 namespace Cowlook.Server.Services.Compose;
 
 internal sealed class OutboxService(
     IDraftRepository drafts, IOutboxRepository outbox, ISenderService senders, IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher,
-    OutboxWorker worker, ComposeFiles files, IAuditRepository audit, TimeProvider clock) : IOutboxService
+    OutboxWorker worker, ComposeFiles files, SentCopies copies, IMailboxEngine engine, IAuditRepository audit, TimeProvider clock) : IOutboxService
 {
     private const int MaxRecipients = 500;
     private static readonly TimeSpan Patience = TimeSpan.FromHours(24);
     private static readonly TimeSpan ShownFor = TimeSpan.FromDays(1);
+
+    /// <summary>What went wrong stays in sight for as long as something can be done about it.</summary>
+    private static readonly TimeSpan TroubleShownFor = TimeSpan.FromDays(7);
     private static readonly TimeSpan FurthestDate = TimeSpan.FromDays(365);
 
     public async Task<OutboxItem?> SendAsync(PrincipalScope scope, Guid draftId, SendRequest request, CancellationToken cancellationToken)
@@ -85,7 +89,8 @@ internal sealed class OutboxService(
     }
 
     public async Task<IReadOnlyList<OutboxItem>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
-        [.. (await outbox.ListAsync(scope, clock.GetUtcNow() - ShownFor, cancellationToken)).Select(ToItem)];
+        [.. (await outbox.ListAsync(scope, clock.GetUtcNow() - TroubleShownFor, cancellationToken))
+            .Where(item => item.FinishedAt is not { } end || end > clock.GetUtcNow() - ShownFor || item.State == SendStates.Failed || item.Warnings.Count != 0).Select(ToItem)];
 
     public async Task<OutboxItem> CancelAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
     {
@@ -105,7 +110,7 @@ internal sealed class OutboxService(
         var changed = item with
         {
             State = SendStates.Scheduled,
-            Stage = decision == "treatAsSent" ? SendStages.Submitted : null,
+            Stage = decision == "sendAgain" ? null : SendStages.Submitted,
             DataStartedAt = null,
             NextAttemptAt = now,
             Deadline = now + Patience
@@ -120,9 +125,61 @@ internal sealed class OutboxService(
         return ToItem(changed);
     }
 
-    internal static OutboxItem ToItem(SendOperationDto item) => new(item.Id, item.AccountId.Value, item.DraftId, item.State,
+    public async Task<OutboxItem> RescheduleAsync(PrincipalScope scope, Guid id, DateTimeOffset? sendAt, CancellationToken cancellationToken)
+    {
+        var item = await outbox.FindAsync(scope, id, cancellationToken) ?? throw new ResourceNotFoundException("outbox item");
+        var now = clock.GetUtcNow();
+        var time = sendAt is { } later && later > now ? (later < now + FurthestDate ? later.ToUniversalTime() : now + FurthestDate) : now;
+        var changed = item with { State = SendStates.Scheduled, NotBefore = time, NextAttemptAt = time, Deadline = time + Patience };
+        var account = new AccountScope(scope.PrincipalId, item.AccountId);
+        await StoreAsync(account, async () => item.Stage != SendStages.Submitted && await outbox.UpdateAsync(account, changed, [SendStates.Scheduled, SendStates.Waiting], cancellationToken)
+            ? true : throw new RequestRefusedException(ProblemCodes.TooLate), cancellationToken);
+        worker.Wake();
+        return ToItem(changed);
+    }
+
+    public async Task<OutboxItem> StoreSentCopyAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
+    {
+        var item = await outbox.FindAsync(scope, id, cancellationToken) ?? throw new ResourceNotFoundException("outbox item");
+        if (!item.Warnings.Contains(OutboxWarnings.SentCopyNotSaved))
+        {
+            return ToItem(item);
+        }
+
+        if (!File.Exists(files.PathOfMessage(id)))
+        {
+            throw new ResourceNotFoundException("message");
+        }
+
+        var account = new AccountScope(scope.PrincipalId, item.AccountId);
+        await engine.RunAsync(account, JobPriority.Command, async (store, services) =>
+        {
+            await copies.StoreAsync(store, services, account, item);
+            return true;
+        }, cancellationToken);
+        var stored = item with { Warnings = [.. item.Warnings.Where(warning => warning != OutboxWarnings.SentCopyNotSaved)] };
+        await StoreAsync(account, () => outbox.UpdateAsync(account, stored, [SendStates.Done], CancellationToken.None), CancellationToken.None);
+        ComposeFiles.Delete(files.PathOfMessage(id));
+        engine.RequestSync(account);
+        return ToItem(stored);
+    }
+
+    public async Task<MessageFile> OpenMessageAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
+    {
+        if (await outbox.FindAsync(scope, id, cancellationToken) is not { } item || !HasMessage(item))
+        {
+            throw new ResourceNotFoundException("message");
+        }
+
+        return new(await copies.OpenAsync(item), FileNames.Clean($"{(item.Subject.Length == 0 ? "message" : item.Subject)}.eml"));
+    }
+
+    private bool HasMessage(SendOperationDto item) => (item.State == SendStates.Unknown || item.Warnings.Count != 0) && File.Exists(files.PathOfMessage(item.Id));
+
+    private OutboxItem ToItem(SendOperationDto item) => new(item.Id, item.AccountId.Value, item.DraftId, item.State,
         item.State is SendStates.Scheduled or SendStates.Waiting ? item.NextAttemptAt : null, item.Subject, item.FromAddress, item.Recipients,
-        IsCancellable: item.State is SendStates.Scheduled or SendStates.Waiting && item.Stage != SendStages.Submitted, item.Problem, item.Detail, item.Warnings, item.CreatedAt, item.FinishedAt);
+        IsCancellable: item.State is SendStates.Scheduled or SendStates.Waiting && item.Stage != SendStages.Submitted, item.Problem, item.Detail, item.Warnings, item.CreatedAt, item.FinishedAt,
+        HasMessage(item));
 
     /// <summary>Ends the operation and gives the draft back.</summary>
     private async Task<OutboxItem> ReturnAsync(PrincipalScope scope, SendOperationDto item, string[] expected, CancellationToken cancellationToken)

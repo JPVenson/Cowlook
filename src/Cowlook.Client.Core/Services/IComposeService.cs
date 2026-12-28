@@ -63,4 +63,7 @@ public interface IComposeService
 
     /// <summary>Something about drafts has changed on the server.</summary>
     Task RefreshAsync();
+
+    /// <summary>Drafts no other device sees, because the mail server does not take them.</summary>
+    Task<IReadOnlyList<Draft>> FindOnlyHereAsync();
 }

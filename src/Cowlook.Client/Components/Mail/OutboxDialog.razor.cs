@@ -9,6 +9,8 @@ namespace Cowlook.Client.Components.Mail;
 public sealed partial class OutboxDialog : IDisposable
 {
     private ElementReference closeButton;
+    private OutboxItem? moved;
+    private Guid? storing;
 
     [Inject] private IOutboxService Outbox { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
@@ -33,8 +35,22 @@ public sealed partial class OutboxDialog : IDisposable
         "waiting" => Text["WaitingToSend"],
         "failed" => $"{Text["NotSent"]} {Text.Problem(item.Problem ?? "")}",
         "unknown" => Text["UnknownOutcome"],
+        "done" => Text["SentWithoutCopy"],
         _ => Text["Sending"]
     };
+
+    private Task RescheduleAsync(Guid id, DateTimeOffset? time)
+    {
+        moved = null;
+        return Outbox.RescheduleAsync(id, time);
+    }
+
+    private async Task StoreAsync(Guid id)
+    {
+        storing = id;
+        await Outbox.StoreSentCopyAsync(id);
+        storing = null;
+    }
 
     private async Task CancelAsync(Guid id)
     {

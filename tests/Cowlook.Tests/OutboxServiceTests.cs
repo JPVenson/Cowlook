@@ -31,11 +31,64 @@ public sealed class OutboxServiceTests
         OutboxItem Item(string state, int seconds) => new(Guid.CreateVersion7(), Guid.NewGuid(), draft, state, null, "Hello", "bob@example.test", ["ann@example.org"], false, null, null, [], Now.AddSeconds(seconds), null);
     }
 
+    [Fact]
+    public async Task Sending_to_the_others_changes_nothing_else_about_the_draft()
+    {
+        var (service, repository, session) = Create(new OutboxItem(Guid.CreateVersion7(), Guid.NewGuid(), Guid.CreateVersion7(), "failed", null, "Hello", "bob@example.test",
+            ["ann@example.org", "gone@example.org"], false, ProblemCodes.RecipientRefused, "gone@example.org: 550 No such user", [], Now, null));
+        using (session)
+        {
+            await service.LoadAsync();
+            Assert.True(await service.SendWithoutRefusedAsync(service.Open[0], undoSeconds: 0));
+            Assert.Equal((true, "low", "ann@example.org"), (repository.Saved!.IsPlainText, repository.Saved.Importance, Assert.Single(repository.Saved.To).Address));
+        }
+    }
+
+    [Fact]
+    public async Task A_message_that_has_left_without_a_copy_stays_in_reach()
+    {
+        var item = new OutboxItem(Guid.CreateVersion7(), Guid.NewGuid(), Guid.CreateVersion7(), "done", null, "Hello", "bob@example.test", ["ann@example.org"], false, null, null, [OutboxWarnings.SentCopyNotSaved], Now, Now);
+        var (service, repository, session) = Create(item);
+        using (session)
+        {
+            await service.LoadAsync();
+            Assert.Equal((item, item), (Assert.Single(service.Open), Assert.Single(service.Notices)));
+            Assert.True(await service.StoreSentCopyAsync(item.Id));
+            Assert.Empty(service.Open);
+        }
+    }
+
+    private static (OutboxService Service, Repository Repository, ClientSession Session) Create(params OutboxItem[] items)
+    {
+        var repository = DispatchProxy.Create<IComposeRepository, Repository>();
+        ((Repository)(object)repository).Items = items;
+        var session = new ClientSession(new ClientServiceTests.FakeNavigator());
+        return (new(repository, session, TimeProvider.System), (Repository)(object)repository, session);
+    }
+
     public class Repository : DispatchProxy
     {
         public IReadOnlyList<OutboxItem> Items { get; set; } = [];
+        public DraftContent? Saved { get; private set; }
 
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
-            targetMethod!.Name == nameof(IComposeRepository.ListOutboxAsync) ? Task.FromResult(Items) : throw new NotSupportedException(targetMethod.Name);
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            switch (targetMethod!.Name)
+            {
+                case nameof(IComposeRepository.ListOutboxAsync):
+                    return Task.FromResult(Items);
+                case nameof(IComposeRepository.GetAsync):
+                    return Task.FromResult(new Draft((Guid)args![0]!, Guid.Empty, "\"2\"", "new", null, new(null, "bob@example.test"), [new(null, "ann@example.org"), new(null, "gone@example.org")], [], [], "Hello", "<div>Hi</div>", "low", [], Now, IsPlainText: true));
+                case nameof(IComposeRepository.SaveAsync):
+                    Saved = (DraftContent)args![1]!;
+                    return Task.FromResult(new Draft((Guid)args[0]!, Guid.Empty, "\"3\"", "new", null, Saved.From, Saved.To, [], [], "Hello", Saved.Html, "low", [], Now));
+                case nameof(IComposeRepository.SendAsync):
+                    return Task.FromResult(Items[0] with { Id = Guid.CreateVersion7(), State = "scheduled" });
+                case nameof(IComposeRepository.StoreSentCopyAsync):
+                    return Task.FromResult(Items[0] with { Warnings = [] });
+                default:
+                    throw new NotSupportedException(targetMethod.Name);
+            }
+        }
     }
 }

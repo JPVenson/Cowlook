@@ -6,8 +6,8 @@ namespace Cowlook.Client.Core.Repositories;
 
 public sealed class HttpComposeRepository(ApiClient api) : IComposeRepository
 {
-    public async Task<IReadOnlyList<Draft>> ListAsync(CancellationToken cancellationToken) =>
-        (await api.GetAsync(Routes.Drafts, CowlookJsonContext.Default.DraftList, cancellationToken)).Items;
+    public async Task<IReadOnlyList<Draft>> ListOnlyHereAsync(CancellationToken cancellationToken) =>
+        (await api.GetAsync($"{Routes.Drafts}?onlyHere=true", CowlookJsonContext.Default.DraftList, cancellationToken)).Items;
 
     public Task<Draft> CreateAsync(DraftSeed seed, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Post, Routes.Drafts, seed, CowlookJsonContext.Default.DraftSeed, CowlookJsonContext.Default.Draft, cancellationToken);
@@ -40,4 +40,12 @@ public sealed class HttpComposeRepository(ApiClient api) : IComposeRepository
 
     public Task<OutboxItem> ResolveAsync(Guid operationId, string decision, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Post,
         $"{Routes.Outbox}/{operationId}/{Routes.OutboxResolve}", new(decision), CowlookJsonContext.Default.OutboxDecision, CowlookJsonContext.Default.OutboxItem, cancellationToken);
+
+    public Task<OutboxItem> RescheduleAsync(Guid operationId, DateTimeOffset? sendAt, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Post,
+        $"{Routes.Outbox}/{operationId}/{Routes.OutboxReschedule}", new(sendAt?.ToUniversalTime()), CowlookJsonContext.Default.OutboxReschedule, CowlookJsonContext.Default.OutboxItem, cancellationToken);
+
+    public Task<OutboxItem> StoreSentCopyAsync(Guid operationId, CancellationToken cancellationToken) =>
+        api.SendAsync(HttpMethod.Post, $"{Routes.Outbox}/{operationId}/{Routes.OutboxStoreCopy}", body: null, CowlookJsonContext.Default.OutboxItem, cancellationToken);
+
+    public string GetMessageAddress(Guid operationId) => $"/{Routes.ApiPrefix}/{Routes.Outbox}/{operationId}/message";
 }

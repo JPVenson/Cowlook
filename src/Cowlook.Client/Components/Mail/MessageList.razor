@@ -42,6 +42,10 @@
             }
         </div>
     }
+    @if (Mail.Folder?.Role == "drafts" && !Mail.IsAcrossFolders)
+    {
+        <UncopiedDrafts Opened="DraftOpened" />
+    }
     <div class="cl-rows" role="@(Mail.Total > 0 ? "list" : null)" aria-label="@(Mail.Total > 0 ? Text["Messages"] : null)" @key="listKey" data-cl-leading="@Settings.LeadingElement" data-cl-preview="@Settings.PreviewLines"
          data-cl-selecting="@(Selection.Count > 0 ? "true" : null)">
         @if (Mail.HasReadError)

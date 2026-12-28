@@ -62,6 +62,12 @@ internal sealed class OutboxRepository(CowlookDbContext database) : IOutboxRepos
             .Select(row => new { row.Id, row.AccountId, row.Account!.PrincipalId }).ToArrayAsync(cancellationToken))
             .Select(row => (new AccountScope(new(row.PrincipalId), new(row.AccountId)), row.Id))];
 
+    public async Task<IReadOnlyList<(AccountScope Account, Guid Id)>> ListArrivedAsync(DateTimeOffset createdAfter, CancellationToken cancellationToken) =>
+        [.. (await database.SendOperations.Unscoped("messages of unknown fate that have arrived").Where(row => row.State == SendStates.Unknown && row.CreatedAt > createdAfter
+                && database.MessageDetails.Any(message => message.AccountId == row.AccountId && message.InternetMessageId == row.InternetMessageId))
+            .Select(row => new { row.Id, row.AccountId, row.Account!.PrincipalId }).ToArrayAsync(cancellationToken))
+            .Select(row => (new AccountScope(new(row.PrincipalId), new(row.AccountId)), row.Id))];
+
     public async Task<IReadOnlySet<AccountId>> ListAccountsWithPendingAsync(DateTimeOffset dueBefore, CancellationToken cancellationToken) =>
         (await database.SendOperations.Unscoped("whose messages have not left").Where(row => row.FinishedAt == null && row.State != SendStates.Unknown && row.NotBefore < dueBefore)
             .Select(row => row.AccountId).Distinct().ToArrayAsync(cancellationToken)).Select(id => new AccountId(id)).ToHashSet();

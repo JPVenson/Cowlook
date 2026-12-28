@@ -9,8 +9,9 @@ namespace Cowlook.Server.Controllers;
 [Route(Routes.ApiPrefix + "/" + Routes.Drafts)]
 public sealed class DraftsController(IDraftService drafts, IOutboxService outbox) : ApiControllerBase
 {
+    /// <param name="onlyHere">Those the mailbox has no copy of, although it should have one by now.</param>
     [HttpGet]
-    public async Task<DraftList> ListAsync(CancellationToken cancellationToken) => new(await drafts.ListAsync(Scope, cancellationToken));
+    public async Task<DraftList> ListAsync([FromQuery] bool onlyHere, CancellationToken cancellationToken) => new(await drafts.ListAsync(Scope, onlyHere, cancellationToken));
 
     /// <summary>Starts a message: empty, as an answer, or from one in the Drafts folder.</summary>
     [HttpPost, RequestSizeLimit(64 * 1024), EnableRateLimiting(RateLimits.Write)]

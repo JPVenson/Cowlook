@@ -1,5 +1,4 @@
 using System.Data.Common;
-using System.Text;
 using Cowlook.Contracts;
 using Cowlook.Core.Credentials;
 using Cowlook.Core.Errors;
@@ -15,7 +14,7 @@ namespace Cowlook.Server.Services.Compose;
 /// that matters is the first byte of the message: before it a repetition is harmless, after it nothing is repeated without somebody deciding it.
 /// </summary>
 internal sealed partial class SendJob(
-    IOutboxRepository outbox, IDraftRepository drafts, IIdentityRepository identities, IAccountRepository accounts, IPeopleRepository people, IBackEndCredentialProvider credentials, IMailTransport transport, RefusedCredentials refusals, IMailboxEngine engine, MessageBuilder builder, DraftCopier copier, ComposeFiles files,
+    IOutboxRepository outbox, IDraftRepository drafts, IIdentityRepository identities, IAccountRepository accounts, IPeopleRepository people, IBackEndCredentialProvider credentials, IMailTransport transport, RefusedCredentials refusals, IMailboxEngine engine, MessageBuilder builder, SentCopies copies, DraftCopier copier, ComposeFiles files,
     IAuditRepository audit, IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher, TimeProvider clock, ILogger<SendJob> logger)
 {
     private static readonly TimeSpan[] Pauses =
@@ -172,7 +171,7 @@ internal sealed partial class SendJob(
         {
             await engine.RunAsync(account, JobPriority.Delivery, async (store, services) =>
             {
-                await StoreSentCopyAsync(store, services, account, item, path);
+                await copies.StoreAsync(store, services, account, item);
                 if (draft?.SourceId is { } source && await services.GetRequiredService<IMessageRepository>().ListTargetsAsync(scope, [source], CancellationToken.None) is [var target])
                 {
                     await MarkSourceAsync(store, target, draft.Mode == "forward" ? new(IsForwarded: true) : new(IsAnswered: true));
@@ -191,7 +190,7 @@ internal sealed partial class SendJob(
             }
 
             LogCopy(item.Id, exception.Message);
-            item = item with { Warnings = ["sent-copy-not-saved"] };
+            item = item with { Warnings = [OutboxWarnings.SentCopyNotSaved] };
         }
 
         await using (var transaction = await unitOfWork.BeginAsync(CancellationToken.None))
@@ -235,31 +234,6 @@ internal sealed partial class SendJob(
             // It may have been moved, or it lies in a folder of somebody else that can only be read.
             LogMark(exception.Message);
         }
-    }
-
-    private async Task StoreSentCopyAsync(IMailStore store, IServiceProvider services, AccountScope account, SendOperationDto item, string path)
-    {
-        // The folder of the sender if it is still there, otherwise the usual one.
-        var folders = await services.GetRequiredService<IFolderRepository>().ListAsync(new(account.PrincipalId), [account.AccountId], CancellationToken.None);
-        var wanted = AddressPattern.Choose((await services.GetRequiredService<IIdentityRepository>().ListAsync(new(account.PrincipalId), CancellationToken.None)).Where(identity => identity.AccountId == account.AccountId),
-            identity => (identity.Address, identity.Origin), item.FromAddress)?.SentFolder;
-        var sent = folders.FirstOrDefault(folder => folder.Id.Value == wanted && folder.IsSelectable)?.Path
-            ?? folders.FirstOrDefault(folder => folder.Role == FolderRoles.Sent)?.Path ?? await store.CreateFolderAsync(null, "Sent", CancellationToken.None);
-        if (await store.FindAsync(sent, item.InternetMessageId, CancellationToken.None) is not null)
-        {
-            return;
-        }
-
-        // Here, and only here, the hidden recipients are named.
-        await using var copy = files.CreateTemporary();
-        await copy.WriteAsync(Encoding.UTF8.GetBytes(item.BccHeader ?? ""));
-        await using (var message = ComposeFiles.Open(path))
-        {
-            await message.CopyToAsync(copy);
-        }
-
-        copy.Position = 0;
-        await store.AppendAsync(sent, copy, isDraft: false, item.DataStartedAt ?? item.CreatedAt, CancellationToken.None);
     }
 
     private async Task RememberAsync(AccountScope account, PrincipalScope scope, DraftDto draft)

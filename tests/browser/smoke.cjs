@@ -30,10 +30,10 @@ const call = (page, method, path, body) => page.evaluate(async ([method, path, b
 }, [method, path, body]);
 
 // Sends a message to the person themselves, past the form. Its subject finds it again.
-async function sendToMyself(page, subject, html) {
+async function sendToMyself(page, subject, html, sendAt) {
     const {id, from} = await call(page, "POST", "drafts", {mode: "new"});
     const {etag} = await call(page, "PUT", `drafts/${id}`, {from, to: [{name: null, address}], cc: [], bcc: [], subject, html});
-    await call(page, "POST", `drafts/${id}/actions/send`, {etag, undoSeconds: 0});
+    await call(page, "POST", `drafts/${id}/actions/send`, {etag, undoSeconds: 0, sendAt});
 }
 
 async function deleteForGood(page, subject) {
@@ -300,6 +300,20 @@ async function checkWriting(page, engine, screenshot) {
     // Nothing may be open that is deleted behind the back of the page. It would ask for it once more and be told 404.
     await page.reload();
     await row(page, subject).waitFor();
+    await deleteForGood(page, subject);
+    await row(page, subject).waitFor({state: "detached"});
+
+    // Put off for two days, and then sent at once after all.
+    await sendToMyself(page, subject, "<p>Later</p>", new Date(Date.now() + 2 * 864e5).toISOString());
+    await page.locator(".cl-folders button", {hasText: "Outbox"}).click();
+    await command(page, "outbox.changeTime").click();
+    await command(page, "dialog.confirm").click();
+    await command(page, "outbox.sendNow").waitFor();
+    await screenshot("outbox");
+    await command(page, "outbox.sendNow").click();
+    await page.locator('[data-cl-send-state="done"]').waitFor({timeout: 25000});
+    await command(page, "outbox.close").click();
+    await row(page, subject).waitFor({timeout: 25000});
     await deleteForGood(page, subject);
     await row(page, subject).waitFor({state: "detached"});
 

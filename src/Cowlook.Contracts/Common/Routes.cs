@@ -32,6 +32,8 @@ public static class Routes
     public const string Outbox = "outbox";
     public const string OutboxCancel = "actions/cancel";
     public const string OutboxResolve = "actions/resolve";
+    public const string OutboxReschedule = "actions/reschedule";
+    public const string OutboxStoreCopy = "actions/store-sent-copy";
     public const string Senders = "senders";
     public const string SenderCheck = "senders/actions/check";
     public const string Identities = "identities";

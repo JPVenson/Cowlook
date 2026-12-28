@@ -1,3 +1,8 @@
+@if (moved is { } chosen)
+{
+    <TimeDialog Title="@Text["ChangeSendTime"]" ConfirmLabel="@Text["Save"]" Value="chosen.NotBefore" Confirmed="time => RescheduleAsync(chosen.Id, time)" Cancelled="() => moved = null" />
+    return;
+}
 <section class="cl-outbox" role="dialog" aria-modal="true" aria-label="@Text["Outbox"]" @onkeydown="@(args => args.Key == "Escape" ? Close.InvokeAsync() : Task.CompletedTask)">
     <header class="cl-dialog-title">
         <h2>@Text["Outbox"]</h2>
@@ -16,6 +21,11 @@
                     <span class="cl-truncate">@Text["To"]: @string.Join("; ", item.Recipients)</span>
                     <small class="@(item.State is "failed" or "unknown" ? "cl-danger" : "")">@StateOf(item)</small>
                 </div>
+                @if (item is { IsCancellable: true, State: "scheduled" or "waiting" })
+                {
+                    <button type="button" data-cl-command="outbox.sendNow" @onclick="() => RescheduleAsync(item.Id, null)">@Text["SendNow"]</button>
+                    <button type="button" data-cl-command="outbox.changeTime" @onclick="() => moved = item">@Text["ChangeTime"]</button>
+                }
                 @if (item.IsCancellable)
                 {
                     <button type="button" data-cl-command="outbox.cancel" @onclick="() => CancelAsync(item.Id)">@Text["CancelSend"]</button>
@@ -23,6 +33,20 @@
                 else if (item.State == "failed")
                 {
                     <button type="button" data-cl-command="outbox.open" @onclick="() => DraftOpened.InvokeAsync(item.DraftId)">@Text["OpenDraft"]</button>
+                }
+                else if (item.State == "done")
+                {
+                    <button type="button" data-cl-command="outbox.storeCopy" disabled="@(storing == item.Id)" @onclick="() => StoreAsync(item.Id)">@Text["StoreCopyAgain"]</button>
+                }
+                else if (item.State == "unknown")
+                {
+                    <button type="button" data-cl-command="outbox.sendAgain" title="@Text["SendAgainHint"]" @onclick="@(() => Outbox.ResolveAsync(item.Id, "sendAgain"))">@Text["SendAgain"]</button>
+                    <button type="button" data-cl-command="outbox.treatAsSent" @onclick="@(() => Outbox.ResolveAsync(item.Id, "treatAsSent"))">@Text["TreatAsSent"]</button>
+                    <button type="button" data-cl-command="outbox.returnToDraft" @onclick="@(() => Outbox.ResolveAsync(item.Id, "returnToDraft"))">@Text["ReturnToDraft"]</button>
+                }
+                @if (item.HasMessage)
+                {
+                    <a class="cl-icon-button" href="@Outbox.GetMessageAddress(item.Id)" download data-cl-command="outbox.download" title="@Text["Download"]" aria-label="@Text["Download"]"><Icon Name="download" /></a>
                 }
             </li>
         }

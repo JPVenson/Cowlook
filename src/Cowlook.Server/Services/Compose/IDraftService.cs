@@ -8,7 +8,7 @@ public interface IDraftService
     /// <summary>Starts a message: empty, as an answer, or from one in the Drafts folder.</summary>
     Task<Draft> CreateAsync(PrincipalScope scope, DraftSeed seed, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<Draft>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Draft>> ListAsync(PrincipalScope scope, bool onlyHere, CancellationToken cancellationToken);
 
     Task<Draft> GetAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 

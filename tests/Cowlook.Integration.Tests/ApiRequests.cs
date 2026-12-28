@@ -52,6 +52,8 @@ internal static partial class ApiRequests
         ["postDraftSend"] = new("""POST drafts/{writtenDraftId}/actions/send {"etag":"\"2\"","undoSeconds":60}""", Ok),
         ["getOutbox"] = new("GET outbox"),
         ["postOutboxCancel"] = new("POST outbox/{operationId}/actions/cancel", Ok),
+        ["postOutboxReschedule"] = new("""POST outbox/{operationId}/actions/reschedule {"sendAt":"2027-12-01T08:00:00Z"}""", Ok),
+        ["postOutboxStoreCopy"] = new("POST outbox/{operationId}/actions/store-sent-copy", Ok),
         ["postOutboxResolve"] = new("""POST outbox/{unknownOperationId}/actions/resolve {"decision":"returnToDraft"}""", HttpStatusCode.Conflict),
         ["getSenders"] = new("GET senders"),
         ["postSenderCheck"] = new("""POST senders/actions/check {"accountId":"{accountId}","address":"other@example.test"}""", Ok),

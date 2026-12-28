@@ -130,6 +130,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<ComposeFiles>();
         services.AddSingleton<RefusedCredentials>();
         services.AddSingleton<DraftCopier>();
+        services.AddSingleton<SentCopies>();
         services.AddSingleton<SenderEnforcement>();
         services.AddSingleton<OutboxWorker>();
         services.AddHostedService(provider => provider.GetRequiredService<OutboxWorker>());

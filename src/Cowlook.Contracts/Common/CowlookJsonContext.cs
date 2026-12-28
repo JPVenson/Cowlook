@@ -28,6 +28,7 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(OutboxItem))]
 [JsonSerializable(typeof(OutboxList))]
 [JsonSerializable(typeof(OutboxDecision))]
+[JsonSerializable(typeof(OutboxReschedule))]
 [JsonSerializable(typeof(SenderCheck))]
 [JsonSerializable(typeof(SenderVerdict))]
 [JsonSerializable(typeof(SenderOptions))]

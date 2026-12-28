@@ -25,6 +25,9 @@
                     }
                     <button type="button" data-cl-command="compose.openFailed" @onclick="() => OpenAsync(item)">@Text["OpenDraft"]</button>
                     break;
+                case "done" when item.Warnings.Count > 0:
+                    <button type="button" data-cl-command="compose.storeCopy" disabled="@(sending == item.Id)" @onclick="() => StoreCopyAsync(item)">@Text["StoreCopyAgain"]</button>
+                    break;
                 case "unknown":
                     <button type="button" data-cl-command="compose.sendAgain" title="@Text["SendAgainHint"]" @onclick="@(() => Outbox.ResolveAsync(item.Id, "sendAgain"))">@Text["SendAgain"]</button>
                     <button type="button" data-cl-command="compose.treatAsSent" @onclick="@(() => Outbox.ResolveAsync(item.Id, "treatAsSent"))">@Text["TreatAsSent"]</button>

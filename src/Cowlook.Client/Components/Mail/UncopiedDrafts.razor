@@ -1,0 +1,10 @@
+@if (drafts.Count > 0)
+{
+    <div class="cl-message-bar cl-warning cl-uncopied" role="status">
+        <span>@(drafts.Count == 1 ? Text["DraftOnlyHere"] : Text.Format("DraftsOnlyHere", drafts.Count.ToString(Text.Culture)))</span>
+        @foreach (var draft in drafts.Take(Shown))
+        {
+            <button type="button" data-cl-command="mail.draft.onlyHere" @key="draft.Id" @onclick="() => Opened.InvokeAsync(draft.Id)">@(draft.Subject.Length == 0 ? Text["NoSubject"] : draft.Subject)</button>
+        }
+    </div>
+}

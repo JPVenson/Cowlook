@@ -213,4 +213,10 @@
   <data name="Grant.catchAll" xml:space="preserve"><value>Sammeladresse</value></data>
   <data name="Grant.aliasDomain" xml:space="preserve"><value>Alias-Domain</value></data>
   <data name="Grant.acl" xml:space="preserve"><value>von der Verwaltung erlaubt</value></data>
+  <data name="SendNow" xml:space="preserve"><value>Jetzt senden</value></data>
+  <data name="ChangeTime" xml:space="preserve"><value>Zeit ändern</value></data>
+  <data name="ChangeSendTime" xml:space="preserve"><value>Wann soll die Nachricht gesendet werden?</value></data>
+  <data name="StoreCopyAgain" xml:space="preserve"><value>Kopie noch einmal ablegen</value></data>
+  <data name="DraftOnlyHere" xml:space="preserve"><value>Ein Entwurf ist nur in cowlook gespeichert. Der Mailserver nimmt ihn nicht an, andere Geräte sehen ihn deshalb nicht.</value></data>
+  <data name="DraftsOnlyHere" xml:space="preserve"><value>{0} Entwürfe sind nur in cowlook gespeichert. Der Mailserver nimmt sie nicht an, andere Geräte sehen sie deshalb nicht.</value></data>
 </root>

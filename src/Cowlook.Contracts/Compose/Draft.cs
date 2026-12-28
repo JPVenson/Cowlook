@@ -8,6 +8,7 @@ namespace Cowlook.Contracts;
 /// <param name="AddressToCheck">
 /// The original was delivered to this address. If the mailbox may send from it, it is the right sender for the answer (D-106).
 /// </param>
+/// <param name="IsOnlyHere">The mailbox has had no copy of this version for some minutes, so other devices do not see it.</param>
 /// <param name="IsPlainText">The message leaves as text only. <paramref name="Html"/> has one block for each line then.</param>
 public sealed record Draft(
     Guid Id,
@@ -26,4 +27,5 @@ public sealed record Draft(
     DateTimeOffset SavedAt,
     Guid? LockedBy = null,
     string? AddressToCheck = null,
-    bool IsPlainText = false);
+    bool IsPlainText = false,
+    bool IsOnlyHere = false);

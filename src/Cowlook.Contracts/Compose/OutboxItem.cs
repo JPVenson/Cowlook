@@ -6,7 +6,8 @@ namespace Cowlook.Contracts;
 /// <param name="NotBefore">When it leaves, while it is scheduled or waiting.</param>
 /// <param name="Problem">A code of <see cref="ProblemCodes"/> for the text the person reads.</param>
 /// <param name="Detail">What the mail server said.</param>
-/// <param name="Warnings">For example <c>sent-copy-not-saved</c>.</param>
+/// <param name="Warnings">Constants of <see cref="OutboxWarnings"/>.</param>
+/// <param name="HasMessage">The message as it left, or was to leave, can be downloaded.</param>
 public sealed record OutboxItem(
     Guid Id,
     Guid AccountId,
@@ -21,4 +22,5 @@ public sealed record OutboxItem(
     string? Detail,
     IReadOnlyList<string> Warnings,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? FinishedAt);
+    DateTimeOffset? FinishedAt,
+    bool HasMessage = false);
