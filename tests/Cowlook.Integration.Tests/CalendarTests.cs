@@ -1,6 +1,10 @@
 using System.Net;
+using System.Net.Http.Json;
 using Cowlook.Contracts;
+using Cowlook.Persistence;
+using Cowlook.Server.Services.Groupware;
 using Cowlook.Server.Services.Sync;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using static Cowlook.Integration.Tests.GroupwareClient;
@@ -57,6 +61,23 @@ public sealed class CalendarTests(CowlookServer server)
 
         Task<CalendarSummary> ChangeAsync(CalendarChangeRequest change) =>
             client.SendAsync("PATCH", $"calendars/{work.Id}", change, Contract.CalendarChangeRequest, Contract.CalendarSummary);
+    }
+
+    [Fact]
+    public async Task Whoever_is_faster_than_the_first_look_at_the_server_is_served_all_the_same()
+    {
+        var users = await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => TestUser.SignInAsync(server)));
+        await Task.WhenAll(users.Select(async user =>
+        {
+            // Nothing is known about the calendars of this person yet, not even who they are there.
+            var engine = server.Services.GetRequiredService<GroupwareEngine>();
+            engine.Drop(user.Account);
+            await server.Services.InScopeAsync(user.Scope, services => services.GetRequiredService<CowlookDbContext>().GroupwareAccounts
+                .Where(row => row.AccountId == user.Account.AccountId.Value).ExecuteDeleteAsync(_token));
+            using var browser = user.OpenBrowser(server);
+            using var response = await browser.PostAsJsonAsync("api/v1/calendars", new(Guid.CreateVersion7(), user.Account.AccountId.Value, "Quick"), Contract.CalendarCreateRequest, _token);
+            Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(_token)}");
+        }));
     }
 
     [Fact]

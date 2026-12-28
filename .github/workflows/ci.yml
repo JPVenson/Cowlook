@@ -49,7 +49,7 @@ jobs:
           dotnet run --project src/Cowlook.Server --configuration Release --no-build --no-restore &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
-          curl --retry 12 --retry-delay 1 --retry-connrefused --fail http://localhost:5000/health
+          curl --retry 12 --retry-delay 1 --retry-connrefused --fail http://localhost:5000/status
           scripts/browser-test.sh
       - name: Enable the multi-platform image store
         uses: docker/setup-docker-action@v4

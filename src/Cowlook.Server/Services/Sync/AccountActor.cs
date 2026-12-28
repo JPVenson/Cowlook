@@ -3,6 +3,7 @@ using Cowlook.Core.Credentials;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
+using Cowlook.Server.Services.Operations;
 
 namespace Cowlook.Server.Services.Sync;
 
@@ -21,6 +22,7 @@ internal sealed partial class AccountActor : IAsyncDisposable
     private readonly IServiceScopeFactory _scopes;
     private readonly IMailStoreFactory _stores;
     private readonly RefusedCredentials _refusals;
+    private readonly StorageGuard _storage;
     private readonly TimeProvider _clock;
     private readonly ILogger<AccountActor> _logger;
     private readonly PriorityQueue<Job, (JobPriority, long)> _jobs = new();
@@ -38,9 +40,10 @@ internal sealed partial class AccountActor : IAsyncDisposable
     private DateTimeOffset _nextAttempt;
     private Exception? _lastFailure;
 
-    public AccountActor(AccountScope scope, IServiceScopeFactory scopes, IMailStoreFactory stores, RefusedCredentials refusals, TimeProvider clock, ILogger<AccountActor> logger)
+    public AccountActor(
+        AccountScope scope, IServiceScopeFactory scopes, IMailStoreFactory stores, RefusedCredentials refusals, StorageGuard storage, TimeProvider clock, ILogger<AccountActor> logger)
     {
-        (Scope, _scopes, _stores, _refusals, _clock, _logger) = (scope, scopes, stores, refusals, clock, logger);
+        (Scope, _scopes, _stores, _refusals, _storage, _clock, _logger) = (scope, scopes, stores, refusals, storage, clock, logger);
         _reader = new(scope);
         _work = Task.Run(WorkAsync);
         _watch = Task.Run(WatchAsync);
@@ -154,7 +157,7 @@ internal sealed partial class AccountActor : IAsyncDisposable
                     await RunAsync(job);
                 }
             }
-            else if (_reader.HasGaps && _store is { IsConnected: true })
+            else if (_reader.HasGaps && _store is { IsConnected: true } && _storage.Level == StorageLevel.Normal)
             {
                 // Nothing else to do: fetch older mail, one step at a time, so that whoever comes does not wait for long.
                 await RunAsync(new((store, services) => _reader.ReadOlderAsync(store, services, folderId: null, _stop.Token), Ignore));

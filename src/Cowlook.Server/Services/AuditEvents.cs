@@ -27,5 +27,17 @@ internal static class AuditEvents
     /// <summary>A filter of another program runs after cowlook's rules.</summary>
     public const string PreviousFilterIncluded = "rules.previous-included";
 
+    /// <summary>The cache of a mailbox was removed. The reason says why.</summary>
+    public const string DataPurged = "data.purged";
+
+    /// <summary>The operator ended all sessions of a person.</summary>
+    public const string SessionsRevoked = "sessions.revoked";
+
+    /// <summary>A backup was put back.</summary>
+    public const string RestoreFinalized = "restore.finalized";
+
+    /// <summary>Everything cowlook had of a person was removed.</summary>
+    public const string PrincipalRemoved = "principal.removed";
+
     public const string FilterReleased = "rules.released";
 }

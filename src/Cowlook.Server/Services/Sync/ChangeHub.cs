@@ -24,6 +24,8 @@ internal sealed class ChangeHub
         return channel.Reader;
     }
 
+    public int CountStreams() => _streams.Values.Sum(streams => streams.Count);
+
     public void Publish(PrincipalId principal, ChangeNotice notice)
     {
         if (_streams.TryGetValue(principal, out var streams))

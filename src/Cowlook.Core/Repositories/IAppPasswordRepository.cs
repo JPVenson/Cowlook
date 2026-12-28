@@ -16,5 +16,6 @@ public interface IAppPasswordRepository
     Task<bool> DeleteAsync(AccountScope scope, string grantId, CancellationToken cancellationToken);
 
     /// <summary>Marks every app password of a person as no longer wanted.</summary>
-    Task WithdrawAsync(PrincipalScope scope, CancellationToken cancellationToken);
+    /// <param name="atOnce">Forget the passwords now. Otherwise messages on their way may still use them (D-105, D-122).</param>
+    Task WithdrawAsync(PrincipalScope scope, bool atOnce, CancellationToken cancellationToken);
 }

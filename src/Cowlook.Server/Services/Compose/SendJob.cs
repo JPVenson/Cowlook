@@ -98,7 +98,7 @@ internal sealed partial class SendJob(
                 item = item with { Stage = SendStages.Submitted, Detail = result.Reply, Problem = null };
                 if (!await IsOwnAddressAsync(account, item.FromAddress))
                 {
-                    audit.Add(new(clock.GetUtcNow(), AuditEvents.SendAccepted, item.FromAddress, account.PrincipalId, account.AccountId, Detail: $"{item.Recipients.Count} recipients, {item.InternetMessageId}, {result.Reply}"));
+                    audit.Add(new(clock.GetUtcNow(), AuditEvents.SendAccepted, item.FromAddress, account.PrincipalId, account.AccountId, Detail: $"{item.Recipients.Count} recipients, {item.InternetMessageId}"));
                 }
 
                 await StoreAsync(account, item, SendStates.Running);
@@ -107,13 +107,13 @@ internal sealed partial class SendJob(
             case SubmissionOutcome.Refused:
                 if (result.Problem == SubmissionProblem.SenderRefused)
                 {
-                    audit.Add(new(clock.GetUtcNow(), AuditEvents.SendDenied, item.FromAddress, account.PrincipalId, account.AccountId, Detail: result.Reply));
+                    audit.Add(new(clock.GetUtcNow(), AuditEvents.SendDenied, item.FromAddress, account.PrincipalId, account.AccountId));
                 }
 
                 await FailAsync(account, item, ToCode(result.Problem), result.RefusedRecipients is { Count: > 0 } refused ? $"{string.Join(", ", refused)}: {result.Reply}" : result.Reply);
                 break;
             case SubmissionOutcome.Unknown:
-                audit.Add(new(clock.GetUtcNow(), AuditEvents.SendUnknown, item.FromAddress, account.PrincipalId, account.AccountId, Detail: $"{item.InternetMessageId}, {result.Reply}"));
+                audit.Add(new(clock.GetUtcNow(), AuditEvents.SendUnknown, item.FromAddress, account.PrincipalId, account.AccountId, Detail: item.InternetMessageId));
                 await StoreAsync(account, item with { State = SendStates.Unknown, NextAttemptAt = null, Detail = result.Reply }, SendStates.Running);
                 break;
             case SubmissionOutcome.CredentialRefused:

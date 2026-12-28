@@ -67,6 +67,7 @@ internal sealed class DraftRepository(CowlookDbContext database) : IDraftReposit
     public async Task<IReadOnlyList<(AccountScope Account, Guid Id)>> ListWithoutCopyAsync(DateTimeOffset before, CancellationToken cancellationToken) =>
         [.. (await database.Drafts.Unscoped("drafts whose copy is out of date")
             .Where(row => row.Revision > 1 && row.LockedBy == null && row.UpdatedAt < before && (row.CopyRevision == null || row.CopyRevision != row.Revision))
+            .OrderBy(row => row.UpdatedAt)
             .Select(row => new { row.Id, row.AccountId, row.Account!.PrincipalId }).Take(100).ToArrayAsync(cancellationToken))
             .Select(row => (new AccountScope(new(row.PrincipalId), new(row.AccountId)), row.Id))];
 

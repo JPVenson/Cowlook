@@ -68,6 +68,9 @@ internal sealed class OutboxRepository(CowlookDbContext database) : IOutboxRepos
 
     public Task<DateTimeOffset?> FindNextDueAsync(CancellationToken cancellationToken) => Due().MinAsync(row => row.NextAttemptAt, cancellationToken);
 
+    public Task BringForwardAsync(PrincipalScope scope, DateTimeOffset now, CancellationToken cancellationToken) =>
+        InScope(scope).Where(row => row.NextAttemptAt > now).ExecuteUpdateAsync(set => set.SetProperty(row => row.NextAttemptAt, now), cancellationToken);
+
     public async Task RecoverAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         await database.Database.ExecuteSqlAsync($"""

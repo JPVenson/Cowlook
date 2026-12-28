@@ -41,13 +41,17 @@ public sealed partial class ArchitectureTests
     }
 
     [Fact]
-    public void Only_three_lookups_work_without_a_scope()
+    public void Only_the_known_lookups_work_without_a_scope()
     {
         var sources = Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "src", "Cowlook.Persistence"), "*.cs", SearchOption.AllDirectories)
             .Where(path => Path.GetFileName(path) != "UnscopedQuery.cs").Select(File.ReadAllText).ToArray();
         Assert.All(sources, source => Assert.DoesNotContain("IgnoreQueryFilters", source, StringComparison.Ordinal));
-        Assert.Equal(["accounts of a back end at start-up", "drafts nobody has written in", "drafts whose copy is out of date", "operations that ended long ago",
-            "sessions past a time limit", "what is due to be sent", "which grants the server holds", "who is signing in", "whose cookie is this", "whose messages have not left"],
+        Assert.Equal(["accounts nobody uses any more", "accounts of a back end at start-up",
+            "drafts nobody has written in", "drafts whose copy is out of date", "every token from before a restore", "folders that are gone for long",
+            "how many grants the server holds", "how many messages wait", "how many people there are", "how many sessions are open", "operations that ended long ago",
+            "sessions past a time limit", "sessions that ended long ago", "the operator asks who is here", "what is due to be sent", "what was on its way before a restore",
+            "whether anybody is known", "which grants the server holds", "which messages on the disk are still to be sent", "who is signing in", "whose cookie is this",
+            "whose directories are on the disk", "whose messages are on the disk", "whose messages have not left", "whose uploads are on the disk"],
             sources.SelectMany(source => UnscopedReason().Matches(source)).Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal));
     }
 

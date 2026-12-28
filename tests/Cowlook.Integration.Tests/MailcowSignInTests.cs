@@ -10,6 +10,7 @@ using Cowlook.Persistence;
 using Cowlook.Persistence.Repositories;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services;
+using Cowlook.Server.Services.Operations;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -27,12 +28,14 @@ public sealed class MailcowSignInTests(CowlookServer server) : IAsyncLifetime
     private readonly TestClock _clock = new();
     private FakeMailcow _mailcow = null!;
     private WebApplicationFactory<Program> _host = null!;
+    private string _database = "";
 
     public async ValueTask InitializeAsync()
     {
         _mailcow = await FakeMailcow.StartAsync(_clock);
         _mailcow.AddMailbox(Alice);
-        _host = server.StartAnother(await server.CreateDatabaseAsync(), _clock, CowlookServer.ProductionSettings)
+        _database = await server.CreateDatabaseAsync();
+        _host = server.StartAnother(_database, _clock, CowlookServer.ProductionSettings)
             .WithWebHostBuilder(host => host.ConfigureTestServices(services => services.AddSingleton<IBroker>(_mailcow.CreateBrokerClient())));
     }
 
@@ -187,12 +190,51 @@ public sealed class MailcowSignInTests(CowlookServer server) : IAsyncLifetime
     {
         using var old = await SignInAsync();
         var before = Assert.Single(await ReadAsync(database => database.Principals.Unscoped("a test looks at everything").ToListAsync(_token)));
+
+        // What the former owner left on the disk: a message they opened, a file they attached, a message on its way.
+        var account = Assert.Single(await _host.Services.InScopeAsync(null, services => services.GetRequiredService<IAccountRepository>().ListScopesByBackEndAsync("mailcow", _token)));
+        var operation = await AddOperationAsync(account);
+        var root = server.DirectoryOf(_database);
+        string[] left = [$"cache/messages/{account.AccountId.Value:N}/{Guid.NewGuid():N}.eml", $"files/{account.AccountId.Value:N}/{Guid.NewGuid():N}", $"spool/{operation:N}.eml"];
+        foreach (var path in left.Select(path => Path.Combine(root, path)))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await File.WriteAllTextAsync(path, "Private", _token);
+        }
+
         _mailcow.AddMailbox(Alice, created: "2026-12-27 12:00:00");
         using var successor = await SignInAsync();
         var after = Assert.Single(await ReadAsync(database => database.Principals.Unscoped("a test looks at everything").ToListAsync(_token)));
         Assert.NotEqual(before.Id, after.Id);
         Assert.Equal(HttpStatusCode.Unauthorized, (await old.GetAsync("/api/v1/session")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await successor.GetAsync("/api/v1/session")).StatusCode);
+        Assert.All(left, path => Assert.False(File.Exists(Path.Combine(root, path)), path));
+        Assert.Empty(await ReadAsync(database => database.SendOperations.Unscoped("a test looks at everything").ToListAsync(_token)));
+        Assert.Contains(await AuditAsync(), line => (line.Name, line.Reason, line.PrincipalId) == (AuditEvents.PrincipalRemoved, AccountCleaner.MailboxRecreated, before.Id));
+    }
+
+    [Fact]
+    public async Task A_mailbox_that_is_gone_takes_its_copy_along_but_not_what_its_owner_wrote()
+    {
+        using var browser = await SignInAsync();
+        await SynchronizeAsync();
+        var account = Assert.Single(await _host.Services.InScopeAsync(null, services => services.GetRequiredService<IAccountRepository>().ListScopesByBackEndAsync("mailcow", _token)));
+        var file = Path.Combine(server.DirectoryOf(_database), "cache", "messages", $"{account.AccountId.Value:N}", $"{Guid.NewGuid():N}.eml");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        await File.WriteAllTextAsync(file, "Private", _token);
+        _mailcow.Mailboxes.Remove(Alice);
+        _clock.Advance(TimeSpan.FromHours(1));
+        await SynchronizeAsync();
+
+        // The job in the background was told about it and begins at once.
+        for (var attempt = 0; attempt < 100 && (await AuditAsync()).All(line => line.Name != AuditEvents.DataPurged); attempt++)
+        {
+            await Task.Delay(100, _token);
+        }
+
+        Assert.False(File.Exists(file));
+        Assert.Contains(await AuditAsync(), line => (line.Name, line.Reason) == (AuditEvents.DataPurged, AccountCleaner.MailboxGone));
+        Assert.Single(await ReadAsync(database => database.Principals.Unscoped("a test looks at everything").ToListAsync(_token)));
     }
 
     [Fact]
@@ -287,6 +329,20 @@ public sealed class MailcowSignInTests(CowlookServer server) : IAsyncLifetime
         var session = JsonNode.Parse(await (await browser.GetAsync("/api/v1/bootstrap")).Content.ReadAsStringAsync(_token))!["session"]!;
         browser.Principal = (string)session["principal"]!["id"]!;
         return browser;
+    }
+
+    private async Task<Guid> AddOperationAsync(Core.Identifiers.AccountScope account)
+    {
+        var now = _clock.GetUtcNow();
+        var operation = new SendOperationDto(Guid.CreateVersion7(), account.AccountId, Guid.CreateVersion7(), SendStates.Unknown, null, Alice, "Private", ["ann@example.org"], "a@b", now,
+            now, null, 1, now, null, null, null, [], now, null);
+        await _host.Services.InScopeAsync(new Core.Identifiers.PrincipalScope(account.PrincipalId), async services =>
+        {
+            await using var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(_token);
+            services.GetRequiredService<IOutboxRepository>().Add(account, operation);
+            await transaction.CommitAsync(_token);
+        });
+        return operation.Id;
     }
 
     private async Task RefuseAsync(Browser browser, string answer, string reason)

@@ -187,6 +187,18 @@ public sealed class ComposeTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task Whoever_has_sent_something_can_still_answer_and_keeps_the_own_address()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("Plans"));
+        using var browser = user.OpenBrowser(server);
+        var before = (await GetAsync(browser, "senders", CowlookJsonContext.Default.SenderOptions)).Identities;
+        await WaitAsync(browser, (await SendAsync(browser, await WriteAsync(browser, user.Address, "ann@example.org"))).Id, SendStates.Done);
+        Assert.Equal(before, (await GetAsync(browser, "senders", CowlookJsonContext.Default.SenderOptions)).Identities);
+        var answer = await CreateAsync(browser, new("reply", (await FindFirstAsync(browser, "inbox")).Id));
+        Assert.Equal((user.Address, "ben@example.org"), (answer.From.Address, Assert.Single(answer.To).Address));
+    }
+
+    [Fact]
     public async Task A_forwarded_message_takes_the_files_along()
     {
         var builder = new BodyBuilder { TextBody = "See the file" };

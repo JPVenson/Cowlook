@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Puts a backup set back (architecture/12, section 7.7). Server and broker must not run.
+#
+#   1. Configuration, secrets and keys, if they are lost and the set has them: cowlook-restore --installation <set>
+#      Files that are there already stay as they are.
+#   2. An empty database, and its tables: Cowlook.Server migrate, with the version of cowlook that made the set.
+#   3. The data: cowlook-restore <set>
+#   4. Cowlook.Server restore-finalize, so that nothing is sent twice. Then server and broker can start.
+#
+# It takes the same settings as cowlook-backup.
+set -Eeuo pipefail
+umask 077
+
+root=${COWLOOK_ROOT_DIRECTORY:-/opt/cowlook}
+password_file=${COWLOOK_DB_PASSWORD_FILE:-$root/secrets/db.password}
+export PGHOST=${PGHOST:-cowlook-db} PGDATABASE=${PGDATABASE:-cowlook} PGUSER=${PGUSER:-cowlook}
+
+fail() { echo "$1" >&2; exit 1; }
+query() { psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 --command "$1"; }
+
+is_installation=
+[[ ${1:-} != --installation ]] || { is_installation=1; shift; }
+[[ $# == 1 && $1 != -* ]] || { echo 'Usage: cowlook-restore [--installation] <directory of the set>' >&2; exit 64; }
+set_directory=$(realpath -- "$1")
+[[ -f "$set_directory/manifest.json" ]] || fail "$set_directory is no complete backup set."
+(cd "$set_directory" && sha256sum --check --quiet SHA256SUMS) || fail 'The set is damaged. Take another one.'
+
+if [[ -n $is_installation ]]; then
+    [[ -f "$set_directory/installation.tar" ]] || fail 'This set was made without configuration, secrets and keys.'
+    tar --extract --file "$set_directory/installation.tar" --directory "$root" --skip-old-files
+    echo 'Configuration, secrets and keys are back.'
+    exit
+fi
+
+PGPASSWORD=$(<"$password_file")
+export PGPASSWORD
+wanted=$(sed -n 's/.*"schema": "\([^"]*\)".*/\1/p' "$set_directory/manifest.json")
+present=$(query "SELECT \"MigrationId\" FROM \"__EFMigrationsHistory\" ORDER BY \"MigrationId\" DESC LIMIT 1") || fail 'The database has no tables yet. Run "Cowlook.Server migrate" first.'
+[[ $present == "$wanted" ]] || fail "The set needs the schema $wanted, and the database has $present. Use the version of cowlook that made the set."
+[[ $(query 'SELECT count(*) FROM core.principal') == 0 ]] || fail 'The database is not empty. A restore never mixes two states.'
+for directory in files spool; do
+    [[ -z $(find "$root/$directory" -type f -print -quit 2>/dev/null) ]] || fail "$root/$directory is not empty. A restore never mixes two states."
+done
+
+# Everything or nothing.
+pg_restore --data-only --single-transaction --exit-on-error --dbname="$PGDATABASE" "$set_directory/database.dump"
+tar --extract --file "$set_directory/files.tar" --directory "$root"
+echo 'Restored. Now run "Cowlook.Server restore-finalize", before any server starts.'

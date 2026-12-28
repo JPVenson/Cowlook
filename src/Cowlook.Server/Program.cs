@@ -6,15 +6,30 @@ using Cowlook.Server;
 using Cowlook.Server.Components;
 using Cowlook.Server.Configuration;
 using Cowlook.Server.Http;
+using Cowlook.Server.Logging;
+using Cowlook.Server.Management;
+using Cowlook.Server.Services.Operations;
+
+if (OperatorCommand.TryParse(args, out var command) && command is not null)
+{
+    return await new ManagementClient(StartupArguments.FindRootDirectory(), Console.Out, Console.Error).RunAsync(command);
+}
+
+if (StartupArguments.Parse(args) is not { } arguments)
+{
+    Console.Error.WriteLine(StartupArguments.Usage);
+    return ExitCodes.Usage;
+}
 
 var builder = WebApplication.CreateBuilder(args);
-var (options, process, exitCode) = StartupConfiguration.Load(builder, args);
+LogFormat.Add(builder.Logging, builder.Environment.IsDevelopment());
+var (options, exitCode) = StartupConfiguration.Load(builder, arguments);
 if (options is null)
 {
     return exitCode;
 }
 
-if (process == ConfigurationProcess.Broker)
+if (arguments.Process == ConfigurationProcess.Broker)
 {
     return await BrokerHost.RunAsync(builder, options);
 }
@@ -25,7 +40,12 @@ builder.Services.AddCowlookPersistence(new DbConnectionStringBuilder
     ConnectionString = options.Storage.ConnectionString,
     ["Password"] = SecretReader.Read(options.Storage.PasswordFile)
 }.ConnectionString);
-builder.Services.AddCowlookServices(options);
+if (arguments.StoreCommand is { } storeCommand)
+{
+    return await StoreCommands.RunAsync(builder.Services, storeCommand, Console.Out);
+}
+
+builder.Services.AddCowlookServices(options, builder.Environment.IsDevelopment());
 var backEnd = options.BackEnd!; // The configuration is refused without one.
 builder.Services.AddCowlookApi(backEnd.IsMailcow);
 builder.Services.AddMail(options, backEnd);
@@ -66,7 +86,8 @@ app.UseMiddleware<ApiProtectionMiddleware>();
 app.UseRateLimiter();
 app.UseAntiforgery();
 
-app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "cowlook" }));
+// For a watcher outside. What is wrong is in the log and in the answer to the operator's command.
+app.MapGet("/status", (StatusMonitor monitor) => Results.Text(monitor.State));
 app.MapStaticAssets();
 app.MapControllers();
 if (app.Environment.IsDevelopment())

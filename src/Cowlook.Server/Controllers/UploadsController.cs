@@ -16,7 +16,7 @@ public sealed class UploadsController(IDraftService drafts) : ApiControllerBase
     /// <param name="name">Name of the file.</param>
     /// <param name="inline">A picture inside of the text.</param>
     [HttpPost("{draftId:guid}/" + Routes.DraftAttachments), AcceptsFile, EnableRateLimiting(RateLimits.Write)]
-    [Problems(ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.DraftLocked, ProblemCodes.LimitExceeded, ProblemCodes.PayloadTooLarge)]
+    [Problems(ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.DraftLocked, ProblemCodes.LimitExceeded, ProblemCodes.PayloadTooLarge, ProblemCodes.StorageLow)]
     public Task<DraftAttachment> AddAsync(Guid draftId, [FromQuery] string name, [FromQuery] bool inline, CancellationToken cancellationToken) =>
         drafts.AddFileAsync(Scope, draftId, name, Request.ContentType, inline, Request.Body, cancellationToken);
 }

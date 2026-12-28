@@ -27,4 +27,7 @@ public static class SignInReasons
     public const string CredentialRejected = "credential-rejected";
 
     public const string MailboxUnavailable = "mailbox-unavailable";
+
+    /// <summary>The operator ended all sessions.</summary>
+    public const string Operator = "operator";
 }

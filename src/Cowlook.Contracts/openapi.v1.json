@@ -13677,6 +13677,16 @@
                 }
               }
             }
+          },
+          "507": {
+            "description": "`storage-low`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         },
         "security": [

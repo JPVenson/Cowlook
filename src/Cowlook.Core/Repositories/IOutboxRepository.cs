@@ -24,6 +24,9 @@ public interface IOutboxRepository
     /// <summary>When the next one is due, or null.</summary>
     Task<DateTimeOffset?> FindNextDueAsync(CancellationToken cancellationToken);
 
+    /// <summary>Lets everything of the person that waits for a later time be tried now.</summary>
+    Task BringForwardAsync(PrincipalScope scope, DateTimeOffset now, CancellationToken cancellationToken);
+
     /// <summary>After a start: what was running is due again, except where the message had begun to leave.</summary>
     Task RecoverAsync(DateTimeOffset now, CancellationToken cancellationToken);
 

@@ -8,16 +8,10 @@ namespace Cowlook.Server.Configuration;
 internal static class StartupConfiguration
 {
     /// <returns>The options, or null with the exit code if the process ends here.</returns>
-    public static (CowlookOptions? Options, ConfigurationProcess Process, int ExitCode) Load(WebApplicationBuilder builder, string[] args)
+    public static (CowlookOptions? Options, int ExitCode) Load(WebApplicationBuilder builder, StartupArguments arguments)
     {
-        if (StartupArguments.Parse(args) is not { } arguments)
-        {
-            Console.Error.WriteLine(StartupArguments.Usage);
-            return (null, default, ExitCodes.Usage);
-        }
-
         var isValid = TryLoad(builder.Configuration, builder.Environment, arguments, Console.Out, out var options);
-        return (isValid && !arguments.IsCheckOnly ? options : null, arguments.Process, isValid ? ExitCodes.Success : ExitCodes.InvalidConfiguration);
+        return (isValid && !arguments.IsCheckOnly ? options : null, isValid ? ExitCodes.Success : ExitCodes.InvalidConfiguration);
     }
 
     public static bool TryLoad(ConfigurationManager configuration, IHostEnvironment environment, StartupArguments arguments,

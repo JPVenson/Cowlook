@@ -41,6 +41,7 @@ internal static class ProblemCatalog
             [ProblemCodes.UnsupportedByAccount] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.LimitExceeded] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.OverQuota] = (StatusCodes.Status507InsufficientStorage, false),
+            [ProblemCodes.StorageLow] = (StatusCodes.Status507InsufficientStorage, true),
             [ProblemCodes.PolicyViolation] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.RulesForeignScript] = (StatusCodes.Status409Conflict, false),
             [ProblemCodes.RulesScriptRejected] = (StatusCodes.Status422UnprocessableEntity, false),

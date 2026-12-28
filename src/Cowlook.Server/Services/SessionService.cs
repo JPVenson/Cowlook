@@ -85,7 +85,7 @@ internal sealed class SessionService(
         var now = clock.GetUtcNow();
         await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
         await sessions.EndAllAsync(scope, SignInReasons.SignedOut, now, cancellationToken);
-        await passwords.WithdrawAsync(scope, cancellationToken);
+        await passwords.WithdrawAsync(scope, atOnce: false, cancellationToken);
         audit.Add(new(now, AuditEvents.SessionEnded, SignInReasons.SignedOut, scope.PrincipalId));
         await transaction.CommitAsync(cancellationToken);
         hub.Publish(scope.PrincipalId, new(EndReason: SignInReasons.SignedOut));

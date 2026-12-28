@@ -33,6 +33,9 @@ internal sealed partial class DatabaseStartup(
         }
     }
 
+    public async Task<(string? Applied, string Newest)> GetSchemaAsync(CancellationToken cancellationToken) =>
+        ((await database.Database.GetAppliedMigrationsAsync(cancellationToken)).LastOrDefault(), database.Database.GetMigrations().Last());
+
     private async Task<bool> LockAndMigrateAsync(CancellationToken cancellationToken)
     {
         if (!await instanceLock.HoldAsync(cancellationToken))

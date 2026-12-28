@@ -13,13 +13,16 @@ using Cowlook.Providers.Sieve;
 using Cowlook.Rendering;
 using Cowlook.Server.Configuration;
 using Cowlook.Server.Http;
+using Cowlook.Server.Management;
 using Cowlook.Server.Services;
 using Cowlook.Server.Services.Compose;
 using Cowlook.Server.Services.Development;
 using Cowlook.Server.Services.Groupware;
 using Cowlook.Server.Services.Mail;
+using Cowlook.Server.Services.Operations;
 using Cowlook.Server.Services.Rules;
 using Cowlook.Server.Services.Sync;
+using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 
@@ -28,7 +31,7 @@ namespace Cowlook.Server;
 /// <summary>The composition root: one method per layer.</summary>
 internal static class ServerServiceCollectionExtensions
 {
-    public static IServiceCollection AddCowlookServices(this IServiceCollection services, CowlookOptions options)
+    public static IServiceCollection AddCowlookServices(this IServiceCollection services, CowlookOptions options, bool isDevelopment)
     {
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(options);
@@ -62,8 +65,21 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton(options.Storage);
         services.AddSingleton(options.Content);
         services.AddHostedService<SessionSweeper>();
+        services.AddSingleton<ClientErrorLog>();
+        services.AddSingleton<IDiskSpace, DiskSpace>();
+        services.AddSingleton<StorageGuard>();
+        services.AddHostedService(provider => provider.GetRequiredService<StorageGuard>());
         services.AddSingleton<SystemScopeRunner>();
         services.AddHostedService<SingleInstanceGuard>();
+
+        // Shorter than the time a container gets to stop, so that everything ends in order.
+        services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(20));
+        if (!isDevelopment)
+        {
+            // Every address is built from the configured one, so nobody has a reason to ask for another (architecture/12, section 4.2).
+            services.Configure<HostFilteringOptions>(filter => (filter.AllowedHosts, filter.IncludeFailureMessage) = ([options.Hosting.PublicUrl.Host], false));
+        }
+
         return services;
     }
 
@@ -75,6 +91,16 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<ChangeHub>();
         services.AddScoped<ChangePublisher>();
         services.AddSingleton<MailboxEngine>();
+        services.AddSingleton<AccountCleaner>();
+        services.AddSingleton<BackupInspector>();
+        services.AddSingleton<StatusReader>();
+        services.AddSingleton<OperatorService>();
+        services.AddHostedService<ManagementListener>();
+        services.AddSingleton<StatusMonitor>();
+        services.AddHostedService(provider => provider.GetRequiredService<StatusMonitor>());
+        services.AddSingleton<FileSweeper>();
+        services.AddSingleton<RetentionJob>();
+        services.AddHostedService(provider => provider.GetRequiredService<RetentionJob>());
         services.AddSingleton<IMailboxEngine>(provider => provider.GetRequiredService<MailboxEngine>());
         services.AddHostedService(provider => provider.GetRequiredService<MailboxEngine>());
         services.AddScoped<IMessageListService, MessageListService>();

@@ -24,6 +24,7 @@ public sealed partial class SignedOut
         SignInReasons.PasswordChangeRequired or SignInReasons.AccessDisabled or SignInReasons.NoMailbox or SignInReasons.NotAllowed
             or SignInReasons.StateInvalid or SignInReasons.WrongCredentials or SignInReasons.ConfigurationError
             or SignInReasons.CredentialRejected => $"Reason.{Reason}",
+        SignInReasons.Operator => $"Reason.{SignInReasons.CredentialRejected}",
         SignInReasons.TemporarilyUnavailable => "Reason.temporarily-unavailable",
         _ => "Reason.signed-out"
     };

@@ -9,7 +9,7 @@ public static class SearchText
     public static string Fold(string text)
     {
         var result = new StringBuilder(text.Length);
-        foreach (var sign in text.Normalize(NormalizationForm.FormD))
+        foreach (var sign in Repair(text).Normalize(NormalizationForm.FormD))
         {
             if (CharUnicodeInfo.GetUnicodeCategory(sign) == UnicodeCategory.NonSpacingMark)
             {
@@ -21,6 +21,10 @@ public static class SearchText
 
         return result.ToString().Normalize(NormalizationForm.FormC);
     }
+
+    /// <summary>The normalisation throws at half a pair of surrogates and at U+FFFE, and anybody can send or type these.</summary>
+    private static string Repair(string text) =>
+        Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(text)).Replace("\uFFFE", "", StringComparison.Ordinal);
 
     /// <returns>The folded words of what somebody typed, or null if there are none.</returns>
     public static IReadOnlyList<string>? ToWords(string? text) =>

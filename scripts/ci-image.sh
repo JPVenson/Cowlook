@@ -54,7 +54,8 @@ check_image() (
     [[ $(docker inspect --format '{{.Config.User}}' "$container") == 1654:1654 ]]
     if ! address=$(docker port "$container" 8080/tcp) || \
        ! curl --silent --show-error --fail --retry 20 --retry-delay 1 --retry-all-errors \
-        --max-time 10 "http://$address/health"; then
+        --max-time 10 --header 'Host: cowlook.invalid' "http://$address/status" || \
+       ! docker exec "$container" /app/Cowlook.Server healthcheck; then
         docker logs "$container" >&2
         exit 1
     fi

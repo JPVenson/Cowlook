@@ -51,9 +51,11 @@ internal sealed partial class GroupwareActor : IAsyncDisposable
         {
             await _writes.WaitAsync(_stopped);
             hasTurn = true;
+            var providers = await OpenAsync();
+            await _reader.PrepareAsync(providers.Calendars, _stopped);
             await using var scope = _scopes.CreateAsyncScope();
             scope.ServiceProvider.GetRequiredService<DataScope>().Bind(new SystemScope(Scope));
-            return await work(await OpenAsync(), scope.ServiceProvider);
+            return await work(providers, scope.ServiceProvider);
         }
         catch (OperationCanceledException exception) when (_stopped.IsCancellationRequested)
         {

@@ -65,6 +65,9 @@ internal sealed class SessionRepository(CowlookDbContext database) : ISessionRep
         return [.. rows.Select(ToDto.Compile())];
     }
 
+    public Task DeleteEndedAsync(DateTimeOffset before, CancellationToken cancellationToken) =>
+        database.Sessions.Unscoped("sessions that ended long ago").Where(row => row.EndedAt < before).ExecuteDeleteAsync(cancellationToken);
+
     public Task<int> EndAllAsync(PrincipalScope scope, string reason, DateTimeOffset at, CancellationToken cancellationToken) =>
         EndAsync(Active(scope), reason, at, cancellationToken);
 

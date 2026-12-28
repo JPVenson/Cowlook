@@ -22,6 +22,9 @@ public interface ISessionRepository
     /// <summary>Ends every session, of whoever, that has passed a time limit. For the sweeper only.</summary>
     Task<IReadOnlyList<SessionDto>> EndExpiredAsync(SessionPolicy policy, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>Forgets sessions, of whoever, that ended before the time given. For the sweeper only.</summary>
+    Task DeleteEndedAsync(DateTimeOffset before, CancellationToken cancellationToken);
+
     /// <returns>How many sessions ended.</returns>
     Task<int> EndAllAsync(PrincipalScope scope, string reason, DateTimeOffset at, CancellationToken cancellationToken);
 }

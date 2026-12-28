@@ -51,6 +51,9 @@ public static class ProblemCodes
     /// <summary>The mailbox has no room left.</summary>
     public const string OverQuota = "over-quota";
 
+    /// <summary>The disk of cowlook itself is nearly full, so it takes no files.</summary>
+    public const string StorageLow = "storage-low";
+
     /// <summary>The operator does not allow this target.</summary>
     public const string PolicyViolation = "policy-violation";
 

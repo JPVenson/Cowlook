@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Saves what only cowlook has (architecture/12, section 7.7): settings, identities, signatures, drafts, waiting messages and the audit
+# log out of the database, uploaded files and messages on their way out from the disk. The server keeps running.
+#
+# Not saved, because it is built again: sessions and app passwords (everybody signs in again), and everything that is a copy of the
+# mailbox. With --with-installation configuration, secrets and keys are saved too. Such a set is as sensitive as the server itself.
+#
+# It runs where the PostgreSQL tools are, usually in a container of the PostgreSQL image. The connection comes from PGHOST, PGPORT,
+# PGDATABASE and PGUSER, the password from a file.
+set -Eeuo pipefail
+umask 077
+
+root=${COWLOOK_ROOT_DIRECTORY:-/opt/cowlook}
+target=${COWLOOK_BACKUP_DIRECTORY:-$root/backup}
+password_file=${COWLOOK_DB_PASSWORD_FILE:-$root/secrets/db.password}
+keep=${COWLOOK_BACKUP_KEEP:-14}
+min_free_mib=${COWLOOK_BACKUP_MIN_FREE_MIB:-5120}
+export PGHOST=${PGHOST:-cowlook-db} PGDATABASE=${PGDATABASE:-cowlook} PGUSER=${PGUSER:-cowlook}
+
+with_installation=
+daily=
+for argument in "$@"; do
+    case "$argument" in
+        --with-installation) with_installation=1 ;;
+        --daily) daily=1 ;;
+        *) echo 'Usage: cowlook-backup [--with-installation] [--daily]' >&2; exit 64 ;;
+    esac
+done
+[[ $keep =~ ^[1-9][0-9]*$ ]] || { echo 'COWLOOK_BACKUP_KEEP must be a number above zero.' >&2; exit 64; }
+
+query() { psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 --command "$1"; }
+
+backup() (
+    PGPASSWORD=$(<"$password_file")
+    export PGPASSWORD
+    mkdir -p "$target"
+    chmod 755 "$target"
+    free=$(( $(df --output=avail --block-size=1M "$target" | tail -1) ))
+    if (( free < min_free_mib )); then
+        echo "Only $free MiB are free for backups, less than $min_free_mib. Nothing was saved." >&2
+        exit 1
+    fi
+
+    name=$(date --utc +%Y%m%dT%H%M%SZ)
+    staging="$target/.$name"
+    rm -rf "$target"/.[0-9]*T[0-9]*Z # left behind by a run that was killed
+    mkdir "$staging"
+    trap 'rm -rf "$staging"' EXIT
+
+    # The database first. A file that is missing then belongs to a message that has left in between.
+    schema=$(query 'SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 1')
+    pg_dump --format=custom --data-only --strict-names --schema=core --schema=audit --file="$staging/database.dump"
+    present=()
+    for directory in files spool; do [[ ! -d "$root/$directory" ]] || present+=("$directory"); done
+
+    # A file that disappears while it is read was sent or removed. That is no reason to have no backup (exit code 1).
+    status=0
+    tar --create --file "$staging/files.tar" --directory "$root" --exclude '*.tmp' --exclude '*.new' --warning=no-file-changed \
+        --ignore-failed-read --files-from <(printf '%s\n' "${present[@]}") || status=$?
+    (( status <= 1 )) || exit "$status"
+    if [[ -n $with_installation ]]; then
+        present=()
+        for directory in config secrets keys; do [[ ! -d "$root/$directory" ]] || present+=("$directory"); done
+        tar --create --file "$staging/installation.tar" --directory "$root" "${present[@]}"
+    fi
+
+    (cd "$staging" && sha256sum ./*.dump ./*.tar > SHA256SUMS)
+    printf '{ "time": "%s", "schema": "%s", "postgres": "%s", "withInstallation": %s }\n' \
+        "$name" "$schema" "$(query 'SHOW server_version')" "$([[ -n $with_installation ]] && echo true || echo false)" > "$staging/manifest.json"
+
+    # The server may see that there is a set and how old it is, but nothing of what is in it.
+    chmod 711 "$staging"
+    sync --file-system "$staging"
+    mv "$staging" "$target/$name"
+    trap - EXIT
+
+    # Only names of this form are sets. Whatever else lies there belongs to somebody else.
+    find "$target" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]{8}T[0-9]{6}Z' | sort --reverse | tail -n "+$((keep + 1))" \
+        | while IFS= read -r old; do rm -rf "$old"; done
+    echo "$target/$name"
+)
+
+if [[ -z $daily ]]; then
+    backup
+    exit
+fi
+
+# As a process of its own, because the shell ignores errors inside of a function whose result is asked for.
+while true; do
+    if "$BASH" "${BASH_SOURCE[0]}" ${with_installation:+--with-installation}; then pause=86400; else pause=3600; echo 'The backup failed. The next attempt is in an hour.' >&2; fi
+    sleep "$pause" & wait $!
+done

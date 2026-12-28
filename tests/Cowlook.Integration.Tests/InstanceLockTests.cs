@@ -29,7 +29,7 @@ public sealed class InstanceLockTests(CowlookServer server)
         async Task<HttpStatusCode> AskAsync(WebApplicationFactory<Program> instance)
         {
             using var client = instance.CreateClient();
-            using var response = await client.GetAsync("health", _token);
+            using var response = await client.GetAsync("status", _token);
             return response.StatusCode;
         }
     }

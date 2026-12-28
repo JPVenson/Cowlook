@@ -1,6 +1,7 @@
 using Cowlook.Contracts;
 using Cowlook.Server.Services;
 using Microsoft.AspNetCore.Components.Endpoints;
+using Microsoft.AspNetCore.StaticAssets;
 
 namespace Cowlook.Server.Http;
 
@@ -20,13 +21,14 @@ internal sealed class ResponseHeadersMiddleware(RequestDelegate next)
         headers["Referrer-Policy"] = "no-referrer";
         headers["Cross-Origin-Resource-Policy"] = "same-origin";
 
-        var isApi = context.Request.Path.StartsWithSegments("/api");
-        if (isApi)
+        if (context.Request.Path.StartsWithSegments("/api"))
         {
             headers[ApiHeaders.Build] = BuildInfo.Id;
         }
 
-        if (isApi || context.Request.Path.StartsWithSegments("/auth") || FindPage(context) is not null)
+        // Scripts, styles and pictures of the program itself say how long they may be kept. Everything else, also what does not
+        // exist, gets the strictest set, so that a new route cannot forget it.
+        if (context.GetEndpoint()?.Metadata.GetMetadata<StaticAssetDescriptor>() is null)
         {
             headers.XFrameOptions = "DENY";
             headers["X-Robots-Tag"] = "noindex, nofollow";

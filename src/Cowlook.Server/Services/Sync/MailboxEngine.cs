@@ -3,12 +3,13 @@ using System.Data.Common;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Operations;
 
 namespace Cowlook.Server.Services.Sync;
 
 internal sealed partial class MailboxEngine(
-    IServiceScopeFactory scopes, IMailStoreFactory stores, RefusedCredentials refusals, TimeProvider clock, ILoggerFactory loggers, ILogger<MailboxEngine> logger,
-    IEnumerable<IPresenceFollower> followers)
+    IServiceScopeFactory scopes, IMailStoreFactory stores, RefusedCredentials refusals, StorageGuard storage, TimeProvider clock, ILoggerFactory loggers,
+    ILogger<MailboxEngine> logger, IEnumerable<IPresenceFollower> followers)
     : BackgroundService, IMailboxEngine
 {
     /// <summary>How long an account stays connected after its owner was here last.</summary>
@@ -45,20 +46,21 @@ internal sealed partial class MailboxEngine(
 
     public void RequestOlder(AccountScope scope, FolderId folderId) => GetActor(scope).RequestOlder(folderId);
 
-    public void Drop(AccountScope scope)
+    public void Drop(AccountScope scope) => _ = DropAsync(scope);
+
+    public Task DropAsync(AccountScope scope)
     {
         foreach (var follower in followers)
         {
             follower.Drop(scope);
         }
 
-        if (_actors.TryRemove(scope.AccountId, out var actor))
-        {
-            _ = StopAsync(actor);
-        }
+        return _actors.TryRemove(scope.AccountId, out var actor) ? StopAsync(actor) : Task.CompletedTask;
     }
 
     public AccountActivity GetActivity(AccountId accountId) => _actors.TryGetValue(accountId, out var actor) ? actor.Activity : AccountActivity.Stopped;
+
+    public IReadOnlyList<AccountActivity> ListActivities() => [.. _actors.Values.Select(actor => actor.Activity)];
 
     public IReadOnlyList<AccountScope> ListPresentAccounts()
     {
@@ -97,7 +99,7 @@ internal sealed partial class MailboxEngine(
     private bool IsPresent(PrincipalId principal, DateTimeOffset now) => _presence.TryGetValue(principal, out var last) && now - last <= Linger;
 
     private AccountActor GetActor(AccountScope scope) => _actors.GetOrAdd(scope.AccountId, _ => new AccountActor(
-        scope, scopes, stores, refusals, clock, loggers.CreateLogger<AccountActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength });
+        scope, scopes, stores, refusals, storage, clock, loggers.CreateLogger<AccountActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength });
 
     private async Task ActivateAsync(PrincipalScope scope)
     {

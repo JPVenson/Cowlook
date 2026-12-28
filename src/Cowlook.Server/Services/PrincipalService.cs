@@ -1,6 +1,7 @@
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Operations;
 
 namespace Cowlook.Server.Services;
 
@@ -11,7 +12,7 @@ internal sealed class PrincipalService(
     IChangeScopeRepository changes,
     IUnitOfWork unitOfWork,
     DataScope dataScope,
-    IServiceScopeFactory scopes,
+    AccountCleaner cleaner,
     TimeProvider clock) : IPrincipalService
 {
     public async Task<PrincipalScope> FindOrCreateAsync(SignInIdentity identity, CancellationToken cancellationToken)
@@ -43,10 +44,7 @@ internal sealed class PrincipalService(
         if (identity.MailboxCreatedAt is { } createdAt && principal.MailboxCreatedAt != createdAt)
         {
             // Another mailbox under an address that was used before. Its owner must not see what the other one left (D-67).
-            // In a scope of its own, because this one is going to work for the new principal.
-            await using var services = scopes.CreateAsyncScope();
-            services.ServiceProvider.GetRequiredService<DataScope>().Bind(scope);
-            await services.ServiceProvider.GetRequiredService<IPrincipalRepository>().DeleteAsync(scope, cancellationToken);
+            await cleaner.RemoveAsync(scope, AccountCleaner.MailboxRecreated, cancellationToken);
             return null;
         }
 

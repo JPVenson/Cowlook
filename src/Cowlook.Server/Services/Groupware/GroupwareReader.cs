@@ -20,30 +20,41 @@ internal sealed class GroupwareReader(
     private const int ListAttempts = 5;
 
     private readonly PrincipalScope _principal = new(account.PrincipalId);
-    private GroupwareAccountDto? _account;
+    private readonly Lock _gate = new();
+    private Task<GroupwareAccountDto>? _account;
     private DateTimeOffset _nextMaintenance;
 
     /// <param name="noteLoading">Called if something is read for the first time, which takes longer.</param>
     public async Task RunAsync(IGroupwareProviders providers, bool withBooks, Action noteLoading, CancellationToken cancellationToken)
     {
-        _account ??= await ReadAccountAsync(providers.Calendars, cancellationToken);
-        var (calendars, markers) = await ListCalendarsAsync(providers.Calendars, _account, cancellationToken);
+        var info = await PrepareAsync(providers.Calendars, cancellationToken);
+        var (calendars, markers) = await ListCalendarsAsync(providers.Calendars, info, cancellationToken);
         if (calendars.Any(calendar => calendar.ComparedAt is null))
         {
             noteLoading();
         }
 
-        await MaintainAsync(_account, cancellationToken);
+        await MaintainAsync(info, cancellationToken);
 
         // A calendar somebody waits for comes first.
         foreach (var calendar in calendars.OrderByDescending(calendar => calendar.Preference.IsVisible))
         {
-            await SkipIfGoneAsync(() => ReadCalendarAsync(providers.Calendars, calendar, markers[calendar.Listed.RemoteKey], _account, cancellationToken));
+            await SkipIfGoneAsync(() => ReadCalendarAsync(providers.Calendars, calendar, markers[calendar.Listed.RemoteKey], info, cancellationToken));
         }
 
         if (withBooks)
         {
             await ReadBooksAsync(providers.Contacts, cancellationToken);
+        }
+    }
+
+    /// <summary>Finds out who the person is at the server. A write needs that too, and may come before the first pass has got so far.</summary>
+    public Task<GroupwareAccountDto> PrepareAsync(ICalendarProvider provider, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            // Whoever comes second waits for the same answer. After a failure the server is asked again.
+            return _account is null or { IsCompleted: true, IsCompletedSuccessfully: false } ? _account = ReadAccountAsync(provider, cancellationToken) : _account;
         }
     }
 

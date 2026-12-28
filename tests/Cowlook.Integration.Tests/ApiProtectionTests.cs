@@ -156,6 +156,7 @@ public sealed class ApiProtectionTests(CowlookServer server)
     {
         await using var production = server.StartAnother(await server.CreateDatabaseAsync(), null, CowlookServer.ProductionSettings);
         using var browser = TestUser.OpenAnonymousBrowser(production);
+        browser.DefaultRequestHeaders.Host = "mail.example"; // In production the server answers to no other name.
         using var signIn = await browser.PostAsync("auth/dev-sign-in", new FormUrlEncodedContent([]), _token);
         Assert.Equal(HttpStatusCode.NotFound, signIn.StatusCode);
         Assert.DoesNotContain("dev-sign-in", await browser.GetStringAsync("login", _token));

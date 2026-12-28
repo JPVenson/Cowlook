@@ -9,6 +9,7 @@ using Cowlook.Core.Mail;
 using Cowlook.Core.Rendering;
 using Cowlook.Core.Repositories;
 using Cowlook.Server.Services.Mail;
+using Cowlook.Server.Services.Operations;
 using Cowlook.Server.Services.Sync;
 using Microsoft.Extensions.Localization;
 
@@ -16,7 +17,7 @@ namespace Cowlook.Server.Services.Compose;
 
 internal sealed partial class DraftService(
     IDraftRepository drafts, IMessageRepository messages, IAccountRepository accounts, ISenderService senders, IMessageContentService contents,
-    IQuoteRenderer quotes, IOutgoingHtmlSanitizer sanitizer, ComposeFiles files, DraftCopier copier, IUnitOfWork unitOfWork, IChangeScopeRepository changes,
+    IQuoteRenderer quotes, IOutgoingHtmlSanitizer sanitizer, ComposeFiles files, StorageGuard storage, DraftCopier copier, IUnitOfWork unitOfWork, IChangeScopeRepository changes,
     ChangePublisher publisher, HostingOptions hosting, IStringLocalizer<QuoteTexts> texts, TimeProvider clock) : IDraftService
 {
     private const string EmptyLine = "<div><br></div>";
@@ -96,6 +97,11 @@ internal sealed partial class DraftService(
         if (draft.Attachments.Count >= DraftLimits.MaxAttachments)
         {
             throw new RequestRefusedException(ProblemCodes.LimitExceeded);
+        }
+
+        if (storage.Check() == StorageLevel.Critical)
+        {
+            throw new RequestRefusedException(ProblemCodes.StorageLow);
         }
 
         var attachmentId = Guid.CreateVersion7();
@@ -199,7 +205,7 @@ internal sealed partial class DraftService(
         var raw = await contents.OpenRawAsync(scope, original.Message.Id.Value, cancellationToken);
         await using var source = raw.Content;
         var headers = await RawHeaders.ReadAsync(source, cancellationToken);
-        var mailbox = options.Identities.First(identity => identity.AccountId == account.AccountId.Value && identity.Origin == "system").Address;
+        var mailbox = (await accounts.ListAsync(scope, cancellationToken)).Single(item => item.Id == account.AccountId).Address;
         var own = options.Identities.Where(identity => identity.AccountId == account.AccountId.Value).OrderByDescending(identity => identity.IsDefault).ToArray();
         var plan = ReplyPlan.Create(mode, original, [.. own.Select(identity => identity.Address)], mailbox, FindDelivery(headers, mailbox));
         var sender = own.FirstOrDefault(identity => identity.Address.Equals(plan.From, StringComparison.OrdinalIgnoreCase)) ?? own[0];

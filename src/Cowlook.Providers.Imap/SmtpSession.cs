@@ -49,6 +49,12 @@ internal sealed class SmtpSession(Stream stream) : IAsyncDisposable
 
     public async Task<SmtpReply> CommandAsync(string command, CancellationToken cancellationToken)
     {
+        if (command.Any(char.IsControl))
+        {
+            // Addresses are checked before. This is for the day on which somebody forgets it: a line break would begin another command.
+            throw new ArgumentException("A command is one line.", nameof(command));
+        }
+
         await stream.WriteAsync(Encoding.ASCII.GetBytes($"{command}\r\n"), cancellationToken);
         await stream.FlushAsync(cancellationToken);
         return await ReadAsync(CommandTimeout, cancellationToken);

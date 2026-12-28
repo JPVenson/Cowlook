@@ -31,14 +31,14 @@ internal sealed partial class GrantSynchronizer(
             pending = await services.ServiceProvider.GetRequiredService<IOutboxRepository>().ListAccountsWithPendingAsync(clock.GetUtcNow() + PendingGrace, cancellationToken);
         }
 
-        foreach (var password in held.Where(password => password.IsWithdrawn && !pending.Contains(password.Account.AccountId)))
+        foreach (var password in held.Where(password => password.IsWithdrawn && !IsStillUsed(password)))
         {
             await broker.ReleaseAsync(password.GrantId, cancellationToken);
             await runner.RunAsync<IAccessService>(new SystemScope(password.Account),
                 access => access.EndAsync(password.Account, password.GrantId, AccessService.Released, cancellationToken));
         }
 
-        var current = held.Where(password => !password.IsWithdrawn || pending.Contains(password.Account.AccountId)).ToDictionary(password => password.GrantId, StringComparer.Ordinal);
+        var current = held.Where(password => !password.IsWithdrawn || IsStillUsed(password)).ToDictionary(password => password.GrantId, StringComparer.Ordinal);
         var result = await broker.SyncAsync([.. current.Keys], cancellationToken);
         foreach (var ended in result.Ended)
         {
@@ -51,6 +51,9 @@ internal sealed partial class GrantSynchronizer(
         }
 
         State = result.Mailcow;
+
+        // Without a secret there is nothing left to use.
+        bool IsStillUsed(AppPasswordDto password) => password.ProtectedSecret.Length != 0 && pending.Contains(password.Account.AccountId);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

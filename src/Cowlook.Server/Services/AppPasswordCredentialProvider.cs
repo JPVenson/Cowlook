@@ -10,7 +10,7 @@ internal sealed class AppPasswordCredentialProvider(
     public async Task<BackEndCredential?> FindAsync(AccountScope scope, CancellationToken cancellationToken)
     {
         // One that is no longer wanted still works for messages on their way, until GrantSynchronizer gives it back (D-105).
-        if (await passwords.FindAsync(scope, cancellationToken) is not { } password
+        if (await passwords.FindAsync(scope, cancellationToken) is not { ProtectedSecret.Length: > 0 } password
             || protector.TryUnprotect(password.ProtectedSecret) is not { } secret)
         {
             return null;

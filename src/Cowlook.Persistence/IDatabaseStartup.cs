@@ -7,4 +7,8 @@ public interface IDatabaseStartup
     /// </summary>
     /// <returns>False if the server must not start. The reason has been logged.</returns>
     Task<bool> PrepareAsync(CancellationToken cancellationToken);
+
+    /// <summary>Names the last migration the database has, or null, and the last one this build knows.</summary>
+    /// <exception cref="System.Data.Common.DbException">The database cannot be reached.</exception>
+    Task<(string? Applied, string Newest)> GetSchemaAsync(CancellationToken cancellationToken);
 }

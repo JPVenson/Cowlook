@@ -84,6 +84,8 @@ internal sealed class MessageContentService(
     {
         var detail = await lists.FindAsync(scope, id, cancellationToken) ?? throw new ResourceNotFoundException("message");
         await using var raw = await OpenAsync(scope, id, cancellationToken);
+
+        // On the disk of the data and not in the directory for temporary files, which is in memory and small in a container.
         var target = files.CreateTemporary();
         try
         {

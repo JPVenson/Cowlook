@@ -12,9 +12,15 @@ internal sealed class RemoteImageClient : IDisposable
 {
     private const int MaxSize = 10 * 1024 * 1024;
     private const int MaxRedirects = 3;
-    private static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(10);
+
+    /// <summary>For everybody together. A picture is held in memory as a whole, so this also limits the memory.</summary>
+    private const int MaxConcurrent = 32;
+
+    private static readonly TimeSpan UsualTimeLimit = TimeSpan.FromSeconds(10);
 
     private readonly HttpClient _http;
+    private readonly SemaphoreSlim _slots = new(MaxConcurrent);
+    private readonly TimeSpan _timeLimit;
 
     private readonly HashSet<string> _deniedHosts;
     private readonly bool _allowsAnyPort;
@@ -22,8 +28,11 @@ internal sealed class RemoteImageClient : IDisposable
     /// <param name="deniedHosts">cowlook's own servers, which have clients of their own.</param>
     /// <param name="deniedNetworks">Further networks the operator has named.</param>
     /// <param name="isAllowed">For tests: which addresses may be reached instead of the public ones.</param>
-    public RemoteImageClient(IEnumerable<string> deniedHosts, IReadOnlyList<IPNetwork> deniedNetworks, Func<IPAddress, bool>? isAllowed = null)
+    /// <param name="timeLimit">For tests: how long everything may take, redirects included.</param>
+    public RemoteImageClient(
+        IEnumerable<string> deniedHosts, IReadOnlyList<IPNetwork> deniedNetworks, Func<IPAddress, bool>? isAllowed = null, TimeSpan? timeLimit = null)
     {
+        _timeLimit = timeLimit ?? UsualTimeLimit;
         _deniedHosts = new(deniedHosts, StringComparer.OrdinalIgnoreCase);
         _allowsAnyPort = isAllowed is not null;
         bool Check(IPAddress address) => (isAllowed ?? IsPublic)(address) && !deniedNetworks.Any(network => network.Contains(address));
@@ -57,7 +66,7 @@ internal sealed class RemoteImageClient : IDisposable
             }
         })
         {
-            Timeout = TimeLimit, MaxResponseContentBufferSize = MaxSize
+            Timeout = Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize = MaxSize
         };
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0");
         _http.DefaultRequestHeaders.Accept.ParseAdd("image/*");
@@ -66,16 +75,23 @@ internal sealed class RemoteImageClient : IDisposable
     /// <returns>The picture with the type its bytes show, or null if there is none.</returns>
     public async Task<(byte[] Content, string MediaType)?> FetchAsync(Uri target, CancellationToken cancellationToken)
     {
+        // One limit for the whole way, so that a chain of slow redirects does not get it several times.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        await _slots.WaitAsync(cancellationToken);
         try
         {
+            limit.CancelAfter(_timeLimit);
             for (var step = 0; step <= MaxRedirects; step++)
             {
-                if (target.Scheme is not ("http" or "https") || !(target.IsDefaultPort || _allowsAnyPort) || target.UserInfo.Length != 0 || _deniedHosts.Contains(target.IdnHost))
+                if (target.Scheme is not ("http" or "https") || !(target.IsDefaultPort || _allowsAnyPort) || target.UserInfo.Length != 0
+
+                    // With a dot at the end it is the same host.
+                    || _deniedHosts.Contains(target.IdnHost.TrimEnd('.')))
                 {
                     return null;
                 }
 
-                using var response = await _http.GetAsync(target, cancellationToken);
+                using var response = await _http.GetAsync(target, limit.Token);
                 if ((int)response.StatusCode is >= 300 and < 400 && response.Headers.Location is { } location)
                 {
                     var next = new Uri(target, location);
@@ -93,7 +109,7 @@ internal sealed class RemoteImageClient : IDisposable
                     return null;
                 }
 
-                var content = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+                var content = await response.Content.ReadAsByteArrayAsync(limit.Token);
                 return RasterImage.Detect(content.AsSpan(0, Math.Min(content.Length, RasterImage.SignatureLength))) is { } type ? (content, type) : null;
             }
 
@@ -104,6 +120,10 @@ internal sealed class RemoteImageClient : IDisposable
         {
             return null;
         }
+        finally
+        {
+            _slots.Release();
+        }
     }
 
     /// <summary>
@@ -112,7 +132,8 @@ internal sealed class RemoteImageClient : IDisposable
     /// </summary>
     public async Task<bool> UnsubscribeAsync(Uri target, CancellationToken cancellationToken)
     {
-        if (target.Scheme != Uri.UriSchemeHttps && !_allowsAnyPort || !(target.IsDefaultPort || _allowsAnyPort) || target.UserInfo.Length != 0 || _deniedHosts.Contains(target.IdnHost))
+        if (target.Scheme != Uri.UriSchemeHttps && !_allowsAnyPort || !(target.IsDefaultPort || _allowsAnyPort) || target.UserInfo.Length != 0
+            || _deniedHosts.Contains(target.IdnHost.TrimEnd('.')))
         {
             return false;
         }
@@ -120,7 +141,9 @@ internal sealed class RemoteImageClient : IDisposable
         try
         {
             using var body = new FormUrlEncodedContent([new("List-Unsubscribe", "One-Click")]);
-            using var response = await _http.PostAsync(target, body, cancellationToken);
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            limit.CancelAfter(_timeLimit);
+            using var response = await _http.PostAsync(target, body, limit.Token);
             return response.IsSuccessStatusCode;
         }
         catch (Exception exception) when (exception is HttpRequestException or SocketException or IOException
@@ -130,7 +153,11 @@ internal sealed class RemoteImageClient : IDisposable
         }
     }
 
-    public void Dispose() => _http.Dispose();
+    public void Dispose()
+    {
+        _http.Dispose();
+        _slots.Dispose();
+    }
 
     /// <summary>Everything that is not reserved for private networks, the machine itself, groups or documentation.</summary>
     internal static bool IsPublic(IPAddress address)

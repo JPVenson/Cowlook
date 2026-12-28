@@ -11,6 +11,7 @@ internal static class MessageMapper
     public const string DraftHeader = "X-Cowlook-Draft";
 
     private const int MaxTextLength = 1000;
+    private const int MaxPreviewLength = 255;
     private const int MaxReferences = 50;
 
     public static RemoteMessage ToMessage(IMessageSummary summary)
@@ -32,12 +33,12 @@ internal static class MessageMapper
             ToAddresses(envelope.ReplyTo),
             Clean(envelope.MessageId),
             Clean(envelope.InReplyTo),
-            [.. (summary.References ?? []).TakeLast(MaxReferences)],
+            [.. (summary.References ?? []).TakeLast(MaxReferences).Select(Clean).OfType<string>()],
             hasAttachments,
             method,
             ToImportance(summary.Headers),
             ToPreview(summary.PreviewText),
-            summary.Headers?[DraftHeader]);
+            Clean(summary.Headers?[DraftHeader]));
     }
 
     public static MessageMarks ToMarks(MessageFlags flags, IEnumerable<string>? keywords)
@@ -48,29 +49,38 @@ internal static class MessageMapper
     }
 
     /// <returns>At most 255 characters, empty for a message without text, null if nobody asked.</returns>
-    public static string? ToPreview(string? text) => text is null ? null : Clean(text) is { } cleaned ? cleaned[..Math.Min(cleaned.Length, 255)] : "";
+    public static string? ToPreview(string? text) => text is null ? null : Shorten(text, MaxPreviewLength) ?? "";
 
     /// <summary>
     /// Text for a list: no control characters and no marks that change the direction of what follows, so that a subject cannot
-    /// disguise what stands next to it.
+    /// disguise what stands next to it. Half of a pair of surrogates would be refused by the database, and with it the whole folder,
+    /// so there is none in the result, neither from the sender nor from cutting.
     /// </summary>
-    public static string? Clean(string? text)
+    public static string? Clean(string? text) => Shorten(text, MaxTextLength);
+
+    private static string? Shorten(string? text, int maxLength)
     {
         if (string.IsNullOrEmpty(text))
         {
             return null;
         }
 
-        var result = new System.Text.StringBuilder(Math.Min(text.Length, MaxTextLength));
+        var result = new System.Text.StringBuilder(Math.Min(text.Length, maxLength));
         var isSpace = true;
-        foreach (var sign in text)
+        foreach (var sign in text.EnumerateRunes())
         {
-            if (sign is '\u200E' or '\u200F' or (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069') or '\uFEFF')
+            if (sign.Value is 0x200E or 0x200F or (>= 0x202A and <= 0x202E) or (>= 0x2066 and <= 0x2069) or 0xFEFF
+                || (sign.Value & 0xFFFE) == 0xFFFE) // No characters at all, and the normalisation of a text fails on them.
             {
                 continue;
             }
 
-            var isNextSpace = char.IsControl(sign) || char.IsWhiteSpace(sign);
+            if (result.Length + sign.Utf16SequenceLength > maxLength)
+            {
+                break;
+            }
+
+            var isNextSpace = System.Text.Rune.IsControl(sign) || System.Text.Rune.IsWhiteSpace(sign);
             if (!isNextSpace)
             {
                 result.Append(sign);
@@ -81,10 +91,6 @@ internal static class MessageMapper
             }
 
             isSpace = isNextSpace;
-            if (result.Length >= MaxTextLength)
-            {
-                break;
-            }
         }
 
         return result.ToString().TrimEnd() is { Length: > 0 } cleaned ? cleaned : null;

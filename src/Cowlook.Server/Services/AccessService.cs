@@ -2,13 +2,14 @@ using Cowlook.Contracts;
 using Cowlook.Core.Broker;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Operations;
 using Cowlook.Server.Services.Sync;
 
 namespace Cowlook.Server.Services;
 
 internal sealed class AccessService(
     ISessionRepository sessions, IAppPasswordRepository passwords, IAuditRepository audit, IUnitOfWork unitOfWork,
-    IMailboxEngine engine, ChangeHub hub, TimeProvider clock)
+    IMailboxEngine engine, ChangeHub hub, RetentionJob retention, TimeProvider clock)
     : IAccessService
 {
     /// <summary>The person has ended all access. No constant of the broker, which only does what it is told here.</summary>
@@ -37,5 +38,10 @@ internal sealed class AccessService(
         await transaction.CommitAsync(cancellationToken);
         engine.Drop(scope);
         hub.Publish(scope.PrincipalId, new(EndReason: reason));
+        if (grantReason == GrantEndReasons.MailboxUnavailable)
+        {
+            // Deleted, recreated or switched off: a copy of the mail has no business here any more (D-50).
+            retention.Request(scope, AccountCleaner.MailboxGone);
+        }
     }
 }

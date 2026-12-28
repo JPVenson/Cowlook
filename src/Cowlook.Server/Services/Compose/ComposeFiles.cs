@@ -6,12 +6,15 @@ namespace Cowlook.Server.Services.Compose;
 /// <summary>Where uploaded files and messages on their way out are kept.</summary>
 internal sealed class ComposeFiles(StorageOptions storage)
 {
-    private readonly string _files = Path.Combine(storage.RootDirectory, "files");
-    private readonly string _spool = Path.Combine(storage.RootDirectory, "spool");
+    /// <summary>One directory for each account, one file for each upload.</summary>
+    public string FilesPath { get; } = Path.Combine(storage.RootDirectory, "files");
 
-    public string PathOfAttachment(AccountId account, Guid id) => Path.Combine(_files, account.Value.ToString("N"), id.ToString("N"));
+    /// <summary>Messages on their way out, named after their operation.</summary>
+    public string SpoolPath { get; } = Path.Combine(storage.RootDirectory, "spool");
 
-    public string PathOfMessage(Guid operation) => Path.Combine(_spool, $"{operation:N}.eml");
+    public string PathOfAttachment(AccountId account, Guid id) => Path.Combine(FilesPath, account.Value.ToString("N"), id.ToString("N"));
+
+    public string PathOfMessage(Guid operation) => Path.Combine(SpoolPath, $"{operation:N}.eml");
 
     public static FileStream Create(string path)
     {
@@ -22,8 +25,21 @@ internal sealed class ComposeFiles(StorageOptions storage)
     /// <summary>A file that is gone as soon as it is closed.</summary>
     public FileStream CreateTemporary()
     {
-        Directory.CreateDirectory(_spool);
-        return new(Path.Combine(_spool, $"{Guid.NewGuid():N}.tmp"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
+        Directory.CreateDirectory(SpoolPath);
+        return new(Path.Combine(SpoolPath, $"{Guid.NewGuid():N}.tmp"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
+    }
+
+    /// <summary>Removes the uploads of an account that is gone.</summary>
+    public void Forget(AccountId account)
+    {
+        try
+        {
+            Directory.Delete(Path.Combine(FilesPath, account.Value.ToString("N")), recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // There are none, or somebody still reads one. The clean-up looks again.
+        }
     }
 
     public static FileStream Open(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 81920, FileOptions.Asynchronous);

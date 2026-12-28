@@ -38,7 +38,7 @@ public sealed partial class IsolationTests(CowlookServer server)
             await services.GetRequiredService<IAppPasswordRepository>().DeleteAsync(
                 new(scope.PrincipalId, victim.Account), $"development-{victim.User.Address}", _token),
         ["IAppPasswordRepository.WithdrawAsync(PrincipalScope)"] = (services, scope, _) =>
-            RunAsync(services.GetRequiredService<IAppPasswordRepository>().WithdrawAsync(scope, _token)),
+            RunAsync(services.GetRequiredService<IAppPasswordRepository>().WithdrawAsync(scope, atOnce: true, _token)),
         ["IAccountRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) =>
             await services.GetRequiredService<IAccountRepository>().ListAsync(scope, _token),
         ["IFolderRepository.ListAsync(PrincipalScope)"] = async (services, scope, victim) =>
@@ -140,6 +140,9 @@ public sealed partial class IsolationTests(CowlookServer server)
         ["IOutboxRepository.FindAsync(PrincipalScope)"] = async (services, scope, victim) => await Outbox(services).FindAsync(scope, victim.Operation.Id, _token),
         ["IOutboxRepository.UpdateAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Outbox(services).UpdateAsync(
             new(scope.PrincipalId, victim.Account), victim.Operation with { State = SendStates.Scheduled }, [victim.Operation.State], _token)),
+        ["IOutboxRepository.BringForwardAsync(PrincipalScope)"] = (services, scope, _) => RunAsync(Outbox(services).BringForwardAsync(scope, Now, _token)),
+        ["IRetentionRepository.PurgeCacheAsync(AccountScope)"] = (services, scope, victim) =>
+            RunAsync(services.GetRequiredService<IRetentionRepository>().PurgeCacheAsync(new(scope.PrincipalId, victim.Account), _token)),
         ["IIdentityRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) => await Identities(services).ListAsync(scope, _token),
         ["IIdentityRepository.PutAsync(AccountScope)"] = (services, scope, victim) => TryCommitAsync(services, () => Identities(services).PutAsync(
             new(scope.PrincipalId, victim.Account), victim.Identity with { DisplayName = "stolen" }, _token)),

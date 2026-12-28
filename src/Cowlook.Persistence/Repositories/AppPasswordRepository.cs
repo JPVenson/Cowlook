@@ -30,9 +30,12 @@ internal sealed class AppPasswordRepository(CowlookDbContext database) : IAppPas
     public async Task<bool> DeleteAsync(AccountScope scope, string grantId, CancellationToken cancellationToken) =>
         await Of(scope).Where(row => row.GrantId == grantId).ExecuteDeleteAsync(cancellationToken) != 0;
 
-    public Task WithdrawAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
-        database.AppPasswords.Where(row => row.Account!.PrincipalId == scope.PrincipalId.Value)
-            .ExecuteUpdateAsync(set => set.SetProperty(row => row.IsWithdrawn, true), cancellationToken);
+    public Task WithdrawAsync(PrincipalScope scope, bool atOnce, CancellationToken cancellationToken)
+    {
+        byte[] nothing = [];
+        return database.AppPasswords.Where(row => row.Account!.PrincipalId == scope.PrincipalId.Value).ExecuteUpdateAsync(
+            set => set.SetProperty(row => row.IsWithdrawn, true).SetProperty(row => row.ProtectedSecret, row => atOnce ? nothing : row.ProtectedSecret), cancellationToken);
+    }
 
     private IQueryable<AppPasswordEntity> Of(AccountScope scope) => database.AppPasswords.Where(row =>
         row.AccountId == scope.AccountId.Value && row.Account!.PrincipalId == scope.PrincipalId.Value);

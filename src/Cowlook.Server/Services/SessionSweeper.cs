@@ -36,6 +36,7 @@ internal sealed partial class SessionSweeper(
 
         await services.GetRequiredService<IPendingAuthorizationRepository>().DeleteExpiredAsync(now, cancellationToken);
         await audit.DeleteOlderThanAsync(now - retention.AuditLogAge, cancellationToken);
+        await services.GetRequiredService<ISessionRepository>().DeleteEndedAsync(now - retention.AuditLogAge, cancellationToken);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

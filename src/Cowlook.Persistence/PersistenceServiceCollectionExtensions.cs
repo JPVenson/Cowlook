@@ -2,6 +2,7 @@ using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
 using Cowlook.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Cowlook.Persistence;
@@ -12,7 +13,9 @@ public static class PersistenceServiceCollectionExtensions
     /// <summary>Registers the store. One request is one scope: one context, one connection, one principal.</summary>
     public static IServiceCollection AddCowlookPersistence(this IServiceCollection services, string connectionString)
     {
-        services.AddDbContext<CowlookDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<CowlookDbContext>(options => options.UseNpgsql(connectionString)
+            // Lists of short texts are kept as one value on purpose. Nobody can do anything about it when the server starts.
+            .ConfigureWarnings(warnings => warnings.Ignore(CoreEventId.AccidentalScalarCollection)));
         services.AddScoped<DataScope>();
         services.AddSingleton<ISingleInstanceLock>(_ => new SingleInstanceLock(connectionString));
         services.AddScoped<IDatabaseStartup, DatabaseStartup>();
@@ -38,6 +41,8 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IPendingAuthorizationRepository, PendingAuthorizationRepository>();
         services.AddScoped<IAppPasswordRepository, AppPasswordRepository>();
         services.AddScoped<IAuditRepository, AuditRepository>();
+        services.AddScoped<IRetentionRepository, RetentionRepository>();
+        services.AddScoped<IOperatorRepository, OperatorRepository>();
         return services;
     }
 }

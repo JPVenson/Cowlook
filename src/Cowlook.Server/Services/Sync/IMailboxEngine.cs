@@ -24,7 +24,13 @@ public interface IMailboxEngine
     /// <summary>Forgets everything about an account whose access has ended or changed.</summary>
     void Drop(AccountScope scope);
 
+    /// <summary>The same, but when this returns nothing of the account is read or stored any more.</summary>
+    Task DropAsync(AccountScope scope);
+
     AccountActivity GetActivity(AccountId accountId);
+
+    /// <summary>What every connected account is doing.</summary>
+    IReadOnlyList<AccountActivity> ListActivities();
 
     /// <summary>Accounts of people who are here, as far as their mail server answers.</summary>
     IReadOnlyList<AccountScope> ListPresentAccounts();

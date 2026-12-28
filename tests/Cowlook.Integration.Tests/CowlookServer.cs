@@ -1,6 +1,9 @@
 using System.Text.Json.Nodes;
+using Cowlook.Core.Configuration;
 using Cowlook.Integration.Tests;
 using Cowlook.Persistence;
+using Cowlook.Server.Management;
+using Cowlook.Server.Services.Operations;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -87,6 +90,9 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         ("Cowlook:BackEnds:mailcow:OAuth2:ClientId", "client")
     ];
 
+    /// <summary>Where another server keeps its files. Whoever cleans up looks at everything there.</summary>
+    public string DirectoryOf(string database) => Directory.CreateDirectory(Path.Combine(_root, "data", database)).FullName;
+
     /// <summary>Starts another server. Only one can use a database at a time.</summary>
     public WebApplicationFactory<Program> StartAnother(
         string database, TimeProvider? clock = null, params (string Key, string Value)[] settings) =>
@@ -98,11 +104,20 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
                 host.UseSetting(key, value);
             }
 
-            if (clock is not null)
+            host.ConfigureTestServices(services =>
             {
-                host.ConfigureTestServices(services => services.AddSingleton(clock));
-            }
+                services.AddSingleton(provider => provider.GetRequiredService<CowlookOptions>().Storage with { RootDirectory = DirectoryOf(database) });
+                if (clock is not null)
+                {
+                    services.AddSingleton(clock);
+                }
+            });
         });
+
+    /// <summary>For a process of its own, or a tool of PostgreSQL.</summary>
+    public (string ConnectionString, string Password) GetAccess(string database) => (ConnectionString(database), Password);
+
+    internal PostgreSqlContainer Postgres => _postgres;
 
     /// <summary>The store without a server around it.</summary>
     public ServiceProvider OpenStore(string database) => new ServiceCollection().AddLogging().AddSingleton(TimeProvider.System)
@@ -130,8 +145,14 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("Cowlook:BackEnds:mailcow:Sieve:Port", $"{Mail.Sieve.Port}");
         builder.UseSetting("Cowlook:BackEnds:mailcow:Dav:BaseUrl", Calendars.BaseUrl.AbsoluteUri);
         builder.UseSetting("Cowlook:BackEnds:mailcow:Dav:MaxConcurrentRequests", "20");
-        builder.ConfigureTestServices(services => services.ConfigureDbContext<CowlookDbContext>(
-            options => options.AddInterceptors(new OwnerConditionInterceptor())));
+        builder.ConfigureTestServices(services =>
+        {
+            services.ConfigureDbContext<CowlookDbContext>(options => options.AddInterceptors(new OwnerConditionInterceptor()));
+            services.AddSingleton<IDiskSpace, FakeDisk>();
+
+            // All servers of a run have one root directory, so they would fight for the socket. Processes of their own test it.
+            services.Remove(services.Single(service => service.ImplementationType == typeof(ManagementListener)));
+        });
     }
 
     private string ConnectionString(string database) =>
