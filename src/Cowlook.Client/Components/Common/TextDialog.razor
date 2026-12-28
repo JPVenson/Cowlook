@@ -6,7 +6,7 @@
     }
     @if (HasInput)
     {
-        <input maxlength="100" aria-label="@Title" @bind="value" @bind:event="oninput" @ref="input" />
+        <input maxlength="@MaxLength" aria-label="@Title" @bind="value" @bind:event="oninput" @ref="input" />
     }
     <footer>
         <button class="cl-primary" data-cl-command="dialog.confirm" disabled="@(HasInput && string.IsNullOrWhiteSpace(value))" @onclick="ConfirmAsync" @ref="confirm">@ConfirmLabel</button>

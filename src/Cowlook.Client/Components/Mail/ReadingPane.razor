@@ -1,7 +1,15 @@
-<main class="cl-detail" role="main" aria-label="@Text["ReadingPane"]" @key="Reading.RowId">
-    @if (Reading.RowId is not null && Reading.Messages is [var latest, ..])
+<main class="cl-detail @(IsWriting ? "cl-writing" : "")" role="main" aria-label="@Text["ReadingPane"]" @key="Reading.RowId">
+    @if (IsWriting)
+    {
+        <ComposeForm Session="Compose.Active!" Closed="Closed" @key="Compose.Active!.Id" />
+    }
+    else if (Reading.RowId is not null && Reading.Messages is [var latest, ..])
     {
         <button class="cl-back" data-cl-command="mail.back" @onclick="Back"><Icon Name="back" />@Text["Back"]</button>
+        @if (Compose.Active is { } answer)
+        {
+            <ComposeForm Session="answer" IsInline Closed="Closed" @key="answer.Id" />
+        }
         <h2 tabindex="-1" @ref="subject">@(latest.Subject ?? Text["NoSubject"])</h2>
         @if (Reading.HasError)
         {
@@ -10,7 +18,7 @@
         @foreach (var message in Reading.Messages)
         {
             <MessageCard @key="message.Id" Message="message" IsExpanded="Reading.IsExpanded(message.Id)" CanCollapse="Reading.Messages.Count > 1"
-                         Toggled="() => Reading.ToggleAsync(message.Id)" Compose="Compose" />
+                         Toggled="() => Reading.ToggleAsync(message.Id)" Compose="Write" />
         }
         @if (Reading.IsLoading)
         {

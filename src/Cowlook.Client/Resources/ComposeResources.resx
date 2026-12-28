@@ -1,0 +1,151 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Send" xml:space="preserve"><value>Send</value></data>
+  <data name="SendLater" xml:space="preserve"><value>Schedule send</value></data>
+  <data name="AttachFile" xml:space="preserve"><value>Attach file</value></data>
+  <data name="CloseKeepsDraft" xml:space="preserve"><value>Close and keep the draft</value></data>
+  <data name="DraftConflict" xml:space="preserve"><value>This draft was changed in another window or mail program.</value></data>
+  <data name="KeepMine" xml:space="preserve"><value>Keep my version</value></data>
+  <data name="TakeOther" xml:space="preserve"><value>Load the other version</value></data>
+  <data name="DraftGone" xml:space="preserve"><value>This draft was sent or deleted elsewhere.</value></data>
+  <data name="CorrectAddresses" xml:space="preserve"><value>Correct or remove the marked addresses.</value></data>
+  <data name="AddSubject" xml:space="preserve"><value>Add a subject</value></data>
+  <data name="ImportanceHigh" xml:space="preserve"><value>High importance</value></data>
+  <data name="ImportanceNormal" xml:space="preserve"><value>Normal importance</value></data>
+  <data name="ImportanceLow" xml:space="preserve"><value>Low importance</value></data>
+  <data name="RemoveFile" xml:space="preserve"><value>Remove {0}</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="FileTooLarge" xml:space="preserve"><value>This file is too large.</value></data>
+  <data name="FileFailed" xml:space="preserve"><value>Could not be uploaded.</value></data>
+  <data name="InsertPicture" xml:space="preserve"><value>Picture in the text</value></data>
+  <data name="Signature" xml:space="preserve"><value>Signature</value></data>
+  <data name="NoSignature" xml:space="preserve"><value>No signature</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>Save draft</value></data>
+  <data name="NotSaved" xml:space="preserve"><value>Not saved. Trying again…</value></data>
+  <data name="NotSavedConflict" xml:space="preserve"><value>Not saved</value></data>
+  <data name="SavedAt" xml:space="preserve"><value>Draft saved at {0}</value></data>
+  <data name="SenderCannotSend" xml:space="preserve"><value>The mail server does not let you send from this address.</value></data>
+  <data name="NoRecipientsYet" xml:space="preserve"><value>Add at least one recipient.</value></data>
+  <data name="UploadsRunning" xml:space="preserve"><value>Files are still being uploaded.</value></data>
+  <data name="ThisEvening" xml:space="preserve"><value>This evening</value></data>
+  <data name="TomorrowMorning" xml:space="preserve"><value>Tomorrow morning</value></data>
+  <data name="MondayMorning" xml:space="preserve"><value>Monday morning</value></data>
+  <data name="CustomTime" xml:space="preserve"><value>Choose a time…</value></data>
+  <data name="ForgottenAttachment" xml:space="preserve"><value>Did you forget an attachment?</value></data>
+  <data name="ForgottenAttachmentHint" xml:space="preserve"><value>The text mentions an attachment, but no file is attached.</value></data>
+  <data name="NoSubjectQuestion" xml:space="preserve"><value>Send this message without a subject?</value></data>
+  <data name="SendAnyway" xml:space="preserve"><value>Send anyway</value></data>
+  <data name="DiscardQuestion" xml:space="preserve"><value>Discard this draft?</value></data>
+  <data name="OpenDrafts" xml:space="preserve"><value>Open drafts</value></data>
+  <data name="Outbox" xml:space="preserve"><value>Outbox</value></data>
+  <data name="OutboxEmpty" xml:space="preserve"><value>Everything has been sent.</value></data>
+  <data name="CancelSend" xml:space="preserve"><value>Cancel sending</value></data>
+  <data name="OpenDraft" xml:space="preserve"><value>Open draft</value></data>
+  <data name="SendAgain" xml:space="preserve"><value>Send again</value></data>
+  <data name="SendAgainHint" xml:space="preserve"><value>Recipients may receive the message twice.</value></data>
+  <data name="TreatAsSent" xml:space="preserve"><value>Mark as sent</value></data>
+  <data name="ReturnToDraft" xml:space="preserve"><value>Keep as draft</value></data>
+  <data name="Sending" xml:space="preserve"><value>Sending…</value></data>
+  <data name="WaitingToSend" xml:space="preserve"><value>Not sent yet. cowlook keeps trying.</value></data>
+  <data name="MessageSent" xml:space="preserve"><value>Message sent</value></data>
+  <data name="SentWithoutCopy" xml:space="preserve"><value>The message was sent, but no copy could be stored in Sent.</value></data>
+  <data name="NotSent" xml:space="preserve"><value>Not sent:</value></data>
+  <data name="UnknownOutcome" xml:space="preserve"><value>The connection was lost while this message was leaving. Nobody can tell whether it was sent.</value></data>
+  <data name="ScheduledFor" xml:space="preserve"><value>Leaves on {0}</value></data>
+  <data name="InvalidAddress" xml:space="preserve"><value>This is not a valid address</value></data>
+  <data name="RemovePerson" xml:space="preserve"><value>Remove {0}</value></data>
+  <data name="Suggestions" xml:space="preserve"><value>Suggestions</value></data>
+  <data name="ForgetPerson" xml:space="preserve"><value>Do not suggest again</value></data>
+  <data name="SenderName" xml:space="preserve"><value>Name recipients see</value></data>
+  <data name="SenderHint" xml:space="preserve"><value>Type any address. The mail server checks whether you may use it.</value></data>
+  <data name="SenderChecking" xml:space="preserve"><value>Checking…</value></data>
+  <data name="SenderDenied" xml:space="preserve"><value>The mail server does not let you send from {0}. Your administrator assigns this permission.</value></data>
+  <data name="SenderNoEnforcement" xml:space="preserve"><value>This mail server does not check senders, so only your listed addresses can be used.</value></data>
+  <data name="SenderListOnly" xml:space="preserve"><value>Only the addresses in the list can be used.</value></data>
+  <data name="SenderInvalid" xml:space="preserve"><value>Enter a complete e-mail address, for example sales@example.com.</value></data>
+  <data name="SenderUnverified" xml:space="preserve"><value>Not verified. The mail server decides when you send. If it refuses, nothing is sent.</value></data>
+  <data name="SenderFromDelivery" xml:space="preserve"><value>Replying from the address this message was sent to.</value></data>
+  <data name="DeliveryDenied" xml:space="preserve"><value>This message was sent to {0}. The mail server does not let you send from it.</value></data>
+  <data name="DeliveryUnverified" xml:space="preserve"><value>This message was sent to {0}, which could not be checked.</value></data>
+  <data name="UseAnyway" xml:space="preserve"><value>Use it anyway</value></data>
+  <data name="UseSender" xml:space="preserve"><value>Use {0}</value></data>
+  <data name="CheckAgain" xml:space="preserve"><value>Check again</value></data>
+  <data name="Details" xml:space="preserve"><value>Details</value></data>
+  <data name="ComposeError" xml:space="preserve"><value>The message could not be opened.</value></data>
+  <data name="Formatting" xml:space="preserve"><value>Formatting</value></data>
+  <data name="Redo" xml:space="preserve"><value>Redo</value></data>
+  <data name="Bold" xml:space="preserve"><value>Bold</value></data>
+  <data name="Italic" xml:space="preserve"><value>Italic</value></data>
+  <data name="Underline" xml:space="preserve"><value>Underline</value></data>
+  <data name="Strikethrough" xml:space="preserve"><value>Strikethrough</value></data>
+  <data name="BulletedList" xml:space="preserve"><value>Bulleted list</value></data>
+  <data name="NumberedList" xml:space="preserve"><value>Numbered list</value></data>
+  <data name="Outdent" xml:space="preserve"><value>Decrease indent</value></data>
+  <data name="Indent" xml:space="preserve"><value>Increase indent</value></data>
+  <data name="AlignLeft" xml:space="preserve"><value>Align left</value></data>
+  <data name="AlignCentre" xml:space="preserve"><value>Centre</value></data>
+  <data name="AlignRight" xml:space="preserve"><value>Align right</value></data>
+  <data name="QuoteParagraph" xml:space="preserve"><value>Quote</value></data>
+  <data name="HorizontalLine" xml:space="preserve"><value>Horizontal line</value></data>
+  <data name="ClearFormatting" xml:space="preserve"><value>Clear formatting</value></data>
+  <data name="FontSize" xml:space="preserve"><value>Font size</value></data>
+  <data name="Font" xml:space="preserve"><value>Font</value></data>
+  <data name="TextColour" xml:space="preserve"><value>Text colour</value></data>
+  <data name="Highlight" xml:space="preserve"><value>Highlight</value></data>
+  <data name="InsertLink" xml:space="preserve"><value>Insert link</value></data>
+  <data name="Insert" xml:space="preserve"><value>Insert</value></data>
+  <data name="FontSans" xml:space="preserve"><value>Sans serif</value></data>
+  <data name="FontSerif" xml:space="preserve"><value>Serif</value></data>
+  <data name="FontMono" xml:space="preserve"><value>Fixed width</value></data>
+  <data name="ColourBlack" xml:space="preserve"><value>Black</value></data>
+  <data name="ColourGrey" xml:space="preserve"><value>Grey</value></data>
+  <data name="ColourRed" xml:space="preserve"><value>Red</value></data>
+  <data name="ColourOrange" xml:space="preserve"><value>Orange</value></data>
+  <data name="ColourGreen" xml:space="preserve"><value>Green</value></data>
+  <data name="ColourTeal" xml:space="preserve"><value>Teal</value></data>
+  <data name="ColourBlue" xml:space="preserve"><value>Blue</value></data>
+  <data name="ColourPurple" xml:space="preserve"><value>Purple</value></data>
+  <data name="ColourYellow" xml:space="preserve"><value>Yellow</value></data>
+  <data name="ColourNone" xml:space="preserve"><value>None</value></data>
+  <data name="SettingsCompose" xml:space="preserve"><value>Compose and reply</value></data>
+  <data name="SettingsComposeLede" xml:space="preserve"><value>Signatures, the addresses you write from, and what happens when you send.</value></data>
+  <data name="Signatures" xml:space="preserve"><value>Signatures</value></data>
+  <data name="NewSignature" xml:space="preserve"><value>New signature</value></data>
+  <data name="SignatureName" xml:space="preserve"><value>Name</value></data>
+  <data name="SendersTitle" xml:space="preserve"><value>Sender addresses</value></data>
+  <data name="SendersLede" xml:space="preserve"><value>You can type any address into the From field. Add the ones you use often here, to give them a name and a signature.</value></data>
+  <data name="DefaultSender" xml:space="preserve"><value>Default</value></data>
+  <data name="ReplyTo" xml:space="preserve"><value>Replies go to</value></data>
+  <data name="SignatureForNew" xml:space="preserve"><value>Signature for new messages</value></data>
+  <data name="SignatureForReply" xml:space="preserve"><value>Signature for replies</value></data>
+  <data name="MakeDefault" xml:space="preserve"><value>Use as default</value></data>
+  <data name="NewSender" xml:space="preserve"><value>New sender address</value></data>
+  <data name="NewSenderHint" xml:space="preserve"><value>sales@example.com</value></data>
+  <data name="Add" xml:space="preserve"><value>Add</value></data>
+  <data name="SenderNotGranted" xml:space="preserve"><value>The mail server does not let you send from this address.</value></data>
+  <data name="SettingsUndoSend" xml:space="preserve"><value>Undo send</value></data>
+  <data name="SettingsUndoSendHint" xml:space="preserve"><value>Time to undo</value></data>
+  <data name="SettingsOff" xml:space="preserve"><value>Off</value></data>
+  <data name="Seconds" xml:space="preserve"><value>{0} seconds</value></data>
+  <data name="SettingsComposeMore" xml:space="preserve"><value>More</value></data>
+  <data name="AlwaysShowBcc" xml:space="preserve"><value>Always show Bcc</value></data>
+  <data name="RemindOfAttachments" xml:space="preserve"><value>Remind me when I mention an attachment and forget it</value></data>
+  <data name="Problem.offline" xml:space="preserve"><value>The server could not be reached.</value></data>
+  <data name="Problem.other" xml:space="preserve"><value>The mail server did not accept the message.</value></data>
+  <data name="Problem.sender-not-granted" xml:space="preserve"><value>The mail server does not let you send from this address.</value></data>
+  <data name="Problem.sender-denied" xml:space="preserve"><value>The mail server refused the sender address.</value></data>
+  <data name="Problem.recipient-refused" xml:space="preserve"><value>The mail server refused a recipient. Nobody has received the message.</value></data>
+  <data name="Problem.no-recipients" xml:space="preserve"><value>There is no recipient.</value></data>
+  <data name="Problem.too-many-recipients" xml:space="preserve"><value>There are too many recipients.</value></data>
+  <data name="Problem.message-too-large" xml:space="preserve"><value>The message is larger than the mail server accepts.</value></data>
+  <data name="Problem.message-refused" xml:space="preserve"><value>The mail server refused the message.</value></data>
+  <data name="Problem.attachment-unavailable" xml:space="preserve"><value>A file is no longer in the original message.</value></data>
+  <data name="Problem.provider-unreachable" xml:space="preserve"><value>The mail server could not be reached.</value></data>
+  <data name="Problem.access-ended" xml:space="preserve"><value>Your access was changed in mailcow.</value></data>
+  <data name="Problem.state-mismatch" xml:space="preserve"><value>The draft was changed in another window.</value></data>
+  <data name="Problem.draft-locked" xml:space="preserve"><value>The message is already on its way.</value></data>
+  <data name="Problem.rate-limited" xml:space="preserve"><value>Too many messages in a short time. Try again in a moment.</value></data>
+</root>

@@ -16,6 +16,7 @@ internal static class RateLimits
     public const string Diagnostics = nameof(Diagnostics);
     public const string SignIn = nameof(SignIn);
     public const string Content = nameof(Content);
+    public const string Send = nameof(Send);
 
     private const string UnknownAddress = "unknown";
 
@@ -24,6 +25,7 @@ internal static class RateLimits
         options.AddPolicy(Read, http => Limit(CallerOf(http), permits: 600, TimeSpan.FromMinutes(1)));
         options.AddPolicy(Write, http => Limit(CallerOf(http), permits: 300, TimeSpan.FromMinutes(1)));
         options.AddPolicy(Content, http => Limit(CallerOf(http), permits: 1200, TimeSpan.FromMinutes(1)));
+        options.AddPolicy(Send, http => Limit(CallerOf(http), permits: 30, TimeSpan.FromMinutes(1)));
         options.AddPolicy(Diagnostics, http => Limit(CallerOf(http), permits: 10, TimeSpan.FromMinutes(1)));
         options.AddPolicy(SignIn, http => Limit(AddressOf(http), permits: 30, TimeSpan.FromMinutes(10)));
         options.OnRejected = (context, _) => new(RejectAsync(context.HttpContext, context.Lease));

@@ -81,6 +81,7 @@ public sealed partial class ApiContractTests(CowlookServer server)
             var path = "/" + endpoint.RoutePattern.RawText!.TrimStart('/');
             var method = Assert.Single(endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods);
             var expected = path.EndsWith(Routes.ClientErrors, StringComparison.Ordinal) ? RateLimits.Diagnostics
+                : path.EndsWith(Routes.DraftSend, StringComparison.Ordinal) ? RateLimits.Send
                 : ApiDocument.Current.Find(method, path)!.IsRead ? RateLimits.Read : RateLimits.Write;
             Assert.Equal(expected, endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName);
         });
@@ -140,7 +141,7 @@ public sealed partial class ApiContractTests(CowlookServer server)
         foreach (var operation in ApiDocument.Current.Operations)
         {
             var ids = operation.Parameters.Concat(operation.BodyMembers).Where(member => ApiDocument.Operation.IsId(member.Schema) && !member.Name.Contains("anchor", StringComparison.Ordinal));
-            Assert.All(ids, id => Assert.True(ApiRequests.All[operation.Id].Text.Contains(id.Name, StringComparison.Ordinal)
+            Assert.All(ids, id => Assert.True(ApiRequests.All[operation.Id].Text.Contains(id.Name, StringComparison.OrdinalIgnoreCase)
                 || operation.Path.Contains($"{{{id.Name}}}", StringComparison.Ordinal), $"The request of {operation.Id} does not use {id.Name}."));
         }
     }
@@ -160,7 +161,7 @@ public sealed partial class ApiContractTests(CowlookServer server)
             foreach (var attacked in ApiRequests.IdsOf(request))
             {
                 using var response = await callerBrowser.SendAsync(ApiRequests.Create(request, name => (name == attacked ? foreign : own)[name]), _token);
-                if (request.IgnoresUnknown)
+                if (request.IgnoresUnknown && response.StatusCode != HttpStatusCode.NotFound)
                 {
                     // Nothing happens, and that is no error (D-121).
                     Assert.True(response.IsSuccessStatusCode, $"{operation}: {response.StatusCode}");

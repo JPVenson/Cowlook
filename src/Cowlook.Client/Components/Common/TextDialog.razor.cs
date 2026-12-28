@@ -12,6 +12,7 @@ public sealed partial class TextDialog
     [Parameter] public string? Message { get; set; }
     [Parameter, EditorRequired] public string ConfirmLabel { get; set; } = "";
     [Parameter] public bool HasInput { get; set; }
+    [Parameter] public int MaxLength { get; set; } = 100;
     [Parameter] public string Value { get; set; } = "";
     [Parameter] public EventCallback<string> Confirmed { get; set; }
     [Parameter] public EventCallback Cancelled { get; set; }

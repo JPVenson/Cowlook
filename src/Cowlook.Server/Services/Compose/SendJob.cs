@@ -1,0 +1,285 @@
+using System.Text;
+using Cowlook.Contracts;
+using Cowlook.Core.Credentials;
+using Cowlook.Core.Errors;
+using Cowlook.Core.Identifiers;
+using Cowlook.Core.Mail;
+using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Sync;
+
+namespace Cowlook.Server.Services.Compose;
+
+/// <summary>
+/// Takes one message as far as it gets (plan/00-r1-core, section 8.4). Every stage is in the store before it begins. The moment
+/// that matters is the first byte of the message: before it a repetition is harmless, after it nothing is repeated without somebody deciding it.
+/// </summary>
+internal sealed partial class SendJob(
+    IOutboxRepository outbox, IDraftRepository drafts, IIdentityRepository identities, IPeopleRepository people, IBackEndCredentialProvider credentials, IMailTransport transport, IMailboxEngine engine, MessageBuilder builder, DraftCopier copier, ComposeFiles files,
+    IAuditRepository audit, IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher, TimeProvider clock, ILogger<SendJob> logger)
+{
+    private static readonly TimeSpan[] Pauses =
+        [TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(30), TimeSpan.FromHours(1)];
+
+    public async Task RunAsync(AccountScope account, Guid id)
+    {
+        var scope = new PrincipalScope(account.PrincipalId);
+        if (await outbox.FindAsync(scope, id, CancellationToken.None) is not { } item || item.State is not (SendStates.Scheduled or SendStates.Waiting))
+        {
+            return;
+        }
+
+        if (item.Stage == SendStages.Submitted)
+        {
+            await CompleteAsync(account, item);
+            return;
+        }
+
+        if (await credentials.FindAsync(account, CancellationToken.None) is not { } credential)
+        {
+            await FailAsync(account, item, ProblemCodes.AccessEnded, null);
+            return;
+        }
+
+        if (clock.GetUtcNow() >= item.Deadline)
+        {
+            await FailAsync(account, item, item.Problem ?? ProblemCodes.ProviderUnreachable, item.Detail);
+            return;
+        }
+
+        // From here on nobody can stop it but by the state in the store.
+        item = item with { State = SendStates.Running, Stage = SendStages.Building, Attempts = item.Attempts + 1, NextAttemptAt = null };
+        if (!await StoreAsync(account, item, SendStates.Scheduled, SendStates.Waiting))
+        {
+            return;
+        }
+
+        var path = files.PathOfMessage(item.Id);
+        try
+        {
+            if (!File.Exists(path))
+            {
+                item = await BuildAsync(account, scope, item, path);
+            }
+        }
+        catch (RequestRefusedException exception)
+        {
+            await FailAsync(account, item, exception.Code, exception.Detail);
+            return;
+        }
+        catch (Exception exception) when (exception is BackEndUnavailableException or CredentialRefusedException or FolderChangedException or IOException)
+        {
+            await PostponeAsync(account, item, ProblemCodes.ProviderUnreachable, exception.Message);
+            return;
+        }
+
+        item = item with { Stage = SendStages.Submitting };
+        await StoreAsync(account, item, SendStates.Running);
+        await using var message = ComposeFiles.Open(path);
+        var result = await transport.SubmitAsync(credential, new(item.FromAddress, item.Recipients, message, message.Length), async () =>
+        {
+            item = item with { DataStartedAt = clock.GetUtcNow() };
+            if (!await StoreAsync(account, item, SendStates.Running))
+            {
+                throw new IOException("The start of the transmission could not be noted.");
+            }
+        }, CancellationToken.None);
+        LogResult(item.Id, result.Outcome);
+        switch (result.Outcome)
+        {
+            case SubmissionOutcome.Accepted:
+                item = item with { Stage = SendStages.Submitted, Detail = result.Reply, Problem = null };
+                audit.Add(new(clock.GetUtcNow(), "message.sent", item.FromAddress, account.PrincipalId, account.AccountId));
+                await StoreAsync(account, item, SendStates.Running);
+                await CompleteAsync(account, item);
+                break;
+            case SubmissionOutcome.Refused:
+                await FailAsync(account, item, ToCode(result.Problem), result.RefusedRecipients is { Count: > 0 } refused ? $"{string.Join(", ", refused)}: {result.Reply}" : result.Reply);
+                break;
+            case SubmissionOutcome.Unknown:
+                audit.Add(new(clock.GetUtcNow(), "message.outcome-unknown", result.Reply, account.PrincipalId, account.AccountId));
+                await StoreAsync(account, item with { State = SendStates.Unknown, NextAttemptAt = null, Detail = result.Reply }, SendStates.Running);
+                break;
+            default:
+                await PostponeAsync(account, item with { DataStartedAt = null }, ProblemCodes.ProviderUnreachable, result.Reply);
+                break;
+        }
+    }
+
+    private static string ToCode(SubmissionProblem problem) => problem switch
+    {
+        SubmissionProblem.SenderRefused => ProblemCodes.SenderDenied,
+        SubmissionProblem.RecipientRefused => ProblemCodes.RecipientRefused,
+        SubmissionProblem.TooManyRecipients => ProblemCodes.TooManyRecipients,
+        SubmissionProblem.TooLarge => ProblemCodes.MessageTooLarge,
+        _ => ProblemCodes.MessageRefused
+    };
+
+    private async Task<SendOperationDto> BuildAsync(AccountScope account, PrincipalScope scope, SendOperationDto item, string path)
+    {
+        var draft = await drafts.FindAsync(scope, item.DraftId, CancellationToken.None) ?? throw new RequestRefusedException(ProblemCodes.MessageRefused, "The draft is gone.");
+        var staging = $"{path}.new";
+        try
+        {
+            string? bcc;
+            await using (var target = ComposeFiles.Create(staging))
+            {
+                bcc = (await builder.BuildAsync(account, draft, item.InternetMessageId, clock.GetUtcNow(), target, CancellationToken.None)).BccHeader;
+                await target.FlushAsync();
+            }
+
+            item = item with { BccHeader = bcc };
+            await StoreAsync(account, item, SendStates.Running);
+
+            // Once it is there under its name it is never built again: every attempt sends the same bytes.
+            File.Move(staging, path, overwrite: true);
+            return item;
+        }
+        finally
+        {
+            ComposeFiles.Delete(staging);
+        }
+    }
+
+    /// <summary>The message is out. What follows makes it visible and repeats safely; nothing here can turn the send into a failure.</summary>
+    private async Task CompleteAsync(AccountScope account, SendOperationDto item)
+    {
+        var scope = new PrincipalScope(account.PrincipalId);
+        var path = files.PathOfMessage(item.Id);
+        var draft = await drafts.FindAsync(scope, item.DraftId, CancellationToken.None);
+        try
+        {
+            await engine.RunAsync(account, JobPriority.Delivery, async (store, services) =>
+            {
+                await StoreSentCopyAsync(store, services, account, item, path);
+                if (draft?.SourceId is { } source && await services.GetRequiredService<IMessageRepository>().ListTargetsAsync(scope, [source], CancellationToken.None) is [var target])
+                {
+                    await store.ChangeMarksAsync(new(target.Path, target.UidValidity, [target.Uid]),
+                        draft.Mode == "forward" ? new(IsForwarded: true) : new(IsAnswered: true), CancellationToken.None);
+                }
+
+                return true;
+            }, CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is BackEndUnavailableException or CredentialRefusedException or FolderChangedException or BackEndRefusedException or IOException)
+        {
+            if (exception is not BackEndRefusedException && clock.GetUtcNow() < item.Deadline)
+            {
+                await StoreAsync(account, item with { State = SendStates.Waiting, NextAttemptAt = clock.GetUtcNow() + PauseAfter(item.Attempts), Attempts = item.Attempts + 1 },
+                    SendStates.Running, SendStates.Scheduled, SendStates.Waiting);
+                return;
+            }
+
+            LogCopy(item.Id, exception.Message);
+            item = item with { Warnings = ["sent-copy-not-saved"] };
+        }
+
+        await using (var transaction = await unitOfWork.BeginAsync(CancellationToken.None))
+        {
+            await changes.AdvanceAsync(account, StateTypes.Outbox, CancellationToken.None);
+            await changes.AdvanceAsync(account, StateTypes.Draft, CancellationToken.None);
+            await outbox.UpdateAsync(account, item with { State = SendStates.Done, Stage = null, NextAttemptAt = null, FinishedAt = clock.GetUtcNow() },
+                [SendStates.Running, SendStates.Scheduled, SendStates.Waiting], CancellationToken.None);
+            await drafts.DeleteAsync(account, item.DraftId, CancellationToken.None);
+            if (draft is not null)
+            {
+                await RememberAsync(account, scope, draft);
+            }
+
+            await transaction.CommitAsync(CancellationToken.None);
+        }
+
+        if (draft is not null)
+        {
+            copier.Discard(account, draft);
+        }
+
+        if (item.Warnings.Count == 0)
+        {
+            ComposeFiles.Delete(path);
+        }
+
+        await publisher.PublishAsync(account, [StateTypes.Outbox, StateTypes.Draft, StateTypes.Identity], null, null, CancellationToken.None);
+        engine.RequestSync(account);
+    }
+
+    private async Task StoreSentCopyAsync(IMailStore store, IServiceProvider services, AccountScope account, SendOperationDto item, string path)
+    {
+        var sent = (await services.GetRequiredService<IFolderRepository>().ListAsync(new(account.PrincipalId), [account.AccountId], CancellationToken.None))
+            .FirstOrDefault(folder => folder.Role == FolderRoles.Sent)?.Path ?? await store.CreateFolderAsync(null, "Sent", CancellationToken.None);
+        if (await store.FindAsync(sent, item.InternetMessageId, CancellationToken.None) is not null)
+        {
+            return;
+        }
+
+        // Here, and only here, the hidden recipients are named.
+        await using var copy = files.CreateTemporary();
+        await copy.WriteAsync(Encoding.UTF8.GetBytes(item.BccHeader ?? ""));
+        await using (var message = ComposeFiles.Open(path))
+        {
+            await message.CopyToAsync(copy);
+        }
+
+        copy.Position = 0;
+        await store.AppendAsync(sent, copy, isDraft: false, item.DataStartedAt ?? item.CreatedAt, CancellationToken.None);
+    }
+
+    private async Task RememberAsync(AccountScope account, PrincipalScope scope, DraftDto draft)
+    {
+        var now = clock.GetUtcNow();
+        await people.NoteUsedAsync(scope, [.. draft.To.Concat(draft.Cc).Concat(draft.Bcc)], now, CancellationToken.None);
+        var known = await identities.ListAsync(scope, CancellationToken.None);
+        var existing = known.FirstOrDefault(identity => identity.AccountId == account.AccountId && identity.Address.Equals(draft.From.Address, StringComparison.OrdinalIgnoreCase));
+        await identities.PutAsync(account, existing is null
+            ? new(Guid.CreateVersion7(), account.AccountId, draft.From.Address, draft.From.Name, null, "remembered", IsDefault: false, null, null, now)
+            : existing with { LastUsedAt = now, DisplayName = existing.Origin == "remembered" ? draft.From.Name ?? existing.DisplayName : existing.DisplayName }, CancellationToken.None);
+    }
+
+    private static TimeSpan PauseAfter(int attempts) => Pauses[Math.Clamp(attempts - 1, 0, Pauses.Length - 1)];
+
+    private Task<bool> PostponeAsync(AccountScope account, SendOperationDto item, string problem, string? detail) => StoreAsync(account,
+        item with { State = SendStates.Waiting, Stage = null, NextAttemptAt = clock.GetUtcNow() + PauseAfter(item.Attempts), Problem = problem, Detail = detail }, SendStates.Running);
+
+    /// <summary>Nobody has received anything. The person gets the draft back with the reason.</summary>
+    private async Task FailAsync(AccountScope account, SendOperationDto item, string problem, string? detail)
+    {
+        await using (var transaction = await unitOfWork.BeginAsync(CancellationToken.None))
+        {
+            await changes.AdvanceAsync(account, StateTypes.Outbox, CancellationToken.None);
+            var change = await changes.AdvanceAsync(account, StateTypes.Draft, CancellationToken.None);
+            await outbox.UpdateAsync(account, item with { State = SendStates.Failed, Stage = null, NextAttemptAt = null, Problem = problem, Detail = detail, FinishedAt = clock.GetUtcNow() },
+                [SendStates.Scheduled, SendStates.Running, SendStates.Waiting], CancellationToken.None);
+            if (await drafts.FindAsync(new(account.PrincipalId), item.DraftId, CancellationToken.None) is { } draft && draft.LockedBy == item.Id)
+            {
+                await drafts.UpdateAsync(account, draft with { LockedBy = null, UpdatedAt = clock.GetUtcNow() }, draft.Revision, change, CancellationToken.None);
+            }
+
+            await transaction.CommitAsync(CancellationToken.None);
+        }
+
+        ComposeFiles.Delete(files.PathOfMessage(item.Id));
+        await publisher.PublishAsync(account, [StateTypes.Outbox, StateTypes.Draft], null, null, CancellationToken.None);
+    }
+
+    private async Task<bool> StoreAsync(AccountScope account, SendOperationDto item, params string[] expected)
+    {
+        await using (var transaction = await unitOfWork.BeginAsync(CancellationToken.None))
+        {
+            await changes.AdvanceAsync(account, StateTypes.Outbox, CancellationToken.None);
+            if (!await outbox.UpdateAsync(account, item, expected, CancellationToken.None))
+            {
+                return false;
+            }
+
+            await transaction.CommitAsync(CancellationToken.None);
+        }
+
+        await publisher.PublishAsync(account, [StateTypes.Outbox], null, null, CancellationToken.None);
+        return true;
+    }
+
+    [LoggerMessage(770, LogLevel.Information, "Message {OperationId}: {Outcome}.", EventName = "SubmissionResult")]
+    private partial void LogResult(Guid operationId, SubmissionOutcome outcome);
+
+    [LoggerMessage(771, LogLevel.Warning, "The copy of message {OperationId} could not be stored: {Reason}")]
+    private partial void LogCopy(Guid operationId, string reason);
+}

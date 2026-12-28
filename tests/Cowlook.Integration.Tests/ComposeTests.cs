@@ -1,0 +1,366 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json.Serialization.Metadata;
+using Cowlook.Contracts;
+using Cowlook.Core.Identifiers;
+using Cowlook.Core.Repositories;
+using Microsoft.Extensions.DependencyInjection;
+using MimeKit;
+using Xunit;
+
+namespace Cowlook.Integration.Tests;
+
+/// <summary>Writing and sending over the API, against a real mailbox and a submission server that misbehaves on demand.</summary>
+public sealed class ComposeTests(CowlookServer server)
+{
+    private static readonly byte[] Picture = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+    private readonly CancellationToken _token = TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task A_message_leaves_with_everything_and_its_copy_names_the_hidden_recipients()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var draft = await CreateAsync(browser, new("new"));
+        Assert.Equal((user.Address, "new", "\"1\""), (draft.From.Address, draft.Mode, draft.Etag));
+        var picture = await UploadAsync(browser, draft.Id, "logo.png", "image/png", Picture, inline: true);
+        var file = await UploadAsync(browser, draft.Id, "Bericht für März.txt", "text/plain", "Hello"u8.ToArray());
+        Assert.Equal((true, false, 5), (picture.IsInline, file.IsInline, file.Size));
+        Assert.Equal(Picture, await browser.GetByteArrayAsync(picture.Url!.TrimStart('/'), _token));
+
+        draft = await SaveAsync(browser, draft, new(new("Zoë", user.Address), [new("Ann", "ann@example.org")], [], [new(null, "hidden@example.org")], "Grüße",
+            $"<p>Hello <b>Ann</b><img src=\"{picture.Url}\" onerror=\"alert(1)\"><script>alert(2)</script></p>"));
+        Assert.Equal(2, draft.Attachments.Count);
+        Assert.Contains(picture.Url, draft.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("alert", draft.Html, StringComparison.Ordinal);
+
+        var item = await SendAsync(browser, draft);
+        Assert.Equal(["ann@example.org", "hidden@example.org"], item.Recipients);
+        item = await WaitAsync(browser, item.Id, SendStates.Done);
+        Assert.Empty(item.Warnings);
+
+        var (userName, from, recipients, data) = Assert.Single(server.Submission.Received, message => message.From == user.Address);
+        Assert.Equal((user.Address, user.Address), (userName, from));
+        Assert.Equal(["ann@example.org", "hidden@example.org"], recipients);
+        Assert.DoesNotContain("hidden@example.org", data, StringComparison.Ordinal);
+        var message = await MimeMessage.LoadAsync(new MemoryStream(Encoding.Latin1.GetBytes(data)), _token);
+        Assert.Equal(("Grüße", "Zoë"), (message.Subject, message.From.Mailboxes.Single().Name));
+        Assert.Contains("Hello", message.TextBody, StringComparison.Ordinal);
+        Assert.Equal("Bericht für März.txt", Assert.Single(message.Attachments).ContentDisposition!.FileName);
+        Assert.Contains("cid:", message.HtmlBody, StringComparison.Ordinal);
+
+        // The draft is gone and the message is in Sent, where the person sees whom they wrote to.
+        await Assert.ThrowsAsync<HttpRequestException>(() => browser.GetStringAsync($"api/v1/drafts/{draft.Id}", _token));
+        using var other = await server.Mail.OpenAsync(user.Address);
+        var sent = await other.GetFolderAsync("Sent", _token);
+        await sent.OpenAsync(MailKit.FolderAccess.ReadOnly, _token);
+        var copy = await sent.GetMessageAsync(0, _token);
+        Assert.Equal((message.MessageId, "hidden@example.org"), (copy.MessageId, copy.Bcc.Mailboxes.Single().Address));
+        Assert.Contains((await GetAsync(browser, "people?q=ann", CowlookJsonContext.Default.PeopleList)).Items, person => person == new MailAddress("Ann", "ann@example.org"));
+    }
+
+    [Fact]
+    public async Task Whoever_undoes_in_time_gets_the_draft_back_and_nothing_leaves()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var draft = await WriteAsync(browser, user.Address, "ann@example.org");
+        var item = await SendAsync(browser, draft, undoSeconds: 60);
+        Assert.Equal((SendStates.Scheduled, true), (item.State, item.IsCancellable));
+
+        // While it waits nobody changes it, and a repeated request does not send twice.
+        using var locked = await browser.PutAsJsonAsync($"api/v1/drafts/{draft.Id}", ContentOf(draft), CowlookJsonContext.Default.DraftContent, _token);
+        await locked.AssertProblemAsync(409, ProblemCodes.DraftLocked);
+        Assert.Equal(item.Id, (await SendAsync(browser, draft, undoSeconds: 60)).Id);
+
+        var canceled = await PostAsync(browser, $"outbox/{item.Id}/actions/cancel", CowlookJsonContext.Default.OutboxItem);
+        Assert.Equal(SendStates.Canceled, canceled.State);
+        Assert.Null((await GetAsync(browser, $"drafts/{draft.Id}", CowlookJsonContext.Default.Draft)).LockedBy);
+        Assert.DoesNotContain(server.Submission.Received, message => message.From == user.Address);
+    }
+
+    [Theory]
+    [InlineData("ben@denied.test", "ann@example.org", SendStates.Failed, ProblemCodes.SenderDenied)]
+    [InlineData(null, "ann@nobody.test", SendStates.Failed, ProblemCodes.RecipientRefused)]
+    [InlineData(null, "ann@busy.test", SendStates.Waiting, ProblemCodes.ProviderUnreachable)]
+    [InlineData(null, "ann@broken.test", SendStates.Unknown, null)]
+    public async Task What_the_server_refuses_is_told_and_the_text_is_kept(string? from, string to, string state, string? problem)
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var draft = await WriteAsync(browser, from ?? user.Address, to);
+        var item = await WaitAsync(browser, (await SendAsync(browser, draft)).Id, state);
+        Assert.Equal(problem, item.Problem);
+
+        // Whatever happened, the person can take the text back and go on.
+        if (state == SendStates.Waiting)
+        {
+            await PostAsync(browser, $"outbox/{item.Id}/actions/cancel", CowlookJsonContext.Default.OutboxItem);
+        }
+        else if (state == SendStates.Unknown)
+        {
+            using var decided = await browser.PostAsJsonAsync($"api/v1/outbox/{item.Id}/actions/resolve", new("returnToDraft"), CowlookJsonContext.Default.OutboxDecision, _token);
+            decided.EnsureSuccessStatusCode();
+        }
+
+        var back = await GetAsync(browser, $"drafts/{draft.Id}", CowlookJsonContext.Default.Draft);
+        Assert.Equal((draft.Html, null), (back.Html, back.LockedBy));
+    }
+
+    [Fact]
+    public async Task A_message_with_an_unknown_fate_is_sent_again_only_when_somebody_says_so()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var draft = await WriteAsync(browser, user.Address, "ann@broken.test");
+        var item = await WaitAsync(browser, (await SendAsync(browser, draft)).Id, SendStates.Unknown);
+        Assert.Single(server.Submission.Received, message => message.From == user.Address);
+
+        using var decided = await browser.PostAsJsonAsync($"api/v1/outbox/{item.Id}/actions/resolve", new("treatAsSent"), CowlookJsonContext.Default.OutboxDecision, _token);
+        decided.EnsureSuccessStatusCode();
+        await WaitAsync(browser, item.Id, SendStates.Done);
+        Assert.Single(server.Submission.Received, message => message.From == user.Address);
+        using var other = await server.Mail.OpenAsync(user.Address);
+        var sent = await other.GetFolderAsync("Sent", _token);
+        await sent.OpenAsync(MailKit.FolderAccess.ReadOnly, _token);
+        Assert.Equal(1, sent.Count);
+    }
+
+    [Fact]
+    public async Task After_a_restart_nothing_is_sent_twice_and_nothing_is_forgotten()
+    {
+        var database = await server.CreateDatabaseAsync();
+        var clock = new TestClock();
+        TestUser user;
+        OutboxItem waiting;
+        SendOperationDto interrupted;
+        await using (var first = server.StartAnother(database, clock))
+        {
+            user = await TestUser.SignInAsync(first);
+            using var browser = user.OpenBrowser(first);
+            waiting = await SendAsync(browser, await WriteAsync(browser, user.Address, "ann@example.org"), undoSeconds: 60);
+            var now = clock.GetUtcNow();
+            interrupted = new(Guid.CreateVersion7(), user.Account.AccountId, Guid.CreateVersion7(), SendStates.Running, SendStages.Submitting, user.Address, "Test", ["ben@example.org"],
+                "interrupted@example.test", now, now.AddDays(1), null, Attempts: 1, DataStartedAt: now, null, null, null, [], now, null);
+            await first.Services.InScopeAsync(user.Scope, async services =>
+            {
+                await using var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(_token);
+                services.GetRequiredService<IOutboxRepository>().Add(user.Account, interrupted);
+                await transaction.CommitAsync(_token);
+            });
+        }
+
+        clock.Advance(TimeSpan.FromMinutes(2));
+        await using var second = server.StartAnother(database, clock);
+        using var later = user.OpenBrowser(second);
+        await WaitAsync(later, waiting.Id, SendStates.Done);
+        await WaitAsync(later, interrupted.Id, SendStates.Unknown);
+        Assert.Equal(["ann@example.org"], Assert.Single(server.Submission.Received, message => message.From == user.Address).Recipients);
+    }
+
+    [Fact]
+    public async Task An_answer_quotes_the_original_goes_to_everybody_and_marks_it_as_answered()
+    {
+        var letter = MailServer.Letter("Plans", "See you at eight", to: "me@example.test, Cleo <cleo@example.org>");
+        var user = await TestUser.SignInAsync(server, letter);
+        using var browser = user.OpenBrowser(server);
+        var message = await FindFirstAsync(browser, "inbox");
+        var draft = await CreateAsync(browser, new("replyAll", message.Id, TimeZone: "Europe/Berlin", Language: "de"));
+        Assert.Equal(("RE: Plans", "replyAll"), (draft.Subject, draft.Mode));
+        Assert.Contains(draft.To, address => address.Address == "ben@example.org");
+        Assert.Contains(draft.To.Concat(draft.Cc), address => address.Address == "cleo@example.org");
+        Assert.Contains("See you at eight", draft.Html, StringComparison.Ordinal);
+        Assert.Contains("Dienstag, 1. Dezember 2026 09:00", draft.Html, StringComparison.Ordinal);
+
+        await WaitAsync(browser, (await SendAsync(browser, draft)).Id, SendStates.Done);
+        var (_, _, _, data) = Assert.Single(server.Submission.Received, sent => sent.From == user.Address);
+        var sent = await MimeMessage.LoadAsync(new MemoryStream(Encoding.Latin1.GetBytes(data)), _token);
+        Assert.Equal((letter.MessageId, letter.MessageId), (sent.InReplyTo, Assert.Single(sent.References)));
+        await user.SynchronizeAsync(server);
+        Assert.True((await FindFirstAsync(browser, "inbox")).IsAnswered);
+    }
+
+    [Fact]
+    public async Task A_forwarded_message_takes_the_files_along()
+    {
+        var builder = new BodyBuilder { TextBody = "See the file" };
+        builder.Attachments.Add("report.txt", "numbers"u8.ToArray(), new ContentType("text", "plain"));
+        var letter = MailServer.Letter("Report");
+        letter.Body = builder.ToMessageBody();
+        var user = await TestUser.SignInAsync(server, letter);
+        using var browser = user.OpenBrowser(server);
+        var draft = await CreateAsync(browser, new("forward", (await FindFirstAsync(browser, "inbox")).Id));
+        Assert.Equal(("FW: Report", "report.txt"), (draft.Subject, Assert.Single(draft.Attachments).Name));
+        Assert.Empty(draft.To);
+        draft = await SaveAsync(browser, draft, ContentOf(draft) with { To = [new(null, "ann@example.org")] });
+        await WaitAsync(browser, (await SendAsync(browser, draft)).Id, SendStates.Done);
+        var (_, _, _, data) = Assert.Single(server.Submission.Received, sent => sent.From == user.Address);
+        var sent = await MimeMessage.LoadAsync(new MemoryStream(Encoding.Latin1.GetBytes(data)), _token);
+        Assert.Equal("numbers", Assert.IsType<TextPart>(Assert.Single(sent.Attachments)).Text.TrimEnd());
+    }
+
+    [Fact]
+    public async Task A_draft_is_in_the_mailbox_for_other_devices_and_is_continued_from_there()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var draft = await WriteAsync(browser, user.Address, "ann@example.org");
+        await StoreCopyAsync();
+        draft = await SaveAsync(browser, draft, ContentOf(draft) with { Subject = "Second version" });
+        await StoreCopyAsync();
+        await user.SynchronizeAsync(server);
+
+        // One copy, not one for each version, and it opens as the draft it is.
+        var copy = await FindFirstAsync(browser, "drafts");
+        Assert.Equal("Second version", copy.Subject);
+        Assert.Equal(draft.Id, (await CreateAsync(browser, new("open", copy.Id))).Id);
+
+        // Deleting it in the Drafts folder deletes the draft.
+        var folder = (await GetAsync(browser, "folders", CowlookJsonContext.Default.FolderListResponse)).Items.Single(folder => folder.Role == "drafts");
+        Assert.Equal(1, folder.Total);
+        using var deleted = await browser.PostAsJsonAsync("api/v1/messages/batch", new(new([copy.Id], SourceFolderId: folder.Id), new("delete")), CowlookJsonContext.Default.MessageBatchRequest, _token);
+        deleted.EnsureSuccessStatusCode();
+        await Assert.ThrowsAsync<HttpRequestException>(() => browser.GetStringAsync($"api/v1/drafts/{draft.Id}", _token));
+
+        async Task StoreCopyAsync()
+        {
+            using var response = await browser.PostAsync($"api/v1/drafts/{draft.Id}/actions/store-copy", null, _token);
+            response.EnsureSuccessStatusCode();
+        }
+    }
+
+    [Fact]
+    public async Task A_typed_sender_is_checked_by_the_server_and_remembered_after_use()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        Assert.Equal("allowed", (await CheckAsync("alias@example.test")).Verdict);
+        var denied = await CheckAsync("boss@denied.test");
+        Assert.Equal(("denied", "server-refused"), (denied.Verdict, denied.Reason));
+        Assert.Contains("not owned", denied.Detail, StringComparison.Ordinal);
+        Assert.Equal("invalid", (await CheckAsync("not an address")).Reason);
+
+        // Nothing leaves for a sender the server has already refused.
+        var refused = await WriteAsync(browser, "boss@denied.test", "ann@example.org");
+        using var response = await browser.PostAsJsonAsync($"api/v1/drafts/{refused.Id}/actions/send", new(refused.Etag, 0), CowlookJsonContext.Default.SendRequest, _token);
+        await response.AssertProblemAsync(422, ProblemCodes.SenderNotGranted);
+
+        var draft = await WriteAsync(browser, "alias@example.test", "ann@example.org");
+        await WaitAsync(browser, (await SendAsync(browser, draft)).Id, SendStates.Done);
+        var options = await GetAsync(browser, "senders", CowlookJsonContext.Default.SenderOptions);
+        Assert.Equal(["system", "remembered"], options.Identities.Select(identity => identity.Origin));
+        Assert.True(options.CanType);
+
+        async Task<SenderVerdict> CheckAsync(string address)
+        {
+            var account = (await GetAsync(browser, "senders", CowlookJsonContext.Default.SenderOptions)).Identities[0].AccountId;
+            using var answer = await browser.PostAsJsonAsync("api/v1/senders/actions/check", new(account, address), CowlookJsonContext.Default.SenderCheck, _token);
+            return (await answer.Content.ReadFromJsonAsync(CowlookJsonContext.Default.SenderVerdict, _token))!;
+        }
+    }
+
+    [Fact]
+    public async Task Two_browsers_do_not_overwrite_each_other()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var draft = await WriteAsync(browser, user.Address, "ann@example.org");
+        await SaveAsync(browser, draft, ContentOf(draft) with { Subject = "First" });
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"api/v1/drafts/{draft.Id}") { Content = JsonContent.Create(ContentOf(draft) with { Subject = "Second" }, CowlookJsonContext.Default.DraftContent) };
+        request.Headers.IfMatch.Add(EntityTagHeaderValue.Parse(draft.Etag));
+        using var response = await browser.SendAsync(request, _token);
+        Assert.Equal("\"3\"", (await response.AssertProblemAsync(412, ProblemCodes.StateMismatch)).CurrentEtag);
+    }
+
+    [Fact]
+    public async Task A_signature_is_cleaned_and_stands_in_new_messages()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var account = user.Account.AccountId.Value;
+        var options = await PutAsync("signatures", new SignatureRequest(null, account, "Work", "<p>Kind regards<script>alert(1)</script></p>"), CowlookJsonContext.Default.SignatureRequest);
+        var signature = Assert.Single(options.Signatures);
+        Assert.Equal("<p>Kind regards</p>", signature.Html);
+        options = await PutAsync("identities", new IdentityRequest(null, account, user.Address, "Zoë", "team@example.org", IsDefault: true, signature.Id), CowlookJsonContext.Default.IdentityRequest);
+        Assert.Equal(("Zoë", "system"), (Assert.Single(options.Identities).DisplayName, options.Identities[0].Origin));
+        var draft = await CreateAsync(browser, new("new"));
+        Assert.Equal("Zoë", draft.From.Name);
+        Assert.Contains("Kind regards", draft.Html, StringComparison.Ordinal);
+
+        async Task<SenderOptions> PutAsync<T>(string path, T body, JsonTypeInfo<T> type)
+        {
+            using var response = await browser.PutAsJsonAsync($"api/v1/{path}", body, type, _token);
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.SenderOptions, _token))!;
+        }
+    }
+
+    private static DraftContent ContentOf(Draft draft) => new(draft.From, draft.To, draft.Cc, draft.Bcc, draft.Subject, draft.Html, draft.Importance);
+
+    private async Task<Draft> WriteAsync(HttpClient browser, string from, string to)
+    {
+        var draft = await CreateAsync(browser, new("new"));
+        return await SaveAsync(browser, draft, new(new(null, from), [new(null, to)], [], [], "Test", "<p>Hello</p>"));
+    }
+
+    private async Task<Draft> CreateAsync(HttpClient browser, DraftSeed seed)
+    {
+        using var response = await browser.PostAsJsonAsync("api/v1/drafts", seed, CowlookJsonContext.Default.DraftSeed, _token);
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+        return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.Draft, _token))!;
+    }
+
+    private async Task<Draft> SaveAsync(HttpClient browser, Draft draft, DraftContent content)
+    {
+        using var response = await browser.PutAsJsonAsync($"api/v1/drafts/{draft.Id}", content, CowlookJsonContext.Default.DraftContent, _token);
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+        return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.Draft, _token))!;
+    }
+
+    private async Task<DraftAttachment> UploadAsync(HttpClient browser, Guid draft, string name, string type, byte[] content, bool inline = false)
+    {
+        using var body = new ByteArrayContent(content) { Headers = { ContentType = new(type) } };
+        using var response = await browser.PostAsync($"api/v1/drafts/{draft}/attachments?name={Uri.EscapeDataString(name)}&inline={(inline ? "true" : "false")}", body, _token);
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+        return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.DraftAttachment, _token))!;
+    }
+
+    private async Task<OutboxItem> SendAsync(HttpClient browser, Draft draft, int undoSeconds = 0)
+    {
+        using var response = await browser.PostAsJsonAsync($"api/v1/drafts/{draft.Id}/actions/send", new(draft.Etag, undoSeconds), CowlookJsonContext.Default.SendRequest, _token);
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+        return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.OutboxItem, _token))!;
+    }
+
+    private async Task<OutboxItem> WaitAsync(HttpClient browser, Guid id, string state)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var item = (await GetAsync(browser, "outbox", CowlookJsonContext.Default.OutboxList)).Items.Single(item => item.Id == id);
+            if (item.State == state)
+            {
+                return item;
+            }
+
+            Assert.True(attempt < 100 && item.State is SendStates.Scheduled or SendStates.Running, $"The message is {item.State} because of {item.Problem}: {item.Detail}");
+            await Task.Delay(100, _token);
+        }
+    }
+
+    private async Task<MessageSummary> FindFirstAsync(HttpClient browser, string role)
+    {
+        var folder = (await GetAsync(browser, "folders", CowlookJsonContext.Default.FolderListResponse)).Items.Single(folder => folder.Role == role);
+        using var response = await browser.PostAsJsonAsync("api/v1/messages/query", new MessageQuery(new([folder.Id])), CowlookJsonContext.Default.MessageQuery, _token);
+        return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.MessageWindow, _token))!.Items[0].Message;
+    }
+
+    private async Task<T> GetAsync<T>(HttpClient browser, string path, JsonTypeInfo<T> type) => (await browser.GetFromJsonAsync($"api/v1/{path}", type, _token))!;
+
+    private async Task<T> PostAsync<T>(HttpClient browser, string path, JsonTypeInfo<T> type)
+    {
+        using var response = await browser.PostAsync($"api/v1/{path}", null, _token);
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+        return (await response.Content.ReadFromJsonAsync(type, _token))!;
+    }
+}

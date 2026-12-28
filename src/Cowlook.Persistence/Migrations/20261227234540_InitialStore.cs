@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Cowlook.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261227232225_InitialStore : Migration
+public partial class _20261227234540_InitialStore : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -143,6 +143,30 @@ public partial class _20261227232225_InitialStore : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "suggestion",
+            schema: "cache",
+            columns: table => new
+            {
+                principal_id = table.Column<Guid>(type: "uuid", nullable: false),
+                address = table.Column<string>(type: "text", nullable: false),
+                display_name = table.Column<string>(type: "text", nullable: true),
+                use_count = table.Column<int>(type: "integer", nullable: false),
+                last_used_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                is_hidden = table.Column<bool>(type: "boolean", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_suggestion", x => new { x.principal_id, x.address });
+                table.ForeignKey(
+                    name: "FK_suggestion_principal_principal_id",
+                    column: x => x.principal_id,
+                    principalSchema: "core",
+                    principalTable: "principal",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
             name: "trusted_sender",
             schema: "core",
             columns: table => new
@@ -270,6 +294,135 @@ public partial class _20261227232225_InitialStore : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "draft",
+            schema: "core",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                mode = table.Column<string>(type: "text", nullable: false),
+                source_id = table.Column<Guid>(type: "uuid", nullable: true),
+                in_reply_to = table.Column<string>(type: "text", nullable: true),
+                reference_ids = table.Column<string[]>(type: "text[]", nullable: false),
+                from_name = table.Column<string>(type: "text", nullable: true),
+                from_address = table.Column<string>(type: "text", nullable: false),
+                recipients_to = table.Column<string>(type: "jsonb", nullable: false),
+                recipients_cc = table.Column<string>(type: "jsonb", nullable: false),
+                recipients_bcc = table.Column<string>(type: "jsonb", nullable: false),
+                subject = table.Column<string>(type: "text", nullable: false),
+                html = table.Column<string>(type: "text", nullable: false),
+                importance = table.Column<short>(type: "smallint", nullable: false),
+                revision = table.Column<int>(type: "integer", nullable: false),
+                locked_by = table.Column<Guid>(type: "uuid", nullable: true),
+                copy_path = table.Column<string>(type: "text", nullable: true),
+                copy_uid_validity = table.Column<long>(type: "bigint", nullable: true),
+                copy_uid = table.Column<long>(type: "bigint", nullable: true),
+                copy_revision = table.Column<int>(type: "integer", nullable: true),
+                created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                updated_change = table.Column<long>(type: "bigint", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_draft", x => new { x.account_id, x.id });
+                table.ForeignKey(
+                    name: "FK_draft_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "identity",
+            schema: "core",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                address = table.Column<string>(type: "text", nullable: false),
+                display_name = table.Column<string>(type: "text", nullable: true),
+                reply_to = table.Column<string>(type: "text", nullable: true),
+                origin = table.Column<string>(type: "text", nullable: false),
+                is_default = table.Column<bool>(type: "boolean", nullable: false),
+                signature_for_new = table.Column<Guid>(type: "uuid", nullable: true),
+                signature_for_reply = table.Column<Guid>(type: "uuid", nullable: true),
+                last_used_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_identity", x => new { x.account_id, x.id });
+                table.ForeignKey(
+                    name: "FK_identity_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "send_operation",
+            schema: "core",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                draft_id = table.Column<Guid>(type: "uuid", nullable: false),
+                state = table.Column<string>(type: "text", nullable: false),
+                stage = table.Column<string>(type: "text", nullable: true),
+                from_address = table.Column<string>(type: "text", nullable: false),
+                subject = table.Column<string>(type: "text", nullable: false),
+                recipients = table.Column<string[]>(type: "text[]", nullable: false),
+                internet_message_id = table.Column<string>(type: "text", nullable: false),
+                not_before = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                deadline = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                next_attempt_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                attempts = table.Column<int>(type: "integer", nullable: false),
+                data_started_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                bcc_header = table.Column<string>(type: "text", nullable: true),
+                problem = table.Column<string>(type: "text", nullable: true),
+                detail = table.Column<string>(type: "text", nullable: true),
+                warnings = table.Column<string[]>(type: "text[]", nullable: false),
+                created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                finished_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_send_operation", x => new { x.account_id, x.id });
+                table.ForeignKey(
+                    name: "FK_send_operation_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "signature",
+            schema: "core",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                name = table.Column<string>(type: "text", nullable: false),
+                html = table.Column<string>(type: "text", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_signature", x => new { x.account_id, x.id });
+                table.ForeignKey(
+                    name: "FK_signature_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
             name: "thread_ref",
             schema: "cache",
             columns: table => new
@@ -327,6 +480,40 @@ public partial class _20261227232225_InitialStore : Migration
                     principalSchema: "cache",
                     principalTable: "folder",
                     principalColumns: new[] { "account_id", "id" });
+            });
+
+        migrationBuilder.CreateTable(
+            name: "draft_attachment",
+            schema: "core",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                draft_id = table.Column<Guid>(type: "uuid", nullable: false),
+                name = table.Column<string>(type: "text", nullable: false),
+                media_type = table.Column<string>(type: "text", nullable: false),
+                size = table.Column<long>(type: "bigint", nullable: false),
+                content_id = table.Column<string>(type: "text", nullable: true),
+                source_id = table.Column<Guid>(type: "uuid", nullable: true),
+                source_part = table.Column<string>(type: "text", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_draft_attachment", x => new { x.account_id, x.id });
+                table.ForeignKey(
+                    name: "FK_draft_attachment_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_draft_attachment_draft_account_id_draft_id",
+                    columns: x => new { x.account_id, x.draft_id },
+                    principalSchema: "core",
+                    principalTable: "draft",
+                    principalColumns: new[] { "account_id", "id" },
+                    onDelete: ReferentialAction.Cascade);
             });
 
         migrationBuilder.CreateTable(
@@ -453,6 +640,18 @@ public partial class _20261227232225_InitialStore : Migration
             unique: true);
 
         migrationBuilder.CreateIndex(
+            name: "IX_draft_account_id_updated_at",
+            schema: "core",
+            table: "draft",
+            columns: new[] { "account_id", "updated_at" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_draft_attachment_account_id_draft_id",
+            schema: "core",
+            table: "draft_attachment",
+            columns: new[] { "account_id", "draft_id" });
+
+        migrationBuilder.CreateIndex(
             name: "IX_event_at",
             schema: "audit",
             table: "event",
@@ -469,6 +668,21 @@ public partial class _20261227232225_InitialStore : Migration
             schema: "cache",
             table: "folder",
             columns: new[] { "account_id", "parent_id" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_identity_account_id_address",
+            schema: "core",
+            table: "identity",
+            columns: new[] { "account_id", "address" },
+            unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "IX_identity_default",
+            schema: "core",
+            table: "identity",
+            column: "account_id",
+            unique: true,
+            filter: "is_default");
 
         migrationBuilder.CreateIndex(
             name: "IX_message_account_id_folder_id_received_at_id",
@@ -504,6 +718,19 @@ public partial class _20261227232225_InitialStore : Migration
             table: "principal",
             columns: new[] { "back_end_id", "subject" },
             unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "IX_send_operation_account_id_created_at",
+            schema: "core",
+            table: "send_operation",
+            columns: new[] { "account_id", "created_at" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_send_operation_next_attempt_at",
+            schema: "core",
+            table: "send_operation",
+            column: "next_attempt_at",
+            filter: "next_attempt_at IS NOT NULL");
 
         migrationBuilder.CreateIndex(
             name: "IX_session_ended_at",
@@ -547,8 +774,16 @@ public partial class _20261227232225_InitialStore : Migration
             schema: "core");
 
         migrationBuilder.DropTable(
+            name: "draft_attachment",
+            schema: "core");
+
+        migrationBuilder.DropTable(
             name: "event",
             schema: "audit");
+
+        migrationBuilder.DropTable(
+            name: "identity",
+            schema: "core");
 
         migrationBuilder.DropTable(
             name: "message_detail",
@@ -559,8 +794,20 @@ public partial class _20261227232225_InitialStore : Migration
             schema: "auth");
 
         migrationBuilder.DropTable(
+            name: "send_operation",
+            schema: "core");
+
+        migrationBuilder.DropTable(
             name: "session",
             schema: "auth");
+
+        migrationBuilder.DropTable(
+            name: "signature",
+            schema: "core");
+
+        migrationBuilder.DropTable(
+            name: "suggestion",
+            schema: "cache");
 
         migrationBuilder.DropTable(
             name: "thread_ref",
@@ -572,6 +819,10 @@ public partial class _20261227232225_InitialStore : Migration
 
         migrationBuilder.DropTable(
             name: "user_settings",
+            schema: "core");
+
+        migrationBuilder.DropTable(
+            name: "draft",
             schema: "core");
 
         migrationBuilder.DropTable(

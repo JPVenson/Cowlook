@@ -7,7 +7,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
 {
     // Shown until the bootstrap call has answered.
     private ViewSettings _values = new(new("system"), new("auto"),
-        new(new("cozy", "senderImage", PreviewLines: 1, SenderFirst: true, "auto"), new("right")));
+        new(new("cozy", "senderImage", PreviewLines: 1, SenderFirst: true, "auto"), new("right"), new(10, AlwaysShowBcc: false, RemindOfAttachments: true)));
 
     public event Action? Changed;
 
@@ -20,6 +20,9 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public string RowLayout => _values.Mail.List.RowLayout;
     public bool Conversations => _values.Mail.List.Conversations;
     public string ReadingPosition => _values.Mail.ReadingPane.Position;
+    public int UndoSeconds => _values.Mail.Compose.UndoSeconds;
+    public bool AlwaysShowBcc => _values.Mail.Compose.AlwaysShowBcc;
+    public bool RemindOfAttachments => _values.Mail.Compose.RemindOfAttachments;
     public bool IsSaving { get; private set; }
     public bool HasWriteError { get; private set; }
 
@@ -28,6 +31,9 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public Task SetThemeAsync(string value) => SaveAsync(new(Appearance: new(value)));
     public Task SetLanguageAsync(string value) => SaveAsync(new(General: new(value)));
     public Task SetReadingPositionAsync(string value) => SaveAsync(new(Mail: new(ReadingPane: new(value))));
+    public Task SetUndoSecondsAsync(int value) => SaveComposeAsync(new(UndoSeconds: value));
+    public Task SetAlwaysShowBccAsync(bool value) => SaveComposeAsync(new(AlwaysShowBcc: value));
+    public Task SetRemindOfAttachmentsAsync(bool value) => SaveComposeAsync(new(RemindOfAttachments: value));
     public Task SetDensityAsync(string value) => SaveListAsync(new(Density: value));
     public Task SetLeadingElementAsync(string value) => SaveListAsync(new(LeadingElement: value));
     public Task SetPreviewLinesAsync(int value) => SaveListAsync(new(PreviewLines: value));
@@ -53,6 +59,8 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
             session.EndIfRefused(exception);
         }
     }
+
+    private Task SaveComposeAsync(ComposeSettingsPatch compose) => SaveAsync(new(Mail: new(Compose: compose)));
 
     private Task SaveListAsync(ListSettingsPatch list) => SaveAsync(new(Mail: new(list)));
 

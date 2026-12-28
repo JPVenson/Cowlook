@@ -8,7 +8,7 @@ namespace Cowlook.Server.Services;
 internal sealed class StateService(IChangeScopeRepository changes) : IStateService
 {
     private static readonly string[] PrincipalTypes = [StateTypes.Account, StateTypes.Settings];
-    private static readonly string[] AccountTypes = [StateTypes.Folder, StateTypes.Message];
+    private static readonly string[] AccountTypes = [StateTypes.Folder, StateTypes.Message, StateTypes.Draft, StateTypes.Outbox, StateTypes.Identity];
 
     public async Task<StateVector> GetAsync(PrincipalScope scope, CancellationToken cancellationToken)
     {

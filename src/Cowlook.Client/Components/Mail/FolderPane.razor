@@ -27,6 +27,12 @@
             <Menu Label="@string.Format(Text["FolderActions"], Text.FolderName(folder))" Icon="more" Command="folder.menu" ButtonClass="cl-icon-button cl-folder-more" Items="ItemsOf(folder)" />
         </div>
     }
+    @if (Outbox.Open.Count > 0)
+    {
+        <div class="cl-folder">
+            <button class="cl-folder-open" data-cl-command="mail.outbox.open" @onclick="OutboxOpened"><Icon Name="outbox" /><span class="cl-truncate">@Text["Outbox"]</span><span class="cl-count">@Outbox.Open.Count</span></button>
+        </div>
+    }
 </nav>
 @if (asking is { } question)
 {

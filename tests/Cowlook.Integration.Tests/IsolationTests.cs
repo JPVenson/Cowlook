@@ -16,9 +16,11 @@ public sealed class IsolationTests(CowlookServer server)
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
 
-    private sealed record Victim(TestUser User, AccountId Account, FolderId Folder, SessionId Session, MessageId Message, ThreadId Thread)
+    private sealed record Victim(TestUser User, AccountId Account, FolderId Folder, SessionId Session, MessageId Message, ThreadId Thread,
+        DraftDto Draft, SendOperationDto Operation, IdentityDto Identity, SignatureDto Signature)
     {
-        public IEnumerable<Guid> Ids => [User.Scope.PrincipalId.Value, Account.Value, Folder.Value, Session.Value, Message.Value, Thread.Value];
+        public IEnumerable<Guid> Ids =>
+            [User.Scope.PrincipalId.Value, Account.Value, Folder.Value, Session.Value, Message.Value, Thread.Value, Draft.Id, Operation.Id, Identity.Id, Signature.Id];
     }
 
     /// <summary>One attack per repository method. The first test fails when a method has none.</summary>
@@ -116,7 +118,39 @@ public sealed class IsolationTests(CowlookServer server)
             services.GetRequiredService<IChangeScopeRepository>().AdvanceAsync(scope, "stolen", _token)),
         ["IChangeScopeRepository.AdvanceAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () =>
             services.GetRequiredService<IChangeScopeRepository>().AdvanceAsync(
-                new AccountScope(scope.PrincipalId, victim.Account), "stolen", _token))
+                new AccountScope(scope.PrincipalId, victim.Account), "stolen", _token)),
+        ["IDraftRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) => await Drafts(services).ListAsync(scope, _token),
+        ["IDraftRepository.FindAsync(PrincipalScope)"] = async (services, scope, victim) => await Drafts(services).FindAsync(scope, victim.Draft.Id, _token),
+        ["IDraftRepository.UpdateAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Drafts(services).UpdateAsync(
+            new(scope.PrincipalId, victim.Account), victim.Draft with { Subject = "stolen" }, victim.Draft.Revision, 666, _token)),
+        ["IDraftRepository.DeleteAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Drafts(services).DeleteAsync(
+            new(scope.PrincipalId, victim.Account), victim.Draft.Id, _token)),
+        ["IDraftRepository.DeleteAttachmentAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Drafts(services).DeleteAttachmentAsync(
+            new(scope.PrincipalId, victim.Account), victim.Draft.Id, victim.Draft.Attachments[0].Id, _token)),
+        ["IDraftRepository.DeleteByCopyAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Drafts(services).DeleteByCopyAsync(
+            new(scope.PrincipalId, victim.Account), victim.Draft.Copy!.Path, [victim.Draft.Copy.Uid], _token)),
+        ["IOutboxRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) => await Outbox(services).ListAsync(scope, DateTimeOffset.MinValue, _token),
+        ["IOutboxRepository.FindAsync(PrincipalScope)"] = async (services, scope, victim) => await Outbox(services).FindAsync(scope, victim.Operation.Id, _token),
+        ["IOutboxRepository.UpdateAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Outbox(services).UpdateAsync(
+            new(scope.PrincipalId, victim.Account), victim.Operation with { State = SendStates.Scheduled }, [victim.Operation.State], _token)),
+        ["IIdentityRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) => await Identities(services).ListAsync(scope, _token),
+        ["IIdentityRepository.PutAsync(AccountScope)"] = (services, scope, victim) => TryCommitAsync(services, () => Identities(services).PutAsync(
+            new(scope.PrincipalId, victim.Account), victim.Identity with { DisplayName = "stolen" }, _token)),
+        ["IIdentityRepository.DeleteAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Identities(services).DeleteAsync(
+            new(scope.PrincipalId, victim.Account), victim.Identity.Id, _token)),
+        ["IIdentityRepository.ListSignaturesAsync(PrincipalScope)"] = async (services, scope, _) => await Identities(services).ListSignaturesAsync(scope, _token),
+        ["IIdentityRepository.PutSignatureAsync(AccountScope)"] = (services, scope, victim) => TryCommitAsync(services, () => Identities(services).PutSignatureAsync(
+            new(scope.PrincipalId, victim.Account), victim.Signature with { Html = "stolen" }, _token)),
+        ["IIdentityRepository.DeleteSignatureAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Identities(services).DeleteSignatureAsync(
+            new(scope.PrincipalId, victim.Account), victim.Signature.Id, _token)),
+        ["IPeopleRepository.FindAsync(PrincipalScope)"] = async (services, scope, _) =>
+        {
+            Assert.DoesNotContain(await People(services).FindAsync(scope, "secret", 10, _token), person => person.Address == "secret@example.org");
+            return null;
+        },
+        ["IPeopleRepository.NoteUsedAsync(PrincipalScope)"] = (services, scope, _) => TryCommitAsync(services, () => People(services).NoteUsedAsync(
+            scope, [new("stolen", "secret@example.org")], Now, _token)),
+        ["IPeopleRepository.ForgetAsync(PrincipalScope)"] = (services, scope, _) => TryCommitAsync(services, () => People(services).ForgetAsync(scope, "secret@example.org", _token))
     };
 
     [Fact]
@@ -125,7 +159,7 @@ public sealed class IsolationTests(CowlookServer server)
         var methods = typeof(IUnitOfWork).Assembly.GetExportedTypes()
             .Where(type => type.IsInterface && type.Name.EndsWith("Repository", StringComparison.Ordinal))
             .SelectMany(type => type.GetMethods().Select(method => (type, method, scope: method.GetParameters().FirstOrDefault()?.ParameterType)))
-            .Where(entry => entry.method.Name != "Add" && (entry.scope == typeof(PrincipalScope) || entry.scope == typeof(AccountScope)))
+            .Where(entry => !entry.method.Name.StartsWith("Add", StringComparison.Ordinal) && (entry.scope == typeof(PrincipalScope) || entry.scope == typeof(AccountScope)))
             .Select(entry => $"{entry.type.Name}.{entry.method.Name}({entry.scope!.Name})");
         Assert.Equal(methods.Order(StringComparer.Ordinal), Attacks.Keys.Order(StringComparer.Ordinal));
     }
@@ -231,14 +265,25 @@ public sealed class IsolationTests(CowlookServer server)
             var account = Assert.Single(await services.GetRequiredService<IAccountRepository>().ListAsync(user.Scope, _token));
             var folders = await services.GetRequiredService<IFolderRepository>().ListAsync(user.Scope, [account.Id], _token);
             var session = Assert.Single(await services.GetRequiredService<ISessionRepository>().ListActiveAsync(user.Scope, _token));
+            var draft = new DraftDto(Guid.CreateVersion7(), account.Id, "new", null, null, [], new(null, user.Address), [new("Ann", "ann@example.org")], [], [], "Private", "<p>Private</p>",
+                0, Revision: 2, LockedBy: null, new("Drafts", 1, 999, 2), Now, Now, [new(Guid.CreateVersion7(), "secret.txt", "text/plain", 5, null)]);
+            var operation = new SendOperationDto(Guid.CreateVersion7(), account.Id, draft.Id, SendStates.Failed, null, user.Address, "Private", ["ann@example.org"], "a@b", Now, Now, null, 1,
+                null, null, null, null, [], Now, Now);
+            var identity = new IdentityDto(Guid.CreateVersion7(), account.Id, "alias@example.test", "Alias", null, "user", IsDefault: false, null, null, null);
+            var signature = new SignatureDto(Guid.CreateVersion7(), account.Id, "Private", "<p>Private</p>");
             await using (var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(_token))
             {
+                Drafts(services).Add(account.Scope, draft, change: 1);
+                Outbox(services).Add(account.Scope, operation);
+                await Identities(services).PutAsync(account.Scope, identity, _token);
+                await Identities(services).PutSignatureAsync(account.Scope, signature, _token);
+                await People(services).NoteUsedAsync(user.Scope, [new("Secret", "secret@example.org")], Now, _token);
                 await services.GetRequiredService<ITrustedSenderRepository>().PutAsync(user.Scope, "friend@example.org", Now, _token);
                 await transaction.CommitAsync(_token);
             }
 
             var message = Assert.Single(await services.GetRequiredService<CowlookDbContext>().Messages.ToListAsync(_token));
-            return new Victim(user, account.Id, folders[0].Id, session.Id, new(message.Id), new(message.ThreadId));
+            return new Victim(user, account.Id, folders[0].Id, session.Id, new(message.Id), new(message.ThreadId), draft, operation, identity, signature);
         });
     }
 
@@ -285,9 +330,36 @@ public sealed class IsolationTests(CowlookServer server)
             await database.Containers.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
             await database.Messages.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
             await database.MessageDetails.AsNoTracking().OrderBy(row => row.MessageId).ToListAsync(_token),
-            await database.ThreadRefs.AsNoTracking().OrderBy(row => row.RefKey).ToListAsync(_token)
+            await database.ThreadRefs.AsNoTracking().OrderBy(row => row.RefKey).ToListAsync(_token),
+            await database.Drafts.AsNoTracking().ToListAsync(_token),
+            await database.DraftAttachments.AsNoTracking().ToListAsync(_token),
+            await database.SendOperations.AsNoTracking().ToListAsync(_token),
+            await database.Identities.AsNoTracking().ToListAsync(_token),
+            await database.Signatures.AsNoTracking().ToListAsync(_token),
+            await database.People.AsNoTracking().ToListAsync(_token)
         });
     });
+
+    private static IDraftRepository Drafts(IServiceProvider services) => services.GetRequiredService<IDraftRepository>();
+
+    private static IOutboxRepository Outbox(IServiceProvider services) => services.GetRequiredService<IOutboxRepository>();
+
+    private static IIdentityRepository Identities(IServiceProvider services) => services.GetRequiredService<IIdentityRepository>();
+
+    private static IPeopleRepository People(IServiceProvider services) => services.GetRequiredService<IPeopleRepository>();
+
+    /// <summary>For a method that adds what does not exist: the store itself refuses rows for the account of somebody else.</summary>
+    private async Task<object?> TryCommitAsync(IServiceProvider services, Func<Task> command)
+    {
+        try
+        {
+            return await CommitAsync(services, command);
+        }
+        catch (Exception exception) when (exception is DbUpdateException or Npgsql.PostgresException)
+        {
+            return null;
+        }
+    }
 
     private static IMessageRepository Messages(IServiceProvider services) => services.GetRequiredService<IMessageRepository>();
 

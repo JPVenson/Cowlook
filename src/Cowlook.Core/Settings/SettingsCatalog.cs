@@ -12,6 +12,9 @@ public static class SettingsCatalog
     public const string RowLayout = "mail.list.rowLayout";
     public const string Conversations = "mail.list.conversations";
     public const string ReadingPanePosition = "mail.readingPane.position";
+    public const string UndoSeconds = "mail.compose.undoSeconds";
+    public const string AlwaysShowBcc = "mail.compose.alwaysShowBcc";
+    public const string RemindOfAttachments = "mail.compose.remindOfAttachments";
 
     internal static readonly IReadOnlyDictionary<string, SettingDefinition> Definitions = new[]
     {
@@ -23,7 +26,10 @@ public static class SettingsCatalog
         SettingDefinition.Boolean(SenderFirst, fallback: true),
         SettingDefinition.Choice(RowLayout, "auto", "multiRow"),
         SettingDefinition.Boolean(Conversations, fallback: true),
-        SettingDefinition.Choice(ReadingPanePosition, "right", "bottom", "hidden")
+        SettingDefinition.Choice(ReadingPanePosition, "right", "bottom", "hidden"),
+        SettingDefinition.Integer(UndoSeconds, fallback: 10, minimum: 0, maximum: 30),
+        SettingDefinition.Boolean(AlwaysShowBcc, fallback: false),
+        SettingDefinition.Boolean(RemindOfAttachments, fallback: true)
     }.ToDictionary(definition => definition.Key, StringComparer.Ordinal);
 
     /// <summary>The user's choice, or the shipped default.</summary>

@@ -8,5 +8,6 @@ namespace Cowlook.Providers.Imap;
 public static class ImapServiceCollectionExtensions
 {
     public static IServiceCollection AddImapProvider(this IServiceCollection services, BackEndOptions backEnd) =>
-        services.AddSingleton<IMailStoreFactory>(new ImapMailStoreFactory(backEnd));
+        services.AddSingleton<IMailStoreFactory>(new ImapMailStoreFactory(backEnd))
+            .AddSingleton<IMailTransport>(new SmtpTransport(new ServerConnector(backEnd), backEnd.Smtp));
 }

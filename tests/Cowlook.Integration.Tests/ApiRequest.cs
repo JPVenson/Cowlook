@@ -7,4 +7,6 @@ namespace Cowlook.Integration.Tests;
 /// <param name="SecondAnswer">What the same request is answered with once more. Null for a read.</param>
 /// <param name="IgnoresUnknown">Ids that mean nothing to the caller are left out instead of being an error.</param>
 /// <param name="IsSessionOver">Whether nobody of this person is signed in afterwards.</param>
-internal sealed record ApiRequest(string Text, HttpStatusCode? SecondAnswer = null, bool IgnoresUnknown = false, bool IsSessionOver = false);
+/// <param name="IsFile">The body is a file and not JSON.</param>
+internal sealed record ApiRequest(string Text, HttpStatusCode? SecondAnswer = null, bool IgnoresUnknown = false, bool IsSessionOver = false,
+    bool IsFile = false);

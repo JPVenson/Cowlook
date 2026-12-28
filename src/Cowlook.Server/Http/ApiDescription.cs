@@ -94,10 +94,17 @@ internal static class ApiDescription
     }
 
     /// <summary>One item is called like its collection without the s, and what belongs to an item has a constant of its own.</summary>
+    private static string SingularOf(string name) => name switch
+    {
+        nameof(Routes.People) => "Person",
+        _ when name.EndsWith("ies", StringComparison.Ordinal) => $"{name[..^3]}y",
+        _ => name.TrimEnd('s')
+    };
+
     private static string NameOf(string route) => route.LastIndexOf('}') switch
     {
         < 0 => RouteNames[route],
-        var end when end == route.Length - 1 => RouteNames[route[..route.IndexOf("/{", StringComparison.Ordinal)]].TrimEnd('s'),
+        var end when end == route.Length - 1 => SingularOf(RouteNames[route[..route.LastIndexOf("/{", StringComparison.Ordinal)].Split("}/")[^1]]),
         var end => RouteNames[route[(end + 2)..]]
     };
 

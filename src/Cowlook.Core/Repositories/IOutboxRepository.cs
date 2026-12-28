@@ -1,0 +1,28 @@
+using Cowlook.Core.Identifiers;
+
+namespace Cowlook.Core.Repositories;
+
+public interface IOutboxRepository
+{
+    /// <summary>Operations that are not over, and those that ended after the time given. The latest first.</summary>
+    Task<IReadOnlyList<SendOperationDto>> ListAsync(PrincipalScope scope, DateTimeOffset endedAfter, CancellationToken cancellationToken);
+
+    Task<SendOperationDto?> FindAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+
+    void Add(AccountScope scope, SendOperationDto operation);
+
+    /// <summary>Stores a new state, unless somebody else has changed the old one meanwhile.</summary>
+    /// <param name="expectedStates">States in which the change is allowed.</param>
+    Task<bool> UpdateAsync(AccountScope scope, SendOperationDto operation, IReadOnlyCollection<string> expectedStates, CancellationToken cancellationToken);
+
+    /// <summary>What has to be worked on by the time given, for everybody. For the worker only.</summary>
+    Task<IReadOnlyList<(AccountScope Account, Guid Id)>> ListDueAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>When the next one is due, or null.</summary>
+    Task<DateTimeOffset?> FindNextDueAsync(CancellationToken cancellationToken);
+
+    /// <summary>After a start: what was running is due again, except where the message had begun to leave.</summary>
+    Task RecoverAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
+    Task DeleteEndedAsync(DateTimeOffset before, CancellationToken cancellationToken);
+}

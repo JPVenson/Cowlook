@@ -19,7 +19,7 @@ public sealed partial class MessageCard
     [Parameter] public bool IsExpanded { get; set; }
     [Parameter] public bool CanCollapse { get; set; }
     [Parameter] public EventCallback Toggled { get; set; }
-    [Parameter] public EventCallback<ComposeRequest> Compose { get; set; }
+    [Parameter] public EventCallback<DraftSeed> Compose { get; set; }
 
     private MessageBody? Body { get; set; }
     private bool HasError { get; set; }

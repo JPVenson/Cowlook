@@ -22,6 +22,19 @@ internal static class ProblemCatalog
             [ProblemCodes.AlreadyExists] = (StatusCodes.Status409Conflict, false),
             [ProblemCodes.ProviderUnreachable] = (StatusCodes.Status503ServiceUnavailable, true),
             [ProblemCodes.ProviderRefused] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.DraftLocked] = (StatusCodes.Status409Conflict, false),
+            [ProblemCodes.TooLate] = (StatusCodes.Status409Conflict, false),
+            [ProblemCodes.RecipientRefused] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.TooManyRecipients] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.NoRecipients] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.SenderNotGranted] = (StatusCodes.Status422UnprocessableEntity, false),
+
+            // These end a message in the outbox and are never the answer to a request, except where a later check comes first.
+            [ProblemCodes.SenderDenied] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.MessageTooLarge] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.MessageRefused] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.AttachmentUnavailable] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.AccessEnded] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.InternalError] = (StatusCodes.Status500InternalServerError, false)
         }.ToFrozenDictionary(StringComparer.Ordinal);
 }

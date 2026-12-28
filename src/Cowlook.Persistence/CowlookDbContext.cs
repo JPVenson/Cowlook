@@ -22,6 +22,12 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
     public DbSet<MessageDetailEntity> MessageDetails => Set<MessageDetailEntity>();
     public DbSet<ThreadRefEntity> ThreadRefs => Set<ThreadRefEntity>();
     public DbSet<TrustedSenderEntity> TrustedSenders => Set<TrustedSenderEntity>();
+    public DbSet<DraftEntity> Drafts => Set<DraftEntity>();
+    public DbSet<DraftAttachmentEntity> DraftAttachments => Set<DraftAttachmentEntity>();
+    public DbSet<SendOperationEntity> SendOperations => Set<SendOperationEntity>();
+    public DbSet<IdentityEntity> Identities => Set<IdentityEntity>();
+    public DbSet<SignatureEntity> Signatures => Set<SignatureEntity>();
+    public DbSet<PersonEntity> People => Set<PersonEntity>();
     public DbSet<PendingAuthorizationEntity> PendingAuthorizations => Set<PendingAuthorizationEntity>();
     public DbSet<AppPasswordEntity> AppPasswords => Set<AppPasswordEntity>();
     public DbSet<AuditEventEntity> AuditEvents => Set<AuditEventEntity>();
@@ -48,6 +54,12 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
         modelBuilder.Entity<MessageEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<MessageDetailEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<ThreadRefEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<DraftEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<DraftAttachmentEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<SendOperationEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<IdentityEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<SignatureEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<PersonEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
         modelBuilder.Entity<AppPasswordEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<FolderEntity>().HasQueryFilter(row => row.Container!.Account!.PrincipalId == Owner);
     }

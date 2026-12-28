@@ -1,0 +1,36 @@
+<div class="cl-notices" role="region" aria-label="@Text["Outbox"]" aria-live="polite">
+    @foreach (var item in Outbox.Notices)
+    {
+        <div class="cl-toast @(item.State is "failed" or "unknown" ? "cl-warning" : "")" role="@(item.State is "failed" or "unknown" ? "alert" : "status")" data-cl-send-state="@item.State" @key="item.Id">
+            <div>
+                <strong>@TextOf(item)</strong>
+                @if (item.State is "failed" or "unknown" or "waiting")
+                {
+                    <span class="cl-truncate">@(item.Subject.Length == 0 ? Text["NoSubject"] : item.Subject)</span>
+                    @if (item.Detail is { } detail)
+                    {
+                        <small>@detail</small>
+                    }
+                }
+            </div>
+            @switch (item.State)
+            {
+                case "scheduled" or "waiting" when item.IsCancellable:
+                    <button type="button" data-cl-command="compose.undoSend" @onclick="() => CancelAsync(item.Id)">@Text[item.State == "scheduled" ? "Undo" : "CancelSend"]@(item.State == "scheduled" && SecondsLeft(item) is > 0 and var left ? $" ({left})" : "")</button>
+                    break;
+                case "failed":
+                    <button type="button" data-cl-command="compose.openFailed" @onclick="() => OpenAsync(item)">@Text["OpenDraft"]</button>
+                    break;
+                case "unknown":
+                    <button type="button" data-cl-command="compose.sendAgain" title="@Text["SendAgainHint"]" @onclick="@(() => Outbox.ResolveAsync(item.Id, "sendAgain"))">@Text["SendAgain"]</button>
+                    <button type="button" data-cl-command="compose.treatAsSent" @onclick="@(() => Outbox.ResolveAsync(item.Id, "treatAsSent"))">@Text["TreatAsSent"]</button>
+                    <button type="button" data-cl-command="compose.returnToDraft" @onclick="@(() => Outbox.ResolveAsync(item.Id, "returnToDraft"))">@Text["ReturnToDraft"]</button>
+                    break;
+            }
+            @if (item.State is "failed" or "done")
+            {
+                <button type="button" class="cl-icon-button" data-cl-command="notice.close" aria-label="@Text["Close"]" title="@Text["Close"]" @onclick="() => Outbox.Dismiss(item.Id)"><Icon Name="close" /></button>
+            }
+        </div>
+    }
+</div>

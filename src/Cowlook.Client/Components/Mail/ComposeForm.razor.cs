@@ -1,0 +1,257 @@
+using Cowlook.Client.Components.Common;
+using Cowlook.Client.Core.Services;
+using Cowlook.Client.Services;
+using Cowlook.Contracts;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+
+namespace Cowlook.Client.Components.Mail;
+
+/// <summary>The form of one message (specs/ui-03, section 4). Everything typed here is with the server a few seconds later.</summary>
+public sealed partial class ComposeForm : IDisposable
+{
+    private SenderField? sender;
+    private RecipientField? to, cc, bcc;
+    private Editor? editor;
+    private ElementReference host;
+    private bool showsCc, showsBcc, hasInvalid, picksTime;
+    private Question? question;
+
+    [Inject] private IComposeService Compose { get; set; } = default!;
+    [Inject] private ISenderService Senders { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
+    [Inject] private TimeProvider Clock { get; set; } = default!;
+    [CascadingParameter] private MailText Text { get; set; } = default!;
+    [Parameter, EditorRequired] public ComposeSession Session { get; set; } = default!;
+
+    /// <summary>Above the message that is answered, instead of filling the pane.</summary>
+    [Parameter] public bool IsInline { get; set; }
+
+    /// <summary>Raised when the form has closed, so that the page can put the focus somewhere.</summary>
+    [Parameter] public EventCallback Closed { get; set; }
+
+    private string TitleKey => Session.Mode switch { "reply" => "Reply", "replyAll" => "ReplyAll", "forward" => "Forward", _ => "New" };
+
+    private bool ShowsCc => showsCc || Session.Cc.Count > 0;
+
+    private bool ShowsBcc => showsBcc || Settings.AlwaysShowBcc || Session.Bcc.Count > 0;
+
+    private IReadOnlyList<DraftAttachment> Files => [.. Session.Attachments.Where(attachment => !attachment.IsInline)];
+
+    private bool CanSend => SendHint is null && !Session.IsSending;
+
+    /// <summary>Why nothing can be sent right now: a resource key, or null.</summary>
+    private string? SendHint => Session.State == SaveState.Gone ? "DraftGone"
+        : Session.SenderState == SenderState.Denied ? "SenderCannotSend"
+        : !Session.HasRecipients ? "NoRecipientsYet"
+        : Session.Uploads.Any(upload => upload.Problem is null) ? "UploadsRunning" : null;
+
+    private string SaveText => Session.State switch
+    {
+        SaveState.Failed => Text["NotSaved"],
+        SaveState.Conflict => Text["NotSavedConflict"],
+        _ when Session.IsSending => Text["Sending"],
+        _ when Session.SavedAt is { } savedAt => string.Format(Text.Culture, Text["SavedAt"], savedAt.ToLocalTime().ToString("t", Text.Culture)),
+        _ => ""
+    };
+
+    private IReadOnlyList<MenuItem> LaterItems
+    {
+        get
+        {
+            var now = Clock.GetLocalNow();
+            var tomorrow = At(now.Date.AddDays(1), 8);
+            var monday = At(now.Date.AddDays(((int)DayOfWeek.Monday - (int)now.DayOfWeek + 7) % 7 is var days and > 0 ? days : 7), 8);
+            return
+            [
+                .. now.Hour < 17 ? [new MenuItem("compose.sendLater.evening", Label("ThisEvening", At(now.Date, 18)), () => SendAsync(At(now.Date, 18)), "clock")] : Array.Empty<MenuItem>(),
+                new("compose.sendLater.tomorrow", Label("TomorrowMorning", tomorrow), () => SendAsync(tomorrow), "clock"),
+                .. monday == tomorrow ? Array.Empty<MenuItem>() : [new MenuItem("compose.sendLater.monday", Label("MondayMorning", monday), () => SendAsync(monday), "clock")],
+                new("compose.sendLater.custom", Text["CustomTime"], PickTimeAsync, "calendar", StartsGroup: true)
+            ];
+
+            string Label(string key, DateTimeOffset time) => $"{Text[key]} ({time.ToString("ddd t", Text.Culture)})";
+        }
+    }
+
+    private IReadOnlyList<MenuItem> MoreItems =>
+    [
+        new("compose.saveDraft", Text["SaveDraft"], async () => await SaveAsync(), "drafts"),
+        new("compose.importance.high", Text["ImportanceHigh"], () => SetImportance("high"), IsChecked: Session.Importance == "high", StartsGroup: true),
+        new("compose.importance.normal", Text["ImportanceNormal"], () => SetImportance("normal"), IsChecked: Session.Importance == "normal"),
+        new("compose.importance.low", Text["ImportanceLow"], () => SetImportance("low"), IsChecked: Session.Importance == "low")
+    ];
+
+    private IReadOnlyList<MenuItem> SignatureItems =>
+    [
+        .. Senders.Options.Signatures.Select(signature => new MenuItem("compose.signature.use", signature.Name, () => editor!.SetSignatureAsync(signature.Html, isForced: true), "signature")),
+        new("compose.signature.none", Text["NoSignature"], () => editor!.SetSignatureAsync(null, isForced: true), StartsGroup: Senders.Options.Signatures.Count > 0)
+    ];
+
+    public void Dispose()
+    {
+        Compose.Changed -= Refresh;
+        Senders.Changed -= Refresh;
+    }
+
+    protected override void OnInitialized()
+    {
+        Compose.Changed += Refresh;
+        Senders.Changed += Refresh;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await editor!.WatchAsync(host);
+            await (Session.HasRecipients || Session.Mode is "reply" or "replyAll" ? editor.FocusAsync() : to!.FocusAsync());
+        }
+
+        await editor!.GuardAsync(Session.State is SaveState.Changed or SaveState.Saving or SaveState.Failed or SaveState.Conflict || Session.IsSending || Session.Uploads.Count > 0);
+    }
+
+    private static DateTimeOffset At(DateTime day, int hour) => new(day.AddHours(hour), TimeZoneInfo.Local.GetUtcOffset(day.AddHours(hour)));
+
+    private Task RunAsync(string command) => command switch
+    {
+        "send" => CanSend ? SendAsync() : Task.CompletedTask,
+        "save" => SaveAsync(),
+        "close" => CloseAsync(),
+        _ => Task.CompletedTask
+    };
+
+    /// <summary>Takes over everything that is still being typed, wherever that is.</summary>
+    private async Task CommitAsync()
+    {
+        await (sender?.CommitAsync() ?? Task.CompletedTask);
+        foreach (var field in new[] { to, cc, bcc })
+        {
+            await (field?.CommitAsync() ?? Task.CompletedTask);
+        }
+
+        var html = await editor!.ReadAsync();
+        if (html != Session.Html && Session.State != SaveState.Untouched)
+        {
+            Compose.Edit(Session, content => content with { Html = html });
+        }
+    }
+
+    private async Task<bool> SaveAsync()
+    {
+        await CommitAsync();
+        return await Compose.SaveAsync(Session);
+    }
+
+    private async Task CloseAsync()
+    {
+        await CommitAsync();
+        if (await Compose.CloseAsync(Session))
+        {
+            await Closed.InvokeAsync();
+        }
+    }
+
+    private async Task SendAsync(DateTimeOffset? at = null, bool isAsked = false)
+    {
+        await CommitAsync();
+        hasInvalid = Session.HasInvalidRecipients;
+        if (hasInvalid || !CanSend)
+        {
+            StateHasChanged();
+            return;
+        }
+
+        if (!isAsked)
+        {
+            var forgot = Settings.RemindOfAttachments && Files.Count == 0 && MentionsAttachment().IsMatch(await editor!.ReadOwnTextAsync());
+            if (forgot || string.IsNullOrWhiteSpace(Session.Subject))
+            {
+                question = new(Text[forgot ? "ForgottenAttachment" : "NoSubjectQuestion"], forgot ? Text["ForgottenAttachmentHint"] : null, Text["SendAnyway"], () => SendAsync(at, isAsked: true));
+                return;
+            }
+        }
+
+        if (await Compose.SendAsync(Session, at))
+        {
+            await Closed.InvokeAsync();
+        }
+    }
+
+    private Task PickTimeAsync()
+    {
+        picksTime = true;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task SendAtAsync(DateTimeOffset time)
+    {
+        picksTime = false;
+        return SendAsync(time);
+    }
+
+    private async Task AskToDiscardAsync()
+    {
+        if (Session.State == SaveState.Untouched)
+        {
+            await Compose.CloseAsync(Session);
+            await Closed.InvokeAsync();
+            return;
+        }
+
+        question = new(Text["DiscardQuestion"], null, Text["Discard"], async () =>
+        {
+            await Compose.DiscardAsync(Session);
+            await Closed.InvokeAsync();
+        });
+    }
+
+    private Task AnswerAsync(Question answered)
+    {
+        question = null;
+        return answered.Confirmed();
+    }
+
+    private Task SetImportance(string importance)
+    {
+        Compose.Edit(Session, content => content with { Importance = importance });
+        return Task.CompletedTask;
+    }
+
+    private Task FollowSenderAsync() => editor!.SetSignatureAsync(Senders.FindSignature(Session.From.Address, Session.Mode is not ("new" or "edit")), isForced: false);
+
+    private Task PickAsync(bool isInline) => editor!.PickFilesAsync(isInline);
+
+    private async Task AddFilesAsync(IReadOnlyList<PickedFile> files)
+    {
+        foreach (var file in files)
+        {
+            await UploadAsync(file);
+        }
+    }
+
+    private Task UploadAsync(PickedFile file) => editor!.UploadAsync(file.Key, Compose.BeginUpload(Session, new(file.Key, file.Name, file.Size, file.IsInline)));
+
+    private void EndUpload(int key, DraftAttachment? attachment, string? problem)
+    {
+        Compose.EndUpload(Session, key, attachment, problem);
+        if (attachment is { IsInline: true, Url: { } address })
+        {
+            _ = editor!.InsertPictureAsync(address, attachment.Name);
+        }
+    }
+
+    private Task ForgetAsync(int key)
+    {
+        Compose.ForgetUpload(Session, key);
+        return editor!.ForgetFileAsync(key);
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(attach(ed|ment|ments|ing)?|enclosed|anhang|anhänge|angehängt\w*|anbei|beigefügt\w*|im anhang)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex MentionsAttachment();
+
+    private sealed record Question(string Title, string? Message, string Confirm, Func<Task> Confirmed);
+}

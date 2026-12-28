@@ -8,7 +8,8 @@ namespace Cowlook.Client.Core.Services;
 /// differs is read again (architecture/05, section 6.4).
 /// </remarks>
 public sealed class LiveService(
-    IEventRepository events, IMailService mail, IReadingService reading, ISettingsService settings, ClientSession session, TimeProvider clock) : ILiveService
+    IEventRepository events, IMailService mail, IReadingService reading, ISettingsService settings, IComposeService compose,
+    IOutboxService outbox, ISenderService senders, ClientSession session, TimeProvider clock) : ILiveService
 {
     private static readonly TimeSpan Silence = TimeSpan.FromSeconds(45);
     private static readonly TimeSpan LongestPause = TimeSpan.FromSeconds(30);
@@ -122,6 +123,15 @@ public sealed class LiveService(
                     NewMail?.Invoke(arrived);
                 }
 
+                break;
+            case StateTypes.Draft:
+                await compose.RefreshAsync();
+                break;
+            case StateTypes.Outbox:
+                await outbox.LoadAsync();
+                break;
+            case StateTypes.Identity:
+                await senders.ReloadAsync();
                 break;
             case StateTypes.Settings:
                 await settings.ReloadAsync();

@@ -1,0 +1,8 @@
+<section class="cl-text-dialog" role="dialog" aria-modal="true" aria-label="@Title" @onkeydown="@(args => args.Key == "Escape" ? Cancelled.InvokeAsync() : Task.CompletedTask)" @onkeydown:stopPropagation>
+    <h2>@Title</h2>
+    <input type="datetime-local" aria-label="@Title" min="@Earliest.ToString("yyyy-MM-ddTHH:mm")" @bind="value" @bind:format="yyyy-MM-ddTHH:mm" @ref="input" />
+    <footer>
+        <button class="cl-primary" data-cl-command="dialog.confirm" disabled="@(value < Earliest)" @onclick="ConfirmAsync">@ConfirmLabel</button>
+        <button data-cl-command="dialog.cancel" @onclick="Cancelled">@Text["Cancel"]</button>
+    </footer>
+</section>

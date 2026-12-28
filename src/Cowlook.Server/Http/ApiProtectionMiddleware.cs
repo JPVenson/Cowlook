@@ -70,6 +70,7 @@ internal sealed class ApiProtectionMiddleware(RequestDelegate next, HostingOptio
         }
 
         return !HttpMethods.IsGet(http.Request.Method) && HasBody(http) && !http.Request.HasJsonContentType()
+            && endpoint.Metadata.GetMetadata<AcceptsFileAttribute>() is null
             ? ApiProblems.Create(http, ProblemCodes.UnsupportedMediaType)
             : null;
     }

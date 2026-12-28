@@ -11,6 +11,10 @@ public static class StateTypes
     public const string Folder = "folder";
     public const string Message = "message";
 
+    public const string Draft = "draft";
+    public const string Outbox = "outbox";
+    public const string Identity = "identity";
+
     /// <summary>Older mail was fetched. Nothing has changed for a client, so it is in no vector and in no event.</summary>
     public const string Older = "older";
 }

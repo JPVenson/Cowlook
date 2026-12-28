@@ -1,0 +1,30 @@
+<section class="cl-outbox" role="dialog" aria-modal="true" aria-label="@Text["Outbox"]" @onkeydown="@(args => args.Key == "Escape" ? Close.InvokeAsync() : Task.CompletedTask)">
+    <header class="cl-dialog-title">
+        <h2>@Text["Outbox"]</h2>
+        <button type="button" class="cl-icon-button" data-cl-command="outbox.close" aria-label="@Text["Close"]" title="@Text["Close"]" @onclick="Close" @ref="closeButton"><Icon Name="close" /></button>
+    </header>
+    @if (Outbox.Open.Count == 0)
+    {
+        <p>@Text["OutboxEmpty"]</p>
+    }
+    <ul>
+        @foreach (var item in Outbox.Open)
+        {
+            <li @key="item.Id" data-cl-send-state="@item.State">
+                <div>
+                    <strong class="cl-truncate">@(item.Subject.Length == 0 ? Text["NoSubject"] : item.Subject)</strong>
+                    <span class="cl-truncate">@Text["To"]: @string.Join("; ", item.Recipients)</span>
+                    <small class="@(item.State is "failed" or "unknown" ? "cl-danger" : "")">@StateOf(item)</small>
+                </div>
+                @if (item.IsCancellable)
+                {
+                    <button type="button" data-cl-command="outbox.cancel" @onclick="() => CancelAsync(item.Id)">@Text["CancelSend"]</button>
+                }
+                else if (item.State == "failed")
+                {
+                    <button type="button" data-cl-command="outbox.open" @onclick="() => DraftOpened.InvokeAsync(item.DraftId)">@Text["OpenDraft"]</button>
+                }
+            </li>
+        }
+    </ul>
+</section>

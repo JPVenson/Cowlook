@@ -1,0 +1,504 @@
+// The editing functions of the browser, in a document of its own. .NET gets the text a moment after somebody stops typing.
+// Files stay here until they are uploaded, so that .NET never holds one.
+const editors = new WeakMap();
+const files = new Map();
+let nextFile = 1;
+let isGuarded = false;
+
+const Page = `<!doctype html><html><head><meta charset="utf-8"><style>
+html{color-scheme:light;block-size:100%}
+html[data-dark]{color-scheme:dark}
+body{box-sizing:border-box;min-block-size:100%;margin:0;padding:14px 16px 40px;font:12pt/1.45 Arial,Helvetica,sans-serif;background:Canvas;color:CanvasText;overflow-wrap:anywhere;outline:0}
+html[data-dark] body{background:#242629;color:#f7f9ff}
+img{max-inline-size:100%;block-size:auto}
+blockquote{margin:0 0 0 .8ex;border-inline-start:2px solid #b8c0cc;padding-inline-start:1ex}
+table{max-inline-size:100%}
+</style></head><body contenteditable="true" spellcheck="true"></body></html>`;
+
+const Toggles = ["bold", "italic", "underline", "strikeThrough", "insertUnorderedList", "insertOrderedList", "justifyCenter", "justifyRight"];
+const Kept = new Set(["A", "ABBR", "B", "BLOCKQUOTE", "BR", "CAPTION", "CODE", "COL", "COLGROUP", "DD", "DEL", "DIV", "DL", "DT", "EM", "FONT", "H1", "H2", "H3", "H4", "H5", "H6", "HR", "I", "INS",
+    "LI", "OL", "P", "PRE", "Q", "S", "SMALL", "SPAN", "STRIKE", "STRONG", "SUB", "SUP", "TABLE", "TBODY", "TD", "TFOOT", "TH", "THEAD", "TR", "U", "UL"]);
+const Dropped = new Set(["STYLE", "SCRIPT", "META", "LINK", "TITLE", "NOSCRIPT", "TEMPLATE", "OBJECT", "EMBED", "IFRAME", "SVG", "MATH", "FORM", "INPUT", "BUTTON", "SELECT", "TEXTAREA", "VIDEO", "AUDIO"]);
+const Styles = ["color", "background-color", "font-weight", "font-style", "font-size", "font-family", "text-decoration", "text-align", "vertical-align", "border", "border-collapse", "padding", "width",
+    "list-style-type", "white-space"];
+
+export function open(frame, html, callback) {
+    const editor = { frame, callback, timer: 0, signature: null, range: null, state: "", stop: new AbortController() };
+    editors.set(frame, editor);
+    frame.addEventListener("load", () => {
+        const page = frame.contentDocument;
+        page.execCommand("defaultParagraphSeparator", false, "div");
+        page.execCommand("styleWithCSS", false, true);
+        page.body.addEventListener("input", () => noteChange(editor));
+        page.body.addEventListener("keydown", event => handleKey(editor, event));
+        page.body.addEventListener("paste", event => paste(editor, event));
+        page.addEventListener("selectionchange", () => showState(editor));
+        page.addEventListener("dragover", event => allowDrop(editor, event));
+        page.addEventListener("dragleave", () => showDrop(editor, false));
+        page.addEventListener("drop", event => drop(editor, event, true));
+        page.body.addEventListener("click", event => {
+            const link = event.target.closest?.("a[href]");
+            if (link && (event.ctrlKey || event.metaKey)) {
+                window.open(link.href, "_blank", "noopener,noreferrer");
+            }
+        });
+        page.body.setAttribute("aria-label", frame.title);
+        put(editor, html);
+        follow(editor);
+        if (editor.wantsFocus) {
+            focus(frame);
+        }
+    }, { once: true });
+    frame.srcdoc = Page;
+}
+
+export function load(frame, html) {
+    const editor = editors.get(frame);
+    if (editor && frame.contentDocument?.body) {
+        put(editor, html);
+    }
+}
+
+export function close(frame) {
+    const editor = editors.get(frame);
+    if (editor) {
+        clearTimeout(editor.timer);
+        editor.stop.abort();
+        editor.observer?.disconnect();
+        editors.delete(frame);
+    }
+
+    guard(false);
+}
+
+export function focus(frame) {
+    const editor = editors.get(frame);
+    const body = frame.contentDocument?.body;
+    if (!body?.isContentEditable) {
+        editor && (editor.wantsFocus = true);
+        return;
+    }
+
+    frame.focus();
+    body.focus();
+    if (editor?.range === null && !editor.wasFocused) {
+        editor.wasFocused = true;
+        const range = frame.contentDocument.createRange();
+        range.setStart(body.firstElementChild ?? body, 0);
+        range.collapse(true);
+        select(frame, range);
+    }
+}
+
+export function read(frame) {
+    const editor = editors.get(frame);
+    clearTimeout(editor.timer);
+    tidy(editor);
+    return frame.contentDocument.body.innerHTML;
+}
+
+export function readOwnText(frame) {
+    const copy = frame.contentDocument.body.cloneNode(true);
+    copy.querySelectorAll(".cowlook-signature, .cowlook-quote, blockquote").forEach(element => element.remove());
+    return copy.textContent;
+}
+
+export function execute(frame, command, value) {
+    const page = frame.contentDocument;
+    const editor = editors.get(frame);
+    frame.focus();
+    if (editor.range && (command === "link" || !frame.contentWindow.getSelection().rangeCount)) {
+        select(frame, editor.range);
+        editor.range = null;
+    }
+
+    if (command === "size") {
+        setSize(page, value);
+    } else if (command === "link") {
+        insertLink(page, value);
+    } else if (command === "formatBlock" && page.getSelection().anchorNode && closest(page.getSelection().anchorNode, "blockquote")) {
+        page.execCommand("outdent");
+    } else {
+        page.execCommand(command, false, value ?? null);
+    }
+
+    noteChange(editor);
+    showState(editor);
+}
+
+export function beginLink(frame) {
+    const selection = frame.contentWindow.getSelection();
+    const editor = editors.get(frame);
+    editor.range = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+    const existing = selection.anchorNode && closest(selection.anchorNode, "a[href]");
+    const text = selection.toString().trim();
+    return existing ? existing.getAttribute("href") : /^(https?:\/\/|www\.)\S+$/i.test(text) ? text : "https://";
+}
+
+export function insertPicture(frame, address, name) {
+    const image = frame.contentDocument.createElement("img");
+    image.src = address;
+    image.alt = name;
+    frame.focus();
+    frame.contentDocument.execCommand("insertHTML", false, image.outerHTML);
+    noteChange(editors.get(frame));
+}
+
+export function setSignature(frame, html, isForced) {
+    const editor = editors.get(frame);
+    const body = frame.contentDocument?.body;
+    if (!body) {
+        return;
+    }
+
+    const old = body.querySelector(".cowlook-signature");
+    if (old && !isForced && editor.signature !== null && old.innerHTML !== editor.signature) {
+        return;
+    }
+
+    if (!old && !isForced && editor.signature) {
+        // It was deleted on purpose.
+        return;
+    }
+
+    if (!html) {
+        old?.remove();
+        editor.signature = "";
+    } else {
+        const block = old ?? frame.contentDocument.createElement("div");
+        block.className = "cowlook-signature";
+        block.innerHTML = html;
+        if (!old) {
+            const quote = body.querySelector(".cowlook-quote");
+            const line = frame.contentDocument.createElement("div");
+            line.append(frame.contentDocument.createElement("br"));
+            quote ? quote.before(line, block) : body.append(line, block);
+        }
+
+        editor.signature = block.innerHTML;
+    }
+
+    noteChange(editor);
+}
+
+export function pick(frame, isInline) {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = true;
+    if (isInline) {
+        input.accept = "image/png,image/jpeg,image/gif,image/webp";
+    }
+
+    input.addEventListener("change", () => add(editors.get(frame), [...input.files], isInline));
+    input.click();
+}
+
+export function watch(frame, host) {
+    const editor = editors.get(frame);
+    const signal = editor.stop.signal;
+    host.addEventListener("dragover", event => allowDrop(editor, event), { signal });
+    host.addEventListener("dragleave", event => !host.contains(event.relatedTarget) && showDrop(editor, false), { signal });
+    host.addEventListener("drop", event => drop(editor, event, false), { signal });
+    host.addEventListener("keydown", event => handleCommand(editor, event), { signal });
+}
+
+export function upload(frame, key, address, headers) {
+    const editor = editors.get(frame);
+    const entry = files.get(key);
+    if (!entry) {
+        editor.callback.invokeMethodAsync("EndUpload", key, 0, "");
+        return;
+    }
+
+    const request = entry.request = new XMLHttpRequest();
+    let shown = 0;
+    request.open("POST", address);
+    Object.entries(headers).forEach(([name, value]) => request.setRequestHeader(name, value));
+    request.setRequestHeader("Content-Type", entry.file.type || "application/octet-stream");
+    request.upload.addEventListener("progress", event => {
+        const percent = event.total ? Math.floor(event.loaded * 100 / event.total) : 0;
+        if (percent !== shown) {
+            shown = percent;
+            tell(editor, "NoteProgress", key, percent);
+        }
+    });
+    request.addEventListener("load", () => {
+        if (request.status >= 200 && request.status < 300) {
+            files.delete(key);
+        }
+
+        tell(editor, "EndUpload", key, request.status, request.responseText);
+    });
+    request.addEventListener("error", () => tell(editor, "EndUpload", key, 0, ""));
+    request.send(entry.file);
+}
+
+export function forget(key) {
+    files.get(key)?.request?.abort();
+    files.delete(key);
+}
+
+export function guard(isNeeded) {
+    if (isNeeded !== isGuarded) {
+        isGuarded = isNeeded;
+        (isNeeded ? addEventListener : removeEventListener)("beforeunload", ask);
+    }
+}
+
+function ask(event) {
+    event.preventDefault();
+}
+
+function tell(editor, method, ...values) {
+    // The component may be gone while a request still runs.
+    if (editors.has(editor.frame)) {
+        editor.callback.invokeMethodAsync(method, ...values);
+    }
+}
+
+function put(editor, html) {
+    const body = editor.frame.contentDocument.body;
+    body.innerHTML = html;
+    editor.signature = body.querySelector(".cowlook-signature")?.innerHTML ?? null;
+    editor.wasFocused = false;
+}
+
+function noteChange(editor) {
+    clearTimeout(editor.timer);
+    editor.timer = setTimeout(() => {
+        tidy(editor);
+        tell(editor, "ChangeAsync", editor.frame.contentDocument.body.innerHTML);
+    }, 400);
+}
+
+/** The browser copies the look of this page into what it inserts. In the dark theme that would send white text on white. */
+function tidy(editor) {
+    const body = editor.frame.contentDocument.body;
+    const own = editor.frame.contentWindow.getComputedStyle(body);
+    body.querySelectorAll("[style]").forEach(element => {
+        const style = element.style;
+        if (style.color === own.color || style.color === "canvastext") {
+            style.removeProperty("color");
+        }
+
+        if (style.backgroundColor === own.backgroundColor || style.backgroundColor === "canvas") {
+            style.removeProperty("background-color");
+        }
+
+        if (style.fontSize === "12pt" && element.tagName === "IMG") {
+            style.removeProperty("font-size");
+        }
+
+        if (!element.getAttribute("style")) {
+            element.removeAttribute("style");
+        }
+    });
+}
+
+function showState(editor) {
+    const page = editor.frame.contentDocument;
+    const state = Toggles.filter(command => page.queryCommandState(command));
+    if (state.join() !== editor.state) {
+        editor.state = state.join();
+        tell(editor, "ShowState", state);
+    }
+}
+
+/** The page is dark only if nobody has chosen colours for a white one. */
+function follow(editor) {
+    const workspace = editor.frame.closest(".cl-workspace");
+    const body = editor.frame.contentDocument.body;
+    const hasColours = () => /(color|background|bgcolor)\s*[:=]/i.test(body.innerHTML);
+    const paint = () => {
+        const isDark = getComputedStyle(workspace).colorScheme === "dark" || (getComputedStyle(workspace).colorScheme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        editor.frame.contentDocument.documentElement.toggleAttribute("data-dark", isDark && !hasColours());
+    };
+    paint();
+    editor.observer = new MutationObserver(paint);
+    editor.observer.observe(workspace, { attributes: true, attributeFilter: ["data-cl-theme"] });
+}
+
+function handleKey(editor, event) {
+    handleCommand(editor, event);
+    if (event.key === "Tab" && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        const page = editor.frame.contentDocument;
+        const isInList = page.getSelection().anchorNode && closest(page.getSelection().anchorNode, "li");
+        if (isInList) {
+            event.preventDefault();
+            page.execCommand(event.shiftKey ? "outdent" : "indent");
+        } else if (!event.shiftKey) {
+            event.preventDefault();
+            page.execCommand("insertText", false, "\u2003");
+        }
+    } else if (event.altKey && event.key === "F10") {
+        event.preventDefault();
+        tell(editor, "CommandAsync", "tools");
+    }
+}
+
+function handleCommand(editor, event) {
+    const hasControl = event.ctrlKey || event.metaKey;
+    const command = hasControl && event.key === "Enter" ? "send" : hasControl && event.key.toLowerCase() === "s" ? "save" : hasControl && event.key.toLowerCase() === "k" ? "link"
+        : event.key === "Escape" && !event.defaultPrevented && event.view === editor.frame.contentWindow ? "close" : null;
+    if (command) {
+        event.preventDefault();
+        event.stopPropagation();
+        tell(editor, "CommandAsync", command);
+    }
+}
+
+function setSize(page, size) {
+    // The browser knows only seven sizes. The largest marks the place, and the wanted one replaces it.
+    page.execCommand("styleWithCSS", false, false);
+    page.execCommand("fontSize", false, "7");
+    page.execCommand("styleWithCSS", false, true);
+    page.querySelectorAll('font[size="7"]').forEach(mark => {
+        const span = page.createElement("span");
+        span.style.fontSize = size;
+        [...mark.attributes].filter(attribute => attribute.name !== "size").forEach(attribute => span.setAttribute(attribute.name, attribute.value));
+        span.append(...mark.childNodes);
+        span.querySelectorAll("[style]").forEach(inner => inner.style.removeProperty("font-size"));
+        mark.replaceWith(span);
+        const range = page.createRange();
+        range.selectNodeContents(span);
+        page.getSelection().removeAllRanges();
+        page.getSelection().addRange(range);
+    });
+}
+
+function insertLink(page, address) {
+    address = address.trim();
+    if (!address || address === "https://") {
+        page.execCommand("unlink");
+        return;
+    }
+
+    const target = /^(https?:|mailto:|tel:)/i.test(address) ? address : /^[^\s@/]+@[^\s@/]+$/.test(address) ? `mailto:${address}` : `https://${address}`;
+    if (page.getSelection().isCollapsed && !closest(page.getSelection().anchorNode, "a[href]")) {
+        const link = page.createElement("a");
+        link.href = target;
+        link.textContent = address;
+        page.execCommand("insertHTML", false, link.outerHTML);
+    } else {
+        page.execCommand("createLink", false, target);
+    }
+}
+
+function paste(editor, event) {
+    const data = event.clipboardData;
+    const page = editor.frame.contentDocument;
+    const html = data.getData("text/html");
+    const pasted = [...data.files];
+    if (pasted.length && !html) {
+        event.preventDefault();
+        pasted.forEach(file => add(editor, [file], file.type.startsWith("image/")));
+        return;
+    }
+
+    if (html) {
+        event.preventDefault();
+        page.execCommand("insertHTML", false, clean(html));
+    } else if (/^https?:\/\/\S+$/.test(data.getData("text/plain").trim())) {
+        // A pasted address becomes a link, as everywhere else.
+        event.preventDefault();
+        if (page.getSelection().isCollapsed) {
+            insertLink(page, data.getData("text/plain"));
+        } else {
+            page.execCommand("createLink", false, data.getData("text/plain").trim());
+        }
+    }
+}
+
+/** Reduces foreign markup to what a mail may contain. The document is never shown, so nothing in it loads or runs. */
+function clean(html) {
+    const source = new DOMParser().parseFromString(html, "text/html");
+    const copy = node => {
+        if (node.nodeType === Node.TEXT_NODE) {
+            return document.createTextNode(node.data);
+        }
+
+        if (node.nodeType !== Node.ELEMENT_NODE || Dropped.has(node.tagName.toUpperCase())) {
+            return null;
+        }
+
+        if (node.tagName === "IMG") {
+            return node.alt ? document.createTextNode(node.alt) : null;
+        }
+
+        const target = Kept.has(node.tagName) ? document.createElement(node.tagName) : document.createDocumentFragment();
+        if (target.nodeType === Node.ELEMENT_NODE) {
+            for (const name of Styles) {
+                const value = node.style.getPropertyValue(name);
+                if (value && !/url\(|expression|var\(|windowtext/i.test(value)) {
+                    target.style.setProperty(name, value);
+                }
+            }
+
+            for (const name of ["colspan", "rowspan", "align", "valign", "start", "type"]) {
+                if (node.hasAttribute(name)) {
+                    target.setAttribute(name, node.getAttribute(name));
+                }
+            }
+
+            const address = node.getAttribute("href");
+            if (node.tagName === "A" && address && /^(https?:|mailto:|tel:)/i.test(address)) {
+                target.setAttribute("href", address);
+            }
+        }
+
+        for (const child of node.childNodes) {
+            const kept = copy(child);
+            kept && target.append(kept);
+        }
+
+        return target;
+    };
+    const result = document.createElement("div");
+    result.append(copy(source.body));
+    return (result.firstElementChild?.tagName === "BODY" ? result.firstElementChild : result).innerHTML;
+}
+
+function add(editor, chosen, isInline) {
+    const added = chosen.map(file => {
+        const key = nextFile++;
+        files.set(key, { file });
+        return { key, name: file.name || "file", size: file.size, isInline: isInline && /^image\/(png|jpeg|gif|webp)$/.test(file.type) };
+    });
+    if (added.length) {
+        tell(editor, "AddFilesAsync", added);
+    }
+}
+
+function allowDrop(editor, event) {
+    if (event.dataTransfer.types.includes("Files")) {
+        event.preventDefault();
+        showDrop(editor, true);
+    }
+}
+
+function showDrop(editor, isOver) {
+    if (editor.isOver !== isOver) {
+        editor.isOver = isOver;
+        tell(editor, "ShowDrop", isOver);
+    }
+}
+
+function drop(editor, event, isInText) {
+    showDrop(editor, false);
+    const dropped = [...event.dataTransfer.files];
+    if (dropped.length) {
+        event.preventDefault();
+        event.stopPropagation();
+        dropped.forEach(file => add(editor, [file], isInText));
+    }
+}
+
+function closest(node, selector) {
+    return (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)?.closest(selector) ?? null;
+}
+
+function select(frame, range) {
+    const selection = frame.contentWindow.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+}

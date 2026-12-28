@@ -11,6 +11,7 @@ using Cowlook.Rendering;
 using Cowlook.Server.Configuration;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services;
+using Cowlook.Server.Services.Compose;
 using Cowlook.Server.Services.Development;
 using Cowlook.Server.Services.Mail;
 using Cowlook.Server.Services.Sync;
@@ -79,6 +80,17 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<MessageCache>();
         services.AddHostedService(provider => provider.GetRequiredService<MessageCache>());
         services.AddCowlookRendering();
+        services.AddScoped<ISenderService, SenderService>();
+        services.AddScoped<IDraftService, DraftService>();
+        services.AddScoped<IOutboxService, OutboxService>();
+        services.AddScoped<IPeopleService, PeopleService>();
+        services.AddScoped<MessageBuilder>();
+        services.AddScoped<SendJob>();
+        services.AddSingleton<ComposeFiles>();
+        services.AddSingleton<DraftCopier>();
+        services.AddSingleton<SenderEnforcement>();
+        services.AddSingleton<OutboxWorker>();
+        services.AddHostedService(provider => provider.GetRequiredService<OutboxWorker>());
         services.AddSingleton<RenderPool>();
         services.AddSingleton<RemoteImageAddress>();
         services.AddSingleton(new RemoteImageClient(

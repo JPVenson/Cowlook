@@ -16,11 +16,15 @@ internal sealed class ApiExceptionFilter : IExceptionFilter
             BackEndRefusedException => ProblemCodes.ProviderRefused,
             BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } => ProblemCodes.PayloadTooLarge,
             BadHttpRequestException => ProblemCodes.BadRequest,
+            RequestRefusedException refused => refused.Code,
             _ => null
         };
         if (code is not null)
         {
-            context.Result = ApiProblems.Create(context.HttpContext, code).ToResult();
+            context.Result = (ApiProblems.Create(context.HttpContext, code) with
+            {
+                Detail = (context.Exception as RequestRefusedException)?.Detail ?? (context.Exception as BackEndRefusedException)?.Message
+            }).ToResult();
         }
     }
 }

@@ -1,0 +1,11 @@
+@if (Compose.Sessions.Count > (Compose.Active is null ? 0 : 1))
+{
+    <nav class="cl-compose-tabs" aria-label="@Text["OpenDrafts"]">
+        @foreach (var session in Compose.Sessions)
+        {
+            <button type="button" data-cl-command="compose.activate" aria-current="@(session == Compose.Active ? "true" : null)" @key="session.Id" @onclick="() => Activated.InvokeAsync(session)">
+                <Icon Name="drafts" /><span class="cl-truncate">@(session.Subject.Length == 0 ? Text["NoSubject"] : session.Subject)</span>
+            </button>
+        }
+    </nav>
+}

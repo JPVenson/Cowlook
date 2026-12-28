@@ -1,0 +1,3 @@
+namespace Cowlook.Contracts;
+
+public sealed record ComposeSettingsPatch(int? UndoSeconds = null, bool? AlwaysShowBcc = null, bool? RemindOfAttachments = null);

@@ -1,0 +1,62 @@
+<div class="cl-people cl-sender">
+    <label class="cl-people-label" for="cl-from">@Text["From"]</label>
+    <div class="cl-sender-inputs">
+        <input id="cl-from" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="@(isOpen ? "true" : "false")" aria-controls="cl-from-list"
+               aria-describedby="cl-from-note" readonly="@(!Senders.Options.CanType)" value="@(typed ?? Session.From.Address)" data-cl-state="@Session.SenderState"
+               @onfocus="Open" @onclick="Open" @oninput="Type" @onkeydown="HandleKeyAsync" @onblur="LeaveAsync" @ref="input" />
+        @if (HasFreeName)
+        {
+            <input type="text" maxlength="200" autocomplete="off" placeholder="@Text["SenderName"]" aria-label="@Text["SenderName"]" value="@Session.From.Name" @onchange="SetName" />
+        }
+        else if (Session.From.Name is { } name)
+        {
+            <span class="cl-sender-name cl-truncate">@name</span>
+        }
+        @if (isOpen && Rows.Count > 0)
+        {
+            <div class="cl-suggestions" role="listbox" id="cl-from-list" aria-label="@Text["From"]">
+                @foreach (var (index, row) in Rows.Index())
+                {
+                    <div role="option" class="cl-suggestion @(index == highlighted ? "cl-highlighted" : "")" aria-selected="@(index == highlighted ? "true" : "false")"
+                         data-cl-command="compose.takeSender" @onmousedown:preventDefault @onclick="() => TakeAsync(row)">
+                        <span><strong class="cl-truncate">@row.Address</strong><small class="cl-truncate">@row.Name</small></span>
+                        @if (row.Address.Equals(Session.From.Address, StringComparison.OrdinalIgnoreCase))
+                        {
+                            <Icon Name="check" />
+                        }
+                    </div>
+                }
+                @if (Senders.Options.CanType)
+                {
+                    <p class="cl-hint">@Text["SenderHint"]</p>
+                }
+            </div>
+        }
+    </div>
+</div>
+<div class="cl-sender-note" id="cl-from-note" aria-live="polite">
+    @if (Session.SenderState == SenderState.Checking)
+    {
+        <span>@Text["SenderChecking"]</span>
+    }
+    else if (Session.SenderNote is { } note)
+    {
+        <span class="@(Session.SenderState == SenderState.Denied ? "cl-danger" : "")">@string.Format(Text[note], Session.NotedAddress ?? Session.From.Address)</span>
+        @if (Session.SenderState is SenderState.Denied or SenderState.Unverified)
+        {
+            @if (Default is { } other && !other.Address.Equals(Session.From.Address, StringComparison.OrdinalIgnoreCase))
+            {
+                <button type="button" data-cl-command="compose.useDefaultSender" @onclick="() => TakeAsync(other)">@string.Format(Text["UseSender"], other.Address)</button>
+            }
+            <button type="button" data-cl-command="compose.checkSender" @onclick="() => Compose.SetSenderAsync(Session, Session.From, checksAgain: true)">@Text["CheckAgain"]</button>
+        }
+        else if (note == "DeliveryUnverified")
+        {
+            <button type="button" data-cl-command="compose.useDelivery" @onclick="() => TakeAsync(new(Session.From.Name, Session.NotedAddress!))">@Text["UseAnyway"]</button>
+        }
+        @if (Session.SenderDetail is { } detail)
+        {
+            <details><summary>@Text["Details"]</summary>@detail</details>
+        }
+    }
+</div>

@@ -7,7 +7,8 @@ using Cowlook.Server.Services.Sync;
 
 namespace Cowlook.Server.Services.Mail;
 
-internal sealed class MessageActionService(IMessageRepository messages, IFolderRepository folders, IMailboxEngine engine) : IMessageActionService
+internal sealed class MessageActionService(
+    IMessageRepository messages, IFolderRepository folders, IDraftRepository drafts, IMailboxEngine engine) : IMessageActionService
 {
     private const int ChunkSize = 200;
 
@@ -108,6 +109,12 @@ internal sealed class MessageActionService(IMessageRepository messages, IFolderR
             engine.RequestSync(account);
             return target.Cursor?.UidValidity == moved.UidValidity;
         }, cancellationToken);
+        if (source.Role == FolderRoles.Drafts && action.Type == "delete")
+        {
+            // Whoever throws the message away does not want to go on writing it.
+            await drafts.DeleteByCopyAsync(account, location.Path, location.Uids, cancellationToken);
+        }
+
         return ToResults(chunk, isConfirmed ? target.Id : null);
     }
 

@@ -25,6 +25,13 @@ public interface ISettingsService
 
     /// <summary><c>right</c>, <c>bottom</c> or <c>hidden</c>, which opens a message in place of the list.</summary>
     string ReadingPosition { get; }
+
+    /// <summary>How long a message can be stopped after Send. 0 to 30.</summary>
+    int UndoSeconds { get; }
+    bool AlwaysShowBcc { get; }
+
+    /// <summary>Ask before sending a text that speaks of an attachment and has none.</summary>
+    bool RemindOfAttachments { get; }
     bool IsSaving { get; }
     bool HasWriteError { get; }
 
@@ -43,4 +50,7 @@ public interface ISettingsService
     Task SetRowLayoutAsync(string value);
     Task SetConversationsAsync(bool value);
     Task SetReadingPositionAsync(string value);
+    Task SetUndoSecondsAsync(int value);
+    Task SetAlwaysShowBccAsync(bool value);
+    Task SetRemindOfAttachmentsAsync(bool value);
 }

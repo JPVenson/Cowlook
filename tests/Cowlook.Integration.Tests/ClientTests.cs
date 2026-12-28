@@ -1,6 +1,7 @@
 using System.Net;
 using Cowlook.Client.Core.Repositories;
 using Cowlook.Client.Core.Services;
+using Cowlook.Contracts;
 using Xunit;
 
 namespace Cowlook.Integration.Tests;
@@ -142,6 +143,54 @@ public sealed class ClientTests(CowlookServer server)
     }
 
     /// <summary>The same object graph that <c>Cowlook.Client</c> registers.</summary>
+    [Fact]
+    public async Task What_somebody_writes_is_kept_sent_and_can_be_taken_back()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("Question"));
+        using var tab = new Tab(user.OpenBrowser(server, withApiHeaders: false));
+        await tab.Session.LoadAsync();
+        await tab.Mail.ReadAsync(0, 50, _token);
+        var message = tab.Mail.LoadedRows[0].Message;
+
+        // Opening an answer and closing it again leaves nothing behind.
+        await tab.Compose.OpenAsync(new DraftSeed("reply", message.Id));
+        await tab.Compose.ParkAsync();
+        Assert.Empty(tab.Compose.Sessions);
+
+        await tab.Compose.OpenAsync(new DraftSeed("reply", message.Id));
+        var session = tab.Compose.Active!;
+        Assert.Equal((SaveState.Untouched, SenderState.Confirmed, "ben@example.org"), (session.State, session.SenderState, session.To[0].Address));
+        tab.Compose.Edit(session, content => content with { Html = "<p>Yes</p>", Cc = [new(null, "not an address")] });
+        Assert.Equal((SaveState.Changed, true), (session.State, session.HasInvalidRecipients));
+        await tab.Compose.ParkAsync();
+        Assert.Equal(SaveState.Saved, session.State);
+        Assert.Same(session, Assert.Single(tab.Compose.Sessions));
+
+        // The same message in another tab: whoever saves last is asked.
+        using var other = new Tab(user.OpenBrowser(server, withApiHeaders: false));
+        await other.Session.LoadAsync();
+        await other.Compose.OpenAsync(session.Id);
+        other.Compose.Edit(other.Compose.Active!, content => content with { Subject = "Other" });
+        Assert.True(await other.Compose.SaveAsync(other.Compose.Active!));
+        tab.Compose.Edit(session, content => content with { Subject = "Mine", Cc = [] });
+        Assert.False(await tab.Compose.SaveAsync(session));
+        Assert.Equal(SaveState.Conflict, session.State);
+        await tab.Compose.ResolveConflictAsync(session, keepsMine: true);
+        Assert.Equal((SaveState.Saved, "Mine"), (session.State, session.Subject));
+
+        // Ten seconds to change one's mind.
+        Assert.True(await tab.Compose.SendAsync(session));
+        Assert.Empty(tab.Compose.Sessions);
+        var sent = Assert.Single(tab.Outbox.Notices);
+        Assert.Equal("scheduled", sent.State);
+        var draft = await tab.Outbox.CancelAsync(sent.Id);
+        Assert.Empty(tab.Outbox.Notices);
+        await tab.Compose.OpenAsync(draft!.Value);
+        Assert.Equal("Mine", tab.Compose.Active!.Subject);
+        await tab.Compose.DiscardAsync(tab.Compose.Active);
+        Assert.Empty(tab.Compose.Sessions);
+    }
+
     private sealed class Tab : INavigator, IDisposable
     {
         private readonly HttpClient _http;
@@ -156,13 +205,19 @@ public sealed class ClientTests(CowlookServer server)
             Settings = new SettingsService(new HttpSettingsRepository(api), _session);
             Session = new SessionService(new HttpSessionRepository(api), Mail, Settings, _session);
             Reading = new ReadingService(new HttpMailRepository(api), _session);
-            Live = new LiveService(new HttpEventRepository(api), Mail, Reading, Settings, _session, TimeProvider.System);
+            Senders = new SenderService(new HttpSenderRepository(api), _session);
+            Outbox = new OutboxService(new HttpComposeRepository(api), _session, TimeProvider.System);
+            Compose = new ComposeService(new HttpComposeRepository(api), Senders, Outbox, Settings, _session, TimeProvider.System);
+            Live = new LiveService(new HttpEventRepository(api), Mail, Reading, Settings, Compose, Outbox, Senders, _session, TimeProvider.System);
         }
 
         public MailService Mail { get; }
         public SettingsService Settings { get; }
         public ReadingService Reading { get; }
         public LiveService Live { get; }
+        public SenderService Senders { get; }
+        public OutboxService Outbox { get; }
+        public ComposeService Compose { get; }
         public SessionService Session { get; }
         public bool HasLeft { get; private set; }
 

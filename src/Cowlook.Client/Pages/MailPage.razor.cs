@@ -15,11 +15,12 @@ public sealed partial class MailPage : IDisposable
     [Inject] private ISelectionService Selection { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private ILiveService Live { get; set; } = default!;
+    [Inject] private IComposeService Writer { get; set; } = default!;
+    [Inject] private IOutboxService Outbox { get; set; } = default!;
 
     private MailText Text { get; set; } = new("auto", fallback: "en");
 
     private string? panel;
-    private ComposeRequest? request;
     private bool foldersVisible = true;
     private bool reading;
     private string? readingPosition;
@@ -65,6 +66,7 @@ public sealed partial class MailPage : IDisposable
         {
             // For as long as the tab is open. It ends together with the session.
             _ = Live.RunAsync();
+            await Outbox.LoadAsync();
         }
     }
 
@@ -88,6 +90,13 @@ public sealed partial class MailPage : IDisposable
     private async Task OpenAsync(MessageRow row)
     {
         Selection.Clear();
+        await Writer.ParkAsync();
+        if (Mail.Folder?.Role == "drafts")
+        {
+            await WriteAsync(new("open", row.Message.Id));
+            return;
+        }
+
         reading = true;
         focusAfterRender = () => pane?.FocusSubjectAsync() ?? ValueTask.CompletedTask;
         await Reading.OpenAsync(row);
@@ -143,7 +152,46 @@ public sealed partial class MailPage : IDisposable
         return ActAsync(new("move", FolderId: folderId));
     }
 
-    private void Compose(ComposeRequest wanted) => (panel, request) = ("Compose", wanted);
+    private async Task WriteAsync(DraftSeed seed)
+    {
+        await Writer.ParkAsync();
+        if (seed.Mode is "new" or "open")
+        {
+            Reading.Close();
+        }
+
+        reading = true;
+        await Writer.OpenAsync(seed);
+    }
+
+    private async Task ContinueAsync(Guid draftId)
+    {
+        panel = null;
+        reading = true;
+        await Writer.ParkAsync();
+        await Writer.OpenAsync(draftId);
+    }
+
+    private async Task ContinueAsync(ComposeSession session)
+    {
+        if (session == Writer.Active)
+        {
+            return;
+        }
+
+        reading = true;
+        await Writer.ParkAsync();
+        Writer.Activate(session);
+    }
+
+    private void EndWriting()
+    {
+        // On a narrow screen the form had taken the place of the list.
+        reading = Reading.RowId is not null;
+        focusAfterRender = () => reading ? pane?.FocusSubjectAsync() ?? ValueTask.CompletedTask : list?.FocusTitleAsync() ?? ValueTask.CompletedTask;
+    }
+
+    private void OpenOutbox() => panel = "Outbox";
 
     private void OpenSettings() => panel = "Settings";
 
@@ -157,7 +205,7 @@ public sealed partial class MailPage : IDisposable
     {
         var opener = panel switch { "Folders" => drawerButton, "Settings" => settingsButton, _ => composeButton };
         focusAfterRender = () => opener.FocusAsync();
-        (panel, request) = (null, null);
+        panel = null;
     }
 
     private void CloseOnEscape(KeyboardEventArgs args)
@@ -173,6 +221,7 @@ public sealed partial class MailPage : IDisposable
         panel = null;
         reading = false;
         Selection.Clear();
+        await Writer.ParkAsync();
         Reading.Close();
         focusAfterRender = () => list?.FocusTitleAsync() ?? ValueTask.CompletedTask;
         await Mail.SelectFolderAsync(id);
@@ -220,15 +269,18 @@ public sealed partial class MailPage : IDisposable
                 await ActAsync(new("setFlagged", true));
                 break;
             case "n":
-                Compose(new("new"));
+                await WriteAsync(new("new"));
                 break;
             case "r" when Reading.Messages is [var latest, ..]:
-                Compose(new("reply", latest));
+                await WriteAsync(new("reply", latest.Id));
+                break;
+            case "R" or "a" when Reading.Messages is [var latest, ..]:
+                await WriteAsync(new("replyAll", latest.Id));
                 break;
             case "f" when Reading.Messages is [var latest, ..]:
-                Compose(new("forward", latest));
+                await WriteAsync(new("forward", latest.Id));
                 break;
-            case "ArrowDown" or "ArrowUp" when Reading.RowId is { } open && Mail.FindNeighbour(open, args.Key == "ArrowDown" ? 1 : -1) is { } neighbour:
+            case "ArrowDown" or "ArrowUp" when Writer.Active is null && Reading.RowId is { } open && Mail.FindNeighbour(open, args.Key == "ArrowDown" ? 1 : -1) is { } neighbour:
                 await OpenAsync(neighbour);
                 break;
         }

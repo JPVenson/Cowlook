@@ -1,0 +1,356 @@
+using System.Globalization;
+using System.Net;
+using System.Text.RegularExpressions;
+using Cowlook.Contracts;
+using Cowlook.Core.Configuration;
+using Cowlook.Core.Errors;
+using Cowlook.Core.Identifiers;
+using Cowlook.Core.Mail;
+using Cowlook.Core.Rendering;
+using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Mail;
+using Cowlook.Server.Services.Sync;
+using Microsoft.Extensions.Localization;
+
+namespace Cowlook.Server.Services.Compose;
+
+internal sealed partial class DraftService(
+    IDraftRepository drafts, IMessageRepository messages, IAccountRepository accounts, ISenderService senders, IMessageContentService contents,
+    IQuoteRenderer quotes, IOutgoingHtmlSanitizer sanitizer, ComposeFiles files, DraftCopier copier, IUnitOfWork unitOfWork, IChangeScopeRepository changes,
+    ChangePublisher publisher, HostingOptions hosting, IStringLocalizer<QuoteTexts> texts, TimeProvider clock) : IDraftService
+{
+    private const string EmptyLine = "<div><br></div>";
+
+    public async Task<Draft> CreateAsync(PrincipalScope scope, DraftSeed seed, CancellationToken cancellationToken)
+    {
+        var options = await senders.GetOptionsAsync(scope, cancellationToken);
+        if (seed.MessageId is not { } messageId)
+        {
+            var account = (await accounts.ListAsync(scope, cancellationToken)).First(account => account.IsPrimary).Scope;
+            var sender = options.Identities.FirstOrDefault(identity => identity.AccountId == account.AccountId.Value && identity.IsDefault) ?? options.Identities[0];
+            var signature = options.Signatures.FirstOrDefault(signature => signature.Id == sender.SignatureForNew)?.Html;
+            return await AddAsync(account, "new", null, null, [], new(sender.DisplayName, sender.Address),
+                [.. (seed.To ?? []).Select(address => new RemoteAddress(address.Name, address.Address))], [], seed.Subject ?? "",
+                signature is null ? EmptyLine : $"{EmptyLine}{EmptyLine}{Wrap(signature)}", 0, [], null, null, cancellationToken);
+        }
+
+        var original = await messages.FindDetailAsync(scope, new(messageId), cancellationToken) ?? throw new ResourceNotFoundException("message");
+        return seed.Mode == "open" ? await OpenAsync(scope, original, cancellationToken) : await AnswerAsync(scope, seed, original, options, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Draft>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
+        [.. (await drafts.ListAsync(scope, cancellationToken)).Select(draft => ToContract(draft))];
+
+    public async Task<Draft> GetAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) => ToContract(await RequireAsync(scope, id, cancellationToken));
+
+    public async Task<Draft?> SaveAsync(PrincipalScope scope, Guid id, DraftContent content, string? etag, CancellationToken cancellationToken)
+    {
+        var draft = await RequireAsync(scope, id, cancellationToken);
+        RefuseIfLocked(draft);
+
+        if (etag is not null && etag != EtagOf(draft))
+        {
+            return null;
+        }
+
+        var changed = draft with
+        {
+            From = ToAddress(content.From),
+            To = [.. content.To.Select(ToAddress)],
+            Cc = [.. content.Cc.Select(ToAddress)],
+            Bcc = [.. content.Bcc.Select(ToAddress)],
+            Subject = content.Subject,
+            Html = Sanitize(content.Html, draft.Attachments),
+            Importance = content.Importance switch { "high" => 1, "low" => -1, _ => 0 },
+            Revision = draft.Revision + 1,
+            UpdatedAt = clock.GetUtcNow()
+        };
+        var account = new AccountScope(scope.PrincipalId, draft.AccountId);
+        return await StoreAsync(account, change => drafts.UpdateAsync(account, changed, draft.Revision, change, cancellationToken), cancellationToken) ? ToContract(changed) : null;
+    }
+
+    public async Task DeleteAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
+    {
+        if (await drafts.FindAsync(scope, id, cancellationToken) is not { } draft)
+        {
+            return;
+        }
+
+        RefuseIfLocked(draft);
+
+        var account = new AccountScope(scope.PrincipalId, draft.AccountId);
+        await StoreAsync(account, async _ =>
+        {
+            await drafts.DeleteAsync(account, id, cancellationToken);
+            return true;
+        }, cancellationToken);
+        copier.Discard(account, draft);
+    }
+
+    public async Task<DraftAttachment> AddFileAsync(
+        PrincipalScope scope, Guid id, string name, string? mediaType, bool isInline, Stream content, CancellationToken cancellationToken)
+    {
+        var draft = await RequireAsync(scope, id, cancellationToken);
+        var account = new AccountScope(scope.PrincipalId, draft.AccountId);
+        RefuseIfLocked(draft);
+        var attachmentId = Guid.CreateVersion7();
+        var path = files.PathOfAttachment(draft.AccountId, attachmentId);
+        try
+        {
+            long size;
+            string? image;
+            await using (var file = ComposeFiles.Create(path))
+            {
+                await content.CopyToAsync(file, cancellationToken);
+                size = file.Length;
+                file.Position = 0;
+                var start = new byte[RasterImage.SignatureLength];
+                image = RasterImage.Detect(start.AsSpan(0, await file.ReadAtLeastAsync(start, start.Length, throwOnEndOfStream: false, cancellationToken)));
+            }
+
+            // Only a real picture can stand in the text. Everything else is a file beside it.
+            var attachment = new DraftAttachmentDto(attachmentId, FileNames.Clean(name), image ?? CleanType(mediaType), size, isInline && image is not null ? ContentIdOf(attachmentId) : null);
+            await StoreAsync(account, _ =>
+            {
+                drafts.AddAttachment(account, id, attachment);
+                return Task.FromResult(true);
+            }, cancellationToken);
+            return ToContract(id, attachment);
+        }
+        catch
+        {
+            ComposeFiles.Delete(path);
+            throw;
+        }
+    }
+
+    public async Task DeleteFileAsync(PrincipalScope scope, Guid id, Guid attachmentId, CancellationToken cancellationToken)
+    {
+        if (await drafts.FindAsync(scope, id, cancellationToken) is not { } draft)
+        {
+            return;
+        }
+
+        RefuseIfLocked(draft);
+        var account = new AccountScope(scope.PrincipalId, draft.AccountId);
+        await StoreAsync(account, async _ =>
+        {
+            await drafts.DeleteAttachmentAsync(account, id, attachmentId, cancellationToken);
+            return true;
+        }, cancellationToken);
+        ComposeFiles.Delete(files.PathOfAttachment(draft.AccountId, attachmentId));
+    }
+
+    public async Task<Stream> OpenFileAsync(PrincipalScope scope, Guid id, Guid attachmentId, CancellationToken cancellationToken)
+    {
+        var draft = await RequireAsync(scope, id, cancellationToken);
+        var attachment = draft.Attachments.FirstOrDefault(attachment => attachment.Id == attachmentId) ?? throw new ResourceNotFoundException("attachment");
+        return attachment is { SourceId: { } source, SourcePart: { } part }
+            ? (await contents.OpenPartAsync(scope, source.Value, part, cancellationToken)).Content
+            : File.Exists(files.PathOfAttachment(draft.AccountId, attachmentId)) ? ComposeFiles.Open(files.PathOfAttachment(draft.AccountId, attachmentId)) : throw new ResourceNotFoundException("attachment");
+    }
+
+    public async Task StoreCopyAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
+    {
+        if (await drafts.FindAsync(scope, id, cancellationToken) is { LockedBy: null, Revision: > 1 } draft && draft.Copy?.Revision != draft.Revision)
+        {
+            await copier.StoreAsync(new(scope.PrincipalId, draft.AccountId), id, cancellationToken);
+        }
+    }
+
+    private static void RefuseIfLocked(DraftDto draft)
+    {
+        if (draft.LockedBy is not null)
+        {
+            throw new RequestRefusedException(ProblemCodes.DraftLocked);
+        }
+    }
+
+    private static string EtagOf(DraftDto draft) => string.Create(CultureInfo.InvariantCulture, $"\"{draft.Revision}\"");
+
+    private static string ContentIdOf(Guid attachment) => $"{attachment:N}@cowlook";
+
+    private static string AddressOf(Guid draft, Guid attachment) => $"/{Routes.ApiPrefix}/images/drafts/{draft}/{attachment}";
+
+    private static RemoteAddress ToAddress(MailAddress address) => new(string.IsNullOrWhiteSpace(address.Name) ? null : address.Name.Trim(), address.Address.Trim());
+
+    private static string CleanType(string? mediaType) => mediaType is { Length: > 0 and <= 127 } && MediaType().IsMatch(mediaType) ? mediaType.ToLowerInvariant() : "application/octet-stream";
+
+    private static string Wrap(string signature) => $"<div class=\"cowlook-signature\">{signature}</div>";
+
+    private static DraftAttachment ToContract(Guid draft, DraftAttachmentDto attachment) => new(attachment.Id, attachment.Name, attachment.MediaType, attachment.Size,
+        attachment.ContentId is not null, attachment.ContentId is null ? null : AddressOf(draft, attachment.Id));
+
+    private static Draft ToContract(DraftDto draft, string? addressToCheck = null) => new(draft.Id, draft.AccountId.Value, EtagOf(draft), draft.Mode, draft.SourceId?.Value,
+        draft.From.ToAddress(), draft.To.ToAddresses(), draft.Cc.ToAddresses(), draft.Bcc.ToAddresses(), draft.Subject,
+        ContentReference().Replace(draft.Html, match => Guid.TryParseExact(match.Groups[1].Value, "N", out var id) ? AddressOf(draft.Id, id) : ""),
+        MessageMapping.ToImportance(draft.Importance), [.. draft.Attachments.Select(attachment => ToContract(draft.Id, attachment))], draft.UpdatedAt, draft.LockedBy, addressToCheck);
+
+    private async Task<Draft> AnswerAsync(PrincipalScope scope, DraftSeed seed, MessageDetailDto original, SenderOptions options, CancellationToken cancellationToken)
+    {
+        var mode = seed.Mode;
+        var account = new AccountScope(scope.PrincipalId, original.Message.AccountId);
+        var id = Guid.CreateVersion7();
+        var raw = await contents.OpenRawAsync(scope, original.Message.Id.Value, cancellationToken);
+        await using var source = raw.Content;
+        var headers = await RawHeaders.ReadAsync(source, cancellationToken);
+        var mailbox = options.Identities.First(identity => identity.AccountId == account.AccountId.Value && identity.Origin == "system").Address;
+        var own = options.Identities.Where(identity => identity.AccountId == account.AccountId.Value).OrderByDescending(identity => identity.IsDefault).ToArray();
+        var plan = ReplyPlan.Create(mode, original, [.. own.Select(identity => identity.Address)], mailbox, FindDelivery(headers, mailbox));
+        var sender = own.FirstOrDefault(identity => identity.Address.Equals(plan.From, StringComparison.OrdinalIgnoreCase)) ?? own[0];
+
+        // Pictures of the original become attachments of the answer. Only then can the mail that leaves show them.
+        var pictures = new List<DraftAttachmentDto>();
+        var quote = quotes.RenderQuote(source, new QuoteOptions
+        {
+            Rendition = QuoteRendition.Editor,
+            Header = CreateHeader(original, seed),
+            InlineImageUrl = image =>
+            {
+                var picture = new DraftAttachmentDto(Guid.CreateVersion7(), "image", image.MediaType, 0, null, original.Message.Id, image.PartId);
+                pictures.Add(picture with { ContentId = ContentIdOf(picture.Id) });
+                return AddressOf(id, picture.Id);
+            }
+        });
+        var attachments = new List<DraftAttachmentDto>(pictures);
+        if (mode == "forward")
+        {
+            var body = await contents.GetBodyAsync(scope, original.Message.Id.Value, showRemote: false, asText: false, cancellationToken);
+            attachments.AddRange(body.Attachments.Where(attachment => !attachment.IsInline).Select(attachment =>
+                new DraftAttachmentDto(Guid.CreateVersion7(), attachment.Name, attachment.MediaType, attachment.Size, null, original.Message.Id, attachment.PartId)));
+        }
+
+        var signature = options.Signatures.FirstOrDefault(signature => signature.Id == sender.SignatureForReply)?.Html;
+        var references = original.References.Append(original.InternetMessageId).OfType<string>().TakeLast(50).ToArray();
+        return await AddAsync(account, mode, original.Message.Id, original.InternetMessageId, references, new(sender.DisplayName, sender.Address), plan.To, plan.Cc, plan.Subject,
+            $"{EmptyLine}{(signature is null ? "" : EmptyLine + Wrap(signature))}{EmptyLine}{quote.Html}", 0, attachments, id, plan.AddressToCheck, cancellationToken);
+    }
+
+    /// <summary>Continues a message of the Drafts folder: cowlook's own draft if it is one, otherwise a new one made from it.</summary>
+    private async Task<Draft> OpenAsync(PrincipalScope scope, MessageDetailDto original, CancellationToken cancellationToken)
+    {
+        if (Guid.TryParse(original.DraftKey?.Split('.')[0], out var known) && await drafts.FindAsync(scope, known, cancellationToken) is { } existing)
+        {
+            return ToContract(existing);
+        }
+
+        var account = new AccountScope(scope.PrincipalId, original.Message.AccountId);
+        var target = (await messages.ListTargetsAsync(scope, [original.Message.Id], cancellationToken)).Single();
+        var id = Guid.CreateVersion7();
+        var raw = await contents.OpenRawAsync(scope, original.Message.Id.Value, cancellationToken);
+        await using var source = raw.Content;
+        var pictures = new List<DraftAttachmentDto>();
+        var quote = quotes.RenderQuote(source, new QuoteOptions
+        {
+            Rendition = QuoteRendition.Editor,
+            InlineImageUrl = image =>
+            {
+                var picture = new DraftAttachmentDto(Guid.CreateVersion7(), "image", image.MediaType, 0, null, original.Message.Id, image.PartId);
+                pictures.Add(picture with { ContentId = ContentIdOf(picture.Id) });
+                return AddressOf(id, picture.Id);
+            }
+        });
+        var body = await contents.GetBodyAsync(scope, original.Message.Id.Value, showRemote: false, asText: false, cancellationToken);
+        var attachments = body.Attachments.Where(attachment => !attachment.IsInline).Select(attachment =>
+            new DraftAttachmentDto(Guid.CreateVersion7(), attachment.Name, attachment.MediaType, attachment.Size, null, original.Message.Id, attachment.PartId)).Concat(pictures).ToArray();
+        return await AddAsync(account, "edit", null, null, original.References, original.Message.From ?? new(null, ""), original.To, original.Cc, original.Message.Subject ?? "",
+            QuoteElement().Replace(quote.Html, "$1"), original.Message.Importance, attachments, id, null, cancellationToken,
+            new(target.Path, target.UidValidity, target.Uid, Revision: 1), original.Bcc);
+    }
+
+    private async Task<Draft> AddAsync(AccountScope account, string mode, MessageId? source, string? inReplyTo, IReadOnlyList<string> references, RemoteAddress from,
+        IReadOnlyList<RemoteAddress> to, IReadOnlyList<RemoteAddress> cc, string subject, string html, int importance, IReadOnlyList<DraftAttachmentDto> attachments, Guid? id,
+        string? addressToCheck, CancellationToken cancellationToken, DraftCopyDto? copy = null, IReadOnlyList<RemoteAddress>? bcc = null)
+    {
+        var now = clock.GetUtcNow();
+        var draft = new DraftDto(id ?? Guid.CreateVersion7(), account.AccountId, mode, source, inReplyTo, references, from, to, cc, bcc ?? [], subject,
+            Sanitize(html, attachments), importance, Revision: 1, LockedBy: null, copy, CreatedAt: now, UpdatedAt: now, attachments);
+        await StoreAsync(account, change =>
+        {
+            drafts.Add(account, draft, change);
+            return Task.FromResult(true);
+        }, cancellationToken);
+        return ToContract(draft, addressToCheck);
+    }
+
+    /// <summary>Only what a mail may contain is stored. Addresses of pictures become references to the attachments.</summary>
+    private string Sanitize(string html, IReadOnlyList<DraftAttachmentDto> attachments) => sanitizer.Sanitize(html, new OutgoingHtmlOptions
+    {
+        PublicUrl = hosting.PublicUrl.AbsoluteUri,
+        ContentIdOf = address => PictureAddress().Match(address) is { Success: true } match && Guid.TryParse(match.Groups[1].Value, out var id)
+            && attachments.FirstOrDefault(attachment => attachment.Id == id)?.ContentId is { } contentId ? contentId : null
+    }).Html;
+
+    /// <summary>In the language and the time of the person who answers. The browser knows both, the server does not.</summary>
+    private QuoteHeaderLine[] CreateHeader(MessageDetailDto original, DraftSeed seed)
+    {
+        static string People(IEnumerable<RemoteAddress> people) => string.Join("; ", people.Select(person => person.Name is null ? person.Address : $"{person.Name} <{person.Address}>"));
+        var time = original.Message.SentAt ?? original.Message.ReceivedAt;
+        time = seed.TimeZone is { } name && TimeZoneInfo.TryFindSystemTimeZoneById(name, out var zone) ? TimeZoneInfo.ConvertTime(time, zone) : time;
+        var before = CultureInfo.CurrentUICulture;
+        var culture = seed.Language switch { "de" => CultureInfo.GetCultureInfo("de-DE"), "en" => CultureInfo.GetCultureInfo("en-GB"), _ => before };
+        try
+        {
+            CultureInfo.CurrentUICulture = culture;
+            return
+            [
+                .. new[]
+                {
+                    new QuoteHeaderLine(texts["From"], original.Message.From is { } from ? People([from]) : ""),
+                    new(texts["Sent"], time.ToString("f", culture)),
+                    new(texts["To"], People(original.To)),
+                    new(texts["Cc"], People(original.Cc)),
+                    new(texts["Subject"], original.Message.Subject ?? "")
+                }.Where(line => line.Value.Length != 0)
+            ];
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
+    }
+
+    /// <summary>
+    /// The address the message was sent to, if the server's own marks prove that it was delivered to this mailbox and not copied in
+    /// from elsewhere (architecture/07, section 7).
+    /// </summary>
+    private static string? FindDelivery(IReadOnlyDictionary<string, string> headers, string mailbox)
+    {
+        var delivered = headers.GetValueOrDefault("Delivered-To")?.Trim('<', '>');
+        var original = headers.GetValueOrDefault("X-Original-To")?.Trim('<', '>');
+        return original is not null && delivered is not null && AddressPattern.WithoutTag(delivered).Equals(mailbox, StringComparison.OrdinalIgnoreCase)
+            && AddressPattern.IsAddress(original) ? original : null;
+    }
+
+    private async Task<bool> StoreAsync(AccountScope account, Func<long, Task<bool>> work, CancellationToken cancellationToken)
+    {
+        await using (var transaction = await unitOfWork.BeginAsync(cancellationToken))
+        {
+            if (!await work(await changes.AdvanceAsync(account, StateTypes.Draft, cancellationToken)))
+            {
+                return false;
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        await publisher.PublishAsync(account, [StateTypes.Draft], null, null, cancellationToken);
+        return true;
+    }
+
+    private async Task<DraftDto> RequireAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
+        await drafts.FindAsync(scope, id, cancellationToken) ?? throw new ResourceNotFoundException("draft");
+
+    [GeneratedRegex(@"/images/drafts/[0-9a-fA-F-]{36}/([0-9a-fA-F-]{36})$")]
+    private static partial Regex PictureAddress();
+
+    [GeneratedRegex(@"cid:([0-9a-f]{32})(@|%40)cowlook")]
+    private static partial Regex ContentReference();
+
+    [GeneratedRegex(@"^[a-zA-Z0-9.+-]+/[a-zA-Z0-9.+-]+$")]
+    private static partial Regex MediaType();
+
+    /// <summary>The element around a quote. A draft is no quote.</summary>
+    [GeneratedRegex(@"^\s*<div[^>]*cowlook-quote[^>]*>(.*)</div>\s*$", RegexOptions.Singleline)]
+    private static partial Regex QuoteElement();
+}

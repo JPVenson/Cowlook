@@ -25,6 +25,8 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
 
     public MailServer Mail { get; } = new();
 
+    internal FakeSubmission Submission { get; } = new();
+
     public CowlookServer()
     {
         // The library starts a helper that removes containers of crashed runs, and waits for its log by wall-clock time.
@@ -59,6 +61,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
         await Mail.DisposeAsync();
+        Submission.Dispose();
         Directory.Delete(_root, recursive: true);
     }
 
@@ -119,6 +122,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("Cowlook:BackEnds:mailcow:Type", "imap");
         builder.UseSetting("Cowlook:BackEnds:mailcow:Hostname", "localhost");
         builder.UseSetting("Cowlook:BackEnds:mailcow:Imap:Port", $"{Mail.Imap.Port}");
+        builder.UseSetting("Cowlook:BackEnds:mailcow:Smtp:Port", $"{Submission.Port}");
         builder.ConfigureTestServices(services => services.ConfigureDbContext<CowlookDbContext>(
             options => options.AddInterceptors(new OwnerConditionInterceptor())));
     }

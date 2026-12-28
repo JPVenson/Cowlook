@@ -53,18 +53,22 @@
                             @onclick="() => foldersVisible = !foldersVisible"><Icon Name="menu" /></button>
                     <button class="cl-icon-button cl-narrow" data-cl-command="view.toggleFolderPane" @onclick="OpenFolders"
                             title="@Text["Folders"]" aria-label="@Text["Folders"]" @ref="drawerButton"><Icon Name="menu" /></button>
-                    <button class="cl-primary" data-cl-command="mail.new" @onclick="@(() => Compose(new("new")))" @ref="composeButton">
+                    <button class="cl-primary" data-cl-command="mail.new" @onclick="@(() => WriteAsync(new("new")))" @ref="composeButton">
                         <Icon Name="compose" /> @Text["New"]
                     </button>
                 </CommandBar>
                 <div class="cl-columns @(reading ? "cl-reading" : "")" data-cl-reading-pane="@Settings.ReadingPosition">
                     @if (foldersVisible)
                     {
-                        <aside class="cl-wide" id="cl-folders" role="region" aria-label="@Text["Folders"]"><FolderPane Select="SelectFolderAsync" Dropped="DropAsync" /></aside>
+                        <aside class="cl-wide" id="cl-folders" role="region" aria-label="@Text["Folders"]"><FolderPane Select="SelectFolderAsync" Dropped="DropAsync" OutboxOpened="OpenOutbox" /></aside>
                     }
                     <MessageList Opened="OpenAsync" DragStarted="id => dragged = id" @ref="list" />
-                    <ReadingPane Back="Back" Compose="Compose" @ref="pane" />
+                    <div class="cl-pane">
+                        <ReadingPane Back="Back" Write="WriteAsync" Closed="EndWriting" @ref="pane" />
+                        <ComposeTabs Activated="ContinueAsync" />
+                    </div>
                 </div>
+                <OutboxNotices DraftOpened="ContinueAsync" />
                 <div class="cl-status" role="status" aria-live="polite">
                     @if (Mail.IsApplyingAction)
                     {
@@ -73,6 +77,10 @@
                     else if (HasWriteError)
                     {
                         @Text["UpdateError"]
+                    }
+                    else if (Writer.HasOpenError)
+                    {
+                        @Text["ComposeError"]
                     }
                 </div>
             </div>
@@ -91,12 +99,12 @@
                                     @onclick="Close" @ref="drawerClose" title="@Text["Close"]" aria-label="@Text["Close"]">
                                 <Icon Name="close" />
                             </button>
-                            <FolderPane Select="SelectFolderAsync" />
+                            <FolderPane Select="SelectFolderAsync" OutboxOpened="OpenOutbox" />
                         </section>
                     }
                     else
                     {
-                        <Compose Address="@Session.MailboxAddress" Request="request!" Close="Close" />
+                        <OutboxDialog Close="Close" DraftOpened="ContinueAsync" />
                     }
                 </div>
             }

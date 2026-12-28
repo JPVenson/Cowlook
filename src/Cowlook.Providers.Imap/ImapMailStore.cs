@@ -62,6 +62,8 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
 
     public Task<IReadOnlyList<RemoteFolder>> ListFoldersAsync(CancellationToken cancellationToken) => RunAsync("", async () =>
     {
+        // A server may answer for the open folder from what this connection has seen of it (RFC 3501, section 6.3.10).
+        await CloseFolderAsync();
         const StatusItems items = StatusItems.Count | StatusItems.Unread | StatusItems.UidNext | StatusItems.UidValidity | StatusItems.HighestModSeq;
         var result = new List<RemoteFolder>();
         foreach (var (space, isShared) in _client.PersonalNamespaces.Select(space => (space, false))
@@ -200,6 +202,13 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
             return (IReadOnlyList<long>)[.. (await folder.SearchAsync(query, CancellationToken.None))
                 .Select(uid => (long)uid.Id).OrderDescending().Take(limit)];
         });
+
+    public Task<long?> FindAsync(string path, string messageId, CancellationToken cancellationToken) => RunAsync(path, async () =>
+    {
+        var folder = await OpenAsync(path, uidValidity: null);
+        var found = await folder.SearchAsync(SearchQuery.HeaderContains("Message-ID", messageId), CancellationToken.None);
+        return found.Count == 0 ? (long?)null : found.Max(uid => uid.Id);
+    });
 
     public Task<IReadOnlyList<long>> ListUidsAsync(string path, bool onlyUnread, CancellationToken cancellationToken) =>
         RunAsync(path, async () =>

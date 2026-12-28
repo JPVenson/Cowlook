@@ -23,6 +23,10 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IFolderRepository, FolderRepository>();
         services.AddScoped<IMessageRepository, MessageRepository>();
         services.AddScoped<ITrustedSenderRepository, TrustedSenderRepository>();
+        services.AddScoped<IDraftRepository, DraftRepository>();
+        services.AddScoped<IOutboxRepository, OutboxRepository>();
+        services.AddScoped<IIdentityRepository, IdentityRepository>();
+        services.AddScoped<IPeopleRepository, PeopleRepository>();
         services.AddScoped<ISettingsRepository, SettingsRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<IPendingAuthorizationRepository, PendingAuthorizationRepository>();

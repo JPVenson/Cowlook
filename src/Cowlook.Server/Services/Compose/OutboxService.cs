@@ -1,0 +1,147 @@
+using System.Security.Cryptography;
+using Cowlook.Contracts;
+using Cowlook.Core.Errors;
+using Cowlook.Core.Identifiers;
+using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Sync;
+
+namespace Cowlook.Server.Services.Compose;
+
+internal sealed class OutboxService(
+    IDraftRepository drafts, IOutboxRepository outbox, ISenderService senders, IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher,
+    OutboxWorker worker, TimeProvider clock) : IOutboxService
+{
+    private const int MaxRecipients = 500;
+    private static readonly TimeSpan Patience = TimeSpan.FromHours(24);
+    private static readonly TimeSpan ShownFor = TimeSpan.FromDays(1);
+    private static readonly TimeSpan FurthestDate = TimeSpan.FromDays(365);
+
+    public async Task<OutboxItem?> SendAsync(PrincipalScope scope, Guid draftId, SendRequest request, CancellationToken cancellationToken)
+    {
+        var draft = await drafts.FindAsync(scope, draftId, cancellationToken) ?? throw new ResourceNotFoundException("draft");
+        if (draft.LockedBy is { } operation)
+        {
+            // Asked once more after a lost answer.
+            return await outbox.FindAsync(scope, operation, cancellationToken) is { } running ? ToItem(running) : throw new RequestRefusedException(ProblemCodes.DraftLocked);
+        }
+
+        if (request.Etag != $"\"{draft.Revision}\"")
+        {
+            return null;
+        }
+
+        string[] recipients = [.. draft.To.Concat(draft.Cc).Concat(draft.Bcc).Select(address => address.Address).Distinct(StringComparer.OrdinalIgnoreCase)];
+        if (recipients.Length == 0)
+        {
+            throw new RequestRefusedException(ProblemCodes.NoRecipients);
+        }
+
+        if (recipients.Length > MaxRecipients || recipients.FirstOrDefault(address => !AddressPattern.IsAddress(address)) is not null)
+        {
+            throw new RequestRefusedException(recipients.Length > MaxRecipients ? ProblemCodes.TooManyRecipients : ProblemCodes.RecipientRefused,
+                recipients.FirstOrDefault(address => !AddressPattern.IsAddress(address)));
+        }
+
+        if (await senders.CheckAsync(scope, draft.AccountId.Value, draft.From.Address, canAsk: false, cancellationToken) is { Verdict: "denied" } verdict)
+        {
+            throw new RequestRefusedException(ProblemCodes.SenderNotGranted, verdict.Detail);
+        }
+
+        var now = clock.GetUtcNow();
+        var notBefore = request.SendAt is { } later && later > now ? (later < now + FurthestDate ? later.ToUniversalTime() : now + FurthestDate) : now.AddSeconds(request.UndoSeconds);
+        var domain = draft.From.Address[(draft.From.Address.LastIndexOf('@') + 1)..].ToLowerInvariant();
+        var item = new SendOperationDto(Guid.CreateVersion7(), draft.AccountId, draft.Id, SendStates.Scheduled, Stage: null, draft.From.Address, draft.Subject, recipients,
+            $"{Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant()}@{domain}", notBefore, Deadline: notBefore + Patience, NextAttemptAt: notBefore,
+            Attempts: 0, DataStartedAt: null, BccHeader: null, Problem: null, Detail: null, Warnings: [], CreatedAt: now, FinishedAt: null);
+        var account = new AccountScope(scope.PrincipalId, draft.AccountId);
+        await using (var transaction = await unitOfWork.BeginAsync(cancellationToken))
+        {
+            await changes.AdvanceAsync(account, StateTypes.Outbox, cancellationToken);
+            var change = await changes.AdvanceAsync(account, StateTypes.Draft, cancellationToken);
+            if (!await drafts.UpdateAsync(account, draft with { LockedBy = item.Id }, draft.Revision, change, cancellationToken))
+            {
+                return null;
+            }
+
+            outbox.Add(account, item);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        await PublishAsync(account, cancellationToken);
+        worker.Wake();
+        return ToItem(item);
+    }
+
+    public async Task<IReadOnlyList<OutboxItem>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
+        [.. (await outbox.ListAsync(scope, clock.GetUtcNow() - ShownFor, cancellationToken)).Select(ToItem)];
+
+    public async Task<OutboxItem> CancelAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
+    {
+        var item = await outbox.FindAsync(scope, id, cancellationToken) ?? throw new ResourceNotFoundException("outbox item");
+        return item.State == SendStates.Canceled ? ToItem(item) : await ReturnAsync(scope, item, [SendStates.Scheduled, SendStates.Waiting], cancellationToken);
+    }
+
+    public async Task<OutboxItem> ResolveAsync(PrincipalScope scope, Guid id, string decision, CancellationToken cancellationToken)
+    {
+        var item = await outbox.FindAsync(scope, id, cancellationToken) ?? throw new ResourceNotFoundException("outbox item");
+        if (decision == "returnToDraft")
+        {
+            return await ReturnAsync(scope, item, [SendStates.Unknown], cancellationToken);
+        }
+
+        var now = clock.GetUtcNow();
+        var changed = item with
+        {
+            State = SendStates.Scheduled,
+            Stage = decision == "treatAsSent" ? SendStages.Submitted : null,
+            DataStartedAt = null,
+            NextAttemptAt = now,
+            Deadline = now + Patience
+        };
+        var account = new AccountScope(scope.PrincipalId, item.AccountId);
+        await StoreAsync(account, async () => await outbox.UpdateAsync(account, changed, [SendStates.Unknown], cancellationToken) ? true : throw new RequestRefusedException(ProblemCodes.TooLate), cancellationToken);
+        worker.Wake();
+        return ToItem(changed);
+    }
+
+    internal static OutboxItem ToItem(SendOperationDto item) => new(item.Id, item.AccountId.Value, item.DraftId, item.State,
+        item.State is SendStates.Scheduled or SendStates.Waiting ? item.NextAttemptAt : null, item.Subject, item.FromAddress, item.Recipients,
+        IsCancellable: item.State is SendStates.Scheduled or SendStates.Waiting && item.Stage != SendStages.Submitted, item.Problem, item.Detail, item.Warnings, item.CreatedAt, item.FinishedAt);
+
+    /// <summary>Ends the operation and gives the draft back.</summary>
+    private async Task<OutboxItem> ReturnAsync(PrincipalScope scope, SendOperationDto item, string[] expected, CancellationToken cancellationToken)
+    {
+        var account = new AccountScope(scope.PrincipalId, item.AccountId);
+        var ended = item with { State = SendStates.Canceled, Stage = null, NextAttemptAt = null, FinishedAt = clock.GetUtcNow() };
+        await StoreAsync(account, async () =>
+        {
+            if (item.Stage == SendStages.Submitted || !await outbox.UpdateAsync(account, ended, expected, cancellationToken))
+            {
+                throw new RequestRefusedException(ProblemCodes.TooLate);
+            }
+
+            if (await drafts.FindAsync(scope, item.DraftId, cancellationToken) is { } draft && draft.LockedBy == item.Id)
+            {
+                await drafts.UpdateAsync(account, draft with { LockedBy = null, UpdatedAt = clock.GetUtcNow() }, draft.Revision,
+                    await changes.AdvanceAsync(account, StateTypes.Draft, cancellationToken), cancellationToken);
+            }
+
+            return true;
+        }, cancellationToken);
+        return ToItem(ended);
+    }
+
+    private async Task StoreAsync(AccountScope account, Func<Task<bool>> work, CancellationToken cancellationToken)
+    {
+        await using (var transaction = await unitOfWork.BeginAsync(cancellationToken))
+        {
+            await changes.AdvanceAsync(account, StateTypes.Outbox, cancellationToken);
+            await work();
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        await PublishAsync(account, cancellationToken);
+    }
+
+    private Task PublishAsync(AccountScope account, CancellationToken cancellationToken) => publisher.PublishAsync(account, [StateTypes.Outbox, StateTypes.Draft], null, null, cancellationToken);
+}

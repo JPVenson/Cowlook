@@ -9,11 +9,13 @@ namespace Cowlook.Client.Components.Mail;
 public sealed partial class FolderPane : IDisposable
 {
     [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private IOutboxService Outbox { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter] public EventCallback<Guid> Select { get; set; }
 
     /// <summary>Messages were dropped on this folder.</summary>
     [Parameter] public EventCallback<Guid> Dropped { get; set; }
+    [Parameter] public EventCallback OutboxOpened { get; set; }
 
     private readonly HashSet<Guid> collapsed = [];
     private Question? asking;
@@ -40,9 +42,17 @@ public sealed partial class FolderPane : IDisposable
         }
     }
 
-    public void Dispose() => Mail.Changed -= Refresh;
+    public void Dispose()
+    {
+        Mail.Changed -= Refresh;
+        Outbox.Changed -= Refresh;
+    }
 
-    protected override void OnInitialized() => Mail.Changed += Refresh;
+    protected override void OnInitialized()
+    {
+        Mail.Changed += Refresh;
+        Outbox.Changed += Refresh;
+    }
 
     private static int CountOf(FolderSummary folder) => folder.Role switch
     {

@@ -1,0 +1,115 @@
+<section class="cl-compose @(IsInline ? "cl-inline" : "")" aria-label="@Text[TitleKey]" data-cl-draft="@Session.Id" @onkeydown:stopPropagation @ref="host">
+    <div class="cl-compose-actions" role="toolbar" aria-label="@Text[TitleKey]">
+        <span class="cl-split">
+            <button type="button" class="cl-primary" data-cl-command="compose.send" disabled="@(!CanSend)" title="@(SendHint is { } hint ? Text[hint] : "Ctrl+Enter")" @onclick="() => SendAsync()"><Icon Name="sent" />@Text["Send"]</button>
+            <Menu Label="@Text["SendLater"]" Icon="expand" Command="compose.sendLater" ButtonClass="cl-primary cl-split-more" Items="LaterItems" Disabled="@(!CanSend)" />
+        </span>
+        <button type="button" data-cl-command="compose.attachFile" title="@Text["AttachFile"]" @onclick="() => PickAsync(isInline: false)"><Icon Name="attachment" /><span>@Text["AttachFile"]</span></button>
+        <button type="button" data-cl-command="compose.discard" title="@Text["Discard"]" @onclick="AskToDiscardAsync"><Icon Name="trash" /><span>@Text["Discard"]</span></button>
+        <Menu Label="@Text["MoreActions"]" Icon="more" Command="compose.more" Items="MoreItems" />
+        <span class="cl-save-state @(Session.State is SaveState.Failed or SaveState.Conflict ? "cl-danger" : "")" data-cl-save-state="@Session.State">@SaveText</span>
+        <button type="button" class="cl-icon-button" data-cl-command="compose.close" title="@Text["CloseKeepsDraft"]" aria-label="@Text["CloseKeepsDraft"]" @onclick="CloseAsync"><Icon Name="close" /></button>
+    </div>
+    @if (Session.State == SaveState.Conflict)
+    {
+        <p class="cl-notice cl-warning" role="alert">
+            <span>@Text["DraftConflict"]</span>
+            <button type="button" data-cl-command="compose.keepMine" @onclick="() => Compose.ResolveConflictAsync(Session, keepsMine: true)">@Text["KeepMine"]</button>
+            <button type="button" data-cl-command="compose.takeOther" @onclick="() => Compose.ResolveConflictAsync(Session, keepsMine: false)">@Text["TakeOther"]</button>
+        </p>
+    }
+    else if (Session.State == SaveState.Gone)
+    {
+        <p class="cl-notice cl-warning" role="alert"><span>@Text["DraftGone"]</span></p>
+    }
+    @if (Session.Problem is { } problem)
+    {
+        <p class="cl-notice cl-warning" role="alert"><span>@Text.Problem(problem)</span>
+            @if (Session.ProblemDetail is { } detail)
+            {
+                <small>@detail</small>
+            }
+        </p>
+    }
+    @if (hasInvalid && Session.HasInvalidRecipients)
+    {
+        <p class="cl-notice cl-warning" role="alert"><span>@Text["CorrectAddresses"]</span></p>
+    }
+    <div class="cl-compose-fields">
+        <SenderField Session="Session" SenderChanged="FollowSenderAsync" @ref="sender" />
+        <RecipientField Name="to" Label="@Text["To"]" People="Session.To" Others="@([.. Session.Cc, .. Session.Bcc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { To = people }))" @ref="to">
+            @if (!ShowsCc)
+            {
+                <button type="button" class="cl-more-people" data-cl-command="compose.showCc" @onclick="() => showsCc = true">@Text["Cc"]</button>
+            }
+            @if (!ShowsBcc)
+            {
+                <button type="button" class="cl-more-people" data-cl-command="compose.showBcc" @onclick="() => showsBcc = true">@Text["Bcc"]</button>
+            }
+        </RecipientField>
+        @if (ShowsCc)
+        {
+            <RecipientField Name="cc" Label="@Text["Cc"]" People="Session.Cc" Others="@([.. Session.To, .. Session.Bcc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { Cc = people }))" @ref="cc" />
+        }
+        @if (ShowsBcc)
+        {
+            <RecipientField Name="bcc" Label="@Text["Bcc"]" People="Session.Bcc" Others="@([.. Session.To, .. Session.Cc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { Bcc = people }))" @ref="bcc" />
+        }
+        <div class="cl-subject-row">
+            <input id="cl-subject" type="text" maxlength="255" autocomplete="off" placeholder="@Text["AddSubject"]" aria-label="@Text["Subject"]" value="@Session.Subject" @oninput="@(args => Compose.Edit(Session, content => content with { Subject = args.Value as string ?? "" }))" />
+            @if (Session.Importance != "normal")
+            {
+                <span class="cl-importance" title="@Text[Session.Importance == "high" ? "ImportanceHigh" : "ImportanceLow"]"><Icon Name="@(Session.Importance == "high" ? "important" : "low")" /></span>
+            }
+        </div>
+    </div>
+    @if (Files.Count > 0 || Session.Uploads.Count > 0)
+    {
+        <ul class="cl-attachments cl-compose-files" aria-label="@Text["Attachments"]">
+            @foreach (var file in Files)
+            {
+                <li class="cl-file" @key="file.Id">
+                    <Icon Name="attachment" />
+                    <span><strong class="cl-truncate" title="@file.Name">@file.Name</strong><small>@(file.Size == 0 ? "" : Text.Size(file.Size))</small></span>
+                    <button type="button" class="cl-icon-button" data-cl-command="compose.removeAttachment" aria-label="@string.Format(Text["RemoveFile"], file.Name)" title="@Text["Remove"]"
+                            @onclick="() => Compose.RemoveAttachmentAsync(Session, file)"><Icon Name="close" /></button>
+                </li>
+            }
+            @foreach (var upload in Session.Uploads)
+            {
+                <li class="cl-file @(upload.Problem is null ? "" : "cl-invalid")" @key="upload.Key">
+                    <Icon Name="@(upload.IsInline ? "picture" : "attachment")" />
+                    <span>
+                        <strong class="cl-truncate" title="@upload.Name">@upload.Name</strong>
+                        @if (upload.Problem is { } reason)
+                        {
+                            <small class="cl-danger">@Text[reason == "payload-too-large" ? "FileTooLarge" : "FileFailed"]</small>
+                        }
+                        else
+                        {
+                            <progress max="100" value="@upload.Progress" aria-label="@upload.Name"></progress>
+                        }
+                    </span>
+                    @if (upload.Problem is not null)
+                    {
+                        <button type="button" class="cl-icon-button" data-cl-command="compose.retryUpload" aria-label="@Text["Retry"]" title="@Text["Retry"]" @onclick="() => UploadAsync(new(upload.Key, upload.Name, upload.Size, upload.IsInline))"><Icon Name="redo" /></button>
+                    }
+                    <button type="button" class="cl-icon-button" data-cl-command="compose.cancelUpload" aria-label="@string.Format(Text["RemoveFile"], upload.Name)" title="@Text["Remove"]" @onclick="() => ForgetAsync(upload.Key)"><Icon Name="close" /></button>
+                </li>
+            }
+        </ul>
+    }
+    <Editor Label="@Text["Message"]" Html="@Session.Html" Version="Session.Loads" HtmlChanged="@(html => Compose.Edit(Session, content => content with { Html = html }))" Command="RunAsync"
+            FilesAdded="AddFilesAsync" Progressed="(key, percent) => Compose.NoteProgress(Session, key, percent)" Uploaded="EndUpload" @ref="editor">
+        <button type="button" class="cl-icon-button" data-cl-command="compose.insertPicture" title="@Text["InsertPicture"]" aria-label="@Text["InsertPicture"]" @onclick="() => PickAsync(isInline: true)"><Icon Name="picture" /></button>
+        <Menu Label="@Text["Signature"]" Icon="signature" Command="compose.insertSignature" Items="SignatureItems" />
+    </Editor>
+</section>
+@if (question is { } asked)
+{
+    <div class="cl-overlay"><TextDialog Title="@asked.Title" Message="@asked.Message" ConfirmLabel="@asked.Confirm" Confirmed="@(_ => AnswerAsync(asked))" Cancelled="() => question = null" /></div>
+}
+@if (picksTime)
+{
+    <div class="cl-overlay"><TimeDialog Title="@Text["SendLater"]" ConfirmLabel="@Text["Send"]" Confirmed="SendAtAsync" Cancelled="() => picksTime = false" /></div>
+}

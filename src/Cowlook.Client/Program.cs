@@ -13,6 +13,8 @@ builder.Services.AddScoped<ApiClient>();
 builder.Services.AddScoped<ISessionRepository, HttpSessionRepository>();
 builder.Services.AddScoped<IMailRepository, HttpMailRepository>();
 builder.Services.AddScoped<IEventRepository, HttpEventRepository>();
+builder.Services.AddScoped<IComposeRepository, HttpComposeRepository>();
+builder.Services.AddScoped<ISenderRepository, HttpSenderRepository>();
 builder.Services.AddScoped<ISettingsRepository, HttpSettingsRepository>();
 
 // Application: state and use cases. Components know only these interfaces.
@@ -21,6 +23,9 @@ builder.Services.AddScoped<ClientSession>();
 builder.Services.AddScoped<IMailService, MailService>();
 builder.Services.AddScoped<IReadingService, ReadingService>();
 builder.Services.AddScoped<ISelectionService, SelectionService>();
+builder.Services.AddScoped<ISenderService, SenderService>();
+builder.Services.AddScoped<IOutboxService, OutboxService>();
+builder.Services.AddScoped<IComposeService, ComposeService>();
 builder.Services.AddScoped<ILiveService, LiveService>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
 builder.Services.AddScoped<ISessionService, SessionService>();

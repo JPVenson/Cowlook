@@ -1,0 +1,27 @@
+namespace Cowlook.Contracts;
+
+/// <summary>A message somebody is writing.</summary>
+/// <param name="Mode">One of <c>new</c>, <c>reply</c>, <c>replyAll</c>, <c>forward</c>, <c>edit</c>.</param>
+/// <param name="Html">For the editor. Already sanitised.</param>
+/// <param name="Importance">One of <c>low</c>, <c>normal</c>, <c>high</c>.</param>
+/// <param name="LockedBy">The send operation that has it, or null.</param>
+/// <param name="AddressToCheck">
+/// The original was delivered to this address. If the mailbox may send from it, it is the right sender for the answer (D-106).
+/// </param>
+public sealed record Draft(
+    Guid Id,
+    Guid AccountId,
+    string Etag,
+    string Mode,
+    Guid? SourceMessageId,
+    MailAddress From,
+    IReadOnlyList<MailAddress> To,
+    IReadOnlyList<MailAddress> Cc,
+    IReadOnlyList<MailAddress> Bcc,
+    string Subject,
+    string Html,
+    string Importance,
+    IReadOnlyList<DraftAttachment> Attachments,
+    DateTimeOffset SavedAt,
+    Guid? LockedBy = null,
+    string? AddressToCheck = null);

@@ -121,9 +121,9 @@
             <div class="cl-body cl-loading">@Message.Preview</div>
         }
         <footer>
-            <button data-cl-command="mail.reply" @onclick="@(() => Compose.InvokeAsync(new("reply", Message)))"><Icon Name="reply" />@Text["Reply"]</button>
-            <button data-cl-command="mail.replyAll" @onclick="@(() => Compose.InvokeAsync(new("replyAll", Message)))"><Icon Name="replyAll" />@Text["ReplyAll"]</button>
-            <button data-cl-command="mail.forward" @onclick="@(() => Compose.InvokeAsync(new("forward", Message)))"><Icon Name="forward" />@Text["Forward"]</button>
+            <button data-cl-command="mail.reply" @onclick="@(() => Compose.InvokeAsync(new("reply", Message.Id)))"><Icon Name="reply" />@Text["Reply"]</button>
+            <button data-cl-command="mail.replyAll" @onclick="@(() => Compose.InvokeAsync(new("replyAll", Message.Id)))"><Icon Name="replyAll" />@Text["ReplyAll"]</button>
+            <button data-cl-command="mail.forward" @onclick="@(() => Compose.InvokeAsync(new("forward", Message.Id)))"><Icon Name="forward" />@Text["Forward"]</button>
             <Menu Label="@Text["MoreActions"]" Icon="more" Command="mail.message.more" OpensUpwards Items="MoreItems" />
         </footer>
     }

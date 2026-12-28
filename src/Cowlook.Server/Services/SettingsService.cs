@@ -58,7 +58,11 @@ internal sealed class SettingsService(
                     bool.Parse(Value(SettingsCatalog.SenderFirst)),
                     Value(SettingsCatalog.RowLayout),
                     bool.Parse(Value(SettingsCatalog.Conversations))),
-                new ReadingPaneSettings(Value(SettingsCatalog.ReadingPanePosition)))),
+                new ReadingPaneSettings(Value(SettingsCatalog.ReadingPanePosition)),
+                new ComposeSettings(
+                    int.Parse(Value(SettingsCatalog.UndoSeconds), CultureInfo.InvariantCulture),
+                    bool.Parse(Value(SettingsCatalog.AlwaysShowBcc)),
+                    bool.Parse(Value(SettingsCatalog.RemindOfAttachments))))),
             [.. settings.ExplicitValues.Keys.Order(StringComparer.Ordinal)]);
 
         string Value(string key) => SettingsCatalog.Effective(settings.ExplicitValues, key);

@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Cowlook.Persistence.Migrations;
 
 [DbContext(typeof(CowlookDbContext))]
-[Migration("20261227232225_InitialStore")]
-partial class _20261227232225_InitialStore
+[Migration("20261227234540_InitialStore")]
+partial class _20261227234540_InitialStore
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -257,6 +257,162 @@ partial class _20261227232225_InitialStore
                     });
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.DraftAttachmentEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("ContentId")
+                    .HasColumnType("text")
+                    .HasColumnName("content_id");
+
+                b.Property<Guid>("DraftId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("draft_id");
+
+                b.Property<string>("MediaType")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("media_type");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("name");
+
+                b.Property<long>("Size")
+                    .HasColumnType("bigint")
+                    .HasColumnName("size");
+
+                b.Property<Guid?>("SourceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("source_id");
+
+                b.Property<string>("SourcePart")
+                    .HasColumnType("text")
+                    .HasColumnName("source_part");
+
+                b.HasKey("AccountId", "Id");
+
+                b.HasIndex("AccountId", "DraftId");
+
+                b.ToTable("draft_attachment", "core");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.DraftEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Bcc")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("recipients_bcc");
+
+                b.Property<string>("Cc")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("recipients_cc");
+
+                b.Property<string>("CopyPath")
+                    .HasColumnType("text")
+                    .HasColumnName("copy_path");
+
+                b.Property<int?>("CopyRevision")
+                    .HasColumnType("integer")
+                    .HasColumnName("copy_revision");
+
+                b.Property<long?>("CopyUid")
+                    .HasColumnType("bigint")
+                    .HasColumnName("copy_uid");
+
+                b.Property<long?>("CopyUidValidity")
+                    .HasColumnType("bigint")
+                    .HasColumnName("copy_uid_validity");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("FromAddress")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("from_address");
+
+                b.Property<string>("FromName")
+                    .HasColumnType("text")
+                    .HasColumnName("from_name");
+
+                b.Property<string>("Html")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("html");
+
+                b.Property<short>("Importance")
+                    .HasColumnType("smallint")
+                    .HasColumnName("importance");
+
+                b.Property<string>("InReplyTo")
+                    .HasColumnType("text")
+                    .HasColumnName("in_reply_to");
+
+                b.Property<Guid?>("LockedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("locked_by");
+
+                b.Property<string>("Mode")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("mode");
+
+                b.Property<string[]>("References")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("reference_ids");
+
+                b.Property<int>("Revision")
+                    .HasColumnType("integer")
+                    .HasColumnName("revision");
+
+                b.Property<Guid?>("SourceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("source_id");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("subject");
+
+                b.Property<string>("To")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("recipients_to");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<long>("UpdatedChange")
+                    .HasColumnType("bigint")
+                    .HasColumnName("updated_change");
+
+                b.HasKey("AccountId", "Id");
+
+                b.HasIndex("AccountId", "UpdatedAt");
+
+                b.ToTable("draft", "core");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.FolderEntity", b =>
             {
                 b.Property<Guid>("AccountId")
@@ -325,6 +481,62 @@ partial class _20261227232225_InitialStore
                 b.HasIndex("AccountId", "ParentId");
 
                 b.ToTable("folder", "cache");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.IdentityEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Address")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("address");
+
+                b.Property<string>("DisplayName")
+                    .HasColumnType("text")
+                    .HasColumnName("display_name");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_default");
+
+                b.Property<DateTimeOffset?>("LastUsedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_used_at");
+
+                b.Property<string>("Origin")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("origin");
+
+                b.Property<string>("ReplyTo")
+                    .HasColumnType("text")
+                    .HasColumnName("reply_to");
+
+                b.Property<Guid?>("SignatureForNew")
+                    .HasColumnType("uuid")
+                    .HasColumnName("signature_for_new");
+
+                b.Property<Guid?>("SignatureForReply")
+                    .HasColumnType("uuid")
+                    .HasColumnName("signature_for_reply");
+
+                b.HasKey("AccountId", "Id");
+
+                b.HasIndex("AccountId", "Address")
+                    .IsUnique();
+
+                b.HasIndex(new[] { "AccountId" }, "IX_identity_default")
+                    .IsUnique()
+                    .HasFilter("is_default");
+
+                b.ToTable("identity", "core");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.MessageDetailEntity", b =>
@@ -548,6 +760,37 @@ partial class _20261227232225_InitialStore
                 b.ToTable("pending_authorization", "auth");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.PersonEntity", b =>
+            {
+                b.Property<Guid>("PrincipalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("principal_id");
+
+                b.Property<string>("Address")
+                    .HasColumnType("text")
+                    .HasColumnName("address");
+
+                b.Property<string>("DisplayName")
+                    .HasColumnType("text")
+                    .HasColumnName("display_name");
+
+                b.Property<bool>("IsHidden")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_hidden");
+
+                b.Property<DateTimeOffset>("LastUsedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_used_at");
+
+                b.Property<int>("UseCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("use_count");
+
+                b.HasKey("PrincipalId", "Address");
+
+                b.ToTable("suggestion", "cache");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.PrincipalEntity", b =>
             {
                 b.Property<Guid>("Id")
@@ -588,6 +831,104 @@ partial class _20261227232225_InitialStore
                     .IsUnique();
 
                 b.ToTable("principal", "core");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.SendOperationEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("attempts");
+
+                b.Property<string>("BccHeader")
+                    .HasColumnType("text")
+                    .HasColumnName("bcc_header");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DataStartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("data_started_at");
+
+                b.Property<DateTimeOffset>("Deadline")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deadline");
+
+                b.Property<string>("Detail")
+                    .HasColumnType("text")
+                    .HasColumnName("detail");
+
+                b.Property<Guid>("DraftId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("draft_id");
+
+                b.Property<DateTimeOffset?>("FinishedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("finished_at");
+
+                b.Property<string>("FromAddress")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("from_address");
+
+                b.Property<string>("InternetMessageId")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("internet_message_id");
+
+                b.Property<DateTimeOffset?>("NextAttemptAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("next_attempt_at");
+
+                b.Property<DateTimeOffset>("NotBefore")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("not_before");
+
+                b.Property<string>("Problem")
+                    .HasColumnType("text")
+                    .HasColumnName("problem");
+
+                b.Property<string[]>("Recipients")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("recipients");
+
+                b.Property<string>("Stage")
+                    .HasColumnType("text")
+                    .HasColumnName("stage");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("state");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("subject");
+
+                b.Property<string[]>("Warnings")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("warnings");
+
+                b.HasKey("AccountId", "Id");
+
+                b.HasIndex("NextAttemptAt")
+                    .HasFilter("next_attempt_at IS NOT NULL");
+
+                b.HasIndex("AccountId", "CreatedAt");
+
+                b.ToTable("send_operation", "core");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.SessionEntity", b =>
@@ -659,6 +1000,31 @@ partial class _20261227232225_InitialStore
 
                         t.HasCheckConstraint("CK_session_secret_hash", "octet_length(secret_hash) = 32");
                     });
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.SignatureEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Html")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("html");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("name");
+
+                b.HasKey("AccountId", "Id");
+
+                b.ToTable("signature", "core");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.ThreadRefEntity", b =>
@@ -779,6 +1145,34 @@ partial class _20261227232225_InitialStore
                 b.Navigation("Account");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.DraftAttachmentEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Cowlook.Persistence.Entities.DraftEntity", null)
+                    .WithMany("Attachments")
+                    .HasForeignKey("AccountId", "DraftId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.DraftEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.FolderEntity", b =>
             {
                 b.HasOne("Cowlook.Persistence.Entities.ContainerEntity", "Container")
@@ -793,6 +1187,17 @@ partial class _20261227232225_InitialStore
                     .OnDelete(DeleteBehavior.NoAction);
 
                 b.Navigation("Container");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.IdentityEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.MessageDetailEntity", b =>
@@ -831,6 +1236,26 @@ partial class _20261227232225_InitialStore
                 b.Navigation("Folder");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.PersonEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.PrincipalEntity", null)
+                    .WithMany()
+                    .HasForeignKey("PrincipalId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.SendOperationEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.SessionEntity", b =>
             {
                 b.HasOne("Cowlook.Persistence.Entities.PrincipalEntity", null)
@@ -838,6 +1263,17 @@ partial class _20261227232225_InitialStore
                     .HasForeignKey("PrincipalId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.SignatureEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.ThreadRefEntity", b =>
@@ -867,6 +1303,11 @@ partial class _20261227232225_InitialStore
                     .HasForeignKey("Cowlook.Persistence.Entities.UserSettingsEntity", "PrincipalId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.DraftEntity", b =>
+            {
+                b.Navigation("Attachments");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.MessageEntity", b =>

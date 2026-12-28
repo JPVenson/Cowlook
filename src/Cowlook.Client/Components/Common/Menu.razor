@@ -27,6 +27,10 @@
                     {
                         <Icon Name="check" />
                     }
+                    else if (item.Colour is not null)
+                    {
+                        <span class="cl-patch" style="background: @item.Colour"></span>
+                    }
                     else if (item.Icon is not null)
                     {
                         <Icon Name="@item.Icon" />

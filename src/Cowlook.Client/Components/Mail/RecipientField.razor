@@ -1,0 +1,38 @@
+<div class="cl-people @(IsFocused ? "cl-focused" : "")" @ref="host">
+    <span class="cl-people-label" id="@($"cl-{Name}-label")">@Label</span>
+    <div class="cl-chips" @onclick="FocusAsync">
+        @foreach (var (index, person) in People.Index())
+        {
+            var isValid = RecipientParser.IsAddress(person.Address);
+            <span class="cl-chip @(isValid ? "" : "cl-invalid")" tabindex="0" title="@(isValid ? TitleOf(person) : Text["InvalidAddress"])" @key="person"
+                  @onkeydown="args => HandleChipKeyAsync(args, index)" @ondblclick="() => EditAsync(index)" @onclick:stopPropagation>
+                @if (!isValid)
+                {
+                    <Icon Name="important" />
+                }
+                <span class="cl-truncate">@(person.Name ?? person.Address)</span>
+                <button type="button" class="cl-chip-remove" tabindex="-1" data-cl-command="compose.removeRecipient" aria-label="@string.Format(Text["RemovePerson"], person.Name ?? person.Address)"
+                        @onclick="() => RemoveAsync(index)"><Icon Name="close" /></button>
+            </span>
+        }
+        <input type="text" id="@($"cl-{Name}")" autocomplete="off" spellcheck="false" role="combobox" aria-labelledby="@($"cl-{Name}-label")" aria-autocomplete="list" aria-expanded="@(found.Count > 0 ? "true" : "false")"
+               aria-controls="@($"cl-{Name}-list")" aria-activedescendant="@(found.Count > 0 && highlighted >= 0 ? $"cl-{Name}-{highlighted}" : null)"
+               value="@typed" @oninput="TypeAsync" @onkeydown="HandleKeyAsync" @onfocus="() => IsFocused = true" @onblur="LeaveAsync" @ref="input" />
+        @if (found.Count > 0)
+        {
+            <div class="cl-suggestions" role="listbox" id="@($"cl-{Name}-list")" aria-label="@Text["Suggestions"]">
+                @foreach (var (index, person) in found.Index())
+                {
+                    <div role="option" id="@($"cl-{Name}-{index}")" class="cl-suggestion @(index == highlighted ? "cl-highlighted" : "")" aria-selected="@(index == highlighted ? "true" : "false")"
+                         data-cl-command="compose.takeSuggestion" @onmousedown:preventDefault @onclick="() => TakeAsync(person)" @onclick:stopPropagation>
+                        <Avatar Name="@(person.Name ?? person.Address)" Address="@person.Address" />
+                        <span><strong class="cl-truncate">@(person.Name ?? person.Address)</strong><small class="cl-truncate">@person.Address</small></span>
+                        <button type="button" class="cl-icon-button" tabindex="-1" title="@Text["ForgetPerson"]" aria-label="@Text["ForgetPerson"]" data-cl-command="compose.forgetSuggestion"
+                                @onmousedown:preventDefault @onclick="() => ForgetAsync(person)" @onclick:stopPropagation><Icon Name="close" /></button>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+    @ChildContent
+</div>

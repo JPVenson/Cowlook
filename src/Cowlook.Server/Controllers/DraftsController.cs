@@ -1,0 +1,61 @@
+using Cowlook.Contracts;
+using Cowlook.Server.Http;
+using Cowlook.Server.Services.Compose;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace Cowlook.Server.Controllers;
+
+[Route(Routes.ApiPrefix + "/" + Routes.Drafts)]
+public sealed class DraftsController(IDraftService drafts, IOutboxService outbox) : ApiControllerBase
+{
+    [HttpGet]
+    public async Task<DraftList> ListAsync(CancellationToken cancellationToken) => new(await drafts.ListAsync(Scope, cancellationToken));
+
+    /// <summary>Starts a message: empty, as an answer, or from one in the Drafts folder.</summary>
+    [HttpPost, RequestSizeLimit(64 * 1024), EnableRateLimiting(RateLimits.Write)]
+    [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.PayloadTooLarge,
+        ProblemCodes.UnsupportedMediaType, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+    public Task<Draft> CreateAsync([FromBody] DraftSeed seed, CancellationToken cancellationToken) => drafts.CreateAsync(Scope, seed, cancellationToken);
+
+    [HttpGet("{draftId:guid}"), Problems(ProblemCodes.NotFound)]
+    public Task<Draft> GetAsync(Guid draftId, CancellationToken cancellationToken) => drafts.GetAsync(Scope, draftId, cancellationToken);
+
+    [HttpPut("{draftId:guid}"), AcceptsIfMatch, RequestSizeLimit(5 * 1024 * 1024), EnableRateLimiting(RateLimits.Write)]
+    [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.StateMismatch, ProblemCodes.DraftLocked,
+        ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
+    public async Task<ActionResult<Draft>> SaveAsync(Guid draftId, [FromBody] DraftContent content, CancellationToken cancellationToken) =>
+        await drafts.SaveAsync(Scope, draftId, content, Request.Headers.IfMatch is [{ Length: > 0 } etag] ? etag : null, cancellationToken) is { } draft
+            ? draft
+            : (CreateProblem(ProblemCodes.StateMismatch) with { CurrentEtag = (await drafts.GetAsync(Scope, draftId, cancellationToken)).Etag }).ToResult();
+
+    [HttpDelete("{draftId:guid}"), EnableRateLimiting(RateLimits.Write), Problems(ProblemCodes.DraftLocked)]
+    public async Task<IActionResult> DeleteAsync(Guid draftId, CancellationToken cancellationToken)
+    {
+        await drafts.DeleteAsync(Scope, draftId, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Puts the current version into the mailbox's Drafts folder.</summary>
+    [HttpPost("{draftId:guid}/" + Routes.DraftStoreCopy), EnableRateLimiting(RateLimits.Write)]
+    [Problems(ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+    public async Task<IActionResult> StoreCopyAsync(Guid draftId, CancellationToken cancellationToken)
+    {
+        await drafts.StoreCopyAsync(Scope, draftId, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Hands the draft over for sending. It leaves after the time to undo.</summary>
+    [HttpPost("{draftId:guid}/" + Routes.DraftSend), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Send)]
+    [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.StateMismatch, ProblemCodes.DraftLocked, ProblemCodes.NoRecipients,
+        ProblemCodes.SenderNotGranted, ProblemCodes.RecipientRefused, ProblemCodes.TooManyRecipients, ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
+    public async Task<ActionResult<OutboxItem>> SendAsync(Guid draftId, [FromBody] SendRequest request, CancellationToken cancellationToken) =>
+        await outbox.SendAsync(Scope, draftId, request, cancellationToken) is { } item ? item : CreateProblem(ProblemCodes.StateMismatch).ToResult();
+
+    [HttpDelete("{draftId:guid}/" + Routes.DraftAttachments + "/{attachmentId:guid}"), EnableRateLimiting(RateLimits.Write), Problems(ProblemCodes.DraftLocked)]
+    public async Task<IActionResult> DeleteFileAsync(Guid draftId, Guid attachmentId, CancellationToken cancellationToken)
+    {
+        await drafts.DeleteFileAsync(Scope, draftId, attachmentId, cancellationToken);
+        return NoContent();
+    }
+}

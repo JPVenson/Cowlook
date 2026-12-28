@@ -1,0 +1,17 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Cowlook.Contracts;
+
+/// <summary>What to begin with.</summary>
+/// <param name="Mode">One of <c>new</c>, <c>reply</c>, <c>replyAll</c>, <c>forward</c>, <c>open</c> (a message of the Drafts folder).</param>
+/// <param name="MessageId">The message that is answered, forwarded or opened.</param>
+/// <param name="To">Recipients of a new message, for example from a link.</param>
+/// <param name="TimeZone">In which the date of a quoted message is written, for example <c>Europe/Berlin</c>.</param>
+/// <param name="Language">Of the lines above a quoted message, for example <c>de</c>.</param>
+public sealed record DraftSeed(
+    [Required, AllowedValues("new", "reply", "replyAll", "forward", "open")] string Mode,
+    Guid? MessageId = null,
+    [MaxItems(100)] IReadOnlyList<MailAddress>? To = null,
+    [StringLength(998)] string? Subject = null,
+    [StringLength(64)] string? TimeZone = null,
+    [StringLength(10)] string? Language = null);
