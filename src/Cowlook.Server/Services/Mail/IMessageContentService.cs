@@ -15,6 +15,12 @@ public interface IMessageContentService
     /// <summary>Tells the sender of a newsletter that the person does not want it any more.</summary>
     /// <exception cref="RequestRefusedException">The message does not offer it.</exception>
     /// <exception cref="BackEndRefusedException">The sender's server did not take it.</exception>
+    Task<MessageHeaders> GetHeadersAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>The beginning of a text file.</summary>
+    /// <exception cref="RequestRefusedException">It is no text.</exception>
+    Task<AttachmentText> GetTextAsync(PrincipalScope scope, Guid id, string partId, CancellationToken cancellationToken);
+
     Task UnsubscribeAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 
     /// <summary>The message as it is stored. The caller closes the stream.</summary>

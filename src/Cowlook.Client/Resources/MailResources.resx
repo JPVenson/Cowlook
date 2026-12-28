@@ -233,4 +233,27 @@
   <data name="ActOnListQuestion" xml:space="preserve"><value>Do this with {0} messages?</value></data>
   <data name="ActOnListHint" xml:space="preserve"><value>This cannot be undone with one click.</value></data>
   <data name="UpdatingMany" xml:space="preserve"><value>{0} of {1} messages done…</value></data>
+  <data name="MessageDetails" xml:space="preserve"><value>Message details</value></data>
+  <data name="Authentication" xml:space="preserve"><value>Sender checks</value></data>
+  <data name="NoAuthentication" xml:space="preserve"><value>The mail server has recorded no checks for this message.</value></data>
+  <data name="InternetHeaders" xml:space="preserve"><value>Internet headers</value></data>
+  <data name="CopyHeaders" xml:space="preserve"><value>Copy headers</value></data>
+  <data name="Copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="ReplyAddress" xml:space="preserve"><value>Replies to</value></data>
+  <data name="SentAt" xml:space="preserve"><value>Sent</value></data>
+  <data name="ReceivedAt" xml:space="preserve"><value>Received</value></data>
+  <data name="Folder" xml:space="preserve"><value>Folder</value></data>
+  <data name="MessageNumber" xml:space="preserve"><value>Message ID</value></data>
+  <data name="CheckPass" xml:space="preserve"><value>passed</value></data>
+  <data name="CheckFail" xml:space="preserve"><value>failed</value></data>
+  <data name="CheckUnsure" xml:space="preserve"><value>undecided</value></data>
+  <data name="CheckNone" xml:space="preserve"><value>not checked</value></data>
+  <data name="CheckError" xml:space="preserve"><value>could not be checked</value></data>
+  <data name="External" xml:space="preserve"><value>External</value></data>
+  <data name="ExternalHint" xml:space="preserve"><value>This sender does not belong to your organisation.</value></data>
+  <data name="NamedAddress" xml:space="preserve"><value>The name of the sender contains {0}, but the message comes from {1}.</value></data>
+  <data name="InJunk" xml:space="preserve"><value>This message is in Junk. Pictures stay blocked.</value></data>
+  <data name="RepliesGoTo" xml:space="preserve"><value>Replies go to {0}.</value></data>
+  <data name="OnlyBeginning" xml:space="preserve"><value>This is only the beginning. Download the file to see everything.</value></data>
+  <data name="NotReadable" xml:space="preserve"><value>This file cannot be shown. You can download it.</value></data>
 </root>

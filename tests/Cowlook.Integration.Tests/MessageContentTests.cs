@@ -172,6 +172,37 @@ public sealed class MessageContentTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task The_header_and_attached_text_are_given_as_text()
+    {
+        var letter = MailServer.Letter("Minutes");
+        letter.Headers.Insert(0, "Authentication-Results", "localhost; dkim=pass header.d=example.org; spf=pass; dmarc=pass header.from=example.org");
+        letter.Headers.Add("X-Odd", "<script>alert(1)</script>");
+        var builder = new BodyBuilder { TextBody = "See the files." };
+        builder.Attachments.Add("notes.txt", System.Text.Encoding.UTF8.GetBytes("Größe <b>12</b>\n"), new ContentType("text", "plain"));
+        builder.Attachments.Add("long.log", new byte[1100 * 1024].Select(_ => (byte)'x').ToArray(), new ContentType("application", "octet-stream"));
+        builder.Attachments.Add("wrong.txt", new byte[] { 0x4d, 0x5a, 0, 1 }, new ContentType("text", "plain"));
+        builder.Attachments.Add("setup.exe", new byte[] { 0x4d, 0x5a, 0, 1 }, new ContentType("application", "octet-stream"));
+        letter.Body = builder.ToMessageBody();
+        var user = await TestUser.SignInAsync(server, letter);
+        using var browser = user.OpenBrowser(server);
+        var id = await FindIdAsync(browser);
+        var headers = (await browser.GetFromJsonAsync($"api/v1/messages/{id}/headers", Contract.MessageHeaders, _token))!;
+        Assert.Equal(new("pass", "pass", "pass"), headers.Authentication);
+        Assert.Contains("\nX-Odd: <script>alert(1)</script>", headers.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("See the files", headers.Text, StringComparison.Ordinal);
+
+        var files = (await browser.GetFromJsonAsync($"api/v1/messages/{id}/body", Contract.MessageBody, _token))!.Attachments;
+        Assert.Equal([true, true, true, false], files.Select(file => file.IsText));
+        Assert.Equal(new("Größe <b>12</b>\n", false), await ReadAsync(files[0]));
+        var cut = await ReadAsync(files[1]);
+        Assert.Equal((1024 * 1024, true), (cut.Text.Length, cut.IsTruncated));
+        using var refused = await browser.GetAsync($"api/v1/messages/{id}/parts/{files[2].PartId}/text", _token);
+        await refused.AssertProblemAsync(415, ProblemCodes.UnsupportedMediaType);
+
+        async Task<AttachmentText> ReadAsync(AttachmentSummary file) => (await browser.GetFromJsonAsync($"api/v1/messages/{id}/parts/{file.PartId}/text", Contract.AttachmentText, _token))!;
+    }
+
+    [Fact]
     public async Task Leaving_a_list_is_one_request_to_exactly_the_address_in_the_message()
     {
         await using var internet = await StartInternetAsync();

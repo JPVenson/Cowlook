@@ -1,0 +1,42 @@
+<Overlay>
+    <section class="cl-text-dialog cl-message-details" role="dialog" aria-modal="true" aria-label="@Text["MessageDetails"]" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+        <h2>@Text["MessageDetails"]</h2>
+        <dl>
+            @foreach (var (label, value) in Facts)
+            {
+                <div><dt>@label</dt><dd>@value</dd></div>
+            }
+        </dl>
+        @if (headers is { } known)
+        {
+            <h3>@Text["Authentication"]</h3>
+            @if (known.Authentication is { } results)
+            {
+                <ul class="cl-checks">
+                    @foreach (var (name, result) in new[] { ("SPF", results.Spf), ("DKIM", results.Dkim), ("DMARC", results.Dmarc) })
+                    {
+                        <li class="@(result == "fail" ? "cl-danger" : "")"><Icon Name="@(result == "pass" ? "check" : result == "fail" ? "important" : "more")" /><strong>@name</strong> @(Text.CheckResult(result))</li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="cl-hint">@Text["NoAuthentication"]</p>
+            }
+            <h3>@Text["InternetHeaders"]</h3>
+            <pre class="cl-plain-text" tabindex="0" aria-label="@Text["InternetHeaders"]">@known.Text</pre>
+        }
+        else if (hasFailed)
+        {
+            <p class="cl-error" role="alert">@Text["ReadError"]</p>
+        }
+        else
+        {
+            <p class="cl-list-note" role="status">@Text["LoadingMessages"]</p>
+        }
+        <footer>
+            <button type="button" class="cl-primary" data-cl-command="dialog.close" @onclick="Closed" @ref="close">@Text["Close"]</button>
+            <button type="button" data-cl-command="details.copy" disabled="@(headers is null)" @onclick="CopyAsync">@Text[isCopied ? "Copied" : "CopyHeaders"]</button>
+        </footer>
+    </section>
+</Overlay>

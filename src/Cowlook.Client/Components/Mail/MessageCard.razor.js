@@ -34,3 +34,13 @@ export function print(html, title, lines) {
 export function openWindow(address) {
     window.open(address, "_blank", `popup,width=${Math.min(980, screen.availWidth)},height=${Math.min(760, screen.availHeight)}`) ?? window.open(address, "_blank");
 }
+
+/** False if the browser does not allow it, for example without TLS. */
+export async function copy(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch {
+        return false;
+    }
+}

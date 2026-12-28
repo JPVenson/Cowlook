@@ -196,6 +196,13 @@ async function checkReading(page, screenshot) {
     await command(page, "mail.showImages").waitFor();
     await row(page, "Your account needs attention").click();
     await page.locator(".cl-notice.cl-warning").first().waitFor();
+    await page.locator(".cl-external").waitFor();
+    await command(page, "mail.message.more").click();
+    await command(page, "mail.message.details").click();
+    await page.locator(".cl-message-details pre", {hasText: "Subject: "}).waitFor();
+    await screenshot("details");
+    await page.keyboard.press("Escape");
+    await page.locator(".cl-message-details").waitFor({state: "detached"});
 }
 
 // First what cowlook knows, then what the mail server finds in the texts. A broken answer can be repeated.

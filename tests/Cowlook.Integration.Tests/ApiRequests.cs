@@ -38,6 +38,8 @@ internal static partial class ApiRequests
         ["postMessageList"] = new("""POST messages/get {"ids":["{messageId}"]}""", IgnoresUnknown: true),
         ["getMessage"] = new("GET messages/{messageId}"),
         ["getMessageBody"] = new("GET messages/{messageId}/body"),
+        ["getMessageHeaders"] = new("GET messages/{messageId}/headers"),
+        ["getAttachmentText"] = new("GET messages/{messageId}/parts/9/text", Refusal: HttpStatusCode.NotFound),
         ["getDrafts"] = new("GET drafts"),
         ["postDrafts"] = new("""POST drafts {"mode":"reply","messageId":"{messageId}"}""", Ok),
         ["getDraft"] = new("GET drafts/{draftId}"),

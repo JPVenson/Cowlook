@@ -33,6 +33,12 @@ public interface IReadingService
 
     Task DistrustSenderAsync(string address);
 
+    /// <returns>Null if it cannot be read now.</returns>
+    Task<MessageHeaders?> GetHeadersAsync(Guid messageId);
+
+    /// <returns>Null if it cannot be read now, or is no text.</returns>
+    Task<AttachmentText?> GetAttachmentTextAsync(Guid messageId, string partId);
+
     /// <returns>Whether the sender's server has taken it.</returns>
     Task<bool> UnsubscribeAsync(Guid messageId);
 

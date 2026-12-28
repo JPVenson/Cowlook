@@ -18,6 +18,7 @@ internal sealed class MessageContentService(
     BackEndOptions backEnd, RemoteImageClient outbound) : IMessageContentService
 {
     private const long MaxArchive = 1L << 30;
+    private const int MaxText = 1024 * 1024;
 
     public async Task<MessageBody> GetBodyAsync(PrincipalScope scope, Guid id, bool showRemote, bool asText, CancellationToken cancellationToken)
     {
@@ -44,7 +45,22 @@ internal sealed class MessageContentService(
                 ListHeaders.IsForged(headers, backEnd.Hostname), ListHeaders.ReadUnsubscribe(headers)),
             body.Html, body.Text,
             [.. rendered.Content.Attachments.Select(attachment => new AttachmentSummary(attachment.PartId, attachment.Name, attachment.MediaType, attachment.Size,
-                attachment.IsInline, attachment.MediaType is "image/png" or "image/jpeg" or "image/gif" or "image/webp"))]);
+                attachment.IsInline, attachment.MediaType is "image/png" or "image/jpeg" or "image/gif" or "image/webp", PlainText.IsText(attachment.MediaType, attachment.Name)))]);
+    }
+
+    public async Task<MessageHeaders> GetHeadersAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
+    {
+        await using var raw = await OpenAsync(scope, id, cancellationToken);
+        return new(await RawHeaders.ReadTextAsync(raw, cancellationToken), ListHeaders.ReadAuthentication(await RawHeaders.ReadAsync(raw, cancellationToken), backEnd.Hostname));
+    }
+
+    public async Task<AttachmentText> GetTextAsync(PrincipalScope scope, Guid id, string partId, CancellationToken cancellationToken)
+    {
+        await using var file = (await OpenPartAsync(scope, id, partId, cancellationToken)).Content;
+        var buffer = new byte[MaxText + 1];
+        var length = await file.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken);
+        var bytes = buffer.AsSpan(0, Math.Min(length, MaxText));
+        return PlainText.IsBinary(bytes) ? throw new RequestRefusedException(ProblemCodes.UnsupportedMediaType, "This is no text.") : new(PlainText.Decode(bytes), length > MaxText);
     }
 
     public async Task UnsubscribeAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)

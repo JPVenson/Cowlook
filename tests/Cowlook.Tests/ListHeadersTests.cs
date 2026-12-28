@@ -33,6 +33,16 @@ public sealed class ListHeadersTests
     }
 
     [Theory]
+    [InlineData("mail.example.com;\tdkim=pass header.d=a.example header.s=dkim; spf=softfail (mail.example.com: domain of a) smtp.mailfrom=a;\tdmarc=PASS (policy=none) header.from=a.example", "softfail", "pass", "pass")]
+    [InlineData("mail.example.com; none", null, null, null)]
+    public void The_checks_of_the_own_server_are_read(string results, string? spf, string? dkim, string? dmarc) =>
+        Assert.Equal(new(spf, dkim, dmarc), ListHeaders.ReadAuthentication(new Dictionary<string, string> { ["Authentication-Results"] = results }, "mail.example.com"));
+
+    [Fact]
+    public void Checks_of_anybody_else_are_none() =>
+        Assert.Null(ListHeaders.ReadAuthentication(new Dictionary<string, string> { ["Authentication-Results"] = "mx.elsewhere.example; dmarc=pass" }, "mail.example.com"));
+
+    [Theory]
     [InlineData("mail.example.com; dmarc=fail header.from=bank.example", true)]
     [InlineData("mail.example.com; dmarc=pass header.from=bank.example", false)]
     [InlineData("mx.elsewhere.example; dmarc=fail header.from=bank.example", false)]

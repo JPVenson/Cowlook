@@ -309,6 +309,8 @@ public sealed class ClientServiceTests : IDisposable
         public Task<IReadOnlyList<MessageSummary>> ListAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<MessageDetail> GetAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<MessageBody> GetBodyAsync(Guid id, bool showRemote, bool asText, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<MessageHeaders> GetHeadersAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<AttachmentText> GetAttachmentTextAsync(Guid id, string partId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task TrustSenderAsync(string address, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<Category>> ListCategoriesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();

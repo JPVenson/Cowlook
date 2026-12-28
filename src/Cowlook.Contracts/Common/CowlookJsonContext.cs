@@ -49,6 +49,8 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(ForwardingUpdate))]
 [JsonSerializable(typeof(ThreadResponse))]
 [JsonSerializable(typeof(MessageBatchRequest))]
+[JsonSerializable(typeof(MessageHeaders))]
+[JsonSerializable(typeof(AttachmentText))]
 [JsonSerializable(typeof(MessageBatchResponse))]
 [JsonSerializable(typeof(CalendarListResponse))]
 [JsonSerializable(typeof(CalendarSummary))]

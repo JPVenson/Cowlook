@@ -40,7 +40,8 @@ public sealed partial class MessageCard : IAsyncDisposable
     private ScriptModule? module;
     private bool showsOriginal;
     private bool? hasUnsubscribed;
-    private AttachmentSummary? viewed;
+    private AttachmentSummary? viewed, read;
+    private bool showsDetails;
 
     private IEnumerable<Category> Labels => Message.Categories.Select(Categories.Find).OfType<Category>();
 
@@ -51,6 +52,10 @@ public sealed partial class MessageCard : IAsyncDisposable
     private bool HasError { get; set; }
 
     private IReadOnlyList<AttachmentSummary> Files => [.. Body?.Attachments.Where(attachment => !attachment.IsInline) ?? []];
+
+    private bool IsInJunk => Mail.Folders.FirstOrDefault(folder => folder.Id == Message.FolderId)?.Role == "junk";
+
+    private bool IsExternal => Message.From is { } from && SenderNotices.IsExternal(from, Senders.Options);
 
     private IReadOnlyList<AttachmentSummary> Pictures => [.. Files.Where(file => file.IsImage)];
 
@@ -68,11 +73,15 @@ public sealed partial class MessageCard : IAsyncDisposable
         new("mail.message.print", Text["Print"], PrintAsync, "print", IsDisabled: Body is null),
         new("mail.message.text", Text["ShowAsText"], () => Reading.ReloadBodyAsync(Message.Id, asText: true)),
         new("mail.message.original", Text["ShowOriginalColours"], ShowOriginal, IsChecked: showsOriginal || Body?.Info.HasOwnColours == true, IsDisabled: Body?.Info.HasOwnColours != false),
+        new("mail.message.details", Text["MessageDetails"], ShowDetails, "note", IsDisabled: Body is null),
         new("mail.message.source", Text["ShowSource"], () => Open($"{Root}/{Message.Id}/raw?inline=true"), "drafts"),
         new("mail.message.save", Text["SaveMessage"], () => Open($"{Root}/{Message.Id}/raw"), "download")
     ];
 
     public ValueTask DisposeAsync() => module?.DisposeAsync() ?? ValueTask.CompletedTask;
+
+    /// <summary>Which domains are the own ones.</summary>
+    protected override Task OnInitializedAsync() => Senders.LoadAsync();
 
     protected override void OnParametersSet()
     {
@@ -119,7 +128,15 @@ public sealed partial class MessageCard : IAsyncDisposable
         return Task.CompletedTask;
     }
 
-    private void View(AttachmentSummary file) => viewed = file.IsImage ? file : null;
+    private void View(AttachmentSummary file) => (viewed, read) = (file.IsImage ? file : null, file.IsText ? file : null);
+
+    private Task ShowDetails()
+    {
+        // Called from an entry of the menu, which renders only itself.
+        showsDetails = true;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
 
     private async Task UnsubscribeAsync(UnsubscribeOption option)
     {

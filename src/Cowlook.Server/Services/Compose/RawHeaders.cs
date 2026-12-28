@@ -1,4 +1,5 @@
 using System.Text;
+using Cowlook.Server.Services.Mail;
 
 namespace Cowlook.Server.Services.Compose;
 
@@ -8,15 +9,28 @@ internal static class RawHeaders
     private const int MaxLength = 256 * 1024;
 
     /// <returns>The first value of each field, by its name in lower case.</returns>
-    public static async Task<IReadOnlyDictionary<string, string>> ReadAsync(Stream message, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyDictionary<string, string>> ReadAsync(Stream message, CancellationToken cancellationToken) =>
+        Parse(Encoding.Latin1.GetString(await ReadBytesAsync(message, cancellationToken)));
+
+    /// <summary>The header as it is written, without the empty line that ends it.</summary>
+    public static async Task<string> ReadTextAsync(Stream message, CancellationToken cancellationToken) =>
+        PlainText.Decode(await ReadBytesAsync(message, cancellationToken)).ReplaceLineEndings("\n").TrimEnd();
+
+    private static async Task<byte[]> ReadBytesAsync(Stream message, CancellationToken cancellationToken)
     {
         var buffer = new byte[MaxLength];
         var length = await message.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken);
         message.Position = 0;
-        var text = Encoding.Latin1.GetString(buffer, 0, length).Replace("\r\n", "\n", StringComparison.Ordinal);
-        var end = text.IndexOf("\n\n", StringComparison.Ordinal);
+        var bytes = buffer.AsSpan(0, length);
+        var end = (bytes.IndexOf("\r\n\r\n"u8), bytes.IndexOf("\n\n"u8)) switch { ( < 0, var other) => other, (var one, < 0) => one, var (one, other) => Math.Min(one, other) };
+        return (end < 0 ? bytes : bytes[..end]).ToArray();
+    }
+
+    private static Dictionary<string, string> Parse(string text)
+    {
+        text = text.Replace("\r\n", "\n", StringComparison.Ordinal);
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var line in (end < 0 ? text : text[..end]).Replace("\n ", " ", StringComparison.Ordinal).Replace("\n\t", " ", StringComparison.Ordinal).Split('\n'))
+        foreach (var line in text.Replace("\n ", " ", StringComparison.Ordinal).Replace("\n\t", " ", StringComparison.Ordinal).Split('\n'))
         {
             if (line.IndexOf(':', StringComparison.Ordinal) is > 0 and var colon)
             {

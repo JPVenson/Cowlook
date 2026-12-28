@@ -26,6 +26,10 @@ public interface IMailRepository
 
     Task<MessageBody> GetBodyAsync(Guid id, bool showRemote, bool asText, CancellationToken cancellationToken);
 
+    Task<MessageHeaders> GetHeadersAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<AttachmentText> GetAttachmentTextAsync(Guid id, string partId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<Category>> ListCategoriesAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Category>> ReplaceCategoriesAsync(IReadOnlyList<Category> categories, CancellationToken cancellationToken);

@@ -35,6 +35,19 @@ internal static class ListHeaders
         headers.TryGetValue("Authentication-Results", out var results) && results.StartsWith(ownServer, StringComparison.OrdinalIgnoreCase)
         && results.Contains("dmarc=fail", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>What the own mail server has found. As for <see cref="IsForged"/>, nobody else is believed.</summary>
+    public static MessageAuthentication? ReadAuthentication(IReadOnlyDictionary<string, string> headers, string ownServer)
+    {
+        if (!headers.TryGetValue("Authentication-Results", out var results) || !results.StartsWith(ownServer, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        string? Find(string method) => results.Split(';').Skip(1).Select(part => part.Trim().Split(' ', 2)[0].Split('=', 2))
+            .FirstOrDefault(part => part.Length == 2 && part[0].Equals(method, StringComparison.OrdinalIgnoreCase))?[1].ToLowerInvariant();
+        return new(Find("spf"), Find("dkim"), Find("dmarc"));
+    }
+
     private static Uri[] ReadTargets(IReadOnlyDictionary<string, string> headers) => !headers.TryGetValue("List-Unsubscribe", out var value) || value.Length > MaxLength ? []
         : [.. value.Split(',').Select(part => part.Trim().TrimStart('<').TrimEnd('>')).Select(part => Uri.TryCreate(part, UriKind.Absolute, out var target) ? target : null).OfType<Uri>()];
 }

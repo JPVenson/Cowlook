@@ -14,7 +14,7 @@
             </strong>
             @if (IsExpanded)
             {
-                <span>@Message.From?.Address</span>
+                <span>@Message.From?.Address @if (IsExternal) { <small class="cl-external" title="@Text["ExternalHint"]">@Text["External"]</small> }</span>
                 @if (Body?.Message is { } detail)
                 {
                     <span class="cl-recipients">@Text["To"]: @foreach (var person in detail.To) {<PersonLink Person="person" ShowsAddress Compose="Compose" />}</span>
@@ -97,11 +97,23 @@
             }
             @if (body.Info.Links.Count > 0)
             {
-                <p class="cl-notice cl-warning" role="alert"><Icon Name="important" />@string.Format(Text["SuspiciousLinks"], string.Join(", ", body.Info.Links.Select(link => link.Host).Distinct().Take(5)))</p>
+                <p class="cl-notice cl-warning" role="alert"><Icon Name="important" /><span>@string.Format(Text["SuspiciousLinks"], string.Join(", ", body.Info.Links.Select(link => link.Host).Distinct().Take(5)))</span></p>
             }
             @if (body.Info.IsForged)
             {
-                <p class="cl-notice cl-warning" role="alert"><Icon Name="important" />@Text["ForgedSender"]</p>
+                <p class="cl-notice cl-warning" role="alert"><Icon Name="important" /><span>@Text["ForgedSender"]</span></p>
+            }
+            @if (Message.From is { } claimed && SenderNotices.FindNamedAddress(claimed) is { } named)
+            {
+                <p class="cl-notice cl-warning" role="alert"><Icon Name="important" /><span>@Text.Format("NamedAddress", named, claimed.Address)</span></p>
+            }
+            @if (IsInJunk)
+            {
+                <p class="cl-notice cl-warning"><Icon Name="junk" /><span>@Text["InJunk"]</span> <button data-cl-command="mail.message.notJunk" @onclick="@(() => Mail.ApplyToMessagesAsync([Message], new("markNotJunk")))">@Text["NotJunk"]</button></p>
+            }
+            @if (SenderNotices.FindReplyTo(body.Message) is { } answerTo)
+            {
+                <p class="cl-notice"><Icon Name="reply" /><span>@Text.Format("RepliesGoTo", answerTo)</span></p>
             }
             @if (body.Info.Unsubscribe is { } leaving)
             {
@@ -129,7 +141,7 @@
                 <p class="cl-notice">
                     <span>@Text["ImagesBlocked"]</span>
                     <button data-cl-command="mail.showImages" @onclick="() => Reading.ReloadBodyAsync(Message.Id, showRemote: true)">@Text["ShowImages"]</button>
-                    @if (Message.From is { } from)
+                    @if (Message.From is { } from && !IsInJunk)
                     {
                         <button data-cl-command="mail.trustSender" @onclick="() => Reading.TrustSenderAsync(Message)">@string.Format(Text["AlwaysShowFrom"], from.Address)</button>
                     }
@@ -141,14 +153,14 @@
                     @foreach (var file in Files)
                     {
                         <li>
-                            <a href="@AddressOf(file)" download="@file.Name" data-cl-command="@(file.IsImage ? "mail.attachment.view" : "mail.attachment")" @onclick="() => View(file)" @onclick:preventDefault="file.IsImage">
+                            <a href="@AddressOf(file)" download="@file.Name" data-cl-command="@(file.IsImage || file.IsText ? "mail.attachment.view" : "mail.attachment")" @onclick="() => View(file)" @onclick:preventDefault="@(file.IsImage || file.IsText)">
                                 @if (file.IsImage)
                                 {
                                     <img src="@($"{AddressOf(file)}?inline=true")" alt="" loading="lazy" />
                                 }
                                 else
                                 {
-                                    <Icon Name="attachment" />
+                                    <Icon Name="@(file.IsText ? "drafts" : "attachment")" />
                                 }
                                 <span><strong class="cl-truncate">@file.Name</strong><small>@Text.Size(file.Size)</small></span>
                             </a>
@@ -188,4 +200,12 @@
 @if (viewed is { } picture)
 {
     <PictureViewer Pictures="Pictures" Current="picture" AddressOf="AddressOf" Closed="() => viewed = null" />
+}
+@if (read is { } textFile)
+{
+    <TextViewer MessageId="Message.Id" File="textFile" Address="@AddressOf(textFile)" Closed="() => read = null" />
+}
+@if (showsDetails && Body is { } shown)
+{
+    <MessageDetails Message="shown.Message" Closed="() => showsDetails = false" />
 }

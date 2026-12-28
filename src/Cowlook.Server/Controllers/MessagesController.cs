@@ -40,6 +40,15 @@ public sealed class MessagesController(
         return NoContent();
     }
 
+    /// <summary>The header of a message and what the mail server says about its sender.</summary>
+    [HttpGet(Routes.Messages + "/{messageId:guid}/" + Routes.MessageHeaders), Problems(ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+    public Task<MessageHeaders> GetHeadersAsync(Guid messageId, CancellationToken cancellationToken) => contents.GetHeadersAsync(Scope, messageId, cancellationToken);
+
+    /// <summary>The beginning of an attached text file.</summary>
+    [HttpGet(Routes.Messages + "/{messageId:guid}/parts/{partId}/" + Routes.AttachmentText)]
+    [Problems(ProblemCodes.NotFound, ProblemCodes.UnsupportedMediaType, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+    public Task<AttachmentText> GetAttachmentTextAsync(Guid messageId, string partId, CancellationToken cancellationToken) => contents.GetTextAsync(Scope, messageId, partId, cancellationToken);
+
     [HttpGet(Routes.Threads + "/{threadId:guid}"), Problems(ProblemCodes.NotFound)]
     public async Task<ActionResult<ThreadResponse>> GetThreadAsync(Guid threadId, CancellationToken cancellationToken) =>
         await messages.FindThreadAsync(Scope, threadId, cancellationToken) is { } thread ? thread : CreateProblem(ProblemCodes.NotFound).ToResult();

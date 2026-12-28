@@ -69,6 +69,10 @@ public sealed class ReadingService : IReadingService
         }
     }
 
+    public Task<MessageHeaders?> GetHeadersAsync(Guid messageId) => TryGetAsync(token => _repository.GetHeadersAsync(messageId, token));
+
+    public Task<AttachmentText?> GetAttachmentTextAsync(Guid messageId, string partId) => TryGetAsync(token => _repository.GetAttachmentTextAsync(messageId, partId, token));
+
     public Task DistrustSenderAsync(string address) => TryAsync(token => _repository.DistrustSenderAsync(address, token));
 
     public Task<bool> UnsubscribeAsync(Guid messageId) => TryAsync(token => _repository.UnsubscribeAsync(messageId, token));
@@ -139,6 +143,20 @@ public sealed class ReadingService : IReadingService
         (_row, WantedMessage, Messages, HasError) = (null, null, [], false);
         _expanded.Clear();
         Changed?.Invoke();
+    }
+
+    private async Task<T?> TryGetAsync<T>(Func<CancellationToken, Task<T>> read)
+        where T : class
+    {
+        try
+        {
+            return await read(_session.Lifetime);
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return null;
+        }
     }
 
     private async Task<bool> TryAsync(Func<CancellationToken, Task> work)

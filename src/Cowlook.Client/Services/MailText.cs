@@ -82,6 +82,13 @@ internal sealed class MailText(string language, string fallback, string timeForm
     /// <summary>What a problem of the API means for somebody who writes a message.</summary>
     public string Problem(string code) => (IsGerman ? ComposeGerman : ComposeEnglish).GetString($"Problem.{code}", CultureInfo.InvariantCulture) ?? this["Problem.other"];
 
+    /// <summary>A result of RFC 8601 in words. Those nobody has thought of are shown as they are.</summary>
+    public string CheckResult(string? result) => result switch
+    {
+        "pass" => this["CheckPass"], "fail" => this["CheckFail"], "softfail" or "neutral" or "policy" => this["CheckUnsure"], null or "none" => this["CheckNone"],
+        "temperror" or "permerror" => this["CheckError"], _ => result
+    };
+
     /// <summary>A text with values in it.</summary>
     public string Format(string key, params object?[] values) => string.Format(Culture, this[key], values);
 
