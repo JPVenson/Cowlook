@@ -66,12 +66,13 @@ public sealed partial class CalendarSurface : IAsyncDisposable
         Selected.InvokeAsync((new(CalendarItem.Parse(start), CalendarItem.Parse(end), isAllDay), isDouble));
 
     /// <param name="isEnd">Only the end was moved.</param>
+    /// <param name="isCopy">The control key was held when it was dropped.</param>
     [JSInvokable]
-    public Task MoveAsync(string key, int days, int minutes, bool isEnd)
+    public Task MoveAsync(string key, int days, int minutes, bool isEnd, bool isCopy)
     {
         var by = new TimeSpan(days, 0, minutes, 0);
         return Items.FirstOrDefault(item => item.Key == key) is { } item && by != TimeSpan.Zero
-            ? Moved.InvokeAsync(new(item, isEnd ? item.Start : item.Start + by, item.End + by)) : Task.CompletedTask;
+            ? Moved.InvokeAsync(new(item, isEnd ? item.Start : item.Start + by, item.End + by, isCopy)) : Task.CompletedTask;
     }
 
     [JSInvokable]

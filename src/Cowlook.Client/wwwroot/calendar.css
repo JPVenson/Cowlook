@@ -79,6 +79,7 @@
 .cl-surface { flex: 1; min-block-size: 0; display: flex; flex-direction: column; }
 .cl-surface :is(.cl-grid, .cl-month) { user-select: none; }
 .cl-surface.cl-dragging { cursor: grabbing; }
+.cl-surface.cl-copying { cursor: copy; }
 
 /* Hours. Head and lane stay on top while the rest scrolls below them, so all columns have the same width. */
 .cl-grid { flex: 1; min-block-size: 0; overflow: auto; position: relative; }

@@ -123,6 +123,25 @@ public sealed class EventEdit
             hasOwnZone ? summary.Start.Zone! : zone, defaultReminder);
     }
 
+    /// <summary>A new event that is like another one, or like one occurrence of a series. It does not repeat.</summary>
+    /// <param name="keepsPeople">Whoever only takes part makes a copy for themselves.</param>
+    public static EventEdit Duplicate(EventDetail detail, Guid calendarId, bool keepsPeople, string zone, int? defaultReminder)
+    {
+        var seen = Open(detail, "this", zone, defaultReminder);
+        return new(Guid.CreateVersion7(), calendarId, "all", original: null, seen._before, seen.Zone, defaultReminder)
+        {
+            Title = seen.Title, Location = seen.Location, Description = seen.Description, IsPrivate = seen.IsPrivate, ShowAs = seen.ShowAs, Reminder = seen.Reminder,
+            Required = keepsPeople ? seen.Required : [], Optional = keepsPeople ? seen.Optional : [], _hasOwnShowAs = true, _hasOwnReminder = true
+        };
+    }
+
+    /// <summary>Moves the event as a drag does.</summary>
+    public void Shift(TimeSpan by)
+    {
+        var (start, end) = (StartDate.ToDateTime(StartTime) + by, EndDate.ToDateTime(EndTime) + by);
+        (StartDate, StartTime, EndDate, EndTime) = (DateOnly.FromDateTime(start), TimeOnly.FromDateTime(start), DateOnly.FromDateTime(end), TimeOnly.FromDateTime(end));
+    }
+
     /// <summary>Moves the end by the same amount, and with it whatever of the repetition followed from the date.</summary>
     public void MoveStart(DateOnly date, TimeOnly time, DayOfWeek firstDay)
     {

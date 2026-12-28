@@ -65,6 +65,7 @@
   <data name="Calendar.DismissAll" xml:space="preserve"><value>Dismiss all</value></data>
   <data name="Calendar.DismissNamed" xml:space="preserve"><value>Dismiss the reminder of {0}</value></data>
   <data name="Calendar.Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Calendar.Duplicate" xml:space="preserve"><value>Duplicate</value></data>
   <data name="Calendar.EditEvent" xml:space="preserve"><value>Edit event</value></data>
   <data name="Calendar.EditSeries" xml:space="preserve"><value>Edit series</value></data>
   <data name="Calendar.End" xml:space="preserve"><value>End</value></data>

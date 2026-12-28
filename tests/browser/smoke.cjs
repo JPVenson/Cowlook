@@ -624,6 +624,30 @@ async function checkCalendar(page, engine, screenshot) {
     await settled("2027-06-16", 690);
     await screenshot("calendar");
 
+    // With the control key it stays and gets a copy, which can be the pattern of another one.
+    const stays = await event.boundingBox();
+    const copy = page.locator('[data-cl-day="2027-06-18"] .cl-event:not(.cl-event-pending)', {hasText: title});
+    await page.mouse.move(stays.x + 30, stays.y + 8);
+    await page.mouse.down();
+    await page.keyboard.down("Control");
+    await page.mouse.move(...await spot("2027-06-18", 11.7), {steps: 8});
+    await page.locator(".cl-surface.cl-copying").waitFor();
+    await page.mouse.up();
+    await page.keyboard.up("Control");
+    await copy.waitFor();
+    assert.equal(await event.count(), 2);
+    await copy.click({button: "right"});
+    await command(page, "calendar.event.duplicate").click();
+    await page.waitForFunction(title => document.querySelector(".cl-event-form input")?.value === title, title);
+    await page.keyboard.press("Escape");
+    await command(page, "dialog.confirm").click();
+    await page.locator(".cl-event-form").waitFor({state: "detached"});
+    await copy.focus();
+    await page.keyboard.press("Delete");
+    await command(page, "dialog.confirm").click();
+    await copy.waitFor({state: "detached"});
+    await settled("2027-06-16", 690);
+
     await event.dblclick();
     // A time as somebody types it. The end follows, and Escape takes the list away but not the form.
     const [start, end] = ["startTime", "endTime"].map(field => page.locator(`.cl-event-form [data-cl-field="${field}"]`));

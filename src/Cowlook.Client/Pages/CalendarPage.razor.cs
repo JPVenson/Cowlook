@@ -401,6 +401,11 @@ public sealed partial class CalendarPage : IDisposable
             items.Add(new("calendar.event.moveMode", Text["Calendar.MoveWithKeys"], () => BeginMoveAsync(item), "move"));
         }
 
+        if (Calendar.DefaultCalendar is not null)
+        {
+            items.Add(new("calendar.event.duplicate", Text["Calendar.Duplicate"], () => DuplicateAsync(item), "copy", StartsGroup: !summary.CanEdit));
+        }
+
         if (summary.CanEdit || (summary.HasAttendees && Calendar.FindCalendar(summary.CalendarId)?.CanWrite == true))
         {
             items.Add(new("calendar.event.delete", Text[summary is { HasAttendees: true, IsOrganizer: true } ? "Calendar.CancelMeeting" : summary.CanEdit ? "Calendar.Delete" : "Calendar.Remove"], () => DeleteAsync(item, null), "trash", StartsGroup: true));
@@ -488,9 +493,55 @@ public sealed partial class CalendarPage : IDisposable
     private async Task MoveAsync(EventMove move)
     {
         ClosePanels();
+        if (move.IsCopy)
+        {
+            await DropCopyAsync(move);
+            return;
+        }
+
         moving = move;
         await dialogs.MoveAsync(move);
         (moving, focusKey) = (null, move.Item.Key);
+    }
+
+    /// <summary>Opens the form with a new event that is like this one. Nothing exists until it is saved.</summary>
+    private async Task DuplicateAsync(CalendarItem item)
+    {
+        ClosePanels();
+        continued = await CopyAsync(item);
+        await ContinueInFormAsync();
+    }
+
+    /// <summary>A copy that was dropped is there at once. With other people it waits in the form, because saving it invites them.</summary>
+    private async Task DropCopyAsync(EventMove move)
+    {
+        if (await CopyAsync(move.Item) is not { } copy)
+        {
+            return;
+        }
+
+        copy.Shift(move.Start - move.Item.Start);
+        if (copy.HasAttendees)
+        {
+            continued = copy;
+            await ContinueInFormAsync();
+            return;
+        }
+
+        await StoreNewAsync(copy);
+    }
+
+    private async Task<EventEdit?> CopyAsync(CalendarItem item)
+    {
+        var target = Calendar.FindCalendar(item.Event.CalendarId) is { CanWrite: true } same ? same : Calendar.DefaultCalendar;
+        var detail = target is null ? null : await Calendar.GetAsync(item.Event.EventId, item.Event.OccurrenceKey);
+        if (detail is null)
+        {
+            dialogs.Tell(new(Text[target is null ? "Calendar.NothingWritable" : "Calendar.Problem.gone"]));
+            return null;
+        }
+
+        return EventEdit.Duplicate(detail, target!.Id, detail.Summary.IsOrganizer && target.CanInvite, Calendar.Zone, Settings.Calendar.DefaultReminder);
     }
 
     private async Task BeginMoveAsync(CalendarItem item)
@@ -646,6 +697,11 @@ public sealed partial class CalendarPage : IDisposable
     {
         var edit = quick!;
         CloseQuick();
+        await StoreNewAsync(edit);
+    }
+
+    private async Task StoreNewAsync(EventEdit edit)
+    {
         var result = await Calendar.CreateAsync(edit.EventId, edit.CalendarId, edit.ToDraft());
         if (!result.IsDone)
         {

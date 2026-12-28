@@ -82,6 +82,32 @@ public sealed class EventEditTests
     }
 
     [Fact]
+    public void A_copy_is_a_new_event_with_everything_but_the_repetition()
+    {
+        var reminder = new ReminderSummary("own", "display", 45, false, null);
+        var summary = Event("2026-12-14T15:00", "2026-12-14T16:00", "Budget") with
+        {
+            Start = new("zoned", "2026-12-14T09:00:00", "America/New_York"), End = new("zoned", "2026-12-14T10:00:00", "America/New_York"), Location = "Room 2", ShowAs = "free", Classification = "private"
+        };
+        var detail = Detail(summary, new Recurrence(new("daily"), Count: 3), reminder) with { Attendees = [new("ann@example.org", "Ann", "required", "individual", "accepted", false)] };
+        var target = Guid.CreateVersion7();
+        var copy = EventEdit.Duplicate(detail, target, keepsPeople: true, Zone, 15);
+        Assert.Equal((true, true, target, "Budget", "Room 2", "free", 45, true), (copy.IsNew, copy.HasChanges, copy.CalendarId, copy.Title, copy.Location, copy.ShowAs, copy.Reminder, copy.IsPrivate));
+        Assert.NotEqual(summary.EventId, copy.EventId);
+        Assert.Null(copy.Recurrence);
+        Assert.Equal([new MailAddress("Ann", "ann@example.org")], copy.Required);
+
+        copy.Shift(new(1, 0, 30, 0));
+        var draft = copy.ToDraft();
+        Assert.Equal(("2026-12-15T09:30:00", "2026-12-15T10:30:00", "America/New_York"), (draft.Start.Local, draft.End.Local, draft.Start.Zone));
+        Assert.False(EventEdit.Duplicate(detail, target, keepsPeople: false, Zone, 15).HasAttendees);
+
+        // What a person has chosen stays when it becomes a whole day.
+        copy.SetAllDay(true);
+        Assert.Equal(("free", 45), (copy.ShowAs, copy.Reminder));
+    }
+
+    [Fact]
     public void An_event_keeps_the_zone_it_was_made_in()
     {
         var summary = Event("2026-12-14T15:00", "2026-12-14T16:00") with

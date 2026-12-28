@@ -222,9 +222,13 @@ function move(host, block, from, event, isEnd, callback) {
     const edges = scroller(host);
     const data = block.dataset;
     const [first, last, begin, length] = [dayOf(data.clFirst), dayOf(data.clLast), +data.clStart, +data.clMinutes];
-    let ghost = null, by = null, hasMoved = false;
+    let ghost = null, by = null, hasMoved = false, isCopy = false;
     const update = current => {
         const to = cellAt(host, current, from.isWhole);
+        // With the control key (on a Mac the command key) the event stays where it is and gets a copy.
+        isCopy = !isEnd && (current.ctrlKey || current.metaKey);
+        block.classList.toggle("cl-dragged", !isCopy);
+        host.classList.toggle("cl-copying", isCopy);
         if (!to) {
             // Between hours and whole days there is no way, and none out of the calendar.
             by = null;
@@ -266,7 +270,6 @@ function move(host, block, from, event, isEnd, callback) {
             }
             if (!hasMoved) {
                 hasMoved = true;
-                block.classList.add("cl-dragged");
                 host.classList.add("cl-dragging");
             }
             update(current);
@@ -277,7 +280,7 @@ function move(host, block, from, event, isEnd, callback) {
             ghost?.remove();
             mark(host, null);
             block.classList.remove("cl-dragged");
-            host.classList.remove("cl-dragging");
+            host.classList.remove("cl-dragging", "cl-copying");
             if (!hasMoved) {
                 return;
             }
@@ -286,7 +289,7 @@ function move(host, block, from, event, isEnd, callback) {
             host.addEventListener("click", swallow, {capture: true, once: true});
             setTimeout(() => host.removeEventListener("click", swallow, {capture: true}), 50);
             if (isDone && by && (by.days || by.minutes)) {
-                callback.invokeMethodAsync("MoveAsync", data.clEvent, by.days, by.minutes, isEnd);
+                callback.invokeMethodAsync("MoveAsync", data.clEvent, by.days, by.minutes, isEnd, isCopy);
             }
         }
     };
