@@ -12,10 +12,22 @@ internal sealed class Mailbox : IAsyncDisposable
 
     public static async Task<Mailbox> OpenAsync(MailServer server, string address)
     {
-        var mailbox = new Mailbox();
-        await server.ConnectImapAsync(mailbox._client);
-        await mailbox._client.AuthenticateAsync(address, server.Password);
-        return mailbox;
+        // Dovecot starts no processes for a while when the clock of the machine steps back, and then drops whoever signs in.
+        for (var attempt = 1; ; attempt++)
+        {
+            var mailbox = new Mailbox();
+            try
+            {
+                await server.ConnectImapAsync(mailbox._client);
+                await mailbox._client.AuthenticateAsync(address, server.Password);
+                return mailbox;
+            }
+            catch (Exception exception) when (attempt < 5 && exception is ImapProtocolException or IOException)
+            {
+                mailbox._client.Dispose();
+                await Task.Delay(500);
+            }
+        }
     }
 
     public async Task<IMailFolder> CreateFolderAsync(string path)
