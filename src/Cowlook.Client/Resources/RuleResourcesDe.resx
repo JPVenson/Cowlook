@@ -251,4 +251,9 @@
   <data name="CreateRule" xml:space="preserve"><value>Regel aus dieser Nachricht erstellen</value></data>
   <data name="MessagesFrom" xml:space="preserve"><value>Nachrichten von {0}</value></data>
   <data name="DeleteFolderRules" xml:space="preserve"><value>Diese Regeln benutzen den Ordner und lassen Nachrichten dann im Posteingang: {0}.</value></data>
+  <data name="BannerRulesInactive" xml:space="preserve"><value>Ihre Regeln laufen nicht, weil ein anderes Programm eigene Filter aktiviert hat.</value></data>
+  <data name="BannerRulesChanged" xml:space="preserve"><value>Ihre Regeln laufen nicht so, wie Sie sie eingestellt haben, weil ein anderes Programm sie geändert hat.</value></data>
+  <data name="BannerTwoReplies" xml:space="preserve"><value>Zwei automatische Antworten sind eingeschaltet. Neue Mail wird weder sortiert noch beantwortet, bis eine aus ist.</value></data>
+  <data name="BannerOpenRules" xml:space="preserve"><value>Regeln öffnen</value></data>
+  <data name="BannerOpenReplies" xml:space="preserve"><value>Automatische Antworten</value></data>
 </root>

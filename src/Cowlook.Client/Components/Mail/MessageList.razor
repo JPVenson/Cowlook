@@ -42,6 +42,10 @@
             }
         </div>
     }
+    @if (Mail.Folder?.Role == "inbox" && !Mail.IsAcrossFolders)
+    {
+        <FilterBanner />
+    }
     @if (Mail.Folder?.Role == "drafts" && !Mail.IsAcrossFolders)
     {
         <UncopiedDrafts Opened="DraftOpened" />

@@ -47,6 +47,16 @@ public sealed class FilterServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Watching_asks_once_and_never_the_mail_server()
+    {
+        _repository.Set("a");
+        await Task.WhenAll(_filters.WatchAsync(), _filters.WatchAsync());
+        await _filters.WatchAsync();
+        Assert.Equal(["a"], Names);
+        Assert.False(Assert.Single(_repository.Reads));
+    }
+
+    [Fact]
     public async Task A_refused_change_takes_the_ones_after_it_along()
     {
         await LoadAsync("a", "b");
@@ -127,6 +137,9 @@ public sealed class FilterServiceTests : IDisposable
 
         public List<string> Requests { get; } = [];
 
+        /// <summary>Whether the mail server had to be asked, for each.</summary>
+        public List<bool> Reads { get; } = [];
+
         public ApiException? Refusal { get; set; }
 
         public void Set(params string[] names) => Store([.. names.Select(name => new RuleEntry(name, true, "all", [new("all")], [], [new("delete")], true, Guid.NewGuid()))]);
@@ -134,7 +147,11 @@ public sealed class FilterServiceTests : IDisposable
         /// <summary>The next request is answered only when the caller says so.</summary>
         public TaskCompletionSource Hold() => _held = new();
 
-        public Task<RuleSetDocument> GetRulesAsync(Guid accountId, bool refresh, CancellationToken cancellationToken) => Task.FromResult(Rules);
+        public Task<RuleSetDocument> GetRulesAsync(Guid accountId, bool refresh, CancellationToken cancellationToken)
+        {
+            Reads.Add(refresh);
+            return Task.FromResult(Rules);
+        }
 
         public async Task<RuleSetDocument> SaveRulesAsync(Guid accountId, RuleSetUpdate update, string etag, CancellationToken cancellationToken)
         {

@@ -1,0 +1,4 @@
+@if (Trouble is var (text, target))
+{
+    <div class="cl-message-bar cl-warning" role="alert" data-cl-banner="@target"><span>@Text[text]</span><button type="button" data-cl-command="mail.banner.open" @onclick="() => Shell.OpenSettings(target)">@Text[target == "rules" ? "BannerOpenRules" : "BannerOpenReplies"]</button></div>
+}

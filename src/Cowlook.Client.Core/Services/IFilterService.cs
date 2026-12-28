@@ -32,6 +32,9 @@ public interface IFilterService
     /// <summary>Has the mail server asked for everything.</summary>
     Task LoadAsync();
 
+    /// <summary>Reads what the server knows about the rules, without having the mail server asked, and follows it from now on.</summary>
+    Task WatchAsync();
+
     /// <summary>Reads again what the server has announced as changed, if anybody has looked at it before.</summary>
     /// <param name="type"><see cref="StateTypes.Rules"/> or <see cref="StateTypes.MailboxSettings"/>.</param>
     Task NoteChangedAsync(string type);

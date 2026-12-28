@@ -94,6 +94,9 @@ public sealed class FilterService : IFilterService, IDisposable
         Changed?.Invoke();
     }
 
+    public Task WatchAsync() => Rules is null && !IsLoading
+        ? RunAsync(async () => Show(await _repository.GetRulesAsync(AccountId, refresh: false, _session.Lifetime)), isByItself: true, isDone: () => Rules is not null) : Task.CompletedTask;
+
     public async Task NoteChangedAsync(string type)
     {
         if (Rules is null || IsLoading)
