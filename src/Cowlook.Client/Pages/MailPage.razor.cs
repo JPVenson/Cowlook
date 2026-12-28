@@ -93,7 +93,7 @@ public sealed partial class MailPage : IDisposable
         await Reading.OpenAsync(row);
         if (row.Thread is { } thread ? thread.UnreadCount > 0 : row.Message.IsUnread)
         {
-            await Mail.ApplyAsync([row.RowId], new("setRead", true));
+            await Mail.ApplyAsync([row.RowId], new("setRead", true), isByItself: true);
         }
     }
 

@@ -1,0 +1,35 @@
+X-Seed-Folder: INBOX
+X-Seed-Time: 0 09:20
+From: Dana Okafor <dana@example.org>
+To: Alice Example <alice@example.test>
+Subject: Lunch on Friday?
+Message-ID: <lunch-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="a2"
+
+--a2
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Lunch on Friday at the harbour cafe, 12:30?
+
+--a2
+Content-Type: text/calendar; charset=utf-8; method=REQUEST
+
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Example//EN
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:lunch-1@example.org
+DTSTAMP:20261227T080000Z
+DTSTART:20270108T113000Z
+DTEND:20270108T123000Z
+SUMMARY:Lunch
+LOCATION:Harbour cafe
+ORGANIZER;CN=Dana Okafor:mailto:dana@example.org
+ATTENDEE;CN=Alice Example;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:alice@example.test
+END:VEVENT
+END:VCALENDAR
+
+--a2--

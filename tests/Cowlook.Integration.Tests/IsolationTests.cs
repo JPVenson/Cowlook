@@ -79,6 +79,24 @@ public sealed class IsolationTests(CowlookServer server)
             new(scope.PrincipalId, victim.Account), victim.Folder, [1], 666, _token)),
         ["IMessageRepository.SetPreviewsAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Messages(services).SetPreviewsAsync(
             new(scope.PrincipalId, victim.Account), victim.Folder, new Dictionary<long, string> { [1] = "stolen" }, 666, _token)),
+        ["ITrustedSenderRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) =>
+        {
+            Assert.DoesNotContain("friend@example.org", await services.GetRequiredService<ITrustedSenderRepository>().ListAsync(scope, _token));
+            return null;
+        },
+        ["ITrustedSenderRepository.ContainsAsync(PrincipalScope)"] = async (services, scope, _) =>
+        {
+            Assert.False(await services.GetRequiredService<ITrustedSenderRepository>().ContainsAsync(scope, "friend@example.org", _token));
+            return null;
+        },
+        ["ITrustedSenderRepository.PutAsync(PrincipalScope)"] = async (services, scope, _) =>
+        {
+            // Without a commit it would only be staged. A row for somebody else is a mistake of the caller, which no filter can see.
+            await services.GetRequiredService<ITrustedSenderRepository>().PutAsync(scope, "stolen@example.org", Now, _token);
+            return null;
+        },
+        ["ITrustedSenderRepository.DeleteAsync(PrincipalScope)"] = (services, scope, _) =>
+            RunAsync(services.GetRequiredService<ITrustedSenderRepository>().DeleteAsync(scope, "friend@example.org", _token)),
         ["ISettingsRepository.GetAsync(PrincipalScope)"] = async (services, scope, _) =>
             await services.GetRequiredService<ISettingsRepository>().GetAsync(scope, _token),
         ["ISettingsRepository.ReplaceAsync(PrincipalScope)"] = (services, scope, _) => CommitAsync(services, () =>
@@ -213,6 +231,12 @@ public sealed class IsolationTests(CowlookServer server)
             var account = Assert.Single(await services.GetRequiredService<IAccountRepository>().ListAsync(user.Scope, _token));
             var folders = await services.GetRequiredService<IFolderRepository>().ListAsync(user.Scope, [account.Id], _token);
             var session = Assert.Single(await services.GetRequiredService<ISessionRepository>().ListActiveAsync(user.Scope, _token));
+            await using (var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(_token))
+            {
+                await services.GetRequiredService<ITrustedSenderRepository>().PutAsync(user.Scope, "friend@example.org", Now, _token);
+                await transaction.CommitAsync(_token);
+            }
+
             var message = Assert.Single(await services.GetRequiredService<CowlookDbContext>().Messages.ToListAsync(_token));
             return new Victim(user, account.Id, folders[0].Id, session.Id, new(message.Id), new(message.ThreadId));
         });
@@ -257,6 +281,7 @@ public sealed class IsolationTests(CowlookServer server)
             await database.Folders.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
             await database.Sessions.AsNoTracking().ToListAsync(_token),
             await database.AppPasswords.AsNoTracking().ToListAsync(_token),
+            await database.TrustedSenders.AsNoTracking().ToListAsync(_token),
             await database.Containers.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
             await database.Messages.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
             await database.MessageDetails.AsNoTracking().OrderBy(row => row.MessageId).ToListAsync(_token),

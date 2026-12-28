@@ -18,6 +18,15 @@ public interface IReadingService
     /// <summary>Whether a message shows its body. The latest and every unread one do so from the start.</summary>
     bool IsExpanded(Guid messageId);
 
+    /// <summary>The body of a message that is open. Asking for it starts fetching it.</summary>
+    OpenBody GetBody(Guid messageId);
+
+    /// <summary>Fetches a body again, this time with pictures from the Internet or as plain text.</summary>
+    Task ReloadBodyAsync(Guid messageId, bool showRemote = false, bool asText = false);
+
+    /// <summary>Shows pictures of this sender from now on.</summary>
+    Task TrustSenderAsync(MessageSummary message);
+
     Task OpenAsync(MessageRow row);
 
     Task ToggleAsync(Guid messageId);

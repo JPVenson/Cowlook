@@ -1,0 +1,12 @@
+X-Seed-Folder: INBOX
+X-Seed-Time: 0 07:30
+From: Coastal Weekly <news@coastal.example>
+To: Alice Example <alice@example.test>
+Subject: This week on the coast
+Message-ID: <weekly-51@coastal.example>
+List-Unsubscribe: <https://coastal.example/unsubscribe>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body style="background:#eef3f8;margin:0;padding:24px"><table width="600" align="center" style="background:#ffffff;font-family:Georgia,serif;color:#223344"><tr><td style="padding:24px"><h1 style="color:#0b5394">This week on the coast</h1><img src="https://images.coastal.example/header.jpg" width="552" height="160" alt="A lighthouse"><p>The first herring of the season has arrived, and the old lighthouse opens its doors on Sunday.</p><p><a href="https://coastal.example/herring" style="background:#0b5394;color:#ffffff;padding:10px 18px;text-decoration:none">Read more</a></p><hr><p style="font-size:12px;color:#8899aa">You get this letter because you subscribed. <a href="https://coastal.example/unsubscribe">Unsubscribe</a></p><img src="https://track.coastal.example/open.gif?id=123" width="1" height="1"></td></tr></table></body></html>

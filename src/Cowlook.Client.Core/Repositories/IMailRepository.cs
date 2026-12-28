@@ -22,6 +22,10 @@ public interface IMailRepository
 
     Task<MessageDetail> GetAsync(Guid id, CancellationToken cancellationToken);
 
+    Task<MessageBody> GetBodyAsync(Guid id, bool showRemote, bool asText, CancellationToken cancellationToken);
+
+    Task TrustSenderAsync(string address, CancellationToken cancellationToken);
+
     Task<ThreadResponse> GetThreadAsync(Guid id, CancellationToken cancellationToken);
 
     Task<MessageBatchResponse> ApplyAsync(MessageBatchRequest request, CancellationToken cancellationToken);

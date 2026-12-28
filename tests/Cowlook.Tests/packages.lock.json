@@ -333,11 +333,6 @@
         "resolved": "5.0.0",
         "contentHash": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg=="
       },
-      "MimeKit.Core": {
-        "type": "Transitive",
-        "resolved": "5.2.0",
-        "contentHash": "70fuALKkNl9z/fpuRfIv7EkCsE27c649E0crdYlRiTBQiI5r/m55gDgoXMzi8XRO88s5D+6LOVsXoPkeODWvaQ=="
-      },
       "Npgsql": {
         "type": "Transitive",
         "resolved": "11.0.0",
@@ -448,6 +443,22 @@
           "Cowlook.Core": "[1.0.0, )"
         }
       },
+      "cowlook.providers.sieve": {
+        "type": "Project",
+        "dependencies": {
+          "Cowlook.Core": "[1.0.0, )"
+        }
+      },
+      "cowlook.rendering": {
+        "type": "Project",
+        "dependencies": {
+          "AngleSharp": "[1.11.3, )",
+          "AngleSharp.Css": "[1.6.1, )",
+          "Cowlook.Core": "[1.0.0, )",
+          "HtmlSanitizer": "[11.0.103, )",
+          "MimeKit.Core": "[5.2.0, )"
+        }
+      },
       "cowlook.server": {
         "type": "Project",
         "dependencies": {
@@ -457,8 +468,35 @@
           "Cowlook.Persistence": "[1.0.0, )",
           "Cowlook.Providers.Imap": "[1.0.0, )",
           "Cowlook.Providers.Mailcow": "[1.0.0, )",
+          "Cowlook.Providers.Sieve": "[1.0.0, )",
+          "Cowlook.Rendering": "[1.0.0, )",
           "Microsoft.AspNetCore.Components.WebAssembly.Server": "[11.0.1, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )"
+        }
+      },
+      "AngleSharp": {
+        "type": "CentralTransitive",
+        "requested": "[1.11.3, )",
+        "resolved": "1.11.3",
+        "contentHash": "VTXXf7DLTrve51pM1oXc6FyzDc+vR5mQdbQnbDV5KWiO/QzwbdwSrCSdm6TajLH4eSvIb9ss86i/tbBEH9aZcw=="
+      },
+      "AngleSharp.Css": {
+        "type": "CentralTransitive",
+        "requested": "[1.6.1, )",
+        "resolved": "1.6.1",
+        "contentHash": "Msu5W/zry7dwI/otmGvyCm+h+Ol/K9Etyjkf9XFxqyFs8wgvaJ9spF0SvlvPsLC3fLWDVpte3+LLhZUmD6XaCA==",
+        "dependencies": {
+          "AngleSharp": "[1.11.0, 2.0.0)"
+        }
+      },
+      "HtmlSanitizer": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.103, )",
+        "resolved": "11.0.103",
+        "contentHash": "b1fY7I03XOSLI20MF9cCl52DSV6iKOOT50VECQvr5pZLh4jPt23i8+k8ndd83aRuwmr7lXwYyRCWjuXD1DDxwg==",
+        "dependencies": {
+          "AngleSharp": "1.11.3",
+          "AngleSharp.Css": "1.6.1"
         }
       },
       "MailKit": {
@@ -528,6 +566,12 @@
           "Microsoft.Extensions.Caching.Memory": "11.0.1",
           "Microsoft.Extensions.Logging": "11.0.1"
         }
+      },
+      "MimeKit.Core": {
+        "type": "CentralTransitive",
+        "requested": "[5.2.0, )",
+        "resolved": "5.2.0",
+        "contentHash": "70fuALKkNl9z/fpuRfIv7EkCsE27c649E0crdYlRiTBQiI5r/m55gDgoXMzi8XRO88s5D+6LOVsXoPkeODWvaQ=="
       },
       "Npgsql.EntityFrameworkCore.PostgreSQL": {
         "type": "CentralTransitive",

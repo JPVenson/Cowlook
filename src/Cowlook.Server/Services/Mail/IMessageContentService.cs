@@ -1,0 +1,23 @@
+using Cowlook.Contracts;
+using Cowlook.Core.Errors;
+using Cowlook.Core.Identifiers;
+
+namespace Cowlook.Server.Services.Mail;
+
+/// <summary>What is inside of a message. It is fetched from the mail server when somebody opens it.</summary>
+/// <exception cref="ResourceNotFoundException">The message does not exist or belongs to somebody else.</exception>
+public interface IMessageContentService
+{
+    /// <param name="showRemote">Show pictures from the Internet this time.</param>
+    /// <param name="asText">Show the text only, whatever the sender chose.</param>
+    Task<MessageBody> GetBodyAsync(PrincipalScope scope, Guid id, bool showRemote, bool asText, CancellationToken cancellationToken);
+
+    /// <summary>The message as it is stored. The caller closes the stream.</summary>
+    Task<MessageFile> OpenRawAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>One attachment or inline picture, decoded.</summary>
+    Task<MessageFile> OpenPartAsync(PrincipalScope scope, Guid id, string partId, CancellationToken cancellationToken);
+
+    /// <summary>All attachments in one archive.</summary>
+    Task<MessageFile> OpenArchiveAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+}

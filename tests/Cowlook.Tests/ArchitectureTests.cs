@@ -81,6 +81,15 @@ public sealed partial class ArchitectureTests
     {
         foreach (var controller in Controllers.Where(type => !type.IsAssignableTo(typeof(ApiControllerBase))))
         {
+            if (controller == typeof(ContentController))
+            {
+                // The browser opens these addresses by itself, so they need the session and only read.
+                Assert.NotNull(controller.GetCustomAttribute<ContentEndpointAttribute>());
+                Assert.All(controller.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly),
+                    action => Assert.NotNull(action.GetCustomAttribute<HttpGetAttribute>()));
+                continue;
+            }
+
             if (controller == typeof(MailcowSignInController))
             {
                 // The browser navigates there. The single-use state protects the answer (D-69), and both ways are limited.

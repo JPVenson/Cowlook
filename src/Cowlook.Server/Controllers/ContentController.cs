@@ -1,0 +1,65 @@
+using Cowlook.Contracts;
+using Cowlook.Core.Errors;
+using Cowlook.Core.Identifiers;
+using Cowlook.Server.Http;
+using Cowlook.Server.Services.Mail;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace Cowlook.Server.Controllers;
+
+/// <summary>Pictures and downloads. A failure is a bare status, because nobody reads more in a picture.</summary>
+[Route(Routes.ApiPrefix), ContentEndpoint, EnableRateLimiting(RateLimits.Content)]
+public sealed class ContentController(IMessageContentService messages, IRemoteImageService remoteImages) : ControllerBase
+{
+    private PrincipalScope Scope => SessionCookie.FindSession(HttpContext)!.Scope;
+
+    /// <param name="inline">Show a picture instead of saving it.</param>
+    [HttpGet("messages/{messageId:guid}/parts/{partId}")]
+    public Task<IActionResult> GetPartAsync(Guid messageId, string partId, [FromQuery] bool inline, CancellationToken cancellationToken) => SendAsync(async () =>
+    {
+        var file = await messages.OpenPartAsync(Scope, messageId, partId, cancellationToken);
+        return new SafeFileResult(file.Content, inline ? null : file.Name);
+    });
+
+    /// <param name="inline">Show the source as text instead of saving it.</param>
+    [HttpGet("messages/{messageId:guid}/raw")]
+    public Task<IActionResult> GetRawAsync(Guid messageId, [FromQuery] bool inline, CancellationToken cancellationToken) => SendAsync(async () =>
+    {
+        var file = await messages.OpenRawAsync(Scope, messageId, cancellationToken);
+        return new SafeFileResult(file.Content, file.Name, shownAs: inline ? "text/plain; charset=utf-8" : null);
+    });
+
+    [HttpGet("messages/{messageId:guid}/attachments/archive")]
+    public Task<IActionResult> GetArchiveAsync(Guid messageId, CancellationToken cancellationToken) => SendAsync(async () =>
+    {
+        var file = await messages.OpenArchiveAsync(Scope, messageId, cancellationToken);
+        return new SafeFileResult(file.Content, file.Name);
+    });
+
+    [HttpGet("images/parts/{messageId:guid}/{partId}")]
+    public Task<IActionResult> GetInlineImageAsync(Guid messageId, string partId, CancellationToken cancellationToken) => SendAsync(async () =>
+        new SafeFileResult((await messages.OpenPartAsync(Scope, messageId, partId, cancellationToken)).Content, downloadName: null, TimeSpan.FromDays(1)));
+
+    [HttpGet("images/remote/{token}")]
+    public async Task<IActionResult> GetRemoteImageAsync(string token, CancellationToken cancellationToken) =>
+        await remoteImages.FetchAsync(Scope, token, cancellationToken) is { } image
+            ? new SafeFileResult(new MemoryStream(image), downloadName: null, TimeSpan.FromHours(1))
+            : NotFound();
+
+    private async Task<IActionResult> SendAsync(Func<Task<SafeFileResult>> open)
+    {
+        try
+        {
+            return await open();
+        }
+        catch (ResourceNotFoundException)
+        {
+            return StatusCode(StatusCodes.Status404NotFound);
+        }
+        catch (Exception exception) when (exception is BackEndUnavailableException or CredentialRefusedException or FolderChangedException or BackEndRefusedException)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+    }
+}

@@ -1,0 +1,60 @@
+X-Seed-Folder: INBOX
+X-Seed-Time: 0 08:05
+From: Clara Lindqvist <clara@example.org>
+To: Ben Carter <ben@example.org>, Alice Example <alice@example.test>
+Subject: Re: Harbour project: next steps
+Message-ID: <harbour-3@example.org>
+In-Reply-To: <harbour-2@example.test>
+References: <harbour-1@example.org> <harbour-2@example.test>
+Cc: Harbour team <harbour@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="m1"
+
+--m1
+Content-Type: multipart/alternative; boundary="a1"
+
+--a1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Both of you,
+
+attached are the updated figures and a photo of the quay.
+
+--a1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<div style="font-family:Calibri,sans-serif;font-size:11pt"><p>Both of you,</p><p>attached are the <b>updated figures</b> and a photo of the quay. The totals are:</p><table border="1" cellpadding="6" style="border-collapse:collapse"><tr><th>Quay</th><th>Length</th><th>State</th></tr><tr><td>North</td><td>240 m</td><td>finished</td></tr><tr><td>South</td><td>310 m</td><td>open</td></tr></table><p>Clara</p></div>
+
+--a1--
+
+--m1
+Content-Type: application/pdf; name="Figures north quay.pdf"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="Figures north quay.pdf"
+
+JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBv
+Ymo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlw
+ZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMzAwIDIwMF0+PmVuZG9iagp0cmFpbGVy
+PDwvUm9vdCAxIDAgUj4+Cg==
+
+--m1
+Content-Type: image/png; name="quay.png"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="quay.png"
+
+iVBORw0KGgoAAAANSUhEUgAAAUAAAADICAIAAAAWZq/8AAACYElEQVR4nO3TQQ0AIBDAsFOHMDQh
+EA98yJImFbDPZu0DRM33AuCZgSHMwBBmYAgzMIQZGMIMDGEGhjADQ5iBIczAEGZgCDMwhBkYwgwM
+YQaGMANDmIEhzMAQZmAIMzCEGRjCDAxhBoYwA0OYgSHMwBBmYAgzMIQZGMIMDGEGhjADQ5iBIczA
+EGZgCDMwhBkYwgwMYQaGMANDmIEhzMAQZmAIMzCEGRjCDAxhBoYwA0OYgSHMwBBmYAgzMIQZGMIM
+DGEGhjADQ5iBIczAEGZgCDMwhBkYwgwMYQaGMANDmIEhzMAQZmAIMzCEGRjCDAxhBoYwA0OYgSHM
+wBBmYAgzMIQZGMIMDGEGhjADQ5iBIczAEGZgCDMwhBkYwgwMYQaGMANDmIEhzMAQZmAIMzCEGRjC
+DAxhBoYwA0OYgSHMwBBmYAgzMIQZGMIMDGEGhjADQ5iBIczAEGZgCDMwhBkYwgwMYQaGMANDmIEh
+zMAQZmAIMzCEGRjCDAxhBoYwA0OYgSHMwBBmYAgzMIQZGMIMDGEGhjADQ5iBIczAEGZgCDMwhBkY
+wgwMYQaGMANDmIEhzMAQZmAIMzCEGRjCDAxhBoYwA0OYgSHMwBBmYAgzMIQZGMIMDGEGhjADQ5iB
+IczAEGZgCDMwhBkYwgwMYQaGMANDmIEhzMAQZmAIMzCEGRjCDAxhBoYwA0OYgSHMwBBmYAgzMIQZ
+GMIMDGEGhjADQ5iBIczAEGZgCDMwhBkYwgwMYQaGMANDmIEhzMAQZmAIMzCEGRjCDAxhBoYwA0OY
+gSHMwBBmYAgzMIQZGMIMDGEXI78tvrbnPgoAAAAASUVORK5CYII=
+
+--m1--

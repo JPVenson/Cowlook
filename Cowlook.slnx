@@ -6,7 +6,12 @@
   <Project Path="src/Cowlook.Persistence/Cowlook.Persistence.csproj" />
   <Project Path="src/Cowlook.Providers.Imap/Cowlook.Providers.Imap.csproj" />
   <Project Path="src/Cowlook.Providers.Mailcow/Cowlook.Providers.Mailcow.csproj" />
+  <Project Path="src/Cowlook.Providers.Sieve/Cowlook.Providers.Sieve.csproj" />
+  <Project Path="src/Cowlook.Rendering/Cowlook.Rendering.csproj" />
   <Project Path="src/Cowlook.Server/Cowlook.Server.csproj" />
   <Project Path="tests/Cowlook.Integration.Tests/Cowlook.Integration.Tests.csproj" />
+  <Project Path="tests/Cowlook.Providers.Sieve.Integration.Tests/Cowlook.Providers.Sieve.Integration.Tests.csproj" />
+  <Project Path="tests/Cowlook.Providers.Sieve.Tests/Cowlook.Providers.Sieve.Tests.csproj" />
+  <Project Path="tests/Cowlook.Rendering.Tests/Cowlook.Rendering.Tests.csproj" />
   <Project Path="tests/Cowlook.Tests/Cowlook.Tests.csproj" />
 </Solution>

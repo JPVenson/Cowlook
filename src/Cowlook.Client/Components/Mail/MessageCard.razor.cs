@@ -1,3 +1,5 @@
+using Cowlook.Client.Components.Common;
+using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
@@ -7,6 +9,11 @@ namespace Cowlook.Client.Components.Mail;
 /// <summary>One message in the reading pane. In a conversation it can be closed to a line.</summary>
 public sealed partial class MessageCard
 {
+    private const string Root = $"/{Contracts.Routes.ApiPrefix}/{Contracts.Routes.Messages}";
+
+    [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private IReadingService Reading { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public MessageSummary Message { get; set; } = default!;
     [Parameter] public bool IsExpanded { get; set; }
@@ -14,5 +21,38 @@ public sealed partial class MessageCard
     [Parameter] public EventCallback Toggled { get; set; }
     [Parameter] public EventCallback<ComposeRequest> Compose { get; set; }
 
+    private MessageBody? Body { get; set; }
+    private bool HasError { get; set; }
+
+    private IReadOnlyList<AttachmentSummary> Files => [.. Body?.Attachments.Where(attachment => !attachment.IsInline) ?? []];
+
+    private IReadOnlyList<MenuItem> MoreItems =>
+    [
+        new("mail.message.unread", Text[Message.IsUnread ? "MarkRead" : "MarkUnread"], () => Mail.ApplyToMessagesAsync([Message], new("setRead", Message.IsUnread)), "mail"),
+        new("mail.message.trash", Text["DeleteMessage"], () => Mail.ApplyToMessagesAsync([Message], new("delete")), "trash"),
+        new("mail.message.text", Text["ShowAsText"], () => Reading.ReloadBodyAsync(Message.Id, asText: true), StartsGroup: true),
+        new("mail.message.source", Text["ShowSource"], () => Open($"{Root}/{Message.Id}/raw?inline=true"), "drafts"),
+        new("mail.message.save", Text["SaveMessage"], () => Open($"{Root}/{Message.Id}/raw"), "download")
+    ];
+
+    protected override void OnParametersSet()
+    {
+        if (IsExpanded)
+        {
+            (Body, HasError) = Reading.GetBody(Message.Id) is var open ? (open.Body, open.HasError) : default;
+        }
+    }
+
+    private static string People(IReadOnlyList<MailAddress> people) =>
+        string.Join("; ", people.Select(person => person.Name is null ? person.Address : $"{person.Name} <{person.Address}>"));
+
+    private string AddressOf(AttachmentSummary file) => $"{Root}/{Message.Id}/parts/{Uri.EscapeDataString(file.PartId)}";
+
     private Task ToggleOnClick() => CanCollapse ? Toggled.InvokeAsync() : Task.CompletedTask;
+
+    private Task Open(string address)
+    {
+        Navigation.NavigateTo(address, forceLoad: true);
+        return Task.CompletedTask;
+    }
 }

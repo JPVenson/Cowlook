@@ -1,0 +1,192 @@
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using Cowlook.Contracts;
+using Cowlook.Server.Services.Mail;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using MimeKit;
+using Xunit;
+
+namespace Cowlook.Integration.Tests;
+
+/// <summary>What is inside of a message, on its way to a browser (architecture/10, sections 3 to 7).</summary>
+public sealed class MessageContentTests(CowlookServer server)
+{
+    private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+    private static readonly CowlookJsonContext Contract = CowlookJsonContext.Default;
+    private readonly CancellationToken _token = TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task A_message_opens_with_text_pictures_and_attachments()
+    {
+        var letter = MailServer.Letter("Report");
+        letter.Cc.Add(MailboxAddress.Parse("cc@example.test"));
+        letter.Body = new Multipart("mixed")
+        {
+            new MultipartRelated
+            {
+                new TextPart("html") { Text = "<p onclick=\"evil()\">Hello <b>you</b></p><script>evil()</script><img src=\"cid:logo@example\">" },
+                new MimePart("image", "png") { ContentId = "logo@example", ContentDisposition = new(ContentDisposition.Inline), ContentTransferEncoding = ContentEncoding.Base64, Content = new MimeContent(new MemoryStream(Png)) }
+            },
+            Attachment("..\\..\\Plan \u202Efdp.exe", "application/pdf", [1, 2, 3]),
+            Attachment("page.html", "text/html", Encoding.UTF8.GetBytes("<script>alert(1)</script>"))
+        };
+        var user = await TestUser.SignInAsync(server, letter);
+        using var browser = user.OpenBrowser(server);
+        var id = await FindIdAsync(browser);
+        var body = (await browser.GetFromJsonAsync($"api/v1/messages/{id}/body", Contract.MessageBody, _token))!;
+        Assert.Equal(("ok", "cc@example.test"), (body.Info.State, Assert.Single(body.Message.Cc).Address));
+        Assert.Contains("<b>you</b>", body.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("evil", body.Html, StringComparison.Ordinal);
+        Assert.True(body.Attachments.Any(attachment => attachment.IsInline), body.Html);
+        var picture = Assert.Single(body.Attachments, attachment => attachment.IsInline);
+        Assert.Contains($"http://localhost:5000/api/v1/images/parts/{id}/{picture.PartId}", body.Html, StringComparison.Ordinal);
+        Assert.Contains("img-src http://localhost:5000/api/v1/images/", body.Html, StringComparison.Ordinal);
+
+        // As the browser asks for them: without the headers of the API.
+        using var plain = user.OpenBrowser(server, withApiHeaders: false);
+        using var image = await plain.GetAsync($"api/v1/images/parts/{id}/{picture.PartId}", _token);
+        Assert.Equal("image/png", image.Content.Headers.ContentType?.ToString());
+        Assert.Equal(Png, await image.Content.ReadAsByteArrayAsync(_token));
+        Assert.Equal("private, max-age=86400", image.Headers.CacheControl?.ToString().Replace("max-age=86400, private", "private, max-age=86400"));
+
+        var page = body.Attachments.Single(attachment => attachment.MediaType == "text/html");
+        foreach (var query in new[] { "", "?inline=true" })
+        {
+            using var download = await plain.GetAsync($"api/v1/messages/{id}/parts/{page.PartId}{query}", _token);
+            if (query.Length != 0)
+            {
+                // What is no picture is never shown.
+                Assert.Equal(HttpStatusCode.NotFound, download.StatusCode);
+                continue;
+            }
+
+            Assert.Equal(("application/octet-stream", "attachment"), (download.Content.Headers.ContentType?.ToString(), download.Content.Headers.ContentDisposition?.DispositionType));
+            Assert.True(download.Headers.CacheControl?.NoStore);
+            Assert.Contains("sandbox", Assert.Single(download.Headers.GetValues("Content-Security-Policy")), StringComparison.Ordinal);
+        }
+
+        using var archive = await plain.GetAsync($"api/v1/messages/{id}/attachments/archive", _token);
+        await using var zip = new ZipArchive(await archive.Content.ReadAsStreamAsync(_token), ZipArchiveMode.Read);
+        Assert.Equal(["Plan fdp.exe", "page.html"], zip.Entries.Select(entry => entry.FullName).Order(StringComparer.Ordinal));
+
+        using var source = await plain.GetAsync($"api/v1/messages/{id}/raw?inline=true", _token);
+        Assert.Equal("text/plain; charset=utf-8", source.Content.Headers.ContentType?.ToString());
+        Assert.StartsWith("From:", await source.Content.ReadAsStringAsync(_token), StringComparison.Ordinal);
+        Assert.Contains("Hello", (await browser.GetFromJsonAsync($"api/v1/messages/{id}/body?text=true", Contract.MessageBody, _token))!.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Files_of_somebody_else_do_not_exist_and_other_sites_cannot_ask_for_any()
+    {
+        var letter = MailServer.Letter("Private");
+        letter.Body = new Multipart("mixed") { letter.Body!, Attachment("a.txt", "text/plain", [65]) };
+        var (owner, stranger) = (await TestUser.SignInAsync(server, letter), await TestUser.SignInAsync(server));
+        using var browser = owner.OpenBrowser(server);
+        var id = await FindIdAsync(browser);
+        using var other = stranger.OpenBrowser(server);
+        using var visitor = TestUser.OpenAnonymousBrowser(server);
+        using var refused = await other.GetAsync($"api/v1/messages/{id}/body", _token);
+        await refused.AssertProblemAsync(404, ProblemCodes.NotFound);
+        foreach (var path in new[] { $"messages/{id}/parts/2", $"messages/{id}/raw", $"messages/{id}/attachments/archive", $"images/parts/{id}/2" })
+        {
+            using var foreign = await other.GetAsync($"api/v1/{path}", _token);
+            Assert.Equal((path, HttpStatusCode.NotFound), (path, foreign.StatusCode));
+            using var unknown = await visitor.GetAsync($"api/v1/{path}", _token);
+            Assert.Equal((path, HttpStatusCode.Unauthorized), (path, unknown.StatusCode));
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"api/v1/{path}");
+            using var crossSite = owner.OpenBrowser(server, withApiHeaders: false);
+            crossSite.DefaultRequestHeaders.Remove("Sec-Fetch-Site");
+            request.Headers.Add("Sec-Fetch-Site", "cross-site");
+            using var embedded = await crossSite.SendAsync(request, _token);
+            Assert.Equal((path, HttpStatusCode.Forbidden), (path, embedded.StatusCode));
+        }
+
+        using var missing = await browser.GetAsync($"api/v1/messages/{id}/parts/99", _token);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task Pictures_from_the_Internet_wait_for_a_permission_and_come_through_the_proxy()
+    {
+        await using var internet = await StartInternetAsync();
+        var address = internet.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First().Replace("127.0.0.1", "localhost");
+        await using var host = server.StartAnother(await server.CreateDatabaseAsync()).WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddSingleton(new RemoteImageClient(["denied.example"], [], IPAddress.IsLoopback))));
+        var letter = MailServer.Letter("News");
+        letter.Body = new TextPart("html")
+        {
+            Text = $"<img src=\"{address}/a.png\" width=\"90\" height=\"90\"><img src=\"{address}/page\" width=\"90\" height=\"90\"><img src=\"{address}/loop\" width=\"90\" height=\"90\"><img src=\"{address}/moved\" width=\"90\" height=\"90\">"
+        };
+        var user = await TestUser.SignInAsync(host, letter);
+        using var browser = user.OpenBrowser(host);
+        var id = await FindIdAsync(browser);
+        var blocked = (await browser.GetFromJsonAsync($"api/v1/messages/{id}/body", Contract.MessageBody, _token))!;
+        Assert.Equal((4, false), (blocked.Info.RemoteImages, blocked.Info.AreRemoteImagesShown));
+        Assert.DoesNotContain("images/remote", blocked.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain(address, blocked.Html, StringComparison.Ordinal);
+
+        var shown = (await browser.GetFromJsonAsync($"api/v1/messages/{id}/body?remote=true", Contract.MessageBody, _token))!;
+        Assert.True(shown.Info.AreRemoteImagesShown);
+        var proxied = shown.Html.Split("/images/remote/").Skip(1).Select(part => $"api/v1/images/remote/{part.Split('"')[0]}").Distinct().ToArray();
+        var answers = new List<HttpStatusCode>();
+        foreach (var path in proxied)
+        {
+            using var response = await browser.GetAsync(path, _token);
+            answers.Add(response.StatusCode);
+        }
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.OK], answers);
+
+        // An address works for the person it was made for, and cannot be made up.
+        using var stranger = (await TestUser.SignInAsync(host)).OpenBrowser(host);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(proxied[0], _token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("api/v1/images/remote/made-up", _token)).StatusCode);
+
+        using var trust = await browser.PostAsJsonAsync("api/v1/trusted-senders", new("BEN@example.org"), Contract.TrustedSenderRequest, _token);
+        Assert.Equal("ben@example.org", Assert.Single((await trust.Content.ReadFromJsonAsync(Contract.TrustedSenderList, _token))!.Items).Address);
+        var trusted = (await browser.GetFromJsonAsync($"api/v1/messages/{id}/body", Contract.MessageBody, _token))!;
+        Assert.Equal((true, true), (trusted.Info.IsTrustedSender, trusted.Info.AreRemoteImagesShown));
+        using var removed = await browser.DeleteAsync("api/v1/trusted-senders/ben@example.org", _token);
+        Assert.Empty((await removed.Content.ReadFromJsonAsync(Contract.TrustedSenderList, _token))!.Items);
+    }
+
+    [Theory]
+    [InlineData("8.8.8.8", true), InlineData("2606:4700::1111", true), InlineData("127.0.0.1", false), InlineData("10.1.2.3", false), InlineData("172.31.0.1", false)]
+    [InlineData("192.168.1.1", false), InlineData("169.254.169.254", false), InlineData("100.64.0.1", false), InlineData("0.0.0.0", false), InlineData("255.255.255.255", false)]
+    [InlineData("::1", false), InlineData("fe80::1", false), InlineData("fd00::1", false), InlineData("::ffff:10.0.0.1", false), InlineData("64:ff9b::a00:1", false), InlineData("2002:a00:1::", false)]
+    public void Only_public_addresses_are_reached(string address, bool isPublic) => Assert.Equal(isPublic, RemoteImageClient.IsPublic(IPAddress.Parse(address)));
+
+    private static MimePart Attachment(string name, string type, byte[] content) => new(ContentType.Parse(type))
+    {
+        FileName = name, ContentDisposition = new(ContentDisposition.Attachment), ContentTransferEncoding = ContentEncoding.Base64,
+        Content = new MimeContent(new MemoryStream(content))
+    };
+
+    private static async Task<WebApplication> StartInternetAsync()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        var internet = builder.Build();
+        internet.MapGet("/a.png", (HttpRequest request) => request.Headers.Cookie.Count == 0 && request.Headers.Referer.Count == 0 ? Results.Bytes(Png, "text/html") : Results.BadRequest());
+        internet.MapGet("/page", () => Results.Content("<html>", "image/png"));
+        internet.MapGet("/loop", () => Results.Redirect("/loop"));
+        internet.MapGet("/moved", () => Results.Redirect("/a.png"));
+        await internet.StartAsync();
+        return internet;
+    }
+
+    private async Task<Guid> FindIdAsync(HttpClient browser)
+    {
+        var folders = await browser.GetFromJsonAsync("api/v1/folders", Contract.FolderListResponse, _token);
+        using var response = await browser.PostAsJsonAsync("api/v1/messages/query", new(new([folders!.Items.Single(folder => folder.Role == "inbox").Id])), Contract.MessageQuery, _token);
+        return Assert.Single((await response.Content.ReadFromJsonAsync(Contract.MessageWindow, _token))!.Items).Message.Id;
+    }
+}

@@ -99,7 +99,7 @@ public sealed class MailService : IMailService
         return null;
     }
 
-    public Task ApplyAsync(IReadOnlyCollection<Guid> rowIds, MessageAction action)
+    public Task ApplyAsync(IReadOnlyCollection<Guid> rowIds, MessageAction action, bool isByItself = false)
     {
         if (rowIds.Count == 0 || Folder is not { } folder)
         {
@@ -109,7 +109,7 @@ public sealed class MailService : IMailService
         Mark([.. rowIds], action);
         return ApplyAsync(HasConversations
             ? new(new(ThreadIds: [.. rowIds], SourceFolderId: folder.Id), action)
-            : new(new(MessageIds: [.. rowIds], SourceFolderId: folder.Id), action));
+            : new(new(MessageIds: [.. rowIds], SourceFolderId: folder.Id), action), isByItself);
     }
 
     public async Task ApplyToMessagesAsync(IReadOnlyCollection<MessageSummary> messages, MessageAction action)
@@ -323,14 +323,14 @@ public sealed class MailService : IMailService
         ListChanged?.Invoke();
     }
 
-    private async Task ApplyAsync(MessageBatchRequest request)
+    private async Task ApplyAsync(MessageBatchRequest request, bool isByItself = false)
     {
         (IsApplyingAction, HasWriteError) = (true, false);
         Changed?.Invoke();
         try
         {
             var answer = await _repository.ApplyAsync(request, _session.Lifetime);
-            _undo = CreateUndo(request, answer);
+            _undo = isByItself ? _undo : CreateUndo(request, answer);
             Reload();
         }
         catch (Exception exception) when (RequestFailure.Matches(exception))

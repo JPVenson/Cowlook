@@ -58,6 +58,13 @@ internal sealed class MailText(string language, string fallback)
         ? DateTime.ParseExact(key["month:".Length..], "yyyy-MM", CultureInfo.InvariantCulture).ToString("MMMM yyyy", Culture)
         : this[$"Group.{key}"];
 
+    public string Size(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} B",
+        < 1024 * 1024 => string.Create(Culture, $"{bytes / 1024.0:0} KB"),
+        _ => string.Create(Culture, $"{bytes / 1048576.0:0.0} MB")
+    };
+
     public string Initials(string name)
     {
         var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);

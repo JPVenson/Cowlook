@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Cowlook.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261227230706_InitialStore : Migration
+public partial class _20261227232225_InitialStore : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -135,6 +135,27 @@ public partial class _20261227230706_InitialStore : Migration
                 table.CheckConstraint("CK_session_secret_hash", "octet_length(secret_hash) = 32");
                 table.ForeignKey(
                     name: "FK_session_principal_principal_id",
+                    column: x => x.principal_id,
+                    principalSchema: "core",
+                    principalTable: "principal",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "trusted_sender",
+            schema: "core",
+            columns: table => new
+            {
+                principal_id = table.Column<Guid>(type: "uuid", nullable: false),
+                address = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_trusted_sender", x => new { x.principal_id, x.address });
+                table.ForeignKey(
+                    name: "FK_trusted_sender_principal_principal_id",
                     column: x => x.principal_id,
                     principalSchema: "core",
                     principalTable: "principal",
@@ -544,6 +565,10 @@ public partial class _20261227230706_InitialStore : Migration
         migrationBuilder.DropTable(
             name: "thread_ref",
             schema: "cache");
+
+        migrationBuilder.DropTable(
+            name: "trusted_sender",
+            schema: "core");
 
         migrationBuilder.DropTable(
             name: "user_settings",

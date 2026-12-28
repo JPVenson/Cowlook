@@ -128,4 +128,22 @@
   <data name="Group.lastWeek" xml:space="preserve"><value>Last week</value></data>
   <data name="Group.thisMonth" xml:space="preserve"><value>This month</value></data>
   <data name="Group.lastMonth" xml:space="preserve"><value>Last month</value></data>
+  <data name="Cc" xml:space="preserve"><value>Cc</value></data>
+  <data name="Bcc" xml:space="preserve"><value>Bcc</value></data>
+  <data name="SentBy" xml:space="preserve"><value>Sent by</value></data>
+  <data name="IsEncrypted" xml:space="preserve"><value>This message is encrypted. cowlook cannot open it.</value></data>
+  <data name="IsSigned" xml:space="preserve"><value>This message is digitally signed. cowlook does not check the signature.</value></data>
+  <data name="ShownAsText" xml:space="preserve"><value>This message is shown as plain text.</value></data>
+  <data name="SuspiciousLinks" xml:space="preserve"><value>Links in this message lead somewhere else than they say: {0}</value></data>
+  <data name="ImagesBlocked" xml:space="preserve"><value>Pictures from the Internet are hidden to protect your privacy.</value></data>
+  <data name="ShowImages" xml:space="preserve"><value>Show pictures</value></data>
+  <data name="AlwaysShowFrom" xml:space="preserve"><value>Always show from {0}</value></data>
+  <data name="Attachments" xml:space="preserve"><value>Attachments</value></data>
+  <data name="DownloadAll" xml:space="preserve"><value>Download all</value></data>
+  <data name="NoText" xml:space="preserve"><value>This message has no text.</value></data>
+  <data name="MoreActions" xml:space="preserve"><value>More actions</value></data>
+  <data name="DeleteMessage" xml:space="preserve"><value>Delete this message</value></data>
+  <data name="ShowAsText" xml:space="preserve"><value>Show as plain text</value></data>
+  <data name="ShowSource" xml:space="preserve"><value>Show source</value></data>
+  <data name="SaveMessage" xml:space="preserve"><value>Save as file</value></data>
 </root>

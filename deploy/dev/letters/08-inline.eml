@@ -1,0 +1,28 @@
+X-Seed-Folder: INBOX
+X-Seed-Time: 3 14:20
+From: Eve Marin <eve@example.org>
+To: Alice Example <alice@example.test>
+Subject: The new logo
+Message-ID: <logo-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="r1"
+
+--r1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>What do you think of this one?</p><p><img src="cid:logo@example" alt="Logo" width="160"></p>
+
+--r1
+Content-Type: image/png; name="logo.png"
+Content-Transfer-Encoding: base64
+Content-Disposition: inline; filename="logo.png"
+Content-ID: <logo@example>
+
+iVBORw0KGgoAAAANSUhEUgAAAKAAAABQCAIAAAARP+ljAAAA1ElEQVR4nO3RAQkAIBDAwA9mEhMb
+yxQijIMLMNicvQib7wU8ZXCcwXEGxxkcZ3CcwXEGxxkcZ3CcwXEGxxkcZ3CcwXEGxxkcZ3CcwXEG
+xxkcZ3CcwXEGxxkcZ3CcwXEGxxkcZ3CcwXEGxxkcZ3CcwXEGxxkcZ3CcwXEGxxkcZ3CcwXEGxxkc
+Z3CcwXEGxxkcZ3CcwXEGxxkcZ3CcwXEGxxkcZ3CcwXEGxxkcZ3CcwXEGxxkcZ3CcwXEGxxkcZ3Cc
+wXEGxxkcZ3CcwXEGxxkcZ3CcwXEXahVf/S7UEHkAAAAASUVORK5CYII=
+
+--r1--

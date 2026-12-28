@@ -18,5 +18,10 @@
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="3.2.2" />
+    <!-- Every change of these four needs a new RenderingLimits.PipelineVersion. HtmlSanitizer never below 11.0.103 (D-45). -->
+    <PackageVersion Include="AngleSharp" Version="1.11.3" />
+    <PackageVersion Include="AngleSharp.Css" Version="1.6.1" />
+    <PackageVersion Include="HtmlSanitizer" Version="11.0.103" />
+    <PackageVersion Include="MimeKit.Core" Version="5.2.0" />
   </ItemGroup>
 </Project>

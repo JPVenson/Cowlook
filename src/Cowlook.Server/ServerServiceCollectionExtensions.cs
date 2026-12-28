@@ -7,6 +7,7 @@ using Cowlook.Persistence;
 using Cowlook.Core.Broker;
 using Cowlook.Providers.Imap;
 using Cowlook.Providers.Mailcow;
+using Cowlook.Rendering;
 using Cowlook.Server.Configuration;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services;
@@ -52,6 +53,8 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IBackEndCredentialProvider, AppPasswordCredentialProvider>();
         services.AddScoped<IAccessService, AccessService>();
         services.AddSingleton(options.Retention);
+        services.AddSingleton(options.Storage);
+        services.AddSingleton(options.Content);
         services.AddHostedService<SessionSweeper>();
         services.AddSingleton<SystemScopeRunner>();
         services.AddHostedService<SingleInstanceGuard>();
@@ -59,7 +62,7 @@ internal static class ServerServiceCollectionExtensions
     }
 
     /// <summary>The mail server, the engine that works with it, and the way people prove whose mailbox it is.</summary>
-    public static IServiceCollection AddMail(this IServiceCollection services, BackEndOptions backEnd, BrokerOptions broker)
+    public static IServiceCollection AddMail(this IServiceCollection services, CowlookOptions options, BackEndOptions backEnd)
     {
         services.AddSingleton(backEnd);
         services.AddImapProvider(backEnd);
@@ -71,6 +74,17 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IMessageListService, MessageListService>();
         services.AddScoped<IMessageActionService, MessageActionService>();
         services.AddScoped<IFolderCommandService, FolderCommandService>();
+        services.AddScoped<IMessageContentService, MessageContentService>();
+        services.AddScoped<ITrustedSenderService, TrustedSenderService>();
+        services.AddSingleton<MessageCache>();
+        services.AddHostedService(provider => provider.GetRequiredService<MessageCache>());
+        services.AddCowlookRendering();
+        services.AddSingleton<RenderPool>();
+        services.AddSingleton<RemoteImageAddress>();
+        services.AddSingleton(new RemoteImageClient(
+            [options.Hosting.PublicUrl.Host, backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Imap.Endpoint.Host, backEnd.Smtp.Host, options.Broker.Address.Host],
+            options.Content.AdditionalDeniedNetworks));
+        services.AddScoped<IRemoteImageService, RemoteImageService>();
         services.AddScoped<IEventStreamService, EventStreamService>();
         services.AddMemoryCache();
 
@@ -79,7 +93,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddHostedService(provider => provider.GetRequiredService<GrantSynchronizer>());
         if (backEnd.IsMailcow)
         {
-            services.AddBrokerClient(broker, SecretReader.Read(broker.TokenFile));
+            services.AddBrokerClient(options.Broker, SecretReader.Read(options.Broker.TokenFile));
             services.AddScoped<IMailcowSignInService, MailcowSignInService>();
         }
         else

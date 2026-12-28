@@ -8,7 +8,7 @@ compose=(docker compose --project-name cowlook-dev --file "$repository_root/depl
 secrets_directory="${COWLOOK_ROOT_DIRECTORY:-/opt/cowlook}/secrets"
 
 print_usage() {
-    printf '%s\n' 'Usage: scripts/dev-services.sh start|stop|status|logs|test|reset|mailcow <command>'
+    printf '%s\n' 'Usage: scripts/dev-services.sh start|stop|status|logs|test|reset|seed [address]|mailcow <command>'
 }
 
 wait_for_docker() {
@@ -54,9 +54,42 @@ reset_development_services() {
     fi
 }
 
+# Puts the letters of deploy/dev/letters into a mailbox. Those that are there already are left out.
+seed_mailbox() {
+    local address=$1 file folder days time received id letter answer
+    exec 3<>/dev/tcp/127.0.0.1/1143
+    # say <command>: prints every line of the answer
+    say() {
+        printf 'x %s\r\n' "$1" >&3
+        while IFS= read -r -t 10 answer <&3; do printf '%s\n' "$answer"; [[ $answer != "x "* ]] || return 0; done
+        return 1
+    }
+    read -r -t 10 answer <&3
+    say "LOGIN $address cowlook-dev-only" | grep -q '^x OK' || { echo "$address cannot sign in." >&2; return 1; }
+    for file in "$repository_root"/deploy/dev/letters/*.eml; do
+        folder=$(sed -n 's/^X-Seed-Folder: \([^\r]*\).*/\1/p' "$file")
+        read -r days time < <(sed -n 's/^X-Seed-Time: \([^\r]*\).*/\1/p' "$file")
+        id=$(sed -n 's/^Message-ID: \([^\r]*\).*/\1/p' "$file")
+        say "SELECT $folder" > /dev/null
+        ! say "SEARCH HEADER Message-ID $id" | grep -q '^\* SEARCH [0-9]' || continue
+        received=$(date -d "$(date -d "-$days days" +%F) $time" +%s)
+        letter=$(mktemp)
+        sed -e "s/^X-Seed-Folder: .*/Date: $(LC_ALL=C date -d "@$received" '+%a, %d %b %Y %H:%M:%S %z')\r/" -e '/^X-Seed-Time: /d' "$file" > "$letter"
+        printf 'x APPEND %s "%s" {%s}\r\n' "$folder" "$(LC_ALL=C date -d "@$received" '+%d-%b-%Y %H:%M:%S %z')" "$(stat -c %s "$letter")" >&3
+        read -r -t 10 answer <&3
+        cat "$letter" >&3; printf '\r\n' >&3
+        while read -r -t 10 answer <&3 && [[ $answer != "x "* ]]; do :; done
+        rm "$letter"
+        [[ $answer == "x OK"* ]] || { echo "$file: $answer" >&2; return 1; }
+        echo "$folder: $(basename "$file")"
+    done
+    exec 3>&-
+}
+
 case "${1:-}" in
     --help|-h|"") print_usage; exit 0 ;;
     mailcow) shift; exec "$repository_root/scripts/mailcow-rig.sh" "$@" ;;
+    seed) [[ $# -le 2 ]] || { print_usage >&2; exit 2; } ;;
     start|stop|status|logs|reset|test) [[ $# == 1 ]] || { print_usage >&2; exit 2; } ;;
     *) print_usage >&2; exit 2 ;;
 esac
@@ -67,6 +100,7 @@ case "$1" in
     status) "${compose[@]}" ps --all ;;
     logs) "${compose[@]}" logs --tail 100 ;;
     reset) reset_development_services ;;
+    seed) seed_mailbox "${2:-alice@example.test}" ;;
     test)
         "${compose[@]}" exec -T postgres psql -U cowlook -d cowlook_test -v ON_ERROR_STOP=1 -c 'SELECT current_database()'
         # The devcontainer only has minimal Python. Reuse the DAV image's full standard library.

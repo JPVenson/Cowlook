@@ -179,7 +179,7 @@ body { margin: 0; }
 
 .cl-list-header { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 12px 14px 4px 12px; }
 .cl-select-all { display: grid; place-items: center; min-inline-size: 32px; min-block-size: 32px; cursor: pointer; }
-.cl-list-header h1 { font-size: 20px; }
+.cl-list-header h1 { flex: 1; font-size: 20px; }
 .cl-filters { display: flex; gap: 8px; padding-inline: 14px; border-block-end: 1px solid var(--cl-stroke); }
 .cl-filters button { color: var(--cl-muted); padding-inline: 7px; border-radius: 0; border-block-end: 3px solid transparent; }
 .cl-filters button[aria-pressed="true"] { color: var(--cl-accent); border-block-end-color: currentColor; font-weight: 650; }
@@ -397,7 +397,19 @@ body { margin: 0; }
     .cl-workspace .cl-back { display: inline-flex; margin-block-end: 12px; padding-inline-start: 0; }
     .cl-columns:not(.cl-reading) .cl-detail, .cl-reading .cl-list { display: none; }
     .cl-list { flex: 1; border: none; }
-    .cl-offline { padding: 3px 9px; background: var(--cl-tint); border-radius: 20px; font-size: 12px; white-space: nowrap; }
+    .cl-topbar { padding-inline: 10px; gap: 6px; }
+    .cl-brand strong, .cl-profile { display: none; }
+    .cl-search { padding-inline: 7px; gap: 5px; }
+    .cl-command-bar { padding-inline: 8px; }
+    .cl-list-header { padding-block-start: 6px; }
+    .cl-command-bar button { flex: none; }
+    .cl-detail { padding: 10px 12px; }
+    .cl-message-header { padding: 14px; }
+    .cl-detail .cl-body { margin-inline: 14px; }
+    .cl-detail footer { padding-inline: 14px; }
+    .cl-message-header time { inline-size: 100%; }
+    .cl-overlay section.cl-compose { max-inline-size: 100vw; inline-size: 100vw; block-size: 100dvh; max-block-size: none; border-radius: 0; }
+}
 
 @media (pointer: coarse) {
     .cl-workspace button, .cl-folders button { min-block-size: 44px; min-inline-size: 44px; }
@@ -445,10 +457,27 @@ body { margin: 0; }
 .cl-text-dialog footer { display: flex; gap: 10px; justify-content: flex-end; flex-direction: row-reverse; }
 .cl-detail article + article { margin-block-start: 10px; }
 .cl-message-header > div { flex: 1; min-inline-size: 0; }
-.cl-message-side { display: inline-flex; gap: 8px; align-items: center; color: var(--cl-muted); }
+.cl-message-side { display: inline-flex; align-self: start; gap: 8px; align-items: center; color: var(--cl-muted); }
 .cl-message-side .cl-icon { width: 16px; height: 16px; }
 .cl-card.cl-collapsed .cl-message-header { padding: 10px 20px; cursor: pointer; }
 
 @media (max-width: 1400px) {
     .cl-command-bar > button:not(.cl-primary, .cl-undo) > span, .cl-command-bar > .cl-menu > button > span { display: none; }
 }
+
+.cl-frame { display: block; inline-size: 100%; block-size: 60px; border: 0; }
+.cl-card > .cl-frame { inline-size: calc(100% - 40px); margin: 4px 20px 20px; }
+.cl-frame.cl-light-card { background: #fff; border-radius: var(--cl-small); }
+.cl-card > .cl-notice { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 0 20px 10px; padding: 7px 12px; font-size: 13px; background: var(--cl-alt); border: 1px solid var(--cl-stroke); border-radius: var(--cl-small); }
+.cl-notice button { color: var(--cl-accent); min-block-size: 28px; padding: 3px 8px; }
+.cl-card > .cl-notice.cl-warning { color: var(--cl-danger); }
+.cl-notice .cl-icon { width: 17px; height: 17px; }
+.cl-recipients { overflow-wrap: anywhere; }
+.cl-attachments { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 20px 14px; padding: 0; list-style: none; }
+.cl-attachments a { display: flex; align-items: center; gap: 10px; max-inline-size: 260px; min-block-size: 46px; padding: 6px 12px 6px 8px; color: inherit; text-decoration: none; border: 1px solid var(--cl-stroke); border-radius: var(--cl-small); }
+.cl-attachments a:hover { background: var(--cl-hover); }
+.cl-attachments img { inline-size: 36px; block-size: 36px; object-fit: cover; border-radius: 3px; }
+.cl-attachments span { display: grid; min-inline-size: 0; }
+.cl-attachments small { color: var(--cl-muted); }
+.cl-loading { opacity: .6; }
+.cl-no-text { color: var(--cl-muted); font-style: italic; }

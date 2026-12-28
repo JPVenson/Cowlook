@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="AngleSharp" />
+    <PackageReference Include="AngleSharp.Css" />
+    <PackageReference Include="HtmlSanitizer" />
+    <PackageReference Include="MimeKit.Core" />
+    <ProjectReference Include="../Cowlook.Core/Cowlook.Core.csproj" />
+    <InternalsVisibleTo Include="Cowlook.Rendering.Tests" />
+  </ItemGroup>
+</Project>

@@ -6,7 +6,26 @@
             @if (IsExpanded)
             {
                 <span>@Message.From?.Address</span>
-                <span class="cl-recipients">@Text["To"]: @Text.People(Message.To, Message.ToCount)</span>
+                @if (Body?.Message is { } detail)
+                {
+                    <span class="cl-recipients">@Text["To"]: @People(detail.To)</span>
+                    @if (detail.Cc.Count > 0)
+                    {
+                        <span class="cl-recipients">@Text["Cc"]: @People(detail.Cc)</span>
+                    }
+                    @if (detail.Bcc.Count > 0)
+                    {
+                        <span class="cl-recipients">@Text["Bcc"]: @People(detail.Bcc)</span>
+                    }
+                    @if (detail.Sender is { } sender)
+                    {
+                        <span class="cl-recipients">@Text["SentBy"]: @(sender.Name ?? sender.Address)</span>
+                    }
+                }
+                else
+                {
+                    <span class="cl-recipients">@Text["To"]: @Text.People(Message.To, Message.ToCount)</span>
+                }
             }
             else
             {
@@ -34,11 +53,78 @@
     </header>
     @if (IsExpanded)
     {
-        <div class="cl-body">@Message.Preview</div>
+        @if (Body is { } body)
+        {
+            @if (body.Info.IsSigned || body.Info.IsEncrypted)
+            {
+                <p class="cl-notice">@Text[body.Info.IsEncrypted ? "IsEncrypted" : "IsSigned"]</p>
+            }
+            @if (body.Info.State is not ("ok" or "empty"))
+            {
+                <p class="cl-notice" role="status">@Text["ShownAsText"]</p>
+            }
+            @if (body.Info.Links.Count > 0)
+            {
+                <p class="cl-notice cl-warning" role="alert"><Icon Name="important" />@string.Format(Text["SuspiciousLinks"], string.Join(", ", body.Info.Links.Select(link => link.Host).Distinct().Take(5)))</p>
+            }
+            @if (body.Info is { RemoteImages: > 0, AreRemoteImagesShown: false })
+            {
+                <p class="cl-notice">
+                    <span>@Text["ImagesBlocked"]</span>
+                    <button data-cl-command="mail.showImages" @onclick="() => Reading.ReloadBodyAsync(Message.Id, showRemote: true)">@Text["ShowImages"]</button>
+                    @if (Message.From is { } from)
+                    {
+                        <button data-cl-command="mail.trustSender" @onclick="() => Reading.TrustSenderAsync(Message)">@string.Format(Text["AlwaysShowFrom"], from.Address)</button>
+                    }
+                </p>
+            }
+            @if (Files.Count > 0)
+            {
+                <ul class="cl-attachments" aria-label="@Text["Attachments"]">
+                    @foreach (var file in Files)
+                    {
+                        <li>
+                            <a href="@AddressOf(file)" download="@file.Name" data-cl-command="mail.attachment">
+                                @if (file.IsImage)
+                                {
+                                    <img src="@($"{AddressOf(file)}?inline=true")" alt="" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <Icon Name="attachment" />
+                                }
+                                <span><strong class="cl-truncate">@file.Name</strong><small>@Text.Size(file.Size)</small></span>
+                            </a>
+                        </li>
+                    }
+                    @if (Files.Count > 1)
+                    {
+                        <li><a href="@($"{Root}/{Message.Id}/attachments/archive")" download data-cl-command="mail.attachments.all"><Icon Name="download" /><span>@Text["DownloadAll"]</span></a></li>
+                    }
+                </ul>
+            }
+            @if (body.Info.State == "empty")
+            {
+                <div class="cl-body cl-no-text">@Text["NoText"]</div>
+            }
+            else
+            {
+                <MessageFrame Html="@body.Html" HasOwnColours="body.Info.HasOwnColours" />
+            }
+        }
+        else if (HasError)
+        {
+            <p class="cl-error" role="alert">@Text["ReadError"] <button data-cl-command="mail.retryBody" @onclick="() => Reading.ReloadBodyAsync(Message.Id)">@Text["Retry"]</button></p>
+        }
+        else
+        {
+            <div class="cl-body cl-loading">@Message.Preview</div>
+        }
         <footer>
             <button data-cl-command="mail.reply" @onclick="@(() => Compose.InvokeAsync(new("reply", Message)))"><Icon Name="reply" />@Text["Reply"]</button>
             <button data-cl-command="mail.replyAll" @onclick="@(() => Compose.InvokeAsync(new("replyAll", Message)))"><Icon Name="replyAll" />@Text["ReplyAll"]</button>
             <button data-cl-command="mail.forward" @onclick="@(() => Compose.InvokeAsync(new("forward", Message)))"><Icon Name="forward" />@Text["Forward"]</button>
+            <Menu Label="@Text["MoreActions"]" Icon="more" Command="mail.message.more" OpensUpwards Items="MoreItems" />
         </footer>
     }
 </article>

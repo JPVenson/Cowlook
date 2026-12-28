@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227230706_InitialStore";
+    public override string LastMigrationId => "20261227232225_InitialStore";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -684,6 +684,26 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("thread_ref", "cache");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.TrustedSenderEntity", b =>
+            {
+                b.Property<Guid>("PrincipalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("principal_id");
+
+                b.Property<string>("Address")
+                    .HasColumnType("text")
+                    .HasColumnName("address")
+                    .UseCollation("C");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.HasKey("PrincipalId", "Address");
+
+                b.ToTable("trusted_sender", "core");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.UserSettingsEntity", b =>
             {
                 b.Property<Guid>("PrincipalId")
@@ -831,6 +851,15 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.TrustedSenderEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.PrincipalEntity", null)
+                    .WithMany()
+                    .HasForeignKey("PrincipalId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.UserSettingsEntity", b =>

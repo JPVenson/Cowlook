@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Cowlook.Core/Cowlook.Core.csproj" />
+    <InternalsVisibleTo Include="Cowlook.Providers.Sieve.Tests" />
+    <InternalsVisibleTo Include="Cowlook.Providers.Sieve.Integration.Tests" />
+  </ItemGroup>
+</Project>

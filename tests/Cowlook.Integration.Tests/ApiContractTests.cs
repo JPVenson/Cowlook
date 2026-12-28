@@ -73,7 +73,7 @@ public sealed partial class ApiContractTests(CowlookServer server)
     {
         var endpoints = server.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText!.TrimStart('/').StartsWith("api", StringComparison.Ordinal)
-                && endpoint.RoutePattern.RawText != "/api/{**path}").ToArray();
+                && endpoint.RoutePattern.RawText != "/api/{**path}" && endpoint.Metadata.GetMetadata<ContentEndpointAttribute>() is null).ToArray();
         Assert.Equal(ApiDocument.Current.Operations.Count, endpoints.Length);
         Assert.All(endpoints, endpoint =>
         {

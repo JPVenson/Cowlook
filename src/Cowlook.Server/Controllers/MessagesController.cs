@@ -7,7 +7,8 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Cowlook.Server.Controllers;
 
 [Route(Routes.ApiPrefix)]
-public sealed class MessagesController(IMessageListService messages, IMessageActionService actions) : ApiControllerBase
+public sealed class MessagesController(
+    IMessageListService messages, IMessageActionService actions, IMessageContentService contents) : ApiControllerBase
 {
     [HttpPost(Routes.MessageWindow), RequestSizeLimit(32 * 1024)]
     [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
@@ -22,6 +23,13 @@ public sealed class MessagesController(IMessageListService messages, IMessageAct
     [HttpGet(Routes.Messages + "/{messageId:guid}"), Problems(ProblemCodes.NotFound)]
     public async Task<ActionResult<MessageDetail>> GetAsync(Guid messageId, CancellationToken cancellationToken) =>
         await messages.FindAsync(Scope, messageId, cancellationToken) is { } message ? message : CreateProblem(ProblemCodes.NotFound).ToResult();
+
+    /// <param name="remote">Show pictures from the Internet this time.</param>
+    /// <param name="text">Show plain text whatever the sender chose.</param>
+    [HttpGet(Routes.Messages + "/{messageId:guid}/" + Routes.MessageBody)]
+    [Problems(ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+    public Task<MessageBody> GetBodyAsync(Guid messageId, [FromQuery] bool remote, [FromQuery] bool text, CancellationToken cancellationToken) =>
+        contents.GetBodyAsync(Scope, messageId, remote, text, cancellationToken);
 
     [HttpGet(Routes.Threads + "/{threadId:guid}"), Problems(ProblemCodes.NotFound)]
     public async Task<ActionResult<ThreadResponse>> GetThreadAsync(Guid threadId, CancellationToken cancellationToken) =>

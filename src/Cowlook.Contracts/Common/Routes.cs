@@ -17,6 +17,8 @@ public static class Routes
     public const string MessageWindow = "messages/query";
     public const string MessageList = "messages/get";
     public const string MessageBatch = "messages/batch";
+    public const string MessageBody = "body";
+    public const string TrustedSenders = "trusted-senders";
     public const string Threads = "threads";
     public const string Stream = "stream";
     public const string States = "states";

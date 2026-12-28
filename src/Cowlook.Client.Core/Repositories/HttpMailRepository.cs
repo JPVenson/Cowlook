@@ -31,6 +31,13 @@ public sealed class HttpMailRepository(ApiClient api) : IMailRepository
     public Task<MessageDetail> GetAsync(Guid id, CancellationToken cancellationToken) =>
         api.GetAsync($"{Routes.Messages}/{id}", CowlookJsonContext.Default.MessageDetail, cancellationToken);
 
+    public Task<MessageBody> GetBodyAsync(Guid id, bool showRemote, bool asText, CancellationToken cancellationToken) => api.GetAsync(
+        $"{Routes.Messages}/{id}/{Routes.MessageBody}?remote={(showRemote ? "true" : "false")}&text={(asText ? "true" : "false")}",
+        CowlookJsonContext.Default.MessageBody, cancellationToken);
+
+    public Task TrustSenderAsync(string address, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Post, Routes.TrustedSenders,
+        new(address), CowlookJsonContext.Default.TrustedSenderRequest, CowlookJsonContext.Default.TrustedSenderList, cancellationToken);
+
     public Task<ThreadResponse> GetThreadAsync(Guid id, CancellationToken cancellationToken) =>
         api.GetAsync($"{Routes.Threads}/{id}", CowlookJsonContext.Default.ThreadResponse, cancellationToken);
 

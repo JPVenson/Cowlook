@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Cowlook.Persistence.Migrations;
 
 [DbContext(typeof(CowlookDbContext))]
-[Migration("20261227230706_InitialStore")]
-partial class _20261227230706_InitialStore
+[Migration("20261227232225_InitialStore")]
+partial class _20261227232225_InitialStore
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -682,6 +682,26 @@ partial class _20261227230706_InitialStore
                 b.ToTable("thread_ref", "cache");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.TrustedSenderEntity", b =>
+            {
+                b.Property<Guid>("PrincipalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("principal_id");
+
+                b.Property<string>("Address")
+                    .HasColumnType("text")
+                    .HasColumnName("address")
+                    .UseCollation("C");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.HasKey("PrincipalId", "Address");
+
+                b.ToTable("trusted_sender", "core");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.UserSettingsEntity", b =>
             {
                 b.Property<Guid>("PrincipalId")
@@ -829,6 +849,15 @@ partial class _20261227230706_InitialStore
                     .IsRequired();
 
                 b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.TrustedSenderEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.PrincipalEntity", null)
+                    .WithMany()
+                    .HasForeignKey("PrincipalId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.UserSettingsEntity", b =>

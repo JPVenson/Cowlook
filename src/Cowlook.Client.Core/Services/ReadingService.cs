@@ -5,9 +5,13 @@ namespace Cowlook.Client.Core.Services;
 
 public sealed class ReadingService : IReadingService
 {
+    /// <summary>Opening the last few messages again needs no request.</summary>
+    private const int MaxBodies = 50;
+
     private readonly IMailRepository _repository;
     private readonly ClientSession _session;
     private readonly HashSet<Guid> _expanded = [];
+    private readonly Dictionary<Guid, OpenBody> _bodies = [];
     private MessageRow? _row;
 
     public ReadingService(IMailRepository repository, ClientSession session)
@@ -25,8 +29,59 @@ public sealed class ReadingService : IReadingService
 
     public bool IsExpanded(Guid messageId) => _expanded.Contains(messageId);
 
+    public OpenBody GetBody(Guid messageId)
+    {
+        if (!_bodies.TryGetValue(messageId, out var body))
+        {
+            _bodies[messageId] = body = new();
+            _ = ReloadBodyAsync(messageId);
+        }
+
+        return body;
+    }
+
+    public async Task ReloadBodyAsync(Guid messageId, bool showRemote = false, bool asText = false)
+    {
+        try
+        {
+            _bodies[messageId] = new(await _repository.GetBodyAsync(messageId, showRemote, asText, _session.Lifetime));
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _bodies[messageId] = new(HasError: true);
+            _session.EndIfRefused(exception);
+        }
+
+        Changed?.Invoke();
+    }
+
+    public async Task TrustSenderAsync(MessageSummary message)
+    {
+        if (message.From is not { } sender)
+        {
+            return;
+        }
+
+        try
+        {
+            await _repository.TrustSenderAsync(sender.Address, _session.Lifetime);
+            await ReloadBodyAsync(message.Id, showRemote: true);
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            HasError = true;
+            _session.EndIfRefused(exception);
+            Changed?.Invoke();
+        }
+    }
+
     public async Task OpenAsync(MessageRow row)
     {
+        if (_bodies.Count > MaxBodies)
+        {
+            _bodies.Clear();
+        }
+
         _row = row;
         _expanded.Clear();
         _expanded.Add(row.Message.Id);

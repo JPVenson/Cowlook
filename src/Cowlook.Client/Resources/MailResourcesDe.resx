@@ -128,4 +128,22 @@
   <data name="Group.lastWeek" xml:space="preserve"><value>Letzte Woche</value></data>
   <data name="Group.thisMonth" xml:space="preserve"><value>Dieser Monat</value></data>
   <data name="Group.lastMonth" xml:space="preserve"><value>Letzter Monat</value></data>
+  <data name="Cc" xml:space="preserve"><value>Cc</value></data>
+  <data name="Bcc" xml:space="preserve"><value>Bcc</value></data>
+  <data name="SentBy" xml:space="preserve"><value>Gesendet von</value></data>
+  <data name="IsEncrypted" xml:space="preserve"><value>Diese Nachricht ist verschlüsselt. cowlook kann sie nicht öffnen.</value></data>
+  <data name="IsSigned" xml:space="preserve"><value>Diese Nachricht ist digital signiert. cowlook prüft die Signatur nicht.</value></data>
+  <data name="ShownAsText" xml:space="preserve"><value>Diese Nachricht wird als reiner Text angezeigt.</value></data>
+  <data name="SuspiciousLinks" xml:space="preserve"><value>Links in dieser Nachricht führen woanders hin, als sie angeben: {0}</value></data>
+  <data name="ImagesBlocked" xml:space="preserve"><value>Bilder aus dem Internet sind zum Schutz Ihrer Privatsphäre ausgeblendet.</value></data>
+  <data name="ShowImages" xml:space="preserve"><value>Bilder anzeigen</value></data>
+  <data name="AlwaysShowFrom" xml:space="preserve"><value>Immer anzeigen von {0}</value></data>
+  <data name="Attachments" xml:space="preserve"><value>Anlagen</value></data>
+  <data name="DownloadAll" xml:space="preserve"><value>Alle herunterladen</value></data>
+  <data name="NoText" xml:space="preserve"><value>Diese Nachricht hat keinen Text.</value></data>
+  <data name="MoreActions" xml:space="preserve"><value>Weitere Aktionen</value></data>
+  <data name="DeleteMessage" xml:space="preserve"><value>Diese Nachricht löschen</value></data>
+  <data name="ShowAsText" xml:space="preserve"><value>Als reinen Text anzeigen</value></data>
+  <data name="ShowSource" xml:space="preserve"><value>Quelltext anzeigen</value></data>
+  <data name="SaveMessage" xml:space="preserve"><value>Als Datei speichern</value></data>
 </root>

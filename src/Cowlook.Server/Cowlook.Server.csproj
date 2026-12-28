@@ -20,5 +20,7 @@
     <ProjectReference Include="../Cowlook.Persistence/Cowlook.Persistence.csproj" />
     <ProjectReference Include="../Cowlook.Providers.Imap/Cowlook.Providers.Imap.csproj" />
     <ProjectReference Include="../Cowlook.Providers.Mailcow/Cowlook.Providers.Mailcow.csproj" />
+    <ProjectReference Include="../Cowlook.Providers.Sieve/Cowlook.Providers.Sieve.csproj" />
+    <ProjectReference Include="../Cowlook.Rendering/Cowlook.Rendering.csproj" />
   </ItemGroup>
 </Project>

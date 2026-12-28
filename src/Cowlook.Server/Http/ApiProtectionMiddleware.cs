@@ -22,6 +22,22 @@ internal sealed class ApiProtectionMiddleware(RequestDelegate next, HostingOptio
             return;
         }
 
+        if (endpoint?.Metadata.GetMetadata<ContentEndpointAttribute>() is not null)
+        {
+            // Another site must not be able to embed or probe what belongs to somebody (architecture/10, section 4.3).
+            if (http.Request.Headers.TryGetValue("Sec-Fetch-Site", out var site) && site != "same-origin" && site != "none")
+            {
+                http.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
+
+            if ((await SessionCookie.AuthenticateAsync(http, security, sessions)).Session is null)
+            {
+                http.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return;
+            }
+        }
+
         if (SessionCookie.FindSession(http) is { } session)
         {
             engine.NotePresence(session.Scope);

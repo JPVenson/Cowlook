@@ -1,0 +1,11 @@
+X-Seed-Folder: INBOX
+X-Seed-Time: 1 16:45
+From: Example Bank <service@bank.example>
+To: Alice Example <alice@example.test>
+Subject: Your account needs attention
+Message-ID: <bank-1@evil.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Dear customer,</p><p>please confirm your data at <a href="https://login.evil.example/confirm">https://www.bank.example/login</a>.</p>

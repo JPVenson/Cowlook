@@ -32,6 +32,10 @@ internal static partial class ApiRequests
         ["postMessageWindow"] = new("""POST messages/query {"scope":{"folderIds":["{inboxId}"]}}"""),
         ["postMessageList"] = new("""POST messages/get {"ids":["{messageId}"]}""", IgnoresUnknown: true),
         ["getMessage"] = new("GET messages/{messageId}"),
+        ["getMessageBody"] = new("GET messages/{messageId}/body"),
+        ["getTrustedSenders"] = new("GET trusted-senders"),
+        ["postTrustedSenders"] = new("""POST trusted-senders {"address":"ben@example.org"}""", Ok),
+        ["deleteTrustedSender"] = new("DELETE trusted-senders/ben@example.org", Ok),
         ["getThread"] = new("GET threads/{threadId}"),
         ["postMessageBatch"] = new("""POST messages/batch {"target":{"messageIds":["{messageId}"],"sourceFolderId":"{inboxId}"},"action":{"type":"archive"}}""", Ok, IgnoresUnknown: true)
     };

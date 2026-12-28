@@ -48,7 +48,8 @@ public interface IMailService
 
     IReadOnlyList<MessageRow> LoadedRows { get; }
 
-    Task ApplyAsync(IReadOnlyCollection<Guid> rowIds, MessageAction action);
+    /// <param name="isByItself">Nobody asked for it, so there is nothing to undo.</param>
+    Task ApplyAsync(IReadOnlyCollection<Guid> rowIds, MessageAction action, bool isByItself = false);
 
     /// <summary>Applies an action to single messages of an open conversation.</summary>
     Task ApplyToMessagesAsync(IReadOnlyCollection<MessageSummary> messages, MessageAction action);

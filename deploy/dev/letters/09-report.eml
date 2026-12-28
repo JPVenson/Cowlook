@@ -1,0 +1,16 @@
+X-Seed-Folder: INBOX
+X-Seed-Time: 5 08:00
+From: Reports <reports@example.org>
+To: Alice Example <alice@example.test>
+Subject: Nightly backup finished
+Message-ID: <backup-1@example.org>
+Importance: low
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+All 14 volumes were saved.
+
+Duration: 00:41:07
+Size: 212 GiB
+Errors: 0
