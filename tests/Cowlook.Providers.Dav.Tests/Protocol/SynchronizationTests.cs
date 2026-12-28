@@ -257,6 +257,38 @@ public sealed class SynchronizationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Busy_times_are_read_as_the_server_writes_them()
+    {
+        var question = "";
+        _server.Handler = (context, body) =>
+        {
+            question = $"{context.Request.Method} {context.Request.Path} {context.Request.ContentType}\n{body}";
+            return Reply(context, 200, """
+                <?xml version="1.0" encoding="utf-8"?><n1:schedule-response xmlns:n1="urn:ietf:params:xml:ns:caldav"><n1:response><n1:recipient>mailto:Ann@example.org</n1:recipient>
+                <n1:request-status>2.0;Success</n1:request-status><n1:calendar-data>BEGIN:VCALENDAR
+                METHOD:REPLY
+                BEGIN:VFREEBUSY
+                FREEBUSY;FBTYPE=BUSY:20270102T000000Z/20270103T235959Z
+                FREEBUSY;FBTYPE=BUSY:20261229T090000Z/20261229T103000Z,20261230T090000Z/PT1H
+                FREEBUSY;FBTYPE=FREE:20261231T090000Z/20261231T103000Z
+                FREEBUSY:nonsense
+                END:VFREEBUSY
+                END:VCALENDAR</n1:calendar-data></n1:response>
+                <n1:response><n1:recipient>mailto:ben@example.org</n1:recipient><n1:request-status>3.7;Invalid Calendar User</n1:request-status></n1:response></n1:schedule-response>
+                """.ReplaceLineEndings("\n").Replace("                ", "", StringComparison.Ordinal));
+        };
+        var window = new Interval(Instant.FromUtc(2026, 12, 28, 0, 0), Instant.FromUtc(2027, 1, 10, 0, 0));
+        var people = await _server.Open(DavDialect.Sogo).Calendars.Sharing!.ListBusyAsync(["ann@example.org", "ben@example.org", "cat@example.org"], window, Token);
+        Assert.Equal(["ann@example.org", "ben@example.org", "cat@example.org"], people.Select(person => person.Address));
+        Assert.Equal([new(Instant.FromUtc(2026, 12, 29, 9, 0), Instant.FromUtc(2026, 12, 29, 10, 30)), new(Instant.FromUtc(2026, 12, 30, 9, 0), Instant.FromUtc(2026, 12, 30, 10, 0))], people[0].Busy);
+        Assert.Equal([new LocalDate(2027, 1, 2), new LocalDate(2027, 1, 3)], people[0].BusyDays);
+        Assert.All(people.Skip(1), person => Assert.Null(person.Busy));
+        Assert.StartsWith($"POST {Principal}Calendar/personal/ text/calendar", Uri.UnescapeDataString(question).Replace(Uri.UnescapeDataString(Principal), Principal, StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Contains("DTSTART:20261228T000000Z\r\nDTEND:20270110T000000Z\r\nORGANIZER:mailto:me@example.org\r\nATTENDEE:mailto:ann@example.org\r\n", question, StringComparison.Ordinal);
+        await Assert.ThrowsAsync<ArgumentException>(() => _server.Open(DavDialect.Sogo).Calendars.Sharing!.ListBusyAsync(["ann@example.org\r\nX:1"], window, Token));
+    }
+
+    [Fact]
     public async Task Somebody_who_cannot_be_invited_is_named()
     {
         _server.Handler = (context, body) => (context.Request.Method, context.Request.Path.Value) switch

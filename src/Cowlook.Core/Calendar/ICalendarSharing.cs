@@ -1,4 +1,5 @@
 using Cowlook.Core.Providers;
+using NodaTime;
 
 namespace Cowlook.Core.Calendar;
 
@@ -28,4 +29,8 @@ public interface ICalendarSharing
 
     /// <summary>Takes a calendar of a colleague out of the list. Nothing in it changes.</summary>
     Task UnsubscribeAsync(string calendarKey, CancellationToken cancellationToken);
+
+    /// <summary>When people are busy, without a word about what they do. Anybody at the server may ask.</summary>
+    /// <returns>One for each address, in the same order.</returns>
+    Task<IReadOnlyList<PersonBusyPeriods>> ListBusyAsync(IReadOnlyList<string> addresses, Interval window, CancellationToken cancellationToken);
 }

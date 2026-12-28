@@ -72,6 +72,10 @@
                 }
             </div>
         </div>
+        @if (CanInvite && Edit.HasAttendees)
+        {
+            <BusyTimesPanel Edit="Edit" TimeChosen="TakeTimes" />
+        }
         @if (Edit.CanRepeat)
         {
             <div class="cl-form-row"><Icon Name="repeat" /><RecurrenceEditor Value="Edit.Recurrence" ValueChanged="value => Edit.Recurrence = value" Start="Edit.StartDate" FirstDay="FirstDay" /></div>

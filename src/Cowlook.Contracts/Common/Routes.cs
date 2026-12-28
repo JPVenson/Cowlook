@@ -68,6 +68,7 @@ public static class Routes
 
     /// <summary>What colleagues share with the person.</summary>
     public const string SharedCalendars = "shared-calendars";
+    public const string BusyTimes = "busy-times/query";
     public const string Events = "events";
     public const string EventWindow = "events/query";
     public const string EventMove = "actions/move-event";

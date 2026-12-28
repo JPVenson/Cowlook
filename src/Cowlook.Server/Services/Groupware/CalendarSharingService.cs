@@ -5,6 +5,8 @@ using Cowlook.Core.Identifiers;
 using Cowlook.Core.Providers;
 using Cowlook.Core.Repositories;
 using Cowlook.Server.Services.Compose;
+using NodaTime;
+using NodaTime.Text;
 
 namespace Cowlook.Server.Services.Groupware;
 
@@ -12,6 +14,9 @@ internal sealed class CalendarSharingService(
     ICalendarRepository calendars, IGroupwareAccountRepository groupware, IAccountRepository accounts, IGroupwareEngine engine, IAuditRepository audit, IUnitOfWork unitOfWork,
     IServiceScopeFactory scopes, ObjectIndexer objects, ContactIndexer contacts, TimeProvider clock) : ICalendarSharingService
 {
+    private const int MaxBusyDays = 31;
+    private const int MaxPeople = 50;
+
     public async Task<CalendarShareList> ListAsync(PrincipalScope scope, Guid calendarId, CancellationToken cancellationToken)
     {
         var calendar = await FindOwnAsync(scope, calendarId, cancellationToken);
@@ -100,6 +105,32 @@ internal sealed class CalendarSharingService(
 
         return (FindAdded(await calendars.ListAsync(scope, cancellationToken), account.Id, owner, request.Key) ?? throw new ResourceNotFoundException("calendar"))
             .ToSummary(await groupware.FindAsync(account.Scope, cancellationToken));
+    }
+
+    public async Task<BusyTimes> ListBusyAsync(PrincipalScope scope, BusyQuery query, CancellationToken cancellationToken)
+    {
+        var account = await FindAccountAsync(scope, query.AccountId, cancellationToken);
+        var zone = GroupwareInput.ToZone(query.Zone);
+        if (query.To < query.From || query.To.DayNumber - query.From.DayNumber > MaxBusyDays)
+        {
+            throw GroupwareRefusedException.Invalid("/to", "The last day has to follow the first one and may be 31 days later.");
+        }
+
+        if (query.People.Count is 0 or > MaxPeople)
+        {
+            throw GroupwareRefusedException.Invalid("/people", "There have to be between 1 and 50 people.");
+        }
+
+        var addresses = query.People.Select((person, index) => ToAddress(person, $"/people/{index}")).ToList();
+        var window = new Interval(StartOf(query.From), StartOf(query.To.AddDays(1)));
+        var people = await RunAsync(account.Scope, sharing => sharing.ListBusyAsync(addresses, window, CancellationToken.None), cancellationToken);
+        return new([.. people.Select(person => new PersonBusyTimes(person.Address, person.Busy is not null,
+            [.. (person.Busy ?? []).Concat(person.BusyDays.Select(day => new Interval(zone.AtStartOfDay(day).ToInstant(), zone.AtStartOfDay(day.PlusDays(1)).ToInstant())))
+                .Where(period => period.Start < window.End && period.End > window.Start).OrderBy(period => period.Start).ThenBy(period => period.End)
+                .Select(period => new BusyPeriod(Print(Instant.Max(period.Start, window.Start)), Print(Instant.Min(period.End, window.End))))]))]);
+
+        Instant StartOf(DateOnly day) => zone.AtStartOfDay(LocalDate.FromDateOnly(day)).ToInstant();
+        string Print(Instant instant) => LocalDateTimePattern.GeneralIso.Format(instant.InZone(zone).LocalDateTime);
     }
 
     private static async Task<CalendarShareList> ReadAsync(ICalendarSharing sharing, CalendarDto calendar) =>

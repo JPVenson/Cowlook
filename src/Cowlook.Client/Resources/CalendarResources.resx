@@ -354,4 +354,16 @@
   <data name="Calendar.WebNotice.close" xml:space="preserve"><value>Got it</value></data>
   <data name="Calendar.Add.colleague" xml:space="preserve"><value>From a colleague</value></data>
   <data name="Calendar.Add.colleague.hint" xml:space="preserve"><value>A calendar somebody at this mail server shares with you.</value></data>
+  <data name="Calendar.Busy" xml:space="preserve"><value>Busy times</value></data>
+  <data name="Calendar.Busy.you" xml:space="preserve"><value>You</value></data>
+  <data name="Calendar.Busy.unknown" xml:space="preserve"><value>No information</value></data>
+  <data name="Calendar.Busy.loading" xml:space="preserve"><value>Looking when everybody is free…</value></data>
+  <data name="Calendar.Busy.failed" xml:space="preserve"><value>The calendar server does not say who is busy right now.</value></data>
+  <data name="Calendar.Busy.nobody" xml:space="preserve"><value>Everybody is free at this time.</value></data>
+  <data name="Calendar.Busy.nobodyKnown" xml:space="preserve"><value>Nobody is busy at this time, as far as is known.</value></data>
+  <data name="Calendar.Busy.some" xml:space="preserve"><value>Busy at this time: {0}</value></data>
+  <data name="Calendar.Busy.onlyYou" xml:space="preserve"><value>You are busy at this time.</value></data>
+  <data name="Calendar.Busy.take" xml:space="preserve"><value>Take the next free time: {0}</value></data>
+  <data name="Calendar.Busy.at" xml:space="preserve"><value>Busy {0}</value></data>
+  <data name="Calendar.Busy.free" xml:space="preserve"><value>Free all day</value></data>
 </root>

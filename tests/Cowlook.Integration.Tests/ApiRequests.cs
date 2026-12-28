@@ -42,6 +42,7 @@ internal static partial class ApiRequests
         ["putCalendarShares"] = new("""PUT calendars/{calendarId}/sharing {"person":"ben@example.test","normal":"read","private":"busy","confidential":"busy"}""", Refusal: HttpStatusCode.UnprocessableEntity),
         ["deleteCalendarShares"] = new("DELETE calendars/{calendarId}/sharing?person=ben@example.test", Refusal: HttpStatusCode.UnprocessableEntity),
         ["getSharedCalendars"] = new("GET shared-calendars?accountId={accountId}&owner=ben@example.test", Refusal: HttpStatusCode.UnprocessableEntity),
+        ["postBusyTimes"] = new("""POST busy-times/query {"accountId":"{accountId}","people":["ben@example.test"],"from":"2026-12-28","to":"2026-12-30","zone":"Europe/Berlin"}""", Refusal: HttpStatusCode.UnprocessableEntity),
         ["postSharedCalendars"] = new("""POST shared-calendars {"accountId":"{accountId}","owner":"ben@example.test","key":"personal"}""", Refusal: HttpStatusCode.UnprocessableEntity),
         ["postMessageWindow"] = new("""POST messages/query {"scope":{"folderIds":["{inboxId}"]}}"""),
         ["postMessageList"] = new("""POST messages/get {"ids":["{messageId}"]}""", IgnoresUnknown: true),

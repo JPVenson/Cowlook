@@ -23,4 +23,7 @@ public interface ISharingService
 
     /// <summary>Adds a calendar of a colleague. The lists of calendars and tasks learn of it over the stream.</summary>
     Task<SharingAnswer<CalendarSummary>> AddSharedAsync(Guid accountId, string owner, string key);
+
+    /// <summary>When people of the same mail server are busy.</summary>
+    Task<SharingAnswer<BusyTimes>> FindBusyAsync(BusyQuery query);
 }

@@ -251,6 +251,19 @@
 .cl-form-row > .cl-icon { margin-block-start: 7px; color: var(--cl-muted); }
 .cl-form-row > :not(.cl-icon) { flex: 1; min-inline-size: 0; }
 .cl-form-row .cl-times { grid-template-columns: 170px 120px; margin-block: 0 6px; }
+.cl-busy h3 { margin: 6px 0; font-size: 14px; }
+.cl-busy h3 > span { color: var(--cl-muted); font-weight: 400; }
+.cl-busy ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.cl-busy ul[aria-busy="true"] { opacity: .6; }
+.cl-busy li { position: relative; display: grid; grid-template-columns: minmax(80px, 30%) minmax(0, 1fr); align-items: center; gap: 10px; }
+.cl-busy-line { position: relative; block-size: 24px; border-radius: var(--cl-small); background: var(--cl-alt); box-shadow: inset 0 0 0 1px var(--cl-stroke); overflow: hidden; }
+.cl-busy-hours .cl-busy-line { block-size: 16px; background: none; box-shadow: none; overflow: visible; }
+.cl-busy-hours i { position: absolute; color: var(--cl-muted); font-size: 11px; font-style: normal; }
+.cl-busy-line small { padding-inline: 8px; color: var(--cl-muted); line-height: 24px; }
+.cl-busy-line b { position: absolute; inset-block: 0; background: repeating-linear-gradient(135deg, var(--cl-muted) 0 3px, transparent 3px 6px); opacity: .75; }
+.cl-busy-event { position: absolute; inset-block: 0; border: 2px solid var(--cl-accent); border-radius: 3px; }
+.cl-busy li[data-cl-state="busy"] .cl-busy-event { border-color: var(--cl-danger); }
+.cl-busy .cl-hint { margin: 8px 0 4px; }
 .cl-form-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .cl-form-pair .cl-field { margin: 0; }
 .cl-form-row textarea { resize: vertical; }
@@ -335,5 +348,6 @@
     .cl-selected-day, .cl-drop { outline: 2px solid Highlight; outline-offset: -2px; }
     .cl-calendar-check .cl-icon { stroke: CanvasText; }
     .cl-navigator td[aria-selected="true"] { border-block-end: 3px solid Highlight; }
+    .cl-busy-line b { forced-color-adjust: none; background: CanvasText; }
     .cl-navigator td button[aria-current], .cl-day-number[aria-current], .cl-day-head[aria-current] { outline: 2px solid Highlight; }
 }

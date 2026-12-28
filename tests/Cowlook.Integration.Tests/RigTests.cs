@@ -161,6 +161,13 @@ public sealed class RigTests(CowlookServer server)
             Assert.Contains("Open", titles);
             Assert.DoesNotContain(titles, title => title.Contains("Secret", StringComparison.Ordinal));
 
+            // Whoever plans a meeting sees when somebody is busy, and nothing else.
+            var busy = (await SendAsync(second, HttpMethod.Post, "busy-times/query", new(theirs.Account, [Owner, "nobody-there@rig.test", "ann@example.org"], new(2027, 1, 5), new(2027, 1, 5), "Europe/Berlin"),
+                contract.BusyQuery, contract.BusyTimes)).People;
+            Assert.Equal([(Owner, true), ("nobody-there@rig.test", false), ("ann@example.org", false)], busy.Select(person => (person.Address, person.IsKnown)));
+            Assert.Equal([new("2027-01-05T09:00:00", "2027-01-05T10:00:00"), new("2027-01-05T09:00:00", "2027-01-05T10:00:00")], busy[0].Periods);
+            Assert.Empty(busy[1].Periods);
+
             // The same as a list of tasks, in which both of them write.
             var lists = (await second.GetFromJsonAsync("api/v1/task-lists?today=2026-12-28", contract.TaskListResponse, _token))!.Items;
             Assert.True(lists.Single(list => list.CalendarId == added.Id) is { CanLeave: true, CanWrite: true, Owner: Owner });

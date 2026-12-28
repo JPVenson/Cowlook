@@ -52,6 +52,11 @@ public sealed class EventEdit
     /// <summary>The version the person looks at.</summary>
     public string? Etag => _original?.Summary.Etag;
     public EventSummary? Original => _original?.Summary;
+
+    /// <summary>When the event is as it is stored, or null for a new one.</summary>
+    public (DateTime Start, DateTime End, string Zone)? StoredTimes => IsNew ? null
+        : _before.IsAllDay ? (_before.StartDate.ToDateTime(TimeOnly.MinValue), _before.EndDate.AddDays(1).ToDateTime(TimeOnly.MinValue), _zoneBefore)
+        : (_before.StartDate.ToDateTime(_before.StartTime), _before.EndDate.ToDateTime(_before.EndTime), _zoneBefore);
     public bool IsNew => _original is null;
     public string Title { get; set; }
     public string Location { get; set; }

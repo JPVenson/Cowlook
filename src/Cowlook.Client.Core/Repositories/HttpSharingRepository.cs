@@ -28,6 +28,9 @@ public sealed class HttpSharingRepository(ApiClient api) : ISharingRepository
     public Task<CalendarSummary> AddSharedAsync(SharedCalendarRequest request, CancellationToken cancellationToken) => api.SendAsync(
         HttpMethod.Post, Routes.SharedCalendars, request, CowlookJsonContext.Default.SharedCalendarRequest, CowlookJsonContext.Default.CalendarSummary, cancellationToken);
 
+    public Task<BusyTimes> ListBusyAsync(BusyQuery query, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Post, Routes.BusyTimes, query, CowlookJsonContext.Default.BusyQuery, CowlookJsonContext.Default.BusyTimes, cancellationToken);
+
     private static string FolderRoute(Guid id) => $"{Routes.Folders}/{id}/{Routes.FolderShares}";
 
     private static string CalendarRoute(Guid id) => $"{Routes.Calendars}/{id}/{Routes.CalendarShares}";

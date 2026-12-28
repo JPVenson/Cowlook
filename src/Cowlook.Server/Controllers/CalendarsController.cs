@@ -63,4 +63,8 @@ public sealed class CalendarsController(ICalendarService calendars, ICalendarImp
     /// <summary>Adds a calendar of a colleague to those of this person.</summary>
     [HttpPost(Routes.SharedCalendars), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), GroupwareProblems, TakesBody]
     public Task<CalendarSummary> AddSharedAsync([FromBody] SharedCalendarRequest request, CancellationToken cancellationToken) => sharing.AddSharedAsync(Scope, request, cancellationToken);
+
+    /// <summary>When people of this mail server are busy, without what they do.</summary>
+    [HttpPost(Routes.BusyTimes), RequestSizeLimit(32 * 1024), GroupwareProblems, TakesBody]
+    public Task<BusyTimes> QueryBusyAsync([FromBody] BusyQuery query, CancellationToken cancellationToken) => sharing.ListBusyAsync(Scope, query, cancellationToken);
 }

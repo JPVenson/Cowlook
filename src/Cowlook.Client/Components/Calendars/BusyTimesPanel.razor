@@ -1,0 +1,40 @@
+@if (AccountId is not null && Others.Count > 0)
+{
+    <div class="cl-form-row cl-busy">
+        <Icon Name="people" />
+        <div>
+            <h3>@Text["Calendar.Busy"] <span>@Text.Date(Edit.StartDate, "weekdayDay")</span></h3>
+            <ul aria-busy="@(isLoading ? "true" : "false")">
+                <li class="cl-busy-hours" aria-hidden="true"><span></span><span class="cl-busy-line">@foreach (var hour in Hours)
+                {<i style="@Place(hour, hour)">@hour.Hour.ToString(Text.Culture)</i>}</span></li>
+                @foreach (var person in Everybody)
+                {
+                    var periods = plan?.PeriodsOf(person.Address);
+                    <li @key="person.Address" data-cl-busy="@person.Address" data-cl-state="@StateOf(person.Address)">
+                        <span class="cl-truncate" title="@person.Address">@(person.Address == Session.MailboxAddress ? Text["Calendar.Busy.you"] : person.Name ?? person.Address)</span>
+                        <span class="cl-busy-line" aria-hidden="true">
+                            @if (periods is null && plan is not null)
+                            {
+                                <small>@Text["Calendar.Busy.unknown"]</small>
+                            }
+                            @foreach (var (start, end) in Shown(periods))
+                            {
+                                <b style="@Place(start, end)"></b>
+                            }
+                            @if (periods is not null && !Edit.IsAllDay)
+                            {
+                                <i class="cl-busy-event" style="@Place(Start, End)"></i>
+                            }
+                        </span>
+                        <span class="cl-sr-only">@Describe(periods)</span>
+                    </li>
+                }
+            </ul>
+            <p class="cl-hint" role="status">@Summary</p>
+            @if (Proposal is { } proposal)
+            {
+                <button type="button" class="cl-link" data-cl-command="calendar.event.takeFree" @onclick="() => TimeChosen.InvokeAsync((proposal, proposal + (End - Start)))">@Text.Say("Busy.take", $"{Text.Date(DateOnly.FromDateTime(proposal), "weekdayDay")}, {Text.Hours(proposal, proposal + (End - Start))}")</button>
+            }
+        </div>
+    </div>
+}

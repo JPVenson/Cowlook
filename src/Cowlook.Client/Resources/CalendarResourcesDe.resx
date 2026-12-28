@@ -354,4 +354,16 @@
   <data name="Calendar.WebNotice.close" xml:space="preserve"><value>Verstanden</value></data>
   <data name="Calendar.Add.colleague" xml:space="preserve"><value>Von jemand anderem</value></data>
   <data name="Calendar.Add.colleague.hint" xml:space="preserve"><value>Ein Kalender, den jemand auf diesem Mailserver mit dir teilt.</value></data>
+  <data name="Calendar.Busy" xml:space="preserve"><value>Zeiten der Teilnehmer</value></data>
+  <data name="Calendar.Busy.you" xml:space="preserve"><value>Sie</value></data>
+  <data name="Calendar.Busy.unknown" xml:space="preserve"><value>Keine Angaben</value></data>
+  <data name="Calendar.Busy.loading" xml:space="preserve"><value>Es wird nachgesehen, wann alle frei sind…</value></data>
+  <data name="Calendar.Busy.failed" xml:space="preserve"><value>Der Kalenderserver sagt gerade nicht, wer beschäftigt ist.</value></data>
+  <data name="Calendar.Busy.nobody" xml:space="preserve"><value>Zu dieser Zeit sind alle frei.</value></data>
+  <data name="Calendar.Busy.nobodyKnown" xml:space="preserve"><value>Soweit bekannt, ist zu dieser Zeit niemand beschäftigt.</value></data>
+  <data name="Calendar.Busy.some" xml:space="preserve"><value>Zu dieser Zeit beschäftigt: {0}</value></data>
+  <data name="Calendar.Busy.onlyYou" xml:space="preserve"><value>Zu dieser Zeit sind Sie beschäftigt.</value></data>
+  <data name="Calendar.Busy.take" xml:space="preserve"><value>Nächste freie Zeit übernehmen: {0}</value></data>
+  <data name="Calendar.Busy.at" xml:space="preserve"><value>Beschäftigt {0}</value></data>
+  <data name="Calendar.Busy.free" xml:space="preserve"><value>Den ganzen Tag frei</value></data>
 </root>

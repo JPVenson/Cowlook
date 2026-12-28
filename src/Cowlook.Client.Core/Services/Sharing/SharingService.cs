@@ -28,6 +28,8 @@ public sealed class SharingService(ISharingRepository repository, ClientSession 
     public Task<SharingAnswer<CalendarSummary>> AddSharedAsync(Guid accountId, string owner, string key) =>
         AskAsync(token => repository.AddSharedAsync(new(accountId, owner, key), token));
 
+    public Task<SharingAnswer<BusyTimes>> FindBusyAsync(BusyQuery query) => AskAsync(token => repository.ListBusyAsync(query, token));
+
     private async Task<SharingAnswer<T>> AskAsync<T>(Func<CancellationToken, Task<T>> ask)
         where T : class
     {

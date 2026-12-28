@@ -19,4 +19,7 @@ public interface ICalendarSharingService
 
     /// <summary>Adds a calendar of a colleague. It goes again when it is deleted, which leaves the calendar itself alone.</summary>
     Task<CalendarSummary> AddSharedAsync(PrincipalScope scope, SharedCalendarRequest request, CancellationToken cancellationToken);
+
+    /// <summary>When people of this mail server are busy.</summary>
+    Task<BusyTimes> ListBusyAsync(PrincipalScope scope, BusyQuery query, CancellationToken cancellationToken);
 }

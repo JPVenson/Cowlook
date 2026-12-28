@@ -20,4 +20,6 @@ public interface ISharingRepository
     Task<SharedCalendarList> ListSharedAsync(Guid accountId, string owner, CancellationToken cancellationToken);
 
     Task<CalendarSummary> AddSharedAsync(SharedCalendarRequest request, CancellationToken cancellationToken);
+
+    Task<BusyTimes> ListBusyAsync(BusyQuery query, CancellationToken cancellationToken);
 }
