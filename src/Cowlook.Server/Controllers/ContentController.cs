@@ -3,6 +3,7 @@ using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services.Compose;
+using Cowlook.Server.Services.Groupware;
 using Cowlook.Server.Services.Mail;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -11,7 +12,8 @@ namespace Cowlook.Server.Controllers;
 
 /// <summary>Pictures and downloads. A failure is a bare status, because nobody reads more in a picture.</summary>
 [Route(Routes.ApiPrefix), ContentEndpoint, EnableRateLimiting(RateLimits.Content)]
-public sealed class ContentController(IMessageContentService messages, IRemoteImageService remoteImages, IDraftService drafts) : ControllerBase
+public sealed class ContentController(
+    IMessageContentService messages, IRemoteImageService remoteImages, IDraftService drafts, IContactService contacts) : ControllerBase
 {
     private PrincipalScope Scope => SessionCookie.FindSession(HttpContext)!.Scope;
 
@@ -45,6 +47,10 @@ public sealed class ContentController(IMessageContentService messages, IRemoteIm
     [HttpGet("images/drafts/{draftId:guid}/{attachmentId:guid}")]
     public Task<IActionResult> GetDraftImageAsync(Guid draftId, Guid attachmentId, CancellationToken cancellationToken) => SendAsync(async () =>
         new SafeFileResult(await drafts.OpenFileAsync(Scope, draftId, attachmentId, cancellationToken), downloadName: null, TimeSpan.FromDays(1)));
+
+    [HttpGet("contacts/{contactId:guid}/photo")]
+    public Task<IActionResult> GetContactPhotoAsync(Guid contactId, CancellationToken cancellationToken) => SendAsync(async () =>
+        new SafeFileResult(new MemoryStream(await contacts.ReadPhotoAsync(Scope, contactId, cancellationToken)), downloadName: null, TimeSpan.FromMinutes(10)));
 
     [HttpGet("images/remote/{token}")]
     public async Task<IActionResult> GetRemoteImageAsync(string token, CancellationToken cancellationToken) =>

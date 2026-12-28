@@ -47,6 +47,13 @@ public interface ICalendarObjectEditor
     string SetResponse(string raw, string? occurrenceKey, string attendeeAddress, ResponseStatus response, EditContext context);
 
     /// <summary>
+    /// Takes over the occurrences that an organiser sent on their own, in place of what the series says about them. Their lines stay as
+    /// they came, so the next message can be compared with them.
+    /// </summary>
+    /// <param name="message">A text with exceptions of the same series.</param>
+    string MergeOccurrences(string raw, string message, EditContext context);
+
+    /// <summary>
     /// Turns floating times into times of the given zone. SOGo needs this, because it would store them as UTC.
     /// </summary>
     string ResolveFloatingTimes(string raw, DateTimeZone zone);

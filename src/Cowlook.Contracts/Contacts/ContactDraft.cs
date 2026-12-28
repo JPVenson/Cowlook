@@ -1,0 +1,15 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Cowlook.Contracts;
+
+/// <summary>A new contact. At least a name, a company or an address is needed.</summary>
+/// <param name="DisplayName">Null is made from the name, the company or the first address.</param>
+public sealed record ContactDraft(
+    ContactName? Name = null,
+    [DisplayText(255)] string? DisplayName = null,
+    [ItemCount(50)] IReadOnlyList<ContactEmail>? Emails = null,
+    [ItemCount(50)] IReadOnlyList<ContactPhone>? Phones = null,
+    [StringLength(255)] string? Company = null,
+    [StringLength(255)] string? Department = null,
+    [StringLength(255)] string? JobTitle = null,
+    [StringLength(16_000)] string? Notes = null);

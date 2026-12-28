@@ -1,0 +1,46 @@
+using Cowlook.Core.Contacts;
+using Cowlook.Core.Identifiers;
+using Cowlook.Core.Providers;
+
+namespace Cowlook.Core.Repositories;
+
+/// <summary>Address books and what is in them.</summary>
+public interface IContactRepository
+{
+    /// <summary>Every address book of the person in display order.</summary>
+    Task<IReadOnlyList<AddressBookDto>> ListBooksAsync(PrincipalScope scope, CancellationToken cancellationToken);
+
+    /// <summary>Makes the address books those the server has listed.</summary>
+    Task ReplaceBooksAsync(
+        AccountScope scope, IReadOnlyList<ListedAddressBookDto> books, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <param name="checkpoint">Null makes the next pass compare everything.</param>
+    /// <param name="comparedAt">Null keeps the stored time.</param>
+    Task SetCheckpointAsync(
+        AccountScope scope, AddressBookId id, SyncCheckpoint? checkpoint, DateTimeOffset? comparedAt, CancellationToken cancellationToken);
+
+    /// <summary>Contacts without their text, in the order of their names.</summary>
+    /// <param name="words">Folded words that all have to occur.</param>
+    Task<IReadOnlyList<ContactDto>> ListAsync(PrincipalScope scope, IReadOnlyCollection<AddressBookId> books, IReadOnlyList<string> words,
+        ContactKind? kind, int skip, int take, CancellationToken cancellationToken);
+
+    /// <summary>How many contacts of the same selection begin with each letter. Everything else counts for <c>#</c>.</summary>
+    Task<IReadOnlyDictionary<char, int>> CountByInitialAsync(PrincipalScope scope, IReadOnlyCollection<AddressBookId> books,
+        IReadOnlyList<string> words, ContactKind? kind, CancellationToken cancellationToken);
+
+    Task<ContactDto?> FindAsync(PrincipalScope scope, ContactId id, CancellationToken cancellationToken);
+
+    /// <summary>Finds contacts by what a distribution list says about its members: the last part of the key, or the UID.</summary>
+    Task<IReadOnlyDictionary<string, ContactDto>> FindMembersAsync(
+        AccountScope scope, IReadOnlyCollection<string> references, CancellationToken cancellationToken);
+
+    /// <summary>What a synchronisation compares with the server.</summary>
+    Task<IReadOnlyList<CachedObjectVersion>> ListVersionsAsync(AccountScope scope, AddressBookId bookId, CancellationToken cancellationToken);
+
+    /// <inheritdoc cref="ICalendarItemRepository.ApplyAsync"/>
+    /// <returns>Whether something was left out, so that the address book has to be compared once more.</returns>
+    Task<bool> ApplyAsync(AccountScope scope, AddressBookId bookId, IReadOnlyList<IndexedContactDto> contacts, IReadOnlyCollection<string> removedKeys,
+        long change, long? unlessChangedAfter, CancellationToken cancellationToken);
+
+    Task RemoveAsync(AccountScope scope, ContactId id, CancellationToken cancellationToken);
+}

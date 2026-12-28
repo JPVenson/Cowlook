@@ -165,6 +165,38 @@ internal abstract class CollectionProvider(DavSession session, DavOptions option
         return await ConfirmAsync(path, response, cancellationToken);
     }
 
+    public async Task<WriteResult> MoveAsync(RemoteObject item, string targetCollectionKey, CancellationToken cancellationToken)
+    {
+        var path = await CheckObjectAsync(item.Key, cancellationToken);
+        var target = await CheckCollectionAsync(targetCollectionKey, cancellationToken);
+        ArgumentException.ThrowIfNullOrEmpty(item.Version);
+        if (await FindVersionAsync(path, cancellationToken) != item.Version)
+        {
+            return await DescribeConflictAsync(path, cancellationToken);
+        }
+
+        var destination = target + path[(path.LastIndexOf('/') + 1)..];
+        var response = await session.SendAsync(new("MOVE", path) { Destination = destination }, cancellationToken);
+        if (response.IsMissing)
+        {
+            return new(WriteOutcome.Gone, null);
+        }
+
+        if (response.Status == HttpStatusCode.PreconditionFailed)
+        {
+            return new(WriteOutcome.AlreadyExists, await FindAsync(destination, cancellationToken));
+        }
+
+        if (!response.IsSuccess)
+        {
+            throw Refuse(response);
+        }
+
+        // SOGo ignores the name in the request and takes the UID.
+        return new(WriteOutcome.Applied, await FindAsync(destination, cancellationToken) ?? await FindByUidAsync(target, item.Raw, cancellationToken)
+            ?? throw new ProviderException(ProviderErrorKind.ProtocolViolation, "The moved resource cannot be found."));
+    }
+
     public async Task<WriteResult> DeleteAsync(string key, string version, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(version);

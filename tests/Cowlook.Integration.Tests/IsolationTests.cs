@@ -11,20 +11,20 @@ using Xunit;
 namespace Cowlook.Integration.Tests;
 
 /// <summary>Nobody reaches the rows of somebody else (architecture/06, section 10).</summary>
-public sealed class IsolationTests(CowlookServer server)
+public sealed partial class IsolationTests(CowlookServer server)
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
 
     private sealed record Victim(TestUser User, AccountId Account, FolderId Folder, SessionId Session, MessageId Message, ThreadId Thread,
-        DraftDto Draft, SendOperationDto Operation, IdentityDto Identity, SignatureDto Signature)
+        DraftDto Draft, SendOperationDto Operation, IdentityDto Identity, SignatureDto Signature, GroupwareVictim Groupware)
     {
         public IEnumerable<Guid> Ids =>
-            [User.Scope.PrincipalId.Value, Account.Value, Folder.Value, Session.Value, Message.Value, Thread.Value, Draft.Id, Operation.Id, Identity.Id, Signature.Id];
+            [User.Scope.PrincipalId.Value, Account.Value, Folder.Value, Session.Value, Message.Value, Thread.Value, Draft.Id, Operation.Id, Identity.Id, Signature.Id, .. Groupware.Ids];
     }
 
     /// <summary>One attack per repository method. The first test fails when a method has none.</summary>
-    private Dictionary<string, Func<IServiceProvider, PrincipalScope, Victim, Task<object?>>> Attacks => new()
+    private Dictionary<string, Func<IServiceProvider, PrincipalScope, Victim, Task<object?>>> Attacks => new(GroupwareAttacks)
     {
         ["IPrincipalRepository.GetAsync(PrincipalScope)"] = async (services, scope, _) =>
             await services.GetRequiredService<IPrincipalRepository>().GetAsync(scope, _token),
@@ -176,9 +176,16 @@ public sealed class IsolationTests(CowlookServer server)
     {
         var victim = await CreateVictimAsync();
         var before = await SnapshotAsync(victim.User.Scope);
-        foreach (var (name, attack) in Attacks)
+        var attacks = Attacks;
+        var attackers = new List<TestUser>();
+        foreach (var group in attacks.Chunk(10))
         {
-            var attacker = await TestUser.SignInAsync(server);
+            // More at once than the mail server takes connections would only make it refuse some.
+            attackers.AddRange(await Task.WhenAll(group.Select(_ => TestUser.SignInAsync(server))));
+        }
+
+        foreach (var ((name, attack), attacker) in attacks.Zip(attackers))
+        {
 
             // Once with the scope of the victim, once with the attacker's own scope and the ids of the victim.
             foreach (var claimed in new[] { victim.User.Scope, attacker.Scope })
@@ -267,6 +274,7 @@ public sealed class IsolationTests(CowlookServer server)
     private async Task<Victim> CreateVictimAsync()
     {
         var user = await TestUser.SignInAsync(server, MailServer.Letter("Private"));
+        var groupware = await FillCalendarsAsync(user);
         return await server.Services.InScopeAsync(user.Scope, async services =>
         {
             var account = Assert.Single(await services.GetRequiredService<IAccountRepository>().ListAsync(user.Scope, _token));
@@ -292,7 +300,7 @@ public sealed class IsolationTests(CowlookServer server)
             }
 
             var message = Assert.Single(await services.GetRequiredService<CowlookDbContext>().Messages.ToListAsync(_token));
-            return new Victim(user, account.Id, folders[0].Id, session.Id, new(message.Id), new(message.ThreadId), draft, operation, identity, signature);
+            return new Victim(user, account.Id, folders[0].Id, session.Id, new(message.Id), new(message.ThreadId), draft, operation, identity, signature, groupware);
         });
     }
 
@@ -318,7 +326,7 @@ public sealed class IsolationTests(CowlookServer server)
         [
             await database.Principals.CountAsync(_token), await database.Accounts.CountAsync(_token),
             await database.ChangeScopes.CountAsync(_token), await database.UserSettings.CountAsync(_token),
-            await database.Containers.CountAsync(_token), await database.Folders.CountAsync(_token),
+            await database.Containers.CountAsync(row => row.Kind == "mailFolder", _token), await database.Folders.CountAsync(_token),
             await database.Sessions.CountAsync(_token)
         ];
     }
@@ -346,7 +354,8 @@ public sealed class IsolationTests(CowlookServer server)
             await database.SendOperations.AsNoTracking().ToListAsync(_token),
             await database.Identities.AsNoTracking().ToListAsync(_token),
             await database.Signatures.AsNoTracking().ToListAsync(_token),
-            await database.People.AsNoTracking().ToListAsync(_token)
+            await database.People.AsNoTracking().ToListAsync(_token),
+            await SnapshotCalendarsAsync(database)
         });
     });
 

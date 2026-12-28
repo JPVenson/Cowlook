@@ -33,6 +33,26 @@ internal sealed class ContactsProvider(DavSession session, DavOptions options) :
         return [.. books.DistinctBy(book => book.Key)];
     }
 
+    public async Task<RemoteAddressBook> CreateAddressBookAsync(Guid id, string name, CancellationToken cancellationToken)
+    {
+        var homes = await Session.GetHomesAsync(cancellationToken);
+        if (homes.AddressBookHomes.Count == 0)
+        {
+            throw new ProviderException(ProviderErrorKind.NotSupported, "The account has no address books.");
+        }
+
+        // RFC 5689. There is no request of CardDAV for it.
+        var path = homes.AddressBookHomes[0] + id.ToString("D") + "/";
+        var response = await Session.SendAsync(new("MKCOL", path)
+        {
+            Xml = new(DavNames.Dav + "mkcol", new XElement(DavNames.Dav + "set", new XElement(DavNames.Dav + "prop",
+                new XElement(DavNames.ResourceType, new XElement(DavNames.Dav + "collection"), new XElement(DavNames.AddressBook)),
+                new XElement(DavNames.DisplayName, name))))
+        }, cancellationToken);
+        return (await ListAddressBooksAsync(cancellationToken)).FirstOrDefault(book => book.Key == path)
+            ?? throw (response.IsSuccess ? new ProviderException(ProviderErrorKind.ProtocolViolation, "The new address book cannot be found.") : DavErrors.From(response));
+    }
+
     protected override async Task<IReadOnlyList<string>> GetHomesAsync(CancellationToken cancellationToken) =>
         (await Session.GetHomesAsync(cancellationToken)).AddressBookHomes;
 

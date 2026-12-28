@@ -53,6 +53,13 @@ internal sealed class CalendarObjectEditor(ITimeZoneCatalog catalog, RecurrenceE
         return editor.Write();
     }
 
+    public string MergeOccurrences(string raw, string message, EditContext context)
+    {
+        var editor = Open(raw, context);
+        editor.TakeExceptions(Open(message, context));
+        return editor.Write();
+    }
+
     public string ResolveFloatingTimes(string raw, DateTimeZone zone)
     {
         var editor = Open(raw, new(Instant.MinValue, []));

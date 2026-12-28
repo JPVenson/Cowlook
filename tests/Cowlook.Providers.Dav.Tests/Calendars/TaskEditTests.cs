@@ -34,6 +34,15 @@ public sealed class TaskEditTests
     }
 
     [Fact]
+    public void A_task_without_any_date_has_reminders_at_a_fixed_time()
+    {
+        var bare = Samples.Calendar("BEGIN:VTODO", "UID:b", "DTSTAMP:20260101T000000Z", "SUMMARY:Call", "END:VTODO");
+        var changed = Update(bare, new() { Reminders = [new(null, Duration.Zero, At: Samples.Now)] });
+        Assert.Contains("TRIGGER;VALUE=DATE-TIME:20270102T030405Z\r\n", changed, StringComparison.Ordinal);
+        Assert.Equal(Samples.Now, Assert.Single(Samples.Parse(changed).Tasks.Single().Reminders).At);
+    }
+
+    [Fact]
     public void A_reminder_of_a_task_without_a_start_counts_from_its_due_time() =>
         Assert.Contains("TRIGGER;RELATED=END:-P1D\r\n",
             Update(Task, new() { Reminders = [new(null, Duration.FromDays(-1))] }), StringComparison.Ordinal);

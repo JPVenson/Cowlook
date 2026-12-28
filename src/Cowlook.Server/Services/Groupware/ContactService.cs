@@ -1,0 +1,262 @@
+using Cowlook.Contracts;
+using Cowlook.Core.Errors;
+using Cowlook.Core.Identifiers;
+using Cowlook.Core.Mail;
+using Cowlook.Core.Providers;
+using Cowlook.Core.Repositories;
+using NodaTime;
+using Model = Cowlook.Core.Contacts;
+
+namespace Cowlook.Server.Services.Groupware;
+
+internal sealed class ContactService(
+    IContactRepository contacts, IGroupwareEngine engine, ContactIndexer indexer, Model.IContactCardEditor editor, TimeProvider clock) : IContactService
+{
+    private const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#";
+
+    public async Task<IReadOnlyList<AddressBookSummary>> ListBooksAsync(PrincipalScope scope, CancellationToken cancellationToken)
+    {
+        var books = await contacts.ListBooksAsync(scope, cancellationToken);
+        var usual = FindDefault(books)?.Id;
+        return [.. books.Select(book => new AddressBookSummary(book.Id.Value, book.AccountId.Value, book.Listed.Name, book.Listed.Kind.ToName(), book.Listed.IsWritable,
+            book.Id == usual, book.ContactCount, book.ComparedAt is not null))];
+    }
+
+    public async Task<ContactWindow> QueryAsync(PrincipalScope scope, ContactQuery query, CancellationToken cancellationToken)
+    {
+        var books = (await contacts.ListBooksAsync(scope, cancellationToken)).ToDictionary(book => book.Id);
+        if (query.AddressBookIds?.Any(id => !books.ContainsKey(new(id))) == true)
+        {
+            throw new ResourceNotFoundException("address book");
+        }
+
+        IReadOnlyCollection<AddressBookId> chosen = query.AddressBookIds is { } wanted ? [.. wanted.Select(id => new AddressBookId(id))] : books.Keys;
+        var words = SearchText.ToWords(query.Text) ?? [];
+        Model.ContactKind? kind = query.Kind is { } name ? GroupwareInput.ToValue<Model.ContactKind>(name) : null;
+        var counts = await contacts.CountByInitialAsync(scope, chosen, words, kind, cancellationToken);
+        var rows = await contacts.ListAsync(scope, chosen, words, kind, query.Position, query.Limit, cancellationToken);
+        var letters = new Dictionary<string, int>();
+        var position = 0;
+        foreach (var letter in Letters.Where(counts.ContainsKey))
+        {
+            letters.Add(letter.ToString(), position);
+            position += counts[letter];
+        }
+
+        return new([.. rows.Select(row => ToSummary(row, books[row.AddressBookId]))], position, query.Position, letters);
+    }
+
+    public async Task<ContactDetail> GetAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
+        await DescribeAsync(contacts, scope, await FindAsync(contacts, scope, new(id), cancellationToken), cancellationToken);
+
+    public async Task<ContactDetail> CreateAsync(PrincipalScope scope, ContactCreateRequest request, CancellationToken cancellationToken)
+    {
+        var books = await contacts.ListBooksAsync(scope, cancellationToken);
+        var book = (request.AddressBookId is { } wanted ? books.FirstOrDefault(book => book.Id.Value == wanted) : FindDefault(books)) ?? throw new ResourceNotFoundException("address book");
+        if (await contacts.FindAsync(scope, new(request.Id), cancellationToken) is { } existing)
+        {
+            // Sent once more after a lost answer.
+            return await DescribeAsync(contacts, scope, existing, cancellationToken);
+        }
+
+        CheckWritable(book);
+        var draft = request.Contact;
+        var name = ToName(draft.Name);
+        var displayName = Clean(draft.DisplayName) ?? MakeDisplayName(name, Clean(draft.Company), Clean(draft.Emails is [var first, ..] ? first.Address : null))
+            ?? throw GroupwareRefusedException.Invalid("/contact/name", "A name, a company or an address is needed.");
+        var raw = editor.Create(new()
+        {
+            Uid = request.Id.ToString("D"),
+            DisplayName = displayName,
+            Name = name,
+            Emails = ToEmails(draft.Emails ?? [], "/contact/emails"),
+            Phones = ToPhones(draft.Phones ?? []),
+            Organization = ToOrganization(draft.Company, draft.Department),
+            JobTitle = Clean(draft.JobTitle),
+            Note = Clean(draft.Notes)
+        }, book.Listed.CardVersion, Now());
+        var account = new AccountScope(scope.PrincipalId, book.AccountId);
+        await engine.RunAsync(account, async (providers, services) =>
+        {
+            var result = await providers.Contacts.CreateAsync(new(book.Listed.RemoteKey, request.Id.ToString("D"), PayloadFormat.VCard, raw), CancellationToken.None);
+            if (result.Current is not { } stored || (result.Outcome == WriteOutcome.AlreadyExists && indexer.Parse(stored.Raw)?.Uid != request.Id.ToString("D")))
+            {
+                throw new GroupwareRefusedException(ProblemCodes.AlreadyExists);
+            }
+
+            await StoreAsync(services, account, book.Id, new(request.Id), stored);
+            return true;
+        }, cancellationToken);
+        return await GetAsync(scope, request.Id, cancellationToken);
+    }
+
+    public async Task<ContactDetail> ChangeAsync(PrincipalScope scope, Guid id, ContactChangeRequest request, string? ifMatch, CancellationToken cancellationToken)
+    {
+        await WriteAsync(scope, new(id), ifMatch, raw =>
+        {
+            var old = indexer.Parse(raw) ?? throw new GroupwareRefusedException(ProblemCodes.ProviderRefused, "The stored contact is damaged.");
+            if (old.Kind == Model.ContactKind.List)
+            {
+                throw new GroupwareRefusedException(ProblemCodes.UnsupportedByAccount, "A distribution list cannot be changed here.");
+            }
+
+            var name = request.Name is null ? null : ToName(request.Name);
+            var organization = request.Company is null && request.Department is null ? old.Organization : ToOrganization(
+                request.Company ?? old.Organization?.Name, request.Department ?? (old.Organization?.Units is [var unit, ..] ? unit : null));
+
+            var emails = request.Emails is { } wanted ? ToEmails(wanted, "/emails") : null;
+
+            // A display name that was made from the other fields goes on following them. One that somebody chose stays.
+            var follows = old.DisplayName == MakeDisplayName(old.Name, old.Organization?.Name, FirstOf(old.Emails));
+            var made = MakeDisplayName(request.Name is null ? old.Name : name, organization?.Name, FirstOf(emails ?? old.Emails));
+            return editor.Update(raw, new()
+            {
+                DisplayName = Clean(request.DisplayName) ?? (follows ? made : null),
+                Name = GroupwareInput.ChangeIf(request.Name is not null, name),
+                Emails = emails,
+                Phones = request.Phones is { } phones ? ToPhones(phones) : null,
+                Organization = GroupwareInput.ChangeIf(request.Company is not null || request.Department is not null, organization),
+                JobTitle = GroupwareInput.ToChange(request.JobTitle),
+                Note = GroupwareInput.ToChange(request.Notes),
+                RemovePhoto = request.RemovePhoto
+            }, Now());
+        }, cancellationToken);
+        return await GetAsync(scope, id, cancellationToken);
+    }
+
+    public Task DeleteAsync(PrincipalScope scope, Guid id, string? ifMatch, CancellationToken cancellationToken) => WriteAsync(scope, new(id), ifMatch, _ => null, cancellationToken);
+
+    public async Task<byte[]> ReadPhotoAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
+        indexer.ReadPhoto((await FindAsync(contacts, scope, new(id), cancellationToken)).Raw!) ?? throw new ResourceNotFoundException("photo");
+
+    private static AddressBookDto? FindDefault(IReadOnlyList<AddressBookDto> books) =>
+        books.FirstOrDefault(book => book.Listed is { IsWritable: true, Kind: Model.AddressBookKind.Personal }) ?? books.FirstOrDefault(book => book.Listed.IsWritable);
+
+    private static void CheckWritable(AddressBookDto book)
+    {
+        if (!book.Listed.IsWritable)
+        {
+            throw new GroupwareRefusedException(ProblemCodes.PermissionDenied, "The address book is read-only.");
+        }
+    }
+
+    private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private static Model.ContactName? ToName(ContactName? name) =>
+        name is null ? null : new Model.ContactName(Clean(name.Family), Clean(name.Given), Clean(name.Additional), Clean(name.Prefix), Clean(name.Suffix)) is { IsEmpty: false } result ? result : null;
+
+    private static string? Compose(Model.ContactName? name) => name is null ? null
+        : Clean(string.Join(' ', new[] { name.Prefix, name.Given, name.Additional, name.Family, name.Suffix }.Where(part => !string.IsNullOrEmpty(part))));
+
+    private static string? MakeDisplayName(Model.ContactName? name, string? company, string? address) => Compose(name) ?? company ?? address;
+
+    private static string? FirstOf(IReadOnlyList<Model.ContactEmail> emails) => emails is [var email, ..] ? email.Address : null;
+
+    private static Model.ContactOrganization? ToOrganization(string? company, string? department) =>
+        Clean(company) is null && Clean(department) is null ? null : new(Clean(company), Clean(department) is { } unit ? [unit] : []);
+
+    private static IReadOnlyList<Model.ContactEmail> ToEmails(IReadOnlyList<ContactEmail> emails, string pointer) => [.. emails.Select((email, index) =>
+        email.Address.Trim() is var address && address.Contains('@', StringComparison.Ordinal) && !address.Any(sign => char.IsWhiteSpace(sign) || char.IsControl(sign))
+            ? new Model.ContactEmail(address, GroupwareInput.ToValue<Model.ContactValueUse>(email.Use), email.IsPreferred, Clean(email.Label))
+            : throw GroupwareRefusedException.Invalid($"{pointer}/{index}/address", "This is no mail address."))];
+
+    private static IReadOnlyList<Model.ContactPhone> ToPhones(IReadOnlyList<ContactPhone> phones) => [.. phones.Select(phone => new Model.ContactPhone(phone.Number.Trim(),
+        GroupwareInput.ToValue<Model.PhoneKind>(phone.Kind), GroupwareInput.ToValue<Model.ContactValueUse>(phone.Use), phone.IsPreferred, Clean(phone.Label)))];
+
+    private static ContactSummary ToSummary(ContactDto contact, AddressBookDto book)
+    {
+        var summary = contact.Summary;
+        return new(contact.Id.Value, contact.AddressBookId.Value, contact.AccountId.Value, summary.Kind.ToName(), summary.DisplayName, summary.SortName,
+            summary.Emails is [var email, ..] ? email : null, summary.Phone, summary.Company, summary.JobTitle, summary.Kind == Model.ContactKind.List ? summary.MemberCount : null,
+            summary.HasPhoto, book.Listed.IsWritable && summary.Kind != Model.ContactKind.List, GroupwareMapping.ToEtag(contact.Change));
+    }
+
+    private static async Task<ContactDto> FindAsync(IContactRepository repository, PrincipalScope scope, ContactId id, CancellationToken cancellationToken) =>
+        await repository.FindAsync(scope, id, cancellationToken) ?? throw new ResourceNotFoundException("contact");
+
+    private Instant Now() => Instant.FromDateTimeOffset(clock.GetUtcNow());
+
+    private async Task StoreAsync(IServiceProvider services, AccountScope account, AddressBookId book, ContactId id, RemoteObject stored)
+    {
+        await services.GetRequiredService<GroupwareStore>().ChangeAsync(account, StateTypes.Contact, [book.Value], change => services.GetRequiredService<IContactRepository>()
+            .ApplyAsync(account, book, [indexer.Index(stored, id)], [], change, null, CancellationToken.None), CancellationToken.None);
+    }
+
+    /// <param name="edit">Makes the new text. Null deletes the contact.</param>
+    private async Task WriteAsync(PrincipalScope scope, ContactId id, string? ifMatch, Func<string, string?> edit, CancellationToken cancellationToken)
+    {
+        var known = await FindAsync(contacts, scope, id, cancellationToken);
+        var book = (await contacts.ListBooksAsync(scope, cancellationToken)).Single(book => book.Id == known.AddressBookId);
+        CheckWritable(book);
+        var account = new AccountScope(scope.PrincipalId, known.AccountId);
+        await engine.RunAsync(account, async (providers, services) =>
+        {
+            var repository = services.GetRequiredService<IContactRepository>();
+            var current = await FindAsync(repository, scope, id, CancellationToken.None);
+            var isStale = ifMatch is not null && ifMatch != "*" && ifMatch != GroupwareMapping.ToEtag(current.Change);
+            for (var attempt = 0; !isStale; attempt++)
+            {
+                string? text;
+                try
+                {
+                    text = edit(current.Raw!);
+                }
+                catch (FormatException)
+                {
+                    throw new GroupwareRefusedException(ProblemCodes.ProviderRefused, "The stored contact is damaged.");
+                }
+
+                if (text == current.Raw)
+                {
+                    return true;
+                }
+
+                var result = text is null
+                    ? await providers.Contacts.DeleteAsync(current.RemoteKey, current.RemoteVersion ?? "", CancellationToken.None)
+                    : await providers.Contacts.UpdateAsync(new(current.RemoteKey, current.RemoteVersion, PayloadFormat.VCard, text), CancellationToken.None);
+                if (result.Current is not { } stored)
+                {
+                    await services.GetRequiredService<GroupwareStore>().ChangeAsync(account, StateTypes.Contact, [book.Id.Value], _ => repository.RemoveAsync(account, id, CancellationToken.None), CancellationToken.None);
+                    return text is null ? true : throw new ResourceNotFoundException("contact");
+                }
+
+                await StoreAsync(services, account, book.Id, id, stored);
+                current = await FindAsync(repository, scope, id, CancellationToken.None);
+                if (result.Outcome == WriteOutcome.Applied || (result.Outcome == WriteOutcome.Unconfirmed && text is not null && edit(stored.Raw) == stored.Raw))
+                {
+                    return true;
+                }
+
+                // Somebody else was faster. Without a version the change is made once more on what is there now.
+                isStale = attempt != 0 || ifMatch is not null;
+            }
+
+            throw new GroupwareRefusedException(ProblemCodes.StateMismatch)
+            {
+                CurrentEtag = GroupwareMapping.ToEtag(current.Change), Current = new(Contact: await DescribeAsync(repository, scope, current, CancellationToken.None))
+            };
+        }, cancellationToken);
+    }
+
+    private async Task<ContactDetail> DescribeAsync(IContactRepository repository, PrincipalScope scope, ContactDto stored, CancellationToken cancellationToken)
+    {
+        var book = (await repository.ListBooksAsync(scope, cancellationToken)).Single(book => book.Id == stored.AddressBookId);
+        var contact = indexer.Parse(stored.Raw!) ?? throw new ResourceNotFoundException("contact");
+        var members = contact.Members.Count == 0 ? new Dictionary<string, ContactDto>() : await repository.FindMembersAsync(new(scope.PrincipalId, stored.AccountId),
+            [.. contact.Members.Select(ReferenceOf).OfType<string>()], cancellationToken);
+        return new(ToSummary(stored, book),
+            contact.Name is { IsEmpty: false } name ? new(name.Given, name.Family, name.Additional, name.Prefix, name.Suffix) : null, contact.Nickname,
+            [.. contact.Emails.Select(email => new ContactEmail(email.Address, email.Use.ToName(), email.IsPreferred, email.Label))],
+            [.. contact.Phones.Select(phone => new ContactPhone(phone.Number, phone.Kind.ToName(), phone.Use.ToName(), phone.IsPreferred, phone.Label))],
+            contact.Organization?.Name, contact.Organization?.Units is [var unit, ..] ? unit : null, contact.JobTitle, contact.Note, contact.Categories,
+            [.. contact.Members.Select(member =>
+            {
+                var known = ReferenceOf(member) is { } reference ? members.GetValueOrDefault(reference) : null;
+                return new ContactMember(member.Name ?? known?.Summary.DisplayName, member.Address ?? (known?.Summary.Emails is [var email, ..] ? email : null), known?.Id.Value);
+            })],
+            contact.LastModifiedAt?.ToDateTimeOffset());
+    }
+
+    private static string? ReferenceOf(Model.ContactMember member) => member.Reference is not { } reference ? null
+        : UidKey.From(reference.StartsWith("urn:uuid:", StringComparison.OrdinalIgnoreCase) ? reference["urn:uuid:".Length..] : reference[(reference.LastIndexOf('/') + 1)..]);
+}

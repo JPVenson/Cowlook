@@ -49,6 +49,11 @@ public sealed class ContractTests
             return DateTimeOffset.UnixEpoch.AddDays(1);
         }
 
+        if (type == typeof(DateOnly))
+        {
+            return new DateOnly(2026, 12, 28);
+        }
+
         if (type.IsPrimitive)
         {
             return Convert.ChangeType(1, type, System.Globalization.CultureInfo.InvariantCulture);

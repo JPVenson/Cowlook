@@ -1,9 +1,11 @@
 namespace Cowlook.Persistence.Entities;
 
-/// <summary>core.container: the durable id of a folder. It survives a purge of the cache (D-61).</summary>
+/// <summary>core.container: the durable id of a folder, a calendar or an address book. It survives a purge of the cache (D-61).</summary>
 internal sealed class ContainerEntity
 {
     public const string MailFolder = "mailFolder";
+    public const string Calendar = "calendar";
+    public const string AddressBook = "addressBook";
 
     public required Guid AccountId { get; init; }
     public required Guid Id { get; init; }

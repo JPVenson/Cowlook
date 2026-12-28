@@ -1,0 +1,362 @@
+using Cowlook.Contracts;
+using Cowlook.Core.Calendar;
+using Cowlook.Core.Contacts;
+using Cowlook.Core.Errors;
+using Cowlook.Core.Identifiers;
+using Cowlook.Core.Providers;
+using Cowlook.Core.Repositories;
+using NodaTime;
+
+namespace Cowlook.Server.Services.Groupware;
+
+/// <summary>Compares the calendars and address books of one account with the server and stores what has changed (architecture/09, 5.3 and 9.2).</summary>
+internal sealed class GroupwareReader(
+    AccountScope account, IServiceScopeFactory scopes, ObjectIndexer objects, ContactIndexer contacts, TimeProvider clock)
+{
+    /// <summary>The server's marker can hide a change. Once a day every version is compared.</summary>
+    private static readonly TimeSpan FullInterval = TimeSpan.FromDays(1);
+
+    private const int RebuildStep = 100;
+    private const int ListAttempts = 5;
+
+    private readonly PrincipalScope _principal = new(account.PrincipalId);
+    private GroupwareAccountDto? _account;
+    private DateTimeOffset _nextMaintenance;
+
+    /// <param name="noteLoading">Called if something is read for the first time, which takes longer.</param>
+    public async Task RunAsync(IGroupwareProviders providers, bool withBooks, Action noteLoading, CancellationToken cancellationToken)
+    {
+        _account ??= await ReadAccountAsync(providers.Calendars, cancellationToken);
+        var (calendars, markers) = await ListCalendarsAsync(providers.Calendars, _account, cancellationToken);
+        if (calendars.Any(calendar => calendar.ComparedAt is null))
+        {
+            noteLoading();
+        }
+
+        await MaintainAsync(_account, cancellationToken);
+
+        // A calendar somebody waits for comes first.
+        foreach (var calendar in calendars.OrderByDescending(calendar => calendar.Preference.IsVisible))
+        {
+            await SkipIfGoneAsync(() => ReadCalendarAsync(providers.Calendars, calendar, markers[calendar.Listed.RemoteKey], _account, cancellationToken));
+        }
+
+        if (withBooks)
+        {
+            await ReadBooksAsync(providers.Contacts, cancellationToken);
+        }
+    }
+
+    /// <summary>Reads the list of calendars and stores it if it has changed.</summary>
+    public async Task<(IReadOnlyList<CalendarDto> Calendars, IReadOnlyDictionary<string, string?> Markers)> ListCalendarsAsync(
+        ICalendarProvider provider, GroupwareAccountDto info, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; attempt < ListAttempts; attempt++)
+        {
+            if (await TryListCalendarsAsync(provider, info, cancellationToken) is { } result)
+            {
+                return result;
+            }
+        }
+
+        throw new ProviderException(ProviderErrorKind.Transient, "The list of calendars changes all the time.");
+    }
+
+    /// <returns>Null if a calendar was created, changed or deleted while the server was asked.</returns>
+    private async Task<(IReadOnlyList<CalendarDto> Calendars, IReadOnlyDictionary<string, string?> Markers)?> TryListCalendarsAsync(
+        ICalendarProvider provider, GroupwareAccountDto info, CancellationToken cancellationToken)
+    {
+        var position = await InScopeAsync(services => services.GetRequiredService<GroupwareStore>().GetListPositionAsync(account, cancellationToken));
+        var remote = await provider.ListCalendarsAsync(cancellationToken);
+        if (remote.Count == 0 && info.CanCreateCalendars)
+        {
+            // SOGo makes the first calendar by itself. Elsewhere somebody has to.
+            await provider.CreateCalendarAsync(new(Guid.CreateVersion7(), "Calendar", null, CalendarContents.Events | CalendarContents.Tasks), cancellationToken);
+            remote = await provider.ListCalendarsAsync(cancellationToken);
+        }
+
+        var serverDefault = FindDefault(remote);
+        var listed = remote.Select(calendar => new ListedCalendarDto(calendar.Key, calendar.Name, calendar.Description, calendar.Color, calendar.OwnerAddress,
+            calendar.Access, calendar.Kind, calendar.Contents, calendar.Capabilities, calendar == serverDefault)).ToList();
+        return await InScopeAsync<(IReadOnlyList<CalendarDto>, IReadOnlyDictionary<string, string?>)?>(async services =>
+        {
+            var repository = services.GetRequiredService<ICalendarRepository>();
+            var known = await repository.ListAsync(_principal, cancellationToken);
+            if (!known.Select(calendar => calendar.Listed).ToHashSet().SetEquals(listed))
+            {
+                var isStored = await services.GetRequiredService<GroupwareStore>().TryReplaceListAsync(account, position, async () =>
+                {
+                    await repository.ReplaceAllAsync(account, listed, FindIds(listed), SuggestPreferences(listed, known), clock.GetUtcNow(), cancellationToken);
+                    await FollowAsync(repository, known, cancellationToken);
+                }, cancellationToken);
+                if (!isStored)
+                {
+                    return null;
+                }
+
+                known = await repository.ListAsync(_principal, cancellationToken);
+            }
+
+            return (known, (IReadOnlyDictionary<string, string?>)remote.ToDictionary(calendar => calendar.Key, calendar => calendar.ChangeMarker));
+        });
+    }
+
+    /// <summary>Somebody can delete a calendar while it is read. The others go on, and the next pass finds out what is left.</summary>
+    private static async Task SkipIfGoneAsync(Func<Task> read)
+    {
+        try
+        {
+            await read();
+        }
+        catch (Exception exception) when (exception is ResourceNotFoundException or ProviderException { Kind: ProviderErrorKind.NotFound })
+        {
+            // Its checkpoint has not moved, so nothing is lost if it is still there.
+        }
+    }
+
+    /// <summary>The calendar in which invitations arrive. On SOGo it is the one that cannot be deleted.</summary>
+    private static RemoteCalendar? FindDefault(IReadOnlyList<RemoteCalendar> calendars) => calendars
+        .Where(calendar => calendar.Kind == CalendarKind.Own && calendar.Contents.HasFlag(CalendarContents.Events) && calendar.Capabilities.HasFlag(CalendarCapabilities.WriteEvents))
+        .OrderBy(calendar => calendar.Capabilities.HasFlag(CalendarCapabilities.ManageCalendar)).ThenBy(calendar => calendar.Key, StringComparer.Ordinal).FirstOrDefault();
+
+    /// <summary>
+    /// A calendar that cowlook has made is named after the id its client chose. It gets that id whoever sees it first, the command that
+    /// made it or a synchronisation beside it.
+    /// </summary>
+    private static Dictionary<string, CalendarId> FindIds(List<ListedCalendarDto> listed) => listed
+        .Select(calendar => (calendar.RemoteKey, IsId: Guid.TryParseExact(calendar.RemoteKey.TrimEnd('/').Split('/')[^1], "D", out var id) && id.Version == 7, Id: id))
+        .Where(item => item.IsId).DistinctBy(item => item.Id).ToDictionary(item => item.RemoteKey, item => new CalendarId(item.Id), StringComparer.Ordinal);
+
+    private static Dictionary<string, CalendarPreferenceDto> SuggestPreferences(List<ListedCalendarDto> listed, IReadOnlyList<CalendarDto> known)
+    {
+        var used = known.Select(calendar => calendar.Preference.Color).Concat(listed.Select(calendar => calendar.Color).OfType<string>()).ToList();
+        var position = known.Select(calendar => calendar.Preference.SortOrder).DefaultIfEmpty().Max();
+        var result = new Dictionary<string, CalendarPreferenceDto>(StringComparer.Ordinal);
+        foreach (var calendar in listed.OrderByDescending(calendar => calendar.IsServerDefault).ThenBy(calendar => calendar.Kind).ThenBy(calendar => calendar.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            var color = calendar.Color ?? CalendarColors.Choose(used);
+            used.Add(color);
+            result.Add(calendar.RemoteKey, new(color, null, IsVisible: true, ++position, RemindersEnabled: calendar.Kind == CalendarKind.Own, IsDefault: false, IsDefaultTaskList: false));
+        }
+
+        return result;
+    }
+
+    /// <summary>Takes over a colour that another program has set, and sees to it that there is one default calendar.</summary>
+    private async Task FollowAsync(ICalendarRepository repository, IReadOnlyList<CalendarDto> before, CancellationToken cancellationToken)
+    {
+        var calendars = await repository.ListAsync(_principal, cancellationToken);
+        var forEvents = Choose(calendars, CalendarContents.Events, preference => preference.IsDefault);
+        var forTasks = Choose(calendars, CalendarContents.Tasks, preference => preference.IsDefaultTaskList);
+        foreach (var calendar in calendars)
+        {
+            var old = before.FirstOrDefault(other => other.Id == calendar.Id)?.Listed.Color;
+            var preference = calendar.Preference with
+            {
+                Color = calendar.Listed.Color is { } color && old is not null && color != old ? color : calendar.Preference.Color,
+                IsDefault = calendar.Id == forEvents, IsDefaultTaskList = calendar.Id == forTasks
+            };
+            if (preference != calendar.Preference)
+            {
+                await repository.SetPreferenceAsync(account, calendar.Id, preference, cancellationToken);
+            }
+        }
+    }
+
+    private static CalendarId? Choose(IReadOnlyList<CalendarDto> calendars, CalendarContents contents, Func<CalendarPreferenceDto, bool> isChosen)
+    {
+        var usable = calendars.Where(calendar => calendar.Listed.Contents.HasFlag(contents) && calendar.Listed.Capabilities.HasFlag(CalendarCapabilities.WriteEvents)).ToList();
+        return (usable.Find(calendar => isChosen(calendar.Preference)) ?? usable.Find(calendar => calendar.Listed.IsServerDefault) ?? usable.FirstOrDefault())?.Id;
+    }
+
+    private async Task<GroupwareAccountDto> ReadAccountAsync(ICalendarProvider provider, CancellationToken cancellationToken)
+    {
+        var info = await provider.GetInfoAsync(cancellationToken);
+        var result = new GroupwareAccountDto(info.UserAddresses, info.OrganizerAddresses is [var organizer, ..] ? organizer : null, info.Scheduling.OrganizerMail, info.Scheduling.Replies, info.CanCreateCalendars);
+        await InScopeAsync(async services =>
+        {
+            await services.GetRequiredService<IGroupwareAccountRepository>().PutAsync(account, result, cancellationToken);
+            return true;
+        });
+        return result;
+    }
+
+    private async Task ReadCalendarAsync(
+        ICalendarProvider provider, CalendarDto calendar, string? marker, GroupwareAccountDto info, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var isFull = calendar.ComparedAt is not { } last || now - last > FullInterval;
+        var position = await InScopeAsync(services => services.GetRequiredService<GroupwareStore>().GetPositionAsync(account, cancellationToken));
+        var cache = new CacheView(this, services => services.GetRequiredService<ICalendarItemRepository>().ListVersionsAsync(account, calendar.Id, cancellationToken));
+        if (calendar.ComparedAt is null)
+        {
+            // What is around today comes first, so that a view fills quickly.
+            var today = Instant.FromDateTimeOffset(now);
+            await StoreAsync(await provider.QueryRangeAsync(calendar.Listed.RemoteKey, new(today - Duration.FromDays(30), today + Duration.FromDays(90)), calendar.Listed.Contents, cancellationToken), []);
+        }
+
+        var hasSkipped = false;
+        await foreach (var batch in provider.SyncAsync(new(calendar.Listed.RemoteKey, calendar.Checkpoint, marker, isFull, cache), cancellationToken))
+        {
+            hasSkipped |= batch.Upserts.Count + batch.RemovedKeys.Count != 0 && await StoreAsync(batch.Upserts, batch.RemovedKeys);
+            if (batch.Checkpoint is { } checkpoint && (hasSkipped || isFull || checkpoint != calendar.Checkpoint))
+            {
+                await InScopeAsync(async services =>
+                {
+                    await services.GetRequiredService<GroupwareStore>().SetCheckpointAsync(account, calendar.Id, hasSkipped ? null : checkpoint, isFull ? now : null, cancellationToken);
+                    return true;
+                });
+                if (calendar.ComparedAt is null)
+                {
+                    // It is complete now, which clients show.
+                    await InScopeAsync(async services =>
+                    {
+                        await services.GetRequiredService<GroupwareStore>().ChangeAsync(account, StateTypes.Calendar, null, _ => Task.CompletedTask, cancellationToken);
+                        return true;
+                    });
+                }
+            }
+        }
+
+        Task<bool> StoreAsync(IReadOnlyList<RemoteObject> upserts, IReadOnlyList<string> removed)
+        {
+            var indexed = upserts.Select(item => objects.Index(item, null, info)).ToList();
+            return InScopeAsync(services => services.GetRequiredService<GroupwareStore>().ApplyAsync(account, calendar.Id, indexed, removed, position, null, cancellationToken));
+        }
+    }
+
+    /// <summary>Moves the period of the stored occurrences along, and reads objects again that an older version of cowlook has stored.</summary>
+    private async Task MaintainAsync(GroupwareAccountDto info, CancellationToken cancellationToken)
+    {
+        if (clock.GetUtcNow() < _nextMaintenance)
+        {
+            return;
+        }
+
+        while (await InScopeAsync(async services =>
+        {
+            var repository = services.GetRequiredService<ICalendarItemRepository>();
+            var outdated = await repository.ListOutdatedAsync(account, objects.VersionFor(info), objects.NeededUntil, RebuildStep, cancellationToken);
+            foreach (var group in outdated.GroupBy(item => item.CalendarId))
+            {
+                await services.GetRequiredService<GroupwareStore>().ApplyAsync(account, group.Key,
+                    [.. group.Select(item => objects.Index(new(item.RemoteKey, item.RemoteVersion, PayloadFormat.ICalendar, item.Raw), item.Id, info))], [], null, null, cancellationToken);
+            }
+
+            return outdated.Count == RebuildStep;
+        }))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        await InScopeAsync(async services =>
+        {
+            await services.GetRequiredService<IReminderStateRepository>().DeleteExpiredAsync(account, clock.GetUtcNow(), cancellationToken);
+            return true;
+        });
+        _nextMaintenance = clock.GetUtcNow() + FullInterval;
+    }
+
+    private async Task ReadBooksAsync(IContactsProvider provider, CancellationToken cancellationToken)
+    {
+        var remote = await provider.ListAddressBooksAsync(cancellationToken);
+        if (remote.All(book => book.Kind != AddressBookKind.Personal))
+        {
+            try
+            {
+                await provider.CreateAddressBookAsync(Guid.CreateVersion7(), "Contacts", cancellationToken);
+                remote = await provider.ListAddressBooksAsync(cancellationToken);
+            }
+            catch (ProviderException exception) when (exception.Kind is ProviderErrorKind.NotSupported or ProviderErrorKind.PermissionDenied or ProviderErrorKind.Rejected)
+            {
+                // Then there are only the ones of other people.
+            }
+        }
+
+        var listed = remote.Select(book => new ListedAddressBookDto(book.Key, book.Name, book.Kind, book.IsWritable, book.CardVersion)).ToList();
+        var books = await InScopeAsync(async services =>
+        {
+            var repository = services.GetRequiredService<IContactRepository>();
+            var known = await repository.ListBooksAsync(_principal, cancellationToken);
+            if (!known.Select(book => book.Listed).ToHashSet().SetEquals(listed))
+            {
+                await services.GetRequiredService<GroupwareStore>().ChangeAsync(account, StateTypes.AddressBook, null,
+                    _ => repository.ReplaceBooksAsync(account, listed, clock.GetUtcNow(), cancellationToken), cancellationToken);
+                known = await repository.ListBooksAsync(_principal, cancellationToken);
+            }
+
+            return known;
+        });
+        foreach (var book in books)
+        {
+            await SkipIfGoneAsync(() => ReadBookAsync(provider, book, remote.First(item => item.Key == book.Listed.RemoteKey).ChangeMarker, cancellationToken));
+        }
+    }
+
+    private async Task ReadBookAsync(IContactsProvider provider, AddressBookDto book, string? marker, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var isFull = book.ComparedAt is not { } last || now - last > FullInterval;
+        if (book.Listed.Kind == AddressBookKind.Directory && !isFull)
+        {
+            // The people of the organisation do not change by the minute (architecture/09, 5.8).
+            return;
+        }
+
+        var position = await InScopeAsync(services => services.GetRequiredService<GroupwareStore>().GetPositionAsync(account, cancellationToken));
+        var cache = new CacheView(this, services => services.GetRequiredService<IContactRepository>().ListVersionsAsync(account, book.Id, cancellationToken));
+        var hasSkipped = false;
+        try
+        {
+            await foreach (var batch in provider.SyncAsync(new(book.Listed.RemoteKey, book.Checkpoint, marker, isFull, cache), cancellationToken))
+            {
+                await InScopeAsync(async services =>
+                {
+                    var store = services.GetRequiredService<GroupwareStore>();
+                    if (batch.Upserts.Count + batch.RemovedKeys.Count != 0)
+                    {
+                        var indexed = batch.Upserts.Select(item => contacts.Index(item, null)).ToList();
+                        await store.ChangeAsync(account, StateTypes.Contact, [book.Id.Value], async change => hasSkipped |=
+                            await services.GetRequiredService<IContactRepository>().ApplyAsync(account, book.Id, indexed, batch.RemovedKeys, change, position, cancellationToken), cancellationToken);
+                    }
+
+                    if (batch.Checkpoint is { } checkpoint && (hasSkipped || isFull || checkpoint != book.Checkpoint))
+                    {
+                        await store.SetCheckpointAsync(account, book.Id, hasSkipped ? null : checkpoint, isFull ? now : null, cancellationToken);
+                    }
+
+                    return true;
+                });
+            }
+        }
+        catch (ProviderException exception) when (exception.Kind == ProviderErrorKind.LimitExceeded)
+        {
+            // A directory of this size is not copied. It is asked again tomorrow.
+            await InScopeAsync(async services =>
+            {
+                await services.GetRequiredService<GroupwareStore>().SetCheckpointAsync(account, book.Id, null, now, cancellationToken);
+                return true;
+            });
+        }
+    }
+
+    /// <summary>One unit of work with one connection, which is given back before the server is asked again.</summary>
+    private async Task<T> InScopeAsync<T>(Func<IServiceProvider, Task<T>> work)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<DataScope>().Bind(new SystemScope(account));
+        return await work(scope.ServiceProvider);
+    }
+
+    private sealed class CacheView(GroupwareReader reader, Func<IServiceProvider, Task<IReadOnlyList<CachedObjectVersion>>> read) : ICachedObjectView
+    {
+        public async IAsyncEnumerable<CachedObjectVersion> ReadAsync([System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            foreach (var version in await reader.InScopeAsync(read))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                yield return version;
+            }
+        }
+    }
+}

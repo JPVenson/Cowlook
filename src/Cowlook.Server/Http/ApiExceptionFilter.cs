@@ -2,6 +2,8 @@ using Cowlook.Contracts;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Rules;
 using Cowlook.Server.Services.Rules;
+using Cowlook.Core.Providers;
+using Cowlook.Server.Services.Groupware;
 using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace Cowlook.Server.Http;
@@ -28,6 +30,8 @@ internal sealed class ApiExceptionFilter : IExceptionFilter
             ResourceNotFoundException => ProblemCodes.NotFound,
             BackEndUnavailableException or CredentialRefusedException or FolderChangedException => ProblemCodes.ProviderUnreachable,
             BackEndRefusedException => ProblemCodes.ProviderRefused,
+            GroupwareRefusedException refusal => refusal.Code,
+            ProviderException { Kind: not ProviderErrorKind.Bug } failure => ProviderProblems.CodeOf(failure.Kind),
             BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } => ProblemCodes.PayloadTooLarge,
             BadHttpRequestException => ProblemCodes.BadRequest,
             RequestRefusedException refusal => refusal.Code,
@@ -35,9 +39,19 @@ internal sealed class ApiExceptionFilter : IExceptionFilter
         };
         if (code is not null)
         {
-            context.Result = (ApiProblems.Create(context.HttpContext, code) with
+            var problem = ApiProblems.Create(context.HttpContext, code);
+            context.Result = (context.Exception switch
             {
-                Detail = (context.Exception as RequestRefusedException)?.Detail ?? (context.Exception as BackEndRefusedException)?.Message
+                RequestRefusedException refusal => problem with { Detail = refusal.Detail },
+                BackEndRefusedException refusal => problem with { Detail = refusal.Message },
+                GroupwareRefusedException refusal => problem with
+                {
+                    Detail = refusal.Detail, CurrentEtag = refusal.CurrentEtag, Current = refusal.Current, Count = refusal.Count, Errors = refusal.Errors
+                },
+
+                // Sanitised by the provider. SOGo names there who cannot be invited.
+                ProviderException { Kind: ProviderErrorKind.PermissionDenied or ProviderErrorKind.Rejected } failure => problem with { Detail = failure.Diagnostic },
+                _ => problem
             }).ToResult();
         }
     }

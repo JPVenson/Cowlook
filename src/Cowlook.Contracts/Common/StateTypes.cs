@@ -19,6 +19,16 @@ public static class StateTypes
     public const string Outbox = "outbox";
     public const string Identity = "identity";
 
+    /// <summary>The list of calendars and task lists, their names, colours and order.</summary>
+    public const string Calendar = "calendar";
+    public const string Event = "event";
+    public const string Task = "task";
+
+    /// <summary>What is due and what was snoozed or dismissed.</summary>
+    public const string Reminder = "reminder";
+    public const string AddressBook = "addressBook";
+    public const string Contact = "contact";
+
     /// <summary>Older mail was fetched. Nothing has changed for a client, so it is in no vector and in no event.</summary>
     public const string Older = "older";
 }

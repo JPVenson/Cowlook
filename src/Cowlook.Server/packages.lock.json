@@ -82,6 +82,12 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
         }
       },
+      "cowlook.providers.dav": {
+        "type": "Project",
+        "dependencies": {
+          "Cowlook.Core": "[1.0.0, )"
+        }
+      },
       "cowlook.providers.imap": {
         "type": "Project",
         "dependencies": {

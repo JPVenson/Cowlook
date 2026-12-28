@@ -21,4 +21,7 @@ public sealed record BackEndOptions(
 {
     /// <summary>False only for the plain mail server of the development environment, which speaks no TLS either.</summary>
     public bool IsMailcow => Type == "mailcow";
+
+    /// <summary>Calendars, tasks and address books. Without a word about it, those of the SOGo that comes with mailcow.</summary>
+    public DavEndpointOptions Dav { get; init; } = new(new($"https://{Hostname}/SOGo/dav/"), IsSogo: true, MaxConcurrentRequests: 4);
 }

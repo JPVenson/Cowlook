@@ -29,6 +29,7 @@ builder.Services.AddCowlookServices(options);
 var backEnd = options.BackEnd!; // The configuration is refused without one.
 builder.Services.AddCowlookApi(backEnd.IsMailcow);
 builder.Services.AddMail(options, backEnd);
+builder.Services.AddGroupware(backEnd);
 KeyRing.Add(builder.Services, options.KeyRing);
 builder.Services.AddLocalization();
 builder.Services.AddRazorComponents().AddInteractiveWebAssemblyComponents();

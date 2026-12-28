@@ -88,6 +88,7 @@ internal sealed class RigInstallation : IAsyncDisposable
             ("Cowlook:Hosting:PublicUrl", publicUrl), ("Cowlook:Broker:Address", brokerAddress),
             ("Cowlook:BackEnds:mailcow:Imap:Port", "993"), ("Cowlook:BackEnds:mailcow:Smtp:Port", "465"), ("Cowlook:BackEnds:mailcow:Sieve:Port", "4190"),
             ("Cowlook:BackEnds:mailcow:Type", "mailcow"), ("Cowlook:BackEnds:mailcow:Hostname", Mailcow.Host),
+            ("Cowlook:BackEnds:mailcow:Dav:BaseUrl", new Uri(Mailcow, "SOGo/dav/").AbsoluteUri), ("Cowlook:BackEnds:mailcow:Dav:MaxConcurrentRequests", "4"),
             ("Cowlook:BackEnds:mailcow:OAuth2:ClientId", (string)client["client_id"]!),
             ("Cowlook:BackEnds:mailcow:Tls:TrustAnchorFile", TrustAnchor),
             ("Cowlook:BackEnds:mailcow:Credentials:AppPassword:InstanceLabel", $"rig-{Guid.NewGuid():N}")

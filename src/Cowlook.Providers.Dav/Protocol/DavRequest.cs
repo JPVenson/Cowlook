@@ -16,6 +16,9 @@ internal sealed record DavRequest(string Method, string Path)
 
     public string? IfMatch { get; init; }
 
+    /// <summary>Where a MOVE puts the resource. Normalised, on the same server.</summary>
+    public string? Destination { get; init; }
+
     /// <summary>Sends <c>If-None-Match: *</c>.</summary>
     public bool MustNotExist { get; init; }
 }

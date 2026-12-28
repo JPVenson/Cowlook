@@ -27,6 +27,8 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
 
     internal FakeSubmission Submission { get; } = new();
 
+    public DavServer Calendars { get; } = new();
+
     public CowlookServer()
     {
         // The library starts a helper that removes containers of crashed runs, and waits for its log by wall-clock time.
@@ -38,7 +40,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
 
     public async ValueTask InitializeAsync()
     {
-        await Task.WhenAll(_postgres.StartAsync(), Mail.StartAsync());
+        await Task.WhenAll(_postgres.StartAsync(), Mail.StartAsync(), Calendars.StartAsync());
 
         // What a set-up script would create. Every server of this process finds it through the variable.
         Directory.CreateDirectory(Path.Combine(_root, "keys"));
@@ -63,6 +65,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         await _postgres.DisposeAsync();
         await Mail.DisposeAsync();
         Submission.Dispose();
+        await Calendars.DisposeAsync();
         Directory.Delete(_root, recursive: true);
     }
 
@@ -125,6 +128,8 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("Cowlook:BackEnds:mailcow:Imap:Port", $"{Mail.Imap.Port}");
         builder.UseSetting("Cowlook:BackEnds:mailcow:Smtp:Port", $"{Submission.Port}");
         builder.UseSetting("Cowlook:BackEnds:mailcow:Sieve:Port", $"{Mail.Sieve.Port}");
+        builder.UseSetting("Cowlook:BackEnds:mailcow:Dav:BaseUrl", Calendars.BaseUrl.AbsoluteUri);
+        builder.UseSetting("Cowlook:BackEnds:mailcow:Dav:MaxConcurrentRequests", "20");
         builder.ConfigureTestServices(services => services.ConfigureDbContext<CowlookDbContext>(
             options => options.AddInterceptors(new OwnerConditionInterceptor())));
     }

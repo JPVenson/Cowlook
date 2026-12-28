@@ -34,6 +34,18 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
     public DbSet<AppPasswordEntity> AppPasswords => Set<AppPasswordEntity>();
     public DbSet<AuditEventEntity> AuditEvents => Set<AuditEventEntity>();
 
+    public DbSet<GroupwareAccountEntity> GroupwareAccounts => Set<GroupwareAccountEntity>();
+    public DbSet<CalendarEntity> Calendars => Set<CalendarEntity>();
+    public DbSet<CalendarPreferenceEntity> CalendarPreferences => Set<CalendarPreferenceEntity>();
+    public DbSet<CalendarObjectEntity> CalendarObjects => Set<CalendarObjectEntity>();
+    public DbSet<CalendarItemEntity> CalendarItems => Set<CalendarItemEntity>();
+    public DbSet<CalendarOccurrenceEntity> CalendarOccurrences => Set<CalendarOccurrenceEntity>();
+    public DbSet<TaskPreferenceEntity> TaskPreferences => Set<TaskPreferenceEntity>();
+    public DbSet<AttendeeReplyEntity> AttendeeReplies => Set<AttendeeReplyEntity>();
+    public DbSet<ReminderStateEntity> ReminderStates => Set<ReminderStateEntity>();
+    public DbSet<AddressBookEntity> AddressBooks => Set<AddressBookEntity>();
+    public DbSet<ContactEntity> Contacts => Set<ContactEntity>();
+
     // The all-zero id owns nothing, so an unbound scope sees no rows.
     private Guid Owner => scope.PrincipalId.Value;
     private Guid? OnlyAccount => scope.AccountId?.Value;
@@ -65,5 +77,16 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
         modelBuilder.Entity<AppPasswordEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<RuleVersionEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<FolderEntity>().HasQueryFilter(row => row.Container!.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<GroupwareAccountEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<CalendarEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<CalendarPreferenceEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<CalendarObjectEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<CalendarItemEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<CalendarOccurrenceEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<TaskPreferenceEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<AttendeeReplyEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<ReminderStateEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<AddressBookEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<ContactEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
     }
 }

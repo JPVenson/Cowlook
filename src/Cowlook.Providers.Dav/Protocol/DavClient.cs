@@ -169,6 +169,12 @@ internal sealed partial class DavClient : IDisposable
             message.Headers.TryAddWithoutValidation("If-Match", version);
         }
 
+        if (request.Destination is { } destination)
+        {
+            message.Headers.TryAddWithoutValidation("Destination", new Uri(address, destination).AbsoluteUri);
+            message.Headers.TryAddWithoutValidation("Overwrite", "F");
+        }
+
         if (request.MustNotExist)
         {
             message.Headers.TryAddWithoutValidation("If-None-Match", "*");

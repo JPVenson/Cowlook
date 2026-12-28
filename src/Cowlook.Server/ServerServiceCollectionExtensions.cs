@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Cowlook.Contracts;
@@ -5,6 +6,7 @@ using Cowlook.Core.Configuration;
 using Cowlook.Core.Credentials;
 using Cowlook.Persistence;
 using Cowlook.Core.Broker;
+using Cowlook.Providers.Dav;
 using Cowlook.Providers.Imap;
 using Cowlook.Providers.Mailcow;
 using Cowlook.Providers.Sieve;
@@ -14,6 +16,7 @@ using Cowlook.Server.Http;
 using Cowlook.Server.Services;
 using Cowlook.Server.Services.Compose;
 using Cowlook.Server.Services.Development;
+using Cowlook.Server.Services.Groupware;
 using Cowlook.Server.Services.Mail;
 using Cowlook.Server.Services.Rules;
 using Cowlook.Server.Services.Sync;
@@ -125,6 +128,40 @@ internal static class ServerServiceCollectionExtensions
             services.AddScoped<SignInFormFilter>();
         }
 
+        return services;
+    }
+
+    /// <summary>Calendars, tasks, contacts and reminders, and the engine that keeps them up to date.</summary>
+    public static IServiceCollection AddGroupware(this IServiceCollection services, BackEndOptions backEnd)
+    {
+        var options = new DavOptions
+        {
+            BaseUrl = backEnd.Dav.BaseUrl, Dialect = backEnd.Dav.IsSogo ? DavDialect.Sogo : DavDialect.Generic, MaxConcurrentRequests = backEnd.Dav.MaxConcurrentRequests
+        };
+        if (backEnd.TrustAnchorFile is { } file)
+        {
+            var roots = new X509Certificate2Collection();
+            roots.ImportFromPemFile(file);
+            options = options with { TrustedRoots = roots };
+        }
+
+        services.AddCowlookDav(options);
+        services.AddSingleton<ObjectIndexer>();
+        services.AddSingleton<ContactIndexer>();
+        services.AddSingleton<GroupwareEngine>();
+        services.AddSingleton<IGroupwareEngine>(provider => provider.GetRequiredService<GroupwareEngine>());
+        services.AddSingleton<IPresenceFollower>(provider => provider.GetRequiredService<GroupwareEngine>());
+        services.AddHostedService(provider => provider.GetRequiredService<GroupwareEngine>());
+        services.AddScoped<GroupwareStore>();
+        services.AddSingleton<CalendarObjectWriter>();
+        services.AddScoped<ICalendarService, CalendarService>();
+        services.AddScoped<EventService>();
+        services.AddScoped<IEventService>(provider => provider.GetRequiredService<EventService>());
+        services.AddScoped<IInvitationService, InvitationService>();
+        services.AddScoped<ITaskService, TaskService>();
+        services.AddScoped<IReminderService, ReminderService>();
+        services.AddScoped<IContactService, ContactService>();
+        services.AddScoped<IContactSuggestions, ContactSuggestions>();
         return services;
     }
 

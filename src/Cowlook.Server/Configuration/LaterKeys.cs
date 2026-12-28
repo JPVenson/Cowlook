@@ -9,7 +9,7 @@ internal static class LaterKeys
     private static readonly (string Release, string[] Patterns)[] Catalog =
     [
         ("R1.1", ["Features:Rules"]),
-        ("R1.2", ["Features:Calendar", "BackEnds:*:Dav:BaseUrl", "BackEnds:*:Dav:MaxConcurrentRequests"]),
+        ("R1.2", ["Features:Calendar"]),
         ("R3", ["SignIn:OpenIdConnect:**", "BackEnds:*:Graph:**"]),
         ("R2", ["SignIn:**", "Accounts:**", "Retention:AttentionRequiredGrace", "BackEnds:*:Enabled", "BackEnds:*:Domains:**",
             "BackEnds:*:LoginNameFormat", "BackEnds:*:CaseSensitiveLocalPart", "BackEnds:*:RecipientDelimiter", "BackEnds:*:Linkable",

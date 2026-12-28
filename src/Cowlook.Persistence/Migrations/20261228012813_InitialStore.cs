@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Cowlook.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261228002855_InitialStore : Migration
+public partial class _20261228012813_InitialStore : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -16,13 +16,13 @@ public partial class _20261228002855_InitialStore : Migration
             name: "core");
 
         migrationBuilder.EnsureSchema(
+            name: "cache");
+
+        migrationBuilder.EnsureSchema(
             name: "auth");
 
         migrationBuilder.EnsureSchema(
             name: "audit");
-
-        migrationBuilder.EnsureSchema(
-            name: "cache");
 
         migrationBuilder.CreateTable(
             name: "event",
@@ -236,6 +236,29 @@ public partial class _20261228002855_InitialStore : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "attendee_reply",
+            schema: "core",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                uid = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                occurrence_key = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                attendee = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                written_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_attendee_reply", x => new { x.account_id, x.uid, x.occurrence_key, x.attendee });
+                table.ForeignKey(
+                    name: "FK_attendee_reply_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
             name: "change_scope",
             schema: "core",
             columns: table => new
@@ -328,6 +351,30 @@ public partial class _20261228002855_InitialStore : Migration
                 table.PrimaryKey("PK_draft", x => new { x.account_id, x.id });
                 table.ForeignKey(
                     name: "FK_draft_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "groupware_account",
+            schema: "cache",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                user_addresses = table.Column<string[]>(type: "text[]", nullable: false),
+                organizer_address = table.Column<string>(type: "text", nullable: true),
+                organizer_mail = table.Column<string>(type: "text", nullable: false),
+                replies = table.Column<string>(type: "text", nullable: false),
+                can_create_calendars = table.Column<bool>(type: "boolean", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_groupware_account", x => x.account_id);
+                table.ForeignKey(
+                    name: "FK_groupware_account_account_account_id",
                     column: x => x.account_id,
                     principalSchema: "core",
                     principalTable: "account",
@@ -470,6 +517,73 @@ public partial class _20261228002855_InitialStore : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "address_book",
+            schema: "cache",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                name = table.Column<string>(type: "text", nullable: false),
+                kind = table.Column<string>(type: "text", nullable: false),
+                is_writable = table.Column<bool>(type: "boolean", nullable: false),
+                card_version = table.Column<string>(type: "text", nullable: false),
+                checkpoint = table.Column<string>(type: "text", nullable: true),
+                compared_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_address_book", x => new { x.account_id, x.id });
+                table.ForeignKey(
+                    name: "FK_address_book_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_address_book_container_account_id_id",
+                    columns: x => new { x.account_id, x.id },
+                    principalSchema: "core",
+                    principalTable: "container",
+                    principalColumns: new[] { "account_id", "id" },
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "calendar_preference",
+            schema: "core",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                calendar_id = table.Column<Guid>(type: "uuid", nullable: false),
+                color = table.Column<string>(type: "text", nullable: false),
+                name_override = table.Column<string>(type: "text", nullable: true),
+                is_visible = table.Column<bool>(type: "boolean", nullable: false),
+                sort_order = table.Column<double>(type: "double precision", nullable: false),
+                reminders_enabled = table.Column<bool>(type: "boolean", nullable: false),
+                is_default = table.Column<bool>(type: "boolean", nullable: false),
+                is_default_task_list = table.Column<bool>(type: "boolean", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_calendar_preference", x => new { x.account_id, x.calendar_id });
+                table.ForeignKey(
+                    name: "FK_calendar_preference_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_calendar_preference_container_account_id_calendar_id",
+                    columns: x => new { x.account_id, x.calendar_id },
+                    principalSchema: "core",
+                    principalTable: "container",
+                    principalColumns: new[] { "account_id", "id" },
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
             name: "folder",
             schema: "cache",
             columns: table => new
@@ -509,6 +623,70 @@ public partial class _20261228002855_InitialStore : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "reminder_state",
+            schema: "core",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                calendar_id = table.Column<Guid>(type: "uuid", nullable: false),
+                uid = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                occurrence_key = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                alarm_key = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                snoozed_until = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                expires_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_reminder_state", x => new { x.account_id, x.calendar_id, x.uid, x.occurrence_key, x.alarm_key });
+                table.ForeignKey(
+                    name: "FK_reminder_state_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_reminder_state_container_account_id_calendar_id",
+                    columns: x => new { x.account_id, x.calendar_id },
+                    principalSchema: "core",
+                    principalTable: "container",
+                    principalColumns: new[] { "account_id", "id" },
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "task_preference",
+            schema: "core",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                calendar_id = table.Column<Guid>(type: "uuid", nullable: false),
+                uid = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                my_day = table.Column<DateOnly>(type: "date", nullable: true),
+                sort_order = table.Column<double>(type: "double precision", nullable: true),
+                updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_task_preference", x => new { x.account_id, x.calendar_id, x.uid });
+                table.ForeignKey(
+                    name: "FK_task_preference_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_task_preference_container_account_id_calendar_id",
+                    columns: x => new { x.account_id, x.calendar_id },
+                    principalSchema: "core",
+                    principalTable: "container",
+                    principalColumns: new[] { "account_id", "id" },
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
             name: "draft_attachment",
             schema: "core",
             columns: table => new
@@ -538,6 +716,89 @@ public partial class _20261228002855_InitialStore : Migration
                     columns: x => new { x.account_id, x.draft_id },
                     principalSchema: "core",
                     principalTable: "draft",
+                    principalColumns: new[] { "account_id", "id" },
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "contact",
+            schema: "cache",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                address_book_id = table.Column<Guid>(type: "uuid", nullable: false),
+                remote_key = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                remote_name = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                remote_version = table.Column<string>(type: "text", nullable: true, collation: "C"),
+                raw = table.Column<string>(type: "text", nullable: false),
+                uid = table.Column<string>(type: "text", nullable: true, collation: "C"),
+                summary = table.Column<string>(type: "jsonb", nullable: true),
+                kind = table.Column<string>(type: "text", nullable: true),
+                initial = table.Column<char>(type: "character(1)", nullable: false),
+                sort_key = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                search_text = table.Column<string>(type: "text", nullable: false),
+                change = table.Column<long>(type: "bigint", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_contact", x => new { x.account_id, x.id });
+                table.ForeignKey(
+                    name: "FK_contact_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_contact_address_book_account_id_address_book_id",
+                    columns: x => new { x.account_id, x.address_book_id },
+                    principalSchema: "cache",
+                    principalTable: "address_book",
+                    principalColumns: new[] { "account_id", "id" },
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "calendar",
+            schema: "cache",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                name = table.Column<string>(type: "text", nullable: false),
+                description = table.Column<string>(type: "text", nullable: true),
+                server_color = table.Column<string>(type: "text", nullable: true),
+                owner_address = table.Column<string>(type: "text", nullable: true),
+                access = table.Column<string>(type: "text", nullable: false),
+                kind = table.Column<string>(type: "text", nullable: false),
+                contents = table.Column<int>(type: "integer", nullable: false),
+                capabilities = table.Column<long>(type: "bigint", nullable: false),
+                is_server_default = table.Column<bool>(type: "boolean", nullable: false),
+                checkpoint = table.Column<string>(type: "text", nullable: true),
+                compared_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_calendar", x => new { x.account_id, x.id });
+                table.ForeignKey(
+                    name: "FK_calendar_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_calendar_calendar_preference_account_id_id",
+                    columns: x => new { x.account_id, x.id },
+                    principalSchema: "core",
+                    principalTable: "calendar_preference",
+                    principalColumns: new[] { "account_id", "calendar_id" });
+                table.ForeignKey(
+                    name: "FK_calendar_container_account_id_id",
+                    columns: x => new { x.account_id, x.id },
+                    principalSchema: "core",
+                    principalTable: "container",
                     principalColumns: new[] { "account_id", "id" },
                     onDelete: ReferentialAction.Cascade);
             });
@@ -594,6 +855,46 @@ public partial class _20261228002855_InitialStore : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "calendar_object",
+            schema: "cache",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                calendar_id = table.Column<Guid>(type: "uuid", nullable: false),
+                remote_key = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                remote_version = table.Column<string>(type: "text", nullable: true, collation: "C"),
+                raw = table.Column<string>(type: "text", nullable: false),
+                uid = table.Column<string>(type: "text", nullable: true, collation: "C"),
+                is_task = table.Column<bool>(type: "boolean", nullable: false),
+                status = table.Column<string>(type: "text", nullable: false),
+                is_recurring = table.Column<bool>(type: "boolean", nullable: false),
+                first_start = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                series_end = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                expanded_until = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                indexed_with = table.Column<string>(type: "text", nullable: false),
+                change = table.Column<long>(type: "bigint", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_calendar_object", x => new { x.account_id, x.id });
+                table.ForeignKey(
+                    name: "FK_calendar_object_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_calendar_object_calendar_account_id_calendar_id",
+                    columns: x => new { x.account_id, x.calendar_id },
+                    principalSchema: "cache",
+                    principalTable: "calendar",
+                    principalColumns: new[] { "account_id", "id" },
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
             name: "message_detail",
             schema: "cache",
             columns: table => new
@@ -630,6 +931,75 @@ public partial class _20261228002855_InitialStore : Migration
                     onDelete: ReferentialAction.Cascade);
             });
 
+        migrationBuilder.CreateTable(
+            name: "calendar_item",
+            schema: "cache",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                object_id = table.Column<Guid>(type: "uuid", nullable: false),
+                item_key = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                summary = table.Column<string>(type: "jsonb", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_calendar_item", x => new { x.account_id, x.object_id, x.item_key });
+                table.ForeignKey(
+                    name: "FK_calendar_item_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_calendar_item_calendar_object_account_id_object_id",
+                    columns: x => new { x.account_id, x.object_id },
+                    principalSchema: "cache",
+                    principalTable: "calendar_object",
+                    principalColumns: new[] { "account_id", "id" },
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "calendar_occurrence",
+            schema: "cache",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                object_id = table.Column<Guid>(type: "uuid", nullable: false),
+                occurrence_key = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                item_key = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                calendar_id = table.Column<Guid>(type: "uuid", nullable: false),
+                kind = table.Column<string>(type: "text", nullable: false),
+                is_local = table.Column<bool>(type: "boolean", nullable: false),
+                starts_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                ends_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                start_local = table.Column<string>(type: "text", nullable: false),
+                end_local = table.Column<string>(type: "text", nullable: false),
+                start_zone = table.Column<string>(type: "text", nullable: true),
+                end_zone = table.Column<string>(type: "text", nullable: true),
+                source_zone = table.Column<string>(type: "text", nullable: true),
+                has_reminder = table.Column<bool>(type: "boolean", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_calendar_occurrence", x => new { x.account_id, x.object_id, x.occurrence_key });
+                table.ForeignKey(
+                    name: "FK_calendar_occurrence_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_calendar_occurrence_calendar_item_account_id_object_id_item~",
+                    columns: x => new { x.account_id, x.object_id, x.item_key },
+                    principalSchema: "cache",
+                    principalTable: "calendar_item",
+                    principalColumns: new[] { "account_id", "object_id", "item_key" },
+                    onDelete: ReferentialAction.Cascade);
+            });
+
         migrationBuilder.CreateIndex(
             name: "IX_account_primary",
             schema: "core",
@@ -653,10 +1023,40 @@ public partial class _20261228002855_InitialStore : Migration
             unique: true);
 
         migrationBuilder.CreateIndex(
+            name: "IX_calendar_object_account_id_calendar_id",
+            schema: "cache",
+            table: "calendar_object",
+            columns: new[] { "account_id", "calendar_id" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_calendar_object_account_id_uid",
+            schema: "cache",
+            table: "calendar_object",
+            columns: new[] { "account_id", "uid" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_calendar_occurrence_account_id_calendar_id_starts_at_ends_at",
+            schema: "cache",
+            table: "calendar_occurrence",
+            columns: new[] { "account_id", "calendar_id", "starts_at", "ends_at" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_calendar_occurrence_account_id_object_id_item_key",
+            schema: "cache",
+            table: "calendar_occurrence",
+            columns: new[] { "account_id", "object_id", "item_key" });
+
+        migrationBuilder.CreateIndex(
             name: "IX_change_scope_principal_id_account_id",
             schema: "core",
             table: "change_scope",
             columns: new[] { "principal_id", "account_id" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_contact_account_id_address_book_id",
+            schema: "cache",
+            table: "contact",
+            columns: new[] { "account_id", "address_book_id" });
 
         migrationBuilder.CreateIndex(
             name: "IX_container_account_id_kind_role",
@@ -796,8 +1196,20 @@ public partial class _20261228002855_InitialStore : Migration
             schema: "auth");
 
         migrationBuilder.DropTable(
+            name: "attendee_reply",
+            schema: "core");
+
+        migrationBuilder.DropTable(
+            name: "calendar_occurrence",
+            schema: "cache");
+
+        migrationBuilder.DropTable(
             name: "change_scope",
             schema: "core");
+
+        migrationBuilder.DropTable(
+            name: "contact",
+            schema: "cache");
 
         migrationBuilder.DropTable(
             name: "draft_attachment",
@@ -806,6 +1218,10 @@ public partial class _20261228002855_InitialStore : Migration
         migrationBuilder.DropTable(
             name: "event",
             schema: "audit");
+
+        migrationBuilder.DropTable(
+            name: "groupware_account",
+            schema: "cache");
 
         migrationBuilder.DropTable(
             name: "identity",
@@ -818,6 +1234,10 @@ public partial class _20261228002855_InitialStore : Migration
         migrationBuilder.DropTable(
             name: "pending_authorization",
             schema: "auth");
+
+        migrationBuilder.DropTable(
+            name: "reminder_state",
+            schema: "core");
 
         migrationBuilder.DropTable(
             name: "rule_version",
@@ -840,6 +1260,10 @@ public partial class _20261228002855_InitialStore : Migration
             schema: "cache");
 
         migrationBuilder.DropTable(
+            name: "task_preference",
+            schema: "core");
+
+        migrationBuilder.DropTable(
             name: "thread_ref",
             schema: "cache");
 
@@ -852,6 +1276,14 @@ public partial class _20261228002855_InitialStore : Migration
             schema: "core");
 
         migrationBuilder.DropTable(
+            name: "calendar_item",
+            schema: "cache");
+
+        migrationBuilder.DropTable(
+            name: "address_book",
+            schema: "cache");
+
+        migrationBuilder.DropTable(
             name: "draft",
             schema: "core");
 
@@ -860,8 +1292,20 @@ public partial class _20261228002855_InitialStore : Migration
             schema: "cache");
 
         migrationBuilder.DropTable(
+            name: "calendar_object",
+            schema: "cache");
+
+        migrationBuilder.DropTable(
             name: "folder",
             schema: "cache");
+
+        migrationBuilder.DropTable(
+            name: "calendar",
+            schema: "cache");
+
+        migrationBuilder.DropTable(
+            name: "calendar_preference",
+            schema: "core");
 
         migrationBuilder.DropTable(
             name: "container",

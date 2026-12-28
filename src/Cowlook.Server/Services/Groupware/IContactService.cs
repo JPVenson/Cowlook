@@ -1,0 +1,26 @@
+using Cowlook.Contracts;
+using Cowlook.Core.Errors;
+using Cowlook.Core.Identifiers;
+
+namespace Cowlook.Server.Services.Groupware;
+
+/// <summary>Address books and contacts of a person.</summary>
+/// <exception cref="ResourceNotFoundException">The contact or the address book does not exist or belongs to somebody else.</exception>
+public interface IContactService
+{
+    Task<IReadOnlyList<AddressBookSummary>> ListBooksAsync(PrincipalScope scope, CancellationToken cancellationToken);
+
+    Task<ContactWindow> QueryAsync(PrincipalScope scope, ContactQuery query, CancellationToken cancellationToken);
+
+    Task<ContactDetail> GetAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+
+    Task<ContactDetail> CreateAsync(PrincipalScope scope, ContactCreateRequest request, CancellationToken cancellationToken);
+
+    /// <param name="ifMatch">The version the change was built on, or null.</param>
+    Task<ContactDetail> ChangeAsync(PrincipalScope scope, Guid id, ContactChangeRequest request, string? ifMatch, CancellationToken cancellationToken);
+
+    Task DeleteAsync(PrincipalScope scope, Guid id, string? ifMatch, CancellationToken cancellationToken);
+
+    /// <summary>The picture of a contact. It comes from strangers, so only its bytes can say what it is.</summary>
+    Task<byte[]> ReadPhotoAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+}

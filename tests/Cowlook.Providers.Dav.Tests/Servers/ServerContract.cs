@@ -82,6 +82,22 @@ internal sealed class ServerContract(TestServer server, string address, string p
         Assert.Empty((await Calendars.FetchAsync(calendar.Key, [updated.Current.Key], Token)).Objects);
     });
 
+    public Task ResourcesAreMovedAsync() => InCalendarAsync(source => InCalendarAsync(async target =>
+    {
+        // Other programs name a resource differently from its UID, and SOGo then gives it another name at its new place.
+        foreach (var name in new[] { Guid.NewGuid().ToString("D"), "other-name" })
+        {
+            var uid = name == "other-name" ? Guid.NewGuid().ToString("D") : name;
+            var created = await Calendars.CreateAsync(new(source.Key, name, PayloadFormat.ICalendar, Samples.Editor.CreateEvent(Draft(uid, "Wanderer"), Samples.Context)), Token);
+            var moved = await Calendars.MoveAsync(created.Current!, target.Key, Token);
+            Assert.Equal((WriteOutcome.Applied, uid), (moved.Outcome, Samples.ReadEvent(moved.Current!.Raw).Uid));
+            Assert.StartsWith(target.Key, moved.Current.Key, StringComparison.Ordinal);
+            Assert.Equal([created.Current!.Key], (await Calendars.FetchAsync(source.Key, [created.Current.Key], Token)).MissingKeys);
+            Assert.Equal(moved.Current.Version, Assert.Single((await Calendars.FetchAsync(target.Key, [moved.Current.Key], Token)).Objects).Version);
+            Assert.Equal(WriteOutcome.Gone, (await Calendars.MoveAsync(created.Current, target.Key, Token)).Outcome);
+        }
+    }));
+
     public Task ChangesAreFoundAsync() => InCalendarAsync(async calendar =>
     {
         var cache = new MemoryCache();

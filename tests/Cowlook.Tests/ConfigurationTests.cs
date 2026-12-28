@@ -86,7 +86,9 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData("""{"BackEnds":{"second":{"Type":"mailcow","Hostname":"b.example","OAuth2":{"ClientId":"x"}}}}""", "CFG300", "Cowlook:BackEnds")]
     [InlineData("""{"Features":{"Rules":false}}""", "CFG302", "Cowlook:Features:Rules")]
     [InlineData("""{"SignIn":{"PassThroughForm":{"Enabled":true}}}""", "CFG302", "Cowlook:SignIn:PassThroughForm:Enabled")]
-    [InlineData("""{"BackEnds":{"mailcow":{"Dav":{"BaseUrl":"https://mail.example.org/SOGo/dav/"}}}}""", "CFG302", "Cowlook:BackEnds:mailcow:Dav:BaseUrl")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Dav":{"BaseUrl":"http://mail.example.org/SOGo/dav/"}}}}""", "CFG204", "Cowlook:BackEnds:mailcow:Dav:BaseUrl")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Dav":{"MaxConcurrentRequests":0}}}}""", "CFG204", "Cowlook:BackEnds:mailcow:Dav:MaxConcurrentRequests")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Dav":{"Profile":"sogo"}}}}""", "CFG302", "Cowlook:BackEnds:mailcow:Dav:Profile")]
     [InlineData("""{"BackEnds":{"mailcow":{"Type":"imap","Domains":["example.org"]}}}""", "CFG302", "Cowlook:BackEnds:mailcow:Type")]
     [InlineData("""{"Hosting":{"PublicUrl":"http://webmail.example.org/"}}""", "CFG321", "Cowlook:Hosting:PublicUrl")]
     [InlineData("""{"Security":{"AllowInsecureCookies":true}}""", "CFG330", "Cowlook:Security:AllowInsecureCookies")]
@@ -311,6 +313,8 @@ public sealed class ConfigurationTests : IDisposable
             ["BackEnds:mailcow:Imap:Host"] = "mail.example.org",
             ["BackEnds:mailcow:Imap:Port"] = "993",
             ["BackEnds:mailcow:Imap:MaxConnections"] = "400",
+            ["BackEnds:mailcow:Dav:BaseUrl"] = "https://mail.example.org/SOGo/dav/",
+            ["BackEnds:mailcow:Dav:MaxConcurrentRequests"] = "4",
             ["BackEnds:mailcow:Smtp:Host"] = "mail.example.org",
             ["BackEnds:mailcow:Smtp:Port"] = "465",
             ["BackEnds:mailcow:Sieve:Host"] = "mail.example.org",

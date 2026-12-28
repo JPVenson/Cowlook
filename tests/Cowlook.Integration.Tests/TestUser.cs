@@ -3,6 +3,7 @@ using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services;
+using Cowlook.Server.Services.Groupware;
 using Cowlook.Server.Services.Sync;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,6 +56,10 @@ internal sealed record TestUser(string Name, PrincipalScope Scope, AccountScope 
 
             return true;
         }, CancellationToken.None);
+
+    /// <summary>Compares calendars, tasks and contacts with their server, as the engine does it once a minute.</summary>
+    public Task SynchronizeCalendarsAsync(WebApplicationFactory<Program> server) =>
+        server.Services.GetRequiredService<IGroupwareEngine>().SynchronizeAsync(Account, CancellationToken.None);
 
     public async Task DeliverAsync(WebApplicationFactory<Program> server, string folder, params MimeMessage[] letters)
     {

@@ -272,6 +272,36 @@ internal sealed class SeriesEditor
         }
     }
 
+    /// <summary>Copies the exceptions of another object of the same series, with the definitions of their zones.</summary>
+    public void TakeExceptions(SeriesEditor other)
+    {
+        if (_item?.AnchorStart is not { } start)
+        {
+            throw new CalendarEditException(CalendarEditProblem.OccurrenceNotFound);
+        }
+
+        foreach (var zone in other._calendar.Components.Where(component => component.Name == "VTIMEZONE").ToList())
+        {
+            var id = zone.Find("TZID")?.Value.Trim();
+            if (!_calendar.Components.Any(component => component.Name == "VTIMEZONE" && component.Find("TZID")?.Value.Trim() == id))
+            {
+                _calendar.InsertBefore(_calendar.Components.FirstOrDefault(CalendarObject.IsItem), zone.Clone());
+            }
+        }
+
+        foreach (var exception in other._exceptions)
+        {
+            if (FindException(OccurrenceKey.Format(OccurrenceKey.Align(exception.Original, start))) is { } known)
+            {
+                _calendar.Remove(known.Component);
+            }
+
+            _calendar.InsertAfter(_calendar.Components.LastOrDefault(CalendarObject.IsItem), exception.Component.Clone());
+        }
+
+        Refresh();
+    }
+
     public void ResolveFloatingTimes(DateTimeZone zone)
     {
         foreach (var component in _calendar.Components.Where(CalendarObject.IsItem).ToList())

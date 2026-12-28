@@ -16,6 +16,8 @@ namespace Cowlook.Contracts;
 /// <param name="ItemId">For <c>rules-script-rejected</c>: the rule it is about.</param>
 /// <param name="Line">For <c>rules-script-rejected</c>: line of the refused script.</param>
 /// <param name="ProviderDiagnostic">What the mail server said. To be shown as plain text.</param>
+/// <param name="Current">For <c>state-mismatch</c> of an event, a task or a contact: what is stored now.</param>
+/// <param name="Count">For <c>exceptions-affected</c>: the number of occurrences.</param>
 public sealed record Problem(
     string Type,
     string Title,
@@ -31,4 +33,6 @@ public sealed record Problem(
     string? State = null,
     Guid? ItemId = null,
     int? Line = null,
-    string? ProviderDiagnostic = null);
+    string? ProviderDiagnostic = null,
+    CurrentState? Current = null,
+    int? Count = null);

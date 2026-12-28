@@ -388,6 +388,22 @@ public sealed class EventEditTests
         Assert.NotNull(Samples.Editor.DeleteOccurrence(twoRules, "20270116T090000Z", Samples.Context));
     }
 
+    [Fact]
+    public void An_occurrence_the_organiser_sent_on_its_own_takes_the_place_of_the_old_one()
+    {
+        var series = Samples.Event("DTSTART:20270104T090000Z", "DTEND:20270104T100000Z", "RRULE:FREQ=WEEKLY;COUNT=3", "SUMMARY:Stand-up");
+        var message = Samples.Calendar("METHOD:REQUEST", "BEGIN:VTIMEZONE", "TZID:Office", "BEGIN:STANDARD", "DTSTART:20200101T000000", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0100",
+            "END:STANDARD", "END:VTIMEZONE", "BEGIN:VEVENT", "UID:sample@example.org", "DTSTAMP:20270105T000000Z", "SEQUENCE:4", "RECURRENCE-ID:20270111T090000Z",
+            "DTSTART;TZID=Office:20270112T100000", "DTEND;TZID=Office:20270112T110000", "SUMMARY:Moved", "X-MAILER:keep", "END:VEVENT");
+        var merged = Samples.Editor.MergeOccurrences(series, message, Samples.Context);
+        Assert.Equal(["2027-01-04T09:00Z", "2027-01-12T10:00+01:00", "2027-01-18T09:00Z"], Starts(merged));
+        Assert.Equal((1, 1, 1, 0), (Count(merged, "SEQUENCE:4"), Count(merged, "X-MAILER:keep"), Count(merged, "TZID:Office"), Count(merged, "METHOD:REQUEST")));
+
+        // The next message replaces it, and the zone is defined once.
+        var again = Samples.Editor.MergeOccurrences(merged, message.Replace("Moved", "Moved again", StringComparison.Ordinal), Samples.Context);
+        Assert.Equal((0, 1, 1), (Count(again, "SUMMARY:Moved"), Count(again, "SUMMARY:Moved again"), Count(again, "TZID:Office")));
+    }
+
     [Theory]
     [InlineData("nonsense")]
     [InlineData("BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n")]

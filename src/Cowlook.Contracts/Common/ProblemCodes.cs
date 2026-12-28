@@ -34,15 +34,17 @@ public static class ProblemCodes
     public const string MessageRefused = "message-refused";
     public const string AttachmentUnavailable = "attachment-unavailable";
     public const string AccessEnded = "access-ended";
+
     /// <summary>The header <c>If-Match</c> is missing.</summary>
     public const string PreconditionRequired = "precondition-required";
 
     /// <summary>The request contradicts something else that is set. <see cref="Problem.Reason"/> says what.</summary>
     public const string Conflict = "conflict";
 
-    /// <summary>The mail server does not let this mailbox do that.</summary>
+    /// <summary>A right is missing at the server: a mailbox that may not filter, a read-only calendar, a meeting of somebody else.</summary>
     public const string PermissionDenied = "permission-denied";
 
+    /// <summary>The account or the calendar cannot do this at all.</summary>
     public const string UnsupportedByAccount = "unsupported-by-account";
     public const string LimitExceeded = "limit-exceeded";
 
@@ -57,6 +59,12 @@ public static class ProblemCodes
 
     /// <summary>The mail server did not accept what cowlook wrote.</summary>
     public const string RulesScriptRejected = "rules-script-rejected";
+
+    /// <summary>The change would orphan changed or deleted occurrences. The person has to decide.</summary>
+    public const string ExceptionsAffected = "exceptions-affected";
+
+    /// <summary>The rule of the series is too unusual for this change.</summary>
+    public const string RecurrenceUnsupported = "recurrence-unsupported";
 
     public const string InternalError = "internal-error";
 }

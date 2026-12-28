@@ -30,6 +30,9 @@ public sealed class SogoTests : IDisposable
     public Task Events_are_written_although_SOGo_ignores_preconditions() => Contract.EventsAreWrittenWithPreconditionsAsync();
 
     [Fact]
+    public Task Resources_are_moved() => Contract.ResourcesAreMovedAsync();
+
+    [Fact]
     public Task Changes_are_found_with_tags_and_versions() => Contract.ChangesAreFoundAsync();
 
     [Fact]

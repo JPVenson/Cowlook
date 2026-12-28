@@ -3,6 +3,9 @@ using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using System.Text.Json.Serialization.Metadata;
 using Cowlook.Contracts;
+using Cowlook.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Cowlook.Integration.Tests;
@@ -70,8 +73,76 @@ internal static partial class ApiRequests
         ["getForwarding"] = new("GET accounts/{accountId}/forwarding"),
         ["putForwarding"] = new("""PUT accounts/{accountId}/forwarding {"enabled":true,"addresses":["else@example.org"]}""", Ok, IfMatch: "*"),
         ["getThread"] = new("GET threads/{threadId}"),
-        ["postMessageBatch"] = new("""POST messages/batch {"target":{"messageIds":["{messageId}"],"sourceFolderId":"{inboxId}"},"action":{"type":"archive"}}""", Ok, IgnoresUnknown: true)
+        ["postMessageBatch"] = new("""POST messages/batch {"target":{"messageIds":["{messageId}"],"sourceFolderId":"{inboxId}"},"action":{"type":"archive"}}""", Ok, IgnoresUnknown: true),
+        ["getCalendars"] = new("GET calendars"),
+        ["postCalendars"] = new("""POST calendars {"id":"01a2b409-7ef6-7305-877e-000000000001","accountId":"{accountId}","name":"New"}""", Ok),
+        ["patchCalendar"] = new("""PATCH calendars/{calendarId} {"name":"Renamed","color":"#107C10","isVisible":false}""", Ok),
+        ["deleteCalendar"] = new("DELETE calendars/{calendarId}", HttpStatusCode.NotFound),
+        ["postCalendarRefresh"] = new("POST calendars/actions/refresh", Ok),
+        ["postEventWindow"] = new("""POST events/query {"start":"2027-01-01T00:00:00Z","end":"2027-02-01T00:00:00Z","zone":"Europe/Berlin","calendarIds":["{calendarId}"]}"""),
+        ["getEvent"] = new("GET events/{eventId}?zone=UTC"),
+        ["postEvents"] = new("""
+            POST events {"id":"01a2b409-7ef6-7305-877e-000000000002","calendarId":"{calendarId}","zone":"UTC","event":{"title":"New","start":{"kind":"date","date":"2027-01-05"},"end":{"kind":"date","date":"2027-01-06"}}}
+            """, Ok),
+        ["patchEvent"] = new("""PATCH events/{eventId} {"zone":"UTC","newEventId":"01a2b409-7ef6-7305-877e-000000000003","set":{"title":"Renamed","location":""}}""", Ok),
+        ["deleteEvent"] = new("DELETE events/{eventId}?scope=all", HttpStatusCode.NotFound),
+        ["postEventMove"] = new("""POST events/{eventId}/actions/move-event {"calendarId":"{otherCalendarId}"}""", HttpStatusCode.NoContent),
+        ["postEventRespond"] = new("""POST events/{invitedEventId}/actions/respond {"response":"accepted","zone":"UTC"}""", Ok),
+        ["getInvitation"] = new("GET messages/{invitationMessageId}/invitation?zone=UTC"),
+        ["postInvitationRespond"] = new("""POST messages/{invitationMessageId}/invitation/actions/respond {"response":"tentative","zone":"UTC","calendarId":"{calendarId}"}""", Ok),
+        ["postInvitationApply"] = new("""POST messages/{invitationMessageId}/invitation/actions/apply {"change":"add","zone":"UTC","calendarId":"{calendarId}"}""", Ok),
+        ["getReminders"] = new("GET reminders?zone=UTC"),
+        ["postReminderSnooze"] = new("""POST reminders/actions/snooze {"reminderIds":["unknown"],"minutes":5}""", HttpStatusCode.NoContent),
+        ["postReminderDismiss"] = new("""POST reminders/actions/dismiss {"reminderIds":["unknown"]}""", HttpStatusCode.NoContent),
+        ["getTaskLists"] = new("GET task-lists?today=2026-12-28"),
+        ["postTaskWindow"] = new("""POST tasks/query {"today":"2026-12-28","calendarIds":["{calendarId}"]}"""),
+        ["getTask"] = new("GET tasks/{taskId}"),
+        ["postTasks"] = new("""POST tasks {"id":"01a2b409-7ef6-7305-877e-000000000004","calendarId":"{calendarId}","task":{"title":"New","myDay":"2026-12-28"}}""", Ok),
+        ["patchTask"] = new("""PATCH tasks/{taskId} {"title":"Renamed","steps":[{"title":"One"}],"sortOrder":2}""", Ok),
+        ["postTaskComplete"] = new("POST tasks/{taskId}/actions/complete {}", Ok),
+        ["postTaskReopen"] = new("POST tasks/{taskId}/actions/reopen {}", Ok),
+        ["postTaskMove"] = new("""POST tasks/{taskId}/actions/move-task {"calendarId":"{otherCalendarId}"}""", HttpStatusCode.NoContent),
+        ["deleteTask"] = new("DELETE tasks/{taskId}", HttpStatusCode.NotFound),
+        ["getAddressBooks"] = new("GET address-books"),
+        ["postContactWindow"] = new("""POST contacts/query {"addressBookIds":["{addressBookId}"]}"""),
+        ["getContact"] = new("GET contacts/{contactId}"),
+        ["postContacts"] = new("""POST contacts {"id":"01a2b409-7ef6-7305-877e-000000000005","addressBookId":"{addressBookId}","contact":{"name":{"given":"New","family":"Person"}}}""", Ok),
+        ["patchContact"] = new("""PATCH contacts/{contactId} {"company":"Renamed"}""", Ok),
+        ["deleteContact"] = new("DELETE contacts/{contactId}", HttpStatusCode.NotFound)
     };
+
+    /// <summary>Whether a request needs calendars, which take longer to fill.</summary>
+    public static bool NeedsCalendars(ApiRequest request) => CalendarPlaceholder().IsMatch(request.Text);
+
+    /// <summary>Fills the calendars and address books of a user, as another program does it, and adds an invitation by mail.</summary>
+    public static async Task<Dictionary<string, Guid>> FillCalendarsAsync(CowlookServer server, TestUser user, HttpClient browser)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await CalendarSamples.FillAsync(user.Address, "event", "task", "contact");
+        await CalendarSamples.CreateCalendarAsync(user.Address, "other");
+        await DavServer.Current.PutAsync(user.Address, $"{user.Address}/private/invited.ics",
+            CalendarSamples.Event("invited", "Private invitation", lines: ["ORGANIZER:mailto:ben@example.org", $"ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:{user.Address}"]));
+        await user.DeliverAsync(server, "Archive", Invitations.Letter("REQUEST", user.Address, "mailed", "Private meeting"));
+        await user.SynchronizeCalendarsAsync(server);
+        return await server.Services.InScopeAsync(user.Scope, async services =>
+        {
+            var database = services.GetRequiredService<CowlookDbContext>();
+            var items = await database.CalendarObjects.AsNoTracking().ToListAsync(token);
+            var calendars = await database.Calendars.AsNoTracking().ToListAsync(token);
+            var contact = await database.Contacts.AsNoTracking().SingleAsync(token);
+            return new Dictionary<string, Guid>
+            {
+                ["calendarId"] = calendars.Single(calendar => calendar.Name == "private").Id,
+                ["otherCalendarId"] = calendars.Single(calendar => calendar.Name == "other").Id,
+                ["eventId"] = items.Single(item => item.Uid == "event").Id,
+                ["invitedEventId"] = items.Single(item => item.Uid == "invited").Id,
+                ["taskId"] = items.Single(item => item.Uid == "task").Id,
+                ["addressBookId"] = contact.AddressBookId,
+                ["contactId"] = contact.Id,
+                ["invitationMessageId"] = (await database.Messages.AsNoTracking().SingleAsync(message => message.InvitationMethod == "REQUEST", token)).Id
+            };
+        });
+    }
 
     public static IEnumerable<string> IdsOf(ApiRequest request) => Placeholder().Matches(request.Text).Select(match => match.Groups[1].Value).Distinct();
 
@@ -151,6 +222,9 @@ internal static partial class ApiRequests
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         return (await response.Content.ReadFromJsonAsync(type, TestContext.Current.CancellationToken))!;
     }
+
+    [GeneratedRegex(@"\{(calendar|otherCalendar|event|invitedEvent|task|addressBook|contact|invitationMessage)Id\}")]
+    private static partial Regex CalendarPlaceholder();
 
     [GeneratedRegex(@"\{([a-zA-Z]+Id)\}")]
     private static partial Regex Placeholder();

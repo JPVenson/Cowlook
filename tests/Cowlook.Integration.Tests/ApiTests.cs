@@ -174,6 +174,7 @@ public sealed class ApiTests(CowlookServer server)
     public async Task The_start_call_carries_a_token_for_everything_that_can_change()
     {
         var user = await TestUser.SignInAsync(server, MailServer.Letter("One"));
+        await user.SynchronizeCalendarsAsync(server);
         using var browser = user.OpenBrowser(server);
         var before = await ReadStatesAsync();
 
@@ -187,7 +188,11 @@ public sealed class ApiTests(CowlookServer server)
 
         Assert.Equal([StateTypes.Account, StateTypes.Settings], before.Principal.Keys.Order(StringComparer.Ordinal));
         var account = Assert.Single(before.Accounts);
-        Assert.Equal([StateTypes.Draft, StateTypes.Folder, StateTypes.Identity, StateTypes.MailboxSettings, StateTypes.Message, StateTypes.Outbox, StateTypes.Rules],
+        Assert.Equal(
+            [
+                StateTypes.AddressBook, StateTypes.Calendar, StateTypes.Contact, StateTypes.Draft, StateTypes.Event, StateTypes.Folder, StateTypes.Identity, StateTypes.MailboxSettings,
+                StateTypes.Message, StateTypes.Outbox, StateTypes.Reminder, StateTypes.Rules, StateTypes.Task
+            ],
             account.Value.Keys.Order(StringComparer.Ordinal));
 
         using var saved = await browser.PatchAsync("api/v1/settings", HttpAssertions.Json("""{"general":{"language":"de"}}"""), _token);

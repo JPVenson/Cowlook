@@ -44,6 +44,28 @@ public static class Routes
     public const string Stream = "stream";
     public const string States = "states";
     public const string Settings = "settings";
+
+    public const string Calendars = "calendars";
+    public const string CalendarRefresh = "calendars/actions/refresh";
+    public const string Events = "events";
+    public const string EventWindow = "events/query";
+    public const string EventMove = "actions/move-event";
+    public const string EventRespond = "actions/respond";
+    public const string Invitation = "invitation";
+    public const string InvitationRespond = "invitation/actions/respond";
+    public const string InvitationApply = "invitation/actions/apply";
+    public const string Reminders = "reminders";
+    public const string ReminderSnooze = "reminders/actions/snooze";
+    public const string ReminderDismiss = "reminders/actions/dismiss";
+    public const string TaskLists = "task-lists";
+    public const string Tasks = "tasks";
+    public const string TaskWindow = "tasks/query";
+    public const string TaskComplete = "actions/complete";
+    public const string TaskReopen = "actions/reopen";
+    public const string TaskMove = "actions/move-task";
+    public const string AddressBooks = "address-books";
+    public const string Contacts = "contacts";
+    public const string ContactWindow = "contacts/query";
     public const string ClientErrors = "diagnostics/client-errors";
 
     /// <summary>Page outside the API.</summary>

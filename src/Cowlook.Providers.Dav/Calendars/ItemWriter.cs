@@ -291,7 +291,9 @@ internal sealed class ItemWriter(ContentComponent calendar, ContentComponent com
             // A task without a start has only its due time to count from.
             var isFromEnd = draft.Anchor == ReminderAnchor.End || component.Find("DTSTART") is null;
             var trigger = CalendarValues.FormatDuration(draft.Offset);
-            alarm.Add(isFromEnd
+            alarm.Add(draft.At is { } fixedTime
+                ? ContentLine.Create("TRIGGER", CalendarValues.FormatInstant(fixedTime), ContentParameter.Create("VALUE", "DATE-TIME"))
+                : isFromEnd
                 ? ContentLine.Create("TRIGGER", trigger, ContentParameter.Create("RELATED", "END"))
                 : ContentLine.Create("TRIGGER", trigger));
             component.Add(alarm);

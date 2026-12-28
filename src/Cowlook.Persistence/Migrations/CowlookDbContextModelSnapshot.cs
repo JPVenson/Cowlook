@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228002855_InitialStore";
+    public override string LastMigrationId => "20261228012813_InitialStore";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -87,6 +87,48 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("account", "core");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.AddressBookEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("CardVersion")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("card_version");
+
+                b.Property<string>("Checkpoint")
+                    .HasColumnType("text")
+                    .HasColumnName("checkpoint");
+
+                b.Property<DateTimeOffset?>("ComparedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("compared_at");
+
+                b.Property<bool>("IsWritable")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_writable");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("name");
+
+                b.HasKey("AccountId", "Id");
+
+                b.ToTable("address_book", "cache");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.AppPasswordEntity", b =>
             {
                 b.Property<string>("GrantId")
@@ -117,6 +159,36 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("app_password", "auth");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.AttendeeReplyEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<string>("Uid")
+                    .HasColumnType("text")
+                    .HasColumnName("uid")
+                    .UseCollation("C");
+
+                b.Property<string>("OccurrenceKey")
+                    .HasColumnType("text")
+                    .HasColumnName("occurrence_key")
+                    .UseCollation("C");
+
+                b.Property<string>("Attendee")
+                    .HasColumnType("text")
+                    .HasColumnName("attendee")
+                    .UseCollation("C");
+
+                b.Property<DateTimeOffset>("WrittenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("written_at");
+
+                b.HasKey("AccountId", "Uid", "OccurrenceKey", "Attendee");
+
+                b.ToTable("attendee_reply", "core");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.AuditEventEntity", b =>
@@ -178,6 +250,292 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("event", "audit");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Access")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("access");
+
+                b.Property<long>("Capabilities")
+                    .HasColumnType("bigint")
+                    .HasColumnName("capabilities");
+
+                b.Property<string>("Checkpoint")
+                    .HasColumnType("text")
+                    .HasColumnName("checkpoint");
+
+                b.Property<DateTimeOffset?>("ComparedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("compared_at");
+
+                b.Property<int>("Contents")
+                    .HasColumnType("integer")
+                    .HasColumnName("contents");
+
+                b.Property<string>("Description")
+                    .HasColumnType("text")
+                    .HasColumnName("description");
+
+                b.Property<bool>("IsServerDefault")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_server_default");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("name");
+
+                b.Property<string>("OwnerAddress")
+                    .HasColumnType("text")
+                    .HasColumnName("owner_address");
+
+                b.Property<string>("ServerColor")
+                    .HasColumnType("text")
+                    .HasColumnName("server_color");
+
+                b.HasKey("AccountId", "Id");
+
+                b.ToTable("calendar", "cache");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarItemEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("ObjectId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("object_id");
+
+                b.Property<string>("ItemKey")
+                    .HasColumnType("text")
+                    .HasColumnName("item_key")
+                    .UseCollation("C");
+
+                b.Property<string>("Summary")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("summary");
+
+                b.HasKey("AccountId", "ObjectId", "ItemKey");
+
+                b.ToTable("calendar_item", "cache");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarObjectEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CalendarId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("calendar_id");
+
+                b.Property<long>("Change")
+                    .HasColumnType("bigint")
+                    .HasColumnName("change");
+
+                b.Property<DateTimeOffset?>("ExpandedUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expanded_until");
+
+                b.Property<DateTimeOffset?>("FirstStart")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("first_start");
+
+                b.Property<string>("IndexedWith")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("indexed_with");
+
+                b.Property<bool>("IsRecurring")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_recurring");
+
+                b.Property<bool>("IsTask")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_task");
+
+                b.Property<string>("Raw")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("raw");
+
+                b.Property<string>("RemoteKey")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("remote_key")
+                    .UseCollation("C");
+
+                b.Property<string>("RemoteVersion")
+                    .HasColumnType("text")
+                    .HasColumnName("remote_version")
+                    .UseCollation("C");
+
+                b.Property<DateTimeOffset?>("SeriesEnd")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("series_end");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("status");
+
+                b.Property<string>("Uid")
+                    .HasColumnType("text")
+                    .HasColumnName("uid")
+                    .UseCollation("C");
+
+                b.HasKey("AccountId", "Id");
+
+                b.HasIndex("AccountId", "CalendarId");
+
+                b.HasIndex("AccountId", "Uid");
+
+                b.ToTable("calendar_object", "cache");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarOccurrenceEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("ObjectId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("object_id");
+
+                b.Property<string>("OccurrenceKey")
+                    .HasColumnType("text")
+                    .HasColumnName("occurrence_key")
+                    .UseCollation("C");
+
+                b.Property<Guid>("CalendarId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("calendar_id");
+
+                b.Property<string>("EndLocal")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("end_local");
+
+                b.Property<string>("EndZone")
+                    .HasColumnType("text")
+                    .HasColumnName("end_zone");
+
+                b.Property<DateTimeOffset>("EndsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("ends_at");
+
+                b.Property<bool>("HasReminder")
+                    .HasColumnType("boolean")
+                    .HasColumnName("has_reminder");
+
+                b.Property<bool>("IsLocal")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_local");
+
+                b.Property<string>("ItemKey")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("item_key")
+                    .UseCollation("C");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<string>("SourceZone")
+                    .HasColumnType("text")
+                    .HasColumnName("source_zone");
+
+                b.Property<string>("StartLocal")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("start_local");
+
+                b.Property<string>("StartZone")
+                    .HasColumnType("text")
+                    .HasColumnName("start_zone");
+
+                b.Property<DateTimeOffset>("StartsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("starts_at");
+
+                b.HasKey("AccountId", "ObjectId", "OccurrenceKey");
+
+                b.HasIndex("AccountId", "ObjectId", "ItemKey");
+
+                b.HasIndex("AccountId", "CalendarId", "StartsAt", "EndsAt");
+
+                b.ToTable("calendar_occurrence", "cache");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarPreferenceEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("CalendarId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("calendar_id");
+
+                b.Property<string>("Color")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("color");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_default");
+
+                b.Property<bool>("IsDefaultTaskList")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_default_task_list");
+
+                b.Property<bool>("IsVisible")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_visible");
+
+                b.Property<string>("NameOverride")
+                    .HasColumnType("text")
+                    .HasColumnName("name_override");
+
+                b.Property<bool>("RemindersEnabled")
+                    .HasColumnType("boolean")
+                    .HasColumnName("reminders_enabled");
+
+                b.Property<double>("SortOrder")
+                    .HasColumnType("double precision")
+                    .HasColumnName("sort_order");
+
+                b.HasKey("AccountId", "CalendarId");
+
+                b.ToTable("calendar_preference", "core");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.ChangeScopeEntity", b =>
             {
                 b.Property<Guid>("ScopeId")
@@ -213,6 +571,81 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_change_scope_scope_id", "scope_id = coalesce(account_id, principal_id)");
                     });
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.ContactEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("AddressBookId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("address_book_id");
+
+                b.Property<long>("Change")
+                    .HasColumnType("bigint")
+                    .HasColumnName("change");
+
+                b.Property<char>("Initial")
+                    .HasColumnType("character(1)")
+                    .HasColumnName("initial");
+
+                b.Property<string>("Kind")
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<string>("Raw")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("raw");
+
+                b.Property<string>("RemoteKey")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("remote_key")
+                    .UseCollation("C");
+
+                b.Property<string>("RemoteName")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("remote_name")
+                    .UseCollation("C");
+
+                b.Property<string>("RemoteVersion")
+                    .HasColumnType("text")
+                    .HasColumnName("remote_version")
+                    .UseCollation("C");
+
+                b.Property<string>("SearchText")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("search_text");
+
+                b.Property<string>("SortKey")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("sort_key")
+                    .UseCollation("C");
+
+                b.Property<string>("Summary")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("summary");
+
+                b.Property<string>("Uid")
+                    .HasColumnType("text")
+                    .HasColumnName("uid")
+                    .UseCollation("C");
+
+                b.HasKey("AccountId", "Id");
+
+                b.HasIndex("AccountId", "AddressBookId");
+
+                b.ToTable("contact", "cache");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.ContainerEntity", b =>
@@ -487,6 +920,40 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("AccountId", "ParentId");
 
                 b.ToTable("folder", "cache");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.GroupwareAccountEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<bool>("CanCreateCalendars")
+                    .HasColumnType("boolean")
+                    .HasColumnName("can_create_calendars");
+
+                b.Property<string>("OrganizerAddress")
+                    .HasColumnType("text")
+                    .HasColumnName("organizer_address");
+
+                b.Property<string>("OrganizerMail")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("organizer_mail");
+
+                b.Property<string>("Replies")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("replies");
+
+                b.Property<string[]>("UserAddresses")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("user_addresses");
+
+                b.HasKey("AccountId");
+
+                b.ToTable("groupware_account", "cache");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.IdentityEntity", b =>
@@ -839,6 +1306,48 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("principal", "core");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.ReminderStateEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("CalendarId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("calendar_id");
+
+                b.Property<string>("Uid")
+                    .HasColumnType("text")
+                    .HasColumnName("uid")
+                    .UseCollation("C");
+
+                b.Property<string>("OccurrenceKey")
+                    .HasColumnType("text")
+                    .HasColumnName("occurrence_key")
+                    .UseCollation("C");
+
+                b.Property<string>("AlarmKey")
+                    .HasColumnType("text")
+                    .HasColumnName("alarm_key")
+                    .UseCollation("C");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<DateTimeOffset?>("SnoozedUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("snoozed_until");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("AccountId", "CalendarId", "Uid", "OccurrenceKey", "AlarmKey");
+
+                b.ToTable("reminder_state", "core");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.RuleVersionEntity", b =>
             {
                 b.Property<Guid>("AccountId")
@@ -1070,6 +1579,38 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("signature", "core");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.TaskPreferenceEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("CalendarId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("calendar_id");
+
+                b.Property<string>("Uid")
+                    .HasColumnType("text")
+                    .HasColumnName("uid")
+                    .UseCollation("C");
+
+                b.Property<DateOnly?>("MyDay")
+                    .HasColumnType("date")
+                    .HasColumnName("my_day");
+
+                b.Property<double?>("SortOrder")
+                    .HasColumnType("double precision")
+                    .HasColumnName("sort_order");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("AccountId", "CalendarId", "Uid");
+
+                b.ToTable("task_preference", "core");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.ThreadRefEntity", b =>
             {
                 b.Property<Guid>("AccountId")
@@ -1151,11 +1692,140 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.AddressBookEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Cowlook.Persistence.Entities.ContainerEntity", "Container")
+                    .WithOne()
+                    .HasForeignKey("Cowlook.Persistence.Entities.AddressBookEntity", "AccountId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+
+                b.Navigation("Container");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.AppPasswordEntity", b =>
             {
                 b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
                     .WithMany()
                     .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.AttendeeReplyEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Cowlook.Persistence.Entities.CalendarPreferenceEntity", "Preference")
+                    .WithOne()
+                    .HasForeignKey("Cowlook.Persistence.Entities.CalendarEntity", "AccountId", "Id")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
+
+                b.HasOne("Cowlook.Persistence.Entities.ContainerEntity", "Container")
+                    .WithOne()
+                    .HasForeignKey("Cowlook.Persistence.Entities.CalendarEntity", "AccountId", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+
+                b.Navigation("Container");
+
+                b.Navigation("Preference");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarItemEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Cowlook.Persistence.Entities.CalendarObjectEntity", "Object")
+                    .WithMany()
+                    .HasForeignKey("AccountId", "ObjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+
+                b.Navigation("Object");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarObjectEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Cowlook.Persistence.Entities.CalendarEntity", null)
+                    .WithMany()
+                    .HasForeignKey("AccountId", "CalendarId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarOccurrenceEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Cowlook.Persistence.Entities.CalendarItemEntity", "Item")
+                    .WithMany()
+                    .HasForeignKey("AccountId", "ObjectId", "ItemKey")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+
+                b.Navigation("Item");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarPreferenceEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Cowlook.Persistence.Entities.ContainerEntity", null)
+                    .WithOne()
+                    .HasForeignKey("Cowlook.Persistence.Entities.CalendarPreferenceEntity", "AccountId", "CalendarId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
@@ -1175,6 +1845,25 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("PrincipalId", "AccountId")
                     .HasPrincipalKey("PrincipalId", "Id")
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.ContactEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Cowlook.Persistence.Entities.AddressBookEntity", "AddressBook")
+                    .WithMany()
+                    .HasForeignKey("AccountId", "AddressBookId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+
+                b.Navigation("AddressBook");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.ContainerEntity", b =>
@@ -1230,6 +1919,17 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.NoAction);
 
                 b.Navigation("Container");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.GroupwareAccountEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.IdentityEntity", b =>
@@ -1288,6 +1988,23 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.ReminderStateEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Cowlook.Persistence.Entities.ContainerEntity", null)
+                    .WithMany()
+                    .HasForeignKey("AccountId", "CalendarId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.RuleVersionEntity", b =>
             {
                 b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
@@ -1324,6 +2041,23 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
                     .WithMany()
                     .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.TaskPreferenceEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Cowlook.Persistence.Entities.ContainerEntity", null)
+                    .WithMany()
+                    .HasForeignKey("AccountId", "CalendarId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 

@@ -25,7 +25,28 @@ public sealed partial class ApiContractTests(CowlookServer server)
     private static readonly Dictionary<string, string> UnusedRoutes = new()
     {
         [nameof(Routes.Session)] = "WP-106, periodic check of the session",
-        [nameof(Routes.ClientErrors)] = "WP-111, error reports"
+        [nameof(Routes.ClientErrors)] = "WP-111, error reports",
+        [nameof(Routes.Calendars)] = "WP-409, list of calendars",
+        [nameof(Routes.CalendarRefresh)] = "WP-409, list of calendars",
+        [nameof(Routes.Events)] = "WP-406, calendar",
+        [nameof(Routes.EventWindow)] = "WP-406, calendar",
+        [nameof(Routes.EventMove)] = "WP-408, event form",
+        [nameof(Routes.EventRespond)] = "WP-407, peek card",
+        [nameof(Routes.Invitation)] = "WP-410, invitations",
+        [nameof(Routes.InvitationRespond)] = "WP-410, invitations",
+        [nameof(Routes.InvitationApply)] = "WP-410, invitations",
+        [nameof(Routes.Reminders)] = "WP-411, reminders",
+        [nameof(Routes.ReminderSnooze)] = "WP-411, reminders",
+        [nameof(Routes.ReminderDismiss)] = "WP-411, reminders",
+        [nameof(Routes.TaskLists)] = "to-do module",
+        [nameof(Routes.Tasks)] = "to-do module",
+        [nameof(Routes.TaskWindow)] = "to-do module",
+        [nameof(Routes.TaskComplete)] = "to-do module",
+        [nameof(Routes.TaskReopen)] = "to-do module",
+        [nameof(Routes.TaskMove)] = "to-do module",
+        [nameof(Routes.AddressBooks)] = "people module",
+        [nameof(Routes.Contacts)] = "people module",
+        [nameof(Routes.ContactWindow)] = "people module"
     };
 
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
@@ -152,6 +173,14 @@ public sealed partial class ApiContractTests(CowlookServer server)
         using var ownerBrowser = owner.OpenBrowser(server);
         using var callerBrowser = caller.OpenBrowser(server);
         var (foreign, own) = (await ApiRequests.ReadIdsAsync(ownerBrowser), await ApiRequests.ReadIdsAsync(callerBrowser));
+        foreach (var (ids, user, browser) in new[] { (foreign, owner, ownerBrowser), (own, caller, callerBrowser) })
+        {
+            foreach (var (name, id) in await ApiRequests.FillCalendarsAsync(server, user, browser))
+            {
+                ids.Add(name, id);
+            }
+        }
+
         var before = await SnapshotAsync(ownerBrowser);
         var checkedIds = 0;
         foreach (var (operation, request) in ApiRequests.All)
@@ -181,6 +210,7 @@ public sealed partial class ApiContractTests(CowlookServer server)
 
         Assert.True(checkedIds > 10);
         await owner.SynchronizeAsync(server);
+        await owner.SynchronizeCalendarsAsync(server);
         Assert.Equal(before, await SnapshotAsync(ownerBrowser));
     }
 
@@ -193,6 +223,11 @@ public sealed partial class ApiContractTests(CowlookServer server)
             var user = await TestUser.SignInAsync(server, MailServer.Letter("One"), MailServer.Letter("Two"));
             using var browser = user.OpenBrowser(server);
             var ids = await ApiRequests.ReadIdsAsync(browser);
+            foreach (var (name, id) in ApiRequests.NeedsCalendars(request) ? await ApiRequests.FillCalendarsAsync(server, user, browser) : [])
+            {
+                ids.Add(name, id);
+            }
+
             using var first = await browser.SendPatientlyAsync(() => ApiRequests.Create(request, name => ids[name]));
             Assert.True(first.IsSuccessStatusCode, $"{operation}: {await first.Content.ReadAsStringAsync(_token)}");
 
@@ -202,11 +237,13 @@ public sealed partial class ApiContractTests(CowlookServer server)
             var once = request.IsSessionOver ? "" : await ReadAsync();
             using var second = await browser.SendPatientlyAsync(() => ApiRequests.Create(request, name => ids[name]));
             Assert.Equal((operation, request.SecondAnswer), (operation, second.StatusCode));
-            Assert.Equal((operation, once), (operation, request.IsSessionOver ? "" : await ReadAsync()));
+            var twice = request.IsSessionOver ? "" : await ReadAsync();
+            Assert.True(once == twice, $"{operation} has changed something the second time:\n{once}\n---\n{twice}");
 
             async Task<string> ReadAsync()
             {
                 await user.SynchronizeAsync(server);
+                await user.SynchronizeCalendarsAsync(server);
                 return await SnapshotAsync(witnessBrowser);
             }
         }));
@@ -225,8 +262,28 @@ public sealed partial class ApiContractTests(CowlookServer server)
         }
 
         return string.Join('\n', folders.Select(folder => $"{folder.Name} {folder.ParentId} {folder.Total} {folder.Unread}").Order(StringComparer.Ordinal).Concat(messages))
-            + await browser.GetStringAsync("api/v1/settings", _token);
+            + await browser.GetStringAsync("api/v1/settings", _token) + await SnapshotCalendarsAsync(browser);
     }
+
+    /// <summary>Calendars, events, tasks and contacts of a person, without versions and times of the last look.</summary>
+    private async Task<string> SnapshotCalendarsAsync(HttpClient browser)
+    {
+        var result = new System.Text.StringBuilder();
+        foreach (var (path, body) in new[]
+        {
+            ("calendars", null), ("address-books", null), ("events/query", """{"start":"2026-06-01T00:00:00Z","end":"2027-07-01T00:00:00Z","zone":"UTC","includeDeclined":true}"""),
+            ("tasks/query", """{"today":"2026-12-28","status":"any"}"""), ("contacts/query", "{}")
+        })
+        {
+            using var response = body is null ? await browser.GetAsync($"api/v1/{path}", _token) : await browser.PostAsync($"api/v1/{path}", HttpAssertions.Json(body), _token);
+            result.AppendLine(ChangingMember().Replace(await response.Content.ReadAsStringAsync(_token), ""));
+        }
+
+        return result.ToString();
+    }
+
+    [GeneratedRegex("""\"(checkedAt|state|etag|completedAt)\":"(\\"|[^"])*",?""")]
+    private static partial Regex ChangingMember();
 
     [GeneratedRegex(@"/\{[^}]+\}")]
     private static partial Regex PathParameter();

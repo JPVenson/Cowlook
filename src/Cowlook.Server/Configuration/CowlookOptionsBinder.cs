@@ -226,7 +226,10 @@ internal sealed partial class CowlookOptionsBinder(
                 reader.Boolean($"{section}:Identities:AllowFreeFormFrom", true),
                 reader.Choice($"{section}:Identities:WhenServerDoesNotEnforce", "Refuse", "Refuse", "Allow") == "Allow",
                 reader.Boolean($"{section}:Identities:SenderHeader", false)),
-            ReadFilters(section, hostname, 4190));
+            ReadFilters(section, hostname, 4190))
+        {
+            Dav = ReadDav(section, new($"https://{hostname}/SOGo/dav/"), isSogo: true)
+        };
     }
 
     /// <summary>A mail server without TLS and without mailcow, for Development only (WP-108).</summary>
@@ -238,7 +241,29 @@ internal sealed partial class CowlookOptionsBinder(
             new(ReadEndpoint($"{section}:Imap", hostname, imapPort), reader.Integer($"{section}:Imap:MaxConnections", 400, 1, 100_000)),
             ReadEndpoint($"{section}:Smtp", hostname, smtpPort),
             new(AllowFreeFormFrom: true, AllowUnenforcedSenders: false, AddSenderHeader: false),
-            ReadFilters(section, hostname, sievePort));
+            ReadFilters(section, hostname, sievePort))
+        {
+            Dav = ReadDav(section, new($"http://{hostname}:5232/"), isSogo: false)
+        };
+    }
+
+    private DavEndpointOptions ReadDav(string section, Uri fallback, bool isSogo)
+    {
+        var key = $"{section}:Dav:BaseUrl";
+        var url = reader.Url(key, fallback) ?? fallback;
+        if (url.UserInfo.Length != 0)
+        {
+            reader.Conceal(key);
+        }
+
+        // Every request carries the app password, so only the own machine may do without TLS.
+        if (!(url.Scheme == Uri.UriSchemeHttps || url.IsLoopback) || !url.AbsolutePath.EndsWith('/') || url.Query.Length != 0 || url.Fragment.Length != 0 || url.UserInfo.Length != 0)
+        {
+            reader.Report("CFG204", key, "must be an https address that ends with /");
+            url = fallback;
+        }
+
+        return new(url, isSogo, reader.Integer($"{section}:Dav:MaxConcurrentRequests", 4, 1, 20));
     }
 
     private FilterOptions ReadFilters(string section, string hostname, int port) => new(

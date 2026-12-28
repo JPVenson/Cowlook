@@ -1,0 +1,265 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using Cowlook.Contracts;
+using Cowlook.Core.Errors;
+using Cowlook.Core.Identifiers;
+using Cowlook.Core.Mail;
+using Cowlook.Core.Rendering;
+using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Mail;
+using NodaTime;
+using Model = Cowlook.Core.Calendar;
+
+namespace Cowlook.Server.Services.Groupware;
+
+internal sealed partial class InvitationService(
+    IMessageListService messages, IMessageContentService contents, IMessageReader reader, IFolderRepository folders, ICalendarRepository calendars,
+    ICalendarItemRepository items, IGroupwareAccountRepository groupware, IGroupwareEngine engine, CalendarObjectWriter writer, EventService events,
+    Model.ICalendarObjectParser parser, Model.ICalendarObjectEditor editor, ObjectIndexer objects) : IInvitationService
+{
+    /// <summary>The calendar part of a mail is small (D-111).</summary>
+    private const int MaxBytes = 256 * 1024;
+    private const int MaxConflicts = 5;
+
+    public async Task<InvitationCard> GetAsync(PrincipalScope scope, Guid messageId, string zone, CancellationToken cancellationToken)
+    {
+        var display = GroupwareInput.ToZone(zone, "zone");
+        return await DescribeAsync(scope, await ReadAsync(scope, messageId, cancellationToken), display, cancellationToken);
+    }
+
+    public async Task<InvitationCard> AnswerAsync(PrincipalScope scope, Guid messageId, InvitationAnswerRequest request, CancellationToken cancellationToken)
+    {
+        var zone = GroupwareInput.ToZone(request.Zone);
+        var message = await ReadAsync(scope, messageId, cancellationToken);
+        if (!message.CanAct || message is not { Method: "REQUEST", Item: not null } || message.IsOlder || (message.Stored is null ? message.MyAddress is null : AddressIn(message) is null))
+        {
+            throw new GroupwareRefusedException(ProblemCodes.PermissionDenied, "This message cannot be answered.");
+        }
+
+        await StoreAsync(scope, message, request.CalendarId, GroupwareInput.ToValue<Model.ResponseStatus>(request.Response), zone, cancellationToken);
+        return await GetAsync(scope, messageId, request.Zone, cancellationToken);
+    }
+
+    public async Task<InvitationCard> ApplyAsync(PrincipalScope scope, Guid messageId, InvitationApplyRequest request, CancellationToken cancellationToken)
+    {
+        var zone = GroupwareInput.ToZone(request.Zone);
+        var message = await ReadAsync(scope, messageId, cancellationToken);
+        if (message is { CanAct: true, Item: { } item })
+        {
+            switch (request.Change)
+            {
+                case "add" when message is { Method: "REQUEST" or "PUBLISH", Stored: null }:
+                case "update" when message is { Method: "REQUEST", Stored: not null, IsNewer: true }:
+                    await StoreAsync(scope, message, request.CalendarId, null, zone, cancellationToken);
+                    break;
+                case "reply" when await CanRecordAsync(message, cancellationToken):
+                    await RecordReplyAsync(scope, message, zone, cancellationToken);
+                    break;
+                case "cancel" when message is { Method: "CANCEL", Stored: { } stored, StoredItem: not null, ComesFromParticipant: true } && item.Sequence >= message.StoredItem!.Sequence:
+                    var cancelled = new Model.EventPatch { Status = Model.EventStatus.Cancelled };
+                    await ChangeAsync(scope, message, stored, zone, (raw, context) => message.Key is { } key
+                        ? editor.UpdateEventOccurrence(raw, key, cancelled, context)
+                        : editor.UpdateEvent(raw, cancelled, Model.ExceptionHandling.Fail, context), cancellationToken);
+                    break;
+                default:
+                    // It has been done before, or it does not fit. The card shows how things are.
+                    break;
+            }
+        }
+
+        return await GetAsync(scope, messageId, request.Zone, cancellationToken);
+    }
+
+    /// <summary>The address under which the person takes part, in the message or in the calendar.</summary>
+    private static string? AddressIn(InvitationMessage message) => message.IsNewer || message.StoredItem is null
+        ? message.MyAddress : Model.MyParticipation.Of(message.StoredItem, message.Info.UserAddresses).Address;
+
+    /// <summary>The method belongs to the message. A stored event has none.</summary>
+    [GeneratedRegex(@"^METHOD[:;][^\r\n]*\r?\n(?:[ \t][^\r\n]*\r?\n)*", RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    private static partial Regex MethodLine();
+
+    private async Task StoreAsync(
+        PrincipalScope scope, InvitationMessage message, Guid? calendarId, Model.ResponseStatus? answer, DateTimeZone zone, CancellationToken cancellationToken)
+    {
+        if (message.Stored is not { } stored)
+        {
+            var calendar = await ChooseCalendarAsync(scope, message.Account, calendarId, cancellationToken);
+            var id = CalendarItemId.New();
+            await engine.RunAsync(message.Account, async (providers, services) =>
+            {
+                var text = CalendarObjectWriter.Edit(() => ToStoredText(message, calendar, zone, answer), "/response");
+                await writer.StoreNewAsync(providers, services, calendar, id, id.Value.ToString("D"), text, message.Info);
+                return true;
+            }, cancellationToken);
+            if (answer is { } given && message.MyAddress is { } address && await items.FindAsync(scope, id, cancellationToken) is { } created)
+            {
+                // The server may have stored the event in the meantime by itself. Then it has no answer yet.
+                await ChangeAsync(scope, message, created, zone, (raw, context) => editor.SetResponse(raw, null, address, given, context), cancellationToken);
+            }
+
+            return;
+        }
+
+        if (!message.IsNewer)
+        {
+            if (answer is { } given && AddressIn(message) is { } address)
+            {
+                await ChangeAsync(scope, message, stored, zone, (raw, context) => editor.SetResponse(raw, message.Key, address, given, context), cancellationToken);
+            }
+
+            return;
+        }
+
+        var mine = message.MyAddress;
+        var before = Model.MyParticipation.Of(message.StoredItem!, message.Info.UserAddresses).Response;
+
+        // The server writes to the organiser only if the answer changes. After an update the same answer is a new one (architecture/09, 10.4).
+        var isRepeated = answer is not null && answer == before && message.Info.Replies == Model.SchedulingMode.Server;
+        var first = isRepeated ? Model.ResponseStatus.NeedsAction : answer ?? before;
+        var target = (await calendars.ListAsync(scope, cancellationToken)).Single(calendar => calendar.Id == stored.CalendarId);
+        await ChangeAsync(scope, message, stored, zone, (raw, context) =>
+        {
+            if (message.Key is not { } key || objects.Parse(raw).Main is null)
+            {
+                return ToStoredText(message, target, zone, mine is null ? null : first);
+            }
+
+            var changed = editor.MergeOccurrences(raw, ToStoredText(message, target, zone, null), context);
+            return mine is null ? changed : editor.SetResponse(changed, key, mine, first, context);
+        }, cancellationToken);
+        if (isRepeated && mine is not null)
+        {
+            await ChangeAsync(scope, message, stored, zone, (raw, context) => editor.SetResponse(raw, message.Key, mine, answer!.Value, context), cancellationToken);
+        }
+    }
+
+    private string ToStoredText(InvitationMessage message, CalendarDto calendar, DateTimeZone zone, Model.ResponseStatus? answer)
+    {
+        var text = MethodLine().Replace(message.Text, "");
+        text = calendar.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.FloatingTimes) ? text : editor.ResolveFloatingTimes(text, zone);
+        return answer is { } given && message.MyAddress is { } address ? editor.SetResponse(text, null, address, given, writer.ContextFor(message.Info)) : text;
+    }
+
+    private async Task<CalendarDto> ChooseCalendarAsync(PrincipalScope scope, AccountScope account, Guid? wanted, CancellationToken cancellationToken)
+    {
+        var known = (await calendars.ListAsync(scope, cancellationToken)).Where(calendar => calendar.AccountId == account.AccountId).ToList();
+        if (wanted is { } id)
+        {
+            return known.Find(calendar => calendar.Id.Value == id) ?? throw new ResourceNotFoundException("calendar");
+        }
+
+        var usable = known.Where(calendar => calendar.Listed.Contents.HasFlag(Model.CalendarContents.Events) && calendar.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.WriteEvents)).ToList();
+        return usable.Find(calendar => calendar.Preference.IsDefault) ?? usable.Find(calendar => calendar.Listed.IsServerDefault) ?? usable.FirstOrDefault()
+            ?? throw new GroupwareRefusedException(ProblemCodes.UnsupportedByAccount, "There is no calendar to store the event in.");
+    }
+
+    private Task<CalendarObjectDto?> ChangeAsync(PrincipalScope scope, InvitationMessage message, CalendarObjectDto stored, DateTimeZone zone, Func<string, Model.EditContext, string?> edit, CancellationToken cancellationToken) =>
+        writer.UpdateAsync(message.Account, stored.Id, null, zone, edit, (_, _) => false, async (services, current) => new(Event: await events.DescribeAsync(
+            services.GetRequiredService<ICalendarRepository>(), services.GetRequiredService<IGroupwareAccountRepository>(), scope, current, null, zone, CancellationToken.None)), cancellationToken);
+
+    /// <summary>An answer counts if it comes from the attendee, belongs to this version of the meeting, and is the newest one of that person.</summary>
+    private async Task<bool> CanRecordAsync(InvitationMessage message, CancellationToken cancellationToken) =>
+        message is { Method: "REPLY", IsOrganizer: true, ComesFromParticipant: true, Stored.Uid: { } uid, Replying: { } replying, Item: { } item } && item.Sequence >= message.StoredItem!.Sequence
+        && (await items.FindReplyTimeAsync(message.Account, uid, message.Key ?? "", UidKey.From(replying.Address.ToLowerInvariant()), cancellationToken) is not { } newest
+            || item.StampedAt?.ToDateTimeOffset() is not { } writtenAt || writtenAt >= newest);
+
+    private async Task RecordReplyAsync(PrincipalScope scope, InvitationMessage message, DateTimeZone zone, CancellationToken cancellationToken)
+    {
+        var replying = message.Replying!;
+        var address = message.StoredItem!.Attendees.First(attendee => attendee.Address.Equals(replying.Address, StringComparison.OrdinalIgnoreCase)).Address;
+        await ChangeAsync(scope, message, message.Stored!, zone, (raw, context) => editor.SetResponse(raw, message.Key, address, replying.Response, context), cancellationToken);
+        if (message.Item!.StampedAt is { } writtenAt)
+        {
+            await items.SetReplyTimeAsync(message.Account, message.Stored!.Uid!, message.Key ?? "", UidKey.From(address.ToLowerInvariant()), writtenAt.ToDateTimeOffset(), cancellationToken);
+        }
+    }
+
+    private async Task<InvitationMessage> ReadAsync(PrincipalScope scope, Guid messageId, CancellationToken cancellationToken)
+    {
+        var detail = await messages.FindAsync(scope, messageId, cancellationToken) ?? throw new ResourceNotFoundException("message");
+        var text = await ReadPartAsync(scope, messageId, cancellationToken) ?? throw new ResourceNotFoundException("invitation");
+        var account = new AccountScope(scope.PrincipalId, new(detail.Summary.AccountId));
+        var info = await groupware.FindAsync(account, cancellationToken) ?? new([], null, Model.SchedulingMode.None, Model.SchedulingMode.None, false);
+        var role = (await folders.FindAsync(scope, new(detail.Summary.FolderId), cancellationToken))?.Role;
+        var content = parser.Parse(text, Model.ParseLimits.Mail);
+        var item = content.Events.FirstOrDefault(part => part.RecurrenceId is null) ?? content.Events.FirstOrDefault();
+        var key = item?.RecurrenceId is null ? null : ObjectIndexer.KeyOf(item);
+        var stored = item is null || info.UserAddresses.Count == 0 ? null : (await items.FindByUidAsync(account, UidKey.From(item.Uid), cancellationToken)).FirstOrDefault(entry => !entry.IsTask);
+        return new(detail, account, info, role is not (FolderRoles.Junk or FolderRoles.Trash or FolderRoles.Drafts or FolderRoles.Sent), text, content.Method ?? "", item, key, stored,
+            stored is null ? null : EventService.FindItem(objects.Parse(stored.Raw), key));
+    }
+
+    private async Task<string?> ReadPartAsync(PrincipalScope scope, Guid messageId, CancellationToken cancellationToken)
+    {
+        await using var raw = (await contents.OpenRawAsync(scope, messageId, cancellationToken)).Content;
+        if (reader.Read(raw).Invitation is not { } marker || reader.OpenPart(raw, marker.PartId) is not { } part)
+        {
+            return null;
+        }
+
+        await using (part)
+        {
+            var buffer = new byte[MaxBytes + 1];
+            var length = await part.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken);
+
+            // Too much is cut and then cannot be read, which is what the card says.
+            return Encoding.UTF8.GetString(buffer, 0, Math.Min(length, MaxBytes)).TrimStart('\uFEFF').Replace("\0", "", StringComparison.Ordinal);
+        }
+    }
+
+    private async Task<InvitationCard> DescribeAsync(PrincipalScope scope, InvitationMessage message, DateTimeZone zone, CancellationToken cancellationToken)
+    {
+        if (message.Item is not { } item)
+        {
+            return new("unreadable", "new");
+        }
+
+        var method = message.Method switch { "REQUEST" => "request", "CANCEL" => "cancel", "REPLY" => "reply", "COUNTER" => "counter", _ => "other" };
+        var isInvited = message.MyAddress is not null;
+        var response = message.StoredItem is { } stored ? Model.MyParticipation.Of(stored, message.Info.UserAddresses) is { Address: not null } me ? me.Response : (Model.ResponseStatus?)null
+            : isInvited ? Model.ResponseStatus.NeedsAction : null;
+        var (state, actions, appliesOnOpen) = method switch
+        {
+            "request" when message.StoredItem is null => ("new", isInvited ? ["respond"] : message.IsOrganizer ? [] : ["add"], false),
+            "request" when message.IsOrganizer => ("current", ["show"], false),
+            "request" when message.IsOlder => ("outdated", ["show"], false),
+            "request" when message.IsNewer => ("updated", [.. isInvited ? ["respond"] : Array.Empty<string>(), .. message.Changes.Contains("time") && isInvited ? Array.Empty<string>() : ["update"], "show"], false),
+            "request" => ("current", response is null ? ["show"] : ["respond", "show"], false),
+            "cancel" when message.StoredItem is null => ("new", [], false),
+            "cancel" when !message.ComesFromParticipant => ("foreignSender", [], false),
+            "cancel" when item.Sequence < message.StoredItem.Sequence => ("outdated", ["show"], false),
+            "cancel" when message.StoredItem.Status == Model.EventStatus.Cancelled => ("current", ["remove", "show"], false),
+            "cancel" => ("updated", ["remove", "show"], true),
+            "reply" when message.StoredItem is null => ("new", [], false),
+            "reply" when !message.ComesFromParticipant || !message.IsOrganizer => ("foreignSender", [], false),
+            "reply" when !await CanRecordAsync(message, cancellationToken) => ("outdated", ["show"], false),
+            "reply" when message.StoredItem.Attendees.Any(person => person.Address.Equals(message.Replying!.Address, StringComparison.OrdinalIgnoreCase) && person.Response == message.Replying.Response) =>
+                ("current", ["show"], false),
+            "reply" => ("updated", ["show"], true),
+            _ when message.Method == "PUBLISH" && message.StoredItem is null => ("new", ["add"], false),
+            _ => (message.StoredItem is null ? "new" : "current", message.StoredItem is null ? [] : new[] { "show" }, false)
+        };
+        var (start, end) = (CalendarTimeDto.From(item.Start), CalendarTimeDto.From(item.End));
+        return new(method, state, item.Title, item.Location, item.Description, start.ToContract(), end.ToContract(), start.ToDisplay(zone), end.ToDisplay(zone),
+            item.Start.Kind == Model.TimeKind.Date, item.Recurrence.ToContract(), item.Organizer is { } organizer ? new(organizer.Name, organizer.Address) : null,
+            [.. item.Attendees.Select(attendee => attendee.ToSummary(message.Info.UserAddresses))], isInvited, response?.ToName(), message.Stored?.Id.Value, message.Key,
+            message.Stored?.CalendarId.Value, state == "updated" ? message.Changes : [], message.Replying?.ToSummary(message.Info.UserAddresses),
+            method == "request" && state is not "outdated" ? await FindConflictsAsync(scope, item, zone, cancellationToken) : [],
+            message.CanAct ? actions : [], message.CanAct && appliesOnOpen, message.Info.Replies == Model.SchedulingMode.Server);
+    }
+
+    private async Task<IReadOnlyList<EventSummary>> FindConflictsAsync(PrincipalScope scope, Model.CalendarEvent item, DateTimeZone zone, CancellationToken cancellationToken)
+    {
+        var (start, end) = (item.Start.ToInstant(zone), item.End.ToInstant(zone));
+        var visible = (await calendars.ListAsync(scope, cancellationToken)).Where(calendar => calendar.Preference.IsVisible).ToDictionary(calendar => calendar.Id);
+        if (end <= start || end - start > Duration.FromDays(60))
+        {
+            return [];
+        }
+
+        var uid = UidKey.From(item.Uid);
+        var (rows, _) = await events.ListAsync(scope, visible.Keys, new(start, end), zone, cancellationToken);
+        return [.. rows.Where(row => row.Uid != uid && !EventService.IsDeclined(row.Summary) && row.Summary.Status != Model.EventStatus.Cancelled && row.Summary.ShowAs != Model.ShowAs.Free)
+            .Select(row => row.ToSummary(visible[row.CalendarId], zone)).OrderBy(row => row.DisplayStart, StringComparer.Ordinal).Take(MaxConflicts)];
+    }
+}

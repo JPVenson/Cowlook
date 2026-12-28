@@ -83,6 +83,161 @@ public sealed class RigTests(CowlookServer server)
         }
     }
 
+    [Fact]
+    public async Task A_meeting_is_made_moved_and_cancelled_in_SOGo_with_an_app_password()
+    {
+        await using var rig = await RigInstallation.StartAsync(server);
+        var (browser, principal) = await SignInAsync(rig, "plain@rig.test");
+        using var _ = browser;
+        browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+        var contract = CowlookJsonContext.Default;
+        using (var refreshed = await browser.PostAsync("api/v1/calendars/actions/refresh", null, _token))
+        {
+            Assert.True((await refreshed.Content.ReadFromJsonAsync(contract.CalendarRefreshResponse, _token))!.IsComplete);
+        }
+
+        var calendars = (await browser.GetFromJsonAsync("api/v1/calendars", contract.CalendarListResponse, _token))!.Items;
+        var personal = Assert.Single(calendars, calendar => calendar.IsDefault);
+        Assert.Equal((true, false, true, "server", "server"), (personal.CanInvite, personal.CanManage, personal.HoldsTasks, personal.Scheduling.OrganizerMail, personal.Scheduling.Replies));
+        var other = await SendAsync("POST", "calendars", new CalendarCreateRequest(Guid.CreateVersion7(), personal.AccountId, "Rig test", "#107C10"), contract.CalendarCreateRequest, contract.CalendarSummary);
+        try
+        {
+            var id = Guid.CreateVersion7();
+            EventTime Time(string local) => new("zoned", $"2027-06-01T{local}", "Europe/Berlin");
+            var created = (await SendAsync("POST", "events", new EventCreateRequest(id, personal.Id, new(Time("10:00:00"), Time("11:00:00"), "Rig meeting",
+                Reminders: [new(MinutesBefore: 10)], Attendees: [new("alias@rig.test", "Alias")]), "Europe/Berlin"), contract.EventCreateRequest, contract.EventChangeResponse)).Event;
+            Assert.Equal(("Rig meeting", true, true, "plain@rig.test"), (created.Summary.Title, created.Summary.IsOrganizer, created.Summary.CanEdit, created.Summary.Organizer!.Address));
+            Assert.Contains("DTSTART;TZID=Europe/Berlin:20270601T100000", await ReadCopyAsync(id));
+
+            var moved = (await SendAsync("PATCH", $"events/{id}", new EventChangeRequest(new(Time("14:00:00"), Time("15:00:00")), "Europe/Berlin"), contract.EventChangeRequest, contract.EventChangeResponse)).Event;
+            Assert.Equal("2027-06-01T14:00:00", moved.Summary.DisplayStart);
+            Assert.Contains("DTSTART;TZID=Europe/Berlin:20270601T140000", await ReadCopyAsync(id));
+
+            // Into another calendar: the attendee does not notice.
+            using (var response = await browser.PostAsJsonAsync($"api/v1/events/{id}/actions/move-event", new(other.Id), contract.ItemMoveRequest, _token))
+            {
+                Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            }
+
+            Assert.Equal(other.Id, (await browser.GetFromJsonAsync($"api/v1/events/{id}?zone=UTC", contract.EventDetail, _token))!.Summary.CalendarId);
+            Assert.Contains("DTSTART;TZID=Europe/Berlin:20270601T140000", await ReadCopyAsync(id));
+
+            Assert.Equal(HttpStatusCode.NoContent, (await browser.DeleteAsync($"api/v1/events/{id}", _token)).StatusCode);
+            Assert.Null(await ReadCopyAsync(id));
+
+            var task = await SendAsync("POST", "tasks", new TaskCreateRequest(Guid.CreateVersion7(), other.Id, new("Rig task", "Notes", [new("Step", true)], Due: new("date", Date: new DateOnly(2027, 6, 1)))),
+                contract.TaskCreateRequest, contract.TaskDetail);
+            Assert.Equal(("Notes", 1, new DateOnly(2027, 6, 1)), (task.Notes, task.Summary.CompletedStepCount, task.Summary.Due!.Date));
+            var done = await SendAsync("POST", $"tasks/{task.Summary.TaskId}/actions/complete", new TaskCompleteRequest(), contract.TaskCompleteRequest, contract.TaskDetail);
+            Assert.True(done.Summary.IsCompleted);
+        }
+        finally
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await browser.DeleteAsync($"api/v1/calendars/{other.Id}", _token)).StatusCode);
+            await browser.PostAsync("api/v1/sessions/actions/end-all", null, _token);
+        }
+
+        async Task<TAnswer> SendAsync<TRequest, TAnswer>(string method, string path, TRequest body, JsonTypeInfo<TRequest> type, JsonTypeInfo<TAnswer> answer)
+        {
+            using var response = await browser.SendAsync(new(new(method), $"api/v1/{path}") { Content = JsonContent.Create(body, type) }, _token);
+            Assert.True(response.IsSuccessStatusCode, $"{method} {path}: {response.StatusCode} {await response.Content.ReadAsStringAsync(_token)}");
+            return (await response.Content.ReadFromJsonAsync(answer, _token))!;
+        }
+
+        // SOGo puts the meeting into the calendar of an attendee on the same server.
+        async Task<string?> ReadCopyAsync(Guid id)
+        {
+            using var attendee = new HttpClient(RigInstallation.CreateHandler());
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(RigInstallation.Mailcow, $"SOGo/dav/alias%40rig.test/Calendar/personal/{id:D}.ics"));
+            request.Headers.Authorization = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes("alias@rig.test:rig-only-Passw0rd")));
+            using var response = await attendee.SendAsync(request, _token);
+            return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(_token) : null;
+        }
+    }
+
+    [Fact]
+    public async Task An_invitation_that_SOGo_sent_is_answered_and_the_organiser_learns_of_it()
+    {
+        await using var rig = await RigInstallation.StartAsync(server);
+        var (browser, principal) = await SignInAsync(rig, "plain@rig.test");
+        using var _ = browser;
+        browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+        var contract = CowlookJsonContext.Default;
+        var (uid, title) = (Guid.NewGuid().ToString("D"), $"Rig invitation {Guid.NewGuid():N}");
+        using var organizer = new HttpClient(RigInstallation.CreateHandler()) { BaseAddress = new(RigInstallation.Mailcow, "SOGo/dav/alias%40rig.test/Calendar/personal/") };
+        organizer.DefaultRequestHeaders.Authorization = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes("alias@rig.test:rig-only-Passw0rd")));
+        await PutAsync("20270602T100000", 0);
+        try
+        {
+            var card = await FindCardAsync(card => card.DisplayStart == "2027-06-02T10:00:00");
+            Assert.Equal(("request", "current", true, "needsAction", true), (card.Card.Method, card.Card.State, card.Card.IsInvited, card.Card.MyResponse, card.Card.InformsOrganizer));
+            var answered = await AnswerAsync(card.Id, "accepted");
+            Assert.Equal(("current", "accepted"), (answered.State, answered.MyResponse));
+            Assert.Contains("PARTSTAT=ACCEPTED", await organizer.GetStringAsync($"{uid}.ics", _token), StringComparison.Ordinal);
+
+            // The meeting moves, and SOGo forgets the answer. Giving the same one again has to reach the organiser too.
+            await PutAsync("20270603T100000", 1);
+            Assert.DoesNotContain("PARTSTAT=ACCEPTED", await organizer.GetStringAsync($"{uid}.ics", _token), StringComparison.Ordinal);
+            var second = await FindCardAsync(card => card.DisplayStart == "2027-06-03T10:00:00");
+            answered = await AnswerAsync(second.Id, "accepted");
+            Assert.Equal(("current", "accepted", "2027-06-03T10:00:00"), (answered.State, answered.MyResponse, answered.DisplayStart));
+            Assert.Contains("PARTSTAT=ACCEPTED", await organizer.GetStringAsync($"{uid}.ics", _token), StringComparison.Ordinal);
+            Assert.Equal("outdated", (await ReadCardAsync(card.Id)).State);
+        }
+        finally
+        {
+            await organizer.DeleteAsync($"{uid}.ics", _token);
+            await browser.PostAsync("api/v1/sessions/actions/end-all", null, _token);
+        }
+
+        async Task PutAsync(string start, int sequence)
+        {
+            var text = CalendarSamples.Event(uid, title, $";TZID=Europe/Berlin:{start}", $";TZID=Europe/Berlin:{start.Replace("T10", "T11", StringComparison.Ordinal)}",
+                $"SEQUENCE:{sequence}", "ORGANIZER:mailto:alias@rig.test", "ATTENDEE;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:plain@rig.test");
+            using var response = await organizer.PutAsync($"{uid}.ics", new StringContent(text.ReplaceLineEndings("\r\n"), Encoding.UTF8, "text/calendar"), _token);
+            Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(_token)}");
+        }
+
+        async Task<(Guid Id, InvitationCard Card)> FindCardAsync(Func<InvitationCard, bool> isWanted)
+        {
+            for (var attempt = 0; attempt < 60; attempt++)
+            {
+                // Right after the sign-in no folder is known yet.
+                if ((await browser.GetFromJsonAsync("api/v1/folders", contract.FolderListResponse, _token))!.Items.FirstOrDefault(folder => folder.Role == "inbox") is not { } inbox)
+                {
+                    await Task.Delay(500, _token);
+                    continue;
+                }
+
+                await Invitations.LeaveFolderAsync(rig.Server.Services, new(principal, new(inbox.AccountId)));
+                using (await browser.PostAsync("api/v1/calendars/actions/refresh", null, _token))
+                {
+                    using var response = await browser.PostAsJsonAsync("api/v1/messages/query", new(new([inbox.Id]), new(HasInvitation: true, Subject: title)), contract.MessageQuery, _token);
+                    foreach (var row in (await response.Content.ReadFromJsonAsync(contract.MessageWindow, _token))!.Items)
+                    {
+                        if (await ReadCardAsync(row.Message.Id) is var card && isWanted(card))
+                        {
+                            return (row.Message.Id, card);
+                        }
+                    }
+                }
+
+                await Task.Delay(1000, _token);
+            }
+
+            throw new InvalidOperationException("SOGo's invitation did not arrive.");
+        }
+
+        async Task<InvitationCard> ReadCardAsync(Guid id) => (await browser.GetFromJsonAsync($"api/v1/messages/{id}/invitation?zone=Europe/Berlin", contract.InvitationCard, _token))!;
+
+        async Task<InvitationCard> AnswerAsync(Guid id, string answer)
+        {
+            using var response = await browser.PostAsJsonAsync($"api/v1/messages/{id}/invitation/actions/respond", new(answer, "Europe/Berlin"), contract.InvitationAnswerRequest, _token);
+            Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(_token)}");
+            return (await response.Content.ReadFromJsonAsync(contract.InvitationCard, _token))!;
+        }
+    }
+
     private async Task SignInAndLeaveAsync(RigInstallation rig, string name)
     {
         var mailbox = $"{name}@rig.test";

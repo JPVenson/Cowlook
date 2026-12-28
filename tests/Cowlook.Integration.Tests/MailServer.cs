@@ -56,6 +56,14 @@ public sealed partial class MailServer : IAsyncDisposable
 
             # Nothing here outlives the tests, so nothing has to wait for the disk.
             mail_fsync = never
+            # Every test invents people, and each of them stays connected for a while.
+            default_process_limit = 2000
+            default_client_limit = 6000
+            service imap-login {
+              service_count = 0
+              process_min_avail = 2
+              client_limit = 2000
+            }
 
             """);
 
@@ -145,7 +153,7 @@ public sealed partial class MailServer : IAsyncDisposable
         }
     }
 
-    private static string FindRepository()
+    internal static string FindRepository()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(directory.FullName, "Cowlook.slnx")))
