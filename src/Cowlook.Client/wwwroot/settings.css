@@ -185,3 +185,8 @@
 .cl-storage-list li > span { display: grid; }
 .cl-storage-list small { color: var(--cl-muted); }
 @media (max-width: 639px) { .cl-storage-list li { grid-template-columns: 22px minmax(0, 1fr) auto; } .cl-storage-list li > button { grid-column: 2 / -1; justify-self: start; } .cl-storage-list li > span:last-child { display: none; } }
+.cl-settings-links { margin: 0 0 8px; padding: 0; list-style: none; }
+.cl-settings-links li { padding-block: 6px; border-block-end: 1px solid var(--cl-stroke); }
+.cl-settings-links a { display: inline-flex; align-items: center; gap: 9px; min-block-size: 30px; color: var(--cl-accent); }
+.cl-settings-links .cl-icon { inline-size: 17px; block-size: 17px; }
+.cl-settings-links small { display: block; color: var(--cl-muted); }

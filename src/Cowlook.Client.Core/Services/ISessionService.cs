@@ -8,6 +8,9 @@ public interface ISessionService
     string DisplayName { get; }
     string MailboxAddress { get; }
 
+    /// <summary>Pages of the mail server for what cowlook leaves to it.</summary>
+    AccountLinks Links { get; }
+
     /// <summary>What this installation calls itself, where its help is, and the languages it offers.</summary>
     UiInfo Ui { get; }
 

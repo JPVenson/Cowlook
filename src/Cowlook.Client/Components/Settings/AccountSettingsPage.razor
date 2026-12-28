@@ -5,6 +5,21 @@
         <Icon Name="person" />
         <div><strong>@Session.MailboxAddress</strong><small>@Text["SettingsAccount"]</small></div>
     </div>
+    @if (Links.Count > 0)
+    {
+        <h2>@Text["ServerPages"]</h2>
+        <p class="cl-settings-lede">@Text["ServerPagesLede"]</p>
+        <ul class="cl-settings-links">
+            @foreach (var (name, address, hint) in Links)
+            {
+                <li>
+                    <a href="@address" target="_blank" rel="noopener noreferrer" data-cl-link="@name"><Icon Name="window" /><span>@Text[$"Link.{name}"]</span><span class="cl-sr-only">@Text["OpensInNewTab"]</span></a>
+                    <small>@hint</small>
+                </li>
+            }
+        </ul>
+        <h2>@Text["SignOut"]</h2>
+    }
     <button class="cl-settings-signout" data-cl-command="session.signOut" @onclick="() => Shell.SignOutAsync()">
         <Icon Name="exit" /> @Text["SignOut"]
     </button>

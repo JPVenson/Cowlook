@@ -27,7 +27,7 @@ public sealed partial class SettingsDialog
         new("notifications", "SettingsNotifications", General, ["notification", "benachrichtigung", "desktop"]),
         new("language", "SettingsLanguageTime", General, ["language", "sprache", "culture", "date", "datum", "time", "zeit", "zone"]),
         new("keyboard", "KeyboardShortcuts", General, ["keyboard", "tastatur", "shortcut", "keys", "tasten"]),
-        new("account", "SettingsAccount", Account, ["account", "profile"]),
+        new("account", "SettingsAccount", Account, ["account", "profile", "password", "passwort", "app password", "spam", "quarantine", "quarantaene", "two-factor", "sogo", "mailcow"]),
         new("storage", "SettingsStorage", Account, ["storage", "quota", "size", "full", "speicher", "groesse", "voll"]),
         new("replies", "Replies", Account, ["automatic", "reply", "out of office", "vacation", "away", "Abwesenheit"])
     ];

@@ -21,6 +21,7 @@ public sealed class SessionService : ISessionService
 
     public string DisplayName { get; private set; } = "";
     public string MailboxAddress { get; private set; } = "";
+    public AccountLinks Links { get; private set; } = new();
     public UiInfo Ui { get; private set; } = new(Cultures: ["en"]);
     public bool IsReady { get; private set; }
     public bool HasLoadError { get; private set; }
@@ -34,7 +35,8 @@ public sealed class SessionService : ISessionService
             var start = await _repository.BootstrapAsync(_session.Lifetime);
             _session.Begin(start.Session.Principal.Id);
             DisplayName = start.Session.Principal.DisplayName ?? start.Session.Principal.Name;
-            MailboxAddress = start.Accounts.FirstOrDefault(account => account.IsPrimary)?.Address ?? "";
+            var primary = start.Accounts.FirstOrDefault(account => account.IsPrimary);
+            (MailboxAddress, Links) = (primary?.Address ?? "", primary?.Links ?? new());
             Ui = start.Session.Ui;
             _settings.Show(start.Settings);
             await _mail.SetConversationsAsync(_settings.Conversations);
@@ -68,5 +70,6 @@ public sealed class SessionService : ISessionService
     {
         IsReady = false;
         DisplayName = MailboxAddress = "";
+        Links = new();
     }
 }

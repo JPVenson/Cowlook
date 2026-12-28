@@ -46,6 +46,11 @@
     {
         <FilterBanner />
     }
+    @if (Mail.Folder?.Role == "junk" && !Mail.IsAcrossFolders && Session.Links.SpamFilter is { } spamFilter)
+    {
+        <div class="cl-message-bar"><span>@Text["JunkLinks"]</span><a href="@spamFilter" target="_blank" rel="noopener noreferrer" data-cl-link="spamFilter">@Text["Link.spamFilter"]<span class="cl-sr-only">@Text["OpensInNewTab"]</span></a>
+            <a href="@Session.Links.Quarantine" target="_blank" rel="noopener noreferrer" data-cl-link="quarantine">@Text["Link.quarantine"]<span class="cl-sr-only">@Text["OpensInNewTab"]</span></a></div>
+    }
     @if (Mail.Folder?.Role == "drafts" && !Mail.IsAcrossFolders)
     {
         <UncopiedDrafts Opened="DraftOpened" />

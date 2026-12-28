@@ -15837,6 +15837,53 @@
   },
   "components": {
     "schemas": {
+      "AccountLinks": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "security": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "appPasswords": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "appPasswordName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "spamFilter": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quarantine": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legacyWebmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AccountListResponse": {
         "required": [
           "items"
@@ -15862,7 +15909,8 @@
           "origin",
           "capabilities",
           "connection",
-          "sync"
+          "sync",
+          "links"
         ],
         "type": "object",
         "properties": {
@@ -15899,6 +15947,9 @@
           },
           "sync": {
             "$ref": "#/components/schemas/SyncSummary"
+          },
+          "links": {
+            "$ref": "#/components/schemas/AccountLinks"
           }
         }
       },

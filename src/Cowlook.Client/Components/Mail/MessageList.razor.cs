@@ -18,6 +18,7 @@ public sealed partial class MessageList : IAsyncDisposable
         [("receivedAt", "SortDate"), ("from", "SortFrom"), ("subject", "SortSubject"), ("size", "SortSize"), ("importance", "SortImportance")];
 
     [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private ISessionService Session { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private ISelectionService Selection { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;

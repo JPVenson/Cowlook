@@ -73,6 +73,7 @@
 .cl-progress.cl-running::before { content: ""; display: block; block-size: 100%; inline-size: 35%; background: var(--cl-accent); animation: cl-progress 1.2s infinite ease-in-out; }
 @keyframes cl-progress { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
 .cl-message-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 12px; padding: 7px 12px; font-size: 13px; background: var(--cl-alt); border: 1px solid var(--cl-stroke); border-radius: var(--cl-small); }
+.cl-message-bar a { color: var(--cl-accent); }
 .cl-message-bar button { color: var(--cl-accent); min-block-size: 28px; padding: 3px 8px; }
 .cl-message-bar.cl-warning { color: var(--cl-danger); border-color: currentColor; }
 .cl-surface { flex: 1; min-block-size: 0; display: flex; flex-direction: column; }

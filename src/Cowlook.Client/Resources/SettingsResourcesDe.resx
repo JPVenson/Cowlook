@@ -73,4 +73,20 @@
   <data name="MailNotices" xml:space="preserve"><value>Bei neuer Mail einen Hinweis zeigen</value></data>
   <data name="ReminderWindow" xml:space="preserve"><value>Erinnerungen in einem Fenster zeigen</value></data>
   <data name="AllKeys" xml:space="preserve"><value>Alle Tasten</value></data>
+  <data name="ServerPages" xml:space="preserve"><value>In mailcow</value></data>
+  <data name="ServerPagesLede" xml:space="preserve"><value>Diese Einstellungen gehören zu Ihrem Postfach und nicht zu cowlook. Eventuell müssen Sie sich bei mailcow anmelden.</value></data>
+  <data name="OpensInNewTab" xml:space="preserve"><value>(öffnet einen neuen Tab)</value></data>
+  <data name="Link.security" xml:space="preserve"><value>Passwort und zweiter Faktor</value></data>
+  <data name="Link.security.hint" xml:space="preserve"><value>Ein neues Passwort beendet jede Anmeldung bei cowlook.</value></data>
+  <data name="Link.appPasswords" xml:space="preserve"><value>App-Passwörter</value></data>
+  <data name="Link.appPasswords.hint" xml:space="preserve"><value>Für Telefone und andere Mailprogramme. Das mit dem Namen „{0} …“ gehört zu cowlook. Wer es löscht, wird hier überall abgemeldet.</value></data>
+  <data name="Link.spamFilter" xml:space="preserve"><value>Spamfilter</value></data>
+  <data name="Link.spamFilter.hint" xml:space="preserve"><value>Wie streng er ist und welche Absender er immer oder nie durchlässt.</value></data>
+  <data name="Link.quarantine" xml:space="preserve"><value>Quarantäne</value></data>
+  <data name="Link.quarantine.hint" xml:space="preserve"><value>Mail, die zurückgehalten wurde, bevor sie Sie erreicht hat.</value></data>
+  <data name="Link.legacyWebmail" xml:space="preserve"><value>SOGo</value></data>
+  <data name="Link.legacyWebmail.hint" xml:space="preserve"><value>Für alles, was cowlook noch nicht hat. Wenn SOGo fragt, ob es alle Filter übernehmen soll, antworten Sie mit Nein. Es würde Ihre Regeln hier ausschalten.</value></data>
+  <data name="Link.settings" xml:space="preserve"><value>Alles andere</value></data>
+  <data name="Link.settings.hint" xml:space="preserve"><value>Aliasse, weitere Geräte, Import aus einem anderen Postfach.</value></data>
+  <data name="JunkLinks" xml:space="preserve"><value>Nachrichten, die der Spamfilter aussortiert hat. Seine Einstellungen sind in mailcow:</value></data>
 </root>

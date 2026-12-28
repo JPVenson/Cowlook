@@ -34,7 +34,7 @@ internal sealed partial class GrantKeeper(
     private readonly ConcurrentDictionary<string, (string Password, DateTimeOffset Until)> _fresh = new(StringComparer.Ordinal);
 
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _mailboxLocks = new(StringComparer.Ordinal);
-    private readonly string _label = $"cowlook webmail {mailcow.InstanceLabel} ";
+    private readonly string _label = $"{mailcow.AppPasswordName} ";
 
     /// <summary>How the last contact with mailcow went.</summary>
     public string MailcowState { get; private set; } = "ok";

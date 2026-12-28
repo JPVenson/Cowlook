@@ -10,4 +10,5 @@ public sealed record AccountSummary(
     string Origin,
     CapabilitySet Capabilities,
     ConnectionSummary Connection,
-    SyncSummary Sync);
+    SyncSummary Sync,
+    AccountLinks Links);
