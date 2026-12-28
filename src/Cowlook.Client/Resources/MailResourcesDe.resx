@@ -287,4 +287,5 @@
   <data name="FolderRefused" xml:space="preserve"><value>Wer diesen Ordner freigegeben hat, hat das nicht erlaubt.</value></data>
   <data name="NewAboveOne" xml:space="preserve"><value>1 neue Nachricht</value></data>
   <data name="NewAbove" xml:space="preserve"><value>{0:N0} neue Nachrichten</value></data>
+  <data name="RenameFolder" xml:space="preserve"><value>Ordner umbenennen</value></data>
 </root>

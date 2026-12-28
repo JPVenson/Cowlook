@@ -4,6 +4,7 @@ using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Cowlook.Client.Components.Mail;
 
@@ -103,14 +104,14 @@ public sealed partial class FolderPane : IDisposable
 
     private IReadOnlyList<MenuItem> ItemsOf(FolderSummary folder)
     {
-        var isOwn = folder is { Role: null, IsShared: false };
+        var isOwn = IsOwn(folder);
         var isBin = folder.Role is "trash" or "junk";
         return
         [
             new("folder.markRead", Text["MarkAllRead"], () => Mail.MarkFolderReadAsync(folder.Id), "mail", IsDisabled: folder.Unread == 0),
             new("folder.favourite", Text[Settings.FavouriteFolders.Contains(folder.Id) ? "RemoveFavourite" : "AddFavourite"], () => ToggleFavouriteAsync(folder.Id), "star", IsDisabled: !folder.IsSelectable),
             new("folder.new", Text["NewSubfolder"], () => AskName(folder), "folder", IsDisabled: folder.IsShared),
-            new("folder.rename", Text["Rename"], () => Ask(new(Text["Rename"], null, Text["Save"], true, folder.Name, name => Mail.ChangeFolderAsync(folder.Id, new(Name: name)))),
+            new("folder.rename", Text["Rename"], () => Rename(folder),
                 "compose", IsDisabled: !isOwn, StartsGroup: true),
             new("folder.move", $"{Text["MoveTo"]}…", () => AskPlaceAsync(folder), "move", IsDisabled: !isOwn),
             new("folder.share", Text["Share.menu"], () => Share(folder), "people", IsDisabled: folder.IsShared || !folder.IsSelectable || folder.Role == "snoozed", StartsGroup: true),
@@ -119,6 +120,14 @@ public sealed partial class FolderPane : IDisposable
             new("folder.delete", Text["DeleteFolder"], () => AskDeleteAsync(folder), "trash", IsDisabled: !isOwn)
         ];
     }
+
+    /// <summary>Folders with a role belong to the mailbox, shared ones to somebody else.</summary>
+    private static bool IsOwn(FolderSummary folder) => folder is { Role: null, IsShared: false };
+
+    private Task Rename(FolderSummary folder) => Ask(new(Text["Rename"], null, Text["Save"], true, folder.Name, name => Mail.ChangeFolderAsync(folder.Id, new(Name: name))));
+
+    private Task RenameByKey(FolderSummary folder, KeyboardEventArgs args) =>
+        args is { Key: "F2", CtrlKey: false, AltKey: false, MetaKey: false, ShiftKey: false } && IsOwn(folder) ? Rename(folder) : Task.CompletedTask;
 
     private async Task AskPlaceAsync(FolderSummary folder)
     {

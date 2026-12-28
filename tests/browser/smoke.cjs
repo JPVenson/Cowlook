@@ -176,6 +176,30 @@ async function checkOrganising(page, screenshot) {
     await command(page, "mail.undo").click();
     await row(page, "This week on the coast").locator(".cl-mark").first().waitFor({state: "detached"});
 
+    // A folder of one's own: made, renamed by its key, and deleted.
+    const name = `Smoke ${Date.now()}`;
+    const folder = text => page.locator(".cl-folder", {has: page.locator(".cl-folder-open", {hasText: text})}).first();
+    await command(page, "folder.new").first().click();
+    await page.locator(".cl-text-dialog input").fill(name);
+    await command(page, "dialog.confirm").click();
+    await folder(name).waitFor();
+    await folder(name).locator(".cl-folder-open").focus();
+    await page.keyboard.press("F2");
+    await page.locator(".cl-text-dialog input").fill(`Pier ${name}`);
+    await command(page, "dialog.confirm").click();
+    await folder(`Pier ${name}`).waitFor();
+    await folder(`Pier ${name}`).locator('[data-cl-command="folder.menu"]').click();
+    await command(page, "folder.delete").click();
+    await command(page, "dialog.confirm").click();
+
+    // It lies in the trash now, and from there it goes for good.
+    await page.locator('.cl-folder:has([data-cl-role="trash"]) .cl-folder-toggle').waitFor();
+    await screenshot("subfolder");
+    const {items} = await call(page, "GET", "folders");
+    const {id, parentId} = items.find(item => item.name === `Pier ${name}`);
+    await call(page, "DELETE", `folders/${id}?parentId=${parentId}&permanent=true`);
+    await folder(`Pier ${name}`).waitFor({state: "detached"});
+
     // A conversation opens in the list, by keys too, and one of its messages is read.
     await row(page, "Harbour project").focus();
     await page.keyboard.press("ArrowRight");
@@ -984,6 +1008,20 @@ async function checkComfort(page, screenshot) {
         await page.keyboard.press("Tab");
     }
     assert.deepEqual(await text.locator("td").allInnerTexts().then(all => all.map(cell => cell.trim())), ["a", "b", "c", "d", "e", ""]);
+
+    // The caret says which row and which column. One step back brings everything back.
+    const cells = () => text.locator("td").allInnerTexts().then(all => all.map(cell => cell.trim()).join());
+    const change = async (name, expected) => {
+        await command(page, "compose.insertTable").click();
+        await command(page, `compose.table.${name}`).click();
+        assert.equal(await cells(), expected);
+    };
+    await text.locator("td", {hasText: "c"}).click();
+    await page.locator('[data-cl-command="compose.insertTable"][aria-label="Change table"]').waitFor();
+    await change("columnBefore", ",a,b,,c,d,,e,");
+    await change("deleteRow", ",a,b,,e,");
+    await page.keyboard.press("ControlOrMeta+z");
+    assert.equal(await cells(), ",a,b,,c,d,,e,");
     await command(page, "compose.discard").click();
     if (await command(page, "dialog.confirm").isVisible()) await command(page, "dialog.confirm").click();
     await page.locator(".cl-compose").waitFor({state: "detached"});

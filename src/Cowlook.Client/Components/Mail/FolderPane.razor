@@ -39,7 +39,7 @@
                 </button>
             }
             <button class="cl-folder-open" data-cl-command="mail.folder.open" data-cl-role="@folder.Role" disabled="@(!folder.IsSelectable)"
-                    aria-current="@(folder.Id == Mail.Folder?.Id ? "page" : null)" @onclick="() => Select.InvokeAsync(folder.Id)">
+                    aria-current="@(folder.Id == Mail.Folder?.Id ? "page" : null)" @onclick="() => Select.InvokeAsync(folder.Id)" @onkeydown="args => RenameByKey(folder, args)">
                 <Icon Name="@IconOf(folder)" />
                 <span class="cl-truncate">@Text.FolderName(folder)</span>
                 @if (CountOf(folder) is > 0 and var count)

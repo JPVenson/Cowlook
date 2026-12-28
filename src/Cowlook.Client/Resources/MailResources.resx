@@ -287,4 +287,5 @@
   <data name="FolderRefused" xml:space="preserve"><value>The person who shares this folder has not allowed that.</value></data>
   <data name="NewAboveOne" xml:space="preserve"><value>1 new message</value></data>
   <data name="NewAbove" xml:space="preserve"><value>{0:N0} new messages</value></data>
+  <data name="RenameFolder" xml:space="preserve"><value>Rename the folder</value></data>
 </root>

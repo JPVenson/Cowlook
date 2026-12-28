@@ -154,7 +154,7 @@ body { margin: 0; }
 .cl-folders .cl-folders-title h2 { margin-block-end: 0; }
 .cl-folder { position: relative; display: flex; align-items: center; border-radius: var(--cl-small); }
 .cl-folder.cl-drop { outline: 2px dashed var(--cl-accent); outline-offset: -2px; }
-.cl-folders button.cl-folder-toggle { position: absolute; inset-inline-start: inherit; margin-inline-start: -6px; padding: 0; min-inline-size: 20px; inline-size: 20px; min-block-size: 24px; z-index: 1; }
+.cl-folders button.cl-folder-toggle { position: absolute; inset-inline-start: inherit; margin-inline-start: -8px; padding: 0; min-inline-size: 24px; inline-size: 24px; min-block-size: 24px; z-index: 1; }
 .cl-folder-toggle .cl-icon { inline-size: 12px; block-size: 12px; }
 .cl-folder .cl-menu { position: absolute; inset-inline-end: 4px; }
 .cl-folder:not(:hover, :focus-within) .cl-folder-more { opacity: 0; }
