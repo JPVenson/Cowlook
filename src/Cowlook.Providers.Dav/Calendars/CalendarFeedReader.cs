@@ -72,10 +72,23 @@ internal sealed class CalendarFeedReader : ICalendarFeedReader
                 item.Set(ContentLine.CreateText("UID", uid));
             }
 
+            Repair(item);
             calendar.Add(item);
         }
 
         return new(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(uid)))[..32], Hash([.. used, .. items]), ContentDocument.Create(calendar).Write());
+    }
+
+    /// <summary>Many programs write a comma as it is. Some servers take it for the end of the text and drop the rest.</summary>
+    private static void Repair(ContentComponent item)
+    {
+        foreach (var name in (ReadOnlySpan<string>)["SUMMARY", "LOCATION", "DESCRIPTION"])
+        {
+            if (item.Find(name) is { } line && ContentLine.CreateText(name, line.Text, line.Parameters) is var repaired && repaired.Value != line.Value)
+            {
+                item.Set(repaired);
+            }
+        }
     }
 
     private static IEnumerable<ContentLine> LinesOf(ContentComponent component) => component.Lines.Concat(component.Components.SelectMany(LinesOf));

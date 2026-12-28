@@ -92,7 +92,7 @@ public sealed partial class CalendarPage : IDisposable
         Navigation.LocationChanged -= FollowLocation;
         Shell.Leave(this);
         Shell.Report(null);
-        Shell.Cover(false);
+        Shell.Cover(this, false);
     }
 
     protected override async Task OnInitializedAsync()
@@ -807,7 +807,7 @@ public sealed partial class CalendarPage : IDisposable
     private void OpenDrawer(bool isOpen)
     {
         panel = isOpen ? "Calendars" : null;
-        Shell.Cover(isOpen);
+        Shell.Cover(this, isOpen);
         focusAfterRender = isOpen ? () => drawerClose.FocusAsync() : () => drawerButton.FocusAsync();
     }
 
@@ -818,19 +818,19 @@ public sealed partial class CalendarPage : IDisposable
     private void OpenCalendarDialog(CalendarSourceSummary? source)
     {
         (changedSource, panel) = (source, "Add");
-        Shell.Cover(true);
+        Shell.Cover(this, true);
     }
 
     private void Rename(CalendarSummary calendar)
     {
         (renamed, panel) = (calendar, "Name");
-        Shell.Cover(true);
+        Shell.Cover(this, true);
     }
 
     private void ClosePanel()
     {
         panel = null;
-        Shell.Cover(false);
+        Shell.Cover(this, false);
     }
 
     private async Task NameCalendarAsync(string name)

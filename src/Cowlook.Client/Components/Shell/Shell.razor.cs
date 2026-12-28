@@ -22,8 +22,8 @@ public sealed partial class Shell : IAsyncDisposable
     private ScriptModule? module;
     private string? settingsPage;
     private RuleEntry? newRule;
-    private bool focusesSettingsButton, watchesKeys;
-    private ElementReference settingsButton, workspace;
+    private bool focusesSettingsButton, watchesKeys, showsAgenda, focusesAgenda;
+    private ElementReference settingsButton, agendaButton, workspace;
 
     public Shell() => context = new(OpenSettings, ConfirmAsync, ChooseFolderAsync, SignOutAsync, Refresh);
 
@@ -114,6 +114,7 @@ public sealed partial class Shell : IAsyncDisposable
             _ = Live.RunAsync();
             await Outbox.LoadAsync();
             await Categories.LoadAsync();
+            showsAgenda = Settings.ShowsAgenda && await HasRoomForAgendaAsync();
         }
     }
 
@@ -128,6 +129,23 @@ public sealed partial class Shell : IAsyncDisposable
         // The same object as long as nothing changes, because everything below renders anew for another one.
         var fallback = Session.Ui.Cultures?[0] ?? "en";
         Text = Text.IsFor(Settings.Language, fallback, Settings.TimeFormat, Settings.DateFormat) ? Text : new(Settings.Language, fallback, Settings.TimeFormat, Settings.DateFormat);
+    }
+
+    /// <summary>With less room the pane lies over the message, which nobody wants to find there the next time.</summary>
+    private Task<bool> HasRoomForAgendaAsync() => Module.GetAsync("isRoomy", false);
+
+    private async Task ShowAgendaAsync(bool isShown)
+    {
+        showsAgenda = focusesAgenda = isShown;
+        if (!isShown)
+        {
+            await agendaButton.FocusAsync();
+        }
+
+        if (await HasRoomForAgendaAsync())
+        {
+            await Settings.SetShowsAgendaAsync(isShown);
+        }
     }
 
     private DotNetObjectReference<Shell> Reference => reference ??= DotNetObjectReference.Create(this);

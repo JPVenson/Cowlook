@@ -40,7 +40,7 @@ public sealed partial class PeoplePage : IDisposable
         Contacts.Changed -= Refresh;
         Contacts.Leave();
         Shell.Leave(this);
-        Shell.Cover(false);
+        Shell.Cover(this, false);
     }
 
     protected override Task OnInitializedAsync()
@@ -52,7 +52,7 @@ public sealed partial class PeoplePage : IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        Shell.Cover(showsBooks);
+        Shell.Cover(this, showsBooks);
         if (focusAfterRender is { } focus)
         {
             focusAfterRender = null;

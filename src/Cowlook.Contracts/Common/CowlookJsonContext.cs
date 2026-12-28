@@ -57,6 +57,7 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(CalendarCreateRequest))]
 [JsonSerializable(typeof(CalendarChangeRequest))]
 [JsonSerializable(typeof(CalendarRefreshResponse))]
+[JsonSerializable(typeof(CalendarImportResponse))]
 [JsonSerializable(typeof(CalendarSourceSummary))]
 [JsonSerializable(typeof(CalendarSourceCreateRequest))]
 [JsonSerializable(typeof(CalendarSourceChangeRequest))]

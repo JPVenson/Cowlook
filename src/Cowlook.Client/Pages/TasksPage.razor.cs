@@ -32,7 +32,7 @@ public sealed partial class TasksPage : IDisposable
         Flagged.Leave();
         Shell.Leave(this);
         Shell.Report(null);
-        Shell.Cover(false);
+        Shell.Cover(this, false);
     }
 
     protected override Task OnInitializedAsync()
@@ -65,7 +65,7 @@ public sealed partial class TasksPage : IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        Shell.Cover(showsPlaces);
+        Shell.Cover(this, showsPlaces);
         if (focusAfterRender is { } focus)
         {
             focusAfterRender = null;

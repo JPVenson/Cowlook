@@ -213,7 +213,7 @@ async function checkReading(page, screenshot) {
     await command(page, "mail.showImages").waitFor();
     await row(page, "Your account needs attention").click();
     await page.locator(".cl-notice.cl-warning").first().waitFor();
-    await page.locator(".cl-external").waitFor();
+    await page.locator(".cl-external").first().waitFor();
     await command(page, "mail.message.more").click();
     await command(page, "mail.message.details").click();
     await page.locator(".cl-message-details pre", {hasText: "Subject: "}).waitFor();
@@ -488,6 +488,56 @@ async function checkCalendarSources(page, screenshot) {
 }
 
 // A list of its own with tasks that are arranged, repeated, done and taken back, and a task made from a message.
+// Events of a file, and the next days beside mail.
+async function checkAgenda(page, engine, screenshot) {
+    const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10).replaceAll("-", "");
+    const title = `Imported ${engine} ${Date.now()}, with a comma`;
+    const event = page.locator(".cl-agenda-pane .cl-event", {hasText: title});
+    const file = {name: "events.ics", mimeType: "text/calendar", buffer: Buffer.from(["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Smoke//EN", "BEGIN:VEVENT", `UID:${title}`, "DTSTAMP:20261201T080000Z",
+        `SUMMARY:${title}`, `DTSTART:${tomorrow}T110000Z`, `DTEND:${tomorrow}T120000Z`, "END:VEVENT", "END:VCALENDAR", ""].join("\r\n"))};
+    await command(page, "module.calendar").click();
+    await command(page, "calendar.calendar.add").click();
+    await page.locator("input[name=cl-calendar-kind][value=file]").check();
+    for (const expected of [/imported/, /already/]) {
+        await page.setInputFiles("[data-cl-field=file]", file);
+        await command(page, "dialog.confirm").click();
+        await page.locator(".cl-import-result", {hasText: expected}).waitFor();
+    }
+    await screenshot("import");
+    await command(page, "dialog.cancel").click();
+
+    await command(page, "module.mail").click();
+    await row(page, "Lunch on Friday?").click();
+    await command(page, "agenda.toggle").click();
+    await event.waitFor();
+    await page.locator('.cl-card iframe[style*="block-size"]').first().waitFor();
+    await screenshot("agenda");
+    await event.click();
+    await page.locator(".cl-popover", {hasText: title}).waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator(".cl-popover").waitFor({state: "detached"});
+
+    // Whoever leaves while something is asked can go on elsewhere.
+    await event.focus();
+    await page.keyboard.press("Delete");
+    await command(page, "dialog.confirm").waitFor();
+    await page.goBack();
+    await page.locator(".cl-calendar-surface").waitFor();
+    assert.equal(await page.locator(".cl-shell[inert]").count(), 0);
+    await command(page, "module.mail").click();
+    await event.waitFor();
+
+    // It is there again the next time, and Delete means the event and not the open message.
+    await page.reload();
+    await event.focus();
+    await page.keyboard.press("Delete");
+    await command(page, "dialog.confirm").click();
+    await event.waitFor({state: "detached"});
+    await row(page, "Lunch on Friday?").waitFor();
+    await command(page, "agenda.close").click();
+    await page.waitForFunction(() => document.activeElement.dataset.clCommand === "agenda.toggle");
+}
+
 async function checkTasks(page, screenshot) {
     const name = `Smoke ${Date.now()}`;
     const task = text => page.locator(".cl-task-board .cl-task", {has: page.locator(".cl-task-title", {hasText: text})}).first();
@@ -767,7 +817,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), reading: () => checkReading(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            "calendar sources": () => checkCalendarSources(page, screenshot), tasks: () => checkTasks(page, screenshot),
+            "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot),
             flagged: () => checkFlagged(page, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), appearance: () => checkAppearance(page, screenshot)

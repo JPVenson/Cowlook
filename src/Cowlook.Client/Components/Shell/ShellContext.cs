@@ -7,6 +7,7 @@ namespace Cowlook.Client.Components.Shell;
 public sealed class ShellContext(Action<string?, RuleEntry?> openSettings, Func<string, string?, string, Task<bool>> confirm,
     Func<FolderQuestion, Task<FolderAnswer?>> chooseFolder, Func<bool, Task> signOut, Action refresh)
 {
+    private readonly HashSet<object> covering = [];
     private object? page;
 
     /// <summary>Gets every key that no text field has used.</summary>
@@ -25,7 +26,7 @@ public sealed class ShellContext(Action<string?, RuleEntry?> openSettings, Func<
     public string? Status { get; private set; }
 
     /// <summary>Whether a dialog of the page covers everything, so that the rest must not be reachable.</summary>
-    public bool IsCovered { get; private set; }
+    public bool IsCovered => covering.Count > 0;
 
     /// <summary>A page is shown and does what the frame cannot do by itself.</summary>
     public void Enter(object shownPage, Func<KeyboardEventArgs, Task> shortcut, Func<Task>? synchronise = null, Func<MessageSummary, Task>? openMessage = null) =>
@@ -65,11 +66,13 @@ public sealed class ShellContext(Action<string?, RuleEntry?> openSettings, Func<
         }
     }
 
-    public void Cover(bool isCovered)
+    /// <param name="owner">Whose dialog it is. The frame stays covered until everybody has closed theirs.</param>
+    public void Cover(object owner, bool isCovered)
     {
-        if (IsCovered != isCovered)
+        var was = IsCovered;
+        _ = isCovered ? covering.Add(owner) : covering.Remove(owner);
+        if (IsCovered != was)
         {
-            IsCovered = isCovered;
             refresh();
         }
     }

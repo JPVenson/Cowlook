@@ -1,0 +1,26 @@
+<aside class="cl-agenda-pane" role="region" aria-label="@Text["Agenda"]" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <header>
+        <h2 tabindex="-1" @ref="title">@Text["Agenda"]</h2>
+        <button type="button" class="cl-icon-button" data-cl-command="agenda.new" title="@Text["Calendar.NewEvent"]" aria-label="@Text["Calendar.NewEvent"]" @onclick="Create"><Icon Name="add" /></button>
+        <button type="button" class="cl-icon-button" data-cl-command="agenda.close" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="Closed"><Icon Name="close" /></button>
+    </header>
+    <div class="cl-progress @(Calendar.IsLoading ? "cl-running" : "")" role="progressbar" aria-hidden="@(Calendar.IsLoading ? "false" : "true")" aria-label="@Text["Calendar.Loading"]"></div>
+    @if (Calendar.HasReadError || Calendar.HasListError)
+    {
+        <div class="cl-message-bar cl-warning" role="alert"><span>@Text[Calendar.HasListError ? "Calendar.ListError" : "Calendar.LoadError"]</span><button type="button" data-cl-command="agenda.retry" @onclick="ReloadAsync">@Text["Retry"]</button></div>
+    }
+    @if (Calendar.HasCalendars)
+    {
+        <AgendaList Days="days" Items="Calendar.Items" Actions="actions" Today="Calendar.Today" Label="@Text["Agenda"]" SelectedKey="@peeked?.Key" More="ShowMore" />
+    }
+    else if (!Calendar.HasListError)
+    {
+        <p class="cl-skeleton"></p><p class="cl-skeleton"></p><p class="cl-skeleton"></p>
+    }
+</aside>
+@if (Peeked is { } item && peekAnchor is not null)
+{
+    <EventPeek Item="item" Anchor="@peekAnchor" Closed="ClosePeek" Edited="scope => EditAsync(item, scope)" Deleted="scope => DeleteAsync(item, scope)" Opened="() => Read(item)"
+               TimeRequested="() => ChangeTimeAsync(item)" Answered="answer => AnswerAsync(item, answer)" KeyPressed="args => HandleEventKeyAsync(item, args)" @key="peekAnchor" />
+}
+<EventDialogs @ref="dialogs" />

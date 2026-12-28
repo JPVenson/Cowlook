@@ -79,6 +79,11 @@ public interface ICalendarService
 
     Task<bool> DeleteCalendarAsync(Guid calendarId);
 
+    /// <summary>Puts the events of a file into a calendar.</summary>
+    /// <param name="progressed">Told how far it is, as often as that is known.</param>
+    /// <returns>What became of the events, and what went wrong as for <see cref="AddSourceAsync"/>. Both if it stopped in the middle.</returns>
+    Task<(CalendarImportResponse? Result, string? Problem)> ImportAsync(Guid calendarId, byte[] file, Action<CalendarImportResponse> progressed);
+
     /// <summary>Adds calendars from the web or from another server. The server reads them once first, which can take a while.</summary>
     /// <param name="id">The same for every attempt of the same wish.</param>
     /// <param name="kind"><c>web</c> or <c>server</c>.</param>

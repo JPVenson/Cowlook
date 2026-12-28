@@ -90,6 +90,7 @@ internal static partial class ApiRequests
             """, Ok),
         ["patchCalendarSource"] = new("""PATCH calendar-sources/{calendarSourceId} {"password":"other"}""", Ok),
         ["deleteCalendarSource"] = new("DELETE calendar-sources/{calendarSourceId}", HttpStatusCode.NotFound),
+        ["postCalendarImport"] = new("POST calendars/{calendarId}/actions/import?zone=UTC BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n", Ok, IsFile: true),
         ["postCalendarRefresh"] = new("POST calendars/actions/refresh", Ok),
         ["postEventWindow"] = new("""POST events/query {"start":"2027-01-01T00:00:00Z","end":"2027-02-01T00:00:00Z","zone":"Europe/Berlin","calendarIds":["{calendarId}"]}"""),
         ["getEvent"] = new("GET events/{eventId}?zone=UTC"),

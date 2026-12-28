@@ -188,6 +188,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<CalendarObjectWriter>();
         services.AddScoped<ICalendarService, CalendarService>();
         services.AddScoped<ICalendarSourceService, CalendarSourceService>();
+        services.AddScoped<ICalendarImportService, CalendarImportService>();
         services.AddScoped<EventService>();
         services.AddScoped<IEventService>(provider => provider.GetRequiredService<EventService>());
         services.AddScoped<IInvitationService, InvitationService>();

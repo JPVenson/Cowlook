@@ -107,6 +107,7 @@ body { margin: 0; }
 .cl-brand { display: flex; gap: 10px; align-items: center; inline-size: calc(var(--cl-folder-width) - 32px); }
 .cl-brand strong { font-size: 21px; letter-spacing: -0.6px; }
 .cl-topbar button:hover,
+.cl-topbar button[aria-pressed="true"],
 .cl-topbar a.cl-icon-button:hover { background: var(--cl-tint); }
 .cl-offline { padding: 3px 9px; background: var(--cl-tint); border-radius: 20px; font-size: 12px; white-space: nowrap; }
 
@@ -480,7 +481,7 @@ body { margin: 0; }
 .cl-menu-list hr { margin: 4px 6px; border: 0; border-block-start: 1px solid var(--cl-stroke); }
 .cl-icon-space { inline-size: 20px; flex: none; }
 .cl-overlay > section.cl-text-dialog { inline-size: 380px; display: grid; gap: 14px; }
-.cl-text-dialog input { padding: 9px; border: 1px solid var(--cl-border); border-radius: var(--cl-small); background: var(--cl-alt); }
+.cl-text-dialog :is(input, select) { padding: 9px; border: 1px solid var(--cl-border); border-radius: var(--cl-small); background: var(--cl-alt); }
 .cl-text-dialog footer { display: flex; gap: 10px; justify-content: flex-end; flex-direction: row-reverse; }
 .cl-external { margin-inline-start: 6px; padding: 1px 7px; border: 1px solid var(--cl-border); border-radius: 9px; font-size: 11px; }
 .cl-plain-text { margin: 0; padding: 10px 12px; overflow: auto; background: var(--cl-alt); border: 1px solid var(--cl-stroke); border-radius: var(--cl-small); font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
@@ -499,7 +500,8 @@ body { margin: 0; }
 .cl-text-viewer h2 { flex: 1; margin: 0; }
 @media (max-width: 639px) { .cl-message-details dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 .cl-detail article + article { margin-block-start: 10px; }
-.cl-message-header > div { flex: 1; min-inline-size: 0; }
+/* Without room for both, the time goes below. */
+.cl-message-header > div { flex: 1 1 200px; min-inline-size: 0; }
 .cl-message-side { display: inline-flex; align-self: start; gap: 8px; align-items: center; color: var(--cl-muted); }
 .cl-message-side .cl-icon { width: 16px; height: 16px; }
 .cl-card.cl-collapsed .cl-message-header { padding: 10px 20px; cursor: pointer; }
@@ -729,7 +731,15 @@ body { margin: 0; }
 .cl-workspace .cl-person-card > button { inline-size: 100%; justify-content: flex-start; }
 .cl-message-header strong .cl-person-link { color: inherit; font-size: inherit; }
 .cl-message-header .cl-person-card { font-size: 14px; color: var(--cl-text); }
+/* The agenda takes 320 pixels of the room these two rules count on. */
+@media (min-width: 1366px) and (max-width: 1720px) {
+    .cl-modules:has(> .cl-agenda-pane) .cl-command-bar > button:not(.cl-primary, .cl-undo) > span, .cl-modules:has(> .cl-agenda-pane) .cl-command-bar > .cl-menu > button > span { display: none; }
+}
+
 /* The German words are longer. The last commands show only their picture before the bar would need a second line. */
 @media (max-width: 1599px) {
     .cl-workspace[lang="de"] .cl-command-bar :is([data-cl-command="mail.pin"], [data-cl-command="mail.categorize"], [data-cl-command="mail.snooze"], [data-cl-command="mail.sweep"]) > span { display: none; }
+}
+@media (min-width: 1600px) and (max-width: 1919px) {
+    .cl-workspace[lang="de"] .cl-modules:has(> .cl-agenda-pane) .cl-command-bar :is([data-cl-command="mail.pin"], [data-cl-command="mail.categorize"], [data-cl-command="mail.snooze"], [data-cl-command="mail.sweep"]) > span { display: none; }
 }

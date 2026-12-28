@@ -61,7 +61,7 @@ public sealed partial class MailPage : IAsyncDisposable
         Reading.Changed -= Refresh;
         Shell.Leave(this);
         Shell.Report(null);
-        Shell.Cover(false);
+        Shell.Cover(this, false);
         reference?.Dispose();
         if (module is not null)
         {
@@ -107,7 +107,7 @@ public sealed partial class MailPage : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        Shell.Cover(panel is not null);
+        Shell.Cover(this, panel is not null);
         if (firstRender)
         {
             reference = DotNetObjectReference.Create(this);

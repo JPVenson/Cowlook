@@ -328,4 +328,21 @@
   <data name="Calendar.Source.Problem.unreachable" xml:space="preserve"><value>The address cannot be reached. It has to be on the public Internet.</value></data>
   <data name="Calendar.Source.Problem.noAnswer" xml:space="preserve"><value>The server does not answer. cowlook tries again by itself.</value></data>
   <data name="Calendar.Source.Problem.other" xml:space="preserve"><value>That did not work. Try again later.</value></data>
+  <data name="Agenda" xml:space="preserve"><value>Agenda</value></data>
+  <data name="Calendar.Add.file" xml:space="preserve"><value>From a file</value></data>
+  <data name="Calendar.Add.file.hint" xml:space="preserve"><value>The events of an .ics file, copied into one of your calendars.</value></data>
+  <data name="Calendar.Import.file" xml:space="preserve"><value>File</value></data>
+  <data name="Calendar.Import.into" xml:space="preserve"><value>Into this calendar</value></data>
+  <data name="Calendar.Import.confirm" xml:space="preserve"><value>Import</value></data>
+  <data name="Calendar.Import.running" xml:space="preserve"><value>Importing…</value></data>
+  <data name="Calendar.Import.progress" xml:space="preserve"><value>{0} of {1} events…</value></data>
+  <data name="Calendar.Import.none" xml:space="preserve"><value>There are no events in this file.</value></data>
+  <data name="Calendar.Import.created" xml:space="preserve"><value>{0} events were imported.</value></data>
+  <data name="Calendar.Import.created.1" xml:space="preserve"><value>{0} event was imported.</value></data>
+  <data name="Calendar.Import.existing" xml:space="preserve"><value>{0} were there already.</value></data>
+  <data name="Calendar.Import.existing.1" xml:space="preserve"><value>{0} was there already.</value></data>
+  <data name="Calendar.Import.failed" xml:space="preserve"><value>{0} could not be stored.</value></data>
+  <data name="Calendar.Import.failed.1" xml:space="preserve"><value>{0} could not be stored.</value></data>
+  <data name="Calendar.Import.stopped" xml:space="preserve"><value>The import has stopped. Start it again to go on. Nothing will be there twice.</value></data>
+  <data name="Calendar.Import.noFile" xml:space="preserve"><value>This is no calendar file.</value></data>
 </root>

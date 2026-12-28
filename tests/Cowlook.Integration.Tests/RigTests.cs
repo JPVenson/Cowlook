@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
@@ -117,11 +118,11 @@ public sealed class RigTests(CowlookServer server)
             var created = (await SendAsync("POST", "events", new EventCreateRequest(id, personal.Id, new(Time("10:00:00"), Time("11:00:00"), "Rig meeting",
                 Reminders: [new(MinutesBefore: 10)], Attendees: [new("alias@rig.test", "Alias")]), "Europe/Berlin"), contract.EventCreateRequest, contract.EventChangeResponse)).Event;
             Assert.Equal(("Rig meeting", true, true, "plain@rig.test"), (created.Summary.Title, created.Summary.IsOrganizer, created.Summary.CanEdit, created.Summary.Organizer!.Address));
-            Assert.Contains("DTSTART;TZID=Europe/Berlin:20270601T100000", await ReadCopyAsync(id));
+            Assert.Contains("DTSTART;TZID=Europe/Berlin:20270601T100000", await ReadCopyAsync($"{id}"));
 
             var moved = (await SendAsync("PATCH", $"events/{id}", new EventChangeRequest(new(Time("14:00:00"), Time("15:00:00")), "Europe/Berlin"), contract.EventChangeRequest, contract.EventChangeResponse)).Event;
             Assert.Equal("2027-06-01T14:00:00", moved.Summary.DisplayStart);
-            Assert.Contains("DTSTART;TZID=Europe/Berlin:20270601T140000", await ReadCopyAsync(id));
+            Assert.Contains("DTSTART;TZID=Europe/Berlin:20270601T140000", await ReadCopyAsync($"{id}"));
 
             // Into another calendar: the attendee does not notice.
             using (var response = await browser.PostAsJsonAsync($"api/v1/events/{id}/actions/move-event", new(other.Id), contract.ItemMoveRequest, _token))
@@ -130,16 +131,47 @@ public sealed class RigTests(CowlookServer server)
             }
 
             Assert.Equal(other.Id, (await browser.GetFromJsonAsync($"api/v1/events/{id}?zone=UTC", contract.EventDetail, _token))!.Summary.CalendarId);
-            Assert.Contains("DTSTART;TZID=Europe/Berlin:20270601T140000", await ReadCopyAsync(id));
+            Assert.Contains("DTSTART;TZID=Europe/Berlin:20270601T140000", await ReadCopyAsync($"{id}"));
 
             Assert.Equal(HttpStatusCode.NoContent, (await browser.DeleteAsync($"api/v1/events/{id}", _token)).StatusCode);
-            Assert.Null(await ReadCopyAsync(id));
+            Assert.Null(await ReadCopyAsync($"{id}"));
 
             var task = await SendAsync("POST", "tasks", new TaskCreateRequest(Guid.CreateVersion7(), other.Id, new("Rig task", "Notes", [new("Step", true)], Due: new("date", Date: new DateOnly(2027, 6, 1)))),
                 contract.TaskCreateRequest, contract.TaskDetail);
             Assert.Equal(("Notes", 1, new DateOnly(2027, 6, 1)), (task.Notes, task.Summary.CompletedStepCount, task.Summary.Due!.Date));
             var done = await SendAsync("POST", $"tasks/{task.Summary.TaskId}/actions/complete", new TaskCompleteRequest(), contract.TaskCompleteRequest, contract.TaskDetail);
             Assert.True(done.Summary.IsCompleted);
+
+            // Events of a file. A meeting of the person among them is no reason to write to anybody.
+            var uid = $"rig-{id}";
+            var file = $"""
+                BEGIN:VCALENDAR
+                VERSION:2.0
+                PRODID:-//Other//EN
+                BEGIN:VEVENT
+                UID:{uid}
+                DTSTAMP:20261201T080000Z
+                SUMMARY:Imported meeting
+                DTSTART:20270602T080000Z
+                DTEND:20270602T090000Z
+                ORGANIZER:mailto:plain@rig.test
+                ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:alias@rig.test
+                END:VEVENT
+                BEGIN:VEVENT
+                UID:{uid}-local
+                DTSTAMP:20261201T080000Z
+                SUMMARY:Breakfast, with cake
+                DTSTART:20270603T080000
+                DTEND:20270603T090000
+                END:VEVENT
+                END:VCALENDAR
+
+                """;
+            Assert.Equal(new(2, 2, 0, 0, null), await ImportAsync(file));
+            Assert.Equal(new(2, 0, 2, 0, null), await ImportAsync(file));
+            var rows = (await SendAsync("POST", "events/query", new EventQuery(new(2027, 6, 2, 0, 0, 0, TimeSpan.Zero), new(2027, 6, 4, 0, 0, 0, TimeSpan.Zero), "Europe/Berlin", [other.Id]), contract.EventQuery, contract.EventWindow)).Items;
+            Assert.Equal([("Imported meeting", "2027-06-02T10:00:00", false), ("Breakfast, with cake", "2027-06-03T08:00:00", false)], rows.Select(row => (row.Title, row.DisplayStart, row.HasAttendees)));
+            Assert.Null(await ReadCopyAsync(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(uid)))[..32]));
         }
         finally
         {
@@ -154,11 +186,18 @@ public sealed class RigTests(CowlookServer server)
             return (await response.Content.ReadFromJsonAsync(answer, _token))!;
         }
 
+        async Task<CalendarImportResponse> ImportAsync(string file)
+        {
+            using var response = await browser.PostAsync($"api/v1/calendars/{other.Id}/actions/import?zone=Europe/Berlin", new StringContent(file.ReplaceLineEndings("\r\n"), Encoding.UTF8, "text/calendar"), _token);
+            Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(_token)}");
+            return (await response.Content.ReadFromJsonAsync(contract.CalendarImportResponse, _token))!;
+        }
+
         // SOGo puts the meeting into the calendar of an attendee on the same server.
-        async Task<string?> ReadCopyAsync(Guid id)
+        async Task<string?> ReadCopyAsync(string name)
         {
             using var attendee = new HttpClient(RigInstallation.CreateHandler());
-            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(RigInstallation.Mailcow, $"SOGo/dav/alias%40rig.test/Calendar/personal/{id:D}.ics"));
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(RigInstallation.Mailcow, $"SOGo/dav/alias%40rig.test/Calendar/personal/{name}.ics"));
             request.Headers.Authorization = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes("alias@rig.test:rig-only-Passw0rd")));
             using var response = await attendee.SendAsync(request, _token);
             return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(_token) : null;

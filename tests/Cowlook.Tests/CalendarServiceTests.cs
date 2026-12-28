@@ -39,6 +39,16 @@ public sealed class CalendarServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_long_file_is_sent_until_everything_is_done()
+    {
+        var steps = new List<int?>();
+        Assert.Equal((new CalendarImportResponse(5, 5, 0, 0, null), null), await _service.ImportAsync(CalendarId, new byte[5], part => steps.Add(part.Next)));
+        Assert.Equal([2, 4, null], steps);
+        _repository.Failures.Enqueue(Refusal(422, ProblemCodes.NoCalendar));
+        Assert.Equal((null, ProblemCodes.NoCalendar), await _service.ImportAsync(CalendarId, new byte[5], _ => { }));
+    }
+
+    [Fact]
     public async Task Hiding_a_calendar_needs_no_events_and_an_error_shows_it_again()
     {
         _repository.Stored = [Event("2026-12-15T09:00", "2026-12-15T10:00")];
@@ -335,6 +345,11 @@ public sealed class CalendarServiceTests : IDisposable
             Queries.Add(query);
             return Failures.TryDequeue(out var failure) ? Task.FromException<EventWindow>(failure) : Task.FromResult(new EventWindow(Stored, false, []));
         }
+
+        /// <summary>Takes two events with each request.</summary>
+        public Task<CalendarImportResponse> ImportAsync(Guid id, byte[] file, string zone, int start, CancellationToken cancellationToken) =>
+            Failures.TryDequeue(out var failure) ? Task.FromException<CalendarImportResponse>(failure)
+                : Task.FromResult(new CalendarImportResponse(file.Length, Math.Min(2, file.Length - start), 0, 0, start + 2 < file.Length ? start + 2 : null));
 
         public async Task<CalendarSummary> ChangeAsync(Guid id, CalendarChangeRequest request, CancellationToken cancellationToken)
         {

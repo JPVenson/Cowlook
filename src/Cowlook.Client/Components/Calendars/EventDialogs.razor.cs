@@ -11,7 +11,7 @@ namespace Cowlook.Client.Components.Calendars;
 /// Everything that has to be asked before an event is changed, and what is said when it does not work: which occurrences, who
 /// hears of it, what becomes of exceptions (specs/ui-05, sections 7.8 and 9).
 /// </summary>
-public sealed partial class EventDialogs
+public sealed partial class EventDialogs : IDisposable
 {
     private const string This = "this";
     private const string Following = "following";
@@ -23,6 +23,13 @@ public sealed partial class EventDialogs
 
     private Question? Current { get; set; }
     private List<EventNotice> Notices { get; } = [];
+
+    /// <summary>The button Back of the browser takes the page away while something is asked.</summary>
+    public void Dispose()
+    {
+        Current?.Answer.TrySetResult(null);
+        Shell.Cover(this, false);
+    }
 
     /// <summary>The scopes somebody can choose from, as entries of a menu or a dialog.</summary>
     public static IReadOnlyList<string> ScopesOf(EventSummary summary) =>
@@ -178,7 +185,7 @@ public sealed partial class EventDialogs
     {
         Current?.Answer.TrySetResult(null);
         Current = question;
-        Shell.Cover(question is not null);
+        Shell.Cover(this, question is not null);
         StateHasChanged();
     }
 
@@ -186,7 +193,7 @@ public sealed partial class EventDialogs
     {
         var question = Current;
         Current = null;
-        Shell.Cover(false);
+        Shell.Cover(this, false);
         question?.Answer.TrySetResult(value);
     }
 

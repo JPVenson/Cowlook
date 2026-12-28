@@ -11,6 +11,11 @@ export function showUnread(count, product) {
     }
 }
 
+/** Whether the agenda has a place of its own. The style sheet has the same number. */
+export function isRoomy() {
+    return matchMedia("(min-width: 1366px)").matches;
+}
+
 export function isAway() {
     return document.visibilityState !== "visible" || !document.hasFocus();
 }

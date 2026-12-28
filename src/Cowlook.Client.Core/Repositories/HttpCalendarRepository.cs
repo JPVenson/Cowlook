@@ -19,6 +19,10 @@ public sealed class HttpCalendarRepository(ApiClient api) : ICalendarRepository
     public Task<CalendarRefreshResponse> RefreshAsync(CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Post, Routes.CalendarRefresh, body: null, CowlookJsonContext.Default.CalendarRefreshResponse, cancellationToken);
 
+    public Task<CalendarImportResponse> ImportAsync(Guid id, byte[] file, string zone, int start, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Post,
+        $"{Routes.Calendars}/{id}/{Routes.CalendarImport}?zone={Uri.EscapeDataString(zone)}&start={start}", new ByteArrayContent(file) { Headers = { ContentType = new("text/calendar") } },
+        CowlookJsonContext.Default.CalendarImportResponse, cancellationToken);
+
     public Task<CalendarSourceSummary> AddSourceAsync(CalendarSourceCreateRequest request, CancellationToken cancellationToken) => api.SendAsync(
         HttpMethod.Post, Routes.CalendarSources, request, CowlookJsonContext.Default.CalendarSourceCreateRequest, CowlookJsonContext.Default.CalendarSourceSummary, cancellationToken);
 

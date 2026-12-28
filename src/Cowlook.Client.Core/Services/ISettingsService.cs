@@ -67,6 +67,9 @@ public interface ISettingsService
     /// <summary>Of new messages: <c>html</c> or <c>plainText</c>.</summary>
     string DefaultFormat { get; }
 
+    /// <summary>Whether the next days stand beside mail.</summary>
+    bool ShowsAgenda { get; }
+
     /// <summary>How the calendar is shown.</summary>
     CalendarPreferences Calendar { get; }
     bool IsSaving { get; }
@@ -100,6 +103,7 @@ public interface ISettingsService
     Task SetAlwaysShowBccAsync(bool value);
     Task SetRemindOfAttachmentsAsync(bool value);
     Task SetDefaultFormatAsync(string value);
+    Task SetShowsAgendaAsync(bool value);
 
     /// <param name="view">What the calendar remembers by itself, or null to leave it.</param>
     Task SetCalendarAsync(CalendarSettingsPatch? settings, CalendarViewState? view = null);

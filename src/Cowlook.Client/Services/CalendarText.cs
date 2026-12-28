@@ -145,14 +145,14 @@ internal static class CalendarText
         }
     }.Where(part => part is not null));
 
-    /// <param name="kind">Of the source: <c>web</c> or <c>server</c>.</param>
+    /// <param name="kind">Of the source: <c>web</c>, <c>server</c> or <c>file</c>.</param>
     public static string SourceProblem(this MailText text, string code, string kind) => code switch
     {
         ProblemCodes.ValidationFailed => text["Calendar.Source.Problem.address"],
         ProblemCodes.CredentialsRefused => text[kind == "web" ? "Calendar.Source.Problem.private" : "Calendar.Source.Problem.password"],
-        ProblemCodes.NoCalendar => text[kind == "web" ? "Calendar.Source.Problem.noFile" : "Calendar.Source.Problem.noServer"],
+        ProblemCodes.NoCalendar => text[kind switch { "web" => "Calendar.Source.Problem.noFile", "file" => "Calendar.Import.noFile", _ => "Calendar.Source.Problem.noServer" }],
         ProblemCodes.PolicyViolation => text["Calendar.Source.Problem.own"],
-        ProblemCodes.LimitExceeded => text["Calendar.Source.Problem.tooMuch"],
+        ProblemCodes.LimitExceeded or ProblemCodes.PayloadTooLarge => text["Calendar.Source.Problem.tooMuch"],
         ProblemCodes.RateLimited => text["Calendar.Source.Problem.tooOften"],
         ProblemCodes.ProviderUnreachable => text["Calendar.Source.Problem.unreachable"],
         _ => text["Calendar.Source.Problem.other"]

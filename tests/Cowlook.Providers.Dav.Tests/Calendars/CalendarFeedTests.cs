@@ -21,6 +21,27 @@ public sealed class CalendarFeedTests
         """;
 
     [Fact]
+    public void A_comma_that_ends_nothing_is_written_as_it_should_be()
+    {
+        var feed = Read("""
+            BEGIN:VCALENDAR
+            VERSION:2.0
+            BEGIN:VEVENT
+            UID:one
+            DTSTART:20270105T090000Z
+            SUMMARY;LANGUAGE=en:Lunch, with cake
+            LOCATION:Harbour\, north; second floor
+            DESCRIPTION:Correct\, as it is\nand more
+            END:VEVENT
+            END:VCALENDAR
+            """);
+        var raw = Assert.Single(feed.Items).Raw;
+        Assert.Contains("SUMMARY;LANGUAGE=en:Lunch\\, with cake\r\n", raw, StringComparison.Ordinal);
+        Assert.Contains("LOCATION:Harbour\\, north\\; second floor\r\n", raw, StringComparison.Ordinal);
+        Assert.Contains("DESCRIPTION:Correct\\, as it is\\nand more\r\n", raw, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Entries_are_split_by_their_uid_and_get_the_zones_they_use()
     {
         var feed = Read($"""

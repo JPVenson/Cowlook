@@ -2,7 +2,7 @@
     <div role="@(Items.Count == 0 ? null : "list")" aria-label="@(Items.Count == 0 ? null : Label)">
     @foreach (var (day, items) in Entries)
     {
-        <section role="listitem" @key="day">
+        <div role="listitem" @key="day">
             <h3><button type="button" data-cl-command="calendar.openDay" aria-current="@(day == Today ? "date" : null)" @onclick="() => Actions.OpenDay.InvokeAsync(day)">@Heading(day)</button></h3>
             @if (items.Count == 0)
             {
@@ -32,7 +32,7 @@
                     <EventBlock Item="item" Calendar="Service.FindCalendar(item.Event.CalendarId)" Shape="row" Piece="@($"-{day.DayNumber}")" Actions="Actions" IsSelected="item.Key == SelectedKey" />
                 </div>
             }
-        </section>
+        </div>
     }
     </div>
     @if (Items.Count == 0 && !Service.IsLoading)

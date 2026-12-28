@@ -208,6 +208,27 @@ public sealed class CalendarService : ICalendarService
         }
     }
 
+    public async Task<(CalendarImportResponse? Result, string? Problem)> ImportAsync(Guid calendarId, byte[] file, Action<CalendarImportResponse> progressed)
+    {
+        CalendarImportResponse? all = null;
+        try
+        {
+            do
+            {
+                var part = await _repository.ImportAsync(calendarId, file, Zone, all?.Next ?? 0, _session.Lifetime);
+                all = part with { Created = part.Created + (all?.Created ?? 0), Existing = part.Existing + (all?.Existing ?? 0), Failed = part.Failed + (all?.Failed ?? 0) };
+                progressed(all);
+            }
+            while (all.Next is not null);
+            return (all, null);
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return (all, (exception as ApiException)?.Problem?.Code ?? EventResult.NoAnswer);
+        }
+    }
+
     public Task<string?> AddSourceAsync(Guid id, string kind, string address, string? name, string? userName, string? password) =>
         (Accounts.FirstOrDefault(account => account.CanCreateCalendars) ?? (Accounts.Count == 0 ? null : Accounts[0])) is { } account
             ? TryChangeSourcesAsync(() => _repository.AddSourceAsync(new(id, account.AccountId, kind, address, name, userName, password), _session.Lifetime))
