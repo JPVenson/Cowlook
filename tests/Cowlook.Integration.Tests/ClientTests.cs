@@ -289,6 +289,7 @@ public sealed class ClientTests(CowlookServer server)
             Reminders = new ReminderService(new HttpReminderRepository(api), Live, _session, TimeProvider.System);
             Tasks = new TaskService(new HttpTaskRepository(api), Live, _session, TimeProvider.System);
             Contacts = new ContactService(new HttpContactRepository(api), Live, _session);
+            Flagged = new FlaggedMailService(new HttpMailRepository(api), Mail, Live, _session);
         }
 
         public MailService Mail { get; }
@@ -306,6 +307,7 @@ public sealed class ClientTests(CowlookServer server)
         public ReminderService Reminders { get; }
         public TaskService Tasks { get; }
         public ContactService Contacts { get; }
+        public FlaggedMailService Flagged { get; }
         public bool HasLeft { get; private set; }
 
         public void Leave(string address) => HasLeft = true;

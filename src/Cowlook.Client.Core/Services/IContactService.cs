@@ -34,6 +34,9 @@ public interface IContactService
     /// <summary>Why the last change was not stored: a constant of <see cref="ProblemCodes"/>, or <c>offline</c>.</summary>
     string? Problem { get; }
 
+    /// <summary>The problem concerns a new address book and no contact.</summary>
+    bool IsBookProblem { get; }
+
     /// <summary>The book a new contact goes to, or null if there is none.</summary>
     AddressBookSummary? TargetBook { get; }
 
@@ -55,6 +58,10 @@ public interface IContactService
     void CloseSelected();
 
     void ForgetProblem();
+
+    /// <summary>Creates an address book and opens it. The server has no way to rename or delete one.</summary>
+    /// <returns>Whether it exists now.</returns>
+    Task<bool> CreateBookAsync(string name);
 
     /// <returns>Whether it is stored. If not, the form belongs back on the screen.</returns>
     Task<bool> CreateAsync(Guid bookId, ContactDraft draft);

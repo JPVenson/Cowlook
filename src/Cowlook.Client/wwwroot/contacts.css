@@ -47,6 +47,14 @@
 .cl-form-line > input { flex: 1 1 190px; }
 .cl-form-line > select { flex: 0 1 130px; }
 .cl-form-line > small { flex: 1 0 100%; }
+.cl-form-address { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 34px; gap: 6px; inline-size: 100%; padding-block-end: 8px; }
+.cl-form-address > textarea { grid-column: 1 / 3; }
+.cl-form-address > input:nth-of-type(odd) { grid-column: 1; }
+.cl-form-address > input:nth-of-type(even) { grid-column: 2 / 4; }
+.cl-form-address > .cl-icon-button { grid-area: 1 / 3; }
+.cl-form-address > select { grid-column: 1; }
+.cl-form-date > input { flex: 0 1 90px; }
+.cl-form-date > input:last-of-type { flex-basis: 160px; }
 .cl-detail .cl-contact-form footer { padding: 0; }
 .cl-detail .cl-contact-form footer .cl-primary { color: var(--cl-on-brand); border-color: transparent; }
 

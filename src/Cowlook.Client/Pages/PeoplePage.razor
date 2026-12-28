@@ -21,7 +21,7 @@
             @if (form is null && Contacts.Problem is { } problem)
             {
                 <div class="cl-task-notice cl-warning" role="alert">
-                    <Icon Name="important" /><span>@Text[isDeleting ? "Person.NotDeleted" : "Person.NotLoaded"] @Text.ContactProblem(problem)</span>
+                    <Icon Name="important" /><span>@Text[Contacts.IsBookProblem ? "Person.BookNotCreated" : isDeleting ? "Person.NotDeleted" : "Person.NotLoaded"] @Text.ContactProblem(problem)</span>
                     <button class="cl-icon-button" data-cl-command="people.dismissProblem" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="Contacts.ForgetProblem"><Icon Name="close" /></button>
                 </div>
             }

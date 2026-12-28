@@ -39,7 +39,7 @@
             <div class="cl-form-line" @key="line">
                 <input type="email" maxlength="320" aria-label="@Text["Person.Address"]" aria-invalid="@(IsInvalid(line) ? "true" : null)" @bind="line.Text" @bind:event="oninput" />
                 <select aria-label="@Text.Format("Person.UseOf", index + 1)" value="@UseOf(line)" @onchange="args => SetUse(line, args)">
-                    @UseOptions(line)
+                    @UseOptions(line.Label)
                 </select>
                 <button type="button" class="cl-icon-button" data-cl-command="people.email.remove" title="@Text.Format("Person.RemoveEntry", line.Text)" aria-label="@Text.Format("Person.RemoveEntry", line.Text)"
                         @onclick="() => Form.Emails.Remove(line)"><Icon Name="close" /></button>
@@ -64,13 +64,50 @@
                     }
                 </select>
                 <select aria-label="@Text.Format("Person.UseOf", index + 1)" value="@UseOf(line)" @onchange="args => SetUse(line, args)">
-                    @UseOptions(line)
+                    @UseOptions(line.Label)
                 </select>
                 <button type="button" class="cl-icon-button" data-cl-command="people.phone.remove" title="@Text.Format("Person.RemoveEntry", line.Text)" aria-label="@Text.Format("Person.RemoveEntry", line.Text)"
                         @onclick="() => Form.Phones.Remove(line)"><Icon Name="close" /></button>
             </div>
         }
         <button type="button" class="cl-text-link" data-cl-command="people.phone.add" @onclick="() => Form.Phones.Add(new())"><Icon Name="plus" />@Text["Person.AddPhone"]</button>
+    </fieldset>
+    <fieldset>
+        <legend>@Text["Person.PostalAddress"]</legend>
+        @foreach (var (index, address) in Form.Addresses.Index())
+        {
+            <div class="cl-form-address" @key="address">
+                <textarea rows="2" maxlength="500" placeholder="@Text["Person.Street"]" aria-label="@Text["Person.Street"]" @bind="address.Street"></textarea>
+                <input maxlength="50" placeholder="@Text["Person.PostalCode"]" aria-label="@Text["Person.PostalCode"]" @bind="address.PostalCode" />
+                <input maxlength="200" placeholder="@Text["Person.City"]" aria-label="@Text["Person.City"]" @bind="address.City" />
+                <input maxlength="200" placeholder="@Text["Person.Region"]" aria-label="@Text["Person.Region"]" @bind="address.Region" />
+                <input maxlength="200" placeholder="@Text["Person.Country"]" aria-label="@Text["Person.Country"]" @bind="address.Country" />
+                <select aria-label="@Text.Format("Person.UseOf", index + 1)" value="@(address.Label is null ? address.Use : OwnLabel)" @onchange="args => SetUse(address, args)">
+                    @UseOptions(address.Label)
+                </select>
+                <button type="button" class="cl-icon-button" data-cl-command="people.address.remove" title="@Text.Format("Person.RemoveEntry", address.City)" aria-label="@Text.Format("Person.RemoveEntry", address.City)"
+                        @onclick="() => Form.Addresses.Remove(address)"><Icon Name="close" /></button>
+            </div>
+        }
+        <button type="button" class="cl-text-link" data-cl-command="people.address.add" @onclick="() => Form.Addresses.Add(new())"><Icon Name="plus" />@Text["Person.AddAddress"]</button>
+    </fieldset>
+    <fieldset>
+        <legend>@Text["Person.Birthday"]</legend>
+        <div class="cl-form-line cl-form-date">
+            <input type="number" min="1" max="31" placeholder="@Text["Person.Day"]" aria-label="@Text["Person.Day"]" aria-invalid="@(Form.IsBirthdayValid ? null : "true")" @bind="Form.BirthDay" @bind:event="oninput" />
+            <select aria-label="@Text["Person.Month"]" @bind="Form.BirthMonth">
+                <option value="">@Text["Person.Month"]</option>
+                @for (var month = 1; month <= 12; month++)
+                {
+                    <option value="@month">@Text.Culture.DateTimeFormat.GetMonthName(month)</option>
+                }
+            </select>
+            <input type="number" min="1" max="9999" placeholder="@Text["Person.Year"]" aria-label="@Text["Person.Year"]" @bind="Form.BirthYear" @bind:event="oninput" />
+            @if (isRefused && !Form.IsBirthdayValid)
+            {
+                <small class="cl-danger" role="alert">@Text["Person.InvalidBirthday"]</small>
+            }
+        </div>
     </fieldset>
     <div class="cl-form-pair">
         <label>@Text["Person.Company"]<input maxlength="255" @bind="Form.Company" @bind:event="oninput" /></label>
@@ -89,7 +126,7 @@
         }
     </div>
     <label>@Text["Person.Notes"]<textarea rows="4" maxlength="16000" @bind="Form.Notes"></textarea></label>
-    @if (isRefused)
+    @if (isRefused && !Form.HasName)
     {
         <p class="cl-danger" role="alert">@Text["Person.NeedsName"]</p>
     }

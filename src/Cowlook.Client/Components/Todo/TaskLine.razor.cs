@@ -13,6 +13,8 @@ public sealed partial class TaskLine
 {
     private ElementReference opener;
     private MouseEventArgs? menuAt;
+    private object? shown;
+    private bool isStale = true;
 
     [Inject] private ITaskService Tasks { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
@@ -21,6 +23,9 @@ public sealed partial class TaskLine
     /// <summary>Its details are open.</summary>
     [Parameter] public bool IsActive { get; set; }
     [Parameter] public bool IsTabStop { get; set; }
+
+    /// <summary>Another text as soon as a list has another name, colour or right. The row and its menu name lists.</summary>
+    [Parameter] public string ListsVersion { get; set; } = "";
 
     /// <summary>In a view over all lists. In a list everybody knows where they are.</summary>
     [Parameter] public bool ShowsList { get; set; }
@@ -88,11 +93,31 @@ public sealed partial class TaskLine
 
     public ValueTask FocusAsync() => opener.FocusAsync();
 
-    private void OpenMenu(MouseEventArgs args) => menuAt = CanWrite ? args : null;
+    /// <remarks>
+    /// The list renders for every key and every click, and drawing hundreds of rows takes a second. So a row is drawn only when
+    /// it looks different. The callbacks are new each time and do not count. That is why the markup calls them through methods,
+    /// which find the present ones.
+    /// </remarks>
+    protected override void OnParametersSet()
+    {
+        // A record compares its lists by reference, and every answer has new ones. The row shows neither categories nor version.
+        var now = (Task with { Categories = [], Etag = "" }, IsActive, IsTabStop, (ShowsList, ShowsMyDay, CanMoveUp, CanMoveDown, IsDropTarget, IsNearEnd), ListsVersion, Tasks.Today, Text);
+        isStale |= !now.Equals(shown);
+        shown = now;
+    }
+
+    protected override bool ShouldRender()
+    {
+        var renders = isStale;
+        isStale = false;
+        return renders;
+    }
+
+    private void OpenMenu(MouseEventArgs args) => (menuAt, isStale) = (CanWrite ? args : null, true);
 
     private async Task CloseMenuAsync()
     {
-        menuAt = null;
+        (menuAt, isStale) = (null, true);
         await opener.FocusAsync();
     }
 

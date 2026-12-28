@@ -17,22 +17,34 @@ public sealed partial class TaskPlaces : IDisposable
     private Guid? dropTarget;
 
     [Inject] private ITaskService Tasks { get; set; } = default!;
+    [Inject] private IFlaggedMailService Flagged { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
     [Parameter] public EventCallback<TaskPlace> Select { get; set; }
+
+    /// <summary>The flagged messages are wanted, which are no tasks.</summary>
+    [Parameter] public EventCallback FlaggedSelected { get; set; }
 
     /// <summary>A task was dropped on this list.</summary>
     [Parameter] public EventCallback<Guid> Dropped { get; set; }
 
     private sealed record Question(string Title, string Confirm, string Value, Func<string, Task> Answer);
 
-    public void Dispose() => Tasks.Changed -= Refresh;
+    public void Dispose()
+    {
+        Tasks.Changed -= Refresh;
+        Flagged.Changed -= Refresh;
+    }
 
-    protected override void OnInitialized() => Tasks.Changed += Refresh;
+    protected override void OnInitialized()
+    {
+        Tasks.Changed += Refresh;
+        Flagged.Changed += Refresh;
+    }
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
 
-    private bool IsOpen(TaskPlace place) => Tasks.Search.Length == 0 && Tasks.Place == place;
+    private bool IsOpen(TaskPlace place) => !Flagged.IsShown && Tasks.Search.Length == 0 && Tasks.Place == place;
 
     private IReadOnlyList<MenuItem> ItemsOf(TaskListSummary list) =>
     [

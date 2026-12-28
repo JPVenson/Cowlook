@@ -1,5 +1,11 @@
 <nav class="cl-folders" aria-label="@Text["Person.Books"]">
-    <div class="cl-folders-title"><h2>@Text["Person.Books"]</h2></div>
+    <div class="cl-folders-title">
+        <h2>@Text["Person.Books"]</h2>
+        @if (Contacts.Books.Count > 0)
+        {
+            <button class="cl-icon-button" data-cl-command="people.book.new" title="@Text["Person.NewBook"]" aria-label="@Text["Person.NewBook"]" @onclick="() => asksForName = true"><Icon Name="plus" /></button>
+        }
+    </div>
     <div class="cl-folder">
         <button class="cl-folder-open" data-cl-command="people.all" aria-current="@(Contacts.BookId is null ? "page" : null)" @onclick="() => Select.InvokeAsync(null)">
             <Icon Name="people" /><span class="cl-truncate">@Text["Person.All"]</span>
@@ -18,3 +24,9 @@
         </div>
     }
 </nav>
+@if (asksForName)
+{
+    <div class="cl-overlay cl-task-overlay">
+        <TextDialog Title="@Text["Person.NewBook"]" Message="@Text["Person.NewBookHint"]" ConfirmLabel="@Text["Create"]" HasInput MaxLength="100" Confirmed="CreateAsync" Cancelled="() => asksForName = false" />
+    </div>
+}

@@ -12,7 +12,7 @@ public sealed class TaskServiceTests : IDisposable
     private readonly FakeTab _tab = new();
     private readonly Store _store = new();
     private readonly ClientSession _session;
-    private readonly TestClock _clock = new();
+    private readonly HurriedClock _clock = new();
     private readonly TaskService _tasks;
 
     public TaskServiceTests()
@@ -156,6 +156,25 @@ public sealed class TaskServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_link_opens_the_list_of_a_task_and_its_details()
+    {
+        await _tasks.OpenAsync();
+        await _tasks.CreateListAsync("Garden", "#107c10");
+        await _tasks.AddAsync(new("Dig"));
+        var (id, garden) = (_tasks.Open[0].TaskId, _tasks.Place);
+        await _tasks.ShowAsync(TaskPlace.MyDay);
+        Assert.True(await _tasks.ShowTaskAsync(id));
+        Assert.Equal((garden, "Dig", true, null), (_tasks.Place, _tasks.Selected?.Summary.Title, _tasks.IsSelectedLoaded, _tasks.Problem));
+
+        // One that is gone changes nothing on the screen, and is named as what it is.
+        await _tasks.ShowAsync(TaskPlace.MyDay);
+        Assert.False(await _tasks.ShowTaskAsync(Guid.NewGuid()));
+        Assert.Equal((TaskPlace.MyDay, null, ProblemCodes.NotFound, true), (_tasks.Place, _tasks.Selected, _tasks.Problem, _tasks.IsOpenProblem));
+        Assert.True(await _tasks.ShowTaskAsync(id));
+        Assert.Equal((null, false), (_tasks.Problem, _tasks.IsOpenProblem));
+    }
+
+    [Fact]
     public async Task A_slow_view_does_not_replace_the_one_that_was_opened_after_it()
     {
         _store.Put(TaskRulesTests.Task("plain"));
@@ -225,6 +244,47 @@ public sealed class TaskServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task An_arrangement_that_is_interrupted_leaves_the_others_in_their_order()
+    {
+        for (var number = 0; number < 40; number++)
+        {
+            _store.Put(TaskRulesTests.Task($"{number:00}"));
+        }
+
+        await _tasks.OpenAsync();
+        await _tasks.ShowAsync(TaskPlace.All);
+        var before = _tasks.Open.Select(task => task.Title).ToArray();
+        _store.WritesLeft = 18;
+        await _tasks.ArrangeAsync(_tasks.Open[0], 5);
+        await _tasks.RefreshAsync();
+        Assert.Equal("provider-unreachable", _tasks.Problem);
+        Assert.Equal(18, _tasks.Open.Count(task => task.SortOrder is not null));
+        Assert.Equal(before, _tasks.Open.Select(task => task.Title));
+
+        // The next attempt goes on from there.
+        _store.WritesLeft = null;
+        await _tasks.ArrangeAsync(_tasks.Open[0], 5);
+        Assert.Null(_tasks.Problem);
+        Assert.Equal([.. before[1..6], before[0], .. before[6..]], _tasks.Open.Select(task => task.Title));
+    }
+
+    [Fact]
+    public async Task A_server_that_asks_for_patience_gets_it()
+    {
+        for (var number = 0; number < 20; number++)
+        {
+            _store.Put(TaskRulesTests.Task($"{number:00}"));
+        }
+
+        await _tasks.OpenAsync();
+        await _tasks.ShowAsync(TaskPlace.All);
+        var last = _tasks.Open[^1].Title;
+        _store.TooFast = 9;
+        await _tasks.ArrangeAsync(_tasks.Open[^1], 0);
+        Assert.Equal((null, 0, last), (_tasks.Problem, _store.TooFast, _tasks.Open[0].Title));
+    }
+
+    [Fact]
     public async Task Only_a_list_of_a_sensible_length_is_arranged_by_hand()
     {
         for (var number = 0; number < 251; number++)
@@ -239,6 +299,19 @@ public sealed class TaskServiceTests : IDisposable
         Assert.Equal((251, false, false), (_tasks.Open.Count, _tasks.HasMoreOpen, _tasks.CanArrange));
         await _tasks.DeleteAsync(_tasks.Open[0]);
         Assert.True(_tasks.CanArrange);
+    }
+
+    /// <summary>Nobody waits for a short pause in a test. The timer for midnight stays as it is.</summary>
+    private sealed class HurriedClock : TimeProvider
+    {
+        private TimeSpan _ahead;
+
+        public override DateTimeOffset GetUtcNow() => new DateTimeOffset(2026, 12, 27, 12, 0, 0, TimeSpan.Zero) + _ahead;
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+            base.CreateTimer(callback, state, dueTime < TimeSpan.FromMinutes(5) ? TimeSpan.Zero : dueTime, period);
+
+        public void Advance(TimeSpan elapsed) => _ahead += elapsed;
     }
 
     /// <summary>A server that remembers, can be slow and can refuse. It has the same rules as the real one, as far as they matter here.</summary>
@@ -256,6 +329,12 @@ public sealed class TaskServiceTests : IDisposable
 
         public ApiException? Refusal { get; set; }
         public List<string> Titles { get; } = [];
+
+        /// <summary>After so many changes the server is gone. Null for never.</summary>
+        public int? WritesLeft { get; set; }
+
+        /// <summary>So many changes are refused because they come too fast.</summary>
+        public int TooFast { get; set; }
 
         public TaskCompletionSource Hold() => _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -293,7 +372,8 @@ public sealed class TaskServiceTests : IDisposable
             return new([.. found.Skip(query.Position).Take(query.Limit)], found.Count, found.Count(task => task.IsCompleted), query.Position, []);
         }
 
-        public Task<TaskDetail> GetAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(_tasks.Single(task => task.Summary.TaskId == id));
+        public Task<TaskDetail> GetAsync(Guid id, CancellationToken cancellationToken) => _tasks.Find(task => task.Summary.TaskId == id) is { } found
+            ? Task.FromResult(found) : Task.FromException<TaskDetail>(new ApiException(HttpStatusCode.NotFound, new("", "", 404, ProblemCodes.NotFound, "trace")));
 
         public async Task<TaskDetail> CreateAsync(TaskCreateRequest request, CancellationToken cancellationToken)
         {
@@ -357,6 +437,17 @@ public sealed class TaskServiceTests : IDisposable
         private async Task WriteAsync()
         {
             await (_gate?.Task ?? Task.CompletedTask);
+            if (TooFast > 0)
+            {
+                TooFast--;
+                throw new ApiException(HttpStatusCode.TooManyRequests, new("", "", 429, ProblemCodes.RateLimited, "trace"));
+            }
+
+            if (WritesLeft is { } left)
+            {
+                WritesLeft = left > 0 ? left - 1 : throw new ApiException(HttpStatusCode.ServiceUnavailable, new("", "", 503, "provider-unreachable", "trace"));
+            }
+
             if (Refusal is not null)
             {
                 throw Refusal;

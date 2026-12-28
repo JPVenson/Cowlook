@@ -9,7 +9,7 @@ public static class ContactEdit
     {
         var name = draft.DisplayName ?? Join(draft.Name) ?? draft.Company ?? Preferred(draft.Emails) ?? "";
         var summary = new ContactSummary(id, book.Id, book.AccountId, "person", name, name, Preferred(draft.Emails), Preferred(draft.Phones), draft.Company, draft.JobTitle, null, HasPhoto: false, CanEdit: true, "");
-        return new(summary, draft.Name, null, draft.Emails ?? [], draft.Phones ?? [], draft.Company, draft.Department, draft.JobTitle, draft.Notes, [], [], null);
+        return new(summary, draft.Name, null, draft.Emails ?? [], draft.Phones ?? [], draft.Company, draft.Department, draft.JobTitle, draft.Notes, [], [], null, draft.Addresses ?? [], draft.Birthday);
     }
 
     public static ContactDetail Apply(ContactDetail contact, ContactChangeRequest change)
@@ -27,7 +27,9 @@ public static class ContactEdit
             Company = company,
             Department = Text(change.Department, contact.Department),
             JobTitle = title,
-            Notes = Text(change.Notes, contact.Notes)
+            Notes = Text(change.Notes, contact.Notes),
+            Addresses = change.Addresses ?? contact.Addresses,
+            Birthday = change.RemoveBirthday ? null : change.Birthday ?? contact.Birthday
         };
     }
 
@@ -40,7 +42,9 @@ public static class ContactEdit
         && (change.Company is null || seen.Company == now.Company)
         && (change.Department is null || seen.Department == now.Department)
         && (change.JobTitle is null || seen.JobTitle == now.JobTitle)
-        && (change.Notes is null || seen.Notes == now.Notes);
+        && (change.Notes is null || seen.Notes == now.Notes)
+        && (change.Addresses is null || (seen.Addresses ?? []).SequenceEqual(now.Addresses ?? []))
+        && ((change.Birthday is null && !change.RemoveBirthday) || seen.Birthday == now.Birthday);
 
     private static string? Text(string? change, string? before) => change is null ? before : change.Length == 0 ? null : change;
 

@@ -7,6 +7,8 @@ namespace Cowlook.Client.Components.Contacts;
 
 public sealed partial class ContactBooks : IDisposable
 {
+    private bool asksForName;
+
     [Inject] private IContactService Contacts { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
@@ -16,6 +18,12 @@ public sealed partial class ContactBooks : IDisposable
     public void Dispose() => Contacts.Changed -= Refresh;
 
     protected override void OnInitialized() => Contacts.Changed += Refresh;
+
+    private async Task CreateAsync(string name)
+    {
+        asksForName = false;
+        await Contacts.CreateBookAsync(name);
+    }
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
 

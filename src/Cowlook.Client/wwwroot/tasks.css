@@ -2,6 +2,8 @@
 .cl-todo { flex: 1; min-block-size: 0; display: flex; }
 .cl-task-side { flex: 0 0 var(--cl-folder-width); overflow: auto; }
 .cl-task-lists { margin-block-start: 20px; }
+/* The number makes room for the menu of a row. Without a menu it can stay. */
+.cl-workspace .cl-folder:not(:has(.cl-menu)) .cl-count { visibility: visible; }
 .cl-task-list-mark { display: inline-flex; color: color-mix(in srgb, var(--cl-list-colour) 72%, var(--cl-text)); }
 .cl-task-places .cl-menu-list { max-block-size: min(50dvh, 420px); }
 

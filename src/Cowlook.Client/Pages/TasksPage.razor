@@ -7,21 +7,28 @@
                value="@Tasks.Search" @oninput="SearchAsync" />
     </label>
 </SectionContent>
+@{
+    RenderFragment PlacesButton =
+        @<button class="cl-icon-button cl-narrow" data-cl-command="tasks.lists" title="@Text["Todo.ShowLists"]" aria-label="@Text["Todo.ShowLists"]" @onclick="OpenPlaces" @ref="placesButton"><Icon Name="menu" /></button>;
+}
 @if (Tasks.Problem is { } problem && !(problem == ProblemCodes.StateMismatch && Tasks.Conflict is not null))
 {
     <div class="cl-task-notice cl-warning" role="alert">
         <Icon Name="important" />
-        <span>@Text[Tasks.IsOpenProblem ? "Todo.NotLoaded" : "Todo.NotSaved"] @Text.TaskProblem(problem)</span>
+        <span>@(Tasks.IsOpenProblem && problem == ProblemCodes.NotFound ? Text["Todo.Gone"] : $"{Text[Tasks.IsOpenProblem ? "Todo.NotLoaded" : "Todo.NotSaved"]} {Text.TaskProblem(problem)}")</span>
         <button class="cl-icon-button" data-cl-command="tasks.dismissProblem" title="@Text["Todo.Dismiss"]" aria-label="@Text["Todo.Dismiss"]" @onclick="Tasks.ForgetProblem"><Icon Name="close" /></button>
     </div>
 }
 <div class="cl-todo @(Tasks.Selected is not null || showsSuggestions ? "cl-with-pane" : "")">
-    <div class="cl-wide cl-task-side"><TaskPlaces Select="ShowAsync" Dropped="DropAsync" /></div>
-    <TaskBoard ShowsSuggestions="showsSuggestions" SuggestionsToggled="ToggleSuggestions" Opened="OpenAsync" DragStarted="task => dragged = task" @ref="board">
-        <LeadingContent>
-            <button class="cl-icon-button cl-narrow" data-cl-command="tasks.lists" title="@Text["Todo.ShowLists"]" aria-label="@Text["Todo.ShowLists"]" @onclick="OpenPlaces" @ref="placesButton"><Icon Name="menu" /></button>
-        </LeadingContent>
-    </TaskBoard>
+    <div class="cl-wide cl-task-side"><TaskPlaces Select="ShowAsync" FlaggedSelected="ShowFlagged" Dropped="DropAsync" /></div>
+    @if (Flagged.IsShown)
+    {
+        <FlaggedMail @ref="flaggedMail"><LeadingContent>@PlacesButton</LeadingContent></FlaggedMail>
+    }
+    else
+    {
+        <TaskBoard ShowsSuggestions="showsSuggestions" SuggestionsToggled="ToggleSuggestions" Opened="OpenAsync" DragStarted="task => dragged = task" @ref="board"><LeadingContent>@PlacesButton</LeadingContent></TaskBoard>
+    }
     @if (Tasks.Selected is { } detail)
     {
         <TaskPane @key="detail.Summary.TaskId" Detail="detail" Closed="CloseDetails" Deleted="task => board?.DeleteAsync(task) ?? Task.CompletedTask" @ref="pane" />
@@ -37,7 +44,7 @@
         <div class="cl-overlay">
             <section class="cl-drawer" role="dialog" aria-modal="true" aria-label="@Text["Todo.Lists"]" @onkeydown="ClosePlacesOnEscape">
                 <button class="cl-icon-button" data-cl-command="tasks.lists" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="ClosePlaces" @ref="placesClose"><Icon Name="close" /></button>
-                <TaskPlaces Select="ShowAsync" />
+                <TaskPlaces Select="ShowAsync" FlaggedSelected="ShowFlagged" />
             </section>
         </div>
     </SectionContent>

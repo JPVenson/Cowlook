@@ -22,6 +22,10 @@ public sealed class TaskService : ITaskService
     /// <summary>So many requests of one arrangement by hand run at the same time.</summary>
     private const int AtOnce = 6;
 
+    /// <summary>The server counts by the minute. Twelve of these pauses are longer than that.</summary>
+    private const int MostPauses = 12;
+    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(6);
+
     private readonly ITaskRepository _repository;
     private readonly ClientSession _session;
     private readonly TimeProvider _clock;
@@ -180,6 +184,31 @@ public sealed class TaskService : ITaskService
         Publish();
     }
 
+    public async Task<bool> ShowTaskAsync(Guid taskId)
+    {
+        TaskDetail detail;
+        try
+        {
+            detail = await _repository.GetAsync(taskId, _session.Lifetime);
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            _problem = _session.Lifetime.IsCancellationRequested ? default : (CodeOf(exception), true);
+            Changed?.Invoke();
+            return false;
+        }
+
+        // Another place closes what is open, so the task is chosen after that and not after the rows are there.
+        Problem = null;
+        var showing = ShowAsync(TaskPlace.List(detail.Summary.CalendarId));
+        _selection = (taskId, TaskEdit.IsDone(detail.Summary) ? detail.Summary.OccurrenceKey : null);
+        (_detail, IsSelectedLoaded, Conflict) = (detail, true, null);
+        Publish();
+        await showing;
+        return true;
+    }
+
     public void CloseSelected()
     {
         (_selection, _detail, IsSelectedLoaded, Conflict) = (null, null, false, null);
@@ -278,10 +307,16 @@ public sealed class TaskService : ITaskService
 
     public Task ArrangeAsync(TaskSummary task, int index)
     {
-        var places = TaskOrder.Place(Open, task, index);
-        return WriteAsync([.. places.Select(place => ToPending(place.Task, new(SortOrder: place.SortOrder)))],
-            token => Parallel.ForEachAsync(places, new ParallelOptions { MaxDegreeOfParallelism = AtOnce, CancellationToken = token },
-                async (place, itemToken) => await _repository.ChangeAsync(place.Task.TaskId, new(SortOrder: place.SortOrder), null, itemToken)));
+        // From the last one up. Whatever has no number stands above all that have one, so the order is right after every step,
+        // also if there is no other step because the connection breaks.
+        var places = TaskOrder.Place(Open, task, index).Reverse().ToList();
+        return WriteAsync([.. places.Select(place => ToPending(place.Task, new(SortOrder: place.SortOrder)))], async token =>
+        {
+            foreach (var some in places.Chunk(AtOnce))
+            {
+                await Task.WhenAll(some.Select(place => PatientlyAsync(() => _repository.ChangeAsync(place.Task.TaskId, new(SortOrder: place.SortOrder), null, token), token)));
+            }
+        });
     }
 
     public Task MoveAsync(TaskSummary task, Guid listId) => listId == task.CalendarId ? Task.CompletedTask
@@ -337,6 +372,23 @@ public sealed class TaskService : ITaskService
         }
 
         await deleting;
+    }
+
+    /// <summary>Waits and tries again when the server says that it was too much at once.</summary>
+    private async Task PatientlyAsync(Func<Task> send, CancellationToken cancellationToken)
+    {
+        for (var pauses = 0; ; pauses++)
+        {
+            try
+            {
+                await send();
+                return;
+            }
+            catch (ApiException exception) when (exception.Problem?.Code == ProblemCodes.RateLimited && pauses < MostPauses)
+            {
+                await Task.Delay(Pause, _clock, cancellationToken);
+            }
+        }
     }
 
     private static PendingChange ToPending(TaskSummary task, TaskChangeRequest change) =>

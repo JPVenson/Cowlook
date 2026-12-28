@@ -10,6 +10,14 @@
   <data name="Todo.View.important" xml:space="preserve"><value>Wichtig</value></data>
   <data name="Todo.View.planned" xml:space="preserve"><value>Geplant</value></data>
   <data name="Todo.View.assigned" xml:space="preserve"><value>Mir zugewiesen</value></data>
+  <data name="Todo.View.flagged" xml:space="preserve"><value>Markierte Nachrichten</value></data>
+  <data name="Todo.Flagged.Empty" xml:space="preserve"><value>Hier erscheinen Nachrichten, die Sie in E-Mail markieren.</value></data>
+  <data name="Todo.Flagged.Unflag" xml:space="preserve"><value>Markierung von „{0}“ entfernen</value></data>
+  <data name="Todo.Flagged.Flag" xml:space="preserve"><value>„{0}“ wieder markieren</value></data>
+  <data name="Todo.Flagged.Open" xml:space="preserve"><value>Nachricht in E-Mail öffnen</value></data>
+  <data name="Todo.Flagged.Done" xml:space="preserve"><value>Markierung entfernt</value></data>
+  <data name="Todo.Flagged.ReadError" xml:space="preserve"><value>Die markierten Nachrichten konnten nicht gelesen werden.</value></data>
+  <data name="Todo.Flagged.WriteError" xml:space="preserve"><value>Die Markierung konnte nicht geändert werden.</value></data>
   <data name="Todo.View.all" xml:space="preserve"><value>Aufgaben</value></data>
   <data name="Todo.OpenTasks" xml:space="preserve"><value>offene Aufgaben</value></data>
   <data name="Todo.Results" xml:space="preserve"><value>Suchergebnisse</value></data>
@@ -185,6 +193,7 @@
   <data name="Todo.KeepMine" xml:space="preserve"><value>Meine Änderung speichern</value></data>
   <data name="Todo.TakeOther" xml:space="preserve"><value>Andere Fassung behalten</value></data>
   <data name="Todo.NotSaved" xml:space="preserve"><value>Die letzte Änderung wurde nicht gespeichert.</value></data>
+  <data name="Todo.Gone" xml:space="preserve"><value>Diese Aufgabe gibt es nicht mehr. Vielleicht wurde sie auf einem anderen Gerät gelöscht.</value></data>
   <data name="Todo.NotLoaded" xml:space="preserve"><value>Die Aufgabe konnte nicht gelesen werden.</value></data>
   <data name="Todo.Dismiss" xml:space="preserve"><value>Ausblenden</value></data>
   <data name="Todo.Problem.offline" xml:space="preserve"><value>Der Server ist nicht erreichbar.</value></data>

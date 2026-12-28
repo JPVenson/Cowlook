@@ -58,6 +58,20 @@
   <data name="Person.Number" xml:space="preserve"><value>Nummer</value></data>
   <data name="Person.UseOf" xml:space="preserve"><value>Art von Eintrag {0}</value></data>
   <data name="Person.KindOf" xml:space="preserve"><value>Gerät von Nummer {0}</value></data>
+  <data name="Person.PostalAddress" xml:space="preserve"><value>Anschrift</value></data>
+  <data name="Person.Street" xml:space="preserve"><value>Straße und Hausnummer</value></data>
+  <data name="Person.PostalCode" xml:space="preserve"><value>Postleitzahl</value></data>
+  <data name="Person.City" xml:space="preserve"><value>Ort</value></data>
+  <data name="Person.Region" xml:space="preserve"><value>Bundesland oder Provinz</value></data>
+  <data name="Person.Country" xml:space="preserve"><value>Land</value></data>
+  <data name="Person.AddAddress" xml:space="preserve"><value>Anschrift hinzufügen</value></data>
+  <data name="Person.Birthday" xml:space="preserve"><value>Geburtstag</value></data>
+  <data name="Person.Day" xml:space="preserve"><value>Tag</value></data>
+  <data name="Person.Month" xml:space="preserve"><value>Monat</value></data>
+  <data name="Person.Year" xml:space="preserve"><value>Jahr, falls bekannt</value></data>
+  <data name="Person.InvalidBirthday" xml:space="preserve"><value>Diesen Tag gibt es nicht. Tag und Monat gehören zusammen.</value></data>
+  <data name="Person.NewBook" xml:space="preserve"><value>Neues Adressbuch</value></data>
+  <data name="Person.NewBookHint" xml:space="preserve"><value>Ein Adressbuch lässt sich hier später nicht umbenennen oder löschen.</value></data>
   <data name="Person.AddEmail" xml:space="preserve"><value>Adresse hinzufügen</value></data>
   <data name="Person.AddPhone" xml:space="preserve"><value>Nummer hinzufügen</value></data>
   <data name="Person.RemoveEntry" xml:space="preserve"><value>{0} entfernen</value></data>
@@ -69,6 +83,7 @@
   <data name="Person.Saving" xml:space="preserve"><value>Wird gespeichert …</value></data>
   <data name="Person.NotSaved" xml:space="preserve"><value>Der Kontakt wurde nicht gespeichert.</value></data>
   <data name="Person.NotDeleted" xml:space="preserve"><value>Der Kontakt wurde nicht gelöscht.</value></data>
+  <data name="Person.BookNotCreated" xml:space="preserve"><value>Das Adressbuch wurde nicht angelegt.</value></data>
   <data name="Person.NotLoaded" xml:space="preserve"><value>Der Kontakt konnte nicht gelesen werden.</value></data>
   <data name="Person.Conflict" xml:space="preserve"><value>Dasselbe wurde inzwischen an anderer Stelle geändert.</value></data>
   <data name="Person.KeepMine" xml:space="preserve"><value>Meine Fassung speichern</value></data>

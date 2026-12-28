@@ -1,8 +1,9 @@
 @{
     var places = Tasks.Open.Index().ToDictionary(entry => KeyOf(entry.Item), entry => entry.Index);
     var stop = TabStop;
+    var lists = string.Join('|', Tasks.Lists.Select(list => $"{list.CalendarId} {list.Color} {list.CanWrite} {list.Name}"));
     RenderFragment<TaskSummary> Line = task =>
-        @<TaskLine @key="KeyOf(task)" @ref="lines[KeyOf(task)]" Task="task" IsActive="IsActive(task)" IsTabStop="stop == KeyOf(task)" ShowsList="Tasks.Place.ListId is null || Tasks.Search.Length > 0"
+        @<TaskLine @key="KeyOf(task)" @ref="lines[KeyOf(task)]" Task="task" IsActive="IsActive(task)" IsTabStop="stop == KeyOf(task)" ListsVersion="@lists" ShowsList="Tasks.Place.ListId is null || Tasks.Search.Length > 0"
                    ShowsMyDay="!IsMyDay" CanMoveUp="Tasks.CanArrange && places.GetValueOrDefault(KeyOf(task), 0) > 0" CanMoveDown="Tasks.CanArrange && places.GetValueOrDefault(KeyOf(task), int.MaxValue) < places.Count - 1"
                    IsDropTarget="dropTarget == KeyOf(task)" IsNearEnd="!showsCompleted && places.GetValueOrDefault(KeyOf(task), 0) > Math.Max(5, places.Count - 5)"
                    Opened="() => Opened.InvokeAsync(task)" Focused="() => tabStop = KeyOf(task)" Checked="isDone => CheckAsync(task, isDone)" Changed="change => Tasks.ChangeAsync(task, change)"

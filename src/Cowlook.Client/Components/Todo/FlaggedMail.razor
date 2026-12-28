@@ -1,0 +1,80 @@
+<section class="cl-task-board" aria-label="@Text["Todo.View.flagged"]" aria-busy="@(Flagged.IsLoaded || Flagged.HasReadError ? "false" : "true")">
+    <header class="cl-task-header">
+        @LeadingContent
+        <div>
+            <h1 class="cl-truncate" tabindex="-1" @ref="title">@Text["Todo.View.flagged"]</h1>
+        </div>
+    </header>
+    @if (Flagged.HasWriteError)
+    {
+        <div class="cl-task-notice cl-warning" role="alert">
+            <Icon Name="important" /><span>@Text["Todo.Flagged.WriteError"]</span>
+            <button class="cl-icon-button" data-cl-command="tasks.dismissProblem" title="@Text["Todo.Dismiss"]" aria-label="@Text["Todo.Dismiss"]" @onclick="Flagged.ForgetError"><Icon Name="close" /></button>
+        </div>
+    }
+    <div class="cl-task-rows">
+        @if (!Flagged.IsLoaded && Flagged.HasReadError)
+        {
+            <div class="cl-empty" role="alert">
+                <p class="cl-error">@Text["Todo.Flagged.ReadError"]</p>
+                <button data-cl-command="tasks.retry" @onclick="Flagged.RefreshAsync">@Text["Retry"]</button>
+            </div>
+        }
+        else if (!Flagged.IsLoaded)
+        {
+            <div class="cl-task-skeleton" role="status"><span class="cl-sr-only">@Text["Loading"]</span><i></i><i></i><i></i><i></i></div>
+        }
+        else
+        {
+            @if (Flagged.Total == 0)
+            {
+                <div class="cl-empty" role="status"><Icon Name="flag" /><p>@Text["Todo.Flagged.Empty"]</p></div>
+            }
+            <ul class="cl-task-list">
+                @foreach (var message in Flagged.Messages)
+                {
+                    @Line(message, false)
+                }
+            </ul>
+            @if (Flagged.HasMore)
+            {
+                <button class="cl-task-more-rows" data-cl-command="tasks.more" @onclick="Flagged.ReadMoreAsync">@Text["Todo.ShowMore"]</button>
+            }
+            @if (Flagged.Done.Count > 0)
+            {
+                <h2 class="cl-task-group">@Text["Todo.Flagged.Done"] <span>@Flagged.Done.Count</span></h2>
+                <ul class="cl-task-list">
+                    @foreach (var message in Flagged.Done)
+                    {
+                        @Line(message, true)
+                    }
+                </ul>
+            }
+        }
+    </div>
+</section>
+@{
+    RenderFragment Line(MessageSummary message, bool isDone)
+    {
+        var subject = message.Subject ?? Text["NoSubject"];
+        var label = Text.Format(isDone ? "Todo.Flagged.Flag" : "Todo.Flagged.Unflag", subject);
+        return @<li class="cl-task @(isDone ? "cl-done" : "")" @key="message.Id" data-cl-flagged="@message.Id">
+            <button type="button" class="cl-task-check" role="checkbox" aria-checked="@(isDone ? "true" : "false")" data-cl-command="tasks.unflag" title="@label" aria-label="@label" @onclick="() => Flagged.SetFlaggedAsync(message, isDone)"><Icon Name="check" /></button>
+            <button type="button" class="cl-task-open" data-cl-command="tasks.flagged.open" title="@Text["Todo.Flagged.Open"]" @onclick="() => OpenAsync(message)">
+                <span class="cl-task-title">@subject</span>
+                <span class="cl-task-facts">
+                    <span class="cl-truncate"><Icon Name="mail" />@(message.From?.Name ?? message.From?.Address ?? Text["UnknownSender"])</span>
+                    <span>@Text.ShortTime(message.ReceivedAt, Clock.GetLocalNow())</span>
+                    @if (Mail.Folders.FirstOrDefault(folder => folder.Id == message.FolderId) is { } folder)
+                    {
+                        <span class="cl-truncate">@Text.FolderName(folder)</span>
+                    }
+                    @if (message.HasAttachments)
+                    {
+                        <span title="@Text["HasAttachments"]"><Icon Name="attachment" /><span class="cl-sr-only">@Text["HasAttachments"]</span></span>
+                    }
+                </span>
+            </button>
+        </li>;
+    }
+}

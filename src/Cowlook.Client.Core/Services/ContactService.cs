@@ -40,6 +40,7 @@ public sealed class ContactService : IContactService
     public bool IsSelectedLoaded { get; private set; }
     public bool IsSaving { get; private set; }
     public string? Problem { get; private set; }
+    public bool IsBookProblem { get; private set; }
 
     public AddressBookSummary? TargetBook => Books.FirstOrDefault(book => book.Id == BookId && book.CanWrite)
         ?? Books.FirstOrDefault(book => book is { IsDefault: true, CanWrite: true }) ?? Books.FirstOrDefault(book => book.CanWrite);
@@ -82,7 +83,7 @@ public sealed class ContactService : IContactService
 
     public async Task SelectAsync(ContactSummary contact)
     {
-        (_selection, Problem, IsSelectedLoaded) = (contact.ContactId, null, false);
+        (_selection, Problem, IsBookProblem, IsSelectedLoaded) = (contact.ContactId, null, false, false);
         Selected = new(contact, null, null, contact.Email is { } email ? [new(email)] : [], contact.Phone is { } phone ? [new(phone)] : [], contact.Company, null, contact.JobTitle, null, [], [], null);
         Changed?.Invoke();
         await LoadSelectedAsync();
@@ -90,7 +91,7 @@ public sealed class ContactService : IContactService
 
     public Task SelectAsync(Guid contactId)
     {
-        (_selection, Problem) = (contactId, null);
+        (_selection, Problem, IsBookProblem) = (contactId, null, false);
         return LoadSelectedAsync();
     }
 
@@ -104,6 +105,29 @@ public sealed class ContactService : IContactService
     {
         Problem = null;
         Changed?.Invoke();
+    }
+
+    public async Task<bool> CreateBookAsync(string name)
+    {
+        if (Books is not [var first, ..])
+        {
+            return false;
+        }
+
+        // It belongs to the account of the others. Several accounts for one person come later (WP-504).
+        var id = Guid.CreateVersion7();
+        var isMade = await WriteAsync(async token => Books = [.. Books, await _repository.CreateBookAsync(new(id, first.AccountId, name), token)], () => { });
+        if (isMade)
+        {
+            await ShowAsync(id, "");
+        }
+        else
+        {
+            IsBookProblem = true;
+            Changed?.Invoke();
+        }
+
+        return isMade;
     }
 
     public async Task<bool> CreateAsync(Guid bookId, ContactDraft draft)
@@ -338,7 +362,7 @@ public sealed class ContactService : IContactService
 
     private async Task<bool> WriteAsync(Func<CancellationToken, Task> send, Action takeBack)
     {
-        (IsSaving, Problem) = (true, null);
+        (IsSaving, Problem, IsBookProblem) = (true, null, false);
         Changed?.Invoke();
         try
         {

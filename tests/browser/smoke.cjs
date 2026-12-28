@@ -275,7 +275,10 @@ async function checkTasks(page, screenshot) {
         for (let attempt = 0; attempt < 60 && (await read()).join() !== expected.join(); attempt++) await page.waitForTimeout(100);
         assert.deepEqual(await read(), expected);
     };
-    await command(page, "mail.message.more").or(row(page, "Harbour project")).first().click();
+    await row(page, "Harbour project").click();
+
+    // The button moves down when the text of the message has come.
+    await page.frameLocator(".cl-card iframe").first().getByText("updated figures").waitFor();
     await command(page, "mail.message.more").click();
     await command(page, "mail.message.task").click();
     await command(page, "mail.task.open").click();
@@ -322,8 +325,11 @@ async function checkTasks(page, screenshot) {
     await task(third).getByText("0 of 1").waitFor();
     await screenshot("tasks");
 
-    // The next occurrence takes the place of the one that is done.
+    // The next occurrence takes the place of the one that is done. It comes with the answer of the server and moves what is
+    // below it, so the click has to wait for it.
     await task("Beta").locator(".cl-task-check").click();
+    await command(page, "tasks.completed").waitFor();
+    await inOrder(third, second, first);
     await command(page, "tasks.completed").click();
     await page.locator(".cl-task.cl-done", {hasText: "Beta"}).waitFor();
     await inOrder(third, second, first, "Beta");
@@ -332,6 +338,31 @@ async function checkTasks(page, screenshot) {
     await command(page, "tasks.list.delete").click();
     await command(page, "dialog.confirm").click();
     await list.waitFor({state: "detached"});
+    await command(page, "module.mail").click();
+}
+
+// Flagged messages stand beside the tasks. The title opens one in mail, and a tick removes the flag.
+async function checkFlagged(page, screenshot) {
+    const flagged = page.locator(".cl-task[data-cl-flagged]:not(.cl-done)", {hasText: "Harbour project"});
+    await row(page, "Harbour project").hover();
+    await row(page, "Harbour project").locator('[data-cl-command="mail.row.flag"]').click();
+    await row(page, "Harbour project").locator(".cl-mark").first().waitFor();
+    await command(page, "module.tasks").click();
+    await command(page, "tasks.view.flagged").click();
+    await flagged.first().locator(".cl-task-open").click();
+    await page.locator(".cl-detail h2", {hasText: "Harbour project"}).waitFor();
+    await command(page, "module.tasks").click();
+    await flagged.first().waitFor();
+    await screenshot("flagged");
+
+    // A conversation has a flag on each of its messages.
+    for (let open = await flagged.count(); open > 0; open--) {
+        assert.equal(await flagged.count(), open);
+        await flagged.first().locator(".cl-task-check").click();
+        await flagged.nth(open - 1).waitFor({state: "detached"});
+    }
+
+    await command(page, "tasks.view.myDay").click();
     await command(page, "module.mail").click();
 }
 
@@ -480,7 +511,9 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page), reading: () => checkReading(page, screenshot), search: () => checkSearch(page),
             writing: () => checkWriting(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot), tasks: () => checkTasks(page, screenshot),
-            people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot), "view settings": () => checkViewSettings(page, screenshot), appearance: () => checkAppearance(page, screenshot)
+            flagged: () => checkFlagged(page, screenshot),
+            people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
+            "view settings": () => checkViewSettings(page, screenshot), appearance: () => checkAppearance(page, screenshot)
         };
         for (const [name, check] of Object.entries(steps)) {
             step = name;

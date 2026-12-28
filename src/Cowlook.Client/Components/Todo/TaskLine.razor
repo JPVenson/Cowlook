@@ -1,8 +1,8 @@
 <li class="cl-task @(IsDone ? "cl-done" : "") @(IsActive ? "cl-active" : "") @(IsDropTarget ? "cl-drop" : "")" data-cl-task="@Task.TaskId" draggable="@(CanDrag ? "true" : "false")"
-    @onkeydown="HandleKeyAsync" @oncontextmenu="OpenMenu" @oncontextmenu:preventDefault @onfocusin="Focused" @ondragstart="DragStarted" @ondragend="DragEnded" @ondragenter="DragEntered" @ondragover:preventDefault @ondrop="Dropped" @ondrop:preventDefault>
+    @onkeydown="HandleKeyAsync" @oncontextmenu="OpenMenu" @oncontextmenu:preventDefault @onfocusin="() => Focused.InvokeAsync()" @ondragstart="() => DragStarted.InvokeAsync()" @ondragend="() => DragEnded.InvokeAsync()" @ondragenter="() => DragEntered.InvokeAsync()" @ondragover:preventDefault @ondrop="() => Dropped.InvokeAsync()" @ondrop:preventDefault>
     <button type="button" class="cl-task-check" role="checkbox" aria-checked="@(IsDone ? "true" : "false")" data-cl-command="tasks.complete" style="--cl-list-colour: @(List?.Color)" tabindex="@Tab"
             disabled="@(!CanWrite)" title="@CheckLabel" aria-label="@CheckLabel" @onclick="() => Checked.InvokeAsync(!IsDone)"><Icon Name="check" /></button>
-    <button type="button" class="cl-task-open" data-cl-command="tasks.open" aria-current="@(IsActive ? "true" : null)" tabindex="@Tab" @onclick="Opened" @ref="opener">
+    <button type="button" class="cl-task-open" data-cl-command="tasks.open" aria-current="@(IsActive ? "true" : null)" tabindex="@Tab" @onclick="() => Opened.InvokeAsync()" @ref="opener">
         <span class="cl-task-title">@Task.Title</span>
         <span class="cl-task-facts">
             @if (ShowsMyDay && Task.MyDay == Tasks.Today)

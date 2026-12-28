@@ -6,7 +6,7 @@ namespace Cowlook.Contracts;
 /// <param name="Color">Null lets the server choose.</param>
 /// <param name="HoldsEvents">False together with <paramref name="HoldsTasks"/> makes a pure task list, where the server knows such a thing.</param>
 public sealed record CalendarCreateRequest(
-    [NotEmptyId] Guid Id,
+    [NewId] Guid Id,
     [NotEmptyId] Guid AccountId,
     [Required, DisplayText(100)] string Name,
     [ColorText] string? Color = null,

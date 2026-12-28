@@ -32,7 +32,8 @@ public sealed partial class PeoplePage : IDisposable
 
     /// <summary>The form holds something that would be lost.</summary>
     private bool IsDirty => form is not null && (edited is { } seen ? form.ToChange(seen) is not null
-        : form.HasName || form.Notes.Length > 0 || form.JobTitle.Length > 0 || form.Phones.Exists(line => line.Text.Length > 0));
+        : form.HasName || form.Notes.Length > 0 || form.JobTitle.Length > 0 || form.Phones.Exists(line => line.Text.Length > 0)
+            || form.Addresses.Exists(address => address.ToAddress() is not null) || form.BirthDay is not null || form.BirthYear is not null);
 
     public void Dispose()
     {

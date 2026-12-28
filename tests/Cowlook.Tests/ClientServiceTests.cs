@@ -204,6 +204,9 @@ public sealed class ClientServiceTests : IDisposable
         public Func<MessageQuery, Task<MessageWindow>> Query { get; set; }
         public IReadOnlyList<MessageGroup>? Groups { get; set; }
         public MessageBatchResponse Answer { get; set; } = new(0, []);
+
+        /// <summary>Why the server does not carry out an action. Null if it does.</summary>
+        public ApiException? Refusal { get; set; }
         public MessageQuery? LastQuery { get; private set; }
         public MessageBatchRequest? LastBatch { get; private set; }
         public int QueryCount { get; private set; }
@@ -221,7 +224,7 @@ public sealed class ClientServiceTests : IDisposable
         public Task<MessageBatchResponse> ApplyAsync(MessageBatchRequest request, CancellationToken cancellationToken)
         {
             LastBatch = request;
-            return Task.FromResult(Answer);
+            return Refusal is null ? Task.FromResult(Answer) : Task.FromException<MessageBatchResponse>(Refusal);
         }
 
         public Task<IReadOnlyList<FolderSummary>> ListFoldersAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<FolderSummary>>([]);

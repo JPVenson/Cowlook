@@ -46,6 +46,13 @@
                 <dd><a class="cl-text-link" data-cl-command="people.call" href="@($"tel:{string.Concat(phone.Number.Where(character => char.IsAsciiDigit(character) || character is '+' or '*' or '#'))}")">@phone.Number</a></dd>
             </div>
         }
+        @foreach (var address in Contact.Addresses ?? [])
+        {
+            <div>
+                <dt>@Text["Person.PostalAddress"] <small>@Describe(address.Label, address.Use, address.IsPreferred && Contact.Addresses!.Count > 1)</small></dt>
+                <dd class="cl-body">@Lines(address)</dd>
+            </div>
+        }
         @foreach (var (label, value) in Facts)
         {
             <div @key="label">

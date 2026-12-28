@@ -210,6 +210,65 @@ public sealed class ClientTaskTests(CowlookServer server)
         Assert.Equal(3, (await contacts.ReadAsync(0, 50, _token)).Total);
     }
 
+    [Fact]
+    public async Task A_contact_has_an_address_and_a_birthday_and_a_book_of_its_own()
+    {
+        var (user, tab) = await OpenAsync();
+        using var closing = tab;
+        await CalendarSamples.CreateBookAsync(user.Address, "people");
+        await user.SynchronizeCalendarsAsync(server);
+        var contacts = tab.Contacts;
+        await contacts.OpenAsync();
+        Assert.True(await contacts.CreateBookAsync("Harbour"));
+        Assert.Equal((null, "Harbour"), (contacts.Problem, contacts.TargetBook!.Name));
+
+        var form = new ContactForm { Given = "Ada", Family = "Lovelace", BirthDay = 10, BirthMonth = 12, Addresses = [new() { Street = "Quay 1", PostalCode = "20457", City = "Hamburg" }] };
+        Assert.True(await contacts.CreateAsync(contacts.BookId!.Value, form.ToDraft()));
+        Assert.Equal((new ContactBirthday(12, 10), "Hamburg", "home"), (contacts.Selected!.Birthday, Assert.Single(contacts.Selected.Addresses!).City, contacts.Selected.Addresses![0].Use));
+
+        // What the server has made of it is what the form begins with, so nothing seems to have changed.
+        form = ContactForm.From(contacts.Selected);
+        Assert.Null(form.ToChange(contacts.Selected));
+        (form.BirthYear, form.Addresses[0].Country) = (1815, "Germany");
+        Assert.True(await contacts.ChangeAsync(contacts.Selected, form.ToChange(contacts.Selected)!));
+        Assert.Equal((1815, "Germany", "20457"), (contacts.Selected.Birthday!.Year, contacts.Selected.Addresses![0].Country, contacts.Selected.Addresses[0].PostalCode));
+        form = ContactForm.From(contacts.Selected);
+        (form.BirthDay, form.BirthMonth, form.BirthYear) = (null, null, null);
+        form.Addresses.Clear();
+        Assert.True(await contacts.ChangeAsync(contacts.Selected, form.ToChange(contacts.Selected)!));
+        Assert.Equal((null, 0), (contacts.Selected.Birthday, contacts.Selected.Addresses!.Count));
+    }
+
+    [Fact]
+    public async Task Flagged_messages_of_all_folders_stand_beside_the_tasks()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("Harbour plan"), MailServer.Letter("Coastal survey"), MailServer.Letter("Minutes"));
+        using var tab = new ClientTests.Tab(user.OpenBrowser(server, withApiHeaders: false));
+        await tab.Session.LoadAsync();
+        await tab.Mail.ReadAsync(0, 50, _token);
+        foreach (var subject in new[] { "Harbour plan", "Minutes" })
+        {
+            await tab.Mail.ReadAsync(0, 50, _token);
+            await tab.Mail.ApplyToMessagesAsync([tab.Mail.LoadedRows.Single(row => row.Message.Subject == subject).Message], new("setFlagged", true));
+        }
+
+        await tab.Mail.ReadAsync(0, 50, _token);
+        await tab.Mail.ApplyToMessagesAsync([tab.Mail.LoadedRows.Single(row => row.Message.Subject == "Harbour plan").Message], new("archive"));
+        await tab.Mail.RefreshFoldersAsync();
+
+        await tab.Flagged.OpenAsync();
+        Assert.Equal(["Harbour plan", "Minutes"], tab.Flagged.Messages.Select(message => message.Subject!).Order());
+        var archived = tab.Flagged.Messages.Single(message => message.Subject == "Harbour plan");
+        Assert.Equal("archive", tab.Mail.Folders.Single(folder => folder.Id == archived.FolderId).Role);
+
+        await tab.Flagged.SetFlaggedAsync(archived, false);
+        Assert.Equal((false, 1, "Harbour plan"), (tab.Flagged.HasWriteError, tab.Flagged.Total, Assert.Single(tab.Flagged.Done).Subject));
+        Assert.False(Assert.Single(await tab.Mail.FindMessagesAsync([archived.Id])).IsFlagged);
+        await tab.Flagged.SetFlaggedAsync(archived, true);
+        Assert.Equal((2, 0), (tab.Flagged.Total, tab.Flagged.Done.Count));
+        Assert.True(Assert.Single(await tab.Mail.FindMessagesAsync([archived.Id])).IsFlagged);
+    }
+
     /// <summary>Somebody with a calendar, whose content is known when this returns.</summary>
     private async Task<(TestUser User, ClientTests.Tab Tab)> OpenAsync()
     {

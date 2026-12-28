@@ -6,6 +6,8 @@ public interface IContactRepository
 {
     Task<IReadOnlyList<AddressBookSummary>> ListBooksAsync(CancellationToken cancellationToken);
 
+    Task<AddressBookSummary> CreateBookAsync(AddressBookCreateRequest request, CancellationToken cancellationToken);
+
     Task<ContactWindow> QueryAsync(ContactQuery query, CancellationToken cancellationToken);
 
     Task<ContactDetail> GetAsync(Guid id, CancellationToken cancellationToken);

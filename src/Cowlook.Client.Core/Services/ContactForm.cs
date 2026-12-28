@@ -19,6 +19,20 @@ public sealed class ContactForm
     public string Notes { get; set; } = "";
     public List<ContactFormLine> Emails { get; init; } = [];
     public List<ContactFormLine> Phones { get; init; } = [];
+    public List<ContactFormAddress> Addresses { get; init; } = [];
+    public int? BirthDay { get; set; }
+    public int? BirthMonth { get; set; }
+
+    /// <summary>Many people know only the day.</summary>
+    public int? BirthYear { get; set; }
+
+    /// <summary>False for a day without a month, or one that does not exist. The 29th of February counts if nobody knows the year.</summary>
+    public bool IsBirthdayValid => (BirthDay, BirthMonth, BirthYear) switch
+    {
+        (null, null, null) => true,
+        ({ } day, { } month and >= 1 and <= 12, null or (>= 1 and <= 9999)) => day >= 1 && day <= DateTime.DaysInMonth(BirthYear ?? 2024, month),
+        _ => false
+    };
 
     /// <summary>The server needs one of these to have something to show.</summary>
     public bool HasName => new[] { Prefix, Given, Additional, Family, Suffix, DisplayName, Company }.Any(text => !string.IsNullOrWhiteSpace(text)) || ToEmails().Count > 0;
@@ -36,22 +50,28 @@ public sealed class ContactForm
         JobTitle = contact.JobTitle ?? "",
         Notes = contact.Notes ?? "",
         Emails = [.. contact.Emails.Select(email => new ContactFormLine { Text = email.Address, Use = email.Use, IsPreferred = email.IsPreferred, Label = email.Label })],
-        Phones = [.. contact.Phones.Select(phone => new ContactFormLine { Text = phone.Number, Kind = phone.Kind, Use = phone.Use, IsPreferred = phone.IsPreferred, Label = phone.Label })]
+        Phones = [.. contact.Phones.Select(phone => new ContactFormLine { Text = phone.Number, Kind = phone.Kind, Use = phone.Use, IsPreferred = phone.IsPreferred, Label = phone.Label })],
+        Addresses = [.. (contact.Addresses ?? []).Select(ContactFormAddress.From)],
+        BirthDay = contact.Birthday?.Day,
+        BirthMonth = contact.Birthday?.Month,
+        BirthYear = contact.Birthday?.Year
     };
 
-    public ContactDraft ToDraft() => new(ToName(), Clean(DisplayName), ToEmails(), ToPhones(), Clean(Company), Clean(Department), Clean(JobTitle), Clean(Notes));
+    public ContactDraft ToDraft() => new(ToName(), Clean(DisplayName), ToEmails(), ToPhones(), Clean(Company), Clean(Department), Clean(JobTitle), Clean(Notes), ToAddresses(), ToBirthday());
 
     /// <summary>Only what is different from before, so that a change made elsewhere stays. Null if nothing is.</summary>
     public ContactChangeRequest? ToChange(ContactDetail before)
     {
         var old = From(before);
-        var (name, emails, phones) = (ToName() ?? new(), ToEmails(), ToPhones());
+        var (name, emails, phones, addresses, birthday) = (ToName() ?? new(), ToEmails(), ToPhones(), ToAddresses(), ToBirthday());
         var change = new ContactChangeRequest(
             name == (old.ToName() ?? new()) ? null : name,
             Clean(DisplayName) is { } display && display != before.Summary.DisplayName ? display : null,
             emails.SequenceEqual(old.ToEmails()) ? null : emails,
             phones.SequenceEqual(old.ToPhones()) ? null : phones,
-            Changed(Company, old.Company), Changed(Department, old.Department), Changed(JobTitle, old.JobTitle), Changed(Notes, old.Notes));
+            Changed(Company, old.Company), Changed(Department, old.Department), Changed(JobTitle, old.JobTitle), Changed(Notes, old.Notes),
+            Addresses: addresses.SequenceEqual(old.ToAddresses()) ? null : addresses, Birthday: birthday == before.Birthday ? null : birthday,
+            RemoveBirthday: birthday is null && before.Birthday is not null);
         return change == new ContactChangeRequest() ? null : change;
     }
 
@@ -60,6 +80,10 @@ public sealed class ContactForm
     private static string? Clean(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     private ContactName? ToName() => new ContactName(Clean(Given), Clean(Family), Clean(Additional), Clean(Prefix), Clean(Suffix)) is var name && name == new ContactName() ? null : name;
+
+    private IReadOnlyList<ContactAddress> ToAddresses() => [.. Addresses.Select(address => address.ToAddress()).OfType<ContactAddress>()];
+
+    private ContactBirthday? ToBirthday() => (BirthMonth, BirthDay) is ({ } month, { } day) ? new(month, day, BirthYear) : null;
 
     private IReadOnlyList<ContactEmail> ToEmails() =>
         [.. Emails.Where(line => !string.IsNullOrWhiteSpace(line.Text)).Select(line => new ContactEmail(line.Text.Trim(), line.Use, line.IsPreferred, line.Label))];

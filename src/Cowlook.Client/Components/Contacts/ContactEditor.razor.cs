@@ -81,9 +81,17 @@ public sealed partial class ContactEditor
         }
     }
 
-    private RenderFragment UseOptions(ContactFormLine line) => builder =>
+    private static void SetUse(ContactFormAddress address, ChangeEventArgs args)
     {
-        foreach (var (key, label) in Uses.Select(use => (use, Text[$"Person.Use.{use}"])).Concat(line.Label is { } own ? [(OwnLabel, own)] : []))
+        if (args.Value is string use && use != OwnLabel)
+        {
+            (address.Use, address.Label) = (use, null);
+        }
+    }
+
+    private RenderFragment UseOptions(string? ownLabel) => builder =>
+    {
+        foreach (var (key, label) in Uses.Select(use => (use, Text[$"Person.Use.{use}"])).Concat(ownLabel is { } own ? [(OwnLabel, own)] : []))
         {
             builder.OpenElement(0, "option");
             builder.SetKey(key);
@@ -95,7 +103,7 @@ public sealed partial class ContactEditor
 
     private Task SaveAsync()
     {
-        isRefused = !Form.HasName;
+        isRefused = !Form.HasName || !Form.IsBirthdayValid;
         return isRefused || Form.Emails.Any(IsInvalid) ? Task.CompletedTask : Saved.InvokeAsync();
     }
 

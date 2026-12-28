@@ -42,6 +42,7 @@ builder.Services.AddScoped<ICalendarService, CalendarService>();
 builder.Services.AddScoped<IInvitationService, InvitationService>();
 builder.Services.AddScoped<IReminderService, ReminderService>();
 builder.Services.AddScoped<ITaskService, TaskService>();
+builder.Services.AddScoped<IFlaggedMailService, FlaggedMailService>();
 builder.Services.AddScoped<IContactService, ContactService>();
 builder.Services.AddScoped<ISessionService, SessionService>();
 

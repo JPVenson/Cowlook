@@ -131,6 +131,58 @@ public sealed class ContactServiceTests : IDisposable
         Assert.True(new ContactForm { Company = "Harbour Ltd" }.HasName);
     }
 
+    [Fact]
+    public async Task An_address_book_that_was_not_made_is_named_as_the_problem()
+    {
+        await _contacts.OpenAsync();
+        _store.Refusal = new(HttpStatusCode.ServiceUnavailable, new("", "", 503, "provider-unreachable", "trace"));
+        Assert.False(await _contacts.CreateBookAsync("Harbour"));
+        Assert.Equal((true, "provider-unreachable", null), (_contacts.IsBookProblem, _contacts.Problem, _contacts.BookId));
+        Assert.Single(_contacts.Books);
+        _store.Fill(1);
+        await _contacts.SelectAsync(Store.Person(0, "1").Summary with { ContactId = (await _store.QueryAsync(new(), _token)).Items[0].ContactId });
+        Assert.Equal((false, null), (_contacts.IsBookProblem, _contacts.Problem));
+    }
+
+    [Fact]
+    public void An_address_keeps_the_parts_the_form_does_not_show()
+    {
+        var contact = Store.Person(0, "1") with { Addresses = [new("Quay 1\nBack door", "20457", "Hamburg", null, "Germany", "PO 12", "Flat 3", "work", true, "Office")], Birthday = new(2, 29) };
+        var form = ContactForm.From(contact);
+        Assert.Null(form.ToChange(contact));
+        form.Addresses[0].City = " Bremen ";
+        form.Addresses.Add(new());
+        Assert.Equal([contact.Addresses[0] with { City = "Bremen" }], form.ToChange(contact)!.Addresses!);
+        form.Addresses.RemoveAt(0);
+        Assert.Empty(form.ToChange(contact)!.Addresses!);
+    }
+
+    [Theory]
+    [InlineData(29, 2, null, true)]
+    [InlineData(29, 2, 2023, false)]
+    [InlineData(31, 4, null, false)]
+    [InlineData(24, null, 1990, false)]
+    [InlineData(null, 5, null, false)]
+    [InlineData(null, null, null, true)]
+    public void A_birthday_is_a_day_that_exists(int? day, int? month, int? year, bool isValid) =>
+        Assert.Equal(isValid, new ContactForm { BirthDay = day, BirthMonth = month, BirthYear = year }.IsBirthdayValid);
+
+    [Fact]
+    public void A_birthday_can_be_taken_away()
+    {
+        var contact = Store.Person(0, "1") with { Birthday = new(12, 24, 1990) };
+        var form = ContactForm.From(contact);
+        form.BirthYear = null;
+        var change = form.ToChange(contact)!;
+        Assert.Equal((new ContactBirthday(12, 24), false), (change.Birthday, change.RemoveBirthday));
+        Assert.Equal(new ContactBirthday(12, 24), ContactEdit.Apply(contact, change).Birthday);
+        (form.BirthDay, form.BirthMonth) = (null, null);
+        change = form.ToChange(contact)!;
+        Assert.Equal((null, true), (change.Birthday, change.RemoveBirthday));
+        Assert.Null(ContactEdit.Apply(contact, change).Birthday);
+        Assert.False(ContactEdit.FitsOn(change, contact, contact with { Birthday = new(12, 25, 1990) }));
+    }
+
     private sealed class Store : IContactRepository
     {
         private static readonly AddressBookSummary Book = new(Guid.NewGuid(), Guid.Empty, "Personal", "personal", true, true, 0, true);
@@ -154,6 +206,9 @@ public sealed class ContactServiceTests : IDisposable
         }
 
         public Task<IReadOnlyList<AddressBookSummary>> ListBooksAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<AddressBookSummary>>([Book]);
+
+        public Task<AddressBookSummary> CreateBookAsync(AddressBookCreateRequest request, CancellationToken cancellationToken) =>
+            Task.FromException<AddressBookSummary>(Refusal ?? throw new NotSupportedException());
 
         public Task<ContactWindow> QueryAsync(ContactQuery query, CancellationToken cancellationToken)
         {

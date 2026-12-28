@@ -33,10 +33,19 @@ public sealed partial class ContactCard
     private IEnumerable<(string Label, string Value)> Facts => new (string, string?)[]
     {
         ("Person.Company", Contact.Company), ("Person.Department", Contact.Department), ("Person.JobTitle", Contact.JobTitle), ("Person.Nickname", Contact.Nickname),
-        ("Person.Categories", string.Join(", ", Contact.Categories)), ("Person.Notes", Contact.Notes), ("Person.Book", BookName), ("Person.ChangedAt", Contact.ChangedAt?.ToLocalTime().ToString("g", Text.Culture))
+        ("Person.Birthday", Birthday), ("Person.Categories", string.Join(", ", Contact.Categories)), ("Person.Notes", Contact.Notes), ("Person.Book", BookName), ("Person.ChangedAt", Contact.ChangedAt?.ToLocalTime().ToString("g", Text.Culture))
     }.Where(fact => !string.IsNullOrWhiteSpace(fact.Item2)).Select(fact => (fact.Item1, fact.Item2!));
 
     private string? BookName => Book is { Kind: "collected" or "directory" } special ? Text[$"Person.Kind.{special.Kind}"] : Book?.Name;
+
+    private string? Birthday => Contact.Birthday is not { } birthday ? null
+        : new DateOnly(birthday.Year ?? 2024, birthday.Month, birthday.Day).ToString((Text.IsGerman ? "d. MMMM" : "d MMMM") + (birthday.Year is null ? "" : " yyyy"), Text.Culture);
+
+    /// <summary>As on an envelope: the post code stands before the town, and what is missing leaves no gap.</summary>
+    private static string Lines(ContactAddress address) => string.Join('\n', new[]
+    {
+        address.Street, address.Extension, address.PostOfficeBox, string.Join(' ', new[] { address.PostalCode, address.City }.Where(part => !string.IsNullOrEmpty(part))), address.Region, address.Country
+    }.Where(line => !string.IsNullOrEmpty(line)));
 
     public ValueTask FocusAsync() => name.FocusAsync();
 

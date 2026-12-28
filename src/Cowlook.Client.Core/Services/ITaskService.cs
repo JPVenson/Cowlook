@@ -89,6 +89,10 @@ public interface ITaskService
 
     Task SelectAsync(TaskSummary task);
 
+    /// <summary>Opens the list of a task and its details, for example from a reminder.</summary>
+    /// <returns>False if that is not possible. <see cref="Problem"/> says why.</returns>
+    Task<bool> ShowTaskAsync(Guid taskId);
+
     void CloseSelected();
 
     /// <returns>Whether it is stored. If not, the text belongs back into the line.</returns>

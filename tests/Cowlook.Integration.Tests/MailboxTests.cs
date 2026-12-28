@@ -334,8 +334,9 @@ public sealed class MailboxTests(CowlookServer server)
         await server.Services.InScopeAsync(user.Scope, async services =>
         {
             var database = services.GetRequiredService<CowlookDbContext>();
-            await database.Messages.Where(row => row.AccountId == user.Account.AccountId.Value && row.Subject == "two").ExecuteDeleteAsync(_token);
+            // The deletion last, because it is what the engine notices, and it may look at any moment.
             await database.Messages.Where(row => row.AccountId == user.Account.AccountId.Value && row.Subject == "one").ExecuteUpdateAsync(set => set.SetProperty(row => row.IsSeen, true), _token);
+            await database.Messages.Where(row => row.AccountId == user.Account.AccountId.Value && row.Subject == "two").ExecuteDeleteAsync(_token);
         });
         await user.DeliverAsync(server, "INBOX", MailServer.Letter("four"));
         using var browser = user.OpenBrowser(server);

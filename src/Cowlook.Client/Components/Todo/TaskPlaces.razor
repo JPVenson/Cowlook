@@ -1,6 +1,19 @@
 <nav class="cl-folders cl-task-places" aria-label="@Text["Todo.Lists"]">
     @foreach (var (place, icon) in Views)
     {
+        @if (place == TaskPlace.All)
+        {
+            <div @key="@("flagged")" class="cl-folder">
+                <button class="cl-folder-open" data-cl-command="tasks.view.flagged" aria-current="@(Flagged.IsShown ? "page" : null)" @onclick="FlaggedSelected">
+                    <Icon Name="flag" />
+                    <span class="cl-truncate">@Text["Todo.View.flagged"]</span>
+                    @if (Flagged.Total > 0)
+                    {
+                        <span class="cl-count">@Flagged.Total <span class="cl-sr-only">@Text["Flagged"]</span></span>
+                    }
+                </button>
+            </div>
+        }
         <div @key="place" class="cl-folder">
             <button class="cl-folder-open" data-cl-command="@($"tasks.view.{place.View}")" aria-current="@(IsOpen(place) ? "page" : null)" @onclick="() => Select.InvokeAsync(place)">
                 <Icon Name="@icon" />

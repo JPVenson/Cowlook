@@ -15,10 +15,13 @@ public sealed partial class TasksPage : IDisposable
     private TaskSummary? dragged;
     private TaskBoard? board;
     private TaskPane? pane;
+    private FlaggedMail? flaggedMail;
     private ElementReference searchBox, placesButton, placesClose;
     private Func<ValueTask>? focusAfterRender;
 
     [Inject] private ITaskService Tasks { get; set; } = default!;
+    [Inject] private IFlaggedMailService Flagged { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
 
@@ -26,6 +29,7 @@ public sealed partial class TasksPage : IDisposable
     {
         Tasks.Changed -= Refresh;
         Tasks.Leave();
+        Flagged.Leave();
         Shell.Shortcut = null;
         Shell.Report(null);
         Shell.Cover(false);
@@ -35,7 +39,28 @@ public sealed partial class TasksPage : IDisposable
     {
         Tasks.Changed += Refresh;
         Shell.Shortcut = ShortcutAsync;
-        return Tasks.OpenAsync();
+        return Task.WhenAll(Tasks.OpenAsync(), Flagged.OpenAsync());
+    }
+
+    /// <summary>A task that shall be open, as the link of a reminder says. Text, because anything can stand in an address.</summary>
+    [SupplyParameterFromQuery(Name = "task")] private string? Wanted { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Wanted is not { } wanted)
+        {
+            return;
+        }
+
+        // Out of the address at once. The same reminder can then be clicked again, and a reload shows what was open last.
+        Navigation.NavigateTo("tasks", replace: true);
+        (showsPlaces, showsSuggestions, Flagged.IsShown) = (false, false, false);
+
+        // An id that is none is treated like one that is gone.
+        if (await Tasks.ShowTaskAsync(Guid.TryParse(wanted, out var id) ? id : Guid.Empty))
+        {
+            focusAfterRender = () => pane?.FocusAsync() ?? ValueTask.CompletedTask;
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -52,14 +77,22 @@ public sealed partial class TasksPage : IDisposable
 
     private Task ShowAsync(TaskPlace place)
     {
-        (showsPlaces, showsSuggestions) = (false, false);
+        (showsPlaces, showsSuggestions, Flagged.IsShown) = (false, false, false);
         focusAfterRender = () => board?.FocusTitleAsync() ?? ValueTask.CompletedTask;
         return Tasks.ShowAsync(place);
     }
 
+    private void ShowFlagged()
+    {
+        (showsPlaces, showsSuggestions, Flagged.IsShown) = (false, false, true);
+        Tasks.CloseSelected();
+        focusAfterRender = () => flaggedMail?.FocusTitleAsync() ?? ValueTask.CompletedTask;
+    }
+
     private Task SearchAsync(ChangeEventArgs args)
     {
-        showsSuggestions = false;
+        // The search looks for tasks.
+        (showsSuggestions, Flagged.IsShown) = (false, false);
         return Tasks.SearchAsync(args.Value as string ?? "");
     }
 
