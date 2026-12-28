@@ -30,6 +30,16 @@ public sealed class SettingsPatchTests
             (after[SettingsCatalog.Density], after[SettingsCatalog.PreviewLines], after[SettingsCatalog.SenderFirst]));
     }
 
+    [Theory]
+    [InlineData("auto")]
+    [InlineData("Europe/Berlin")]
+    [InlineData("America/Argentina/Buenos_Aires")]
+    public void A_time_zone_is_any_the_world_knows(string zone)
+    {
+        var after = Parse($$$"""{"general":{"timeZone":"{{{zone}}}"}}""").Apply(Nothing);
+        Assert.Equal(zone, after[SettingsCatalog.TimeZone]);
+    }
+
     [Fact]
     public void Null_resets_a_leaf_or_a_whole_branch()
     {
@@ -49,6 +59,10 @@ public sealed class SettingsPatchTests
     [InlineData("""{"mail":{"list":{"senderFirst":0}}}""", "/mail/list/senderFirst", "invalid-value")]
     [InlineData("""{"mail":{"list":{"leadingElement":"initials"}}}""", "/mail/list/leadingElement", "invalid-value")]
     [InlineData("""{"mail":{"readingPane":{"position":"left"}}}""", "/mail/readingPane/position", "invalid-value")]
+    [InlineData("""{"general":{"dateFormat":"d.M."}}""", "/general/dateFormat", "invalid-value")]
+    [InlineData("""{"general":{"timeZone":"Mars/Olympus"}}""", "/general/timeZone", "invalid-value")]
+    [InlineData("""{"general":{"timeZone":1}}""", "/general/timeZone", "invalid-value")]
+    [InlineData("""{"general":{"shortcuts":"no"}}""", "/general/shortcuts", "invalid-value")]
     [InlineData("""{"mail":{"compose":{"defaultFormat":"rtf"}}}""", "/mail/compose/defaultFormat", "invalid-value")]
     [InlineData("""{"calendar":{"workDays":[]}}""", "/calendar/workDays", "invalid-value")]
     [InlineData("""{"calendar":{"workDays":["monday","someday"]}}""", "/calendar/workDays", "invalid-value")]

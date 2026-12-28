@@ -16,7 +16,7 @@
   <data name="SettingsListLede" xml:space="preserve"><value>Wählen Sie die Anordnung Ihrer Nachrichtenliste.</value></data>
   <data name="SettingsReadingLede" xml:space="preserve"><value>Wählen Sie, wo eine geöffnete Nachricht erscheint.</value></data>
   <data name="SettingsAppearanceLede" xml:space="preserve"><value>Wählen Sie eine angenehme Darstellung.</value></data>
-  <data name="SettingsLanguageLede" xml:space="preserve"><value>Wählen Sie die Sprache von cowlook.</value></data>
+  <data name="SettingsLanguageLede" xml:space="preserve"><value>Wählen Sie die Sprache und wie Datum und Uhrzeit geschrieben werden.</value></data>
   <data name="SettingsDensity" xml:space="preserve"><value>Nachrichtenabstand</value></data>
   <data name="SettingsLeading" xml:space="preserve"><value>Am Anfang jeder Nachricht</value></data>
   <data name="SettingsSenderImage" xml:space="preserve"><value>Absenderbild</value></data>
@@ -59,4 +59,18 @@
   <data name="StorageLoading" xml:space="preserve"><value>Der Mailserver wird gefragt …</value></data>
   <data name="StorageHint" xml:space="preserve"><value>Der Mailserver zählt alles im Postfach. Die Größen der Ordner stammen von den Nachrichten, die cowlook kennt.</value></data>
   <data name="SettingsCompactHint" xml:space="preserve"><value>Jede Nachricht hat eine Zeile: Absender, Betreff und der Anfang des Textes. Bei der Vorschau macht dann nur „Aus“ einen Unterschied, und der Absender steht immer vorn.</value></data>
+  <data name="SettingsLanguageTime" xml:space="preserve"><value>Sprache und Zeit</value></data>
+  <data name="SettingsDateFormat" xml:space="preserve"><value>Datum in Zahlen</value></data>
+  <data name="SettingsTimeZone" xml:space="preserve"><value>Zeitzone</value></data>
+  <data name="TimeZoneAuto" xml:space="preserve"><value>Wie auf diesem Gerät</value></data>
+  <data name="SettingsKeyboardLede" xml:space="preserve"><value>Alle Tasten, die in cowlook etwas auslösen.</value></data>
+  <data name="SingleKeys" xml:space="preserve"><value>Einzelne Tasten als Befehle verwenden</value></data>
+  <data name="SingleKeysHint" xml:space="preserve"><value>Schalten Sie das aus, wenn ein Programm schreibt, was Sie sagen, oder wenn Buchstaben versehentlich etwas auslösen. Kombinationen mit Strg oder Alt, die Pfeiltasten, Entf und die Funktionstasten bleiben.</value></data>
+  <data name="OpenOrCloseGroup" xml:space="preserve"><value>Unterhaltung oder Gruppe öffnen oder schließen</value></data>
+  <data name="DeleteForGoodKey" xml:space="preserve"><value>Endgültig löschen</value></data>
+  <data name="NextRegion" xml:space="preserve"><value>Nächster Bereich der Seite</value></data>
+  <data name="PreviousRegion" xml:space="preserve"><value>Voriger Bereich der Seite</value></data>
+  <data name="MailNotices" xml:space="preserve"><value>Bei neuer Mail einen Hinweis zeigen</value></data>
+  <data name="ReminderWindow" xml:space="preserve"><value>Erinnerungen in einem Fenster zeigen</value></data>
+  <data name="AllKeys" xml:space="preserve"><value>Alle Tasten</value></data>
 </root>

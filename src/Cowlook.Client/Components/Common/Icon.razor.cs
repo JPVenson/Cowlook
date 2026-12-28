@@ -85,6 +85,7 @@ public sealed partial class Icon
         "template" => "M5 3h14v18H5ZM8 8h8M8 12h8M8 16h5",
         "sweep" => "M14 3 9 12M6 11l9 5-3 5-8-4ZM17 20h4",
         "block" => "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM6 6l12 12",
+        "view" => "M4 4h16q1 0 1 1v14q0 1-1 1H4q-1 0-1-1V5q0-1 1-1ZM9 4v16M9 12h12",
         "window" => "M14 4h6v6M20 4l-9 9M18 14v5q0 1-1 1H5q-1 0-1-1V7q0-1 1-1h5",
         "outbox" => "M12 15V3m-4 4 4-4 4 4M3 13v6q0 2 2 2h14q2 0 2-2v-6h-5l-2 3h-4l-2-3Z",
         "sort" => "M7 21V3L3 7m4-4 4 4m6-4v18l4-4m-4 4-4-4",

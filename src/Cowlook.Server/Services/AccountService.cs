@@ -16,11 +16,17 @@ internal sealed class AccountService(IAccountRepository accounts, IFolderReposit
 
     public async Task<MailboxStorage> GetStorageAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken)
     {
-        var account = (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == accountId)?.Scope ?? throw new ResourceNotFoundException("account");
+        var account = await FindAsync(scope, accountId, cancellationToken);
         var own = (await folders.ListAsync(scope, [account.AccountId], cancellationToken)).Where(folder => !folder.IsShared).Select(folder => folder.Id).ToHashSet();
         var sizes = await messages.ListSizesAsync(account, cancellationToken);
         var (used, limit) = await engine.RunAsync(account, JobPriority.Interactive, (store, _) => store.ReadQuotaAsync(CancellationToken.None), cancellationToken);
         return new(used, limit, [.. sizes.Where(size => own.Contains(size.Folder)).OrderByDescending(size => size.Bytes)
             .Select(size => new FolderStorage(size.Folder.Value, size.Messages, size.Bytes))]);
     }
+
+    public async Task SynchroniseAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken) =>
+        engine.RequestSync(await FindAsync(scope, accountId, cancellationToken));
+
+    private async Task<AccountScope> FindAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken) =>
+        (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == accountId)?.Scope ?? throw new ResourceNotFoundException("account");
 }

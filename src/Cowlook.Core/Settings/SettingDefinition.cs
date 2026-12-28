@@ -40,6 +40,11 @@ internal sealed record SettingDefinition(string Key, string Default, Func<JsonEl
         value.ValueKind == JsonValueKind.String && TimeOnly.TryParseExact(value.GetString(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
             && time.ToString("HH:mm", CultureInfo.InvariantCulture) == value.GetString() ? value.GetString() : null);
 
+    /// <summary>The id of a time zone, or <c>auto</c> for the one of the browser.</summary>
+    public static SettingDefinition Zone(string key) => new(key, "auto", value =>
+        value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 and <= 64 } id
+            && (id == "auto" || (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) && zone.HasIanaId)) ? id : null);
+
     /// <summary>Days of the week, kept in their order and separated by commas. At least one is needed.</summary>
     public static SettingDefinition WeekdayList(string key, string fallback) => new(key, fallback, value =>
     {

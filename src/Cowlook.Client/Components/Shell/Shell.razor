@@ -1,7 +1,7 @@
 @inherits LayoutComponentBase
 
 <CascadingValue Value="Text">
-    <div class="cl-workspace" data-cl-theme="@Settings.Theme" data-cl-accent="@Settings.Accent" data-cl-density="@Settings.Density" lang="@Text.Language">
+    <div class="cl-workspace" @ref="workspace" data-cl-theme="@Settings.Theme" data-cl-accent="@Settings.Accent" data-cl-density="@Settings.Density" lang="@Text.Language">
         @if (!Session.IsReady)
         {
             <main class="cl-empty" role="status">
@@ -48,8 +48,17 @@
                         <ModuleBar />
                         <main class="cl-module">@Body</main>
                     </div>
-                    <OutboxNotices DraftOpened="OpenDraftAsync" />
-                    <ReminderWindow />
+                    <div class="cl-notice-area">
+                        @if (Settings.MailNotices)
+                        {
+                            <MailNotices Opened="OpenNotifiedAsync" />
+                        }
+                        <OutboxNotices DraftOpened="OpenDraftAsync" />
+                    </div>
+                    @if (Settings.ReminderWindow)
+                    {
+                        <ReminderWindow />
+                    }
                     <div class="cl-status" role="status" aria-live="polite">@(context.Status ?? (Settings.HasWriteError || Session.HasSignOutError ? Text["UpdateError"] : ""))</div>
                 </div>
                 <SectionOutlet SectionName="overlay" />

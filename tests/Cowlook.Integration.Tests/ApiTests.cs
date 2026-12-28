@@ -265,6 +265,8 @@ public sealed class ApiTests(CowlookServer server)
     {
         public Task<MailboxStorage> GetStorageAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+        public Task SynchroniseAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public const string Message = "Host=secret-db";
 
         public Task<IReadOnlyList<AccountSummary>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) =>

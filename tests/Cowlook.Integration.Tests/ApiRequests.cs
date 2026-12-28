@@ -21,6 +21,7 @@ internal static partial class ApiRequests
         ["getSession"] = new("GET session"),
         ["getAccounts"] = new("GET accounts"),
         ["getAccountStorage"] = new("GET accounts/{accountId}/storage"),
+        ["postAccountSync"] = new("POST accounts/{accountId}/actions/sync", HttpStatusCode.NoContent),
         ["getStates"] = new("GET states"),
         ["getStream"] = new("GET stream"),
         ["getSettings"] = new("GET settings"),

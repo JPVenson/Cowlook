@@ -90,7 +90,7 @@ public sealed partial class CalendarPage : IDisposable
         Calendar.Changed -= Refresh;
         Settings.Changed -= FollowSettings;
         Navigation.LocationChanged -= FollowLocation;
-        Shell.Shortcut = null;
+        Shell.Leave(this);
         Shell.Report(null);
         Shell.Cover(false);
     }
@@ -100,7 +100,7 @@ public sealed partial class CalendarPage : IDisposable
         Calendar.Changed += Refresh;
         Settings.Changed += FollowSettings;
         Navigation.LocationChanged += FollowLocation;
-        Shell.Shortcut = ShortcutAsync;
+        Shell.Enter(this, ShortcutAsync, SynchroniseAsync);
         anchor = Calendar.Today;
         (view, dayCount) = (Settings.Calendar.View, Settings.Calendar.DayCount);
         timer = Clock.CreateTimer(_ => Refresh(), null, TimeSpan.FromSeconds(60 - Calendar.Now.Second), TimeSpan.FromMinutes(1));

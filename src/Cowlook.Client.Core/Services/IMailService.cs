@@ -103,6 +103,9 @@ public interface IMailService
 
     Task RefreshFoldersAsync();
 
+    /// <summary>Lets the server ask the mail server for news now. What it finds comes over the stream.</summary>
+    Task SynchroniseAsync();
+
     /// <param name="folderIds">Folders whose messages have changed, or null for any.</param>
     void NoteMessagesChanged(IReadOnlyList<Guid>? folderIds);
 

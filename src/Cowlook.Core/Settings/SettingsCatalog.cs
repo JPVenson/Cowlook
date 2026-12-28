@@ -7,6 +7,11 @@ public static class SettingsCatalog
     public const string Accent = "appearance.accent";
     public const string Language = "general.language";
     public const string TimeFormat = "general.timeFormat";
+    public const string DateFormat = "general.dateFormat";
+    public const string TimeZone = "general.timeZone";
+    public const string Shortcuts = "general.shortcuts";
+    public const string MailNotices = "general.mailNotices";
+    public const string ReminderWindow = "general.reminderWindow";
     public const string Density = "mail.list.density";
     public const string LeadingElement = "mail.list.leadingElement";
     public const string PreviewLines = "mail.list.previewLines";
@@ -42,6 +47,11 @@ public static class SettingsCatalog
         SettingDefinition.Choice(Theme, "system", "light", "dark"),
         SettingDefinition.Choice(Accent, "blue", "teal", "green", "purple", "red", "orange", "graphite"),
         SettingDefinition.Choice(TimeFormat, "auto", "24h", "12h"),
+        SettingDefinition.Choice(DateFormat, "auto", "iso", "dmyDots", "dmySlashes", "mdySlashes"),
+        SettingDefinition.Zone(TimeZone),
+        SettingDefinition.Boolean(Shortcuts, fallback: true),
+        SettingDefinition.Boolean(MailNotices, fallback: true),
+        SettingDefinition.Boolean(ReminderWindow, fallback: true),
         SettingDefinition.Choice(Language, "auto", "en", "de"),
         SettingDefinition.Choice(Density, "cozy", "roomy", "compact"),
         SettingDefinition.Choice(LeadingElement, "senderImage", "checkbox", "none"),

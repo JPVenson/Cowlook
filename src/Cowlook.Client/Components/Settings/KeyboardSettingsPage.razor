@@ -1,0 +1,10 @@
+<section class="cl-settings-page">
+    <h1>@Text["KeyboardShortcuts"]</h1>
+    <p class="cl-settings-lede">@Text["SettingsKeyboardLede"]</p>
+    <div class="cl-settings-stacked-radios">
+        <label><input type="checkbox" checked="@Settings.Shortcuts" data-cl-command="settings.shortcuts" @onchange="args => Settings.SetGeneralAsync(new(Shortcuts: args.Value is true))" /><span>@Text["SingleKeys"]</span></label>
+    </div>
+    <p class="cl-settings-note">@Text["SingleKeysHint"]</p>
+    <h2>@Text["AllKeys"]</h2>
+    <ShortcutList />
+</section>

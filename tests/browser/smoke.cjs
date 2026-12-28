@@ -29,6 +29,13 @@ const call = (page, method, path, body) => page.evaluate(async ([method, path, b
     return response.status === 204 ? null : response.json();
 }, [method, path, body]);
 
+// Sends a message to the person themselves, past the form. Its subject finds it again.
+async function sendToMyself(page, subject, html) {
+    const {id, from} = await call(page, "POST", "drafts", {mode: "new"});
+    const {etag} = await call(page, "PUT", `drafts/${id}`, {from, to: [{name: null, address}], cc: [], bcc: [], subject, html});
+    await call(page, "POST", `drafts/${id}/actions/send`, {etag, undoSeconds: 0});
+}
+
 async function deleteForGood(page, subject) {
     const folders = (await call(page, "GET", "folders")).items;
     for (const {id} of folders.filter(folder => ["inbox", "sent", "trash"].includes(folder.role))) {
@@ -307,8 +314,74 @@ async function checkWriting(page, engine, screenshot) {
     if (await command(page, "dialog.confirm").isVisible()) await command(page, "dialog.confirm").click();
     await page.locator(".cl-compose").waitFor({state: "detached"});
 }
+
+// What is around the pages: the quick switches, the keys for everything, the notice of new mail, and how time is written.
+async function checkFrame(page, engine, screenshot) {
+    await command(page, "view.menu").click();
+    await screenshot("view-menu");
+    await command(page, "view.pane.bottom").click();
+    await page.locator('[data-cl-reading-pane="bottom"]').waitFor();
+    await command(page, "view.menu").click();
+    await command(page, "view.pane.right").click();
+    await page.locator('[data-cl-reading-pane="right"]').waitFor();
+
+    // Once around with F6, and the focus is where it was.
+    await row(page, "Lunch on Friday?").click();
+    await page.locator(".cl-card iframe").waitFor();
+    const region = () => page.evaluate(() => document.activeElement.closest(".cl-topbar, .cl-module-bar, .cl-command-bar, [role=region], .cl-list")?.className.split(" ")[0] ?? "");
+    await page.locator(".cl-detail h2").first().focus();
+    const visited = [];
+    for (let count = 0; count < 6; count++) {
+        await page.keyboard.press("F6");
+        visited.push(await region());
     }
+    assert.deepEqual(visited, ["cl-topbar", "cl-module-bar", "cl-command-bar", "cl-wide", "cl-list", "cl-detail"]);
+    await page.keyboard.press("Shift+F6");
+    assert.equal(await region(), "cl-list");
+    const answer = page.waitForResponse(response => response.url().endsWith("/actions/sync"));
+    await page.keyboard.press("F9");
+    assert.equal((await answer).status(), 204);
+
+    // Whoever is somewhere else hears of new mail, and can take back what they did with the keys.
+    const subject = `Notice ${engine} ${Date.now()}`;
+    await command(page, "module.calendar").click();
+    await page.locator(".cl-calendar-surface").waitFor();
+    await sendToMyself(page, subject, "<p>The first line of it.</p>");
+    await page.locator('[data-cl-notice="message"]', {hasText: subject}).waitFor({timeout: 25000});
+    await screenshot("notice");
+    await command(page, "notice.open").click();
+    await page.locator(".cl-detail", {hasText: subject}).waitFor();
+    await page.locator(".cl-card iframe").waitFor();
+    await row(page, subject).waitFor();
+    await page.locator(".cl-detail h2").first().focus();
+    await page.keyboard.press("Delete");
     await row(page, subject).waitFor({state: "detached"});
+    await command(page, "mail.undo").waitFor();
+    await page.keyboard.press("Control+z");
+    await row(page, subject).waitFor();
+    await page.reload();
+    await row(page, subject).waitFor();
+    await deleteForGood(page, subject);
+    await row(page, subject).waitFor({state: "detached"});
+
+    // Letters are commands until somebody switches that off.
+    await openSettings(page, "general", "keyboard");
+    await screenshot("keyboard");
+    await command(page, "settings.shortcuts").uncheck();
+    await page.locator('[data-cl-page="language"]').click();
+    await page.selectOption("select[name=dateFormat]", "iso");
+    const time = () => row(page, "Lunch on Friday?").locator("time").innerText();
+    const before = await time();
+    await Promise.all([page.waitForEvent("load"), page.selectOption("select[name=timeZone]", "Asia/Kathmandu")]);
+    await row(page, "Lunch on Friday?").waitFor();
+    assert.notEqual(await time(), before);
+    await row(page, "Lunch on Friday?").click();
+    await page.locator(".cl-card time", {hasText: /^\d{4}-\d\d-\d\d /}).first().waitFor();
+    await page.locator(".cl-detail h2").first().focus();
+    await page.keyboard.press("n");
+    await page.keyboard.press("?");
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator(".cl-compose, .cl-shortcuts").count(), 0);
 }
 
 // The calendar: a click on an empty hour, a drag, keys, the form, a question before it is gone. Then an invitation from the mail.
@@ -692,8 +765,8 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), reading: () => checkReading(page, screenshot), search: () => checkSearch(page),
-            writing: () => checkWriting(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
+            organising: () => checkOrganising(page, screenshot), reading: () => checkReading(page, screenshot), search: () => checkSearch(page, screenshot),
+            writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "calendar sources": () => checkCalendarSources(page, screenshot), tasks: () => checkTasks(page, screenshot),
             flagged: () => checkFlagged(page, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),

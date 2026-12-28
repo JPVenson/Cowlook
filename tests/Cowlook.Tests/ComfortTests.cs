@@ -43,6 +43,16 @@ public sealed class ComfortTests
     }
 
     [Theory]
+    [InlineData("en", "auto", "28/12/2026")]
+    [InlineData("de", "auto", "28.12.2026")]
+    [InlineData("de", "iso", "2026-12-28")]
+    [InlineData("en", "dmyDots", "28.12.2026")]
+    [InlineData("de", "dmySlashes", "28/12/2026")]
+    [InlineData("de", "mdySlashes", "12/28/2026")]
+    public void A_person_decides_how_dates_are_written(string language, string format, string expected) =>
+        Assert.Equal($"{expected} 5:05 PM", new DateTime(2026, 12, 28, 17, 5, 0).ToString("g", new MailText(language, "en", "12h", format).Culture), ignoreCase: true);
+
+    [Theory]
     [InlineData("en", "auto", "17:05")]
     [InlineData("de", "auto", "17:05")]
     [InlineData("en", "24h", "17:05")]

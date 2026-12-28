@@ -7,8 +7,19 @@ namespace Cowlook.Client.Components.Shell;
 public sealed class ShellContext(Action<string?, RuleEntry?> openSettings, Func<string, string?, string, Task<bool>> confirm,
     Func<FolderQuestion, Task<FolderAnswer?>> chooseFolder, Func<bool, Task> signOut, Action refresh)
 {
-    /// <summary>Gets every key that no text field has used. The page sets it while it is shown.</summary>
-    public Func<KeyboardEventArgs, Task>? Shortcut { get; set; }
+    private object? page;
+
+    /// <summary>Gets every key that no text field has used.</summary>
+    public Func<KeyboardEventArgs, Task>? Shortcut { get; private set; }
+
+    /// <summary>Asks for news of what the page shows, if that is more than mail.</summary>
+    public Func<Task>? Synchronise { get; private set; }
+
+    /// <summary>Opens a message the frame tells about. Null while another page than mail is shown.</summary>
+    public Func<MessageSummary, Task>? OpenMessage { get; private set; }
+
+    /// <summary>The message the mail page opens as soon as it is there.</summary>
+    public MessageSummary? WantedMessage { get; set; }
 
     /// <summary>What to say to screen readers, for example that a change could not be saved. Null for nothing.</summary>
     public string? Status { get; private set; }
@@ -16,9 +27,22 @@ public sealed class ShellContext(Action<string?, RuleEntry?> openSettings, Func<
     /// <summary>Whether a dialog of the page covers everything, so that the rest must not be reachable.</summary>
     public bool IsCovered { get; private set; }
 
-    /// <param name="page">Name of a page of the settings, or null for the first.</param>
+    /// <summary>A page is shown and does what the frame cannot do by itself.</summary>
+    public void Enter(object shownPage, Func<KeyboardEventArgs, Task> shortcut, Func<Task>? synchronise = null, Func<MessageSummary, Task>? openMessage = null) =>
+        (page, Shortcut, Synchronise, OpenMessage) = (shownPage, shortcut, synchronise, openMessage);
+
+    /// <summary>A page has gone. The next one has entered before that, and keeps what it has said.</summary>
+    public void Leave(object gonePage)
+    {
+        if (page == gonePage)
+        {
+            (page, Shortcut, Synchronise, OpenMessage) = (null, null, null, null);
+        }
+    }
+
+    /// <param name="name">Of a page of the settings, or null for the first.</param>
     /// <param name="newRule">A rule to begin with, on the page <c>rules</c>.</param>
-    public void OpenSettings(string? page = null, RuleEntry? newRule = null) => openSettings(page, newRule);
+    public void OpenSettings(string? name = null, RuleEntry? newRule = null) => openSettings(name, newRule);
 
     /// <summary>Asks before something that cannot be taken back.</summary>
     /// <param name="title">The question.</param>

@@ -355,6 +355,9 @@ public sealed class MailService : IMailService
 
     public Task EmptyFolderAsync(Guid folderId) => RunAsync(cancellationToken => _repository.EmptyFolderAsync(folderId, cancellationToken));
 
+    public Task SynchroniseAsync() => RunAsync(cancellationToken =>
+        Task.WhenAll(Folders.Select(folder => folder.AccountId).Distinct().Select(account => _repository.SynchroniseAsync(account, cancellationToken))));
+
     public Task MarkFolderReadAsync(Guid folderId) => RunAsync(cancellationToken => _repository.MarkFolderReadAsync(folderId, cancellationToken));
 
     private IReadOnlyList<Guid> SearchedFolders =>

@@ -267,4 +267,18 @@
   <data name="SearchClear" xml:space="preserve"><value>Leeren</value></data>
   <data name="Stop" xml:space="preserve"><value>Anhalten</value></data>
   <data name="BodySearchFailed" xml:space="preserve"><value>Der Mailserver konnte die Nachrichten nicht durchsuchen. Diese Treffer stammen aus Betreff, Personen und den ersten Zeilen.</value></data>
+  <data name="ViewMenu" xml:space="preserve"><value>Ansicht</value></data>
+  <data name="ViewPaneRight" xml:space="preserve"><value>Lesebereich rechts</value></data>
+  <data name="ViewPaneBottom" xml:space="preserve"><value>Lesebereich unten</value></data>
+  <data name="ViewPaneHidden" xml:space="preserve"><value>Ohne Lesebereich</value></data>
+  <data name="ViewRoomy" xml:space="preserve"><value>Großzügige Zeilen</value></data>
+  <data name="ViewCozy" xml:space="preserve"><value>Normale Zeilen</value></data>
+  <data name="ViewCompact" xml:space="preserve"><value>Kompakt, je eine Zeile</value></data>
+  <data name="ViewPreviewOff" xml:space="preserve"><value>Kein Vorschautext</value></data>
+  <data name="ViewPreviewOne" xml:space="preserve"><value>1 Zeile Vorschau</value></data>
+  <data name="ViewPreviewTwo" xml:space="preserve"><value>2 Zeilen Vorschau</value></data>
+  <data name="SyncNow" xml:space="preserve"><value>Jetzt nach neuer Mail sehen</value></data>
+  <data name="ViewSettings" xml:space="preserve"><value>Alle Ansichtseinstellungen</value></data>
+  <data name="NewMailNotices" xml:space="preserve"><value>Hinweise auf neue Mail</value></data>
+  <data name="NewMessages" xml:space="preserve"><value>{0} neue Nachrichten</value></data>
 </root>

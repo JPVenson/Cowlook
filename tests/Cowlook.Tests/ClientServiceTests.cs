@@ -327,6 +327,7 @@ public sealed class ClientServiceTests : IDisposable
         public Task DeleteFolderAsync(Guid id, Guid? parentId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task EmptyFolderAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task MarkFolderReadAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task SynchroniseAsync(Guid accountId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<MessageSummary>> ListAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<MessageDetail> GetAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<MessageBody> GetBodyAsync(Guid id, bool showRemote, bool asText, CancellationToken cancellationToken) => throw new NotSupportedException();

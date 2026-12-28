@@ -16,6 +16,15 @@ public interface ISettingsService
 
     /// <summary><c>auto</c>, <c>24h</c> or <c>12h</c>.</summary>
     string TimeFormat { get; }
+    string DateFormat { get; }
+
+    /// <summary><c>auto</c>, or the id of the zone every time is shown in.</summary>
+    string TimeZone { get; }
+
+    /// <summary>Whether single keys are commands.</summary>
+    bool Shortcuts { get; }
+    bool MailNotices { get; }
+    bool ReminderWindow { get; }
     string Language { get; }
     string Density { get; }
     string LeadingElement { get; }
@@ -72,6 +81,7 @@ public interface ISettingsService
     Task SetThemeAsync(string value);
     Task SetAccentAsync(string value);
     Task SetTimeFormatAsync(string value);
+    Task SetGeneralAsync(GeneralSettingsPatch value);
     Task SetLanguageAsync(string value);
     Task SetDensityAsync(string value);
     Task SetLeadingElementAsync(string value);

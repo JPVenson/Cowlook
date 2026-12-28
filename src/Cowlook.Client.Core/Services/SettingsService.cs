@@ -19,6 +19,11 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public string Theme => _values.Appearance.Theme;
     public string Accent => _values.Appearance.Accent;
     public string TimeFormat => _values.General.TimeFormat;
+    public string DateFormat => _values.General.DateFormat;
+    public string TimeZone => _values.General.TimeZone;
+    public bool Shortcuts => _values.General.Shortcuts;
+    public bool MailNotices => _values.General.MailNotices;
+    public bool ReminderWindow => _values.General.ReminderWindow;
     public string Language => _values.General.Language;
     public string Density => _values.Mail.List.Density;
     public string LeadingElement => _values.Mail.List.LeadingElement;
@@ -50,6 +55,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public Task SetThemeAsync(string value) => SaveAsync(new(Appearance: new(Theme: value)));
     public Task SetAccentAsync(string value) => SaveAsync(new(Appearance: new(Accent: value)));
     public Task SetTimeFormatAsync(string value) => SaveAsync(new(General: new(TimeFormat: value)));
+    public Task SetGeneralAsync(GeneralSettingsPatch value) => SaveAsync(new(General: value));
     public Task SetLanguageAsync(string value) => SaveAsync(new(General: new(Language: value)));
     public Task SetReadingPositionAsync(string value) => SaveAsync(new(Mail: new(ReadingPane: new(value))));
     public Task SetDesktopNotificationsAsync(bool value) => SaveAsync(new(General: new(DesktopNotifications: value)));

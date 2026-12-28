@@ -1,0 +1,25 @@
+<div class="cl-notices" role="region" aria-label="@Text["NewMailNotices"]" aria-live="polite" @ref="area">
+    @if (many > 0)
+    {
+        <div class="cl-toast" data-cl-notice="many">
+            <button type="button" class="cl-toast-text" data-cl-command="notice.openInbox" @onclick="OpenInboxAsync"><strong>@Text.Format("NewMessages", many)</strong></button>
+            <button type="button" class="cl-icon-button" data-cl-command="notice.close" aria-label="@Text["Close"]" title="@Text["Close"]" @onclick="Clear"><Icon Name="close" /></button>
+        </div>
+    }
+    @foreach (var (message, _) in shown)
+    {
+        <div class="cl-toast" data-cl-notice="message" @key="message.Id">
+            <button type="button" class="cl-toast-text" data-cl-command="notice.open" @onclick="() => OpenAsync(message)">
+                <strong class="cl-truncate">@(message.From?.Name ?? message.From?.Address ?? Text["UnknownSender"])</strong>
+                <span class="cl-truncate">@(message.Subject is { Length: > 0 } subject ? subject : Text["NoSubject"])</span>
+                @if (message.Preview is { Length: > 0 } preview)
+                {
+                    <small class="cl-truncate">@preview</small>
+                }
+            </button>
+            <button type="button" class="cl-icon-button" data-cl-command="notice.markRead" aria-label="@Text["MarkRead"]" title="@Text["MarkRead"]" @onclick="@(() => ActAsync(message, new("setRead", true)))"><Icon Name="mail" /></button>
+            <button type="button" class="cl-icon-button" data-cl-command="notice.delete" aria-label="@Text["Delete"]" title="@Text["Delete"]" @onclick="@(() => ActAsync(message, new("delete")))"><Icon Name="trash" /></button>
+            <button type="button" class="cl-icon-button" data-cl-command="notice.close" aria-label="@Text["Close"]" title="@Text["Close"]" @onclick="() => Remove(message)"><Icon Name="close" /></button>
+        </div>
+    }
+</div>

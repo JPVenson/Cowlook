@@ -22,8 +22,8 @@ public sealed partial class Shell : IAsyncDisposable
     private ScriptModule? module;
     private string? settingsPage;
     private RuleEntry? newRule;
-    private bool focusesSettingsButton;
-    private ElementReference settingsButton;
+    private bool focusesSettingsButton, watchesKeys;
+    private ElementReference settingsButton, workspace;
 
     public Shell() => context = new(OpenSettings, ConfirmAsync, ChooseFolderAsync, SignOutAsync, Refresh);
 
@@ -35,7 +35,6 @@ public sealed partial class Shell : IAsyncDisposable
     [Inject] private TimeProvider Clock { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;
     [Inject] private IMailService Mail { get; set; } = default!;
-    [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
 
@@ -58,17 +57,27 @@ public sealed partial class Shell : IAsyncDisposable
     [JSInvokable]
     public async Task OpenNotifiedAsync(Guid messageId)
     {
-        if (!ModuleBar.IsMail(Navigation))
+        if (await Mail.FindMessagesAsync([messageId]) is not [var message])
         {
-            Navigation.NavigateTo("mail");
+            return;
         }
 
-        if (await Mail.FindMessagesAsync([messageId]) is [var message])
+        if (context.OpenMessage is { } open)
         {
-            await Compose.ParkAsync();
-            await Reading.OpenAsync(new(message.Id, message));
+            await open(message);
+            return;
         }
+
+        context.WantedMessage = message;
+        Navigation.NavigateTo("mail");
     }
+
+    /// <summary>Asks the servers for news at once.</summary>
+    [JSInvokable]
+    public Task SynchroniseAsync() => Task.WhenAll(Mail.SynchroniseAsync(), context.Synchronise?.Invoke() ?? Task.CompletedTask);
+
+    [JSInvokable]
+    public Task UndoAsync() => Mail.CanUndo ? Mail.UndoAsync() : Task.CompletedTask;
 
     protected override Task OnInitializedAsync()
     {
@@ -86,11 +95,18 @@ public sealed partial class Shell : IAsyncDisposable
             focusesSettingsButton = false;
             await settingsButton.FocusAsync();
         }
+
+        if (!watchesKeys && Session.IsReady)
+        {
+            watchesKeys = true;
+            await Module.RunAsync("watchKeys", workspace, Reference);
+        }
     }
 
     private async Task LoadAsync()
     {
         await Session.LoadAsync();
+        DisplayZone.Use(Settings);
         FollowSettings();
         if (Session.IsReady)
         {
@@ -111,20 +127,24 @@ public sealed partial class Shell : IAsyncDisposable
     {
         // The same object as long as nothing changes, because everything below renders anew for another one.
         var fallback = Session.Ui.Cultures?[0] ?? "en";
-        Text = Text.IsFor(Settings.Language, fallback, Settings.TimeFormat) ? Text : new(Settings.Language, fallback, Settings.TimeFormat);
+        Text = Text.IsFor(Settings.Language, fallback, Settings.TimeFormat, Settings.DateFormat) ? Text : new(Settings.Language, fallback, Settings.TimeFormat, Settings.DateFormat);
     }
+
+    private DotNetObjectReference<Shell> Reference => reference ??= DotNetObjectReference.Create(this);
 
     private ScriptModule Module => module ??= new(Script, "./Components/Shell/Shell.razor.js");
 
     private Task HandleKeyAsync(KeyboardEventArgs args)
     {
-        if (args.Key == "?" && !args.CtrlKey && !args.AltKey && !args.MetaKey)
+        if (args.Key == "?" && Settings.Shortcuts && !args.CtrlKey && !args.AltKey && !args.MetaKey)
         {
             showsHelp = true;
             return Task.CompletedTask;
         }
 
-        return context.Shortcut?.Invoke(args) ?? Task.CompletedTask;
+        // A program that types what somebody says would otherwise delete and archive with every word.
+        var isSingle = args is { Key.Length: 1, CtrlKey: false, MetaKey: false, AltKey: false } && args.Key != " ";
+        return isSingle && !Settings.Shortcuts ? Task.CompletedTask : context.Shortcut?.Invoke(args) ?? Task.CompletedTask;
     }
 
     /// <summary>The number of unread messages of the inbox, where people look when cowlook is one of many tabs.</summary>
@@ -145,10 +165,9 @@ public sealed partial class Shell : IAsyncDisposable
             return;
         }
 
-        reference ??= DotNetObjectReference.Create(this);
         foreach (var message in (await Mail.FindMessagesAsync(ids)).Take(3))
         {
-            await Module.RunAsync("notify", message.From?.Name ?? message.From?.Address ?? Text["UnknownSender"], message.Subject ?? Text["NoSubject"], message.Id, reference);
+            await Module.RunAsync("notify", message.From?.Name ?? message.From?.Address ?? Text["UnknownSender"], message.Subject ?? Text["NoSubject"], message.Id, Reference);
         }
     });
 

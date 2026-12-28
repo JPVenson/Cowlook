@@ -59,7 +59,7 @@ public sealed partial class MailPage : IAsyncDisposable
         Settings.Changed -= Refresh;
         Writer.Changed -= Refresh;
         Reading.Changed -= Refresh;
-        Shell.Shortcut = null;
+        Shell.Leave(this);
         Shell.Report(null);
         Shell.Cover(false);
         reference?.Dispose();
@@ -93,9 +93,16 @@ public sealed partial class MailPage : IAsyncDisposable
         Settings.Changed += Refresh;
         Writer.Changed += Refresh;
         Reading.Changed += Refresh;
-        Shell.Shortcut = ShortcutAsync;
+        Shell.Enter(this, ShortcutAsync, openMessage: OpenNotifiedAsync);
         reading = Reading.RowId is not null;
         readingPosition = Settings.ReadingPosition;
+    }
+
+    protected override Task OnInitializedAsync()
+    {
+        var wanted = Shell.WantedMessage;
+        Shell.WantedMessage = null;
+        return wanted is null ? Task.CompletedTask : OpenNotifiedAsync(wanted);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -162,6 +169,19 @@ public sealed partial class MailPage : IAsyncDisposable
             await Mail.ApplyToMessagesAsync([wanted.Message], new("setRead", true), isByItself: true);
             await Reading.RefreshAsync();
         }
+    }
+
+    /// <summary>A message somebody was told about. The list goes to its folder, so that the commands know what is open.</summary>
+    private async Task OpenNotifiedAsync(MessageSummary message)
+    {
+        if (FindRow() is null && (Mail.Folder?.Id != message.FolderId || !Mail.View.IsPlain))
+        {
+            await SelectFolderAsync(message.FolderId);
+        }
+
+        await OpenMessageAsync((FindRow() ?? new(Settings.Conversations ? message.ThreadId : message.Id, message), message));
+
+        MessageRow? FindRow() => Mail.LoadedRows.FirstOrDefault(row => row.Message.Id == message.Id || row.RowId == message.ThreadId);
     }
 
     private async Task ActOnMessageAsync(MessageSummary message, MessageAction action)
@@ -251,7 +271,7 @@ public sealed partial class MailPage : IAsyncDisposable
         var count = Selection.Count;
         var isMark = action.Type is "setRead" or "setFlagged" or "setPinned" or "categorize";
         var number = count.ToString("N0", Text.Culture);
-        if (!isMark && !(Mail.Folder?.Role is "trash" or "junk" && !Mail.IsAcrossFolders && action.Type == "delete"
+        if (!isMark && !(IsForGood(action)
             ? await MayApplyAsync(action, count)
             : await Shell.ConfirmAsync(Text.Format("ActOnListQuestion", number), Text["ActOnListHint"], Text[action.Type switch { "delete" => "Delete", "archive" => "Archive", "markJunk" => "MarkJunk", "markNotJunk" => "NotJunk", _ => "Move" }])))
         {
@@ -279,8 +299,11 @@ public sealed partial class MailPage : IAsyncDisposable
 
     /// <summary>What is deleted from Trash or Junk is gone for good, so that is asked first.</summary>
     private async Task<bool> MayApplyAsync(MessageAction action, int count) =>
-        action.Type != "delete" || Mail.IsAcrossFolders || Mail.Folder?.Role is not ("trash" or "junk")
+        !IsForGood(action)
         || await Shell.ConfirmAsync(count == 1 ? Text["DeleteForGood"] : Text.Format("DeleteManyForGood", count), Text["DeleteForGoodHint"], Text["Delete"]);
+
+    private bool IsForGood(MessageAction action) =>
+        action.Type == "delete" && (action.IsPermanent || (!Mail.IsAcrossFolders && Mail.Folder?.Role is "trash" or "junk"));
 
     private Task DropAsync(Guid folderId)
     {
@@ -421,7 +444,7 @@ public sealed partial class MailPage : IAsyncDisposable
                 Selection.Clear();
                 break;
             case "Delete":
-                await ActAsync(new("delete"));
+                await ActAsync(new("delete", IsPermanent: args.ShiftKey));
                 break;
             case "e":
                 await ActAsync(new("archive"));

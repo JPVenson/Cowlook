@@ -49,7 +49,9 @@ internal sealed class SettingsService(
     {
         return new(SchemaVersion, EtagOf(settings), new ViewSettings(
             new AppearanceSettings(Value(SettingsCatalog.Theme), Value(SettingsCatalog.Accent)),
-            new GeneralSettings(Value(SettingsCatalog.Language), bool.Parse(Value(SettingsCatalog.DesktopNotifications)), Value(SettingsCatalog.TimeFormat)),
+            new GeneralSettings(Value(SettingsCatalog.Language), bool.Parse(Value(SettingsCatalog.DesktopNotifications)), Value(SettingsCatalog.TimeFormat),
+                Value(SettingsCatalog.DateFormat), Value(SettingsCatalog.TimeZone), bool.Parse(Value(SettingsCatalog.Shortcuts)), bool.Parse(Value(SettingsCatalog.MailNotices)),
+                bool.Parse(Value(SettingsCatalog.ReminderWindow))),
             new MailSettings(
                 new ListSettings(
                     Value(SettingsCatalog.Density),

@@ -2,6 +2,8 @@
     <h1>@Text["SettingsNotifications"]</h1>
     <p class="cl-settings-lede">@Text["SettingsNotificationsLede"]</p>
     <div class="cl-settings-stacked-radios">
+        <label><input type="checkbox" checked="@Settings.MailNotices" data-cl-command="settings.mailNotices" @onchange="args => Settings.SetGeneralAsync(new(MailNotices: args.Value is true))" /><span>@Text["MailNotices"]</span></label>
+        <label><input type="checkbox" checked="@Settings.ReminderWindow" data-cl-command="settings.reminderWindow" @onchange="args => Settings.SetGeneralAsync(new(ReminderWindow: args.Value is true))" /><span>@Text["ReminderWindow"]</span></label>
         <label><input type="checkbox" checked="@Settings.DesktopNotifications" @onchange="ToggleAsync" /><span>@Text["DesktopNotifications"]</span></label>
     </div>
     @if (isRefused)

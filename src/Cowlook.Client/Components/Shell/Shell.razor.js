@@ -32,3 +32,36 @@ export function notify(title, body, id, callback) {
         callback.invokeMethodAsync("OpenNotifiedAsync", id);
     });
 }
+
+const Regions = ".cl-topbar, .cl-module-bar, .cl-command-bar, [role=region]:not([role=region] [role=region]), .cl-list";
+const Stops = "button, a[href], input, select, textarea, [tabindex='0']";
+
+/** Keys that mean something else to the browser, so they have to be stopped before it takes them. */
+export function watchKeys(workspace, callback) {
+    const last = new WeakMap();
+    const isUsable = element => !element.disabled && !element.closest("[inert]") && element.getClientRects().length > 0;
+    const findStop = region => [...region.querySelectorAll(Stops)].find(isUsable);
+    workspace.addEventListener("focusin", event => {
+        const region = event.target.closest(Regions);
+        region && last.set(region, event.target);
+    });
+    document.addEventListener("keydown", event => {
+        const hasControl = event.ctrlKey || event.metaKey;
+        if (event.key === "F6" && !event.altKey) {
+            const regions = [...workspace.querySelectorAll(Regions)].filter(findStop);
+            const index = regions.findIndex(region => region.contains(document.activeElement)), step = event.shiftKey ? -1 : 1;
+            const next = regions.at(index < 0 ? Math.min(step, 0) : (index + step) % regions.length);
+            const known = next && last.get(next);
+            // Every region gives the focus back to where it was the last time.
+            const target = known?.isConnected && isUsable(known) ? known : next && findStop(next);
+            event.preventDefault();
+            target?.focus();
+        } else if (event.key === "F9" && !hasControl && !event.altKey && !event.shiftKey) {
+            event.preventDefault();
+            callback.invokeMethodAsync("SynchroniseAsync");
+        } else if (event.key.toLowerCase() === "z" && hasControl && !event.shiftKey && !event.altKey && !event.target.closest?.("input:not([type=checkbox]), textarea, select, [contenteditable]")) {
+            event.preventDefault();
+            callback.invokeMethodAsync("UndoAsync");
+        }
+    });
+}

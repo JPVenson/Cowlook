@@ -30,7 +30,7 @@ public sealed partial class TasksPage : IDisposable
         Tasks.Changed -= Refresh;
         Tasks.Leave();
         Flagged.Leave();
-        Shell.Shortcut = null;
+        Shell.Leave(this);
         Shell.Report(null);
         Shell.Cover(false);
     }
@@ -38,7 +38,7 @@ public sealed partial class TasksPage : IDisposable
     protected override Task OnInitializedAsync()
     {
         Tasks.Changed += Refresh;
-        Shell.Shortcut = ShortcutAsync;
+        Shell.Enter(this, ShortcutAsync);
         return Task.WhenAll(Tasks.OpenAsync(), Flagged.OpenAsync());
     }
 

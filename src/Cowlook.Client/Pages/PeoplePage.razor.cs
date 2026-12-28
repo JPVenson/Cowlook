@@ -39,14 +39,14 @@ public sealed partial class PeoplePage : IDisposable
     {
         Contacts.Changed -= Refresh;
         Contacts.Leave();
-        Shell.Shortcut = null;
+        Shell.Leave(this);
         Shell.Cover(false);
     }
 
     protected override Task OnInitializedAsync()
     {
         Contacts.Changed += Refresh;
-        Shell.Shortcut = ShortcutAsync;
+        Shell.Enter(this, ShortcutAsync);
         return OpenAsync();
     }
 

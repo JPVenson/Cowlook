@@ -267,4 +267,18 @@
   <data name="SearchClear" xml:space="preserve"><value>Clear</value></data>
   <data name="Stop" xml:space="preserve"><value>Stop</value></data>
   <data name="BodySearchFailed" xml:space="preserve"><value>The mail server could not look into the messages. These hits come from subject, people and the first lines.</value></data>
+  <data name="ViewMenu" xml:space="preserve"><value>View</value></data>
+  <data name="ViewPaneRight" xml:space="preserve"><value>Reading pane on the right</value></data>
+  <data name="ViewPaneBottom" xml:space="preserve"><value>Reading pane at the bottom</value></data>
+  <data name="ViewPaneHidden" xml:space="preserve"><value>No reading pane</value></data>
+  <data name="ViewRoomy" xml:space="preserve"><value>Roomy lines</value></data>
+  <data name="ViewCozy" xml:space="preserve"><value>Cozy lines</value></data>
+  <data name="ViewCompact" xml:space="preserve"><value>Compact, one line each</value></data>
+  <data name="ViewPreviewOff" xml:space="preserve"><value>No preview text</value></data>
+  <data name="ViewPreviewOne" xml:space="preserve"><value>1 line of preview</value></data>
+  <data name="ViewPreviewTwo" xml:space="preserve"><value>2 lines of preview</value></data>
+  <data name="SyncNow" xml:space="preserve"><value>Look for new mail now</value></data>
+  <data name="ViewSettings" xml:space="preserve"><value>All view settings</value></data>
+  <data name="NewMailNotices" xml:space="preserve"><value>Notices of new mail</value></data>
+  <data name="NewMessages" xml:space="preserve"><value>{0} new messages</value></data>
 </root>

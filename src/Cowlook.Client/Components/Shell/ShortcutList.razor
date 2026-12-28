@@ -1,0 +1,15 @@
+<div class="cl-shortcut-groups">
+    @foreach (var (title, keys) in Groups)
+    {
+        <div>
+            <h3>@Text[title]</h3>
+            <dl>
+                @foreach (var (key, label) in keys)
+                {
+                    <dt>@foreach (var part in key.Split(' ')) {<kbd>@part</kbd>}</dt>
+                    <dd>@Text[label]</dd>
+                }
+            </dl>
+        </div>
+    }
+</div>
