@@ -22,4 +22,7 @@ public sealed record ContactDraft
     public string? JobTitle { get; init; }
 
     public string? Note { get; init; }
+
+    /// <summary>JPEG or PNG.</summary>
+    public byte[]? Photo { get; init; }
 }

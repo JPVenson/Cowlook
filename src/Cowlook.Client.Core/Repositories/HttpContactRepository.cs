@@ -19,6 +19,9 @@ public sealed class HttpContactRepository(ApiClient api) : IContactRepository
     public Task<ContactWindow> QueryAsync(ContactQuery query, CancellationToken cancellationToken) => api.SendAsync(
         HttpMethod.Post, Routes.ContactWindow, query, CowlookJsonContext.Default.ContactQuery, CowlookJsonContext.Default.ContactWindow, cancellationToken);
 
+    public async Task<IReadOnlyList<ContactPhoto>> ListPhotosAsync(CancellationToken cancellationToken) =>
+        (await api.GetAsync(Routes.ContactPhotos, CowlookJsonContext.Default.ContactPhotoList, cancellationToken)).Items;
+
     public Task<ContactDetail> GetAsync(Guid id, CancellationToken cancellationToken) =>
         api.GetAsync($"{Routes.Contacts}/{id}", CowlookJsonContext.Default.ContactDetail, cancellationToken);
 

@@ -11,6 +11,12 @@ public sealed class ContactForm
     public string Family { get; set; } = "";
     public string Suffix { get; set; } = "";
 
+    /// <summary>A new picture that is not stored yet.</summary>
+    public byte[]? Photo { get; set; }
+
+    /// <summary>The stored picture goes.</summary>
+    public bool RemovesPhoto { get; set; }
+
     /// <summary>A distribution list has only a display name, members and notes.</summary>
     public bool IsList { get; init; }
 
@@ -73,7 +79,7 @@ public sealed class ContactForm
         BirthYear = contact.Birthday?.Year
     };
 
-    public ContactDraft ToDraft() => IsList ? new(DisplayName: Clean(DisplayName), Notes: Clean(Notes), Members: ToMembers()) : new(ToName(), Clean(DisplayName), ToEmails(), ToPhones(), Clean(Company), Clean(Department), Clean(JobTitle), Clean(Notes), ToAddresses(), ToBirthday());
+    public ContactDraft ToDraft() => IsList ? new(DisplayName: Clean(DisplayName), Notes: Clean(Notes), Members: ToMembers()) : new(ToName(), Clean(DisplayName), ToEmails(), ToPhones(), Clean(Company), Clean(Department), Clean(JobTitle), Clean(Notes), ToAddresses(), ToBirthday(), Photo: Photo);
 
     /// <summary>Only what is different from before, so that a change made elsewhere stays. Null if nothing is.</summary>
     public ContactChangeRequest? ToChange(ContactDetail before)
@@ -94,7 +100,7 @@ public sealed class ContactForm
             phones.SequenceEqual(old.ToPhones()) ? null : phones,
             Changed(Company, old.Company), Changed(Department, old.Department), Changed(JobTitle, old.JobTitle), Changed(Notes, old.Notes),
             Addresses: addresses.SequenceEqual(old.ToAddresses()) ? null : addresses, Birthday: birthday == before.Birthday ? null : birthday,
-            RemoveBirthday: birthday is null && before.Birthday is not null);
+            RemoveBirthday: birthday is null && before.Birthday is not null, RemovePhoto: RemovesPhoto && Photo is null && before.Summary.HasPhoto, Photo: Photo);
         return change == new ContactChangeRequest() ? null : change;
     }
 

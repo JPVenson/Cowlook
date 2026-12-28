@@ -42,6 +42,7 @@ builder.Services.AddScoped<IComposeService, ComposeService>();
 builder.Services.AddScoped<IFilterService, FilterService>();
 builder.Services.AddScoped<IRuleRunService, RuleRunService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<IPhotoService, PhotoService>();
 builder.Services.AddScoped<ILiveService, LiveService>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
 builder.Services.AddScoped<ICalendarService, CalendarService>();

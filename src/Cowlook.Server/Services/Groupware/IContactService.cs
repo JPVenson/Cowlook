@@ -29,5 +29,8 @@ public interface IContactService
     Task DeleteAsync(PrincipalScope scope, Guid id, string? ifMatch, CancellationToken cancellationToken);
 
     /// <summary>The picture of a contact. It comes from strangers, so only its bytes can say what it is.</summary>
+    /// <summary>Whose picture can be shown beside their mail.</summary>
+    Task<ContactPhotoList> ListPhotosAsync(PrincipalScope scope, CancellationToken cancellationToken);
+
     Task<byte[]> ReadPhotoAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 }

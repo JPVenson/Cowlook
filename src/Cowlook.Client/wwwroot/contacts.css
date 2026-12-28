@@ -9,7 +9,6 @@
 .cl-contact-letter { flex: 0 0 16px; color: var(--cl-accent); font-size: 12px; font-weight: 650; text-align: center; }
 .cl-contact-lines { flex: 1; min-inline-size: 0; display: grid; }
 .cl-contact-lines small { color: var(--cl-muted); }
-.cl-contact-photo { object-fit: cover; }
 .cl-letters { flex: 0 0 26px; display: flex; flex-direction: column; justify-content: flex-start; padding-block: 6px; overflow: auto; scrollbar-width: none; border-inline-start: 1px solid var(--cl-stroke); }
 .cl-workspace .cl-letters button { flex: 0 1 24px; min-block-size: 15px; min-inline-size: 0; padding: 0; color: var(--cl-accent); font-size: 11px; }
 
@@ -36,6 +35,8 @@
 .cl-contact-form > .cl-text-link { justify-self: start; }
 
 .cl-contact-form { display: grid; gap: 16px; }
+.cl-form-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.cl-form-photo .cl-avatar { inline-size: 64px; block-size: 64px; font-size: 22px; }
 .cl-contact-form label { display: grid; gap: 4px; color: var(--cl-muted); font-size: 13px; }
 .cl-contact-form :is(input, select, textarea) { min-inline-size: 0; inline-size: 100%; padding: 8px 9px; color: var(--cl-text); font-size: 14px; background: var(--cl-alt); border: 1px solid var(--cl-border); border-radius: var(--cl-small); }
 .cl-contact-form input[aria-invalid] { border-color: var(--cl-danger); }

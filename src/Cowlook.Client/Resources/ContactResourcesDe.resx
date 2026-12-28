@@ -103,4 +103,8 @@
   <data name="Person.ListName" xml:space="preserve"><value>Name der Liste</value></data>
   <data name="Person.MembersHint" xml:space="preserve"><value>Wer noch nicht in diesem Adressbuch steht, wird darin angelegt.</value></data>
   <data name="Person.ListNeedsName" xml:space="preserve"><value>Eine Liste braucht einen Namen.</value></data>
+  <data name="Person.ChoosePhoto" xml:space="preserve"><value>Bild auswählen…</value></data>
+  <data name="Person.RemovePhoto" xml:space="preserve"><value>Bild entfernen</value></data>
+  <data name="Person.NewPhoto" xml:space="preserve"><value>Das neue Bild</value></data>
+  <data name="Person.BadPhoto" xml:space="preserve"><value>Diese Datei lässt sich nicht als Bild anzeigen.</value></data>
 </root>

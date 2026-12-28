@@ -1,1 +1,8 @@
-<span class="cl-avatar" data-cl-swatch="@Swatch" aria-hidden="true">@Text.Initials(Name)</span>
+@if (HasPhoto && Photos.Find(Address) is { } photo)
+{
+    <img class="cl-avatar cl-contact-photo" src="@photo" alt="" />
+}
+else
+{
+    <span class="cl-avatar" data-cl-swatch="@Swatch" aria-hidden="true">@Text.Initials(Name)</span>
+}

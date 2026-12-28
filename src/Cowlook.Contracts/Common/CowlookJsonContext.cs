@@ -105,6 +105,7 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(SharedAddressBookRequest))]
 [JsonSerializable(typeof(ContactQuery))]
 [JsonSerializable(typeof(ContactWindow))]
+[JsonSerializable(typeof(ContactPhotoList))]
 [JsonSerializable(typeof(ContactDetail))]
 [JsonSerializable(typeof(ContactCreateRequest))]
 [JsonSerializable(typeof(ContactChangeRequest))]

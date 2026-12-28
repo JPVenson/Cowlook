@@ -99,6 +99,7 @@ public sealed partial class IsolationTests
             new(scope.PrincipalId, victim.Account), [], new Dictionary<string, AddressBookId>(), Now, _token)),
         ["IContactRepository.SetCheckpointAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Contacts(services).SetCheckpointAsync(
             new(scope.PrincipalId, victim.Account), victim.Groupware.Book, new("stolen", 1, "stolen"), Now, _token)),
+        ["IContactRepository.ListPhotosAsync(PrincipalScope)"] = async (services, scope, _) => await Contacts(services).ListPhotosAsync(scope, 100, _token),
         ["IContactRepository.ListAsync(PrincipalScope)"] = async (services, scope, victim) => await Contacts(services).ListAsync(scope, [victim.Groupware.Book], [], null, 0, 100, _token),
         ["IContactRepository.CountByInitialAsync(PrincipalScope)"] = async (services, scope, victim) =>
         {

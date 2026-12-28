@@ -29,6 +29,9 @@ public sealed record ContactPatch
     /// <summary>Everybody in a distribution list. Members that stay keep their line.</summary>
     public IReadOnlyList<ContactMember>? Members { get; init; }
 
+    /// <summary>Another picture, as JPEG or PNG.</summary>
+    public byte[]? Photo { get; init; }
+
     /// <summary>Removes the picture.</summary>
     public bool RemovePhoto { get; init; }
 }

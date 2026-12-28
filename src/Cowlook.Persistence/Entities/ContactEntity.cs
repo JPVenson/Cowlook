@@ -20,6 +20,7 @@ internal sealed class ContactEntity
     /// <summary>Null for a card that cannot be read.</summary>
     public ContactSummaryDto? Summary { get; set; }
     public ContactKind? Kind { get; set; }
+    public bool HasPhoto { get; set; }
 
     /// <summary>A letter from a to z, or a sign behind them for everything else.</summary>
     public char Initial { get; set; }

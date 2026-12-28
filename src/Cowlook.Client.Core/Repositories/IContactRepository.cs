@@ -15,6 +15,8 @@ public interface IContactRepository
 
     Task<ContactWindow> QueryAsync(ContactQuery query, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<ContactPhoto>> ListPhotosAsync(CancellationToken cancellationToken);
+
     Task<ContactDetail> GetAsync(Guid id, CancellationToken cancellationToken);
 
     Task<ContactDetail> CreateAsync(ContactCreateRequest request, CancellationToken cancellationToken);

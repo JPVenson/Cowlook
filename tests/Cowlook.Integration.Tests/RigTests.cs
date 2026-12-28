@@ -336,6 +336,7 @@ public sealed class RigTests(CowlookServer server)
     public async Task An_address_book_is_shared_with_a_colleague_who_adds_changes_and_leaves_it()
     {
         const string Owner = "plain@rig.test", Colleague = "alias@rig.test";
+        byte[] picture = [0xFF, 0xD8, 0xFF, .. Enumerable.Range(0, 30_000).Select(number => (byte)number)];
         await using var rig = await RigInstallation.StartAsync(server);
         var contract = CowlookJsonContext.Default;
         using var mine = await OpenAsync(Owner);
@@ -348,7 +349,7 @@ public sealed class RigTests(CowlookServer server)
         Assert.Equal(("Harbour people", true), (made.Name, made.CanDelete));
         try
         {
-            await SendAsync(mine, HttpMethod.Post, "contacts", new(Guid.CreateVersion7(), id, new(Company: "Ropes Ltd")), contract.ContactCreateRequest, contract.ContactDetail);
+            await SendAsync(mine, HttpMethod.Post, "contacts", new(Guid.CreateVersion7(), id, new(Company: "Ropes Ltd", Emails: [new("ropes@example.org")], Photo: picture)), contract.ContactCreateRequest, contract.ContactDetail);
             Assert.Equal("Harbour crew", (await SendAsync(mine, HttpMethod.Patch, $"address-books/{id}", new("Harbour crew"), contract.AddressBookChangeRequest, contract.AddressBookSummary)).Name);
             using (var unknown = await mine.PutAsJsonAsync($"api/v1/address-books/{id}/access", new("nobody-there@rig.test"), contract.AddressBookShareRequest, _token))
             {
@@ -372,7 +373,9 @@ public sealed class RigTests(CowlookServer server)
             }
 
             var people = await SendAsync(theirs, HttpMethod.Post, "contacts/query", new([added.Id]), contract.ContactQuery, contract.ContactWindow);
-            Assert.Equal("Ropes Ltd", Assert.Single(people.Items).DisplayName);
+            var ropes = Assert.Single(people.Items);
+            Assert.Equal(("Ropes Ltd", true), (ropes.DisplayName, ropes.HasPhoto));
+            Assert.Equal(picture, await theirs.GetByteArrayAsync($"api/v1/contacts/{ropes.ContactId}/photo", _token));
             using (var refused = await theirs.PostAsJsonAsync("api/v1/contacts", new(Guid.CreateVersion7(), added.Id, new(Company: "Sails Ltd")), contract.ContactCreateRequest, _token))
             {
                 await refused.AssertProblemAsync(403, ProblemCodes.PermissionDenied);

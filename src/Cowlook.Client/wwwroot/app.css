@@ -237,6 +237,7 @@ body { margin: 0; }
 .cl-other-lines { grid-area: 2 / 3 / 3 / 5; display: grid; gap: 1px; min-inline-size: 0; }
 .cl-preview-line { font-size: 13px; color: var(--cl-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cl-rows .cl-row:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.cl-contact-photo { object-fit: cover; }
 .cl-avatar[data-cl-swatch="1"] { color: var(--cl-lilac-ink); background: var(--cl-lilac); }
 .cl-avatar[data-cl-swatch="2"] { color: var(--cl-rose-ink); background: var(--cl-rose); }
 .cl-avatar[data-cl-swatch="3"] { color: var(--cl-mint-ink); background: var(--cl-mint); }

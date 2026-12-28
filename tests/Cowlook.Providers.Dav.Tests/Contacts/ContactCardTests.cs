@@ -65,6 +65,21 @@ public sealed class ContactCardTests
         Assert.Null(Parser.ReadPhoto(text, ParseLimits.Stored));
     }
 
+    [Theory]
+    [InlineData(ContactCardVersion.V3, "PHOTO;ENCODING=b;TYPE=JPEG:/9j/")]
+    [InlineData(ContactCardVersion.V4, "PHOTO:data:image/jpeg;base64,/9j/")]
+    public void A_picture_is_written_as_its_version_wants_it_and_replaces_the_old_one(ContactCardVersion version, string line)
+    {
+        byte[] picture = [0xFF, 0xD8, 0xFF, .. Enumerable.Repeat((byte)7, 5_000)];
+        var raw = Editor.Create(new() { Uid = "1", DisplayName = "Ann", Photo = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A] }, version, Samples.Now);
+        var changed = Editor.Update(raw, new() { Photo = picture }, Samples.Now);
+        Assert.Contains(line, changed, StringComparison.Ordinal);
+        Assert.DoesNotContain("PNG", changed, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(picture, Parser.ReadPhoto(changed, ParseLimits.Stored));
+        Assert.Null(Read(Editor.Update(changed, new() { RemovePhoto = true }, Samples.Now)).Photo);
+        Assert.Throws<ArgumentException>(() => Editor.Update(raw, new() { Photo = [1, 2, 3] }, Samples.Now));
+    }
+
     [Fact]
     public void Distribution_lists_have_members()
     {

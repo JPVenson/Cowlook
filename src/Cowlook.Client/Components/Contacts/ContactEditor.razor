@@ -23,6 +23,29 @@
     }
     else
     {
+        <div class="cl-form-photo">
+            @if (Form.Photo is { } photo)
+            {
+                <img class="cl-avatar cl-contact-photo" src="data:image/jpeg;base64,@Convert.ToBase64String(photo)" alt="@Text["Person.NewPhoto"]" />
+            }
+            else if (Stored is { HasPhoto: true } contact && !Form.RemovesPhoto)
+            {
+                <ContactAvatar Contact="contact" />
+            }
+            else
+            {
+                <Avatar Name="@Called" Address="@(Form.Emails is [{ Text.Length: > 0 } address, ..] ? address.Text : Called)" HasPhoto="false" />
+            }
+            <button type="button" class="cl-text-link" data-cl-command="people.photo.choose" @onclick="ChoosePhotoAsync">@Text["Person.ChoosePhoto"]</button>
+            @if (HasPhoto)
+            {
+                <button type="button" class="cl-text-link" data-cl-command="people.photo.remove" @onclick="() => (Form.Photo, Form.RemovesPhoto) = (null, true)">@Text["Person.RemovePhoto"]</button>
+            }
+            @if (hasBadPhoto)
+            {
+                <small class="cl-danger" role="alert">@Text["Person.BadPhoto"]</small>
+            }
+        </div>
         <div class="cl-form-pair">
             <label>@Text["Person.Given"]<input maxlength="100" @bind="Form.Given" @bind:event="oninput" @ref="first" /></label>
             <label>@Text["Person.Family"]<input maxlength="100" @bind="Form.Family" @bind:event="oninput" /></label>

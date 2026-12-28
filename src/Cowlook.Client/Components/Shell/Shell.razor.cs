@@ -36,6 +36,7 @@ public sealed partial class Shell : IAsyncDisposable
     [Inject] private IOutboxService Outbox { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;
+    [Inject] private IPhotoService Photos { get; set; } = default!;
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
@@ -116,6 +117,7 @@ public sealed partial class Shell : IAsyncDisposable
             _ = Live.RunAsync();
             await Outbox.LoadAsync();
             await Categories.LoadAsync();
+            _ = Photos.LoadAsync();
             showsAgenda = Settings.ShowsAgenda && await HasRoomForAgendaAsync();
         }
     }

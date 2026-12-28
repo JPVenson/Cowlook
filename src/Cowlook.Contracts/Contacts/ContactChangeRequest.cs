@@ -7,6 +7,7 @@ namespace Cowlook.Contracts;
 /// <param name="Emails">The whole list.</param>
 /// <param name="Phones">The whole list.</param>
 /// <param name="Addresses">The whole list.</param>
+/// <param name="Photo">Another picture as JPEG or PNG, at most 64 KiB.</param>
 /// <param name="Members">Everybody in a distribution list who has an address. Of a list only this, the display name and the notes can change.</param>
 public sealed record ContactChangeRequest(
     ContactName? Name = null,
@@ -21,4 +22,5 @@ public sealed record ContactChangeRequest(
     [ItemCount(20)] IReadOnlyList<ContactAddress>? Addresses = null,
     ContactBirthday? Birthday = null,
     bool RemoveBirthday = false,
-    [ItemCount(200)] IReadOnlyList<ContactMemberDraft>? Members = null);
+    [ItemCount(200)] IReadOnlyList<ContactMemberDraft>? Members = null,
+    [ItemCount(64 * 1024)] byte[]? Photo = null);

@@ -3,6 +3,7 @@ using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Providers;
+using Cowlook.Core.Rendering;
 using Cowlook.Core.Repositories;
 using NodaTime;
 using Model = Cowlook.Core.Contacts;
@@ -14,6 +15,9 @@ internal sealed class ContactService(
     Model.IContactCardEditor editor, TimeProvider clock) : IContactService
 {
     private const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#";
+
+    /// <summary>The whole list goes to the browser. Whoever knows more people sees initials for the rest.</summary>
+    private const int MaxPhotos = 2_000;
 
     public async Task<IReadOnlyList<AddressBookSummary>> ListBooksAsync(PrincipalScope scope, CancellationToken cancellationToken)
     {
@@ -138,7 +142,8 @@ internal sealed class ContactService(
             Birthday = ToBirthday(draft.Birthday, "/contact/birthday"),
             Organization = ToOrganization(draft.Company, draft.Department),
             JobTitle = Clean(draft.JobTitle),
-            Note = Clean(draft.Notes)
+            Note = Clean(draft.Notes),
+            Photo = CheckPhoto(draft.Photo, "/contact/photo")
         }, book.Listed.CardVersion, Now());
         await engine.RunAsync(account, async (providers, services) =>
         {
@@ -150,6 +155,7 @@ internal sealed class ContactService(
 
     public async Task<ContactDetail> ChangeAsync(PrincipalScope scope, Guid id, ContactChangeRequest request, string? ifMatch, CancellationToken cancellationToken)
     {
+        var photo = CheckPhoto(request.Photo, "/photo");
         var members = request.Members is { } wantedMembers ? await FindMembersAsync(scope, new(id), wantedMembers, cancellationToken) : null;
         await WriteAsync(scope, new(id), ifMatch, raw =>
         {
@@ -181,6 +187,7 @@ internal sealed class ContactService(
                 Organization = GroupwareInput.ChangeIf(request.Company is not null || request.Department is not null, organization),
                 JobTitle = GroupwareInput.ToChange(request.JobTitle),
                 Note = GroupwareInput.ToChange(request.Notes),
+                Photo = photo,
                 RemovePhoto = request.RemovePhoto
             }, Now());
         }, cancellationToken);
@@ -189,8 +196,15 @@ internal sealed class ContactService(
 
     public Task DeleteAsync(PrincipalScope scope, Guid id, string? ifMatch, CancellationToken cancellationToken) => WriteAsync(scope, new(id), ifMatch, _ => null, cancellationToken);
 
+    public async Task<ContactPhotoList> ListPhotosAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
+        new([.. (await contacts.ListPhotosAsync(scope, MaxPhotos, cancellationToken)).SelectMany(row => row.Emails.Select(address => new ContactPhoto(address, row.Id.Value, GroupwareMapping.ToEtag(row.Change))))]);
+
     public async Task<byte[]> ReadPhotoAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
         indexer.ReadPhoto((await FindAsync(contacts, scope, new(id), cancellationToken)).Raw!) ?? throw new ResourceNotFoundException("photo");
+
+    /// <summary>Only what phones and SOGo show as well. The bytes tell what it is, not a name.</summary>
+    private static byte[]? CheckPhoto(byte[]? photo, string pointer) => photo is null || RasterImage.Detect(photo) is "image/jpeg" or "image/png" ? photo
+        : throw GroupwareRefusedException.Invalid(pointer, "This is no JPEG or PNG picture.");
 
     /// <summary>New contacts need a place, so the usual address book stays.</summary>
     private static bool CanDelete(AddressBookDto book) => book.Listed.Capabilities.HasFlag(Model.AddressBookCapabilities.Delete) && !book.Listed.IsDefault;

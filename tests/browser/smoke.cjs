@@ -859,7 +859,19 @@ async function checkPeople(page, screenshot) {
     await page.locator(".cl-contact-form input").nth(0).fill("Ada");
     await page.locator(".cl-contact-form input").nth(1).fill(family);
     await page.locator('.cl-contact-form input[type="email"]').fill("ada@example.org");
+    // A picture is made small by the browser before it is stored.
+    const drawn = await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        [canvas.width, canvas.height] = [600, 900];
+        canvas.getContext("2d").fillRect(100, 100, 300, 500);
+        return canvas.toDataURL("image/png").split(",")[1];
+    });
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), command(page, "people.photo.choose").click()]);
+    await chooser.setFiles([{name: "ada.png", mimeType: "image/png", buffer: Buffer.from(drawn, "base64")}]);
+    await page.locator(".cl-form-photo img").waitFor();
     await command(page, "people.save").click();
+    await page.locator('.cl-contact[aria-busy="false"] img.cl-avatar').waitFor();
+    assert.equal(await page.locator(".cl-contact img.cl-avatar").evaluate(async image => { await image.decode(); return image.naturalWidth; }), 256);
     await person.waitFor();
     await page.locator(".cl-search input").click();
     await page.keyboard.type(family.toLowerCase());

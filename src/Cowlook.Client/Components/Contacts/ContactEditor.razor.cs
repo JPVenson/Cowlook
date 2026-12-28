@@ -4,11 +4,12 @@ using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace Cowlook.Client.Components.Contacts;
 
 /// <summary>The form for a new contact and for one that is changed.</summary>
-public sealed partial class ContactEditor
+public sealed partial class ContactEditor : IAsyncDisposable
 {
     /// <summary>In the list of uses: the name another program gave an entry, as long as nobody chooses another.</summary>
     private const string OwnLabel = "label";
@@ -16,13 +17,18 @@ public sealed partial class ContactEditor
     private static readonly string[] Uses = ["work", "home", "other"];
     private static readonly string[] Kinds = ["voice", "mobile", "fax", "pager"];
 
-    private bool showsNames, isRefused;
+    private bool showsNames, isRefused, hasBadPhoto;
+    private ScriptModule? module;
     private ElementReference first;
     private RecipientField? members;
 
+    [Inject] private IJSRuntime Script { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public ContactForm Form { get; set; } = default!;
     [Parameter] public bool IsNew { get; set; }
+
+    /// <summary>The contact as it is stored, for its picture.</summary>
+    [Parameter] public ContactSummary? Stored { get; set; }
 
     /// <summary>The books a new contact can go to.</summary>
     [Parameter] public IReadOnlyList<AddressBookSummary> Books { get; set; } = [];
@@ -42,9 +48,15 @@ public sealed partial class ContactEditor
 
     private string Title => Form.IsList ? IsNew ? "Person.NewList" : "Person.EditList" : IsNew ? "Person.New" : "Person.EditTitle";
 
+    private string Called => string.Join(' ', new[] { Form.Given, Form.Family }.Where(part => part.Length > 0)) is { Length: > 0 } name ? name : Form.Company;
+
+    private bool HasPhoto => Form.Photo is not null || (Stored is { HasPhoto: true } && !Form.RemovesPhoto);
+
     private bool HasWrongMember => Form.Members.Any(member => !RecipientParser.IsAddress(member.Address));
 
     private bool IsConflict => Problem == ProblemCodes.StateMismatch;
+
+    public ValueTask DisposeAsync() => module?.DisposeAsync() ?? ValueTask.CompletedTask;
 
     protected override void OnInitialized()
     {
@@ -71,6 +83,18 @@ public sealed partial class ContactEditor
         if (firstRender)
         {
             await first.FocusAsync();
+        }
+    }
+
+    /// <summary>The browser makes a small square of it, so that no phone has to carry a photo of several megabytes.</summary>
+    private async Task ChoosePhotoAsync()
+    {
+        module ??= new(Script, "./Components/Contacts/ContactEditor.razor.js");
+        var chosen = await module.GetAsync<string?>("choose", "");
+        hasBadPhoto = chosen is "";
+        if (chosen is { Length: > 0 })
+        {
+            Form.Photo = Convert.FromBase64String(chosen);
         }
     }
 

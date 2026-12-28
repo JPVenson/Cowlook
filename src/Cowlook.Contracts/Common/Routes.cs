@@ -94,6 +94,7 @@ public static class Routes
     public const string SharedAddressBooks = "shared-address-books";
     public const string Contacts = "contacts";
     public const string ContactWindow = "contacts/query";
+    public const string ContactPhotos = "contact-photos";
     public const string ClientErrors = "diagnostics/client-errors";
 
     /// <summary>Page outside the API.</summary>

@@ -1,5 +1,6 @@
 using Cowlook.Core.Calendar;
 using Cowlook.Core.Contacts;
+using Cowlook.Core.Rendering;
 using Cowlook.Providers.Dav.Calendars;
 using Cowlook.Providers.Dav.Text;
 using NodaTime;
@@ -29,7 +30,8 @@ internal sealed class ContactCardEditor : IContactCardEditor
             Birthday = new(draft.Birthday),
             Organization = new(draft.Organization),
             JobTitle = new(draft.JobTitle),
-            Note = new(draft.Note)
+            Note = new(draft.Note),
+            Photo = draft.Photo
         });
         Stamp(card, now);
         return ContentDocument.Create(card).Write();
@@ -170,7 +172,14 @@ internal sealed class ContactCardEditor : IContactCardEditor
             UpdateMembers(card, members, isVersion4);
         }
 
-        if (patch.RemovePhoto)
+        if (patch.Photo is { } photo)
+        {
+            var type = RasterImage.Detect(photo) ?? throw new ArgumentException("The picture is none.", nameof(patch));
+            card.RemoveAll("PHOTO");
+            card.Add(isVersion4 ? ContentLine.Create("PHOTO", $"data:{type};base64,{Convert.ToBase64String(photo)}")
+                : ContentLine.Create("PHOTO", Convert.ToBase64String(photo), ContentParameter.Create("ENCODING", "b"), ContentParameter.Create("TYPE", type["image/".Length..].ToUpperInvariant())));
+        }
+        else if (patch.RemovePhoto)
         {
             card.RemoveAll("PHOTO");
         }

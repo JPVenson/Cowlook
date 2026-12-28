@@ -12,6 +12,9 @@ public sealed class ContactsController(IContactService contacts) : ApiController
     [HttpPost(Routes.ContactWindow), RequestSizeLimit(16 * 1024), TakesBody, Problems(ProblemCodes.NotFound)]
     public Task<ContactWindow> QueryAsync([FromBody] ContactQuery query, CancellationToken cancellationToken) => contacts.QueryAsync(Scope, query, cancellationToken);
 
+    [HttpGet(Routes.ContactPhotos)]
+    public Task<ContactPhotoList> ListPhotosAsync(CancellationToken cancellationToken) => contacts.ListPhotosAsync(Scope, cancellationToken);
+
     [HttpGet(Routes.Contacts + "/{contactId:guid}"), Problems(ProblemCodes.NotFound)]
     public Task<ContactDetail> GetAsync(Guid contactId, CancellationToken cancellationToken) => contacts.GetAsync(Scope, contactId, cancellationToken);
 

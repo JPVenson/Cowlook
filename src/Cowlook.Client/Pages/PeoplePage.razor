@@ -21,7 +21,7 @@
             }
             @if (form is { } open)
             {
-                <ContactEditor @key="open" Form="open" IsNew="edited is null" Books="[.. Contacts.Books.Where(book => book.CanWrite)]" BookId="bookId" BookChosen="id => bookId = id" Problem="@formProblem"
+                <ContactEditor @key="open" Form="open" IsNew="edited is null" Stored="edited?.Summary" Books="[.. Contacts.Books.Where(book => book.CanWrite)]" BookId="bookId" BookChosen="id => bookId = id" Problem="@formProblem"
                                Saved="() => SaveAsync(false)" KeepMine="() => SaveAsync(true)" OtherTaken="CloseForm" Closed="CancelAsync" />
             }
             else if (Contacts.Selected is { } contact)

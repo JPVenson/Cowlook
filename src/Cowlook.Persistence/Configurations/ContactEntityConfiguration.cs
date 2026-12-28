@@ -23,6 +23,7 @@ internal sealed class ContactEntityConfiguration : IEntityTypeConfiguration<Cont
         builder.Property(row => row.Raw).HasColumnName("raw");
         builder.Property(row => row.Uid).HasColumnName("uid").UseCollation(Schemas.ByteOrder);
         builder.Property(row => row.Summary).HasColumnName("summary").HasDocument();
+        builder.Property(row => row.HasPhoto).HasColumnName("has_photo");
         builder.Property(row => row.Kind).HasColumnName("kind").HasConversion<string>();
         builder.Property(row => row.Initial).HasColumnName("initial");
         builder.Property(row => row.SortKey).HasColumnName("sort_key").UseCollation(Schemas.ByteOrder);

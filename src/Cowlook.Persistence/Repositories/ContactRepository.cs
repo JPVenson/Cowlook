@@ -88,6 +88,13 @@ internal sealed class ContactRepository(CowlookDbContext database) : IContactRep
         return counts.ToDictionary(item => item.Key == NoLetter ? '#' : char.ToUpperInvariant(item.Key), item => item.Count);
     }
 
+    public async Task<IReadOnlyList<ContactPhotoDto>> ListPhotosAsync(PrincipalScope scope, int limit, CancellationToken cancellationToken)
+    {
+        var rows = await database.Contacts.Where(row => row.Account!.PrincipalId == scope.PrincipalId.Value && row.HasPhoto).OrderBy(row => row.Id).Take(limit)
+            .Select(row => new { row.Id, row.Summary, row.Change }).ToArrayAsync(cancellationToken);
+        return [.. rows.Where(row => row.Summary is { Emails.Count: > 0 }).Select(row => new ContactPhotoDto(new(row.Id), row.Summary!.Emails, row.Change))];
+    }
+
     public Task<ContactDto?> FindAsync(PrincipalScope scope, ContactId id, CancellationToken cancellationToken) =>
         database.Contacts.Where(row => row.Account!.PrincipalId == scope.PrincipalId.Value && row.Id == id.Value && row.Summary != null)
             .Select(row => new ContactDto(new ContactId(row.Id), new AccountId(row.AccountId), new AddressBookId(row.AddressBookId), row.RemoteKey,
@@ -160,7 +167,7 @@ internal sealed class ContactRepository(CowlookDbContext database) : IContactRep
             }
 
             (row.RemoteVersion, row.Raw, row.Uid, row.Summary, row.Change) = (item.RemoteVersion, item.Raw, item.Uid, item.Summary, change);
-            (row.Kind, row.SortKey, row.SearchText) = (item.Summary?.Kind, SearchText.Fold(item.Summary?.SortName ?? ""), item.Summary?.SearchText ?? "");
+            (row.Kind, row.HasPhoto, row.SortKey, row.SearchText) = (item.Summary?.Kind, item.Summary?.HasPhoto == true, SearchText.Fold(item.Summary?.SortName ?? ""), item.Summary?.SearchText ?? "");
             row.Initial = row.SortKey.Length != 0 && char.IsAsciiLetterLower(row.SortKey[0]) ? row.SortKey[0] : NoLetter;
         }
 

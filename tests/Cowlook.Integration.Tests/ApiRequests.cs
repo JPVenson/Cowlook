@@ -139,6 +139,7 @@ internal static partial class ApiRequests
         ["getSharedAddressBooks"] = new("GET shared-address-books?accountId={accountId}&owner=ben@example.test", Refusal: HttpStatusCode.UnprocessableEntity),
         ["postSharedAddressBooks"] = new("""POST shared-address-books {"accountId":"{accountId}","owner":"ben@example.test","key":"personal"}""", Refusal: HttpStatusCode.UnprocessableEntity),
         ["postContactWindow"] = new("""POST contacts/query {"addressBookIds":["{addressBookId}"]}"""),
+        ["getContactPhotos"] = new("GET contact-photos"),
         ["getContact"] = new("GET contacts/{contactId}"),
         ["postContacts"] = new("""POST contacts {"id":"01a2b409-7ef6-7305-877e-000000000005","addressBookId":"{addressBookId}","contact":{"name":{"given":"New","family":"Person"}}}""", Ok),
         ["patchContact"] = new("""PATCH contacts/{contactId} {"company":"Renamed"}""", Ok),

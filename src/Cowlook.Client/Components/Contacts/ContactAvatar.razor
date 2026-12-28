@@ -1,6 +1,6 @@
 @if (Contact.HasPhoto)
 {
-    <img class="cl-avatar cl-contact-photo" src="@($"/{Contracts.Routes.ApiPrefix}/{Contracts.Routes.Contacts}/{Contact.ContactId}/photo?v={Uri.EscapeDataString(Contact.Etag)}")" alt="" loading="lazy" />
+    <img class="cl-avatar cl-contact-photo" src="@IPhotoService.AddressOf(Contact.ContactId, Contact.Etag)" alt="" loading="lazy" />
 }
 else if (Contact.Kind != "person")
 {
@@ -8,5 +8,5 @@ else if (Contact.Kind != "person")
 }
 else
 {
-    <Avatar Name="@Contact.DisplayName" Address="@(Contact.Email ?? Contact.DisplayName)" />
+    <Avatar Name="@Contact.DisplayName" Address="@(Contact.Email ?? Contact.DisplayName)" HasPhoto="false" />
 }

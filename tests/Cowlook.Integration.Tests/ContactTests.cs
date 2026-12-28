@@ -267,6 +267,20 @@ public sealed class ContactTests(CowlookServer server)
         Assert.False(changed.Summary.HasPhoto);
         Assert.Contains("X-PHONE:keep", await DavServer.Current.GetAsync(user, $"{user}/people/a.vcf"));
 
+        // Somebody chooses one, for a contact that exists and for a new one. It can be read by everybody else.
+        changed = await client.SendAsync("PATCH", $"contacts/{IdOf("With Picture")}", new(Photo: Convert.FromBase64String(Picture)), Contract.ContactChangeRequest, Contract.ContactDetail);
+        Assert.True(changed.Summary.HasPhoto);
+        Assert.Contains("PHOTO;ENCODING=b;TYPE=PNG:", await DavServer.Current.GetAsync(user, $"{user}/people/a.vcf"));
+        var made = await client.SendAsync("POST", "contacts", new(Guid.CreateVersion7(), null, new(new("Ada"), Photo: Convert.FromBase64String(Picture))), Contract.ContactCreateRequest, Contract.ContactDetail);
+        Assert.Equal(Convert.FromBase64String(Picture), await plain.GetByteArrayAsync($"api/v1/contacts/{made.Summary.ContactId}/photo", _token));
+
+        // Wherever somebody appears by their address, the picture can stand beside it.
+        made = await client.SendAsync("PATCH", $"contacts/{made.Summary.ContactId}", new(Emails: [new("ada@example.org"), new("ada@home.example")]), Contract.ContactChangeRequest, Contract.ContactDetail);
+        var photos = (await client.GetAsync("contact-photos", Contract.ContactPhotoList)).Items.Where(photo => photo.ContactId == made.Summary.ContactId);
+        Assert.Equal([new("ada@example.org", made.Summary.ContactId, made.Summary.Etag), new("ada@home.example", made.Summary.ContactId, made.Summary.Etag)], photos);
+        using var refused = await client.SendAsync("PATCH", $"contacts/{made.Summary.ContactId}", new(Photo: "<svg/>"u8.ToArray()), Contract.ContactChangeRequest);
+        await refused.AssertProblemAsync(400, ProblemCodes.ValidationFailed);
+
         Guid IdOf(string name) => items.Single(contact => contact.DisplayName == name).ContactId;
     }
 }
