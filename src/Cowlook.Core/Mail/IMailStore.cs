@@ -53,9 +53,10 @@ public interface IMailStore : IAsyncDisposable
     /// <summary>Removes exactly these messages for good.</summary>
     Task DeleteAsync(RemoteLocation location, CancellationToken cancellationToken);
 
-    /// <param name="isDraft">Whether the message is unfinished. It is stored as read either way.</param>
+    /// <param name="isDraft">Whether the message is unfinished.</param>
+    /// <param name="isRead">Whether the person knows it already.</param>
     Task<AppendedMessage> AppendAsync(
-        string path, Stream message, bool isDraft, DateTimeOffset receivedAt, CancellationToken cancellationToken);
+        string path, Stream message, bool isDraft, DateTimeOffset receivedAt, CancellationToken cancellationToken, bool isRead = true);
 
     /// <param name="parentPath">Null for the top level.</param>
     /// <returns>The path of the new folder.</returns>

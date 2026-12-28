@@ -102,12 +102,17 @@
     <Editor Label="@Text["Message"]" Html="@Session.Html" Version="Session.Loads" HtmlChanged="@(html => Compose.Edit(Session, content => content with { Html = html }))" Command="RunAsync"
             FilesAdded="AddFilesAsync" Progressed="(key, percent) => Compose.NoteProgress(Session, key, percent)" Uploaded="EndUpload" @ref="editor">
         <button type="button" class="cl-icon-button" data-cl-command="compose.insertPicture" title="@Text["InsertPicture"]" aria-label="@Text["InsertPicture"]" @onclick="() => PickAsync(isInline: true)"><Icon Name="picture" /></button>
+        <Menu Label="@Text["Templates"]" Icon="template" Command="compose.templates" Items="TemplateItems" />
         <Menu Label="@Text["Signature"]" Icon="signature" Command="compose.insertSignature" Items="SignatureItems" />
     </Editor>
 </section>
 @if (question is { } asked)
 {
     <div class="cl-overlay"><TextDialog Title="@asked.Title" Message="@asked.Message" ConfirmLabel="@asked.Confirm" Confirmed="@(_ => AnswerAsync(asked))" Cancelled="() => question = null" /></div>
+}
+@if (namesTemplate)
+{
+    <div class="cl-overlay"><TextDialog Title="@Text["SaveAsTemplate"]" ConfirmLabel="@Text["Save"]" HasInput Value="@Session.Subject" Confirmed="SaveTemplateAsync" Cancelled="() => namesTemplate = false" /></div>
 }
 @if (picksTime)
 {

@@ -30,16 +30,16 @@ public sealed partial class ComposeSettingsPage : IDisposable
 
     private static Guid? Read(ChangeEventArgs args) => Guid.TryParse(args.Value as string, out var id) ? id : null;
 
-    private void Edit(Signature? signature)
+    private void Edit(Signature? signature, bool isTemplate)
     {
-        edited = signature ?? new(Guid.Empty, Senders.Options.Identities[0].AccountId, "", "");
+        edited = signature ?? new(Guid.Empty, Senders.Options.Identities[0].AccountId, "", "", isTemplate);
         (signatureName, signatureHtml) = (edited.Name, edited.Html);
     }
 
     private async Task SaveSignatureAsync()
     {
         var html = await editor!.ReadAsync();
-        if (await Senders.PutSignatureAsync(new(edited!.Id == Guid.Empty ? null : edited.Id, edited.AccountId, signatureName.Trim(), html)))
+        if (await Senders.PutSignatureAsync(new(edited!.Id == Guid.Empty ? null : edited.Id, edited.AccountId, signatureName.Trim(), html, edited.IsTemplate)))
         {
             edited = null;
         }

@@ -53,8 +53,12 @@ internal sealed class MailText(string language, string fallback)
         "archive" => this["Archive"],
         "trash" => this["Trash"],
         "junk" => this["Junk"],
+        "snoozed" => this["Snoozed"],
         _ => folder is { IsShared: true, Name: "INBOX" } ? this["Inbox"] : folder.Name
     };
+
+    /// <summary>The usual five have no name of their own, so that everybody reads them in their language.</summary>
+    public string CategoryName(Category category) => category.Name ?? this[$"Category.{category.Keyword.TrimStart('$')}"];
 
     /// <summary>Names of a few people, and how many more there are.</summary>
     public string People(IReadOnlyList<MailAddress> people, int count)

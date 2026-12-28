@@ -68,6 +68,13 @@ public interface IMailService
 
     Task UndoAsync();
 
+    /// <summary>Cleans up what one sender has sent into the open folder.</summary>
+    /// <param name="address">Of the sender.</param>
+    /// <param name="keepsLatest">Keep the newest message.</param>
+    /// <param name="olderThan">Take only what is older, or null for everything.</param>
+    /// <returns>How many messages it was.</returns>
+    Task<int> SweepAsync(string address, MessageAction action, bool keepsLatest, DateTimeOffset? olderThan);
+
     Task RefreshFoldersAsync();
 
     /// <param name="folderIds">Folders whose messages have changed, or null for any.</param>

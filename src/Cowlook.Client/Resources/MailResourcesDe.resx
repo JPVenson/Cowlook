@@ -188,4 +188,38 @@
   <data name="RememberedSenders" xml:space="preserve"><value>Zuletzt verwendete Adressen</value></data>
   <data name="RememberedSendersLede" xml:space="preserve"><value>Adressen, die Sie in das Von-Feld eingegeben und zum Senden verwendet haben.</value></data>
   <data name="KeepSender" xml:space="preserve"><value>Als Absender behalten</value></data>
+  <data name="Categorize" xml:space="preserve"><value>Kategorisieren</value></data>
+  <data name="ManageCategories" xml:space="preserve"><value>Kategorien verwalten…</value></data>
+  <data name="RemoveLabel" xml:space="preserve"><value>{0} entfernen</value></data>
+  <data name="Category.label1" xml:space="preserve"><value>Wichtig</value></data>
+  <data name="Category.label2" xml:space="preserve"><value>Arbeit</value></data>
+  <data name="Category.label3" xml:space="preserve"><value>Persönlich</value></data>
+  <data name="Category.label4" xml:space="preserve"><value>Zu erledigen</value></data>
+  <data name="Category.label5" xml:space="preserve"><value>Später</value></data>
+  <data name="Snooze" xml:space="preserve"><value>Später erinnern</value></data>
+  <data name="SnoozeUntil" xml:space="preserve"><value>Wieder anzeigen am</value></data>
+  <data name="Snoozed" xml:space="preserve"><value>Zurückgestellt</value></data>
+  <data name="LaterToday" xml:space="preserve"><value>Später am Tag</value></data>
+  <data name="ThisWeekend" xml:space="preserve"><value>Dieses Wochenende</value></data>
+  <data name="Sweep" xml:space="preserve"><value>Aufräumen</value></data>
+  <data name="SweepAll" xml:space="preserve"><value>Alles von diesem Absender löschen</value></data>
+  <data name="SweepKeepLatest" xml:space="preserve"><value>Neueste behalten, Rest löschen</value></data>
+  <data name="SweepOld" xml:space="preserve"><value>Alles löschen, was älter als 10 Tage ist</value></data>
+  <data name="SweepQuestion" xml:space="preserve"><value>Nachrichten von {0} aufräumen?</value></data>
+  <data name="SweepHintAll" xml:space="preserve"><value>Alle Nachrichten dieses Absenders in „{0}“ kommen in den Papierkorb.</value></data>
+  <data name="SweepHintKeepLatest" xml:space="preserve"><value>Alle Nachrichten dieses Absenders in „{0}“ außer der neuesten kommen in den Papierkorb.</value></data>
+  <data name="SweepHintOld" xml:space="preserve"><value>Nachrichten dieses Absenders in „{0}“, die älter als 10 Tage sind, kommen in den Papierkorb.</value></data>
+  <data name="BlockSender" xml:space="preserve"><value>Absender blockieren</value></data>
+  <data name="BlockQuestion" xml:space="preserve"><value>{0} blockieren?</value></data>
+  <data name="BlockHint" xml:space="preserve"><value>Diese Nachricht und alles, was künftig von dort kommt, landet im Junk-Ordner. In den Regeln können Sie das zurücknehmen.</value></data>
+  <data name="Block" xml:space="preserve"><value>Blockieren</value></data>
+  <data name="BlockedSenders" xml:space="preserve"><value>Blockierte Absender</value></data>
+  <data name="SettingsCategoriesPage" xml:space="preserve"><value>Kategorien</value></data>
+  <data name="SettingsCategoriesLede" xml:space="preserve"><value>Kategorien werden bei Ihren Nachrichten gespeichert, sodass auch andere Mailprogramme sie anzeigen können.</value></data>
+  <data name="ColourOf" xml:space="preserve"><value>Farbe von {0}</value></data>
+  <data name="CategoryNameLabel" xml:space="preserve"><value>Name der Kategorie</value></data>
+  <data name="NewCategory" xml:space="preserve"><value>Neue Kategorie</value></data>
+  <data name="NewCategoryColour" xml:space="preserve"><value>Farbe der neuen Kategorie</value></data>
+  <data name="DeleteCategoryQuestion" xml:space="preserve"><value>Kategorie {0} löschen?</value></data>
+  <data name="DeleteCategoryHint" xml:space="preserve"><value>Ihre Nachrichten bleiben unverändert. Andere Programme zeigen die Kategorie möglicherweise weiter an.</value></data>
 </root>

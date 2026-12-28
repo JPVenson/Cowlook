@@ -10,6 +10,9 @@ public static class FolderRoles
     public const string Junk = "junk";
     public const string Trash = "trash";
 
+    /// <summary>Where messages wait that somebody wants to see again later. cowlook creates it when it is needed.</summary>
+    public const string Snoozed = "snoozed";
+
     /// <summary>In the order in which they are shown.</summary>
-    public static readonly IReadOnlyList<string> All = [Inbox, Drafts, Sent, Archive, Junk, Trash];
+    public static readonly IReadOnlyList<string> All = [Inbox, Snoozed, Drafts, Sent, Archive, Junk, Trash];
 }

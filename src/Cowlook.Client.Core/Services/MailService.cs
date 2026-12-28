@@ -13,6 +13,9 @@ public sealed class MailService : IMailService
 
     /// <summary>What the server takes in one request.</summary>
     private const int MaxSearchedFolders = 200;
+    private const int MaxBatch = 1000;
+    private const int SweepPage = 200;
+    private const int MaxSwept = 20_000;
 
     private readonly IMailRepository _repository;
     private readonly ClientSession _session;
@@ -157,6 +160,46 @@ public sealed class MailService : IMailService
 
         _undo = [.. undo];
         Changed?.Invoke();
+    }
+
+    public async Task<int> SweepAsync(string address, MessageAction action, bool keepsLatest, DateTimeOffset? olderThan)
+    {
+        if (Folder is not { } folder)
+        {
+            return 0;
+        }
+
+        var found = new List<MessageSummary>();
+        try
+        {
+            for (int position = 0, total = 1; position < total && found.Count < MaxSwept; position += SweepPage)
+            {
+                var window = await _repository.QueryAsync(new(new([folder.Id]), new(From: address, Before: olderThan), Position: position, Limit: SweepPage), _session.Lifetime);
+
+                // The filter looks for a part of the address, so somebody with a longer one would be hit as well.
+                found.AddRange(window.Items.Select(row => row.Message).Where(message => message.From?.Address.Equals(address, StringComparison.OrdinalIgnoreCase) == true));
+                total = window.Total;
+            }
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            HasWriteError = !_session.Lifetime.IsCancellationRequested;
+            _session.EndIfRefused(exception);
+            Changed?.Invoke();
+            return 0;
+        }
+
+        var swept = found.OrderByDescending(message => message.ReceivedAt).Skip(keepsLatest ? 1 : 0).ToArray();
+        var undo = new List<MessageBatchRequest>();
+        foreach (var chunk in swept.Chunk(MaxBatch))
+        {
+            await ApplyAsync(new MessageBatchRequest(new(MessageIds: [.. chunk.Select(message => message.Id)], SourceFolderId: folder.Id), action));
+            undo.AddRange(_undo);
+        }
+
+        _undo = [.. undo];
+        Changed?.Invoke();
+        return swept.Length;
     }
 
     public async Task UndoAsync()
@@ -390,7 +433,7 @@ public sealed class MailService : IMailService
 
     private static MessageBatchRequest[] CreateUndo(MessageBatchRequest request, MessageBatchResponse answer) => request.Action.Type switch
     {
-        "setRead" or "setFlagged" or "setPinned" when answer.Results.Count != 0 =>
+        "setRead" or "setFlagged" or "setPinned" or "categorize" when answer.Results.Count != 0 =>
             [new(new(MessageIds: [.. answer.Results.Select(result => result.Id)]), request.Action with { Value = !(request.Action.Value ?? true) })],
         "copy" => [],
         _ => [.. answer.Results.Where(result => result.FolderId is not null && result.FolderId != result.PreviousFolderId)

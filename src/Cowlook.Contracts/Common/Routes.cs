@@ -41,6 +41,7 @@ public static class Routes
     public const string RuleRestore = "rules/actions/restore";
     public const string AutomaticReply = "auto-reply";
     public const string Forwarding = "forwarding";
+    public const string Categories = "categories";
     public const string Threads = "threads";
     public const string Stream = "stream";
     public const string States = "states";

@@ -190,7 +190,7 @@ public sealed class ApiTests(CowlookServer server)
         var account = Assert.Single(before.Accounts);
         Assert.Equal(
             [
-                StateTypes.AddressBook, StateTypes.Calendar, StateTypes.Contact, StateTypes.Draft, StateTypes.Event, StateTypes.Folder, StateTypes.Identity, StateTypes.MailboxSettings,
+                StateTypes.AddressBook, StateTypes.Calendar, StateTypes.Category, StateTypes.Contact, StateTypes.Draft, StateTypes.Event, StateTypes.Folder, StateTypes.Identity, StateTypes.MailboxSettings,
                 StateTypes.Message, StateTypes.Outbox, StateTypes.Reminder, StateTypes.Rules, StateTypes.Task
             ],
             account.Value.Keys.Order(StringComparer.Ordinal));

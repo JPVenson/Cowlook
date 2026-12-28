@@ -35,6 +35,8 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(SignatureRequest))]
 [JsonSerializable(typeof(PeopleList))]
 [JsonSerializable(typeof(TrustedSenderList))]
+[JsonSerializable(typeof(Category))]
+[JsonSerializable(typeof(CategoryList))]
 [JsonSerializable(typeof(TrustedSenderRequest))]
 [JsonSerializable(typeof(RuleSetDocument))]
 [JsonSerializable(typeof(RuleSetUpdate))]

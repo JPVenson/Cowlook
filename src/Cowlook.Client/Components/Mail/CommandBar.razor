@@ -34,8 +34,22 @@
             <button data-cl-command="mail.clearSelection" @onclick="Selection.Clear">@Text["ClearSelection"]</button>
         }
     }
+    @if (Targets.Count > 0)
+    {
+        <Menu Label="@Text["Categorize"]" Icon="tag" Command="mail.categorize" ButtonClass="" ShowsLabel Items="CategoryItems" Disabled="Mail.IsApplyingAction" />
+        <Menu Label="@Text["Snooze"]" Icon="clock" Command="mail.snooze" ButtonClass="" ShowsLabel Items="SnoozeItems" Disabled="Mail.IsApplyingAction" />
+        @if (Targets is [{ Message.From: not null }])
+        {
+            <Menu Label="@Text["Sweep"]" Icon="sweep" Command="mail.sweep" ButtonClass="" ShowsLabel Items="SweepItems" Disabled="Mail.IsApplyingAction" />
+        }
+    }
     @if (Mail.CanUndo)
     {
         <button class="cl-undo" data-cl-command="mail.undo" disabled="@Mail.IsApplyingAction" @onclick="Mail.UndoAsync"><Icon Name="reply" /><span>@Text["Undo"]</span></button>
     }
 </div>
+
+@if (picksTime)
+{
+    <div class="cl-overlay"><TimeDialog Title="@Text["SnoozeUntil"]" ConfirmLabel="@Text["Snooze"]" Confirmed="SnoozeAtAsync" Cancelled="() => picksTime = false" /></div>
+}

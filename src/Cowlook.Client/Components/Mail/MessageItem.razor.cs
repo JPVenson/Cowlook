@@ -14,6 +14,7 @@ public sealed partial class MessageItem
 {
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
+    [Inject] private ICategoryService Categories { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public MessageRow Row { get; set; } = default!;
 
@@ -33,6 +34,9 @@ public sealed partial class MessageItem
     [Parameter] public EventCallback<MouseEventArgs> MenuWanted { get; set; }
 
     private MessageSummary Message => Row.Message;
+
+    /// <summary>Only labels the person knows. Programs leave other keywords that mean nothing to people.</summary>
+    private IEnumerable<Category> Labels => Message.Categories.Select(Categories.Find).OfType<Category>();
     private bool IsUnread => Row.Thread is { } thread ? thread.UnreadCount > 0 : Message.IsUnread;
     private bool IsFlagged => Row.Thread?.IsFlagged ?? Message.IsFlagged;
     private bool IsPinned => Row.Thread?.IsPinned ?? Message.IsPinned;

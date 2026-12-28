@@ -19,6 +19,7 @@ public sealed partial class SettingsDialog
         new("rules", "Rules", MailCategory, ["rules", "filter", "sort", "move", "sieve", "Filter"]),
         new("forwarding", "Forwarding", MailCategory, ["forward", "redirect", "Umleitung"]),
         new("reading", "SettingsReading", MailCategory, ["reading", "pane", "position"]),
+        new("categories", "SettingsCategoriesPage", MailCategory, ["category", "label", "kategorie", "etikett", "colour", "farbe"]),
         new("compose", "SettingsCompose", MailCategory, ["compose", "signature", "signatur", "sender", "absender", "undo", "bcc", "reply"]),
         new("appearance", "SettingsAppearance", General, ["theme", "light", "dark"]),
         new("notifications", "SettingsNotifications", General, ["notification", "benachrichtigung", "desktop"]),

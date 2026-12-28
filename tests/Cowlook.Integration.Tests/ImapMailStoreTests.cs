@@ -23,7 +23,8 @@ public sealed class ImapMailStoreTests(CowlookServer server)
         await using var store = await Mail.ConnectAsync(_me);
         await Mail.DeliverAsync(_me, "INBOX", MailServer.Letter("one"));
         var before = (await store.ListFoldersAsync(_token)).ToDictionary(folder => folder.Path);
-        Assert.Equal(FolderRoles.All.Order(), before.Values.Select(folder => folder.SpecialUse!).Order());
+        // cowlook makes the one for snoozed messages itself, when somebody needs it.
+        Assert.Equal(FolderRoles.All.Except([FolderRoles.Snoozed]).Order(), before.Values.Select(folder => folder.SpecialUse!).Order());
         Assert.Equal((1, 1), (before["INBOX"].Total, before["INBOX"].Unread));
 
         await store.ChangeMarksAsync(new("INBOX", await ValidityAsync(store, "INBOX"), [1]), new(IsSeen: true), _token);

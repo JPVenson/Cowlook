@@ -1,4 +1,5 @@
 using Cowlook.Client.Components.Common;
+using Cowlook.Client.Components.Shell;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -12,11 +13,16 @@ public sealed partial class CommandBar : IDisposable
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private ISelectionService Selection { get; set; } = default!;
+    [Inject] private ICategoryService Categories { get; set; } = default!;
+    [Inject] private TimeProvider Clock { get; set; } = default!;
+    [CascadingParameter] private ShellContext Shell { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>The page decides which row comes next.</summary>
     [Parameter] public EventCallback<MessageAction> Act { get; set; }
+
+    private bool picksTime;
 
     private IReadOnlyList<MessageRow> Targets => Selection.RowIds.Count > 0
         ? [.. Selection.RowIds.Select(Mail.FindRow).OfType<MessageRow>()]
@@ -29,11 +35,36 @@ public sealed partial class CommandBar : IDisposable
     private IReadOnlyList<MenuItem> MoveItems => [.. Mail.Folders.Where(folder => folder.IsSelectable && folder.Id != Mail.Folder?.Id)
         .Select(folder => new MenuItem("mail.move.to", Text.FolderName(folder), () => ActAsync(new("move", FolderId: folder.Id)), folder.Role ?? "folder", Depth: DepthOf(folder)))];
 
+    private IReadOnlyList<MenuItem> CategoryItems =>
+    [
+        .. Categories.Items.Select(category =>
+        {
+            var isOn = Targets.All(row => row.Message.Categories.Contains(category.Keyword));
+            return new MenuItem("mail.categorize.one", Text.CategoryName(category), () => ActAsync(new("categorize", !isOn, Category: category.Keyword)), IsChecked: isOn, Colour: category.Color);
+        }),
+        new("mail.categorize.manage", Text["ManageCategories"], OpenCategories, "settings", StartsGroup: true)
+    ];
+
+    private IReadOnlyList<MenuItem> SnoozeItems =>
+    [
+        .. LaterTimes.Create(Clock.GetLocalNow(), includesHours: true).Select(entry => new MenuItem($"mail.snooze.{entry.Label}",
+            $"{Text[entry.Label]} ({entry.Time.ToString("ddd t", Text.Culture)})", () => ActAsync(new("snooze", Until: entry.Time)), "clock")),
+        new("mail.snooze.custom", Text["CustomTime"], PickTime, "calendar", StartsGroup: true)
+    ];
+
+    private IReadOnlyList<MenuItem> SweepItems =>
+    [
+        new("mail.sweep.all", Text["SweepAll"], () => SweepAsync(keepsLatest: false, olderThan: null), "trash"),
+        new("mail.sweep.keepLatest", Text["SweepKeepLatest"], () => SweepAsync(keepsLatest: true, olderThan: null), "trash"),
+        new("mail.sweep.old", Text["SweepOld"], () => SweepAsync(keepsLatest: false, olderThan: Clock.GetLocalNow().AddDays(-10)), "trash")
+    ];
+
     public void Dispose()
     {
         Mail.Changed -= Refresh;
         Reading.Changed -= Refresh;
         Selection.Changed -= Refresh;
+        Categories.Changed -= Refresh;
     }
 
     protected override void OnInitialized()
@@ -41,6 +72,7 @@ public sealed partial class CommandBar : IDisposable
         Mail.Changed += Refresh;
         Reading.Changed += Refresh;
         Selection.Changed += Refresh;
+        Categories.Changed += Refresh;
     }
 
     private int DepthOf(FolderSummary folder)
@@ -52,6 +84,34 @@ public sealed partial class CommandBar : IDisposable
         }
 
         return depth;
+    }
+
+    private Task OpenCategories()
+    {
+        Shell.OpenSettings("categories");
+        return Task.CompletedTask;
+    }
+
+    private Task PickTime()
+    {
+        picksTime = true;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task SnoozeAtAsync(DateTimeOffset time)
+    {
+        picksTime = false;
+        return ActAsync(new("snooze", Until: time));
+    }
+
+    private async Task SweepAsync(bool keepsLatest, DateTimeOffset? olderThan)
+    {
+        var sender = Targets[0].Message.From!;
+        if (await Shell.ConfirmAsync(Text.Format("SweepQuestion", sender.Name ?? sender.Address), Text.Format(keepsLatest ? "SweepHintKeepLatest" : olderThan is null ? "SweepHintAll" : "SweepHintOld", Mail.Folder is { } folder ? Text.FolderName(folder) : ""), Text["Sweep"]))
+        {
+            await Mail.SweepAsync(sender.Address, new("delete"), keepsLatest, olderThan);
+        }
     }
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);

@@ -56,6 +56,32 @@ public sealed class FilterService : IFilterService, IDisposable
         Changed?.Invoke();
     }
 
+    public async Task<bool> BlockSenderAsync(string address, string ruleName)
+    {
+        if (Rules is null)
+        {
+            await LoadAsync();
+        }
+
+        if (!CanEdit)
+        {
+            return false;
+        }
+
+        // Known by what it does and not by its name, which the person can change.
+        var blocking = Rules!.Items.FirstOrDefault(rule => rule is { Enabled: true, Conditions: [{ Type: RuleConditionTypes.From, Addresses: not null }], Exceptions: [], Actions: [{ Type: RuleActionTypes.MarkAsJunk }] });
+        if (blocking is null)
+        {
+            // First in the list, so that no other rule files the message before.
+            RuleEntry created = new(ruleName, true, "all", [new(RuleConditionTypes.From, Addresses: [address])], [], [new(RuleActionTypes.MarkAsJunk)], StopProcessing: true);
+            return await SaveRulesAsync([created, .. Rules.Items]);
+        }
+
+        var known = blocking.Conditions[0].Addresses!;
+        return known.Contains(address, StringComparer.OrdinalIgnoreCase)
+            || await SaveRuleAsync(blocking with { Conditions = [blocking.Conditions[0] with { Addresses = [.. known, address] }] });
+    }
+
     public async Task LoadAsync()
     {
         IsLoading = true;

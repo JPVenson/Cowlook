@@ -66,6 +66,11 @@ public interface IFilterService
     /// <inheritdoc cref="SaveReplyAsync"/>
     Task<bool> SaveForwardingAsync(ForwardingUpdate update, bool overwrites = false);
 
+    /// <summary>Sends mail of somebody to Junk from now on, with a rule that grows with every blocked sender.</summary>
+    /// <param name="ruleName">For the rule, if there is none yet.</param>
+    /// <returns>Whether it is in force.</returns>
+    Task<bool> BlockSenderAsync(string address, string ruleName);
+
     /// <summary>Names of the rules that put mail into a folder or into one below it.</summary>
     Task<IReadOnlyList<string>> FindRulesUsingAsync(Guid folderId);
 }

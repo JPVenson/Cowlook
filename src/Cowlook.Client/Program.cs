@@ -28,6 +28,7 @@ builder.Services.AddScoped<ISenderService, SenderService>();
 builder.Services.AddScoped<IOutboxService, OutboxService>();
 builder.Services.AddScoped<IComposeService, ComposeService>();
 builder.Services.AddScoped<IFilterService, FilterService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ILiveService, LiveService>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
 builder.Services.AddScoped<ISessionService, SessionService>();

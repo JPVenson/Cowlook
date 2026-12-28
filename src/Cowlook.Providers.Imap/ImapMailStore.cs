@@ -234,7 +234,8 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
                 string[] keywords =
                 [
                     .. change.IsForwarded == isWanted ? new[] { MessageMapper.ForwardedKeyword } : [],
-                    .. change.IsPinned == isWanted ? new[] { MessageMarks.PinKeyword } : []
+                    .. change.IsPinned == isWanted ? new[] { MessageMarks.PinKeyword } : [],
+                    .. (isWanted ? change.Added : change.Removed) ?? []
                 ];
                 if (flags != MessageFlags.None || keywords.Length != 0)
                 {
@@ -273,11 +274,11 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
     });
 
     public Task<AppendedMessage> AppendAsync(
-        string path, Stream message, bool isDraft, DateTimeOffset receivedAt, CancellationToken cancellationToken) => RunAsync(path, async () =>
+        string path, Stream message, bool isDraft, DateTimeOffset receivedAt, CancellationToken cancellationToken, bool isRead = true) => RunAsync(path, async () =>
     {
         var folder = await FindAsync(path);
         using var parsed = await MimeMessage.LoadAsync(message, CancellationToken.None);
-        var flags = MessageFlags.Seen | (isDraft ? MessageFlags.Draft : MessageFlags.None);
+        var flags = (isRead ? MessageFlags.Seen : MessageFlags.None) | (isDraft ? MessageFlags.Draft : MessageFlags.None);
         var uid = await folder.AppendAsync(new AppendRequest(parsed, flags, receivedAt), CancellationToken.None);
         return new AppendedMessage(uid?.Validity, uid?.Id);
     });

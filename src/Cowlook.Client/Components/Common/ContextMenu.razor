@@ -7,7 +7,11 @@
             <hr />
         }
         <button type="button" role="menuitem" disabled="@item.IsDisabled" data-cl-command="@item.Command" style="@(item.Depth == 0 ? null : $"padding-inline-start: {12 + item.Depth * 16}px")" @onclick="() => RunAsync(item)">
-            @if (item.Icon is not null)
+            @if (item.Colour is not null)
+            {
+                <span class="cl-patch" style="background: @item.Colour">@if (item.IsChecked == true) {<Icon Name="check" />}</span>
+            }
+            else if (item.Icon is not null)
             {
                 <Icon Name="@item.Icon" />
             }

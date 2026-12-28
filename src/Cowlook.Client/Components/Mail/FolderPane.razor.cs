@@ -63,7 +63,7 @@ public sealed partial class FolderPane : IDisposable
 
     private Guid? FirstShared => Visible.Select(line => line.Folder).FirstOrDefault(folder => folder.IsShared)?.Id;
 
-    private static string IconOf(FolderSummary folder) => folder.Role ?? (folder is { IsShared: true, Name: "INBOX" } ? "inbox" : folder is { IsShared: true, ParentId: null } ? "person" : "folder");
+    private static string IconOf(FolderSummary folder) => folder.Role == "snoozed" ? "clock" : folder.Role ?? (folder is { IsShared: true, Name: "INBOX" } ? "inbox" : folder is { IsShared: true, ParentId: null } ? "person" : "folder");
 
     private static int CountOf(FolderSummary folder) => folder.Role switch
     {

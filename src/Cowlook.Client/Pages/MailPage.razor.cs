@@ -166,7 +166,7 @@ public sealed partial class MailPage : IAsyncDisposable
             return;
         }
 
-        var leaves = action.Type is not ("setRead" or "setFlagged" or "setPinned" or "copy") && Reading.RowId is { } current && ids.Contains(current);
+        var leaves = action.Type is not ("setRead" or "setFlagged" or "setPinned" or "copy" or "categorize") && Reading.RowId is { } current && ids.Contains(current);
         var direction = Settings.AfterRemoval == "previous" ? -1 : 1;
         var next = leaves && ids.Length == 1 && Settings.AfterRemoval != "list" ? Mail.FindNeighbour(ids[0], direction) ?? Mail.FindNeighbour(ids[0], -direction) : null;
         Selection.Clear();

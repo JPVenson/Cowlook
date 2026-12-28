@@ -137,7 +137,7 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
             row.IsAnswered = marks.IsAnswered ?? row.IsAnswered;
             row.IsForwarded = marks.IsForwarded ?? row.IsForwarded;
             row.IsPinned = marks.IsPinned ?? row.IsPinned;
-            row.Keywords = [.. row.Keywords.Where(keyword => keyword is not (MessageMarks.PinKeyword or "$forwarded"))
+            row.Keywords = [.. row.Keywords.Except(marks.Removed ?? []).Union(marks.Added ?? []).Where(keyword => keyword is not (MessageMarks.PinKeyword or "$forwarded"))
                 .Concat(row.IsPinned ? [MessageMarks.PinKeyword] : []).Concat(row.IsForwarded ? ["$forwarded"] : []).Order(StringComparer.Ordinal)];
         }
 

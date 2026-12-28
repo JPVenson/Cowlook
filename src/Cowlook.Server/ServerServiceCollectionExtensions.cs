@@ -118,6 +118,9 @@ internal static class ServerServiceCollectionExtensions
         services.AddHostedService(provider => provider.GetRequiredService<MessageCache>());
         services.AddCowlookRendering();
         services.AddScoped<BodySearch>();
+        services.AddScoped<ICategoryService, CategoryService>();
+        services.AddSingleton<SnoozeWorker>();
+        services.AddHostedService(provider => provider.GetRequiredService<SnoozeWorker>());
         services.AddScoped<ISenderService, SenderService>();
         services.AddScoped<IDraftService, DraftService>();
         services.AddScoped<IOutboxService, OutboxService>();

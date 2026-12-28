@@ -58,6 +58,8 @@
 .cl-settings-entry { display: flex; align-items: center; gap: 8px; padding-block: 6px; border-block-end: 1px solid var(--cl-stroke); }
 .cl-settings-entry strong, .cl-settings-entry input { flex: 1; min-inline-size: 0; }
 .cl-settings-entry input { padding: 9px 10px; border: 1px solid var(--cl-border); border-radius: var(--cl-small); background: var(--cl-alt); }
+.cl-settings-entry input[type="color"] { flex: none; inline-size: 40px; block-size: 34px; padding: 3px; }
+.cl-settings-entry em { font-style: normal; font-size: 12px; color: var(--cl-muted); }
 .cl-settings-entry button, .cl-settings-add { color: var(--cl-accent); }
 .cl-settings-form { border: 1px solid var(--cl-stroke); border-radius: var(--cl-radius); }
 .cl-settings-form .cl-settings-field { margin: 12px 14px; }

@@ -16,5 +16,6 @@ internal sealed class SignatureEntityConfiguration : IEntityTypeConfiguration<Si
         builder.Property(row => row.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(row => row.Name).HasColumnName("name");
         builder.Property(row => row.Html).HasColumnName("html");
+        builder.Property(row => row.IsTemplate).HasColumnName("is_template");
     }
 }

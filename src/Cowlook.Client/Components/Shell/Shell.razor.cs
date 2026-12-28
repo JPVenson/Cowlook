@@ -32,6 +32,7 @@ public sealed partial class Shell : IAsyncDisposable
     [Inject] private ILiveService Live { get; set; } = default!;
     [Inject] private IComposeService Compose { get; set; } = default!;
     [Inject] private IOutboxService Outbox { get; set; } = default!;
+    [Inject] private ICategoryService Categories { get; set; } = default!;
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
@@ -95,6 +96,7 @@ public sealed partial class Shell : IAsyncDisposable
             // For as long as the tab is open. It ends together with the session.
             _ = Live.RunAsync();
             await Outbox.LoadAsync();
+            await Categories.LoadAsync();
         }
     }
 

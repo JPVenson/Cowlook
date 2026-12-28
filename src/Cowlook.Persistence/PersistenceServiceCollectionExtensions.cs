@@ -31,6 +31,8 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IReminderStateRepository, ReminderStateRepository>();
         services.AddScoped<IContactRepository, ContactRepository>();
         services.AddScoped<ITrustedSenderRepository, TrustedSenderRepository>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<ISnoozeRepository, SnoozeRepository>();
         services.AddScoped<IDraftRepository, DraftRepository>();
         services.AddScoped<IOutboxRepository, OutboxRepository>();
         services.AddScoped<IIdentityRepository, IdentityRepository>();

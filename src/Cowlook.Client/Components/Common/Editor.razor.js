@@ -107,6 +107,18 @@ export function read(frame) {
     return frame.contentDocument.body.innerHTML;
 }
 
+export function readOwnHtml(frame) {
+    const copy = frame.contentDocument.body.cloneNode(true);
+    copy.querySelectorAll(".cowlook-signature, .cowlook-quote").forEach(element => element.remove());
+    return copy.innerHTML;
+}
+
+export function insert(frame, html) {
+    enter(frame);
+    frame.contentDocument.execCommand("insertHTML", false, html);
+    noteChange(editors.get(frame));
+}
+
 export function readOwnText(frame) {
     const copy = frame.contentDocument.body.cloneNode(true);
     copy.querySelectorAll(".cowlook-signature, .cowlook-quote, blockquote").forEach(element => element.remove());

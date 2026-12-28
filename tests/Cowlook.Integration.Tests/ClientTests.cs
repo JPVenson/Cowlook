@@ -71,6 +71,35 @@ public sealed class ClientTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_sender_is_cleaned_up_or_blocked_and_labels_get_keywords_people_can_read()
+    {
+        var letters = Enumerable.Range(1, 5).Select(number => MailServer.Letter($"Offer {number}", from: "Shop <news@shop.example>")).ToArray();
+        var user = await TestUser.SignInAsync(server, [.. letters, MailServer.Letter("Private", from: "Other <more-news@shop.example>")]);
+        using var tab = new Tab(user.OpenBrowser(server, withApiHeaders: false));
+        await tab.Session.LoadAsync();
+
+        // Somebody whose address only ends the same is somebody else.
+        Assert.Equal(4, await tab.Mail.SweepAsync("news@shop.example", new("delete"), keepsLatest: true, olderThan: null));
+        await tab.Mail.ReadAsync(0, 50, _token);
+        Assert.Equal(["Offer 5", "Private"], tab.Mail.LoadedRows.Select(row => row.Message.Subject).Order());
+        await tab.Mail.UndoAsync();
+        await tab.Mail.ReadAsync(0, 50, _token);
+        Assert.Equal(6, tab.Mail.Total);
+
+        Assert.True(await tab.Filters.BlockSenderAsync("news@shop.example", "Blocked"));
+        Assert.True(await tab.Filters.BlockSenderAsync("ads@shop.example", "Blocked"));
+        Assert.True(await tab.Filters.BlockSenderAsync("NEWS@shop.example", "Blocked"));
+        Assert.Equal(["news@shop.example", "ads@shop.example"], Assert.Single(tab.Filters.Rules!.Items).Conditions[0].Addresses);
+
+        await tab.Categories.LoadAsync();
+        Assert.Equal(["$label1", "$label2", "$label3", "$label4", "$label5"], tab.Categories.Items.Select(category => category.Keyword));
+        Assert.True(await tab.Categories.AddAsync("Größe & Räume", "#038387"));
+        Assert.True(await tab.Categories.AddAsync("Grosse Raume", "#038387"));
+        Assert.True(await tab.Categories.AddAsync("重要", "#038387"));
+        Assert.Equal(["grosse-raume", "grosse-raume-2", "label"], tab.Categories.Items.Skip(5).Select(category => category.Keyword));
+    }
+
+    [Fact]
     public async Task A_conversation_opens_with_all_its_messages_and_follows_changes()
     {
         var question = MailServer.Letter("Budget");
@@ -251,8 +280,9 @@ public sealed class ClientTests(CowlookServer server)
             Senders = new SenderService(new HttpSenderRepository(api), _session);
             Outbox = new OutboxService(new HttpComposeRepository(api), _session, TimeProvider.System);
             Compose = new ComposeService(new HttpComposeRepository(api), Senders, Outbox, Settings, _session, TimeProvider.System);
+            Categories = new CategoryService(new HttpMailRepository(api), _session);
             Filters = new FilterService(new HttpFilterRepository(api), Mail, _session);
-            Live = new LiveService(new HttpEventRepository(api), Mail, Reading, Settings, Compose, Outbox, Senders, Filters, _session, TimeProvider.System);
+            Live = new LiveService(new HttpEventRepository(api), Mail, Reading, Settings, Compose, Outbox, Senders, Filters, Categories, _session, TimeProvider.System);
         }
 
         public MailService Mail { get; }
@@ -260,6 +290,7 @@ public sealed class ClientTests(CowlookServer server)
         public ReadingService Reading { get; }
         public FilterService Filters { get; }
         public LiveService Live { get; }
+        public CategoryService Categories { get; }
         public SenderService Senders { get; }
         public OutboxService Outbox { get; }
         public ComposeService Compose { get; }

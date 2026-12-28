@@ -10,7 +10,7 @@ internal sealed class StateService(IChangeScopeRepository changes) : IStateServi
     private static readonly string[] PrincipalTypes = [StateTypes.Account, StateTypes.Settings];
     private static readonly string[] AccountTypes =
     [
-        StateTypes.Folder, StateTypes.Message, StateTypes.Draft, StateTypes.Outbox, StateTypes.Identity, StateTypes.Rules, StateTypes.MailboxSettings,
+        StateTypes.Folder, StateTypes.Message, StateTypes.Draft, StateTypes.Outbox, StateTypes.Identity, StateTypes.Category, StateTypes.Rules, StateTypes.MailboxSettings,
         StateTypes.Calendar, StateTypes.Event, StateTypes.Task, StateTypes.Reminder, StateTypes.AddressBook, StateTypes.Contact
     ];
 

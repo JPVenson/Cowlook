@@ -14,6 +14,8 @@ public sealed partial class MessageCard : IAsyncDisposable
     private const string Root = $"/{Contracts.Routes.ApiPrefix}/{Contracts.Routes.Messages}";
 
     [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private ICategoryService Categories { get; set; } = default!;
+    [Inject] private IFilterService Filters { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
@@ -33,6 +35,8 @@ public sealed partial class MessageCard : IAsyncDisposable
     private bool? hasUnsubscribed;
     private AttachmentSummary? viewed;
 
+    private IEnumerable<Category> Labels => Message.Categories.Select(Categories.Find).OfType<Category>();
+
     private MessageBody? Body { get; set; }
     private bool HasError { get; set; }
 
@@ -44,7 +48,8 @@ public sealed partial class MessageCard : IAsyncDisposable
     [
         new("mail.message.unread", Text[Message.IsUnread ? "MarkRead" : "MarkUnread"], () => Mail.ApplyToMessagesAsync([Message], new("setRead", Message.IsUnread)), "mail"),
         new("mail.message.trash", Text["DeleteMessage"], DeleteAsync, "trash"),
-        new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(Message), "filter", IsDisabled: Message.From is null, StartsGroup: true),
+        new("mail.message.block", Text["BlockSender"], BlockAsync, "block", IsDisabled: Message.From is null, StartsGroup: true),
+        new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(Message), "filter", IsDisabled: Message.From is null),
         new("mail.message.print", Text["Print"], PrintAsync, "print", IsDisabled: Body is null, StartsGroup: true),
         new("mail.message.text", Text["ShowAsText"], () => Reading.ReloadBodyAsync(Message.Id, asText: true)),
         new("mail.message.original", Text["ShowOriginalColours"], ShowOriginal, IsChecked: showsOriginal || Body?.Info.HasOwnColours == true, IsDisabled: Body?.Info.HasOwnColours != false),
@@ -66,6 +71,25 @@ public sealed partial class MessageCard : IAsyncDisposable
         string.Join("; ", people.Select(person => person.Name is null ? person.Address : $"{person.Name} <{person.Address}>"));
 
     private string AddressOf(AttachmentSummary file) => $"{Root}/{Message.Id}/parts/{Uri.EscapeDataString(file.PartId)}";
+
+    private Task LabelAsync(Category category, bool isOn) => Mail.ApplyToMessagesAsync([Message], new("categorize", isOn, Category: category.Keyword));
+
+    private async Task BlockAsync()
+    {
+        var address = Message.From!.Address;
+        if (await Shell.ConfirmAsync(Text.Format("BlockQuestion", address), Text["BlockHint"], Text["Block"]))
+        {
+            if (await Filters.BlockSenderAsync(address, Text["BlockedSenders"]))
+            {
+                await Mail.ApplyToMessagesAsync([Message], new("markJunk"));
+            }
+            else
+            {
+                // The page of the rules says what is in the way, for example a filter of another program.
+                Shell.OpenSettings("rules");
+            }
+        }
+    }
 
     private Task ShowOriginal()
     {

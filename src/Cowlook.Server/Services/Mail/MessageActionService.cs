@@ -8,14 +8,16 @@ using Cowlook.Server.Services.Sync;
 namespace Cowlook.Server.Services.Mail;
 
 internal sealed class MessageActionService(
-    IMessageRepository messages, IFolderRepository folders, IDraftRepository drafts, IMailboxEngine engine) : IMessageActionService
+    IMessageRepository messages, IFolderRepository folders, IDraftRepository drafts, ISnoozeRepository snoozes, IUnitOfWork unitOfWork,
+    IMailboxEngine engine, TimeProvider clock) : IMessageActionService
 {
     private const int ChunkSize = 200;
+    private static readonly TimeSpan LongestSnooze = TimeSpan.FromDays(366);
 
     public async Task<MessageBatchResponse> ApplyAsync(PrincipalScope scope, MessageBatchRequest request, CancellationToken cancellationToken)
     {
         var action = request.Action;
-        var isRelocation = action.Type is "move" or "archive" or "delete" or "markJunk" or "markNotJunk";
+        var isRelocation = action.Type is "move" or "archive" or "delete" or "markJunk" or "markNotJunk" or "snooze";
         var source = request.Target.SourceFolderId is { } sourceId ? new FolderId(sourceId) : (FolderId?)null;
         var ids = request.Target.MessageIds?.Select(id => new MessageId(id)).ToArray()
             ?? [.. (await messages.ListThreadMembersAsync(scope, [.. (request.Target.ThreadIds ?? []).Select(id => new ThreadId(id))], cancellationToken))
@@ -45,6 +47,8 @@ internal sealed class MessageActionService(
             "setRead" => new(IsSeen: action.Value ?? true),
             "setFlagged" => new(IsFlagged: action.Value ?? true),
             "setPinned" => new(IsPinned: action.Value ?? true),
+            "categorize" when action.Category is { } category => action.Value ?? true ? new(Added: [category]) : new(Removed: [category]),
+            "categorize" => throw new RequestRefusedException(ProblemCodes.BadRequest),
             _ => null
         };
         if (marks is not null)
@@ -77,11 +81,17 @@ internal sealed class MessageActionService(
             ? known.FirstOrDefault(folder => folder.Id.Value == action.FolderId && folder.IsSelectable) ?? throw new ResourceNotFoundException("folder")
             : await RequireRoleAsync(account, known, action.Type switch
             {
-                "archive" => FolderRoles.Archive, "delete" => FolderRoles.Trash, "markJunk" => FolderRoles.Junk, _ => FolderRoles.Inbox
+                "archive" => FolderRoles.Archive, "delete" => FolderRoles.Trash, "markJunk" => FolderRoles.Junk, "snooze" => FolderRoles.Snoozed, _ => FolderRoles.Inbox
             }, cancellationToken);
         if (target.Id == folderId)
         {
             return ToResults(chunk, folderId);
+        }
+
+        if (action.Type == "snooze")
+        {
+            // Noted before the message moves. A note without a message does no harm, a message without a note would never come back.
+            await NoteSnoozeAsync(scope, account, chunk, location.Path, action.Until, cancellationToken);
         }
 
         var isConfirmed = await engine.RunAsync(account, JobPriority.Command, async (store, services) =>
@@ -118,6 +128,28 @@ internal sealed class MessageActionService(
         return ToResults(chunk, isConfirmed ? target.Id : null);
     }
 
+    private async Task NoteSnoozeAsync(PrincipalScope scope, AccountScope account, MessageTargetDto[] chunk, string path, DateTimeOffset? until, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        if (until is not { } time || time <= now || time > now + LongestSnooze)
+        {
+            throw new RequestRefusedException(ProblemCodes.BadRequest, "A message can be put off for a year at most.");
+        }
+
+        await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
+        foreach (var target in chunk)
+        {
+            if (await messages.FindDetailAsync(scope, target.Id, cancellationToken) is not { InternetMessageId: { } id })
+            {
+                throw new RequestRefusedException(ProblemCodes.UnsupportedByAccount, "A message without an id of its own cannot be found again.");
+            }
+
+            snoozes.Add(new(Guid.CreateVersion7(), account, id, path, time.ToUniversalTime()));
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     /// <summary>Folders a person has never needed are created when they do.</summary>
     private async Task<FolderDto> RequireRoleAsync(AccountScope account, IReadOnlyList<FolderDto> known, string role, CancellationToken cancellationToken)
     {
@@ -126,11 +158,14 @@ internal sealed class MessageActionService(
             return existing;
         }
 
-        await engine.RunAsync(account, JobPriority.Command, (store, _) =>
+        var path = await engine.RunAsync(account, JobPriority.Command, (store, _) =>
             store.CreateFolderAsync(null, char.ToUpperInvariant(role[0]) + role[1..], cancellationToken), cancellationToken);
         await engine.RunAsync(account, JobPriority.Command, async (store, services) =>
         {
-            await new FolderReader(account).ListAsync(store, services, cancellationToken);
+            // Read at once, because messages keep their ids only on the way into a folder whose numbering is known.
+            var reader = new FolderReader(account);
+            await reader.ListAsync(store, services, cancellationToken);
+            await reader.ReadAsync(store, services, path, cancellationToken);
             return true;
         }, cancellationToken);
         return (await folders.ListAsync(new(account.PrincipalId), [account.AccountId], cancellationToken)).FirstOrDefault(folder => folder.Role == role)

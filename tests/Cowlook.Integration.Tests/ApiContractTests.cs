@@ -252,7 +252,8 @@ public sealed partial class ApiContractTests(CowlookServer server)
     /// <summary>Everything a person can see of their stored data.</summary>
     private async Task<string> SnapshotAsync(HttpClient browser)
     {
-        var folders = (await browser.GetFromJsonAsync("api/v1/folders", CowlookJsonContext.Default.FolderListResponse, _token))!.Items;
+        var folders = (await browser.GetFromJsonAsync("api/v1/folders", CowlookJsonContext.Default.FolderListResponse, _token))!.Items
+            .Where(folder => folder.Role != "drafts").ToArray(); // Copies of drafts arrive there by themselves, half a minute after the last change.
         var messages = new List<string>();
         foreach (var folder in folders)
         {

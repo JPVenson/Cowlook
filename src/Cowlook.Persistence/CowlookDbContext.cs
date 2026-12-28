@@ -22,6 +22,8 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
     public DbSet<MessageDetailEntity> MessageDetails => Set<MessageDetailEntity>();
     public DbSet<ThreadRefEntity> ThreadRefs => Set<ThreadRefEntity>();
     public DbSet<TrustedSenderEntity> TrustedSenders => Set<TrustedSenderEntity>();
+    public DbSet<CategoryEntity> Categories => Set<CategoryEntity>();
+    public DbSet<SnoozeEntity> Snoozes => Set<SnoozeEntity>();
     public DbSet<DraftEntity> Drafts => Set<DraftEntity>();
     public DbSet<DraftAttachmentEntity> DraftAttachments => Set<DraftAttachmentEntity>();
     public DbSet<SendOperationEntity> SendOperations => Set<SendOperationEntity>();
@@ -73,6 +75,8 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
         modelBuilder.Entity<SendOperationEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<IdentityEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<SignatureEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<CategoryEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<SnoozeEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<PersonEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
         modelBuilder.Entity<AppPasswordEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<RuleVersionEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);

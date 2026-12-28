@@ -112,6 +112,13 @@ public sealed partial class Editor : IAsyncDisposable
 
     public Task InsertPictureAsync(string address, string name) => RunAsync("insertPicture", frame, address, name);
 
+    /// <summary>Puts a text where the caret is.</summary>
+    /// <param name="html">Cleaned by the server when it was stored.</param>
+    public Task InsertAsync(string html) => RunAsync("insert", frame, html);
+
+    /// <summary>What the person has written with its formatting, without signature and quote.</summary>
+    public Task<string> ReadOwnHtmlAsync() => module is { } ready && opened.Task.IsCompleted ? ready.GetAsync("readOwnHtml", "", frame) : Task.FromResult("");
+
     /// <summary>Puts another signature in the place of the old one, unless somebody has changed that.</summary>
     /// <param name="isForced">The person has chosen it, so it replaces whatever is there.</param>
     public Task SetSignatureAsync(string? html, bool isForced) => RunAsync("setSignature", frame, html ?? "", isForced);

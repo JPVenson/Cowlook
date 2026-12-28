@@ -20,6 +20,7 @@ public sealed partial class MessageList : IAsyncDisposable
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private ISelectionService Selection { get; set; } = default!;
+    [Inject] private ICategoryService Categories { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
@@ -57,7 +58,9 @@ public sealed partial class MessageList : IAsyncDisposable
     };
 
     private IReadOnlyList<MenuItem> FilterItems =>
-        [.. Filters.Select(entry => new MenuItem($"mail.filter.{entry.Filter}", Text[entry.Key], () => FilterAsync(entry.Filter), IsChecked: Mail.View.Filter == entry.Filter))];
+        [.. Filters.Select(entry => new MenuItem($"mail.filter.{entry.Filter}", Text[entry.Key], () => FilterAsync(entry.Filter), IsChecked: Mail.View.Filter == entry.Filter)),
+        .. Categories.Items.Select((category, index) => new MenuItem("mail.filter.category", Text.CategoryName(category), () => Mail.ShowAsync(Mail.View with { Category = Mail.View.Category == category.Keyword ? null : category.Keyword }),
+            IsChecked: Mail.View.Category == category.Keyword, StartsGroup: index == 0, Colour: category.Color))];
 
     private IReadOnlyList<MenuItem> SortItems =>
     [
@@ -75,6 +78,7 @@ public sealed partial class MessageList : IAsyncDisposable
         Mail.ListChanged -= ReadAgain;
         Reading.Changed -= Refresh;
         Selection.Changed -= Refresh;
+        Categories.Changed -= Refresh;
         if (module is not null)
         {
             await module.DisposeAsync();
@@ -87,6 +91,7 @@ public sealed partial class MessageList : IAsyncDisposable
         Mail.ListChanged += ReadAgain;
         Reading.Changed += Refresh;
         Selection.Changed += Refresh;
+        Categories.Changed += Refresh;
         listKey = KeyOfList;
     }
 
@@ -152,6 +157,7 @@ public sealed partial class MessageList : IAsyncDisposable
             new("mail.markRead", Text[isUnread ? "MarkRead" : "MarkUnread"], () => ActAsync(row, new("setRead", isUnread)), "mail", StartsGroup: !isMany),
             new("mail.flag", Text[isFlagged ? "Unflag" : "Flag"], () => ActAsync(row, new("setFlagged", !isFlagged)), "flag"),
             new("mail.pin", Text[isPinned ? "Unpin" : "Pin"], () => ActAsync(row, new("setPinned", !isPinned)), "pin"),
+            new("mail.categorize", $"{Text["Categorize"]}…", () => ChooseCategory(row, args), "tag"),
             new("mail.archive", Text["Archive"], () => ActAsync(row, new("archive")), "archive", StartsGroup: true),
             new("mail.trash", Text["Delete"], () => ActAsync(row, new("delete")), "trash"),
             new("mail.move", $"{Text["MoveTo"]}…", () => ChooseFolderAsync(row, "move", "MoveTo", "Move"), "move"),
@@ -159,6 +165,16 @@ public sealed partial class MessageList : IAsyncDisposable
             Mail.Folder?.Role == "junk" ? new("mail.notJunk", Text["NotJunk"], () => ActAsync(row, new("markNotJunk")), "inbox") : new("mail.junk", Text["MarkJunk"], () => ActAsync(row, new("markJunk")), "junk"),
             .. isMany ? Array.Empty<MenuItem>() : [new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(message), "filter", IsDisabled: message.From is null, StartsGroup: true)]
         ]);
+    }
+
+    private Task ChooseCategory(MessageRow row, MouseEventArgs args)
+    {
+        menu = new(args.ClientX, args.ClientY, [.. Categories.Items.Select(category =>
+        {
+            var isOn = row.Message.Categories.Contains(category.Keyword);
+            return new MenuItem("mail.categorize.one", Text.CategoryName(category), () => ActAsync(row, new("categorize", !isOn, Category: category.Keyword)), IsChecked: isOn, Colour: category.Color);
+        })]);
+        return Task.CompletedTask;
     }
 
     private async Task ChooseFolderAsync(MessageRow row, string action, string title, string confirm)

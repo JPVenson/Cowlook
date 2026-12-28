@@ -8,6 +8,7 @@ internal static class FolderRoleResolver
 {
     private static readonly Dictionary<string, string[]> UsualNames = new(StringComparer.Ordinal)
     {
+        [FolderRoles.Snoozed] = ["Snoozed"],
         [FolderRoles.Drafts] = ["Drafts", "Entwürfe"],
         [FolderRoles.Sent] = ["Sent", "Sent Items", "Sent Messages", "Gesendet", "Gesendete Objekte"],
         [FolderRoles.Archive] = ["Archive", "Archives", "Archiv"],

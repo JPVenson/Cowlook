@@ -14,7 +14,7 @@ public sealed partial class ComposeForm : IDisposable
     private RecipientField? to, cc, bcc;
     private Editor? editor;
     private ElementReference host;
-    private bool showsCc, showsBcc, hasInvalid, picksTime;
+    private bool showsCc, showsBcc, hasInvalid, picksTime, namesTemplate;
     private Question? question;
 
     [Inject] private IComposeService Compose { get; set; } = default!;
@@ -55,24 +55,12 @@ public sealed partial class ComposeForm : IDisposable
         _ => ""
     };
 
-    private IReadOnlyList<MenuItem> LaterItems
-    {
-        get
-        {
-            var now = Clock.GetLocalNow();
-            var tomorrow = At(now.Date.AddDays(1), 8);
-            var monday = At(now.Date.AddDays(((int)DayOfWeek.Monday - (int)now.DayOfWeek + 7) % 7 is var days and > 0 ? days : 7), 8);
-            return
-            [
-                .. now.Hour < 17 ? [new MenuItem("compose.sendLater.evening", Label("ThisEvening", At(now.Date, 18)), () => SendAsync(At(now.Date, 18)), "clock")] : Array.Empty<MenuItem>(),
-                new("compose.sendLater.tomorrow", Label("TomorrowMorning", tomorrow), () => SendAsync(tomorrow), "clock"),
-                .. monday == tomorrow ? Array.Empty<MenuItem>() : [new MenuItem("compose.sendLater.monday", Label("MondayMorning", monday), () => SendAsync(monday), "clock")],
-                new("compose.sendLater.custom", Text["CustomTime"], PickTimeAsync, "calendar", StartsGroup: true)
-            ];
-
-            string Label(string key, DateTimeOffset time) => $"{Text[key]} ({time.ToString("ddd t", Text.Culture)})";
-        }
-    }
+    private IReadOnlyList<MenuItem> LaterItems =>
+    [
+        .. LaterTimes.Create(Clock.GetLocalNow(), includesHours: false).Select(entry => new MenuItem($"compose.sendLater.{entry.Label}",
+            $"{Text[entry.Label]} ({entry.Time.ToString("ddd t", Text.Culture)})", () => SendAsync(entry.Time), "clock")),
+        new("compose.sendLater.custom", Text["CustomTime"], PickTimeAsync, "calendar", StartsGroup: true)
+    ];
 
     private IReadOnlyList<MenuItem> MoreItems =>
     [
@@ -84,8 +72,16 @@ public sealed partial class ComposeForm : IDisposable
 
     private IReadOnlyList<MenuItem> SignatureItems =>
     [
-        .. Senders.Options.Signatures.Select(signature => new MenuItem("compose.signature.use", signature.Name, () => editor!.SetSignatureAsync(signature.Html, isForced: true), "signature")),
-        new("compose.signature.none", Text["NoSignature"], () => editor!.SetSignatureAsync(null, isForced: true), StartsGroup: Senders.Options.Signatures.Count > 0)
+        .. Signatures.Select(signature => new MenuItem("compose.signature.use", signature.Name, () => editor!.SetSignatureAsync(signature.Html, isForced: true), "signature")),
+        new("compose.signature.none", Text["NoSignature"], () => editor!.SetSignatureAsync(null, isForced: true), StartsGroup: Signatures.Count > 0)
+    ];
+
+    private IReadOnlyList<Signature> Signatures => [.. Senders.Options.Signatures.Where(signature => !signature.IsTemplate)];
+
+    private IReadOnlyList<MenuItem> TemplateItems =>
+    [
+        .. Senders.Options.Signatures.Where(template => template.IsTemplate).Select(template => new MenuItem("compose.template.use", template.Name, () => editor!.InsertAsync(template.Html), "drafts")),
+        new("compose.template.save", Text["SaveAsTemplate"], AskForTemplateNameAsync, StartsGroup: true)
     ];
 
     public void Dispose()
@@ -110,8 +106,6 @@ public sealed partial class ComposeForm : IDisposable
 
         await editor!.GuardAsync(Session.State is SaveState.Changed or SaveState.Saving or SaveState.Failed or SaveState.Conflict || Session.IsSending || Session.Uploads.Count > 0);
     }
-
-    private static DateTimeOffset At(DateTime day, int hour) => new(day.AddHours(hour), TimeZoneInfo.Local.GetUtcOffset(day.AddHours(hour)));
 
     private Task RunAsync(string command) => command switch
     {
@@ -176,6 +170,19 @@ public sealed partial class ComposeForm : IDisposable
         {
             await Closed.InvokeAsync();
         }
+    }
+
+    private Task AskForTemplateNameAsync()
+    {
+        namesTemplate = true;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task SaveTemplateAsync(string name)
+    {
+        namesTemplate = false;
+        await Senders.PutSignatureAsync(new(null, Senders.Options.Identities[0].AccountId, name, await editor!.ReadOwnHtmlAsync(), IsTemplate: true));
     }
 
     private Task PickTimeAsync()

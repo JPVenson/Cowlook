@@ -26,6 +26,15 @@ public sealed partial class IsolationTests(CowlookServer server)
     /// <summary>One attack per repository method. The first test fails when a method has none.</summary>
     private Dictionary<string, Func<IServiceProvider, PrincipalScope, Victim, Task<object?>>> Attacks => new(GroupwareAttacks)
     {
+        ["ICategoryRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) =>
+        {
+            Assert.DoesNotContain(await services.GetRequiredService<ICategoryRepository>().ListAsync(scope, _token), category => category.Name == "Private");
+            return null;
+        },
+        ["ICategoryRepository.ReplaceAsync(AccountScope)"] = (services, scope, victim) => TryCommitAsync(services, () => services.GetRequiredService<ICategoryRepository>().ReplaceAsync(
+            new(scope.PrincipalId, victim.Account), [new("stolen", "stolen", "#000000")], _token)),
+        ["ISnoozeRepository.DeleteAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => services.GetRequiredService<ISnoozeRepository>().DeleteAsync(
+            new(scope.PrincipalId, victim.Account), victim.Draft.Id, _token)),
         ["IPrincipalRepository.GetAsync(PrincipalScope)"] = async (services, scope, _) =>
             await services.GetRequiredService<IPrincipalRepository>().GetAsync(scope, _token),
         ["IPrincipalRepository.RecordSignInAsync(PrincipalScope)"] = (services, scope, _) =>
@@ -293,6 +302,8 @@ public sealed partial class IsolationTests(CowlookServer server)
             {
                 Drafts(services).Add(account.Scope, draft, change: 1);
                 Outbox(services).Add(account.Scope, operation);
+                await services.GetRequiredService<ICategoryRepository>().ReplaceAsync(account.Scope, [new("private", "Private", "#000000")], _token);
+                services.GetRequiredService<ISnoozeRepository>().Add(new(draft.Id, account.Scope, "private@example.org", "INBOX", Now.AddDays(300)));
                 await Identities(services).PutAsync(account.Scope, identity, _token);
                 await Identities(services).PutSignatureAsync(account.Scope, signature, _token);
                 await People(services).NoteUsedAsync(user.Scope, [new("Secret", "secret@example.org")], Now, _token);
@@ -358,6 +369,8 @@ public sealed partial class IsolationTests(CowlookServer server)
             await database.Identities.AsNoTracking().ToListAsync(_token),
             await database.Signatures.AsNoTracking().ToListAsync(_token),
             await database.People.AsNoTracking().ToListAsync(_token),
+            await database.Categories.AsNoTracking().ToListAsync(_token),
+            await database.Snoozes.AsNoTracking().ToListAsync(_token),
             await SnapshotCalendarsAsync(database)
         });
     });

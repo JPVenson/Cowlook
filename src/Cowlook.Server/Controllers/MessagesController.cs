@@ -46,7 +46,7 @@ public sealed class MessagesController(
 
     [HttpPost(Routes.MessageBatch), RequestSizeLimit(64 * 1024), EnableRateLimiting(RateLimits.Write)]
     [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.PayloadTooLarge,
-        ProblemCodes.UnsupportedMediaType, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+        ProblemCodes.UnsupportedMediaType, ProblemCodes.UnsupportedByAccount, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
     public Task<MessageBatchResponse> ApplyAsync([FromBody] MessageBatchRequest request, CancellationToken cancellationToken) =>
         actions.ApplyAsync(Scope, request, cancellationToken);
 }

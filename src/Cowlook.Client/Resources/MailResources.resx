@@ -188,4 +188,38 @@
   <data name="RememberedSenders" xml:space="preserve"><value>Recently used addresses</value></data>
   <data name="RememberedSendersLede" xml:space="preserve"><value>Addresses you have typed into the From field and sent from.</value></data>
   <data name="KeepSender" xml:space="preserve"><value>Keep as sender</value></data>
+  <data name="Categorize" xml:space="preserve"><value>Categorise</value></data>
+  <data name="ManageCategories" xml:space="preserve"><value>Manage categories…</value></data>
+  <data name="RemoveLabel" xml:space="preserve"><value>Remove {0}</value></data>
+  <data name="Category.label1" xml:space="preserve"><value>Important</value></data>
+  <data name="Category.label2" xml:space="preserve"><value>Work</value></data>
+  <data name="Category.label3" xml:space="preserve"><value>Personal</value></data>
+  <data name="Category.label4" xml:space="preserve"><value>To do</value></data>
+  <data name="Category.label5" xml:space="preserve"><value>Later</value></data>
+  <data name="Snooze" xml:space="preserve"><value>Snooze</value></data>
+  <data name="SnoozeUntil" xml:space="preserve"><value>Show again at</value></data>
+  <data name="Snoozed" xml:space="preserve"><value>Snoozed</value></data>
+  <data name="LaterToday" xml:space="preserve"><value>Later today</value></data>
+  <data name="ThisWeekend" xml:space="preserve"><value>This weekend</value></data>
+  <data name="Sweep" xml:space="preserve"><value>Sweep</value></data>
+  <data name="SweepAll" xml:space="preserve"><value>Delete everything from this sender</value></data>
+  <data name="SweepKeepLatest" xml:space="preserve"><value>Keep the latest, delete the rest</value></data>
+  <data name="SweepOld" xml:space="preserve"><value>Delete what is older than 10 days</value></data>
+  <data name="SweepQuestion" xml:space="preserve"><value>Clean up messages from {0}?</value></data>
+  <data name="SweepHintAll" xml:space="preserve"><value>All messages from this sender in {0} go to the trash.</value></data>
+  <data name="SweepHintKeepLatest" xml:space="preserve"><value>All messages from this sender in {0} but the latest go to the trash.</value></data>
+  <data name="SweepHintOld" xml:space="preserve"><value>Messages from this sender in {0} that are older than 10 days go to the trash.</value></data>
+  <data name="BlockSender" xml:space="preserve"><value>Block sender</value></data>
+  <data name="BlockQuestion" xml:space="preserve"><value>Block {0}?</value></data>
+  <data name="BlockHint" xml:space="preserve"><value>This message and everything they send from now on goes to Junk. You can undo that in the rules.</value></data>
+  <data name="Block" xml:space="preserve"><value>Block</value></data>
+  <data name="BlockedSenders" xml:space="preserve"><value>Blocked senders</value></data>
+  <data name="SettingsCategoriesPage" xml:space="preserve"><value>Categories</value></data>
+  <data name="SettingsCategoriesLede" xml:space="preserve"><value>Labels are stored with your messages, so other mail programs can show them too.</value></data>
+  <data name="ColourOf" xml:space="preserve"><value>Colour of {0}</value></data>
+  <data name="CategoryNameLabel" xml:space="preserve"><value>Name of the category</value></data>
+  <data name="NewCategory" xml:space="preserve"><value>New category</value></data>
+  <data name="NewCategoryColour" xml:space="preserve"><value>Colour of the new category</value></data>
+  <data name="DeleteCategoryQuestion" xml:space="preserve"><value>Delete the category {0}?</value></data>
+  <data name="DeleteCategoryHint" xml:space="preserve"><value>Your messages stay as they are. Other programs may still show the label.</value></data>
 </root>

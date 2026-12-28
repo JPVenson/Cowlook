@@ -6,13 +6,14 @@ namespace Cowlook.Client.Core.Services;
 /// <param name="Search">As typed. <see cref="SearchParser"/> says what can be in it.</param>
 /// <param name="IsEverywhere">Whether a search looks into all folders but Junk and Trash.</param>
 /// <param name="IsInBody">Whether the mail server looks into the whole messages as well.</param>
+/// <param name="Category">Keyword of a label, or null for all.</param>
 /// <param name="Filter">One of <c>all</c>, <c>unread</c>, <c>flagged</c>, <c>toMe</c>, <c>attachments</c>, <c>invitations</c>.</param>
 public sealed record ListView(
-    string Search = "", bool IsEverywhere = true, bool IsInBody = false, string Filter = "all", string SortBy = "receivedAt", bool IsDescending = true)
+    string Search = "", bool IsEverywhere = true, bool IsInBody = false, string Filter = "all", string? Category = null, string SortBy = "receivedAt", bool IsDescending = true)
 {
     public bool IsSearch => !string.IsNullOrWhiteSpace(Search);
 
-    public bool IsPlain => !IsSearch && Filter == "all";
+    public bool IsPlain => !IsSearch && Filter == "all" && Category is null;
 
     public MessageFilter? ToFilter()
     {
@@ -29,6 +30,7 @@ public sealed record ListView(
             IsFlagged = Filter == "flagged" ? true : parsed.IsFlagged,
             HasAttachments = Filter == "attachments" ? true : parsed.HasAttachments,
             IsToMe = Filter == "toMe" ? true : null,
+            Category = Category ?? parsed.Category,
             HasInvitation = Filter == "invitations" ? true : parsed.HasInvitation
         };
     }

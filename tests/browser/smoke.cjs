@@ -123,13 +123,13 @@ async function checkReading(page, screenshot) {
     await row(page, "Harbour project").click();
     const card = page.locator(".cl-card").first();
     await card.frameLocator(".cl-frame").locator("body").getByText("updated figures").waitFor();
-    assert.equal(await page.locator(".cl-card").count(), 3);
+    assert.ok(await page.locator(".cl-card").count() >= 3, "the answer in Sent belongs to the conversation");
     assert.ok(await card.locator(".cl-attachments li").count() >= 2);
     await screenshot("conversation");
     await row(page, "This week on the coast").click();
     await command(page, "mail.showImages").waitFor();
     await row(page, "Your account needs attention").click();
-    await page.locator(".cl-notice.cl-warning").waitFor();
+    await page.locator(".cl-notice.cl-warning").first().waitFor();
 }
 
 // First what cowlook knows, then what the mail server finds in the texts. A broken answer can be repeated.

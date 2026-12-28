@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228012813_InitialStore";
+    public override string LastMigrationId => "20261228020149_InitialStore";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -534,6 +534,35 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("AccountId", "CalendarId");
 
                 b.ToTable("calendar_preference", "core");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CategoryEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<string>("Keyword")
+                    .HasColumnType("text")
+                    .HasColumnName("keyword")
+                    .UseCollation("C");
+
+                b.Property<string>("Color")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("color");
+
+                b.Property<string>("Name")
+                    .HasColumnType("text")
+                    .HasColumnName("name");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.HasKey("AccountId", "Keyword");
+
+                b.ToTable("category", "core");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.ChangeScopeEntity", b =>
@@ -1569,6 +1598,10 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("html");
 
+                b.Property<bool>("IsTemplate")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_template");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasColumnType("text")
@@ -1577,6 +1610,37 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("AccountId", "Id");
 
                 b.ToTable("signature", "core");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.SnoozeEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("InternetMessageId")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("internet_message_id");
+
+                b.Property<string>("ReturnPath")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("return_path");
+
+                b.Property<DateTimeOffset>("Until")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("until");
+
+                b.HasKey("AccountId", "Id");
+
+                b.HasIndex("Until");
+
+                b.ToTable("snooze", "core");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.TaskPreferenceEntity", b =>
@@ -1832,6 +1896,17 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Account");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CategoryEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.ChangeScopeEntity", b =>
             {
                 b.HasOne("Cowlook.Persistence.Entities.PrincipalEntity", null)
@@ -2037,6 +2112,17 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.SignatureEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.SnoozeEntity", b =>
             {
                 b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
                     .WithMany()

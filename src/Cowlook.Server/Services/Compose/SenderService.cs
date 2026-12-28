@@ -43,7 +43,7 @@ internal sealed class SenderService(
             domains.AddRange((details?.Senders ?? []).Where(sender => sender.Pattern.StartsWith("*@", StringComparison.Ordinal)).Select(sender => sender.Pattern[2..]));
         }
 
-        var signatures = (await identities.ListSignaturesAsync(scope, cancellationToken)).Select(signature => new Signature(signature.Id, signature.AccountId.Value, signature.Name, signature.Html));
+        var signatures = (await identities.ListSignaturesAsync(scope, cancellationToken)).Select(signature => new Signature(signature.Id, signature.AccountId.Value, signature.Name, signature.Html, signature.IsTemplate));
         return new(all, [.. signatures], [.. domains.Distinct(StringComparer.OrdinalIgnoreCase)], backEnd.Identities.AllowFreeFormFrom);
     }
 
@@ -141,7 +141,7 @@ internal sealed class SenderService(
         var account = await FindAccountAsync(scope, request.AccountId, cancellationToken);
         var html = sanitizer.Sanitize(request.Html, new() { PublicUrl = hosting.PublicUrl.AbsoluteUri }).Html;
         return await StoreAsync(scope, account.Scope,
-            () => identities.PutSignatureAsync(account.Scope, new(request.Id ?? Guid.CreateVersion7(), account.Id, request.Name.Trim(), html), cancellationToken), cancellationToken);
+            () => identities.PutSignatureAsync(account.Scope, new(request.Id ?? Guid.CreateVersion7(), account.Id, request.Name.Trim(), html, request.IsTemplate), cancellationToken), cancellationToken);
     }
 
     public async Task<SenderOptions> DeleteSignatureAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>

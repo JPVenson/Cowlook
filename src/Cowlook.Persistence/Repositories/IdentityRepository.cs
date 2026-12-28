@@ -36,18 +36,18 @@ internal sealed class IdentityRepository(CowlookDbContext database) : IIdentityR
 
     public async Task<IReadOnlyList<SignatureDto>> ListSignaturesAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
         await database.Signatures.Where(row => row.Account!.PrincipalId == scope.PrincipalId.Value).OrderBy(row => row.Name)
-            .Select(row => new SignatureDto(row.Id, new AccountId(row.AccountId), row.Name, row.Html)).ToArrayAsync(cancellationToken);
+            .Select(row => new SignatureDto(row.Id, new AccountId(row.AccountId), row.Name, row.Html, row.IsTemplate)).ToArrayAsync(cancellationToken);
 
     public async Task PutSignatureAsync(AccountScope scope, SignatureDto signature, CancellationToken cancellationToken)
     {
         var row = await SignaturesOf(scope).AsTracking().SingleOrDefaultAsync(row => row.Id == signature.Id, cancellationToken);
         if (row is null)
         {
-            database.Signatures.Add(new() { AccountId = scope.AccountId.Value, Id = signature.Id, Name = signature.Name, Html = signature.Html });
+            database.Signatures.Add(new() { AccountId = scope.AccountId.Value, Id = signature.Id, Name = signature.Name, Html = signature.Html, IsTemplate = signature.IsTemplate });
         }
         else
         {
-            (row.Name, row.Html) = (signature.Name, signature.Html);
+            (row.Name, row.Html, row.IsTemplate) = (signature.Name, signature.Html, signature.IsTemplate);
         }
 
         await database.SaveChangesAsync(cancellationToken);

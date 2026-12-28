@@ -3,6 +3,7 @@ using Cowlook.Contracts;
 using Cowlook.Core.Mail;
 using Cowlook.Persistence;
 using Cowlook.Persistence.Repositories;
+using Cowlook.Server.Services.Mail;
 using Cowlook.Server.Services.Sync;
 using MailKit;
 using Microsoft.EntityFrameworkCore;
@@ -131,6 +132,64 @@ public sealed class MailboxTests(CowlookServer server)
         await owner.DeliverAsync(server, "Team", MailServer.Letter("One more"));
         await guest.SynchronizeAsync(server);
         Assert.Equal(2, (await QueryAsync(browser, new(new([shared.Id])))).Total);
+    }
+
+    [Fact]
+    public async Task Labels_are_stored_at_the_mail_server_where_other_programs_see_them()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("Plan"), MailServer.Letter("Other"));
+        using var browser = user.OpenBrowser(server);
+        var inbox = await FolderAsync(browser, "inbox");
+        var plan = (await QueryAsync(browser, new(new([inbox.Id])))).Items.Single(row => row.Message.Subject == "Plan").Message;
+        await ApplyAsync(browser, new([plan.Id], SourceFolderId: inbox.Id), new("categorize", true, Category: "$label1"));
+        await ApplyAsync(browser, new([plan.Id], SourceFolderId: inbox.Id), new("categorize", true, Category: "team-harbour"));
+        using (var program = await MailServer.Current.OpenAsync(user.Address))
+        {
+            await program.Inbox!.OpenAsync(FolderAccess.ReadWrite, _token);
+            var found = await program.Inbox.SearchAsync(MailKit.Search.SearchQuery.HasKeyword("$label1").And(MailKit.Search.SearchQuery.HasKeyword("team-harbour")), _token);
+            await program.Inbox.RemoveFlagsAsync(found.Single(), MessageFlags.None, new HashSet<string> { "team-harbour" }, silent: true, _token);
+        }
+
+        await user.SynchronizeAsync(server);
+        var labelled = await QueryAsync(browser, new(new([inbox.Id]), new(Category: "$label1")));
+        Assert.Equal(["$label1"], Assert.Single(labelled.Items).Message.Categories);
+        await ApplyAsync(browser, new([plan.Id], SourceFolderId: inbox.Id), new("categorize", false, Category: "$label1"));
+        Assert.Equal(0, (await QueryAsync(browser, new(new([inbox.Id]), new(Category: "$label1")))).Total);
+    }
+
+    [Fact]
+    public async Task A_message_put_off_comes_back_on_top_unread_and_with_its_marks()
+    {
+        var clock = new TestClock();
+        await using var host = server.StartAnother(await server.CreateDatabaseAsync(), clock);
+        var user = await TestUser.SignInAsync(host, MailServer.Letter("Later"), MailServer.Letter("Newer"), MailServer.Letter("Taken back"));
+        using var browser = user.OpenBrowser(host);
+        var inbox = await FolderAsync(browser, "inbox");
+        var rows = (await QueryAsync(browser, new(new([inbox.Id])))).Items.ToDictionary(row => row.Message.Subject!, row => row.Message.Id);
+        await ApplyAsync(browser, new([rows["Later"]], SourceFolderId: inbox.Id), new("setFlagged", true));
+        await ApplyAsync(browser, new([rows["Later"]], SourceFolderId: inbox.Id), new("setRead", true));
+        var answer = await ApplyAsync(browser, new([rows["Later"], rows["Taken back"]], SourceFolderId: inbox.Id), new("snooze", Until: clock.GetUtcNow().AddHours(3)));
+
+        // The folder was made for this, and the messages still have their ids, so the step can be taken back.
+        Assert.All(answer.Results, result => Assert.NotNull(result.FolderId));
+        await user.SynchronizeAsync(host);
+        var waiting = await FolderAsync(browser, "snoozed");
+        Assert.Equal(["Newer"], await SubjectsAsync(inbox));
+        Assert.Equal(["Later", "Taken back"], (await SubjectsAsync(waiting)).Order());
+        await ApplyAsync(browser, new([(await QueryAsync(browser, new(new([waiting.Id]), new(Subject: "Taken back")))).Items[0].Message.Id], SourceFolderId: waiting.Id), new("move", FolderId: inbox.Id));
+
+        var worker = host.Services.GetRequiredService<SnoozeWorker>();
+        await worker.RunAsync(_token);
+        Assert.Equal(["Later"], await SubjectsAsync(waiting));
+        clock.Advance(TimeSpan.FromHours(3));
+        await worker.RunAsync(_token);
+        await user.SynchronizeAsync(host);
+        Assert.Empty(await SubjectsAsync(waiting));
+        var items = (await QueryAsync(browser, new(new([inbox.Id])))).Items;
+        Assert.Equal(["Later", "Newer", "Taken back"], items.Select(row => row.Message.Subject).Order());
+        Assert.Equal(("Later", true, true), (items[0].Message.Subject, items[0].Message.IsUnread, items[0].Message.IsFlagged));
+
+        async Task<IReadOnlyList<string?>> SubjectsAsync(FolderSummary folder) => [.. (await QueryAsync(browser, new(new([folder.Id])))).Items.Select(row => row.Message.Subject)];
     }
 
     [Fact]

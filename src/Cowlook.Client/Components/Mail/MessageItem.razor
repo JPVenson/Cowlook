@@ -46,6 +46,10 @@
             @Lines[1].Text
         </span>
         <span class="cl-preview-line">
+            @foreach (var category in Labels)
+            {
+                <span class="cl-label" style="--color: @category.Color">@Text.CategoryName(category)</span>
+            }
             @if (Place is not null)
             {
                 <span class="cl-place">@Place</span>

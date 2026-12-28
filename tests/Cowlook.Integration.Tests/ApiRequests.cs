@@ -58,6 +58,8 @@ internal static partial class ApiRequests
         ["getPeople"] = new("GET people?q=ben"),
         ["deletePerson"] = new("DELETE people/ben@example.org", HttpStatusCode.NoContent),
         ["postMessageUnsubscribe"] = new("POST messages/{messageId}/actions/unsubscribe", Refusal: HttpStatusCode.UnprocessableEntity),
+        ["getCategories"] = new("GET categories"),
+        ["putCategories"] = new("""PUT categories {"items":[{"keyword":"team","name":"Team","color":"#0F6CBD"}]}""", Ok),
         ["getTrustedSenders"] = new("GET trusted-senders"),
         ["postTrustedSenders"] = new("""POST trusted-senders {"address":"ben@example.org"}""", Ok),
         ["deleteTrustedSender"] = new("DELETE trusted-senders/ben@example.org", Ok),

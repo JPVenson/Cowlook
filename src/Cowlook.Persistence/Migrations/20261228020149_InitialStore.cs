@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Cowlook.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261228012813_InitialStore : Migration
+public partial class _20261228020149_InitialStore : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -259,6 +259,29 @@ public partial class _20261228012813_InitialStore : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "category",
+            schema: "core",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                keyword = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                name = table.Column<string>(type: "text", nullable: true),
+                color = table.Column<string>(type: "text", nullable: false),
+                sort_order = table.Column<int>(type: "integer", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_category", x => new { x.account_id, x.keyword });
+                table.ForeignKey(
+                    name: "FK_category_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
             name: "change_scope",
             schema: "core",
             columns: table => new
@@ -481,13 +504,37 @@ public partial class _20261228012813_InitialStore : Migration
                 account_id = table.Column<Guid>(type: "uuid", nullable: false),
                 id = table.Column<Guid>(type: "uuid", nullable: false),
                 name = table.Column<string>(type: "text", nullable: false),
-                html = table.Column<string>(type: "text", nullable: false)
+                html = table.Column<string>(type: "text", nullable: false),
+                is_template = table.Column<bool>(type: "boolean", nullable: false)
             },
             constraints: table =>
             {
                 table.PrimaryKey("PK_signature", x => new { x.account_id, x.id });
                 table.ForeignKey(
                     name: "FK_signature_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "snooze",
+            schema: "core",
+            columns: table => new
+            {
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                internet_message_id = table.Column<string>(type: "text", nullable: false),
+                return_path = table.Column<string>(type: "text", nullable: false),
+                until = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_snooze", x => new { x.account_id, x.id });
+                table.ForeignKey(
+                    name: "FK_snooze_account_account_id",
                     column: x => x.account_id,
                     principalSchema: "core",
                     principalTable: "account",
@@ -1180,6 +1227,12 @@ public partial class _20261228012813_InitialStore : Migration
             unique: true);
 
         migrationBuilder.CreateIndex(
+            name: "IX_snooze_until",
+            schema: "core",
+            table: "snooze",
+            column: "until");
+
+        migrationBuilder.CreateIndex(
             name: "IX_thread_ref_account_id_thread_id",
             schema: "cache",
             table: "thread_ref",
@@ -1202,6 +1255,10 @@ public partial class _20261228012813_InitialStore : Migration
         migrationBuilder.DropTable(
             name: "calendar_occurrence",
             schema: "cache");
+
+        migrationBuilder.DropTable(
+            name: "category",
+            schema: "core");
 
         migrationBuilder.DropTable(
             name: "change_scope",
@@ -1253,6 +1310,10 @@ public partial class _20261228012813_InitialStore : Migration
 
         migrationBuilder.DropTable(
             name: "signature",
+            schema: "core");
+
+        migrationBuilder.DropTable(
+            name: "snooze",
             schema: "core");
 
         migrationBuilder.DropTable(

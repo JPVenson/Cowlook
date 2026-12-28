@@ -18,6 +18,7 @@ public static class StateTypes
     public const string Draft = "draft";
     public const string Outbox = "outbox";
     public const string Identity = "identity";
+    public const string Category = "category";
 
     /// <summary>The list of calendars and task lists, their names, colours and order.</summary>
     public const string Calendar = "calendar";

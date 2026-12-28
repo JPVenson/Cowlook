@@ -51,6 +51,15 @@
             </button>
         }
     </header>
+    @if (IsExpanded && Labels.Any())
+    {
+        <p class="cl-card-labels">
+            @foreach (var category in Labels)
+            {
+                <span class="cl-label" style="--color: @category.Color">@Text.CategoryName(category)<button type="button" data-cl-command="mail.label.remove" aria-label="@Text.Format("RemoveLabel", Text.CategoryName(category))" @onclick="@(() => LabelAsync(category, isOn: false))"><Icon Name="close" /></button></span>
+            }
+        </p>
+    }
     @if (IsExpanded)
     {
         @if (Body is { } body)

@@ -23,7 +23,11 @@
                 <button type="button" role="@(item.IsChecked is null ? "menuitem" : "menuitemradio")" aria-checked="@Checked(item)" disabled="@item.IsDisabled"
                         data-cl-command="@item.Command" style="@(item.Depth == 0 ? null : $"padding-inline-start: {12 + item.Depth * 16}px")"
                         @onclick="() => RunAsync(item)" @onclick:stopPropagation>
-                    @if (item.IsChecked == true)
+                    @if (item is { Colour: not null, IsChecked: not null })
+                    {
+                        <span class="cl-patch" style="background: @item.Colour">@if (item.IsChecked == true) {<Icon Name="check" />}</span>
+                    }
+                    else if (item.IsChecked == true)
                     {
                         <Icon Name="check" />
                     }

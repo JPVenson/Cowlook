@@ -20,6 +20,10 @@
         {
             <button data-cl-command="mail.filter" aria-pressed="true" @onclick="@(() => FilterAsync("all"))">@Text[other.Key] ×</button>
         }
+        @if (Mail.View.Category is { } keyword && Categories.Find(keyword) is { } label)
+        {
+            <button data-cl-command="mail.filter.category" aria-pressed="true" @onclick="@(() => Mail.ShowAsync(Mail.View with { Category = null }))"><span class="cl-label" style="--color: @label.Color">@Text.CategoryName(label)</span> ×</button>
+        }
     </div>
     @if (Mail.View.IsSearch)
     {
