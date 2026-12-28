@@ -184,4 +184,5 @@
   <data name="SignOutWaitingOne" xml:space="preserve"><value>Eine Nachricht ist noch nicht hinausgegangen</value></data>
   <data name="SignOutWaiting" xml:space="preserve"><value>{0} Nachrichten sind noch nicht hinausgegangen</value></data>
   <data name="SignOutWaitingHint" xml:space="preserve"><value>cowlook versucht es bis zu 24 Stunden lang weiter. Was bis dahin nicht hinausgegangen ist, finden Sie in den Entwürfen.</value></data>
+  <data name="SendWithout" xml:space="preserve"><value>Ohne {0} senden</value></data>
 </root>

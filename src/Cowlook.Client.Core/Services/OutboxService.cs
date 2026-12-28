@@ -95,6 +95,39 @@ public sealed class OutboxService : IOutboxService
         }
     }
 
+    public IReadOnlyList<string> FindRefused(OutboxItem item)
+    {
+        // The detail begins with the addresses, and then says what the server has answered.
+        if (item is not { State: "failed", Problem: ProblemCodes.RecipientRefused, Detail: { } detail } || detail.IndexOf(": ", StringComparison.Ordinal) is not (> 0 and var end))
+        {
+            return [];
+        }
+
+        var named = detail[..end].Split(", ");
+        string[] refused = [.. item.Recipients.Where(address => named.Contains(address, StringComparer.OrdinalIgnoreCase))];
+        return refused.Length < item.Recipients.Count ? refused : [];
+    }
+
+    public async Task<bool> SendWithoutRefusedAsync(OutboxItem item, int undoSeconds)
+    {
+        try
+        {
+            var refused = FindRefused(item);
+            var draft = await _repository.GetAsync(item.DraftId, _session.Lifetime);
+            draft = await _repository.SaveAsync(draft.Id, new(draft.From, Rest(draft.To), Rest(draft.Cc), Rest(draft.Bcc), draft.Subject, draft.Html, draft.Importance), draft.Etag, _session.Lifetime);
+            Track(await _repository.SendAsync(draft.Id, new(draft.Etag, undoSeconds), _session.Lifetime));
+            return true;
+
+            IReadOnlyList<MailAddress> Rest(IReadOnlyList<MailAddress> people) => [.. people.Where(person => !refused.Contains(person.Address, StringComparer.OrdinalIgnoreCase))];
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            await LoadAsync();
+            return false;
+        }
+    }
+
     /// <summary>A failed attempt is history as soon as the same draft is sent again.</summary>
     private bool IsLatest(OutboxItem item) => !_items.Any(other => other.DraftId == item.DraftId && other.CreatedAt > item.CreatedAt);
 

@@ -326,6 +326,30 @@ public sealed class ReliabilityTests(CowlookServer server)
         await EventuallyAsync(async () => await server.Mail.CountAsync(user.Address, "Drafts") == 1, seconds: 45);
     }
 
+    [Fact]
+    public async Task A_message_goes_to_the_others_when_one_recipient_does_not_exist()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        using var tab = new ClientTests.Tab(user.OpenBrowser(server, withApiHeaders: false));
+        await tab.Session.LoadAsync();
+        var draft = await CreateAsync(browser, new("new"));
+        draft = await SaveAsync(browser, draft, new(new(null, user.Address), [new(null, "ann@example.org"), new(null, "typo@nobody.test")], [], [], "For three", "<p>Hello</p>"));
+        await WaitAsync(browser, (await SendAsync(browser, draft)).Id, SendStates.Failed);
+        await tab.Outbox.LoadAsync();
+        var failed = Assert.Single(tab.Outbox.Notices);
+        Assert.Equal(["typo@nobody.test"], tab.Outbox.FindRefused(failed));
+        Assert.DoesNotContain(server.Submission.Received, message => message.From == user.Address);
+        Assert.True(await tab.Outbox.SendWithoutRefusedAsync(failed, undoSeconds: 0));
+        await WaitAsync(browser, tab.Outbox.Notices.Single(item => item.State != SendStates.Failed).Id, SendStates.Done);
+        Assert.Equal(["ann@example.org"], Assert.Single(server.Submission.Received, message => message.From == user.Address).Recipients);
+
+        // Without anybody left there is nothing to send.
+        await WaitAsync(browser, (await SendAsync(browser, await WriteAsync(browser, user.Address, "only@nobody.test"))).Id, SendStates.Failed);
+        await tab.Outbox.LoadAsync();
+        Assert.Empty(tab.Outbox.FindRefused(tab.Outbox.Notices.Single(item => item.State == SendStates.Failed)));
+    }
+
     private static MimeMessage WithFile(string subject)
     {
         var builder = new BodyBuilder { TextBody = "See the file" };

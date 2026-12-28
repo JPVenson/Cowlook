@@ -12,8 +12,10 @@ public sealed partial class OutboxNotices : IDisposable
 
     private readonly HashSet<Guid> leaving = [];
     private ITimer? timer;
+    private Guid? sending;
 
     [Inject] private IOutboxService Outbox { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
@@ -71,6 +73,18 @@ public sealed partial class OutboxNotices : IDisposable
         {
             await DraftOpened.InvokeAsync(draft);
         }
+    }
+
+    private async Task SendWithoutAsync(OutboxItem item)
+    {
+        sending = item.Id;
+        if (!await Outbox.SendWithoutRefusedAsync(item, Settings.UndoSeconds))
+        {
+            // Somebody else has changed the draft, or it is gone. The person sees what there is.
+            await OpenAsync(item);
+        }
+
+        sending = null;
     }
 
     private Task OpenAsync(OutboxItem item)

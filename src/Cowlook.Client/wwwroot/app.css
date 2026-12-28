@@ -652,3 +652,7 @@ body { margin: 0; }
 .cl-workspace .cl-person-card > button { inline-size: 100%; justify-content: flex-start; }
 .cl-message-header strong .cl-person-link { color: inherit; font-size: inherit; }
 .cl-message-header .cl-person-card { font-size: 14px; color: var(--cl-text); }
+/* The German words are longer. The last commands show only their picture before the bar would need a second line. */
+@media (max-width: 1599px) {
+    .cl-workspace[lang="de"] .cl-command-bar :is([data-cl-command="mail.pin"], [data-cl-command="mail.categorize"], [data-cl-command="mail.snooze"], [data-cl-command="mail.sweep"]) > span { display: none; }
+}

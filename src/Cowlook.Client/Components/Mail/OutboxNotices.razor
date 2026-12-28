@@ -19,6 +19,10 @@
                     <button type="button" data-cl-command="compose.undoSend" @onclick="() => CancelAsync(item.Id)">@Text[item.State == "scheduled" ? "Undo" : "CancelSend"]@(item.State == "scheduled" && SecondsLeft(item) is > 0 and var left ? $" ({left})" : "")</button>
                     break;
                 case "failed":
+                    @if (Outbox.FindRefused(item) is { Count: > 0 } refused)
+                    {
+                        <button type="button" data-cl-command="compose.sendWithout" disabled="@(sending == item.Id)" @onclick="() => SendWithoutAsync(item)">@Text.Format("SendWithout", string.Join(", ", refused))</button>
+                    }
                     <button type="button" data-cl-command="compose.openFailed" @onclick="() => OpenAsync(item)">@Text["OpenDraft"]</button>
                     break;
                 case "unknown":
