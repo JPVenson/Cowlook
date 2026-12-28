@@ -11,6 +11,9 @@ public sealed class MailService : IMailService
 {
     private const int PageSize = 100;
 
+    /// <summary>What the server takes in one request.</summary>
+    private const int MaxSearchedFolders = 200;
+
     private readonly IMailRepository _repository;
     private readonly ClientSession _session;
     private readonly TimeZoneInfo _zone;
@@ -20,6 +23,7 @@ public sealed class MailService : IMailService
     private string? _queryState;
     private int _generation;
     private MessageBatchRequest[] _undo = [];
+    private bool _wantsConversations = true;
 
     public MailService(IMailRepository repository, ClientSession session, TimeProvider clock)
     {
@@ -33,9 +37,11 @@ public sealed class MailService : IMailService
     public IReadOnlyList<FolderSummary> Folders { get; private set; } = [];
     public FolderSummary? Folder { get; private set; }
     public ListView View { get; private set; } = new();
-    public bool HasConversations { get; private set; } = true;
+    public bool HasConversations => _wantsConversations && !IsAcrossFolders;
     public int? Total { get; private set; }
     public bool IsComplete { get; private set; } = true;
+    public bool IsAcrossFolders => View is { IsSearch: true, IsEverywhere: true };
+    public bool IsSearchingBodies => View.IsInBody && _queryState is null;
     public bool IsApplyingAction { get; private set; }
     public bool HasReadError { get; private set; }
     public bool HasWriteError { get; private set; }
@@ -57,9 +63,19 @@ public sealed class MailService : IMailService
 
     public Task ShowAsync(ListView view) => StartListAsync(view);
 
+    public void ExtendSearch()
+    {
+        if (View is { IsSearch: true, IsInBody: false } && View.ToFilter()?.Text is not null)
+        {
+            // The rows stay until the answer is there. It has at least the same ones.
+            View = View with { IsInBody = true };
+            Reload();
+        }
+    }
+
     public Task SetConversationsAsync(bool isOn)
     {
-        HasConversations = isOn;
+        _wantsConversations = isOn;
         return StartListAsync(View);
     }
 
@@ -107,6 +123,11 @@ public sealed class MailService : IMailService
         }
 
         Mark([.. rowIds], action);
+        if (IsAcrossFolders)
+        {
+            return ApplyToMessagesAsync([.. rowIds.Select(FindRow).OfType<MessageRow>().Select(row => row.Message)], action);
+        }
+
         return ApplyAsync(HasConversations
             ? new(new(ThreadIds: [.. rowIds], SourceFolderId: folder.Id), action)
             : new(new(MessageIds: [.. rowIds], SourceFolderId: folder.Id), action), isByItself);
@@ -114,10 +135,15 @@ public sealed class MailService : IMailService
 
     public async Task ApplyToMessagesAsync(IReadOnlyCollection<MessageSummary> messages, MessageAction action)
     {
+        var undo = new List<MessageBatchRequest>();
         foreach (var group in messages.GroupBy(message => message.FolderId))
         {
             await ApplyAsync(new MessageBatchRequest(new(MessageIds: [.. group.Select(message => message.Id)], SourceFolderId: group.Key), action));
+            undo.AddRange(_undo);
         }
+
+        _undo = [.. undo];
+        Changed?.Invoke();
     }
 
     public async Task UndoAsync()
@@ -156,7 +182,7 @@ public sealed class MailService : IMailService
 
     public void NoteMessagesChanged(IReadOnlyList<Guid>? folderIds)
     {
-        if (Folder is { } folder && (folderIds is null || folderIds.Contains(folder.Id)))
+        if (Folder is { } folder && (folderIds is null || IsAcrossFolders || folderIds.Contains(folder.Id)))
         {
             Reload();
         }
@@ -176,6 +202,9 @@ public sealed class MailService : IMailService
     public Task EmptyFolderAsync(Guid folderId) => RunAsync(cancellationToken => _repository.EmptyFolderAsync(folderId, cancellationToken));
 
     public Task MarkFolderReadAsync(Guid folderId) => RunAsync(cancellationToken => _repository.MarkFolderReadAsync(folderId, cancellationToken));
+
+    private IReadOnlyList<Guid> SearchedFolders =>
+        [.. Folders.Where(folder => folder.IsSelectable && folder.Role is not ("junk" or "trash")).Select(folder => folder.Id).Take(MaxSearchedFolders)];
 
     /// <summary>The lines from a start on, rows still empty. A group has one line more than it has rows.</summary>
     private List<ListEntry> Lay(int start, int count)
@@ -267,7 +296,7 @@ public sealed class MailService : IMailService
 
         try
         {
-            var window = await _repository.QueryAsync(new(new([folder.Id]), View.ToFilter(), new(View.SortBy, View.IsDescending), HasConversations,
+            var window = await _repository.QueryAsync(new(new(IsAcrossFolders ? SearchedFolders : [folder.Id]), View.ToFilter(), new(View.SortBy, View.IsDescending), HasConversations,
                 View.SortBy == "receivedAt" ? "date" : "none", _zone.Id, Position: position, Limit: PageSize), _session.Lifetime);
             if (generation != _generation)
             {

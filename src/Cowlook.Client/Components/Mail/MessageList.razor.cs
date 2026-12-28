@@ -26,6 +26,9 @@ public sealed partial class MessageList : IDisposable
     private ElementReference title;
     private (Guid?, ListView, bool) listKey;
 
+    /// <summary>More hits of the same search are no other list.</summary>
+    private (Guid?, ListView, bool) KeyOfList => (Mail.Folder?.Id, Mail.View with { IsInBody = false }, Mail.HasConversations);
+
     private bool ShowsRecipients => Mail.Folder?.Role is "sent" or "drafts";
 
     /// <summary>Only a first guess. The list measures its rows.</summary>
@@ -61,7 +64,7 @@ public sealed partial class MessageList : IDisposable
         Mail.ListChanged += ReadAgain;
         Reading.Changed += Refresh;
         Selection.Changed += Refresh;
-        listKey = (Mail.Folder?.Id, Mail.View, Mail.HasConversations);
+        listKey = KeyOfList;
     }
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
@@ -69,7 +72,7 @@ public sealed partial class MessageList : IDisposable
     private void ReadAgain() => _ = InvokeAsync(async () =>
     {
         // Another folder or another order starts at the top, with a list of its own.
-        var key = (Mail.Folder?.Id, Mail.View, Mail.HasConversations);
+        var key = KeyOfList;
         if (key != listKey)
         {
             listKey = key;
@@ -86,6 +89,16 @@ public sealed partial class MessageList : IDisposable
     {
         var (entries, total) = await Mail.ReadAsync(request.StartIndex, Math.Max(1, request.Count), request.CancellationToken);
         return new(entries, total);
+    }
+
+    /// <summary>In which folder a hit lies, if that is not clear anyway.</summary>
+    private string? PlaceOf(MessageRow row) =>
+        Mail.IsAcrossFolders && Mail.Folders.FirstOrDefault(folder => folder.Id == row.Message.FolderId) is { } folder ? Text.FolderName(folder) : null;
+
+    private async Task SearchInAsync(bool isEverywhere)
+    {
+        await Mail.ShowAsync(Mail.View with { IsEverywhere = isEverywhere, IsInBody = false });
+        Mail.ExtendSearch();
     }
 
     private Task FilterAsync(string value) => Mail.ShowAsync(Mail.View with { Filter = value });

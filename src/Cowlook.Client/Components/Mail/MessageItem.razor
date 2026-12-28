@@ -45,7 +45,13 @@
             }
             @Lines[1].Text
         </span>
-        <span class="cl-preview-line">@Message.Preview</span>
+        <span class="cl-preview-line">
+            @if (Place is not null)
+            {
+                <span class="cl-place">@Place</span>
+            }
+            @Message.Preview
+        </span>
     </span>
     <span class="cl-row-actions" @onclick:stopPropagation @onkeydown:stopPropagation>
         <button class="cl-icon-button" data-cl-command="mail.row.read" title="@Text[IsUnread ? "MarkRead" : "MarkUnread"]" aria-label="@Text[IsUnread ? "MarkRead" : "MarkUnread"]"

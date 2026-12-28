@@ -1,8 +1,10 @@
+using Cowlook.Core.Identifiers;
+
 namespace Cowlook.Core.Repositories;
 
 /// <summary>Conditions that must all hold. A null one does not count.</summary>
 /// <param name="Words">Folded words that have to occur in subject, addresses or preview.</param>
-/// <param name="Uids">Hits of the server's own search, which count like the words.</param>
+/// <param name="Hits">What the mail server has found. It counts as if the words were there.</param>
 public sealed record MessageFilterDto(
     IReadOnlyList<string>? Words = null,
     string? From = null,
@@ -18,4 +20,5 @@ public sealed record MessageFilterDto(
     string? Keyword = null,
     DateTimeOffset? After = null,
     DateTimeOffset? Before = null,
-    long? MinSize = null);
+    long? MinSize = null,
+    IReadOnlyCollection<MessageId>? Hits = null);

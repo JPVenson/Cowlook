@@ -565,3 +565,8 @@ body { margin: 0; }
     .cl-card footer .cl-menu { position: static; }
     .cl-card footer .cl-menu-list { inset-inline: 14px auto; max-inline-size: calc(100% - 28px); }
 }
+.cl-search-scope { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 16px; font-size: 13px; border-block-end: 1px solid var(--cl-stroke); }
+.cl-search-scope label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.cl-search-scope input { accent-color: var(--cl-accent); }
+.cl-search-scope span { color: var(--cl-muted); }
+.cl-place { padding: 0 6px; margin-inline-end: 4px; font-size: 11.500px; border-radius: 3px; background: var(--cl-hover); }

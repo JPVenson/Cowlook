@@ -17,7 +17,8 @@ namespace Cowlook.Server.Services.Mail;
 /// themselves are read for every answer.
 /// </remarks>
 internal sealed class MessageListService(
-    IMessageRepository messages, IFolderRepository folders, IAccountRepository accounts, IMailboxEngine engine, IMemoryCache cache, TimeProvider clock)
+    IMessageRepository messages, IFolderRepository folders, IAccountRepository accounts, IMailboxEngine engine, BodySearch bodies, IMemoryCache cache,
+    TimeProvider clock)
     : IMessageListService
 {
     private const int MaxPreviews = 100;
@@ -45,7 +46,7 @@ internal sealed class MessageListService(
         var groups = query.GroupBy == "date" && sort.By == "receivedAt"
             ? DateGroups.Create(order.Rows, sort.PinnedFirst, DateGroups.FindZone(query.Zone), Enum.Parse<DayOfWeek>(query.FirstDayOfWeek, ignoreCase: true), clock.GetUtcNow())
             : null;
-        return new(order.State, order.Rows.Count, position, isAnchorFound, rows, groups, isComplete);
+        return new(order.State, order.Rows.Count, position, isAnchorFound, rows, groups, isComplete, order.WasBodySearched);
     }
 
     public async Task<IReadOnlyList<MessageSummary>> ListAsync(PrincipalScope scope, IReadOnlyList<Guid> ids, CancellationToken cancellationToken)
@@ -86,7 +87,9 @@ internal sealed class MessageListService(
         }
 
         var sort = query.Sort ?? new();
-        var places = await messages.ListPlacesAsync(scope, [.. scoped.Select(folder => folder.Id)], ToFilter(query.Filter), ToKey(sort.By), cancellationToken);
+        var filter = ToFilter(query.Filter);
+        var hits = query.Filter is { IsInBody: true, Text: { } words } && filter.Words is not null ? await bodies.FindAsync(scope, scoped, words, cancellationToken) : null;
+        var places = await messages.ListPlacesAsync(scope, [.. scoped.Select(folder => folder.Id)], filter with { Hits = hits }, ToKey(sort.By), cancellationToken);
         IEnumerable<MessagePlaceDto> rows = Sort(places, sort);
         if (query.CollapseThreads)
         {
@@ -97,7 +100,13 @@ internal sealed class MessageListService(
             rows = sort.PinnedFirst ? latest.OrderByDescending(place => place.IsPinned) : latest;
         }
 
-        var order = new MessageOrder(state, [.. rows], query.CollapseThreads);
+        var order = new MessageOrder(state, [.. rows], query.CollapseThreads, hits is not null);
+        if (query.Filter is { IsInBody: true } && hits is null)
+        {
+            // Another attempt may have more luck.
+            return order;
+        }
+
         cache.Set((nameof(MessageOrder), state), order, new MemoryCacheEntryOptions { SlidingExpiration = OrderLifetime });
         return order;
     }

@@ -88,6 +88,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<MessageCache>();
         services.AddHostedService(provider => provider.GetRequiredService<MessageCache>());
         services.AddCowlookRendering();
+        services.AddScoped<BodySearch>();
         services.AddScoped<ISenderService, SenderService>();
         services.AddScoped<IDraftService, DraftService>();
         services.AddScoped<IOutboxService, OutboxService>();

@@ -10,6 +10,10 @@ namespace Cowlook.Client.Pages;
 
 public sealed partial class MailPage : IDisposable
 {
+    private static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(150);
+    private static readonly TimeSpan ThinkingPause = TimeSpan.FromMilliseconds(600);
+
+    private int searchNumber;
     private string? panel;
     private bool foldersVisible = true;
     private bool reading;
@@ -220,11 +224,25 @@ public sealed partial class MailPage : IDisposable
         await Mail.SelectFolderAsync(id);
     }
 
-    private Task SearchAsync(ChangeEventArgs args)
+    /// <summary>First what cowlook knows, at once. When somebody stops typing, the mail server looks into the messages.</summary>
+    private async Task SearchAsync(ChangeEventArgs args)
     {
+        var number = ++searchNumber;
+        var text = args.Value as string ?? "";
+        await Task.Delay(TypingPause);
+        if (number != searchNumber)
+        {
+            return;
+        }
+
         reading = false;
         Selection.Clear();
-        return Mail.ShowAsync(Mail.View with { Search = args.Value as string ?? "" });
+        await Mail.ShowAsync(Mail.View with { Search = text, IsInBody = false });
+        await Task.Delay(ThinkingPause);
+        if (number == searchNumber && text.Trim().Length > 1)
+        {
+            Mail.ExtendSearch();
+        }
     }
 
     /// <summary>The shortcuts of Outlook on the web. Text fields keep their keys to themselves.</summary>

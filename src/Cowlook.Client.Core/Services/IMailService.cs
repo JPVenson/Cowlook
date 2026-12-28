@@ -15,8 +15,14 @@ public interface IMailService
     FolderSummary? Folder { get; }
     ListView View { get; }
 
-    /// <summary>One row for each conversation.</summary>
+    /// <summary>One row for each conversation. A search through all folders shows single messages.</summary>
     bool HasConversations { get; }
+
+    /// <summary>Whether the rows come from many folders.</summary>
+    bool IsAcrossFolders { get; }
+
+    /// <summary>Whether the mail server is still looking into the messages.</summary>
+    bool IsSearchingBodies { get; }
 
     /// <summary>Rows of the whole list, or null until the first answer.</summary>
     int? Total { get; }
@@ -33,6 +39,9 @@ public interface IMailService
     Task SelectFolderAsync(Guid folderId);
 
     Task ShowAsync(ListView view);
+
+    /// <summary>Lets the mail server look into the whole messages, after what is known here has been shown.</summary>
+    void ExtendSearch();
 
     Task SetConversationsAsync(bool isOn);
 

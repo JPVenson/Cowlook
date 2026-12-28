@@ -200,9 +200,18 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
 
     private static IQueryable<MessageEntity> Apply(MessageFilterDto filter, IQueryable<MessageEntity> rows)
     {
-        foreach (var word in filter.Words ?? [])
+        if (filter is { Words: { } words, Hits: { Count: > 0 } hits })
         {
-            rows = rows.Where(row => row.Detail!.SearchText.Contains(word));
+            var patterns = words.Select(word => $"%{Escape(word)}%").ToArray();
+            var ids = hits.Select(hit => hit.Value).ToArray();
+            rows = rows.Where(row => ids.Contains(row.Id) || patterns.All(pattern => EF.Functions.Like(row.Detail!.SearchText, pattern)));
+        }
+        else
+        {
+            foreach (var word in filter.Words ?? [])
+            {
+                rows = rows.Where(row => row.Detail!.SearchText.Contains(word));
+            }
         }
 
         rows = filter.From is { } from ? rows.Where(row => EF.Functions.ILike((row.FromName ?? "") + " " + (row.FromAddress ?? ""), $"%{Escape(from)}%", "\\")) : rows;

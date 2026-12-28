@@ -146,4 +146,8 @@
   <data name="ShowAsText" xml:space="preserve"><value>Show as plain text</value></data>
   <data name="ShowSource" xml:space="preserve"><value>Show source</value></data>
   <data name="SaveMessage" xml:space="preserve"><value>Save as file</value></data>
+  <data name="SearchResults" xml:space="preserve"><value>Search results</value></data>
+  <data name="SearchIn" xml:space="preserve"><value>Search in</value></data>
+  <data name="AllFolders" xml:space="preserve"><value>All folders</value></data>
+  <data name="SearchingBodies" xml:space="preserve"><value>Searching in messages…</value></data>
 </root>

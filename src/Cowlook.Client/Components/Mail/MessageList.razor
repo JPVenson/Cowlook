@@ -6,7 +6,7 @@
             <input type="checkbox" checked="@(Selection.RowIds.Count > 0 && Selection.RowIds.Count >= Mail.LoadedRows.Count)"
                    @onchange="ToggleAll" aria-label="@Text["SelectAll"]" />
         </label>
-        <h1 class="cl-truncate" tabindex="-1" @ref="title">@(Mail.Folder is null ? "" : Text.FolderName(Mail.Folder))</h1>
+        <h1 class="cl-truncate" tabindex="-1" @ref="title">@(Mail.IsAcrossFolders ? Text["SearchResults"] : Mail.Folder is null ? "" : Text.FolderName(Mail.Folder))</h1>
         <Menu Label="@Text["Filter"]" Icon="filter" Command="mail.filterMenu" Items="FilterItems" />
         <Menu Label="@Text["Sort"]" Icon="sort" Command="mail.sort" Items="SortItems" />
     </div>
@@ -21,6 +21,17 @@
             <button data-cl-command="mail.filter" aria-pressed="true" @onclick="@(() => FilterAsync("all"))">@Text[other.Key] ×</button>
         }
     </div>
+    @if (Mail.View.IsSearch)
+    {
+        <div class="cl-search-scope" role="radiogroup" aria-label="@Text["SearchIn"]">
+            <label><input type="radio" name="search-scope" checked="@Mail.View.IsEverywhere" @onchange="() => SearchInAsync(true)" />@Text["AllFolders"]</label>
+            <label><input type="radio" name="search-scope" checked="@(!Mail.View.IsEverywhere)" @onchange="() => SearchInAsync(false)" />@(Mail.Folder is null ? "" : Text.FolderName(Mail.Folder))</label>
+            @if (Mail.IsSearchingBodies)
+            {
+                <span role="status">@Text["SearchingBodies"]</span>
+            }
+        </div>
+    }
     <div class="cl-rows" @key="listKey" data-cl-leading="@Settings.LeadingElement" data-cl-preview="@Settings.PreviewLines"
          data-cl-selecting="@(Selection.RowIds.Count > 0 ? "true" : null)">
         @if (Mail.HasReadError)
@@ -54,7 +65,7 @@
                     }
                     else if (entry.Row is { } row)
                     {
-                        <MessageItem @key="row.RowId" Row="row" ShowsRecipients="ShowsRecipients" IsActive="row.RowId == Reading.RowId" IsSelected="Selection.RowIds.Contains(row.RowId)"
+                        <MessageItem @key="row.RowId" Row="row" ShowsRecipients="ShowsRecipients" Place="@PlaceOf(row)" IsActive="row.RowId == Reading.RowId" IsSelected="Selection.RowIds.Contains(row.RowId)"
                                      Opened="() => Opened.InvokeAsync(row)" SelectionChanged="isRange => Select(row.RowId, isRange)"
                                      Act="action => Mail.ApplyAsync([row.RowId], action)" DragStarted="DragStarted" />
                     }

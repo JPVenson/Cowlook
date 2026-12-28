@@ -9490,6 +9490,10 @@
               "integer"
             ],
             "format": "int64"
+          },
+          "isInBody": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -9940,6 +9944,10 @@
           },
           "isComplete": {
             "type": "boolean"
+          },
+          "wasBodySearched": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

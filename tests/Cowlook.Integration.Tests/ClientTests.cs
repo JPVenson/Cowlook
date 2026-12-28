@@ -25,7 +25,7 @@ public sealed class ClientTests(CowlookServer server)
         Assert.Equal("month:2026-12", entries[0].GroupKey?.Replace("thisMonth", "month:2026-12").Replace("lastMonth", "month:2026-12"));
         Assert.Equal(["Minutes", "Coastal survey", "Harbour plan"], entries.Skip(1).Select(entry => entry.Row!.Message.Subject));
 
-        await tab.Mail.ShowAsync(new("COASTAL"));
+        await tab.Mail.ShowAsync(new("COASTAL", IsEverywhere: false));
         Assert.Equal(1, tab.Mail.Total);
         var row = Assert.Single(tab.Mail.LoadedRows);
         await tab.Mail.ApplyAsync([row.RowId], new("archive"));
@@ -41,6 +41,33 @@ public sealed class ClientTests(CowlookServer server)
         Assert.False(tab.HasLeft);
 
         Contracts.FolderSummary Inbox() => tab.Mail.Folders.Single(folder => folder.Role == "inbox");
+    }
+
+    [Fact]
+    public async Task A_search_goes_through_all_folders_and_into_the_messages()
+    {
+        var hidden = MailServer.Letter("Minutes", $"{new string('x', 3000)}\r\nThe herring arrives on Friday.");
+        var user = await TestUser.SignInAsync(server, hidden, MailServer.Letter("Lunch"));
+        await user.DeliverAsync(server, "Archive", MailServer.Letter("Herring prices"));
+        await user.DeliverAsync(server, "Trash", MailServer.Letter("Herring spam"));
+        using var tab = new Tab(user.OpenBrowser(server, withApiHeaders: false));
+        await tab.Session.LoadAsync();
+
+        // At once what is known here, a moment later what the mail server finds.
+        await tab.Mail.ShowAsync(new("herring"));
+        Assert.True(tab.Mail.IsAcrossFolders);
+        Assert.Equal(["Herring prices"], tab.Mail.LoadedRows.Select(row => row.Message.Subject));
+        tab.Mail.ExtendSearch();
+        await tab.Mail.ReadAsync(0, 50, _token);
+        Assert.Equal(["Herring prices", "Minutes"], tab.Mail.LoadedRows.Select(row => row.Message.Subject).Order());
+
+        // One command for hits in two folders, and one step back.
+        await tab.Mail.ApplyAsync([.. tab.Mail.LoadedRows.Select(row => row.RowId)], new("delete"));
+        await tab.Mail.ReadAsync(0, 50, _token);
+        Assert.Equal(0, tab.Mail.Total);
+        await tab.Mail.UndoAsync();
+        await tab.Mail.ReadAsync(0, 50, _token);
+        Assert.Equal(2, tab.Mail.Total);
     }
 
     [Fact]

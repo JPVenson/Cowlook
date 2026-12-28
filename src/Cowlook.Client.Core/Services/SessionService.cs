@@ -37,10 +37,7 @@ public sealed class SessionService : ISessionService
             MailboxAddress = start.Accounts.FirstOrDefault(account => account.IsPrimary)?.Address ?? "";
             Ui = start.Session.Ui;
             _settings.Show(start.Settings);
-            if (_mail.HasConversations != _settings.Conversations)
-            {
-                await _mail.SetConversationsAsync(_settings.Conversations);
-            }
+            await _mail.SetConversationsAsync(_settings.Conversations);
 
             await _mail.OpenAsync(start.Folders);
             HasLoadError = _mail.HasReadError;

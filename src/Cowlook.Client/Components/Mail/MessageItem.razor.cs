@@ -18,6 +18,9 @@ public sealed partial class MessageItem
     [Parameter, EditorRequired] public MessageRow Row { get; set; } = default!;
 
     /// <summary>In Sent and Drafts the recipients are the interesting people.</summary>
+    /// <summary>The name of the folder, where rows come from many.</summary>
+    [Parameter] public string? Place { get; set; }
+
     [Parameter] public bool ShowsRecipients { get; set; }
     [Parameter] public bool IsActive { get; set; }
     [Parameter] public bool IsSelected { get; set; }
