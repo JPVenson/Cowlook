@@ -135,9 +135,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddHostedService(provider => provider.GetRequiredService<OutboxWorker>());
         services.AddSingleton<RenderPool>();
         services.AddSingleton<RemoteImageAddress>();
-        services.AddSingleton(new RemoteImageClient(
-            [options.Hosting.PublicUrl.Host, backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Imap.Endpoint.Host, backEnd.Smtp.Host, backEnd.Filters.Endpoint.Host, backEnd.Dav.BaseUrl.Host, options.Broker.Address.Host],
-            options.Content.AdditionalDeniedNetworks));
+        services.AddSingleton(new RemoteImageClient(OwnHosts(options, backEnd), options.Content.AdditionalDeniedNetworks));
         services.AddScoped<IRemoteImageService, RemoteImageService>();
         services.AddScoped<IEventStreamService, EventStreamService>();
         services.AddMemoryCache();
@@ -161,7 +159,7 @@ internal static class ServerServiceCollectionExtensions
     }
 
     /// <summary>Calendars, tasks, contacts and reminders, and the engine that keeps them up to date.</summary>
-    public static IServiceCollection AddGroupware(this IServiceCollection services, BackEndOptions backEnd)
+    public static IServiceCollection AddGroupware(this IServiceCollection services, CowlookOptions cowlook, BackEndOptions backEnd)
     {
         var options = new DavOptions
         {
@@ -175,6 +173,11 @@ internal static class ServerServiceCollectionExtensions
         }
 
         services.AddCowlookDav(options);
+        services.AddSingleton(new OutboundGuard(OwnHosts(cowlook, backEnd), cowlook.Content.AdditionalDeniedNetworks, allowedNetworks: cowlook.Content.AllowedCalendarNetworks));
+        services.AddExternalCalendars(provider => provider.GetRequiredService<OutboundGuard>().ConnectAsync);
+        services.AddSingleton<CalendarFeedClient>();
+        services.AddSingleton<CalendarSourceProtector>();
+        services.AddSingleton<CalendarSourceOpener>();
         services.AddSingleton<ObjectIndexer>();
         services.AddSingleton<ContactIndexer>();
         services.AddSingleton<GroupwareEngine>();
@@ -184,6 +187,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<GroupwareStore>();
         services.AddSingleton<CalendarObjectWriter>();
         services.AddScoped<ICalendarService, CalendarService>();
+        services.AddScoped<ICalendarSourceService, CalendarSourceService>();
         services.AddScoped<EventService>();
         services.AddScoped<IEventService>(provider => provider.GetRequiredService<EventService>());
         services.AddScoped<IInvitationService, InvitationService>();
@@ -193,6 +197,13 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IContactSuggestions, ContactSuggestions>();
         return services;
     }
+
+    /// <summary>Hosts that have clients of their own here. Nobody else sends this server there.</summary>
+    private static string[] OwnHosts(CowlookOptions options, BackEndOptions backEnd) =>
+    [
+        options.Hosting.PublicUrl.Host, backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Imap.Endpoint.Host, backEnd.Smtp.Host, backEnd.Filters.Endpoint.Host, backEnd.Dav.BaseUrl.Host,
+        options.Broker.Address.Host
+    ];
 
     public static IServiceCollection AddCowlookApi(this IServiceCollection services, bool hasMailcow)
     {

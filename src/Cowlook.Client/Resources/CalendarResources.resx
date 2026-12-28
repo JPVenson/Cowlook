@@ -131,7 +131,6 @@
   <data name="Calendar.MoveHelp" xml:space="preserve"><value>Move with the arrow keys, with Shift the end only. Enter saves, Escape cancels.</value></data>
   <data name="Calendar.MoveUp" xml:space="preserve"><value>Move up</value></data>
   <data name="Calendar.MoveWithKeys" xml:space="preserve"><value>Move with keyboard</value></data>
-  <data name="Calendar.NewCalendar" xml:space="preserve"><value>New calendar</value></data>
   <data name="Calendar.NewEvent" xml:space="preserve"><value>New event</value></data>
   <data name="Calendar.Next" xml:space="preserve"><value>Next</value></data>
   <data name="Calendar.NextMonth" xml:space="preserve"><value>Next month</value></data>
@@ -291,4 +290,42 @@
   <data name="Calendar.WriteToOrganiser" xml:space="preserve"><value>Write to the organiser</value></data>
   <data name="Calendar.Zone" xml:space="preserve"><value>Time zone</value></data>
   <data name="Calendar.FromMail" xml:space="preserve"><value>Create an event</value></data>
+  <data name="Calendar.AddCalendar" xml:space="preserve"><value>Add calendar</value></data>
+  <data name="Calendar.Add.own" xml:space="preserve"><value>New calendar</value></data>
+  <data name="Calendar.Add.own.hint" xml:space="preserve"><value>An empty one in your own account</value></data>
+  <data name="Calendar.Add.web" xml:space="preserve"><value>From the web</value></data>
+  <data name="Calendar.Add.web.hint" xml:space="preserve"><value>A calendar somebody publishes, such as holidays or a timetable. You can read it but not change it.</value></data>
+  <data name="Calendar.Add.server" xml:space="preserve"><value>From another calendar server</value></data>
+  <data name="Calendar.Add.server.hint" xml:space="preserve"><value>All your calendars at another provider with CalDAV, such as Nextcloud. You can change the events here, too.</value></data>
+  <data name="Calendar.Add.address" xml:space="preserve"><value>Address of the calendar</value></data>
+  <data name="Calendar.Add.web.address" xml:space="preserve"><value>It begins with https:// or webcal:// and often ends in .ics. Google calls it the secret address in iCal format.</value></data>
+  <data name="Calendar.Add.serverAddress" xml:space="preserve"><value>Address of the server</value></data>
+  <data name="Calendar.Add.server.address" xml:space="preserve"><value>The help of your provider names it under CalDAV.</value></data>
+  <data name="Calendar.Add.name" xml:space="preserve"><value>Name</value></data>
+  <data name="Calendar.Add.nameOptional" xml:space="preserve"><value>Name (optional)</value></data>
+  <data name="Calendar.Add.userName" xml:space="preserve"><value>User name</value></data>
+  <data name="Calendar.Add.password" xml:space="preserve"><value>Password</value></data>
+  <data name="Calendar.Add.password.hint" xml:space="preserve"><value>Use an app password if your provider has them. cowlook stores it encrypted.</value></data>
+  <data name="Calendar.Add.confirm" xml:space="preserve"><value>Add</value></data>
+  <data name="Calendar.Add.checking" xml:space="preserve"><value>Checking…</value></data>
+  <data name="Calendar.Add.failed" xml:space="preserve"><value>The calendar could not be created.</value></data>
+  <data name="Calendar.Source.changeAddress" xml:space="preserve"><value>Change address</value></data>
+  <data name="Calendar.Source.changePassword" xml:space="preserve"><value>Change sign-in</value></data>
+  <data name="Calendar.Source.remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Calendar.Source.removeServer" xml:space="preserve"><value>Remove this server</value></data>
+  <data name="Calendar.Source.remove.title" xml:space="preserve"><value>Remove “{0}”?</value></data>
+  <data name="Calendar.Source.remove.text" xml:space="preserve"><value>The calendars disappear from cowlook. Where they come from, nothing is deleted.</value></data>
+  <data name="Calendar.Source.stale" xml:space="preserve"><value>Not up to date since {0}.</value></data>
+  <data name="Calendar.Source.neverRead" xml:space="preserve"><value>Not read yet.</value></data>
+  <data name="Calendar.Source.Problem.address" xml:space="preserve"><value>This address cannot be used. It has to begin with https:// or webcal:// and must not contain a password.</value></data>
+  <data name="Calendar.Source.Problem.private" xml:space="preserve"><value>This calendar is not public. Look for an address that works without signing in.</value></data>
+  <data name="Calendar.Source.Problem.password" xml:space="preserve"><value>The server does not accept the user name or the password. Some providers need an app password.</value></data>
+  <data name="Calendar.Source.Problem.noFile" xml:space="preserve"><value>There is no calendar at this address. It has to be the address of the file, not of the page that shows the calendar.</value></data>
+  <data name="Calendar.Source.Problem.noServer" xml:space="preserve"><value>No calendars were found there. Look for the CalDAV address in the help of your provider.</value></data>
+  <data name="Calendar.Source.Problem.own" xml:space="preserve"><value>This is your own server. Its calendars are here already.</value></data>
+  <data name="Calendar.Source.Problem.tooMuch" xml:space="preserve"><value>The calendar is too large, or you have added too many.</value></data>
+  <data name="Calendar.Source.Problem.tooOften" xml:space="preserve"><value>Too many attempts. Wait a minute.</value></data>
+  <data name="Calendar.Source.Problem.unreachable" xml:space="preserve"><value>The address cannot be reached. It has to be on the public Internet.</value></data>
+  <data name="Calendar.Source.Problem.noAnswer" xml:space="preserve"><value>The server does not answer. cowlook tries again by itself.</value></data>
+  <data name="Calendar.Source.Problem.other" xml:space="preserve"><value>That did not work. Try again later.</value></data>
 </root>

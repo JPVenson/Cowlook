@@ -87,7 +87,8 @@ internal sealed partial class DavClient : IDisposable
             MaxConnectionsPerServer = options.MaxConcurrentRequests,
             PooledConnectionLifetime = connectionLifetime,
             PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
-            ConnectTimeout = options.Timeout
+            ConnectTimeout = options.Timeout,
+            ConnectCallback = options.Connect
         };
         if (options.TrustedRoots is { } roots)
         {

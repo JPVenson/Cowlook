@@ -39,6 +39,7 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
     public DbSet<GroupwareAccountEntity> GroupwareAccounts => Set<GroupwareAccountEntity>();
     public DbSet<CalendarEntity> Calendars => Set<CalendarEntity>();
     public DbSet<CalendarPreferenceEntity> CalendarPreferences => Set<CalendarPreferenceEntity>();
+    public DbSet<CalendarSourceEntity> CalendarSources => Set<CalendarSourceEntity>();
     public DbSet<CalendarObjectEntity> CalendarObjects => Set<CalendarObjectEntity>();
     public DbSet<CalendarItemEntity> CalendarItems => Set<CalendarItemEntity>();
     public DbSet<CalendarOccurrenceEntity> CalendarOccurrences => Set<CalendarOccurrenceEntity>();
@@ -84,6 +85,7 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
         modelBuilder.Entity<GroupwareAccountEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<CalendarEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<CalendarPreferenceEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<CalendarSourceEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<CalendarObjectEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<CalendarItemEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<CalendarOccurrenceEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);

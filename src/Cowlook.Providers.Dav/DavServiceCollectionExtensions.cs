@@ -1,3 +1,4 @@
+using System.Net.Http;
 using Cowlook.Core.Calendar;
 using Cowlook.Core.Contacts;
 using Cowlook.Core.Providers;
@@ -8,6 +9,7 @@ using Cowlook.Providers.Dav.Recurrence;
 using Cowlook.Providers.Dav.Zones;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Cowlook.Providers.Dav;
 
@@ -35,8 +37,16 @@ public static class DavServiceCollectionExtensions
         services.AddSingleton<CalendarObjectParser>();
         services.AddSingleton<ICalendarObjectParser>(provider => provider.GetRequiredService<CalendarObjectParser>());
         services.AddSingleton<ICalendarObjectEditor, CalendarObjectEditor>();
+        services.AddSingleton<ICalendarFeedReader, CalendarFeedReader>();
         services.AddSingleton<IContactCardParser, ContactCardParser>();
         services.AddSingleton<IContactCardEditor, ContactCardEditor>();
         return services;
     }
+
+    /// <summary>Registers <see cref="IExternalCalendarFactory"/>. It needs what <see cref="AddCowlookDav"/> registers.</summary>
+    /// <param name="connect">Opens every connection and refuses addresses that a person must not reach through this server.</param>
+    public static IServiceCollection AddExternalCalendars(
+        this IServiceCollection services, Func<IServiceProvider, Func<SocketsHttpConnectionContext, CancellationToken, ValueTask<Stream>>> connect) =>
+        services.AddSingleton<IExternalCalendarFactory>(provider => new ExternalCalendarFactory(
+            provider.GetRequiredService<CalendarObjectParser>(), provider.GetRequiredService<ILogger<DavClient>>(), connect(provider)));
 }

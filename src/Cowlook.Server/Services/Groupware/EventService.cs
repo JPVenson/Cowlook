@@ -180,6 +180,11 @@ internal sealed class EventService(
         var zone = GroupwareInput.ToZone(request.Zone);
         var item = await FindAsync(scope, id, cancellationToken);
         var info = await groupware.FindAsync(new(scope.PrincipalId, item.AccountId), cancellationToken) ?? throw new ResourceNotFoundException("account");
+        if ((await FindCalendarAsync(scope, item.CalendarId.Value, cancellationToken)).Listed.Kind == Model.CalendarKind.External)
+        {
+            throw new GroupwareRefusedException(ProblemCodes.UnsupportedByAccount, "Nobody here would tell the organiser.");
+        }
+
         var content = objects.Parse(item.Raw);
         var key = content.IsRecurring || content.Main is null ? request.OccurrenceKey : null;
         var me = Model.MyParticipation.Of(FindItem(content, key) ?? throw new ResourceNotFoundException("occurrence"), info.UserAddresses);

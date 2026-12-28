@@ -10,4 +10,7 @@ public sealed record ParseLimits(int MaxLength, int MaxLines, int MaxLineLength,
 
     /// <summary>For the calendar part of a message: 256 KiB (D-111).</summary>
     public static readonly ParseLimits Mail = new(256 * 1024, 10_000, 128 * 1024, 500, 8);
+
+    /// <summary>For a whole calendar from the web, before it is split into its entries.</summary>
+    public static readonly ParseLimits Feed = new(10 * 1024 * 1024, 500_000, 2 * 1024 * 1024, 100_000, 8);
 }

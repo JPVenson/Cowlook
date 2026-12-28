@@ -328,7 +328,7 @@ public sealed class CalendarServiceTests : IDisposable
         public EventChangeRequest? LastChange { get; private set; }
         public string? LastEtag { get; private set; }
 
-        public Task<CalendarListResponse> ListAsync(CancellationToken cancellationToken) => Task.FromResult(new CalendarListResponse([Calendar()], [new(AccountId, "current", true)]));
+        public Task<CalendarListResponse> ListAsync(CancellationToken cancellationToken) => Task.FromResult(new CalendarListResponse([Calendar()], [new(AccountId, "current", true)], []));
 
         public Task<EventWindow> QueryEventsAsync(EventQuery query, CancellationToken cancellationToken)
         {
@@ -368,6 +368,9 @@ public sealed class CalendarServiceTests : IDisposable
         public Task<CalendarSummary> CreateAsync(CalendarCreateRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task DeleteAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<CalendarRefreshResponse> RefreshAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CalendarSourceSummary> AddSourceAsync(CalendarSourceCreateRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CalendarSourceSummary> ChangeSourceAsync(Guid id, CalendarSourceChangeRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task DeleteSourceAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task MoveEventAsync(Guid id, Guid calendarId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<EventChangeResponse> RespondAsync(Guid id, EventAnswerRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
 

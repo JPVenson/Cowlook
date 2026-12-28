@@ -80,6 +80,7 @@ public sealed partial class ApiContractTests(CowlookServer server)
             var method = Assert.Single(endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods);
             var expected = path.EndsWith(Routes.ClientErrors, StringComparison.Ordinal) ? RateLimits.Diagnostics
                 : path.EndsWith(Routes.DraftSend, StringComparison.Ordinal) ? RateLimits.Send
+                : path.Contains(Routes.CalendarSources, StringComparison.Ordinal) && method != "DELETE" ? RateLimits.Connect
                 : ApiDocument.Current.Find(method, path)!.IsRead ? RateLimits.Read : RateLimits.Write;
             Assert.Equal(expected, endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName);
         });
@@ -262,7 +263,7 @@ public sealed partial class ApiContractTests(CowlookServer server)
         return result.ToString();
     }
 
-    [GeneratedRegex("""\"(checkedAt|state|etag|completedAt)\":"(\\"|[^"])*",?""")]
+    [GeneratedRegex("""\"(checkedAt|readAt|state|etag|completedAt)\":"(\\"|[^"])*",?""")]
     private static partial Regex ChangingMember();
 
     [GeneratedRegex(@"/\{[^}]+\}")]

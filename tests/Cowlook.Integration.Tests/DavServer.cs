@@ -20,6 +20,9 @@ public sealed partial class DavServer : IAsyncDisposable
     private readonly HttpClient _http = new(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.Zero });
     private IContainer? _container;
 
+    /// <summary>Somebody with one calendar, who is no user of cowlook.</summary>
+    public const string Stranger = "stranger@elsewhere.test";
+
     /// <summary>The one of the shared server. All servers of a run use it.</summary>
     public static DavServer Current { get; private set; } = null!;
 
@@ -49,13 +52,15 @@ public sealed partial class DavServer : IAsyncDisposable
             try
             {
                 using var response = await _http.SendAsync(new(HttpMethod.Options, BaseUrl));
-                return;
+                break;
             }
             catch (HttpRequestException) when (attempt < 150)
             {
                 await Task.Delay(100);
             }
         }
+
+        await CalendarSamples.CreateCalendarAsync(Stranger, "elsewhere");
     }
 
     public async ValueTask DisposeAsync()

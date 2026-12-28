@@ -50,6 +50,7 @@ public sealed class CalendarService : ICalendarService
     public DateOnly Today => DateOnly.FromDateTime(Now);
     public IReadOnlyList<CalendarSummary> Calendars { get; private set; } = [];
     public IReadOnlyList<CalendarAccountStatus> Accounts { get; private set; } = [];
+    public IReadOnlyList<CalendarSourceSummary> Sources { get; private set; } = [];
     public bool HasCalendars { get; private set; }
     public bool HasListError { get; private set; }
     public CalendarSummary? DefaultCalendar => Calendars.FirstOrDefault(calendar => calendar is { IsDefault: true, CanWrite: true }) ?? Calendars.FirstOrDefault(calendar => calendar.CanWrite);
@@ -197,6 +198,32 @@ public sealed class CalendarService : ICalendarService
         {
             await _repository.DeleteAsync(calendarId, _session.Lifetime);
             Calendars = [.. Calendars.Where(calendar => calendar.Id != calendarId)];
+            Notify();
+            return true;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            ReportListError(exception);
+            return false;
+        }
+    }
+
+    public Task<string?> AddSourceAsync(Guid id, string kind, string address, string? name, string? userName, string? password) =>
+        (Accounts.FirstOrDefault(account => account.CanCreateCalendars) ?? (Accounts.Count == 0 ? null : Accounts[0])) is { } account
+            ? TryChangeSourcesAsync(() => _repository.AddSourceAsync(new(id, account.AccountId, kind, address, name, userName, password), _session.Lifetime))
+            : Task.FromResult<string?>(EventResult.NoAnswer);
+
+    public Task<string?> ChangeSourceAsync(Guid sourceId, CalendarSourceChangeRequest request) =>
+        TryChangeSourcesAsync(() => _repository.ChangeSourceAsync(sourceId, request, _session.Lifetime));
+
+    public async Task<bool> RemoveSourceAsync(Guid sourceId)
+    {
+        HasListError = false;
+        try
+        {
+            await _repository.DeleteSourceAsync(sourceId, _session.Lifetime);
+            Sources = [.. Sources.Where(source => source.Id != sourceId)];
+            Calendars = [.. Calendars.Where(calendar => calendar.SourceId != sourceId)];
             Notify();
             return true;
         }
@@ -478,6 +505,23 @@ public sealed class CalendarService : ICalendarService
         }
     }
 
+    /// <summary>What goes wrong is told where the address was entered, not at the list.</summary>
+    private async Task<string?> TryChangeSourcesAsync(Func<Task> change)
+    {
+        try
+        {
+            await change();
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return (exception as ApiException)?.Problem?.Code ?? EventResult.NoAnswer;
+        }
+
+        await LoadCalendarsAsync();
+        return null;
+    }
+
     private async Task LoadCalendarsAsync()
     {
         try
@@ -485,7 +529,7 @@ public sealed class CalendarService : ICalendarService
             var answer = await _repository.ListAsync(_session.Lifetime);
             var wereVisible = Calendars.Where(calendar => calendar.IsVisible).Select(calendar => calendar.Id).ToHashSet();
             Calendars = Order(answer.Items.Where(calendar => calendar.HoldsEvents));
-            Accounts = answer.Accounts;
+            (Accounts, Sources) = (answer.Accounts, answer.Sources);
             (HasCalendars, HasListError) = (true, false);
             Notify();
             if (_months.Count > 0 && Calendars.Any(calendar => calendar.IsVisible && !wereVisible.Contains(calendar.Id)))
@@ -660,7 +704,7 @@ public sealed class CalendarService : ICalendarService
     private void Clear()
     {
         Seed = null;
-        (Calendars, Accounts, HasCalendars, _shown) = ([], [], false, default);
+        (Calendars, Accounts, Sources, HasCalendars, _shown) = ([], [], [], false, default);
         _months.Clear();
         _pending.Clear();
         _renewed.Clear();

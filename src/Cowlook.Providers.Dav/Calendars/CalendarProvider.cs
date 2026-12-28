@@ -230,7 +230,7 @@ internal sealed class CalendarProvider(DavSession session, DavOptions options, C
             : isMine ? CalendarKind.Own : CalendarKind.SharedWithMe;
         var ownerName = owner is null ? null : DavPath.Name(owner);
         return new(path, resource.Text(DavNames.DisplayName) ?? DavPath.Name(path), resource.Text(DavNames.CalendarDescription),
-            ReadColor(resource.Text(DavNames.CalendarColor)),
+            CalendarValues.ReadColor(resource.Text(DavNames.CalendarColor)),
             isMine ? Session.Address : ownerName?.Contains('@', StringComparison.Ordinal) == true ? ownerName : null,
             access, kind, contents, FindCapabilities(access, kind, path),
             new(int.MaxValue, int.TryParse(resource.Text(DavNames.MaxCalendarSize), out var size) && size > 0 ? size : null, null), ReadTag(resource));
@@ -284,7 +284,7 @@ internal sealed class CalendarProvider(DavSession session, DavOptions options, C
 
         if (patch.Color is { } color)
         {
-            if (!HaveSameColor(ReadColor(color), color))
+            if (!HaveSameColor(CalendarValues.ReadColor(color), color))
             {
                 throw new ArgumentException("A colour has the form #RRGGBB.", nameof(patch));
             }
@@ -294,10 +294,4 @@ internal sealed class CalendarProvider(DavSession session, DavOptions options, C
     }
 
     private static bool HaveSameColor(string? left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>Drops the opacity some servers add. Anything else is no colour.</summary>
-    private static string? ReadColor(string? text) =>
-        text is ['#', ..] && text.Length is 7 or 9 && text.Skip(1).All(char.IsAsciiHexDigit)
-            ? text[..7].ToUpperInvariant()
-            : null;
 }

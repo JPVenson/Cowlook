@@ -131,7 +131,6 @@
   <data name="Calendar.MoveHelp" xml:space="preserve"><value>Mit den Pfeiltasten verschieben, mit Umschalt nur das Ende. Enter speichert, Escape bricht ab.</value></data>
   <data name="Calendar.MoveUp" xml:space="preserve"><value>Nach oben</value></data>
   <data name="Calendar.MoveWithKeys" xml:space="preserve"><value>Mit der Tastatur verschieben</value></data>
-  <data name="Calendar.NewCalendar" xml:space="preserve"><value>Neuer Kalender</value></data>
   <data name="Calendar.NewEvent" xml:space="preserve"><value>Neuer Termin</value></data>
   <data name="Calendar.Next" xml:space="preserve"><value>Weiter</value></data>
   <data name="Calendar.NextMonth" xml:space="preserve"><value>Nächster Monat</value></data>
@@ -291,4 +290,42 @@
   <data name="Calendar.WriteToOrganiser" xml:space="preserve"><value>Dem Organisator schreiben</value></data>
   <data name="Calendar.Zone" xml:space="preserve"><value>Zeitzone</value></data>
   <data name="Calendar.FromMail" xml:space="preserve"><value>Termin erstellen</value></data>
+  <data name="Calendar.AddCalendar" xml:space="preserve"><value>Kalender hinzufügen</value></data>
+  <data name="Calendar.Add.own" xml:space="preserve"><value>Neuer Kalender</value></data>
+  <data name="Calendar.Add.own.hint" xml:space="preserve"><value>Ein leerer in deinem eigenen Konto</value></data>
+  <data name="Calendar.Add.web" xml:space="preserve"><value>Aus dem Internet</value></data>
+  <data name="Calendar.Add.web.hint" xml:space="preserve"><value>Ein veröffentlichter Kalender, zum Beispiel mit Feiertagen oder einem Stundenplan. Du kannst ihn lesen, aber nicht ändern.</value></data>
+  <data name="Calendar.Add.server" xml:space="preserve"><value>Von einem anderen Kalenderserver</value></data>
+  <data name="Calendar.Add.server.hint" xml:space="preserve"><value>Alle deine Kalender bei einem anderen Anbieter mit CalDAV, zum Beispiel Nextcloud. Du kannst die Termine auch hier ändern.</value></data>
+  <data name="Calendar.Add.address" xml:space="preserve"><value>Adresse des Kalenders</value></data>
+  <data name="Calendar.Add.web.address" xml:space="preserve"><value>Sie beginnt mit https:// oder webcal:// und endet oft auf .ics. Bei Google heißt sie Privatadresse im iCal-Format.</value></data>
+  <data name="Calendar.Add.serverAddress" xml:space="preserve"><value>Adresse des Servers</value></data>
+  <data name="Calendar.Add.server.address" xml:space="preserve"><value>Die Hilfe deines Anbieters nennt sie unter CalDAV.</value></data>
+  <data name="Calendar.Add.name" xml:space="preserve"><value>Name</value></data>
+  <data name="Calendar.Add.nameOptional" xml:space="preserve"><value>Name (optional)</value></data>
+  <data name="Calendar.Add.userName" xml:space="preserve"><value>Benutzername</value></data>
+  <data name="Calendar.Add.password" xml:space="preserve"><value>Passwort</value></data>
+  <data name="Calendar.Add.password.hint" xml:space="preserve"><value>Nimm ein App-Passwort, wenn dein Anbieter welche hat. cowlook speichert es verschlüsselt.</value></data>
+  <data name="Calendar.Add.confirm" xml:space="preserve"><value>Hinzufügen</value></data>
+  <data name="Calendar.Add.checking" xml:space="preserve"><value>Wird geprüft …</value></data>
+  <data name="Calendar.Add.failed" xml:space="preserve"><value>Der Kalender konnte nicht angelegt werden.</value></data>
+  <data name="Calendar.Source.changeAddress" xml:space="preserve"><value>Adresse ändern</value></data>
+  <data name="Calendar.Source.changePassword" xml:space="preserve"><value>Anmeldung ändern</value></data>
+  <data name="Calendar.Source.remove" xml:space="preserve"><value>Entfernen</value></data>
+  <data name="Calendar.Source.removeServer" xml:space="preserve"><value>Diesen Server entfernen</value></data>
+  <data name="Calendar.Source.remove.title" xml:space="preserve"><value>„{0}“ entfernen?</value></data>
+  <data name="Calendar.Source.remove.text" xml:space="preserve"><value>Die Kalender verschwinden aus cowlook. Dort, wo sie herkommen, wird nichts gelöscht.</value></data>
+  <data name="Calendar.Source.stale" xml:space="preserve"><value>Nicht mehr aktuell seit {0}.</value></data>
+  <data name="Calendar.Source.neverRead" xml:space="preserve"><value>Noch nicht gelesen.</value></data>
+  <data name="Calendar.Source.Problem.address" xml:space="preserve"><value>Diese Adresse ist nicht verwendbar. Sie muss mit https:// oder webcal:// beginnen und darf kein Passwort enthalten.</value></data>
+  <data name="Calendar.Source.Problem.private" xml:space="preserve"><value>Dieser Kalender ist nicht öffentlich. Suche eine Adresse, die ohne Anmeldung funktioniert.</value></data>
+  <data name="Calendar.Source.Problem.password" xml:space="preserve"><value>Der Server lehnt den Benutzernamen oder das Passwort ab. Manche Anbieter verlangen ein App-Passwort.</value></data>
+  <data name="Calendar.Source.Problem.noFile" xml:space="preserve"><value>Unter dieser Adresse gibt es keinen Kalender. Es muss die Adresse der Datei sein, nicht die der Seite, die den Kalender zeigt.</value></data>
+  <data name="Calendar.Source.Problem.noServer" xml:space="preserve"><value>Dort wurden keine Kalender gefunden. Suche in der Hilfe deines Anbieters nach der CalDAV-Adresse.</value></data>
+  <data name="Calendar.Source.Problem.own" xml:space="preserve"><value>Das ist dein eigener Server. Seine Kalender sind schon hier.</value></data>
+  <data name="Calendar.Source.Problem.tooMuch" xml:space="preserve"><value>Der Kalender ist zu groß, oder du hast schon zu viele hinzugefügt.</value></data>
+  <data name="Calendar.Source.Problem.tooOften" xml:space="preserve"><value>Zu viele Versuche. Warte eine Minute.</value></data>
+  <data name="Calendar.Source.Problem.unreachable" xml:space="preserve"><value>Die Adresse ist nicht erreichbar. Sie muss im öffentlichen Internet liegen.</value></data>
+  <data name="Calendar.Source.Problem.noAnswer" xml:space="preserve"><value>Der Server antwortet nicht. cowlook versucht es von selbst wieder.</value></data>
+  <data name="Calendar.Source.Problem.other" xml:space="preserve"><value>Das hat nicht geklappt. Versuche es später noch einmal.</value></data>
 </root>

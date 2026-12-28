@@ -23,6 +23,9 @@ public interface ICalendarService
     /// <summary>The accounts that have calendars, and how their server is doing.</summary>
     IReadOnlyList<CalendarAccountStatus> Accounts { get; }
 
+    /// <summary>Where calendars come from that are not at the own server, and how the last look at each went.</summary>
+    IReadOnlyList<CalendarSourceSummary> Sources { get; }
+
     /// <summary>False until the list of calendars is there.</summary>
     bool HasCalendars { get; }
 
@@ -75,6 +78,19 @@ public interface ICalendarService
     Task<bool> CreateCalendarAsync(string name, string? color);
 
     Task<bool> DeleteCalendarAsync(Guid calendarId);
+
+    /// <summary>Adds calendars from the web or from another server. The server reads them once first, which can take a while.</summary>
+    /// <param name="id">The same for every attempt of the same wish.</param>
+    /// <param name="kind"><c>web</c> or <c>server</c>.</param>
+    /// <returns>A constant of <see cref="ProblemCodes"/>, <see cref="EventResult.NoAnswer"/>, or null if all went well.</returns>
+    Task<string?> AddSourceAsync(Guid id, string kind, string address, string? name, string? userName, string? password);
+
+    /// <param name="request">A new address, or a new password.</param>
+    /// <returns>As for <see cref="AddSourceAsync"/>.</returns>
+    Task<string?> ChangeSourceAsync(Guid sourceId, CalendarSourceChangeRequest request);
+
+    /// <summary>Takes a source away with all its calendars. Nothing changes where they come from.</summary>
+    Task<bool> RemoveSourceAsync(Guid sourceId);
 
     CalendarSummary? FindCalendar(Guid calendarId);
 

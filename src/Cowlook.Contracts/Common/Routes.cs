@@ -50,6 +50,7 @@ public static class Routes
 
     public const string Calendars = "calendars";
     public const string CalendarRefresh = "calendars/actions/refresh";
+    public const string CalendarSources = "calendar-sources";
     public const string Events = "events";
     public const string EventWindow = "events/query";
     public const string EventMove = "actions/move-event";

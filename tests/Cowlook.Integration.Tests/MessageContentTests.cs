@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using Cowlook.Contracts;
+using Cowlook.Server.Services;
 using Cowlook.Server.Services.Mail;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -187,7 +188,7 @@ public sealed class MessageContentTests(CowlookServer server)
     [InlineData("8.8.8.8", true), InlineData("2606:4700::1111", true), InlineData("127.0.0.1", false), InlineData("10.1.2.3", false), InlineData("172.31.0.1", false)]
     [InlineData("192.168.1.1", false), InlineData("169.254.169.254", false), InlineData("100.64.0.1", false), InlineData("0.0.0.0", false), InlineData("255.255.255.255", false)]
     [InlineData("::1", false), InlineData("fe80::1", false), InlineData("fd00::1", false), InlineData("::ffff:10.0.0.1", false), InlineData("64:ff9b::a00:1", false), InlineData("2002:a00:1::", false)]
-    public void Only_public_addresses_are_reached(string address, bool isPublic) => Assert.Equal(isPublic, RemoteImageClient.IsPublic(IPAddress.Parse(address)));
+    public void Only_public_addresses_are_reached(string address, bool isPublic) => Assert.Equal(isPublic, OutboundGuard.IsPublic(IPAddress.Parse(address)));
 
     private static MimePart Attachment(string name, string type, byte[] content) => new(ContentType.Parse(type))
     {

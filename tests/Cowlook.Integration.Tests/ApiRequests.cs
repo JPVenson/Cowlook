@@ -82,6 +82,11 @@ internal static partial class ApiRequests
         ["postCalendars"] = new("""POST calendars {"id":"01a2b409-7ef6-7305-877e-000000000001","accountId":"{accountId}","name":"New"}""", Ok),
         ["patchCalendar"] = new("""PATCH calendars/{calendarId} {"name":"Renamed","color":"#107C10","isVisible":false}""", Ok),
         ["deleteCalendar"] = new("DELETE calendars/{calendarId}", HttpStatusCode.NotFound),
+        ["postCalendarSources"] = new($$"""
+            POST calendar-sources {"id":"01a2b409-7ef6-7305-877e-000000000007","accountId":"{accountId}","kind":"server","address":"{{DavServer.Current.BaseUrl}}","userName":"{{DavServer.Stranger}}","password":"any"}
+            """, Ok),
+        ["patchCalendarSource"] = new("""PATCH calendar-sources/{calendarSourceId} {"password":"other"}""", Ok),
+        ["deleteCalendarSource"] = new("DELETE calendar-sources/{calendarSourceId}", HttpStatusCode.NotFound),
         ["postCalendarRefresh"] = new("POST calendars/actions/refresh", Ok),
         ["postEventWindow"] = new("""POST events/query {"start":"2027-01-01T00:00:00Z","end":"2027-02-01T00:00:00Z","zone":"Europe/Berlin","calendarIds":["{calendarId}"]}"""),
         ["getEvent"] = new("GET events/{eventId}?zone=UTC"),
@@ -129,6 +134,13 @@ internal static partial class ApiRequests
             CalendarSamples.Event("invited", "Private invitation", lines: ["ORGANIZER:mailto:ben@example.org", $"ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:{user.Address}"]));
         await user.DeliverAsync(server, "Archive", Invitations.Letter("REQUEST", user.Address, "mailed", "Private meeting"));
         await user.SynchronizeCalendarsAsync(server);
+        var added = new CalendarSourceCreateRequest(Guid.CreateVersion7(), user.Account.AccountId.Value, "server", DavServer.Current.BaseUrl.AbsoluteUri, null, DavServer.Stranger, "any");
+        using (var answer = await browser.PostAsJsonAsync($"{Routes.ApiPrefix}/{Routes.CalendarSources}", added, CowlookJsonContext.Default.CalendarSourceCreateRequest, token))
+        {
+            answer.EnsureSuccessStatusCode();
+        }
+
+        await user.SynchronizeCalendarsAsync(server);
         return await server.Services.InScopeAsync(user.Scope, async services =>
         {
             var database = services.GetRequiredService<CowlookDbContext>();
@@ -139,6 +151,7 @@ internal static partial class ApiRequests
             {
                 ["calendarId"] = calendars.Single(calendar => calendar.Name == "private").Id,
                 ["otherCalendarId"] = calendars.Single(calendar => calendar.Name == "other").Id,
+                ["calendarSourceId"] = added.Id,
                 ["eventId"] = items.Single(item => item.Uid == "event").Id,
                 ["invitedEventId"] = items.Single(item => item.Uid == "invited").Id,
                 ["taskId"] = items.Single(item => item.Uid == "task").Id,
@@ -230,7 +243,7 @@ internal static partial class ApiRequests
         return (await response.Content.ReadFromJsonAsync(type, TestContext.Current.CancellationToken))!;
     }
 
-    [GeneratedRegex(@"\{(calendar|otherCalendar|event|invitedEvent|task|addressBook|contact|invitationMessage)Id\}")]
+    [GeneratedRegex(@"\{(calendar|otherCalendar|calendarSource|event|invitedEvent|task|addressBook|contact|invitationMessage)Id\}")]
     private static partial Regex CalendarPlaceholder();
 
     [GeneratedRegex(@"\{([a-zA-Z]+Id)\}")]

@@ -3,6 +3,7 @@ using Cowlook.Core.Contacts;
 using Cowlook.Core.Providers;
 using Cowlook.Providers.Dav.Contacts;
 using Cowlook.Providers.Dav.Protocol;
+using Cowlook.Providers.Dav.Tests.Protocol;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -43,6 +44,23 @@ public sealed class SogoTests : IDisposable
 
     [Fact]
     public Task Series_survive_the_server() => Contract.SeriesSurviveTheServerAsync();
+
+    [Fact]
+    public async Task Another_mailcow_is_found_by_the_name_of_its_host()
+    {
+        var (factory, credential) = (ExternalCalendarTests.Factory(TestServer.LoadRigAuthority()), new GroupwareCredential(User, TestServer.RigPassword));
+        using var opened = await factory.OpenAsync(new("https://mail.rig.test/"), credential, Token);
+        var personal = Assert.Single(await opened.Provider.ListCalendarsAsync(Token), calendar => calendar.Key.EndsWith("/personal/", StringComparison.Ordinal));
+        Assert.Equal($"/SOGo/dav/{User}/Calendar/personal/", personal.Key);
+        var id = Guid.CreateVersion7();
+        var created = await opened.Provider.CreateAsync(new(personal.Key, $"{id}", PayloadFormat.ICalendar,
+            $"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nBEGIN:VEVENT\r\nUID:{id}\r\nDTSTAMP:20270101T000000Z\r\nDTSTART:20270104T090000Z\r\nDTEND:20270104T100000Z\r\nSUMMARY:Found\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"), Token);
+        Assert.Contains("SUMMARY:Found", created.Current!.Raw, StringComparison.Ordinal);
+        Assert.Equal(WriteOutcome.Applied, (await opened.Provider.DeleteAsync(created.Current.Key, created.Current.Version!, Token)).Outcome);
+
+        var refused = await Assert.ThrowsAsync<ProviderException>(() => factory.OpenAsync(new("https://mail.rig.test/SOGo/dav/"), credential with { Password = "wrong" }, Token));
+        Assert.Equal(ProviderErrorKind.AuthenticationFailed, refused.Kind);
+    }
 
     [Fact]
     public Task Contacts_are_written() => Contract.ContactsAreWrittenAsync();

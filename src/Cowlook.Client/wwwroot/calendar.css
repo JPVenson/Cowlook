@@ -45,9 +45,14 @@
 .cl-workspace .cl-calendar-entry > button { flex: 1; min-inline-size: 0; min-block-size: 32px; justify-content: flex-start; padding: 4px 8px; gap: 9px; font-weight: 400; }
 .cl-calendar-entry > button > span:nth-child(2) { flex: 1; text-align: start; }
 .cl-calendar-entry small { color: var(--cl-muted); font-size: 11px; }
+.cl-calendar-entry .cl-truncate > small { margin-inline-start: 6px; }
 .cl-calendar-check { flex: none; display: grid; place-items: center; inline-size: 18px; block-size: 18px; border: 2px solid var(--cl-swatch-stroke); border-radius: 50%; }
 [aria-checked="true"] > .cl-calendar-check { background: var(--cl-swatch-stroke); }
 .cl-calendar-check .cl-icon { inline-size: 12px; block-size: 12px; stroke: var(--cl-surface); stroke-width: 3; }
+.cl-source-entry { min-block-size: 32px; }
+.cl-source-entry > .cl-truncate { flex: 1; padding-inline-start: 35px; color: var(--cl-muted); }
+.cl-source-problem { flex: none; display: inline-flex; }
+.cl-source-problem .cl-icon { inline-size: 16px; block-size: 16px; }
 @media (hover: hover) { .cl-calendar-entry:not(:hover, :focus-within) .cl-menu { opacity: 0; } }
 /* Its colours are a palette, eight in the first row. */
 .cl-calendar-entry .cl-menu-list { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); inline-size: 206px; min-inline-size: 0; max-block-size: min(56dvh, 420px); }
@@ -207,7 +212,13 @@
 .cl-choices { display: grid; gap: 4px; }
 .cl-choices label { display: flex; gap: 9px; padding: 6px 4px; cursor: pointer; }
 .cl-choices small { display: block; color: var(--cl-muted); }
-.cl-text-dialog .cl-choices input { inline-size: 17px; block-size: 17px; margin: 2px 0 0; accent-color: var(--cl-accent); }
+.cl-text-dialog .cl-choices input { flex: none; inline-size: 17px; block-size: 17px; margin: 2px 0 0; accent-color: var(--cl-accent); }
+.cl-overlay > section.cl-calendar-dialog { inline-size: 460px; max-block-size: calc(100dvh - 32px); overflow: auto; }
+.cl-calendar-dialog form { display: grid; gap: 14px; }
+.cl-calendar-dialog .cl-field { margin: 0; }
+.cl-calendar-dialog .cl-field > span { color: var(--cl-text); font-size: inherit; font-weight: 600; }
+.cl-calendar-dialog .cl-field > small { color: var(--cl-muted); }
+.cl-dialog-problem { margin: 0; color: var(--cl-danger); }
 
 /* The form for an event lies over the calendar */
 .cl-event-form { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; background: var(--cl-surface); }

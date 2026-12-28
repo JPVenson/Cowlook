@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Cowlook.Contracts;
+using Cowlook.Core.Calendar;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Providers;
 using Cowlook.Core.Repositories;
@@ -18,6 +19,8 @@ internal sealed partial class GroupwareActor : IAsyncDisposable
 
     private readonly IServiceScopeFactory _scopes;
     private readonly IGroupwareProviderFactory _factory;
+    private readonly CalendarSourceOpener _sources;
+    private readonly ICalendarObjectParser _parser;
     private readonly GroupwareReader _reader;
     private readonly TimeProvider _clock;
     private readonly ILogger<GroupwareActor> _logger;
@@ -26,13 +29,13 @@ internal sealed partial class GroupwareActor : IAsyncDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly CancellationToken _stopped;
     private readonly Task _work;
-    private IGroupwareProviders? _providers;
+    private CombinedProviders? _providers;
     private DateTimeOffset _nextBooks;
 
-    public GroupwareActor(AccountScope scope, IServiceScopeFactory scopes, IGroupwareProviderFactory providers, ObjectIndexer objects,
-        ContactIndexer contacts, TimeProvider clock, ILogger<GroupwareActor> logger)
+    public GroupwareActor(AccountScope scope, IServiceScopeFactory scopes, IGroupwareProviderFactory providers, CalendarSourceOpener sources, ICalendarObjectParser parser,
+        ObjectIndexer objects, ContactIndexer contacts, TimeProvider clock, ILogger<GroupwareActor> logger)
     {
-        (Scope, _scopes, _factory, _clock, _logger, _stopped) = (scope, scopes, providers, clock, logger, _stop.Token);
+        (Scope, _scopes, _factory, _sources, _parser, _clock, _logger, _stopped) = (scope, scopes, providers, sources, parser, clock, logger, _stop.Token);
         _reader = new(scope, scopes, objects, contacts, clock);
         _work = Task.Run(WorkAsync);
     }
@@ -77,6 +80,7 @@ internal sealed partial class GroupwareActor : IAsyncDisposable
         await _stop.CancelAsync();
         await _work.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         _stop.Dispose();
+        _providers?.Dispose();
     }
 
     private async Task WorkAsync()
@@ -148,7 +152,8 @@ internal sealed partial class GroupwareActor : IAsyncDisposable
         scope.ServiceProvider.GetRequiredService<DataScope>().Bind(new SystemScope(Scope));
         var account = (await scope.ServiceProvider.GetRequiredService<IAccountRepository>().ListAsync(new(Scope.PrincipalId), _stopped)).Single(item => item.Id == Scope.AccountId);
         var opened = _factory.Open(new(account.Address, new GroupwareCredentialSource(Scope, _scopes, _logger)));
-        return Interlocked.CompareExchange(ref _providers, opened, null) ?? opened;
+        var combined = new CombinedProviders(new(Scope, opened.Calendars, _sources, _parser, _scopes, _clock, _logger), opened.Contacts);
+        return Interlocked.CompareExchange(ref _providers, combined, null) ?? combined;
     }
 
     [LoggerMessage(723, LogLevel.Warning, "The calendars of account {AccountId} cannot be read: {Reason}")]

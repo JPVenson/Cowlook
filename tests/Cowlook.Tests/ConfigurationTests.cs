@@ -342,6 +342,7 @@ public sealed class ConfigurationTests : IDisposable
             ["Rendering:TextOnly"] = "false",
             ["RemoteContent:Enabled"] = "true",
             ["Outbound:AdditionalDeniedNetworks"] = "(not set)",
+            ["Outbound:AllowedCalendarNetworks"] = "(not set)",
             ["Ui:ProductName"] = "cowlook",
             ["Ui:HelpUrl"] = "(not set)",
             ["Ui:DefaultCulture"] = "en",

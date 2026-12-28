@@ -1,0 +1,54 @@
+@implements IDisposable
+<section class="cl-text-dialog cl-calendar-dialog" role="dialog" aria-modal="true" aria-label="@Title" aria-busy="@(isBusy ? "true" : "false")" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <h2>@Title</h2>
+    <form novalidate @onsubmit="ConfirmAsync" @onsubmit:preventDefault>
+        @if (Source is null && Kinds.Count > 1)
+        {
+            <div class="cl-choices" role="radiogroup" aria-label="@Title">
+                @foreach (var choice in Kinds)
+                {
+                    <label>
+                        <input type="radio" name="cl-calendar-kind" value="@choice" checked="@(choice == kind)" disabled="@isBusy" @onchange="() => Choose(choice)" />
+                        <span>@Text[$"Calendar.Add.{choice}"] <small>@Text[$"Calendar.Add.{choice}.hint"]</small></span>
+                    </label>
+                }
+            </div>
+        }
+        @if (kind != "own" && (Source is null || kind == "web"))
+        {
+            <label class="cl-field">
+                <span>@Text[kind == "web" ? "Calendar.Add.address" : "Calendar.Add.serverAddress"]</span>
+                <input data-cl-field="address" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="@(kind == "web" ? "https://…/calendar.ics" : "https://…")" disabled="@isBusy"
+                       @bind="address" @bind:event="oninput" @ref="addressInput" />
+                <small>@Text[$"Calendar.Add.{kind}.address"]</small>
+            </label>
+        }
+        @if (kind != "server" && Source is null)
+        {
+            <label class="cl-field">
+                <span>@Text[kind == "web" ? "Calendar.Add.nameOptional" : "Calendar.Add.name"]</span>
+                <input data-cl-field="name" autocomplete="off" maxlength="100" disabled="@isBusy" @bind="name" @bind:event="oninput" @ref="nameInput" />
+            </label>
+        }
+        @if (kind == "server")
+        {
+            <label class="cl-field">
+                <span>@Text["Calendar.Add.userName"]</span>
+                <input data-cl-field="userName" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="320" disabled="@isBusy" @bind="userName" @bind:event="oninput" @ref="userInput" />
+            </label>
+            <label class="cl-field">
+                <span>@Text["Calendar.Add.password"]</span>
+                <input data-cl-field="password" type="password" autocomplete="new-password" maxlength="1024" disabled="@isBusy" @bind="password" @bind:event="oninput" @ref="passwordInput" />
+                <small>@Text["Calendar.Add.password.hint"]</small>
+            </label>
+        }
+        @if (problem is not null)
+        {
+            <p class="cl-dialog-problem" role="alert">@problem</p>
+        }
+        <footer>
+            <button type="submit" class="cl-primary" data-cl-command="dialog.confirm" disabled="@(isBusy || !IsComplete)">@Text[isBusy ? "Calendar.Add.checking" : Source is null ? "Calendar.Add.confirm" : "Calendar.Save"]</button>
+            <button type="button" data-cl-command="dialog.cancel" @onclick="Closed">@Text["Cancel"]</button>
+        </footer>
+    </form>
+</section>

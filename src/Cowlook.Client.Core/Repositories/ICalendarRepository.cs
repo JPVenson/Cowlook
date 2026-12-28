@@ -14,6 +14,12 @@ public interface ICalendarRepository
 
     Task<CalendarRefreshResponse> RefreshAsync(CancellationToken cancellationToken);
 
+    Task<CalendarSourceSummary> AddSourceAsync(CalendarSourceCreateRequest request, CancellationToken cancellationToken);
+
+    Task<CalendarSourceSummary> ChangeSourceAsync(Guid id, CalendarSourceChangeRequest request, CancellationToken cancellationToken);
+
+    Task DeleteSourceAsync(Guid id, CancellationToken cancellationToken);
+
     Task<EventWindow> QueryEventsAsync(EventQuery query, CancellationToken cancellationToken);
 
     Task<EventDetail> GetEventAsync(Guid id, string? occurrenceKey, string zone, CancellationToken cancellationToken);

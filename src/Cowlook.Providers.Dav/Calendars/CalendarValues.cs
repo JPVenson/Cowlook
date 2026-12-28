@@ -174,4 +174,10 @@ internal static class CalendarValues
 
     // Arithmetic near the ends of the calendar would overflow.
     private static bool IsUsable(LocalDate date) => date.Year is > 1 and < 9990;
+
+    /// <summary>Drops the opacity some servers add. Anything else is no colour.</summary>
+    public static string? ReadColor(string? text) =>
+        text is ['#', ..] && text.Length is 7 or 9 && text.Skip(1).All(char.IsAsciiHexDigit)
+            ? text[..7].ToUpperInvariant()
+            : null;
 }

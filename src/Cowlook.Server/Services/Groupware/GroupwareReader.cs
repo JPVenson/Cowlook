@@ -29,15 +29,15 @@ internal sealed class GroupwareReader(
     {
         var info = await PrepareAsync(providers.Calendars, cancellationToken);
         var (calendars, markers) = await ListCalendarsAsync(providers.Calendars, info, cancellationToken);
-        if (calendars.Any(calendar => calendar.ComparedAt is null))
+        if (calendars.Any(calendar => calendar.ComparedAt is null && CalendarSourceKey.FindSource(calendar.Listed.RemoteKey) is null))
         {
             noteLoading();
         }
 
         await MaintainAsync(info, cancellationToken);
 
-        // A calendar somebody waits for comes first.
-        foreach (var calendar in calendars.OrderByDescending(calendar => calendar.Preference.IsVisible))
+        // A calendar somebody waits for comes first, and what is elsewhere makes nobody wait for the own ones.
+        foreach (var calendar in calendars.OrderBy(calendar => CalendarSourceKey.FindSource(calendar.Listed.RemoteKey) is not null).ThenByDescending(calendar => calendar.Preference.IsVisible))
         {
             await SkipIfGoneAsync(() => ReadCalendarAsync(providers.Calendars, calendar, markers[calendar.Listed.RemoteKey], info, cancellationToken));
         }
@@ -79,7 +79,7 @@ internal sealed class GroupwareReader(
     {
         var position = await InScopeAsync(services => services.GetRequiredService<GroupwareStore>().GetListPositionAsync(account, StateTypes.Calendar, cancellationToken));
         var remote = await provider.ListCalendarsAsync(cancellationToken);
-        if (remote.Count == 0 && info.CanCreateCalendars)
+        if (remote.All(calendar => CalendarSourceKey.FindSource(calendar.Key) is not null) && info.CanCreateCalendars)
         {
             // SOGo makes the first calendar by itself. Elsewhere somebody has to.
             await provider.CreateCalendarAsync(new(Guid.CreateVersion7(), "Calendar", null, CalendarContents.Events | CalendarContents.Tasks), cancellationToken);
@@ -147,7 +147,7 @@ internal sealed class GroupwareReader(
         {
             var color = calendar.Color ?? CalendarColors.Choose(used);
             used.Add(color);
-            result.Add(calendar.RemoteKey, new(color, null, IsVisible: true, ++position, RemindersEnabled: calendar.Kind == CalendarKind.Own, IsDefault: false, IsDefaultTaskList: false));
+            result.Add(calendar.RemoteKey, new(color, null, IsVisible: true, ++position, RemindersEnabled: calendar.Kind is CalendarKind.Own or CalendarKind.External, IsDefault: false, IsDefaultTaskList: false));
         }
 
         return result;

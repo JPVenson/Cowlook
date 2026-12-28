@@ -141,10 +141,13 @@ internal sealed class InvitationService(
         var known = (await calendars.ListAsync(scope, cancellationToken)).Where(calendar => calendar.AccountId == account.AccountId).ToList();
         if (wanted is { } id)
         {
-            return known.Find(calendar => calendar.Id.Value == id) ?? throw new ResourceNotFoundException("calendar");
+            // An answer has to reach the organiser, and only the own server is known to see to that.
+            var chosen = known.Find(calendar => calendar.Id.Value == id) ?? throw new ResourceNotFoundException("calendar");
+            return chosen.Listed.Kind != Model.CalendarKind.External ? chosen
+                : throw new GroupwareRefusedException(ProblemCodes.UnsupportedByAccount, "An invitation belongs into a calendar of the own server.");
         }
 
-        var usable = known.Where(calendar => calendar.Listed.Contents.HasFlag(Model.CalendarContents.Events) && calendar.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.WriteEvents)).ToList();
+        var usable = known.Where(calendar => calendar.Listed.Contents.HasFlag(Model.CalendarContents.Events) && calendar.Listed.CanAnswer()).ToList();
         return usable.Find(calendar => calendar.Preference.IsDefault) ?? usable.Find(calendar => calendar.Listed.IsServerDefault) ?? usable.FirstOrDefault()
             ?? throw new GroupwareRefusedException(ProblemCodes.UnsupportedByAccount, "There is no calendar to store the event in.");
     }
@@ -180,9 +183,22 @@ internal sealed class InvitationService(
         var content = parser.Parse(text, Model.ParseLimits.Mail);
         var item = content.Events.FirstOrDefault(part => part.RecurrenceId is null) ?? content.Events.FirstOrDefault();
         var key = item?.RecurrenceId is null ? null : ObjectIndexer.KeyOf(item);
-        var stored = item is null || info.UserAddresses.Count == 0 ? null : (await items.FindByUidAsync(account, UidKey.From(item.Uid), cancellationToken)).FirstOrDefault(entry => !entry.IsTask);
+        var stored = item is null || info.UserAddresses.Count == 0 ? null : await FindStoredAsync(scope, account, item.Uid, cancellationToken);
         return new(detail, account, info, role is not (FolderRoles.Junk or FolderRoles.Trash or FolderRoles.Drafts or FolderRoles.Sent), text, content.Method ?? "", item, key, stored,
             stored is null ? null : EventService.FindItem(objects.Parse(stored.Raw), key));
+    }
+
+    /// <summary>A copy in a calendar that comes from elsewhere is not the one the message is about.</summary>
+    private async Task<CalendarObjectDto?> FindStoredAsync(PrincipalScope scope, AccountScope account, string uid, CancellationToken cancellationToken)
+    {
+        var found = (await items.FindByUidAsync(account, UidKey.From(uid), cancellationToken)).Where(entry => !entry.IsTask).ToList();
+        if (found.Count == 0)
+        {
+            return null;
+        }
+
+        var added = (await calendars.ListAsync(scope, cancellationToken)).Where(calendar => CalendarSourceKey.FindSource(calendar.Listed.RemoteKey) is not null).Select(calendar => calendar.Id).ToHashSet();
+        return found.Find(entry => !added.Contains(entry.CalendarId));
     }
 
     private async Task<string?> ReadPartAsync(PrincipalScope scope, Guid messageId, CancellationToken cancellationToken)

@@ -1,3 +1,4 @@
+using System.Net.Http;
 using System.Security.Cryptography.X509Certificates;
 
 namespace Cowlook.Providers.Dav;
@@ -28,6 +29,9 @@ public sealed record DavOptions
 
     /// <summary>Authorities to trust instead of those of the system. For servers with a certificate of their own.</summary>
     public X509Certificate2Collection? TrustedRoots { get; init; }
+
+    /// <summary>Opens every connection instead of the usual way, for a server whose address nobody has checked.</summary>
+    public Func<SocketsHttpConnectionContext, CancellationToken, ValueTask<Stream>>? Connect { get; init; }
 
     /// <exception cref="ArgumentException">A value is not usable.</exception>
     internal DavOptions Validate()

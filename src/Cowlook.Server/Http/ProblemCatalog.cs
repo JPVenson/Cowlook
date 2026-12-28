@@ -47,6 +47,8 @@ internal static class ProblemCatalog
             [ProblemCodes.RulesScriptRejected] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.ExceptionsAffected] = (StatusCodes.Status409Conflict, false),
             [ProblemCodes.RecurrenceUnsupported] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.CredentialsRefused] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.NoCalendar] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.InternalError] = (StatusCodes.Status500InternalServerError, false)
         }.ToFrozenDictionary(StringComparer.Ordinal);
 }

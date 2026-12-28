@@ -3,7 +3,7 @@ namespace Cowlook.Contracts;
 /// <summary>A calendar, a task list, or both: SOGo keeps events and tasks in the same collection.</summary>
 /// <param name="Name">As the person sees it.</param>
 /// <param name="Color"><c>#RRGGBB</c>, never missing.</param>
-/// <param name="Kind"><c>own</c>, <c>shared</c> or <c>subscription</c>.</param>
+/// <param name="Kind"><c>own</c>, <c>shared</c>, <c>subscription</c>, or <c>external</c> for one at another server.</param>
 /// <param name="Access"><c>owner</c>, <c>write</c>, <c>read</c> or <c>freeBusy</c>.</param>
 /// <param name="Owner">Address of the owner, if it is somebody else.</param>
 /// <param name="SortOrder">Any number. To move a calendar, give it a value between those of its new neighbours.</param>
@@ -13,6 +13,7 @@ namespace Cowlook.Contracts;
 /// <param name="CanManage">The calendar can be deleted, and a new name is stored at the server.</param>
 /// <param name="CanInvite">Meetings with attendees are possible.</param>
 /// <param name="IsLoaded">False while its content is read for the first time.</param>
+/// <param name="SourceId">Set if the person has added it from somewhere else. It is removed together with its source.</param>
 public sealed record CalendarSummary(
     Guid Id,
     Guid AccountId,
@@ -33,4 +34,5 @@ public sealed record CalendarSummary(
     bool CanManage,
     bool CanInvite,
     CalendarScheduling Scheduling,
-    bool IsLoaded);
+    bool IsLoaded,
+    Guid? SourceId = null);

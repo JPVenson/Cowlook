@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
+using Cowlook.Core.Calendar;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Providers;
 using Cowlook.Core.Repositories;
@@ -8,8 +9,8 @@ using Cowlook.Server.Services.Sync;
 namespace Cowlook.Server.Services.Groupware;
 
 internal sealed partial class GroupwareEngine(
-    IServiceScopeFactory scopes, IGroupwareProviderFactory providers, ObjectIndexer objects, ContactIndexer contacts, TimeProvider clock,
-    ILoggerFactory loggers, ILogger<GroupwareEngine> logger) : BackgroundService, IGroupwareEngine, IPresenceFollower
+    IServiceScopeFactory scopes, IGroupwareProviderFactory providers, CalendarSourceOpener sources, ICalendarObjectParser parser, ObjectIndexer objects, ContactIndexer contacts,
+    TimeProvider clock, ILoggerFactory loggers, ILogger<GroupwareEngine> logger) : BackgroundService, IGroupwareEngine, IPresenceFollower
 {
     private static readonly TimeSpan Round = TimeSpan.FromSeconds(15);
 
@@ -72,7 +73,7 @@ internal sealed partial class GroupwareEngine(
     private IEnumerable<GroupwareActor> Actors => _actors.Values.Select(actor => actor.Value);
 
     private GroupwareActor GetActor(AccountScope scope) => _actors.GetOrAdd(scope.AccountId, _ => new(() => new GroupwareActor(
-        scope, scopes, providers, objects, contacts, clock, loggers.CreateLogger<GroupwareActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength })).Value;
+        scope, scopes, providers, sources, parser, objects, contacts, clock, loggers.CreateLogger<GroupwareActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength })).Value;
 
     private async Task ActivateAsync(PrincipalScope scope)
     {

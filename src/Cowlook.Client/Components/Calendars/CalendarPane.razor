@@ -7,9 +7,9 @@
             {
                 <span class="cl-danger" title="@Text["Calendar.NotConnected"]" role="img" aria-label="@Text["Calendar.NotConnected"]"><Icon Name="important" /></span>
             }
-            @if (Service.Accounts.Any(account => account.CanCreateCalendars))
+            @if (Service.Accounts.Count != 0)
             {
-                <button type="button" class="cl-icon-button" data-cl-command="calendar.calendar.add" title="@Text["Calendar.NewCalendar"]" aria-label="@Text["Calendar.NewCalendar"]" @onclick="Added"><Icon Name="add" /></button>
+                <button type="button" class="cl-icon-button" data-cl-command="calendar.calendar.add" title="@Text["Calendar.AddCalendar"]" aria-label="@Text["Calendar.AddCalendar"]" @onclick="Added"><Icon Name="add" /></button>
             }
         </header>
         @if (!Service.HasCalendars && !Service.HasListError)
@@ -23,6 +23,7 @@
         @foreach (var (index, calendar) in Service.Calendars.Index())
         {
             var swatch = Swatch.Match(calendar.Color);
+            var source = SourceOf(calendar);
             <div class="cl-calendar-entry" data-cl-calendar="@calendar.Name" data-cl-swatch="@swatch" style="@(swatch is null ? Swatch.Style(calendar.Color) : null)" @key="calendar.Id">
                 <button type="button" role="checkbox" aria-checked="@(calendar.IsVisible ? "true" : "false")" data-cl-command="calendar.calendar.toggle" title="@calendar.Name"
                         aria-label="@NameOf(calendar)" @onclick="() => Service.SetVisibleAsync(calendar.Id, !calendar.IsVisible)">
@@ -32,13 +33,28 @@
                             <Icon Name="check" />
                         }
                     </span>
-                    <span class="cl-truncate">@calendar.Name @if (calendar.Owner is { } owner) { <small>@owner</small> }</span>
+                    <span class="cl-truncate">@calendar.Name @if ((calendar.Owner ?? HostOf(source)) is { } from) { <small>@from</small> }</span>
                     @if (calendar.IsDefault)
                     {
                         <small>@Text["Calendar.Default"]</small>
                     }
                 </button>
+                @if (source is { Problem: not null })
+                {
+                    <span class="cl-danger cl-source-problem" title="@Text.Describe(source)" role="img" aria-label="@Text.Describe(source)"><Icon Name="important" /></span>
+                }
                 <Menu Label="@Text.Say("CalendarOptions", calendar.Name)" Icon="more" Command="calendar.calendar.more" Items="ItemsOf(calendar, index)" />
+            </div>
+        }
+        @foreach (var source in Service.Sources.Where(source => Service.Calendars.All(calendar => calendar.SourceId != source.Id)))
+        {
+            <div class="cl-calendar-entry cl-source-entry" data-cl-source="@source.Name" @key="source.Id">
+                <span class="cl-truncate">@source.Name</span>
+                @if (source.Problem is not null)
+                {
+                    <span class="cl-danger cl-source-problem" title="@Text.Describe(source)" role="img" aria-label="@Text.Describe(source)"><Icon Name="important" /></span>
+                }
+                <Menu Label="@Text.Say("CalendarOptions", source.Name)" Icon="more" Command="calendar.source.more" Items="ItemsOf(source)" />
             </div>
         }
     </section>

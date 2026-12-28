@@ -46,14 +46,24 @@ internal static class GroupwareMapping
         var listed = calendar.Listed;
         var canWrite = listed.Capabilities.HasFlag(CalendarCapabilities.WriteEvents);
         return new(calendar.Id.Value, calendar.AccountId.Value, calendar.Name, listed.Description, calendar.Preference.Color,
-            listed.Kind switch { CalendarKind.Own => "own", CalendarKind.Subscription => "subscription", _ => "shared" },
+            listed.Kind.ToKindName(),
             listed.Access switch { CalendarAccess.Owner => "owner", CalendarAccess.ReadWrite => "write", CalendarAccess.ReadOnly => "read", _ => "freeBusy" },
             listed.Kind == CalendarKind.Own ? null : listed.OwnerAddress,
             listed.Contents.HasFlag(CalendarContents.Events), listed.Contents.HasFlag(CalendarContents.Tasks), calendar.Preference.IsVisible, calendar.Preference.SortOrder,
             calendar.Preference.RemindersEnabled, calendar.Preference.IsDefault, calendar.Preference.IsDefaultTaskList, canWrite,
             listed.Capabilities.HasFlag(CalendarCapabilities.ManageCalendar), listed.Capabilities.HasFlag(CalendarCapabilities.Attendees),
-            new((account?.OrganizerMail ?? SchedulingMode.None).ToName(), (account?.Replies ?? SchedulingMode.None).ToName()), calendar.ComparedAt is not null);
+            listed.Kind == CalendarKind.External ? new(SchedulingMode.None.ToName(), SchedulingMode.None.ToName())
+                : new((account?.OrganizerMail ?? SchedulingMode.None).ToName(), (account?.Replies ?? SchedulingMode.None).ToName()),
+            calendar.ComparedAt is not null, CalendarSourceKey.FindSource(listed.RemoteKey));
     }
+
+    private static string ToKindName(this CalendarKind kind) => kind == CalendarKind.SharedWithMe ? "shared" : kind.ToName();
+
+    public static CalendarSourceSummary ToSummary(this CalendarSourceDto source) => new(source.Id, source.Account.AccountId.Value, source.Kind.ToName(), source.Name, source.Host,
+        source.UserName, source.State.ReadAt, source.State.Problem);
+
+    /// <summary>Whether an answer from this calendar reaches the organiser. Another server may send it or not, and nobody here would know.</summary>
+    public static bool CanAnswer(this ListedCalendarDto calendar) => calendar.Capabilities.HasFlag(CalendarCapabilities.WriteEvents) && calendar.Kind != CalendarKind.External;
 
     public static EventSummary ToSummary(this OccurrenceDto occurrence, CalendarDto calendar, DateTimeZone zone)
     {
@@ -67,7 +77,7 @@ internal static class GroupwareMapping
             summary.OrganizerAddress is { } address ? new(summary.OrganizerName, address) : null,
             summary.MyRole == ParticipationRole.Attendee ? summary.MyResponse.ToName() : null, summary.HasAttendees,
             summary.Reminders.Any(reminder => reminder.Action == ReminderAction.Display), summary.HasAttachments, summary.Categories, summary.JoinUrl,
-            canWrite && IsMine(summary), canWrite && summary.MyRole == ParticipationRole.Attendee, ToEtag(occurrence.Change));
+            canWrite && IsMine(summary), calendar.Listed.CanAnswer() && summary.MyRole == ParticipationRole.Attendee, ToEtag(occurrence.Change));
     }
 
     /// <summary>A meeting belongs to its organiser. Everything without an organiser belongs to whoever may write in the calendar.</summary>

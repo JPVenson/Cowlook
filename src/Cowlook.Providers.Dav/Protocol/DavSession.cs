@@ -146,7 +146,12 @@ internal sealed class DavSession(DavClient client, DavProfile profile, Groupware
 
         // Without a principal the configured address is taken for the home.
         return new(principal, calendars.Count == 0 && principal is null ? [root] : calendars,
-            books.Count == 0 && principal is null ? [root] : books, ReadAddresses(answer));
+            books.Count == 0 && principal is null ? [root] : books, ReadAddresses(answer))
+        {
+            CalendarHomeElsewhere = answer.Resources.SelectMany(resource => resource.Hrefs(DavNames.CalendarHome))
+                .Select(href => Uri.TryCreate(href.Trim(), UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps && !DavPath.IsSameOrigin(address, client.BaseUrl) ? address : null)
+                .FirstOrDefault(address => address is not null)
+        };
     }
 
     private async Task<DavMultistatus?> TryFindAsync(string path, XName[] names, CancellationToken cancellationToken)

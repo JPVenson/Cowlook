@@ -34,7 +34,8 @@ internal sealed partial class CowlookOptionsBinder(
             new ContentOptions(
                 reader.Boolean("Cowlook:Rendering:TextOnly", false),
                 reader.Boolean("Cowlook:RemoteContent:Enabled", true),
-                reader.List("Cowlook:Outbound:AdditionalDeniedNetworks", ConfigurationReader.ParseNetwork) ?? []),
+                reader.List("Cowlook:Outbound:AdditionalDeniedNetworks", ConfigurationReader.ParseNetwork) ?? [],
+                reader.List("Cowlook:Outbound:AllowedCalendarNetworks", ConfigurationReader.ParseNetwork) ?? []),
             new UiOptions(
                 reader.Text("Cowlook:Ui:ProductName", "cowlook", maxLength: 64)!,
                 reader.Url("Cowlook:Ui:HelpUrl", fallback: null),

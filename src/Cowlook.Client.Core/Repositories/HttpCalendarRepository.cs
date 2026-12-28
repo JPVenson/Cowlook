@@ -19,6 +19,15 @@ public sealed class HttpCalendarRepository(ApiClient api) : ICalendarRepository
     public Task<CalendarRefreshResponse> RefreshAsync(CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Post, Routes.CalendarRefresh, body: null, CowlookJsonContext.Default.CalendarRefreshResponse, cancellationToken);
 
+    public Task<CalendarSourceSummary> AddSourceAsync(CalendarSourceCreateRequest request, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Post, Routes.CalendarSources, request, CowlookJsonContext.Default.CalendarSourceCreateRequest, CowlookJsonContext.Default.CalendarSourceSummary, cancellationToken);
+
+    public Task<CalendarSourceSummary> ChangeSourceAsync(Guid id, CalendarSourceChangeRequest request, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Patch, $"{Routes.CalendarSources}/{id}", request, CowlookJsonContext.Default.CalendarSourceChangeRequest, CowlookJsonContext.Default.CalendarSourceSummary,
+        cancellationToken);
+
+    public Task DeleteSourceAsync(Guid id, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Delete, $"{Routes.CalendarSources}/{id}", cancellationToken);
+
     public Task<EventWindow> QueryEventsAsync(EventQuery query, CancellationToken cancellationToken) => api.SendAsync(
         HttpMethod.Post, Routes.EventWindow, query, CowlookJsonContext.Default.EventQuery, CowlookJsonContext.Default.EventWindow, cancellationToken);
 

@@ -6,6 +6,9 @@ const axe = require("node:fs").readFileSync(require.resolve("axe-core/axe.min.js
 
 const base = process.env.COWLOOK_URL || "http://localhost:5000/";
 const address = process.env.COWLOOK_ADDRESS || "alice@example.test";
+// Of the calendar server, which here also plays the part of a server that has nothing to do with cowlook.
+const calendarServer = process.env.COWLOOK_CALENDAR_SERVER || "http://localhost:5232/";
+const password = process.env.COWLOOK_PASSWORD || "cowlook-dev-only";
 const command = (page, name) => page.locator(`[data-cl-command="${name}"]:visible`).first();
 const row = (page, text) => page.locator(".cl-row:not(.cl-placeholder)", {hasText: text}).first();
 
@@ -304,6 +307,43 @@ async function checkCalendar(page, engine, screenshot) {
     await row(page, "Harbour project").waitFor();
 }
 
+// Calendars of another server are added, shown beside the own ones, and taken away again.
+async function checkCalendarSources(page, screenshot) {
+    const {items, sources} = await call(page, "GET", "calendars");
+    for (const source of sources) await call(page, "DELETE", `calendar-sources/${source.id}`);
+    const added = page.locator(".cl-calendar-entry", {has: page.locator("small", {hasText: new URL(calendarServer).hostname})});
+    await page.goto(`${base}calendar`);
+    await page.locator(".cl-calendar-entry").first().waitFor();
+    await command(page, "calendar.calendar.add").click();
+    await page.locator('input[name="cl-calendar-kind"][value="web"]').check();
+    await screenshot("calendar-from-web");
+    await page.locator('input[name="cl-calendar-kind"][value="server"]').check();
+    await page.locator('[data-cl-field="address"]').fill(calendarServer);
+
+    // The list of calendars changes behind the dialog. What was typed stays.
+    const before = items.find(calendar => !calendar.sourceId);
+    const reread = page.waitForResponse(response => response.url().endsWith("/calendars") && response.request().method() === "GET");
+    await call(page, "PATCH", `calendars/${before.id}`, {isVisible: before.isVisible});
+    await reread;
+    await page.locator('[data-cl-field="userName"]').fill(address);
+    await page.locator('[data-cl-field="password"]').fill(password);
+    assert.equal(await page.locator('[data-cl-field="address"]').inputValue(), calendarServer);
+    await screenshot("calendar-from-server");
+    await page.keyboard.press("Enter");
+    await page.locator(".cl-calendar-dialog").waitFor({state: "detached", timeout: 25000});
+    await added.first().waitFor();
+    await screenshot("calendar-sources");
+
+    await added.first().hover();
+    await added.first().locator('[data-cl-command="calendar.calendar.more"]').click();
+    await command(page, "calendar.source.remove").click();
+    await command(page, "dialog.confirm").click();
+    await added.first().waitFor({state: "detached"});
+    assert.deepEqual((await call(page, "GET", "calendars")).sources, []);
+    await page.goto(`${base}mail`);
+    await row(page, "Harbour project").waitFor();
+}
+
 // A list of its own with tasks that are arranged, repeated, done and taken back, and a task made from a message.
 async function checkTasks(page, screenshot) {
     const name = `Smoke ${Date.now()}`;
@@ -316,8 +356,9 @@ async function checkTasks(page, screenshot) {
     };
     await row(page, "Harbour project").click();
 
-    // The button moves down when the text of the message has come.
-    await page.frameLocator(".cl-card iframe").first().getByText("updated figures").waitFor();
+    // The button moves down when the text of the message has come. Looking for the text itself would leave listeners of Playwright in
+    // the frame, and WebKit reports them as blocked scripts at the next click.
+    await page.locator('.cl-card iframe[style*="block-size"]').first().waitFor();
     await command(page, "mail.message.more").click();
     await command(page, "mail.message.task").click();
     await command(page, "mail.task.open").click();
@@ -568,7 +609,7 @@ async function run(engine) {
         await page.goto(base);
         await page.waitForURL("**/login");
         await page.fill("[name=address]", address);
-        await page.fill("[name=password]", process.env.COWLOOK_PASSWORD || "cowlook-dev-only");
+        await page.fill("[name=password]", password);
         const started = Date.now();
         await page.keyboard.press("Enter");
         await row(page, "Harbour project").waitFor({timeout: 30000});
@@ -582,7 +623,8 @@ async function run(engine) {
         await screenshot("desktop");
         const steps = {
             organising: () => checkOrganising(page), reading: () => checkReading(page, screenshot), search: () => checkSearch(page),
-            writing: () => checkWriting(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot), tasks: () => checkTasks(page, screenshot),
+            writing: () => checkWriting(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
+            "calendar sources": () => checkCalendarSources(page, screenshot), tasks: () => checkTasks(page, screenshot),
             flagged: () => checkFlagged(page, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), appearance: () => checkAppearance(page, screenshot)

@@ -22,7 +22,7 @@ internal sealed class RemoteImageClient : IDisposable
     private readonly SemaphoreSlim _slots = new(MaxConcurrent);
     private readonly TimeSpan _timeLimit;
 
-    private readonly HashSet<string> _deniedHosts;
+    private readonly OutboundGuard _guard;
     private readonly bool _allowsAnyPort;
 
     /// <param name="deniedHosts">cowlook's own servers, which have clients of their own.</param>
@@ -33,9 +33,8 @@ internal sealed class RemoteImageClient : IDisposable
         IEnumerable<string> deniedHosts, IReadOnlyList<IPNetwork> deniedNetworks, Func<IPAddress, bool>? isAllowed = null, TimeSpan? timeLimit = null)
     {
         _timeLimit = timeLimit ?? UsualTimeLimit;
-        _deniedHosts = new(deniedHosts, StringComparer.OrdinalIgnoreCase);
+        _guard = new(deniedHosts, deniedNetworks, isAllowed);
         _allowsAnyPort = isAllowed is not null;
-        bool Check(IPAddress address) => (isAllowed ?? IsPublic)(address) && !deniedNetworks.Any(network => network.Contains(address));
         _http = new(new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
@@ -44,26 +43,7 @@ internal sealed class RemoteImageClient : IDisposable
             AutomaticDecompression = DecompressionMethods.All,
             ConnectTimeout = TimeSpan.FromSeconds(5),
             MaxConnectionsPerServer = 8,
-            ConnectCallback = async (context, cancellationToken) =>
-            {
-                var addresses = await Dns.GetHostAddressesAsync(context.DnsEndPoint.Host, cancellationToken);
-                if (addresses.Length == 0 || !addresses.All(Check))
-                {
-                    throw new HttpRequestException("This address is not on the public Internet.");
-                }
-
-                var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-                try
-                {
-                    await socket.ConnectAsync(addresses, context.DnsEndPoint.Port, cancellationToken);
-                    return new NetworkStream(socket, ownsSocket: true);
-                }
-                catch
-                {
-                    socket.Dispose();
-                    throw;
-                }
-            }
+            ConnectCallback = _guard.ConnectAsync
         })
         {
             Timeout = Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize = MaxSize
@@ -83,10 +63,7 @@ internal sealed class RemoteImageClient : IDisposable
             limit.CancelAfter(_timeLimit);
             for (var step = 0; step <= MaxRedirects; step++)
             {
-                if (target.Scheme is not ("http" or "https") || !(target.IsDefaultPort || _allowsAnyPort) || target.UserInfo.Length != 0
-
-                    // With a dot at the end it is the same host.
-                    || _deniedHosts.Contains(target.IdnHost.TrimEnd('.')))
+                if (target.Scheme is not ("http" or "https") || !(target.IsDefaultPort || _allowsAnyPort) || target.UserInfo.Length != 0 || _guard.IsDenied(target))
                 {
                     return null;
                 }
@@ -133,7 +110,7 @@ internal sealed class RemoteImageClient : IDisposable
     public async Task<bool> UnsubscribeAsync(Uri target, CancellationToken cancellationToken)
     {
         if (target.Scheme != Uri.UriSchemeHttps && !_allowsAnyPort || !(target.IsDefaultPort || _allowsAnyPort) || target.UserInfo.Length != 0
-            || _deniedHosts.Contains(target.IdnHost.TrimEnd('.')))
+            || _guard.IsDenied(target))
         {
             return false;
         }
@@ -158,22 +135,4 @@ internal sealed class RemoteImageClient : IDisposable
         _http.Dispose();
         _slots.Dispose();
     }
-
-    /// <summary>Everything that is not reserved for private networks, the machine itself, groups or documentation.</summary>
-    internal static bool IsPublic(IPAddress address)
-    {
-        address = address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
-        return !Reserved.Any(network => network.BaseAddress.AddressFamily == address.AddressFamily && network.Contains(address))
-            && (address.AddressFamily == AddressFamily.InterNetwork || IPNetwork.Parse("2000::/3").Contains(address));
-    }
-
-    private static readonly IPNetwork[] Reserved =
-    [
-        .. new[]
-        {
-            "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.0.0.0/24", "192.0.2.0/24", "192.88.99.0/24",
-            "192.168.0.0/16", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "224.0.0.0/3",
-            "2001::/23", "2001:db8::/32", "2002::/16", "3fff::/20"
-        }.Select(IPNetwork.Parse)
-    ];
 }

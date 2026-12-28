@@ -45,6 +45,7 @@ public sealed partial class CalendarPage : IDisposable
     private EventDetail? reading;
     private string? panel;
     private CalendarSummary? renamed;
+    private CalendarSourceSummary? changedSource;
     private ITimer? timer;
     private CalendarSurface? surface;
     private EventDialogs dialogs = default!;
@@ -810,11 +811,17 @@ public sealed partial class CalendarPage : IDisposable
         focusAfterRender = isOpen ? () => drawerClose.FocusAsync() : () => drawerButton.FocusAsync();
     }
 
-    private void AddCalendar() => OpenNameDialog(null);
+    private void AddCalendar() => OpenCalendarDialog(null);
 
-    private void Rename(CalendarSummary calendar) => OpenNameDialog(calendar);
+    private void ChangeSource(CalendarSourceSummary source) => OpenCalendarDialog(source);
 
-    private void OpenNameDialog(CalendarSummary? calendar)
+    private void OpenCalendarDialog(CalendarSourceSummary? source)
+    {
+        (changedSource, panel) = (source, "Add");
+        Shell.Cover(true);
+    }
+
+    private void Rename(CalendarSummary calendar)
     {
         (renamed, panel) = (calendar, "Name");
         Shell.Cover(true);
@@ -832,13 +839,7 @@ public sealed partial class CalendarPage : IDisposable
         if (renamed is { } calendar)
         {
             await Calendar.ChangeCalendarAsync(calendar.Id, new(Name: name));
-            return;
         }
-
-        // The first colour nobody uses yet, so that calendars can be told apart from the start.
-        var used = Calendar.Calendars.Select(other => Swatch.Match(other.Color)).ToHashSet();
-        string[] order = ["blue", "green", "magenta", "teal", "orange", "purple", "burgundy", "cyan", "lilac", "brown", "navy", "seafoam", "red", "platinum", "yellow"];
-        await Calendar.CreateCalendarAsync(name, Swatch.ColorOf(order.FirstOrDefault(key => !used.Contains(key)) ?? order[0]));
     }
 
     private async Task DeleteCalendarAsync(CalendarSummary calendar)
@@ -847,6 +848,16 @@ public sealed partial class CalendarPage : IDisposable
         if (await dialogs.ConfirmAsync(Text["Calendar.DeleteCalendar.title"], Text.Say("DeleteCalendar.text", calendar.Name), Text["Calendar.DeleteCalendar"]))
         {
             await Calendar.DeleteCalendarAsync(calendar.Id);
+        }
+    }
+
+    private async Task RemoveSourceAsync(CalendarSourceSummary source)
+    {
+        ClosePanel();
+        var name = source.Kind == "web" ? source.Name : source.Host;
+        if (await dialogs.ConfirmAsync(Text.Say("Source.remove.title", name), Text["Calendar.Source.remove.text"], Text["Calendar.Source.remove"]))
+        {
+            await Calendar.RemoveSourceAsync(source.Id);
         }
     }
 

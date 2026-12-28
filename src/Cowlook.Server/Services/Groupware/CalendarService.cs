@@ -8,16 +8,26 @@ using Model = Cowlook.Core.Calendar;
 namespace Cowlook.Server.Services.Groupware;
 
 internal sealed class CalendarService(
-    ICalendarRepository calendars, IGroupwareAccountRepository groupware, IAccountRepository accounts, GroupwareStore store, IGroupwareEngine engine,
+    ICalendarRepository calendars, ICalendarSourceRepository sources, IGroupwareAccountRepository groupware, IAccountRepository accounts, GroupwareStore store, IGroupwareEngine engine,
     IServiceScopeFactory scopes, ObjectIndexer objects, ContactIndexer contacts, TimeProvider clock) : ICalendarService
 {
     private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(20);
+
+    /// <summary>Whoever presses the button again and again does not trouble a server that belongs to others.</summary>
+    private static readonly TimeSpan ShortestPause = TimeSpan.FromMinutes(1);
 
     public async Task<CalendarListResponse> ListAsync(PrincipalScope scope, CancellationToken cancellationToken)
     {
         var known = await calendars.ListAsync(scope, cancellationToken);
         var infos = await ReadAccountsAsync(scope, cancellationToken);
-        return new([.. known.Select(calendar => calendar.ToSummary(infos[calendar.AccountId]))], ToStatus(infos));
+        var added = await sources.ListAsync(scope, cancellationToken);
+        return new(
+            [
+                // A calendar whose source was just removed is gone for the person, although the next synchronisation has yet to clean up.
+                .. known.Where(calendar => CalendarSourceKey.FindSource(calendar.Listed.RemoteKey) is not { } id || added.Any(source => source.Id == id))
+                    .Select(calendar => calendar.ToSummary(infos[calendar.AccountId]))
+            ],
+            ToStatus(infos), [.. added.Select(source => source.ToSummary())]);
     }
 
     public async Task<CalendarSummary> CreateAsync(PrincipalScope scope, CalendarCreateRequest request, CancellationToken cancellationToken)
@@ -119,6 +129,8 @@ internal sealed class CalendarService(
     public async Task<CalendarRefreshResponse> RefreshAsync(PrincipalScope scope, CancellationToken cancellationToken)
     {
         var known = await accounts.ListAsync(scope, cancellationToken);
+        var now = clock.GetUtcNow();
+        await sources.MakeDueAsync(scope, now - ShortestPause, now, cancellationToken);
         var passes = Task.WhenAll(known.Select(account => engine.SynchronizeAsync(account.Scope, CancellationToken.None)));
         var isComplete = true;
         try

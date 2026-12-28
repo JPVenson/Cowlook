@@ -22,8 +22,17 @@ public sealed partial class CalendarPane
     [Parameter] public EventCallback<CalendarSummary> Renamed { get; set; }
     [Parameter] public EventCallback<CalendarSummary> Deleted { get; set; }
 
+    /// <summary>A source needs another address or password.</summary>
+    [Parameter] public EventCallback<CalendarSourceSummary> SourceChanged { get; set; }
+    [Parameter] public EventCallback<CalendarSourceSummary> SourceRemoved { get; set; }
+
+    private CalendarSourceSummary? SourceOf(CalendarSummary calendar) => calendar.SourceId is { } id ? Service.Sources.FirstOrDefault(source => source.Id == id) : null;
+
+    /// <summary>Two servers can have calendars of the same name. One from the web already has the name the person gave it.</summary>
+    private static string? HostOf(CalendarSourceSummary? source) => source is { Kind: "server" } ? source.Host : null;
+
     private string NameOf(CalendarSummary calendar) =>
-        string.Join(", ", new[] { calendar.Name, calendar.Owner, calendar.CanWrite ? null : Text["Calendar.ReadOnly"] }.Where(part => part is not null));
+        string.Join(", ", new[] { calendar.Name, calendar.Owner ?? HostOf(SourceOf(calendar)), calendar.CanWrite ? null : Text["Calendar.ReadOnly"] }.Where(part => part is not null));
 
     private List<MenuItem> ItemsOf(CalendarSummary calendar, int index)
     {
@@ -43,8 +52,19 @@ public sealed partial class CalendarPane
             items.Add(new("calendar.calendar.delete", Text["Calendar.DeleteCalendar"], () => Deleted.InvokeAsync(calendar), "trash"));
         }
 
+        if (SourceOf(calendar) is { } source)
+        {
+            items.AddRange(ItemsOf(source));
+        }
+
         items.AddRange(Swatch.Keys.Select((key, position) => new MenuItem($"calendar.calendar.color.{key}", Text[$"Calendar.Color.{key}"],
             () => Service.ChangeCalendarAsync(calendar.Id, new(Color: Swatch.ColorOf(key))), IsChecked: key == swatch ? true : null, StartsGroup: position == 0, Colour: Swatch.ColorOf(key))));
         return items;
     }
+
+    private List<MenuItem> ItemsOf(CalendarSourceSummary source) =>
+    [
+        new("calendar.source.change", Text[source.Kind == "web" ? "Calendar.Source.changeAddress" : "Calendar.Source.changePassword"], () => SourceChanged.InvokeAsync(source), "lock"),
+        new("calendar.source.remove", Text[source.Kind == "web" ? "Calendar.Source.remove" : "Calendar.Source.removeServer"], () => SourceRemoved.InvokeAsync(source), "trash")
+    ];
 }

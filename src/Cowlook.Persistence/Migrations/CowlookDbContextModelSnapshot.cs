@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228020149_InitialStore";
+    public override string LastMigrationId => "20261228063535_AddCalendarSources";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -534,6 +534,69 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("AccountId", "CalendarId");
 
                 b.ToTable("calendar_preference", "core");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarSourceEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<int>("Failures")
+                    .HasColumnType("integer")
+                    .HasColumnName("failures");
+
+                b.Property<string>("Host")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("host");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("name");
+
+                b.Property<DateTimeOffset>("NextAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("next_at");
+
+                b.Property<string>("Problem")
+                    .HasColumnType("text")
+                    .HasColumnName("problem");
+
+                b.Property<byte[]>("ProtectedAccess")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("protected_access");
+
+                b.Property<DateTimeOffset?>("ReadAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("read_at");
+
+                b.Property<DateTimeOffset?>("TriedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("tried_at");
+
+                b.Property<string>("UserName")
+                    .HasColumnType("text")
+                    .HasColumnName("user_name");
+
+                b.HasKey("AccountId", "Id");
+
+                b.ToTable("calendar_source", "core");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.CategoryEntity", b =>
@@ -1168,7 +1231,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("is_to_me");
 
-                b.Property<string[]>("Keywords")
+                b.PrimitiveCollection<string[]>("Keywords")
                     .IsRequired()
                     .HasColumnType("text[]")
                     .HasColumnName("keywords");
@@ -1890,6 +1953,17 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Cowlook.Persistence.Entities.ContainerEntity", null)
                     .WithOne()
                     .HasForeignKey("Cowlook.Persistence.Entities.CalendarPreferenceEntity", "AccountId", "CalendarId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarSourceEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 

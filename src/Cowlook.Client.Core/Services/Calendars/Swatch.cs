@@ -17,6 +17,14 @@ public static class Swatch
 
     public static string ColorOf(string key) => Palette.First(entry => entry.Key == key).Color;
 
+    /// <summary>The first colour nobody uses yet, so that calendars can be told apart from the start.</summary>
+    public static string Suggest(IEnumerable<string> used)
+    {
+        string[] order = ["blue", "green", "magenta", "teal", "orange", "purple", "burgundy", "cyan", "lilac", "brown", "navy", "seafoam", "red", "platinum", "yellow"];
+        var known = used.Select(Match).ToHashSet();
+        return ColorOf(order.FirstOrDefault(key => !known.Contains(key)) ?? order[0]);
+    }
+
     /// <summary>Other programs round colours, so a small difference does not count.</summary>
     public static string? Match(string color)
     {

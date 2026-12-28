@@ -69,5 +69,11 @@ public static class ProblemCodes
     /// <summary>The rule of the series is too unusual for this change.</summary>
     public const string RecurrenceUnsupported = "recurrence-unsupported";
 
+    /// <summary>Another server that the person has named does not accept the user name or the password.</summary>
+    public const string CredentialsRefused = "credentials-refused";
+
+    /// <summary>There is something at the address, but no calendar.</summary>
+    public const string NoCalendar = "no-calendar";
+
     public const string InternalError = "internal-error";
 }

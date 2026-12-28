@@ -131,6 +131,33 @@ internal static class CalendarText
         _ => text["Calendar.Problem.unreachable"]
     };
 
+    /// <summary>Why the calendars of a source are out of date.</summary>
+    public static string Describe(this MailText text, CalendarSourceSummary source) => string.Join(' ', new[]
+    {
+        source.ReadAt is { } readAt ? text.Say("Source.stale", readAt.ToLocalTime().ToString("g", text.Culture)) : text["Calendar.Source.neverRead"],
+        source.Problem switch
+        {
+            null => null,
+
+            // It was reached before, so nothing is wrong with the address itself.
+            ProblemCodes.ProviderUnreachable => text["Calendar.Source.Problem.noAnswer"],
+            var code => text.SourceProblem(code, source.Kind)
+        }
+    }.Where(part => part is not null));
+
+    /// <param name="kind">Of the source: <c>web</c> or <c>server</c>.</param>
+    public static string SourceProblem(this MailText text, string code, string kind) => code switch
+    {
+        ProblemCodes.ValidationFailed => text["Calendar.Source.Problem.address"],
+        ProblemCodes.CredentialsRefused => text[kind == "web" ? "Calendar.Source.Problem.private" : "Calendar.Source.Problem.password"],
+        ProblemCodes.NoCalendar => text[kind == "web" ? "Calendar.Source.Problem.noFile" : "Calendar.Source.Problem.noServer"],
+        ProblemCodes.PolicyViolation => text["Calendar.Source.Problem.own"],
+        ProblemCodes.LimitExceeded => text["Calendar.Source.Problem.tooMuch"],
+        ProblemCodes.RateLimited => text["Calendar.Source.Problem.tooOften"],
+        ProblemCodes.ProviderUnreachable => text["Calendar.Source.Problem.unreachable"],
+        _ => text["Calendar.Source.Problem.other"]
+    };
+
     public static string Number(this MailText text, int value) => value.ToString(text.Culture);
 
     private static string Count(this MailText text, string unit, int count) => text.Say(count == 1 ? $"{unit}.1" : unit, count);

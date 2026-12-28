@@ -98,7 +98,7 @@ internal sealed class CalendarObjectWriter(
                 || (result.Outcome == WriteOutcome.Unconfirmed && text is not null && Edit(() => edit(stored.Raw, ContextFor(info)), "/set") == stored.Raw);
             if (hasWorked)
             {
-                return info.OrganizerMail == SchedulingMode.Server && editor.RepeatSeries(previous, current.Raw, ContextFor(info)) is { } again
+                return info.OrganizerMail == SchedulingMode.Server && calendar.Listed.Kind != CalendarKind.External && editor.RepeatSeries(previous, current.Raw, ContextFor(info)) is { } again
                     ? await RepeatAsync(current, again) : current;
             }
 

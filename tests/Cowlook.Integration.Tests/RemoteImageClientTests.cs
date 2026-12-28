@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using Cowlook.Server.Services;
 using Cowlook.Server.Services.Mail;
 using Xunit;
 
@@ -24,7 +25,7 @@ public sealed class RemoteImageClientTests
     public async Task No_way_of_writing_an_inner_address_opens_a_connection(string form)
     {
         await using var inner = new Listener(IPAddress.IPv6Any, _ => Answer(Png));
-        using var client = new RemoteImageClient([], [], RemoteImageClient.IsPublic);
+        using var client = new RemoteImageClient([], [], OutboundGuard.IsPublic);
         if (Uri.TryCreate(string.Format(null, form, inner.Port), UriKind.Absolute, out var target))
         {
             Assert.Null(await client.FetchAsync(target, _token));
