@@ -304,11 +304,13 @@ public sealed class ReliabilityTests(CowlookServer server)
         await server.Mail.DeliverAsync(user.Address, "Archive", [.. Enumerable.Range(0, 120).Select(number => MailServer.Letter($"Old {number}"))]);
         await server.Mail.ExecuteAsync($"cd /var/mail/{user.Address} && f=$(find . -path '*Archive*' -type f \\( -path '*/cur/*' -o -path '*/new/*' \\) | sort | sed -n 30p) && chmod 000 \"$f\" && find . -name dovecot.index.cache -delete");
         var engine = host.Services.GetRequiredService<IMailboxEngine>();
+
+        // The mail server drops the connection each time. Alone this takes ten seconds, beside all other tests much longer.
         await EventuallyAsync(async () =>
         {
             engine.RequestSync(user.Account);
             return await host.Services.InScopeAsync(user.Scope, services => services.GetRequiredService<CowlookDbContext>().Messages.CountAsync(_token)) == 119;
-        });
+        }, seconds: 90);
     }
 
     [Fact]
