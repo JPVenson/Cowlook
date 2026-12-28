@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Threading.RateLimiting;
+using Cowlook.Core.Identifiers;
 using Cowlook.Core.Rendering;
 
 namespace Cowlook.Server.Services.Mail;
@@ -16,10 +18,15 @@ internal sealed class RemoteImageClient : IDisposable
     /// <summary>For everybody together. A picture is held in memory as a whole, so this also limits the memory.</summary>
     private const int MaxConcurrent = 32;
 
+    /// <summary>For one person, so that a newsletter with hundreds of pictures does not keep those of everybody else waiting.</summary>
+    private const int MaxConcurrentForOne = 8;
+
     private static readonly TimeSpan UsualTimeLimit = TimeSpan.FromSeconds(10);
 
     private readonly HttpClient _http;
     private readonly SemaphoreSlim _slots = new(MaxConcurrent);
+    private readonly PartitionedRateLimiter<PrincipalId> _shares = PartitionedRateLimiter.Create<PrincipalId, PrincipalId>(person =>
+        RateLimitPartition.GetConcurrencyLimiter(person, _ => new() { PermitLimit = MaxConcurrentForOne, QueueLimit = int.MaxValue }));
     private readonly TimeSpan _timeLimit;
 
     private readonly OutboundGuard _guard;
@@ -53,10 +60,11 @@ internal sealed class RemoteImageClient : IDisposable
     }
 
     /// <returns>The picture with the type its bytes show, or null if there is none.</returns>
-    public async Task<(byte[] Content, string MediaType)?> FetchAsync(Uri target, CancellationToken cancellationToken)
+    public async Task<(byte[] Content, string MediaType)?> FetchAsync(PrincipalId person, Uri target, CancellationToken cancellationToken)
     {
         // One limit for the whole way, so that a chain of slow redirects does not get it several times.
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var share = await _shares.AcquireAsync(person, 1, cancellationToken);
         await _slots.WaitAsync(cancellationToken);
         try
         {
@@ -134,5 +142,6 @@ internal sealed class RemoteImageClient : IDisposable
     {
         _http.Dispose();
         _slots.Dispose();
+        _shares.Dispose();
     }
 }

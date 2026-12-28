@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using Cowlook.Core.Identifiers;
 using Cowlook.Server.Services;
 using Cowlook.Server.Services.Mail;
 using Xunit;
@@ -13,6 +14,7 @@ namespace Cowlook.Integration.Tests;
 public sealed class RemoteImageClientTests
 {
     private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+    private static readonly PrincipalId Person = new(Guid.NewGuid());
     private static readonly IPAddress Internet = IPAddress.Loopback;
     private static readonly IPAddress Inside = IPAddress.Parse("127.0.0.2");
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
@@ -28,7 +30,7 @@ public sealed class RemoteImageClientTests
         using var client = new RemoteImageClient([], [], OutboundGuard.IsPublic);
         if (Uri.TryCreate(string.Format(null, form, inner.Port), UriKind.Absolute, out var target))
         {
-            Assert.Null(await client.FetchAsync(target, _token));
+            Assert.Null(await client.FetchAsync(Person, target, _token));
         }
 
         Assert.Equal(0, inner.Connections);
@@ -38,8 +40,8 @@ public sealed class RemoteImageClientTests
     public async Task Only_the_usual_ports_are_asked()
     {
         using var client = new RemoteImageClient([], []);
-        Assert.Null(await client.FetchAsync(new("http://192.0.2.1:8080/"), _token));
-        Assert.Null(await client.FetchAsync(new("https://192.0.2.1:80/"), _token));
+        Assert.Null(await client.FetchAsync(Person, new("http://192.0.2.1:8080/"), _token));
+        Assert.Null(await client.FetchAsync(Person, new("https://192.0.2.1:80/"), _token));
     }
 
     [Fact]
@@ -64,13 +66,13 @@ public sealed class RemoteImageClientTests
         }
 
         Assert.Equal(0, inner.Connections);
-        Assert.Null(await client.FetchAsync(new($"http://mail.example.:{outer.Port}/ok"), _token));
+        Assert.Null(await client.FetchAsync(Person, new($"http://mail.example.:{outer.Port}/ok"), _token));
 
         // A network the operator has named is as good as an inner one.
         using var strict = new RemoteImageClient([], [IPNetwork.Parse("127.0.0.0/24")], _ => true);
-        Assert.Null(await strict.FetchAsync(outer.At("/ok"), _token));
+        Assert.Null(await strict.FetchAsync(Person, outer.At("/ok"), _token));
 
-        Task<(byte[] Content, string MediaType)?> FetchAsync(string path) => client.FetchAsync(outer.At(path), _token);
+        Task<(byte[] Content, string MediaType)?> FetchAsync(string path) => client.FetchAsync(Person, outer.At(path), _token);
     }
 
     [Fact]
@@ -91,16 +93,31 @@ public sealed class RemoteImageClientTests
         using var client = new RemoteImageClient([], [], address => address.Equals(Internet), TimeSpan.FromSeconds(1));
         foreach (var path in new[] { "/large", "/endless", "/bomb", "/liar", "/headers" })
         {
-            Assert.Null(await client.FetchAsync(outer.At(path), _token));
+            Assert.Null(await client.FetchAsync(Person, outer.At(path), _token));
         }
 
         // The limit is for the whole way. Four redirects of 0.4 seconds each would be longer.
         foreach (var path in new[] { "/silent", "/slow" })
         {
             var watch = Stopwatch.StartNew();
-            Assert.Null(await client.FetchAsync(outer.At(path), _token));
+            Assert.Null(await client.FetchAsync(Person, outer.At(path), _token));
             Assert.InRange(watch.Elapsed.TotalSeconds, 0.5, 1.5);
         }
+    }
+
+    [Fact]
+    public async Task Whoever_opens_a_newsletter_with_many_pictures_keeps_nobody_else_waiting()
+    {
+        await using var slow = new Listener(Internet, _ => null);
+        await using var quick = new Listener(Internet, _ => Answer(Png));
+        using var client = new RemoteImageClient([], [], address => address.Equals(Internet), TimeSpan.FromSeconds(2));
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(_token);
+        var newsletter = Enumerable.Range(0, 60).Select(number => client.FetchAsync(Person, slow.At($"/{number}"), stop.Token)).ToArray();
+        var watch = Stopwatch.StartNew();
+        Assert.NotNull(await client.FetchAsync(new(Guid.NewGuid()), quick.At("/ok"), _token));
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0, 1);
+        await stop.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Task.WhenAll(newsletter));
     }
 
     private static byte[] Answer(byte[] body, string headers = "") => [.. Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\n{headers}Content-Length: {body.Length}\r\n\r\n"), .. body];
