@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Starts Radicale for many callers at once, as a run of all tests is. Both changes are about waiting, not about answers."""
+import contextlib
+import socketserver
+import threading
+
+from radicale import pathutils
+from radicale.__main__ import run
+
+# Every answer ends the connection, and Python lets only five new ones wait. More at once are dropped and tried again after seconds.
+socketserver.TCPServer.request_queue_size = 1024
+
+# Any number of readers share the lock of the storage. Whoever wants to write waits until nobody reads, which under a constant load is never.
+# With this gate in front of it, readers who come later wait behind a writer.
+gate = threading.Lock()
+acquire_shared = pathutils.RwLock.acquire
+
+
+@contextlib.contextmanager
+def acquire_in_turn(self, mode):
+    with gate:
+        lock = acquire_shared(self, mode)
+        lock.__enter__()
+    try:
+        yield
+    finally:
+        lock.__exit__(None, None, None)
+
+
+pathutils.RwLock.acquire = acquire_in_turn
+run()
