@@ -1,33 +1,55 @@
 using System.Globalization;
 using Cowlook.Client.Components.Common;
 using Cowlook.Client.Core.Services;
+using Cowlook.Client.Pages;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Cowlook.Client.Components.Settings;
 
 /// <summary>Signatures, sender addresses, and how sending behaves.</summary>
-public sealed partial class ComposeSettingsPage : IDisposable
+public sealed partial class ComposeSettingsPage : IAsyncDisposable
 {
     private Signature? edited;
     private string signatureName = "", signatureHtml = "", newSender = "";
-    private bool isAdding;
+    private bool isAdding, canTakeLinks, hasAsked;
+    private ScriptModule? module;
     private Editor? editor;
     private ElementReference nameInput;
 
     [Inject] private ISenderService Senders { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private IJSRuntime Script { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
-    public void Dispose() => Senders.Changed -= Refresh;
+    public ValueTask DisposeAsync()
+    {
+        Senders.Changed -= Refresh;
+        return module?.DisposeAsync() ?? ValueTask.CompletedTask;
+    }
 
     protected override Task OnInitializedAsync()
     {
         Senders.Changed += Refresh;
         return Senders.LoadAsync();
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            module = new(Script, "./Components/Settings/ComposeSettingsPage.razor.js");
+            canTakeLinks = await module.GetAsync("canTakeLinks", false);
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>The browser asks, and nobody learns the answer.</summary>
+    private async Task TakeLinksAsync() => hasAsked = await module!.RunAsync("takeLinks", ComposePage.AddressForLinks(Navigation));
 
     private static Guid? Read(ChangeEventArgs args) => Guid.TryParse(args.Value as string, out var id) ? id : null;
 

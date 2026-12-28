@@ -79,6 +79,10 @@
   <data name="Link.security" xml:space="preserve"><value>Password and second factor</value></data>
   <data name="Link.security.hint" xml:space="preserve"><value>A new password ends every sign-in at cowlook.</value></data>
   <data name="Link.appPasswords" xml:space="preserve"><value>App passwords</value></data>
+  <data name="SettingsLinks" xml:space="preserve"><value>Mail links</value></data>
+  <data name="SettingsLinksLede" xml:space="preserve"><value>A click on a mail address on any web page can open a new message here.</value></data>
+  <data name="SettingsLinksTake" xml:space="preserve"><value>Open mail links here</value></data>
+  <data name="SettingsLinksAsked" xml:space="preserve"><value>Your browser asks whether you agree. You can change it later in the settings of the browser.</value></data>
   <data name="Link.appPasswords.hint" xml:space="preserve"><value>For phones and other mail programs. The one called “{0} …” belongs to cowlook. Deleting it signs you out here everywhere.</value></data>
   <data name="Link.spamFilter" xml:space="preserve"><value>Spam filter</value></data>
   <data name="Link.spamFilter.hint" xml:space="preserve"><value>How strict it is, and senders it always or never lets through.</value></data>

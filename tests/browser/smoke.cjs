@@ -883,6 +883,51 @@ async function checkAttachedFiles(page, engine, screenshot) {
     await deleteForGood(page, name);
 }
 
+// A link to a mail address in a message opens the form in a window of its own, filled in and not sent.
+async function checkMailLinks(page, engine, screenshot) {
+    const subject = `Smoke link ${engine} ${Date.now()}`;
+    await sendToMyself(page, subject, '<p>Write to <a href="mailto:dana@example.org?cc=ben@example.org&subject=Harbour%20fees&body=Dear%20Dana">the office</a></p>');
+    await row(page, subject).click({timeout: 40000});
+    const frame = page.locator('.cl-card:not(.cl-collapsed) iframe[style*="block-size"]').last();
+    await frame.waitFor();
+
+    // By its place. Whoever looks for it inside of the frame leaves listeners there, which WebKit reports as blocked scripts.
+    const find = () => frame.evaluate(frame => {
+        const link = frame.contentDocument.querySelector("a"), [outer, inner] = [frame, link].map(element => element.getBoundingClientRect());
+        return {title: link.title, x: outer.x + inner.x + inner.width / 2, y: outer.y + inner.y + inner.height / 2};
+    });
+    let link = null, before;
+    do {
+        // The copy in Sent comes a moment later and moves everything.
+        before = link;
+        await page.waitForTimeout(700);
+        link = await find();
+    } while (link.y !== before?.y);
+    assert.equal(link.title, "mailto:dana@example.org?cc=ben@example.org&subject=Harbour%20fees&body=Dear%20Dana");
+    const [own] = await Promise.all([page.waitForEvent("popup"), page.mouse.click(link.x, link.y)]);
+    await own.locator(".cl-people:has(#cl-to) .cl-chip", {hasText: "dana@example.org"}).waitFor({timeout: 30000});
+    await own.locator(".cl-people:has(#cl-cc) .cl-chip", {hasText: "ben@example.org"}).waitFor();
+    assert.equal(await own.inputValue("#cl-subject"), "Harbour fees");
+    await own.frameLocator(".cl-editor-frame").locator("body").getByText("Dear Dana").waitFor();
+    assert.match(own.url(), /\/mail\/compose\/[0-9a-f-]{36}$/);
+    await command(own, "compose.discard").click();
+    await own.locator(".cl-text-dialog").waitFor({timeout: 1500}).then(() => command(own, "dialog.confirm").click()).catch(() => {});
+    await own.waitForURL(url => !url.pathname.startsWith("/mail/compose/")).catch(() => {});
+    await own.close();
+    await command(page, "mail.close").click();
+    await deleteForGood(page, subject);
+
+    // Only the browser can say that such links lead here, and not every one knows how.
+    await openSettings(page, "mail", "compose");
+    await page.getByText("Undo send").first().waitFor();
+    if (engine !== "webkit") {
+        await command(page, "settings.links.take").click();
+        await page.getByText("Your browser asks whether you agree.").waitFor();
+        await screenshot("mail-links");
+    }
+    await page.keyboard.press("Escape");
+}
+
 // Events of a file, and the next days beside mail.
 async function checkAgenda(page, engine, screenshot) {
     const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10).replaceAll("-", "");
@@ -1368,7 +1413,7 @@ async function run(engine) {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot),
-            flagged: () => checkFlagged(page, screenshot), "attached files": () => checkAttachedFiles(page, engine, screenshot),
+            flagged: () => checkFlagged(page, screenshot), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), appearance: () => checkAppearance(page, screenshot)
         };

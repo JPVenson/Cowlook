@@ -75,6 +75,19 @@ public sealed class ReadRenditionTests
         Assert.Equal(expected, link.GetAttribute("title"));
     }
 
+    [Theory]
+    [InlineData("<a href=\"MAILTO:info@example.org?subject=A&amp;body=B&quot;\">x</a><a href=\"https://example.org/\">y</a>")]
+    public void A_link_to_a_mail_address_can_lead_to_the_host(string html)
+    {
+        var body = Services.Get<IMessageRenderer>().RenderBody(new(Services.Html(html)), Services.Blocked with { MailLink = link => $"https://mail.example/write?link={Uri.EscapeDataString(link)}" });
+        var links = Frame.AssertHarmless(body.Html).QuerySelectorAll("a").ToArray();
+        Assert.Equal("https://mail.example/write?link=mailto%3Ainfo%40example.org%3Fsubject%3DA%26body%3DB%2522", links[0].GetAttribute("href"));
+        Assert.Equal(("mailto:info@example.org?subject=A&body=B%22", "_blank", "noopener noreferrer"), (links[0].GetAttribute("title"), links[0].GetAttribute("target"), links[0].GetAttribute("rel")));
+        Assert.Equal("https://example.org/", links[1].GetAttribute("href"));
+        Assert.DoesNotContain("mail.example", body.Text, StringComparison.Ordinal);
+        Assert.Empty(body.LinkWarnings);
+    }
+
     [Fact]
     public void A_link_inside_the_document_stays_in_the_frame()
     {

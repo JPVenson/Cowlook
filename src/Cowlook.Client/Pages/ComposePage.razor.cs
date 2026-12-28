@@ -1,5 +1,6 @@
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
+using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -7,7 +8,7 @@ namespace Cowlook.Client.Pages;
 
 /// <summary>
 /// A message being written in a window of its own (specs/ui-03, 3.3). It shows nothing but the form, and closes with it. The window the
-/// message comes from tells how the sending went on.
+/// message comes from tells how the sending went on. A link to a mail address, in a message or anywhere in the browser, opens here as well.
 /// </summary>
 public sealed partial class ComposePage : IAsyncDisposable
 {
@@ -21,11 +22,17 @@ public sealed partial class ComposePage : IAsyncDisposable
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
-    [Parameter] public Guid Id { get; set; }
+    [Parameter] public Guid? Id { get; set; }
+
+    /// <summary>The <c>mailto:</c> link somebody has clicked.</summary>
+    [SupplyParameterFromQuery(Name = "link")] private string? Link { get; set; }
 
     private ScriptModule Module => module ??= new(Script, "./Pages/ComposePage.razor.js");
 
     public static string AddressOf(Guid draftId) => $"{Path}{draftId}";
+
+    /// <summary>For a browser that opens links to mail addresses here. It puts the link in place of the last two signs.</summary>
+    public static string AddressForLinks(NavigationManager navigation) => $"{navigation.BaseUri}{Path}new?link=%s";
 
     /// <summary>Whether this window is there for one message only.</summary>
     public static bool IsShown(NavigationManager navigation) => navigation.ToBaseRelativePath(navigation.Uri).StartsWith(Path, StringComparison.Ordinal);
@@ -38,7 +45,23 @@ public sealed partial class ComposePage : IAsyncDisposable
 
     protected override void OnInitialized() => Compose.Changed += Refresh;
 
-    protected override Task OnParametersSetAsync() => Compose.Active?.Id == Id ? Task.CompletedTask : Compose.OpenAsync(Id);
+    protected override Task OnParametersSetAsync() => Id is not { } id ? BeginAsync() : Compose.Active?.Id == id ? Task.CompletedTask : Compose.OpenAsync(id);
+
+    /// <summary>Makes the draft and goes to its address, so that reloading the page does not make another one.</summary>
+    private async Task BeginAsync()
+    {
+        var link = MailLink.Parse(Link);
+        await Compose.OpenAsync(new DraftSeed("new", To: link?.To, Subject: link?.Subject, Text: link?.Text));
+        if (Compose.Active is { } session)
+        {
+            if (link is { Cc.Count: > 0 } or { Bcc.Count: > 0 })
+            {
+                Compose.Edit(session, content => content with { Cc = link.Cc, Bcc = link.Bcc });
+            }
+
+            Navigation.NavigateTo(AddressOf(session.Id), replace: true);
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

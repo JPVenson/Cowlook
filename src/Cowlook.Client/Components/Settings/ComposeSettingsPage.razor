@@ -142,6 +142,17 @@
         </select>
     </label>
 
+    @if (canTakeLinks)
+    {
+        <h2>@Text["SettingsLinks"]</h2>
+        <p class="cl-settings-lede">@Text["SettingsLinksLede"]</p>
+        <button type="button" class="cl-settings-add" data-cl-command="settings.links.take" @onclick="TakeLinksAsync">@Text["SettingsLinksTake"]</button>
+        @if (hasAsked)
+        {
+            <p class="cl-settings-note" role="status">@Text["SettingsLinksAsked"]</p>
+        }
+    }
+
     <h2>@Text["SettingsComposeMore"]</h2>
     <label class="cl-settings-field">
         <span>@Text["ComposeFormat"]</span>

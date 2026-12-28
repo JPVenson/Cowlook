@@ -198,6 +198,11 @@ internal sealed class PostPass
 
         // The tooltip is the one place where every browser shows the whole target, so a sender does not get to write it.
         element.SetAttribute("title", address.Length > LinkTitle.MaxLength ? LinkTitle.Shorten(address) : address);
+        if (_request.MailLink is { } write && address.StartsWith("mailto:", StringComparison.Ordinal))
+        {
+            element.SetAttribute("href", write(address));
+        }
+
         if (_request.Profile == RenderProfile.Read && target is not null
             && LinkInspector.Inspect(target, element.TextContent) is { } reason)
         {

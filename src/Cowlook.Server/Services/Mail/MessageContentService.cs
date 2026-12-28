@@ -74,6 +74,7 @@ internal sealed class MessageContentService(
             ImageSource = images,
             InlineImageUrl = image => $"{images}parts/{id}/{Uri.EscapeDataString(within + image.PartId)}",
             RemoteImageUrl = isShown ? reference => $"{images}remote/{remoteImages.Protect(scope, reference.Target)}" : null,
+            MailLink = link => $"{hosting.PublicUrl}mail/compose/new?link={Uri.EscapeDataString(link)}",
             TextOnly = asText || content.TextOnly
         }, cancellationToken);
     }

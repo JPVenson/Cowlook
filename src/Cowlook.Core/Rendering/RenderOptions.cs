@@ -18,6 +18,12 @@ public sealed record RenderOptions
     /// </summary>
     public Func<RemoteReference, string?>? RemoteImageUrl { get; init; }
 
+    /// <summary>
+    /// The address of the host that writes a message for a link of the kind <c>mailto:</c>, which it gets as a whole. Null leaves such links to
+    /// the browser. The tooltip shows the link as it was in any case.
+    /// </summary>
+    public Func<string, string>? MailLink { get; init; }
+
     /// <summary>Shows the text of the message, for users and operators who prefer it.</summary>
     public bool TextOnly { get; init; }
 }
