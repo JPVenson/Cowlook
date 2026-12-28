@@ -101,6 +101,15 @@ public sealed partial class ArchitectureTests
                 continue;
             }
 
+            if (controller == typeof(ReportsController))
+            {
+                // Browsers send reports by themselves, without a session. They are limited in number and size.
+                Assert.NotNull(controller.GetCustomAttribute<EnableRateLimitingAttribute>());
+                Assert.All(controller.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly),
+                    action => Assert.NotNull(action.GetCustomAttribute<RequestSizeLimitAttribute>()));
+                continue;
+            }
+
             Assert.Equal(typeof(DevelopmentSignInController), controller);
             var action = Assert.Single(controller.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly));
             Assert.NotNull(action.GetCustomAttribute<ServiceFilterAttribute<SignInFormFilter>>());

@@ -1,8 +1,12 @@
-using Cowlook.Core.Configuration;
+using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Cowlook.Core.Configuration;
+using Cowlook.Core.Mail;
 using Cowlook.Server.Configuration;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Primitives;
 using Xunit;
 
 namespace Cowlook.Tests;
@@ -373,7 +377,7 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData("serve --print")]
     [InlineData("serve --config")]
     [InlineData("check-config --config --print")]
-    [InlineData("check-config --probe")]
+    [InlineData("serve --probe")]
     [InlineData("serve --environment=Production")]
     public void Any_other_argument_prints_the_usage(string line) => Assert.Null(StartupArguments.Parse(line.Split(' ')));
 
@@ -428,5 +432,62 @@ public sealed class ConfigurationTests : IDisposable
                 Environment.SetEnvironmentVariable(name, null);
             }
         }
+    }
+
+    [Fact]
+    public void Log_levels_change_with_the_file_and_nothing_else_does()
+    {
+        using var check = new ConfigurationCheck();
+        WriteFile("Information", "https://webmail.example.org/", new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        var file = InstallationFile.Read(check.File, [])!;
+        file.KeepOnly(ConfigurationReader.Root, InstallationFile.LogLevels);
+        var configuration = new ConfigurationManager();
+        ((IConfigurationBuilder)configuration).Add(file);
+        var changes = 0;
+        using var registration = ChangeToken.OnChange(((IConfiguration)configuration).GetReloadToken, () => changes++);
+
+        AssertLevel(null, hasChanged: false, "Information", 0);
+        WriteFile("Debug", "https://elsewhere.example.org/", new(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc));
+        AssertLevel(null, hasChanged: true, "Debug", 1);
+        AssertLevel(null, hasChanged: false, "Debug", 1);
+
+        // Somebody is still typing. What applied before goes on, and it is said once.
+        File.WriteAllText(check.File, "{ \"Logging\": {");
+        AssertLevel("CFG102", hasChanged: false, "Debug", 1);
+        AssertLevel(null, hasChanged: false, "Debug", 1);
+        File.Delete(check.File);
+        AssertLevel("CFG100", hasChanged: false, "Debug", 1);
+        WriteFile("Trace", "https://webmail.example.org/", new(2026, 1, 3, 0, 0, 0, DateTimeKind.Utc));
+        AssertLevel(null, hasChanged: true, "Trace", 2);
+
+        void WriteFile(string level, string publicUrl, DateTime time)
+        {
+            File.WriteAllText(check.File, $$"""{ "Cowlook": { "Hosting": { "PublicUrl": "{{publicUrl}}" } }, "Logging": { "LogLevel": { "Cowlook": "{{level}}" } } }""");
+            File.SetLastWriteTimeUtc(check.File, time);
+        }
+
+        void AssertLevel(string? code, bool hasChanged, string level, int count)
+        {
+            var problem = file.RefreshLogLevels(out var changed);
+            Assert.Equal((code, hasChanged, level, count, "https://webmail.example.org/"),
+                (problem?.Split(' ')[1], changed, configuration["Logging:LogLevel:Cowlook"], changes, configuration["Cowlook:Hosting:PublicUrl"]));
+        }
+    }
+
+    [Fact]
+    public void Every_failed_connection_has_its_code()
+    {
+        using var output = new StringWriter(CultureInfo.InvariantCulture);
+        ConnectionCheck.Write(output,
+        [
+            new("imap", "mail:993"), new("smtp", "mail:465", "?", ProbeFailure.UnknownName), new("sieve", "mail:4190", "?", ProbeFailure.NoConnection),
+            new("dav", "mail:443", "?", ProbeFailure.Certificate), new("imap", "mail:143", "?", ProbeFailure.Unexpected), new("broker", "", "?", ProbeFailure.NoConnection),
+            new("mailcow API", "mail", "?", ProbeFailure.KeyRefused), new("mailcow OAuth2", "mail", "?", ProbeFailure.ClientRefused),
+            new("database", "PostgreSQL", "?", ProbeFailure.NoConnection), new("database", "PostgreSQL", "?", ProbeFailure.Unexpected)
+        ]);
+        var lines = output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Assert.Equal(["E PRB500 database", "E PRB501 database", "W PRB510 smtp", "W PRB511 sieve", "W PRB512 dav", "W PRB513 imap", "W PRB519 broker", "W PRB520 mailcow", "W PRB521 mailcow", "ok imap"],
+            lines[1..^1].Select(line => string.Join(' ', line.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(line.StartsWith("ok", StringComparison.Ordinal) ? 2 : 3))));
+        Assert.Equal("Result: 9 of 10 do not work (exit code 69).", lines[^1]);
     }
 }

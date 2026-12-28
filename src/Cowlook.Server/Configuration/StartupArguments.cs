@@ -5,15 +5,16 @@ namespace Cowlook.Server.Configuration;
 /// <param name="ConfigurationFile">Null if none was named, empty if there is none on purpose.</param>
 /// <param name="RootDirectory">Holds <c>config</c>, <c>secrets</c> and <c>keys</c>.</param>
 /// <param name="IsStrict">Whether warnings count as errors.</param>
+/// <param name="IsProbing">Whether the check also knocks at everything the configuration names.</param>
 /// <param name="StoreCommand">Work at the database instead of a server, or null.</param>
 internal sealed record StartupArguments(
     bool IsCheckOnly, string? ConfigurationFile, string RootDirectory, ConfigurationProcess Process, bool PrintsSettings, bool IsStrict,
-    StoreCommand? StoreCommand = null)
+    StoreCommand? StoreCommand = null, bool IsProbing = false)
 {
     public const string Usage = $"""
         Usage: Cowlook.Server [serve] [--config <file>]
                Cowlook.Server broker [--config <file>]
-               Cowlook.Server check-config [--config <file>] [--broker] [--print] [--strict]
+               Cowlook.Server check-config [--config <file>] [--broker] [--probe] [--print] [--strict]
                Cowlook.Server migrate [--config <file>] [--status]
                Cowlook.Server restore-finalize [--config <file>]
         {OperatorCommand.Usage}
@@ -46,6 +47,9 @@ internal sealed record StartupArguments(
                     continue;
                 case ["--broker", ..] when isCheckOnly:
                     result = result with { Process = ConfigurationProcess.Broker };
+                    break;
+                case ["--probe", ..] when isCheckOnly:
+                    result = result with { IsProbing = true };
                     break;
                 case ["--print", ..] when isCheckOnly:
                     result = result with { PrintsSettings = true };

@@ -13,6 +13,7 @@ using Cowlook.Providers.Sieve;
 using Cowlook.Rendering;
 using Cowlook.Server.Configuration;
 using Cowlook.Server.Http;
+using Cowlook.Server.Logging;
 using Cowlook.Server.Management;
 using Cowlook.Server.Services;
 using Cowlook.Server.Services.Compose;
@@ -64,8 +65,10 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton(options.Retention);
         services.AddSingleton(options.Storage);
         services.AddSingleton(options.Content);
+        services.AddHostedService<LogLevelWatcher>();
         services.AddHostedService<SessionSweeper>();
         services.AddSingleton<ClientErrorLog>();
+        services.AddSingleton<ContentPolicyLog>();
         services.AddSingleton<IDiskSpace, DiskSpace>();
         services.AddSingleton<StorageGuard>();
         services.AddHostedService(provider => provider.GetRequiredService<StorageGuard>());

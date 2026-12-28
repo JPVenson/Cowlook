@@ -19,6 +19,7 @@ internal sealed class RigInstallation : IAsyncDisposable
 
     private readonly string _root = Path.Combine(AppContext.BaseDirectory, $"rig-{Guid.NewGuid():N}");
     private readonly HttpClient _api = new(CreateHandler()) { BaseAddress = new(Mailcow, "api/v1/"), DefaultRequestHeaders = { { "X-API-Key", "rig-rig-rig-rig-rig" } } };
+    private readonly Dictionary<string, string> _environment = [];
     private Process? _broker;
     private string? _clientNumber;
 
@@ -93,16 +94,13 @@ internal sealed class RigInstallation : IAsyncDisposable
             ("Cowlook:BackEnds:mailcow:Tls:TrustAnchorFile", TrustAnchor),
             ("Cowlook:BackEnds:mailcow:Credentials:AppPassword:InstanceLabel", $"rig-{Guid.NewGuid():N}")
         ];
-        var start = new ProcessStartInfo("dotnet", [typeof(Program).Assembly.Location, "broker"]) { WorkingDirectory = _root };
-        start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
-        start.Environment["COWLOOK_ROOT_DIRECTORY"] = _root;
-        start.Environment["COWLOOK_CONFIG_FILE"] = "";
+        (_environment["ASPNETCORE_ENVIRONMENT"], _environment["COWLOOK_ROOT_DIRECTORY"], _environment["COWLOOK_CONFIG_FILE"]) = ("Development", _root, "");
         foreach (var (key, value) in settings)
         {
-            start.Environment[key.Replace(":", "__", StringComparison.Ordinal)] = value;
+            _environment[key.Replace(":", "__", StringComparison.Ordinal)] = value;
         }
 
-        _broker = Process.Start(start)!;
+        _broker = Process.Start(Prepare(["broker"], []))!;
         using var probe = new HttpClient { BaseAddress = new(brokerAddress) };
         for (var attempt = 0; ; attempt++)
         {
@@ -118,11 +116,45 @@ internal sealed class RigInstallation : IAsyncDisposable
         }
 
         await WriteSecretAsync("server.token", Token);
-        Server = server.StartAnother(await server.CreateDatabaseAsync(), null,
+        var database = await server.CreateDatabaseAsync();
+        (_environment["Cowlook__Storage__Database__ConnectionString"], var password) = server.GetAccess(database);
+        await WriteSecretAsync("db.password", password);
+        Server = server.StartAnother(database, null,
             [.. settings, ("Cowlook:Broker:TokenFile", Path.Combine(_root, "secrets", "server.token"))]);
 
         // The factory is not safe against parallel first use.
         using var warmUp = Server.CreateClient();
+    }
+
+    /// <summary>Runs a command as the operator does, with the settings of this installation.</summary>
+    public async Task<(int ExitCode, string Output)> RunAsync(string command, params (string Key, string Value)[] changes)
+    {
+        var start = Prepare(command.Split(' '), changes);
+        (start.RedirectStandardOutput, start.RedirectStandardError) = (true, true);
+        using var process = Process.Start(start)!;
+        var errors = process.StandardError.ReadToEndAsync();
+        var output = await process.StandardOutput.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        return (process.ExitCode, output + await errors);
+    }
+
+    /// <returns>The key and the file for a setting that names it.</returns>
+    public async Task<(string Key, string Value)> WriteOtherSecretAsync(string key, string value)
+    {
+        var name = $"other-{Guid.NewGuid():N}";
+        await WriteSecretAsync(name, value);
+        return (key, Path.Combine(_root, "secrets", name));
+    }
+
+    private ProcessStartInfo Prepare(string[] arguments, (string Key, string Value)[] changes)
+    {
+        var start = new ProcessStartInfo("dotnet", [typeof(Program).Assembly.Location, .. arguments]) { WorkingDirectory = _root };
+        foreach (var (key, value) in _environment.Select(entry => (entry.Key, entry.Value)).Concat(changes.Select(change => (change.Key.Replace(":", "__", StringComparison.Ordinal), change.Value))))
+        {
+            start.Environment[key] = value;
+        }
+
+        return start;
     }
 
     private Task WriteSecretAsync(string name, string value) => File.WriteAllTextAsync(Path.Combine(_root, "secrets", name), value);

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net.Sockets;
 using System.Text.Json;
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Repositories;
@@ -7,72 +6,12 @@ using Cowlook.Server.Services.Operations;
 
 namespace Cowlook.Server.Management;
 
-/// <summary>
-/// Answers the commands of the operator and the health check of the container. It is a small web server of its own beside the
-/// public one, so no mistake in a route can ever show one of these answers to the outside.
-/// </summary>
-internal sealed partial class ManagementListener(
-    StorageOptions storage, StatusReader status, StatusMonitor monitor, OperatorService operations, IServiceScopeFactory scopes, ILoggerFactory loggers,
-    ILogger<ManagementListener> logger) : IHostedService, IAsyncDisposable
+/// <summary>What the operator can ask the server, and the health check of the container.</summary>
+internal sealed class ManagementListener(
+    StorageOptions storage, StatusReader status, StatusMonitor monitor, OperatorService operations, IServiceScopeFactory scopes, ILoggerFactory loggers)
+    : OperatorListener(ManagementSocket.PathFor(storage.RootDirectory), loggers)
 {
-    private readonly string _path = ManagementSocket.PathFor(storage.RootDirectory);
-    private WebApplication? _application;
-
-    public async Task StartAsync(CancellationToken cancellationToken)
-    {
-        if (await IsInUseAsync(cancellationToken))
-        {
-            // Another server with the same root directory. The lock of the database decides which of them may run.
-            LogInUse(_path);
-            return;
-        }
-
-        try
-        {
-            File.Delete(_path); // left behind by a process that was killed
-            var builder = WebApplication.CreateEmptyBuilder(new());
-            builder.WebHost.UseKestrelCore().ConfigureKestrel(kestrel =>
-            {
-                kestrel.AddServerHeader = false;
-                kestrel.ListenUnixSocket(_path);
-            });
-            builder.Services.AddSingleton(loggers);
-            builder.Services.AddRoutingCore();
-            var application = builder.Build();
-            application.UseRouting();
-            Map(application);
-            await application.StartAsync(cancellationToken);
-            if (!OperatingSystem.IsWindows())
-            {
-                File.SetUnixFileMode(_path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-            }
-
-            _application = application;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SocketException)
-        {
-            // Mail works without it, so this is no reason not to start.
-            LogFailure(_path, exception.Message);
-        }
-    }
-
-    public async Task StopAsync(CancellationToken cancellationToken)
-    {
-        if (_application is not null)
-        {
-            await _application.StopAsync(cancellationToken);
-        }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_application is not null)
-        {
-            await _application.DisposeAsync();
-        }
-    }
-
-    private void Map(IEndpointRouteBuilder routes)
+    protected override void Map(IEndpointRouteBuilder routes)
     {
         routes.MapGet(ManagementRoutes.Live, context => context.Response.WriteAsync("ok"));
         routes.MapGet(ManagementRoutes.Ready, async context =>
@@ -110,23 +49,4 @@ internal sealed partial class ManagementListener(
             await context.Response.WriteAsync("\n", context.RequestAborted);
         }
     }
-
-    private async Task<bool> IsInUseAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await using var connection = await ManagementSocket.ConnectAsync(_path, cancellationToken);
-            return true;
-        }
-        catch (SocketException)
-        {
-            return false;
-        }
-    }
-
-    [LoggerMessage(120, LogLevel.Warning, "Another server answers at {Path}. The commands of the operator reach that one.")]
-    private partial void LogInUse(string path);
-
-    [LoggerMessage(121, LogLevel.Error, "The commands of the operator do not work, because {Path} cannot be opened: {Reason}")]
-    private partial void LogFailure(string path, string reason);
 }

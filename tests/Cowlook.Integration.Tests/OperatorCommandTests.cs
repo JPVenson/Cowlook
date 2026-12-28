@@ -24,6 +24,11 @@ public sealed class OperatorCommandTests(CowlookServer server)
         }
 
         using var cowlook = new OperatorProcess(server, database, root);
+        var (checkCode, connections) = await cowlook.RunAsync("check-config", "--probe");
+        Assert.True(checkCode == 0, connections);
+        Assert.Matches(@"ok +database +PostgreSQL, schema \d+_\w+\n", connections);
+        Assert.EndsWith("Result: all 5 work.\n", connections, StringComparison.Ordinal);
+        Assert.Equal((69, true), (await cowlook.RunAsync("app-password", "sweep")) is var (sweepCode, answer) ? (sweepCode, answer.Contains("No broker", StringComparison.Ordinal)) : default);
         Assert.Equal((69, true), (await cowlook.RunAsync("status")) is var (code, text) ? (code, text.Contains("No server", StringComparison.Ordinal)) : default);
         Assert.Equal(1, (await cowlook.RunAsync("healthcheck")).ExitCode);
         await cowlook.StartServerAsync();
@@ -75,6 +80,12 @@ public sealed class OperatorCommandTests(CowlookServer server)
     {
         var database = await server.CreateDatabaseAsync();
         using var cowlook = new OperatorProcess(server, database, server.DirectoryOf(database), "Production");
+        var (probed, connections) = await cowlook.RunAsync("check-config", "--probe");
+        Assert.True(probed == 69, connections);
+        Assert.Contains("ok       database       PostgreSQL, empty: the first start fills it\n", connections, StringComparison.Ordinal);
+        Assert.Matches(@"W PRB51\d broker +The broker does not answer\.\n", connections);
+        Assert.Matches(@"W PRB51\d imap +localhost:\d+: ", connections);
+
         await cowlook.StartServerAsync();
         using var browser = new HttpClient { BaseAddress = new($"http://127.0.0.1:{cowlook.Port}/") };
         Assert.Equal(HttpStatusCode.BadRequest, (await browser.GetAsync("login", _token)).StatusCode);

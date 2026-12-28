@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -26,6 +27,40 @@ public sealed partial class SecurityTests(CowlookServer server)
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task A_report_about_the_content_policy_says_where_and_nothing_about_the_message()
+    {
+        using var log = new LogRecorder();
+        await using var host = server.StartAnother(await server.CreateDatabaseAsync()).WithWebHostBuilder(web => web.ConfigureServices(services => services.AddSingleton<ILoggerProvider>(log)));
+        using var browser = TestUser.OpenAnonymousBrowser(host);
+        browser.DefaultRequestHeaders.Remove("Sec-Fetch-Site");
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync("""{"document-uri":"https://mail.example/mail/inbox?q=canary-search","effective-directive":"img-src","blocked-uri":"https://pictures.example/canary-path?canary=1","source-file":"https://mail.example/app.js?canary","line-number":12,"status-code":200}"""));
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync("""{"document-uri":"about","violated-directive":"img-src 'self'","blocked-uri":"https://canary.example/canary"}"""));
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync("""{"document-uri":"https://mail.example/mail","effective-directive":"script-src\r\nnext","blocked-uri":"inline"}"""));
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync("""{"document-uri":"https://mail.example/mail","effective-directive":"style-src","blocked-uri":"inline","source-file":"moz-extension://canary/a.js"}"""));
+        Assert.Equal(HttpStatusCode.BadRequest, await SendAsync("[]"));
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, await SendAsync("{}", type: "text/plain"));
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync("{}", site: "cross-site"));
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync("{}", destination: "empty"));
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync("{}", destination: "document"));
+
+        var lines = log.Lines.Where(line => line.Category.EndsWith("ContentPolicyLog", StringComparison.Ordinal)).ToList();
+        Assert.Equal([LogLevel.Warning, LogLevel.Error, LogLevel.Warning], lines.Select(line => line.Level));
+        Assert.StartsWith("The content policy stopped img-src for https://pictures.example at /mail/inbox, from /app.js line 12.", lines[0].Text, StringComparison.Ordinal);
+        Assert.Contains("stopped img-src for an address of the kind https.", lines[1].Text, StringComparison.Ordinal);
+        Assert.StartsWith("The content policy stopped script-srcnext for inline at /mail,", lines[2].Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(lines, line => line.Text.Contains("canary", StringComparison.Ordinal));
+
+        async Task<HttpStatusCode> SendAsync(string report, string type = "application/csp-report", string site = "same-origin", string destination = "report")
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "reports/csp") { Content = new StringContent($$"""{"csp-report":{{report}}}""", new MediaTypeHeaderValue(type)) };
+            request.Headers.Add("Sec-Fetch-Site", site);
+            request.Headers.Add("Sec-Fetch-Dest", destination);
+            using var response = await browser.SendAsync(request, _token);
+            return response.StatusCode;
+        }
+    }
+
+    [Fact]
     public async Task Every_kind_of_answer_has_its_headers()
     {
         var letter = MailServer.Letter("Files");
@@ -39,7 +74,7 @@ public sealed partial class SecurityTests(CowlookServer server)
 
         // The pages.
         var shell = await ReadAsync(browser, "mail", HttpStatusCode.OK);
-        Assert.Matches("^default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'nonce-[A-Za-z0-9+/=]{32}'; style-src 'self' 'unsafe-inline'; .*form-action 'none'; frame-ancestors 'none'; object-src 'none';$",
+        Assert.Matches("^default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'nonce-[A-Za-z0-9+/=]{32}'; style-src 'self' 'unsafe-inline'; .*form-action 'none'; frame-ancestors 'none'; object-src 'none'; report-uri /reports/csp;$",
             shell["Content-Security-Policy"]);
         var login = await ReadAsync(visitor, "login", HttpStatusCode.OK);
         Assert.Matches("^default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; form-action 'self' [^;]+; base-uri 'none'; frame-ancestors 'none'$", login["Content-Security-Policy"]);

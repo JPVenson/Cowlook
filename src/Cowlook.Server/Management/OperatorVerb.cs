@@ -10,5 +10,8 @@ internal enum OperatorVerb
     Diagnose,
     Purge,
     EndSessions,
-    ExportAudit
+    ExportAudit,
+
+    /// <summary>The only one besides <see cref="BrokerHealthCheck"/> that the broker answers.</summary>
+    Sweep
 }

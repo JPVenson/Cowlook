@@ -340,6 +340,60 @@ public sealed class GrantKeeperTests : IDisposable
             ], details.Senders);
     }
 
+    [Fact]
+    public async Task The_sweep_takes_what_nobody_needs_and_only_everywhere_what_is_in_use()
+    {
+        _api.AddMailbox("bob@example.test");
+        _api.AddMailbox("carol@example.test");
+        var alice = await SignInAsync(Nothing);
+        var used = Assert.Single(_api.EntriesOf(Alice)).Id;
+        foreach (var mailbox in _api.Mailboxes.Keys)
+        {
+            var first = _api.EntriesOf(mailbox).Count * 10 + mailbox.Length;
+            _api.EntriesOf(mailbox).AddRange([new(first, "My phone", IsActive: true), new(first + 100, "cowlook webmail mail.example abcdefghijkl", IsActive: true),
+                new(first + 200, "cowlook webmail mail.example switchedoff1", IsActive: false), new(first + 300, "cowlook webmail other.example abcdefghijkl", IsActive: true)]);
+        }
+
+        // Only the mailbox the broker knows, and there not what somebody works with.
+        Assert.Equal(new SweepResult(Mailboxes: 1, Removed: 1, SwitchedOff: 1), await SweepAsync(isEverywhere: false));
+        Assert.Contains(_api.EntriesOf(Alice), entry => entry.Id == used);
+        Assert.Equal([], _keeper.Sync(Held(alice)));
+        Assert.DoesNotContain("mailboxes", _api.Calls);
+
+        Assert.Equal(new SweepResult(Mailboxes: 3, Removed: 3, SwitchedOff: 3), await SweepAsync(isEverywhere: true));
+        Assert.All(_api.Mailboxes.Keys, mailbox => Assert.Equal(["My phone", "cowlook webmail mail.example switchedoff1", "cowlook webmail other.example abcdefghijkl"],
+            _api.EntriesOf(mailbox).Select(entry => entry.Name)));
+
+        // The server learns it, and the next sign-in is not given the password that no longer works.
+        Assert.Equal([new EndedGrant(alice.GrantId, GrantEndReasons.CredentialRemoved)], _keeper.Sync(Held(alice)));
+        Assert.Equal([], _keeper.Sync(Nothing));
+        Assert.Empty(_grants.All);
+        Assert.NotNull((await SignInAsync(Nothing)).Password);
+        Assert.Equal(new SweepResult(Mailboxes: 3, Removed: 1, SwitchedOff: 3), await SweepAsync(isEverywhere: true));
+    }
+
+    [Fact]
+    public async Task The_sweep_goes_past_one_mailbox_with_a_problem_but_not_on_without_mailcow()
+    {
+        for (var number = 0; number < 6; number++)
+        {
+            _api.AddMailbox($"person{number}@example.test");
+            _api.EntriesOf($"person{number}@example.test").Add(new(number + 1, "cowlook webmail mail.example abcdefghijkl", IsActive: true));
+        }
+
+        var lists = 0;
+        _api.Before = call => _ = call == "list" && ++lists == 2 ? throw new MailcowUnavailableException("one") : 0;
+        Assert.Equal(new SweepResult(Mailboxes: 7, Removed: 5, Failed: 1), await SweepAsync(isEverywhere: true));
+        _api.Before = call => _ = call == "list" ? throw new MailcowUnavailableException("all") : 0;
+        Assert.Equal(new SweepResult(Mailboxes: 3, Failed: 3, Problem: "all"), await SweepAsync(isEverywhere: true));
+        _api.Before = _ => throw new MailcowRefusedException("the key");
+        Assert.Equal(new SweepResult(Problem: "the key"), await SweepAsync(isEverywhere: true));
+        _api.Before = _ => { };
+        Assert.Equal(new SweepResult(Mailboxes: 7, Removed: 1), await SweepAsync(isEverywhere: true));
+    }
+
+    private Task<SweepResult> SweepAsync(bool isEverywhere) => new GrantSweeper(_api, _keeper, _grants, NullLogger<GrantSweeper>.Instance).SweepAsync(isEverywhere, _token);
+
     private static HashSet<string> Held(params BrokerSignIn[] signIns) => [.. signIns.Select(signIn => signIn.GrantId)];
 
     private Task<BrokerSignIn> SignInAsync(IReadOnlySet<string> held) => _keeper.SignInAsync(Alice, "Alice", held, _token);

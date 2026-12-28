@@ -37,6 +37,41 @@ public sealed class RigTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task The_operator_learns_what_mailcow_refuses_and_clears_away_app_passwords()
+    {
+        await using var rig = await RigInstallation.StartAsync(server);
+        var (code, output) = await rig.RunAsync("check-config --broker --probe");
+        Assert.True(code == 0 && output.Contains("Result: all 2 work.", StringComparison.Ordinal), output);
+
+        // The server must not see the secrets of the broker.
+        (string, string)[] hidden = [("Cowlook:BackEnds:mailcow:OAuth2:ClientSecretFile", "/nowhere/secret"), ("Cowlook:BackEnds:mailcow:MailcowApi:KeyFile", "/nowhere/key")];
+        (code, output) = await rig.RunAsync("check-config --probe", hidden);
+        Assert.True(code == 0 && output.Contains("Result: all 6 work.", StringComparison.Ordinal), output);
+
+        (code, output) = await rig.RunAsync("check-config --broker --probe", await rig.WriteOtherSecretAsync("Cowlook:BackEnds:mailcow:OAuth2:ClientSecretFile", "not-the-secret-of-this-client"));
+        Assert.True(code == 69 && output.Contains("W PRB521", StringComparison.Ordinal) && !output.Contains("PRB520", StringComparison.Ordinal), output);
+        (code, output) = await rig.RunAsync("check-config --broker --probe", await rig.WriteOtherSecretAsync("Cowlook:BackEnds:mailcow:MailcowApi:KeyFile", "not-a-key-of-mailcow"));
+        Assert.True(code == 69 && output.Contains("W PRB520", StringComparison.Ordinal) && !output.Contains("PRB521", StringComparison.Ordinal), output);
+        (code, output) = await rig.RunAsync("check-config --probe", [.. hidden, await rig.WriteOtherSecretAsync("Cowlook:Broker:TokenFile", "another-token-than-the-one-of-the-broker")]);
+        Assert.True(code == 69 && output.Contains("W PRB519", StringComparison.Ordinal), output);
+
+        // Without the authority of the test server its certificate is one of a stranger, and the finding says whose.
+        (code, output) = await rig.RunAsync("check-config --probe", [.. hidden, ("Cowlook:BackEnds:mailcow:Tls:TrustAnchorFile", "/etc/ssl/certs/ca-certificates.crt")]);
+        Assert.True(code == 69, output);
+        Assert.Matches(@"W PRB512 imap +mail\.rig\.test:993: the certificate is not accepted for mail\.rig\.test; it is for .*mail\.rig\.test.*valid until \d{4}-", output);
+
+        var others = await rig.ListAppPasswordsAsync("plain@rig.test");
+        var (browser, _) = await SignInAsync(rig, "plain@rig.test");
+        browser.Dispose();
+        Assert.Single((await rig.ListAppPasswordsAsync("plain@rig.test")).Except(others));
+        Assert.Equal((0, "0 app passwords removed, 1 mailboxes looked at.\n"), await rig.RunAsync("app-password sweep"));
+        (code, output) = await rig.RunAsync("app-password sweep --all");
+        Assert.True(code == 0, output);
+        Assert.Matches(@"^1 app passwords removed, \d+ mailboxes looked at\.", output);
+        Assert.Equal(others, await rig.ListAppPasswordsAsync("plain@rig.test"));
+    }
+
+    [Fact]
     public async Task The_password_alone_is_not_enough_where_a_second_factor_exists()
     {
         await using var rig = await RigInstallation.StartAsync(server);

@@ -76,7 +76,8 @@ internal sealed partial class DavClient : IDisposable
         _gate.Dispose();
     }
 
-    private static SocketsHttpHandler CreateHandler(DavOptions options, TimeSpan connectionLifetime)
+    /// <summary>Connections that trust what the operator trusts and go nowhere else.</summary>
+    public static SocketsHttpHandler CreateHandler(DavOptions options, TimeSpan connectionLifetime)
     {
         var handler = new SocketsHttpHandler
         {

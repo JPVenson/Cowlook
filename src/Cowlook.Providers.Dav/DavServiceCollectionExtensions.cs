@@ -1,6 +1,7 @@
 using System.Net.Http;
 using Cowlook.Core.Calendar;
 using Cowlook.Core.Contacts;
+using Cowlook.Core.Mail;
 using Cowlook.Core.Providers;
 using Cowlook.Providers.Dav.Calendars;
 using Cowlook.Providers.Dav.Contacts;
@@ -28,6 +29,7 @@ public static class DavServiceCollectionExtensions
         services.AddSingleton(options.Validate());
         services.AddSingleton<DavClient>();
         services.AddSingleton<IGroupwareProviderFactory, GroupwareProviderFactory>();
+        services.AddSingleton<IMailServerProbe, DavProbe>();
 
         services.AddSingleton<TimeZoneCatalog>();
         services.AddSingleton<ITimeZoneCatalog>(provider => provider.GetRequiredService<TimeZoneCatalog>());

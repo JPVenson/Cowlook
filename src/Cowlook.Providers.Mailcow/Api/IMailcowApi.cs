@@ -10,7 +10,13 @@ internal interface IMailcowApi
 {
     Task<MailcowMailbox?> FindMailboxAsync(string address, CancellationToken cancellationToken);
 
+    /// <summary>The address of every mailbox. Only for the operator's sweep.</summary>
+    Task<IReadOnlyList<string>> ListMailboxesAsync(CancellationToken cancellationToken);
+
     Task<bool> IsDomainActiveAsync(string domain, CancellationToken cancellationToken);
+
+    /// <summary>Has nothing deleted. Only a key that may change things is allowed to ask for it.</summary>
+    Task CheckWriteAccessAsync(CancellationToken cancellationToken);
 
     Task<PasswordPolicy> GetPasswordPolicyAsync(CancellationToken cancellationToken);
 

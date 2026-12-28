@@ -31,8 +31,13 @@ internal sealed class FakeMailcowApi : IMailcowApi
     public Task<MailcowMailbox?> FindMailboxAsync(string address, CancellationToken cancellationToken) =>
         Answer("find-mailbox", () => Mailboxes.GetValueOrDefault(address));
 
+    public Task<IReadOnlyList<string>> ListMailboxesAsync(CancellationToken cancellationToken) =>
+        Answer<IReadOnlyList<string>>("mailboxes", () => [.. Mailboxes.Keys]);
+
     public Task<bool> IsDomainActiveAsync(string domain, CancellationToken cancellationToken) =>
         Answer("domain", () => !InactiveDomains.Contains(domain));
+
+    public Task CheckWriteAccessAsync(CancellationToken cancellationToken) => Answer("write-access", () => true);
 
     public Task<PasswordPolicy> GetPasswordPolicyAsync(CancellationToken cancellationToken) => Answer("policy", () => new PasswordPolicy(6));
 

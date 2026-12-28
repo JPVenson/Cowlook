@@ -1,5 +1,6 @@
 using Cowlook.Core.Broker;
 using Cowlook.Core.Configuration;
+using Cowlook.Core.Mail;
 using Cowlook.Providers.Mailcow.Api;
 using Cowlook.Providers.Mailcow.Broker;
 using Microsoft.AspNetCore.Routing;
@@ -27,7 +28,9 @@ public static class MailcowServiceCollectionExtensions
         services.AddSingleton(_ => new GrantList(directory));
         services.AddSingleton<SignInGate>();
         services.AddSingleton<GrantKeeper>();
+        services.AddSingleton<IGrantSweeper, GrantSweeper>();
         services.AddSingleton<SenderDirectory>();
+        services.AddSingleton<IMailServerProbe, MailcowProbe>();
         services.AddHostedService<BrokerWorker>();
         services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, BrokerJson.Default));
         return services;

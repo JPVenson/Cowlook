@@ -2,19 +2,18 @@ using System.Globalization;
 using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text.Json;
+using Cowlook.Core.Broker;
 using Cowlook.Server.Configuration;
 using Cowlook.Server.Services;
 using Cowlook.Server.Services.Operations;
 
 namespace Cowlook.Server.Management;
 
-/// <summary>The command line: asks the running server and prints its answer.</summary>
+/// <summary>The command line: asks the running server or broker and prints its answer.</summary>
 internal sealed class ManagementClient(string rootDirectory, TextWriter output, TextWriter errors)
 {
     /// <summary>Where the broker of an ordinary installation listens inside of its own container.</summary>
     private static readonly Uri Broker = new("http://127.0.0.1:8081/health");
-
-    private readonly string _path = ManagementSocket.PathFor(rootDirectory);
 
     /// <returns>The exit code of the process.</returns>
     public async Task<int> RunAsync(OperatorCommand command)
@@ -25,10 +24,12 @@ internal sealed class ManagementClient(string rootDirectory, TextWriter output, 
             return ExitCodes.Success;
         }
 
+        var isForBroker = command.Verb == OperatorVerb.Sweep;
+        var path = ManagementSocket.PathFor(isForBroker ? BrokerHost.DirectoryOf(rootDirectory) : rootDirectory);
         using var http = new HttpClient(new SocketsHttpHandler
         {
             UseProxy = false,
-            ConnectCallback = command.Verb == OperatorVerb.BrokerHealthCheck ? null : (_, cancellationToken) => ManagementSocket.ConnectAsync(_path, cancellationToken)
+            ConnectCallback = command.Verb == OperatorVerb.BrokerHealthCheck ? null : (_, cancellationToken) => ManagementSocket.ConnectAsync(path, cancellationToken)
         })
         {
             BaseAddress = new("http://cowlook/"),
@@ -42,11 +43,11 @@ internal sealed class ManagementClient(string rootDirectory, TextWriter output, 
         }
         catch (HttpRequestException exception) when (exception.InnerException is SocketException or IOException || exception.StatusCode is null)
         {
-            errors.WriteLine($"No server with the root directory {rootDirectory} answers. Is it running, and as the same user?");
+            errors.WriteLine($"No {(isForBroker ? "broker" : "server")} with the root directory {rootDirectory} answers. Is it running, and as the same user?");
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException or JsonException)
         {
-            errors.WriteLine($"The server could not do that: {exception.Message} Its log says why.");
+            errors.WriteLine($"The {(isForBroker ? "broker" : "server")} could not do that: {exception.Message} Its log says why.");
         }
 
         return command.Verb is OperatorVerb.HealthCheck or OperatorVerb.BrokerHealthCheck ? ExitCodes.NotHealthy : ExitCodes.Unavailable;
@@ -111,6 +112,14 @@ internal sealed class ManagementClient(string rootDirectory, TextWriter output, 
 
                 return ExitCodes.Success;
 
+            case OperatorVerb.Sweep:
+                using (var response = await http.PostAsync(ManagementRoutes.Sweep + (command.IsEverywhere ? $"?{ManagementRoutes.Everywhere}" : ""), content: null))
+                {
+                    var result = (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync(ManagementJson.Default.SweepResult))!;
+                    Print(result);
+                    return result is { Failed: 0, Problem: null } ? ExitCodes.Success : ExitCodes.Unavailable;
+                }
+
             default:
                 var isPurge = command.Verb == OperatorVerb.Purge;
                 using (var response = await http.PostAsJsonAsync(isPurge ? ManagementRoutes.Purge : ManagementRoutes.EndSessions,
@@ -169,6 +178,20 @@ internal sealed class ManagementClient(string rootDirectory, TextWriter output, 
         output.WriteLine($"  synchronisation: {person.Sync}, connection {person.Connection}{(person.Reason is null ? "" : $" ({person.Reason} since {person.Since:u})")}");
         output.WriteLine($"  known: {person.Folders} folders, {person.Messages} messages; {person.Drafts} drafts");
         output.WriteLine($"  outbox: {person.WaitingSends} waiting, {person.UndecidedSends} with an unknown fate");
+    }
+
+    private void Print(SweepResult result)
+    {
+        output.WriteLine($"{result.Removed} app passwords removed, {result.Mailboxes} mailboxes looked at.");
+        if (result.SwitchedOff != 0)
+        {
+            output.WriteLine($"{result.SwitchedOff} stay, because their owners have switched them off to keep cowlook out.");
+        }
+
+        if (result.Failed != 0 || result.Problem is not null)
+        {
+            errors.WriteLine($"{result.Failed} mailboxes failed. {result.Problem} Run the command again; the log of the broker says more.");
+        }
     }
 
     private static string ToMiB(long? bytes) => bytes is { } value ? string.Create(CultureInfo.InvariantCulture, $"{value / 1048576.0:F1} MiB") : "unknown";

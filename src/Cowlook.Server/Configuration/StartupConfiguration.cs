@@ -7,11 +7,11 @@ namespace Cowlook.Server.Configuration;
 /// <summary>Loads, checks and reports the configuration before anything else exists.</summary>
 internal static class StartupConfiguration
 {
-    /// <returns>The options, or null with the exit code if the process ends here.</returns>
+    /// <returns>The options, or null with the exit code if the process ends here. A check goes on only to look at the connections.</returns>
     public static (CowlookOptions? Options, int ExitCode) Load(WebApplicationBuilder builder, StartupArguments arguments)
     {
         var isValid = TryLoad(builder.Configuration, builder.Environment, arguments, Console.Out, out var options);
-        return (isValid && !arguments.IsCheckOnly ? options : null, isValid ? ExitCodes.Success : ExitCodes.InvalidConfiguration);
+        return (isValid && (!arguments.IsCheckOnly || arguments.IsProbing) ? options : null, isValid ? ExitCodes.Success : ExitCodes.InvalidConfiguration);
     }
 
     public static bool TryLoad(ConfigurationManager configuration, IHostEnvironment environment, StartupArguments arguments,
@@ -79,7 +79,7 @@ internal static class StartupConfiguration
                 $"{file.Name}:{file.FindLine(section)}"));
         }
 
-        file.KeepOnly(ConfigurationReader.Root, "Logging:LogLevel");
+        file.KeepOnly(ConfigurationReader.Root, InstallationFile.LogLevels);
 
         // Environment variables are stronger than the file, and the file is stronger than what ships in the image.
         var sources = ((IConfigurationBuilder)configuration).Sources;

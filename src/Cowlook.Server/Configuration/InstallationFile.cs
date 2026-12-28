@@ -8,19 +8,25 @@ namespace Cowlook.Server.Configuration;
 /// </summary>
 internal sealed class InstallationFile : ConfigurationProvider, IConfigurationSource
 {
+    public const string LogLevels = "Logging:LogLevel";
+
     private readonly Dictionary<string, int> _lines = new(StringComparer.OrdinalIgnoreCase);
 
-    private InstallationFile(string name) => Name = name;
+    private readonly string _path;
+    private (DateTime Time, long Length) _stamp;
+
+    private InstallationFile(string path) => (_path, Name) = (path, System.IO.Path.GetFileName(path));
 
     public string Name { get; }
 
     /// <summary>Reads the file. Problems of the file itself are findings, and the result is null.</summary>
     public static InstallationFile? Read(string path, ICollection<ConfigurationFinding> findings)
     {
-        var file = new InstallationFile(Path.GetFileName(path));
+        var file = new InstallationFile(path);
         byte[] content;
         try
         {
+            file._stamp = file.ReadStamp();
             content = File.ReadAllBytes(path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
@@ -58,6 +64,42 @@ internal sealed class InstallationFile : ConfigurationProvider, IConfigurationSo
         {
             Data.Remove(key);
         }
+    }
+
+    /// <summary>
+    /// Takes over the log levels if the file has changed. They are the only setting that needs no restart (architecture/12,
+    /// section 6.5), and whoever looks for a fault should not have to end the state that shows it.
+    /// </summary>
+    /// <returns>What is wrong with the file, so that the levels stayed, or null. <paramref name="hasChanged"/> tells whether others apply now.</returns>
+    public string? RefreshLogLevels(out bool hasChanged)
+    {
+        hasChanged = false;
+        var stamp = ReadStamp();
+        if (stamp == _stamp)
+        {
+            return null;
+        }
+
+        _stamp = stamp;
+        var findings = new List<ConfigurationFinding>();
+        if (Read(_path, findings) is not { } next || findings.Any(finding => finding.IsError))
+        {
+            return findings.First(finding => finding.IsError).ToString();
+        }
+
+        next.KeepOnly(LogLevels);
+        var before = Data.Where(IsLogLevel).ToDictionary(StringComparer.OrdinalIgnoreCase);
+        if (before.Count == next.Data.Count && before.All(entry => next.Data.TryGetValue(entry.Key, out var value) && value == entry.Value))
+        {
+            return null;
+        }
+
+        Data = Data.Where(entry => !IsLogLevel(entry)).Concat(next.Data).ToDictionary(StringComparer.OrdinalIgnoreCase);
+        hasChanged = true;
+        OnReload();
+        return null;
+
+        static bool IsLogLevel(KeyValuePair<string, string?> entry) => entry.Key.StartsWith(LogLevels + ":", StringComparison.OrdinalIgnoreCase);
     }
 
     public IConfigurationProvider Build(IConfigurationBuilder builder) => this;
@@ -142,6 +184,12 @@ internal sealed class InstallationFile : ConfigurationProvider, IConfigurationSo
             var found = starts.BinarySearch(offset);
             return found >= 0 ? found + 1 : ~found;
         }
+    }
+
+    private (DateTime Time, long Length) ReadStamp()
+    {
+        var info = new FileInfo(_path);
+        return info.Exists ? (info.LastWriteTimeUtc, info.Length) : default;
     }
 
     private static List<long> LineStarts(ReadOnlySpan<byte> content)

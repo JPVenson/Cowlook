@@ -2,9 +2,10 @@ using System.Globalization;
 
 namespace Cowlook.Server.Management;
 
-/// <summary>A verb that asks the running server for something.</summary>
+/// <summary>A verb that asks the running server or broker for something.</summary>
 /// <param name="Address">The mailbox it is about, or null for everybody.</param>
-internal sealed record OperatorCommand(OperatorVerb Verb, string? Address = null, bool IsJson = false, bool WithUserData = false, DateTimeOffset? Since = null)
+/// <param name="IsEverywhere">For <see cref="OperatorVerb.Sweep"/>: every mailbox of mailcow, and what is in use as well.</param>
+internal sealed record OperatorCommand(OperatorVerb Verb, string? Address = null, bool IsJson = false, bool WithUserData = false, DateTimeOffset? Since = null, bool IsEverywhere = false)
 {
     public const string Usage = """
                Cowlook.Server status [--json]
@@ -16,6 +17,7 @@ internal sealed record OperatorCommand(OperatorVerb Verb, string? Address = null
                Cowlook.Server account purge <address> --with-user-data
                Cowlook.Server session end <address>|--all
                Cowlook.Server audit export --since <time>
+               Cowlook.Server app-password sweep [--all]
         """;
 
     /// <returns>False if the arguments begin with another verb. A command that is null means that they make no sense.</returns>
@@ -41,9 +43,11 @@ internal sealed record OperatorCommand(OperatorVerb Verb, string? Address = null
             ["session", "end", var address] when IsAddress(address) => new(OperatorVerb.EndSessions, address),
             ["audit", "export", "--since", var time] when DateTimeOffset.TryParse(time, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var since) =>
                 new(OperatorVerb.ExportAudit, Since: since),
+            ["app-password", "sweep"] => new(OperatorVerb.Sweep),
+            ["app-password", "sweep", "--all"] => new(OperatorVerb.Sweep, IsEverywhere: true),
             _ => null
         };
-        return args is ["status" or "healthcheck" or "version" or "account" or "diagnose" or "session" or "audit", ..];
+        return args is ["status" or "healthcheck" or "version" or "account" or "diagnose" or "session" or "audit" or "app-password", ..];
     }
 
     private static bool IsAddress(string value) => value.Contains('@', StringComparison.Ordinal) && !value.StartsWith('-');

@@ -131,6 +131,9 @@ public sealed class ApiTests(CowlookServer server)
             await large.AssertProblemAsync(413, ProblemCodes.PayloadTooLarge);
         }
 
+        using var report = await client.PostAsync("reports/csp", new StringContent($$"""{"csp-report":{"document-uri":"{{new string('x', 8 * 1024)}}" } }""", new MediaTypeHeaderValue("application/csp-report")), _token);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, report.StatusCode);
+
         using var patch = await client.PatchAsync("api/v1/settings",
             HttpAssertions.Json($$"""{"new":"{{new string('x', 64 * 1024)}}"}"""), _token);
         await patch.AssertProblemAsync(413, ProblemCodes.PayloadTooLarge);

@@ -37,9 +37,15 @@ internal sealed class MailcowApi(HttpClient http, BackEndOptions backEnd) : IMai
             [.. Items(mailbox["sender_acl"]).Select(item => (string?)item).OfType<string>()]);
     }
 
+    public async Task<IReadOnlyList<string>> ListMailboxesAsync(CancellationToken cancellationToken) =>
+        [.. Items(await GetAsync("get/mailbox/reduced", cancellationToken)).OfType<JsonObject>().Select(mailbox => Text(mailbox, "username")?.ToLowerInvariant()).OfType<string>()];
+
     public async Task<bool> IsDomainActiveAsync(string domain, CancellationToken cancellationToken) =>
         await GetAsync($"get/domain/{Uri.EscapeDataString(domain)}", cancellationToken) is JsonObject found
         && Number(found, "active_int") == 1;
+
+    public Task CheckWriteAccessAsync(CancellationToken cancellationToken) =>
+        SendAsync(new(HttpMethod.Post, "api/v1/delete/app-passwd") { Content = JsonContent.Create(new JsonArray()) }, cancellationToken);
 
     public async Task<PasswordPolicy> GetPasswordPolicyAsync(CancellationToken cancellationToken) =>
         new((int)(await GetAsync("get/passwordpolicy", cancellationToken) is JsonObject policy ? Number(policy, "length") ?? 0 : 0));

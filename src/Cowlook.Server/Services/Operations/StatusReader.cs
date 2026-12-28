@@ -9,7 +9,7 @@ namespace Cowlook.Server.Services.Operations;
 
 /// <summary>Collects what works and what does not. It asks everybody else and decides nothing.</summary>
 internal sealed class StatusReader(
-    IServiceScopeFactory scopes, IMailServerProbe mailServer, IMailboxEngine engine, GrantSynchronizer grants, StorageGuard storage, MessageCache cache,
+    IServiceScopeFactory scopes, IEnumerable<IMailServerProbe> mailServer, IMailboxEngine engine, GrantSynchronizer grants, StorageGuard storage, MessageCache cache,
     RetentionJob retention, BackupInspector backups, ChangeHub hub, BackEndOptions backEnd, TimeProvider clock)
 {
     private static readonly TimeSpan LateSend = TimeSpan.FromMinutes(10);
@@ -39,7 +39,7 @@ internal sealed class StatusReader(
         }
 
         checks.AddRange(isThorough
-            ? (await mailServer.ProbeAsync(cancellationToken)).Select(probe =>
+            ? (await Task.WhenAll(mailServer.Select(probe => probe.ProbeAsync(cancellationToken)))).SelectMany(probes => probes).Select(probe =>
                 new SystemCheck($"mail server, {probe.Service}", probe.Problem is null ? SystemCheck.Ok : SystemCheck.Failed, probe.Problem is null ? probe.Endpoint : $"{probe.Endpoint}: {probe.Problem}"))
             : []);
         checks.Add(CheckAccounts(activities.Count, failing));

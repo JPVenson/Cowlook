@@ -22,7 +22,7 @@ internal sealed class FileChecks(
 
         if (process == ConfigurationProcess.Broker)
         {
-            CheckDirectory(BrokerHost.DirectoryOf(options.Storage));
+            CheckDirectory(BrokerHost.DirectoryOf(options.Storage.RootDirectory));
         }
         else
         {

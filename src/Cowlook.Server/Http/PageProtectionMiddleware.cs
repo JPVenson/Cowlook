@@ -38,7 +38,7 @@ internal sealed class PageProtectionMiddleware(RequestDelegate next, HostingOpti
                 + "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; "
                 + "connect-src 'self'; frame-src 'self'; worker-src 'self'; manifest-src 'self'; "
                 + "base-uri 'self'; form-action 'none'; frame-ancestors 'none'; object-src 'none';"
-                + (hosting.IsHttps ? " upgrade-insecure-requests;" : "");
+                + (hosting.IsHttps ? " upgrade-insecure-requests;" : "") + $" report-uri {ContentPolicyReport.Path};";
             headers.ContentSecurityPolicy = security.ReportOnlyContentPolicy ? default : policy;
             headers.ContentSecurityPolicyReportOnly = security.ReportOnlyContentPolicy ? policy : default;
         }

@@ -188,6 +188,31 @@ internal sealed partial class GrantKeeper(
         }
     }
 
+    /// <summary>Whether an entry at mailcow was made by this installation.</summary>
+    public bool IsOwn(string name) => name.StartsWith(_label, StringComparison.Ordinal) && NoncePattern().IsMatch(name[_label.Length..]);
+
+    /// <summary>One thing at a time for each mailbox.</summary>
+    public async Task<IDisposable> LockAsync(string mailbox, CancellationToken cancellationToken)
+    {
+        var gateLock = _mailboxLocks.GetOrAdd(mailbox, _ => new(1, 1));
+        await gateLock.WaitAsync(cancellationToken);
+        return new Releaser(gateLock);
+    }
+
+    /// <summary>The operator took the entry of a grant away. The server learns it if it still holds the grant.</summary>
+    public void NoteRemoved(Grant grant)
+    {
+        _fresh.TryRemove(grant.Id, out var _);
+        if (grant is { State: GrantState.Removing, EndReason: null })
+        {
+            grants.Remove(grant.Id);
+            return;
+        }
+
+        LogEnded(grant.Id, GrantEndReasons.CredentialRemoved);
+        grants.Put(grant with { State = GrantState.Ended, EndReason = grant.EndReason ?? GrantEndReasons.CredentialRemoved });
+    }
+
     public void Dispose()
     {
         foreach (var gateLock in _mailboxLocks.Values)
@@ -330,15 +355,6 @@ internal sealed partial class GrantKeeper(
         MailcowState = exception is MailcowRefusedException ? "keyRefused" : "unreachable";
         LogFailure(exception);
         return true;
-    }
-
-    private bool IsOwn(string name) => name.StartsWith(_label, StringComparison.Ordinal) && NoncePattern().IsMatch(name[_label.Length..]);
-
-    private async Task<IDisposable> LockAsync(string mailbox, CancellationToken cancellationToken)
-    {
-        var gateLock = _mailboxLocks.GetOrAdd(mailbox, _ => new(1, 1));
-        await gateLock.WaitAsync(cancellationToken);
-        return new Releaser(gateLock);
     }
 
     [GeneratedRegex("^[a-z0-9]{12}$")]

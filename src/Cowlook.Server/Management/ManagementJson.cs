@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Cowlook.Core.Broker;
 using Cowlook.Server.Services.Operations;
 
 namespace Cowlook.Server.Management;
@@ -10,4 +11,5 @@ namespace Cowlook.Server.Management;
 [JsonSerializable(typeof(IReadOnlyList<PersonStatus>))]
 [JsonSerializable(typeof(PeopleRequest))]
 [JsonSerializable(typeof(int))]
+[JsonSerializable(typeof(SweepResult))]
 internal sealed partial class ManagementJson : JsonSerializerContext;

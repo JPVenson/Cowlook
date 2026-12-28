@@ -29,9 +29,15 @@ if (options is null)
     return exitCode;
 }
 
+if (arguments.IsProbing)
+{
+    // Its answer is what it prints.
+    builder.Logging.ClearProviders();
+}
+
 if (arguments.Process == ConfigurationProcess.Broker)
 {
-    return await BrokerHost.RunAsync(builder, options);
+    return await BrokerHost.RunAsync(builder, options, arguments.IsProbing);
 }
 
 builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
@@ -50,6 +56,11 @@ var backEnd = options.BackEnd!; // The configuration is refused without one.
 builder.Services.AddCowlookApi(backEnd.IsMailcow);
 builder.Services.AddMail(options, backEnd);
 builder.Services.AddGroupware(options, backEnd);
+if (arguments.IsProbing)
+{
+    return await ConnectionCheck.RunAsync(builder.Services, Console.Out);
+}
+
 KeyRing.Add(builder.Services, options.KeyRing);
 builder.Services.AddLocalization();
 builder.Services.AddRazorComponents().AddInteractiveWebAssemblyComponents();

@@ -9,4 +9,8 @@ internal static class ManagementRoutes
     public const string EndSessions = "/people/end-sessions";
     public const string Purge = "/people/purge";
     public const string Audit = "/audit";
+
+    /// <summary>Of the broker.</summary>
+    public const string Sweep = "/app-passwords/sweep";
+    public const string Everywhere = "everywhere";
 }

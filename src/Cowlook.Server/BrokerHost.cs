@@ -1,6 +1,8 @@
 using Cowlook.Core.Configuration;
 using Cowlook.Providers.Mailcow;
 using Cowlook.Server.Configuration;
+using Cowlook.Server.Logging;
+using Cowlook.Server.Management;
 
 namespace Cowlook.Server;
 
@@ -13,9 +15,10 @@ internal static class BrokerHost
     private const int MaxRequestSize = 256 * 1024;
 
     /// <summary>The broker's own volume.</summary>
-    public static string DirectoryOf(StorageOptions storage) => $"{storage.RootDirectory}/broker";
+    public static string DirectoryOf(string rootDirectory) => $"{rootDirectory}/broker";
 
-    public static async Task<int> RunAsync(WebApplicationBuilder builder, CowlookOptions options)
+    /// <param name="isProbing">Only looks whether mailcow accepts it.</param>
+    public static async Task<int> RunAsync(WebApplicationBuilder builder, CowlookOptions options, bool isProbing)
     {
         if (options.BackEnd is not { IsMailcow: true } backEnd)
         {
@@ -33,7 +36,15 @@ internal static class BrokerHost
         var address = options.Broker.Address;
         builder.WebHost.UseUrls($"http://{(address.IsLoopback ? "127.0.0.1" : "*")}:{address.Port}");
         builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddBroker(backEnd, options.Hosting, DirectoryOf(options.Storage));
+        builder.Services.AddBroker(backEnd, options.Hosting, DirectoryOf(options.Storage.RootDirectory));
+        if (isProbing)
+        {
+            return await ConnectionCheck.RunAsync(builder.Services, Console.Out);
+        }
+
+        builder.Services.AddSingleton(options.Storage);
+        builder.Services.AddHostedService<BrokerListener>();
+        builder.Services.AddHostedService<LogLevelWatcher>();
 
         await using var app = builder.Build();
         app.MapBroker(SecretReader.Read(options.Broker.TokenFile));

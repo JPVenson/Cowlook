@@ -33,10 +33,9 @@ internal sealed class MailServerProbe(BackEndOptions backEnd, ServerConnector co
         }
     }
 
-    private static async Task<ServiceProbe> ProbeAsync(string service, EndpointOptions endpoint, string greeting,
+    private async Task<ServiceProbe> ProbeAsync(string service, EndpointOptions endpoint, string greeting,
         Func<EndpointOptions, CancellationToken, Task<Stream>> open, CancellationToken cancellationToken)
     {
-        var name = $"{endpoint.Host}:{endpoint.Port}";
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(TimeLimit);
         try
@@ -44,15 +43,13 @@ internal sealed class MailServerProbe(BackEndOptions backEnd, ServerConnector co
             await using var stream = await open(endpoint, limit.Token);
             var start = new byte[greeting.Length];
             var length = await stream.ReadAtLeastAsync(start, start.Length, throwOnEndOfStream: false, limit.Token);
-            return new(service, name, Encoding.ASCII.GetString(start, 0, length) == greeting ? null : "something else answers there");
+            var name = $"{endpoint.Host}:{endpoint.Port}";
+            return Encoding.ASCII.GetString(start, 0, length) == greeting ? new(service, name) : new(service, name, "something else answers there", ProbeFailure.Unexpected);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (exception is SocketException or IOException or BackEndUnavailableException
+            || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            return new(service, name, "no answer within ten seconds");
-        }
-        catch (Exception exception) when (exception is SocketException or IOException or BackEndUnavailableException)
-        {
-            return new(service, name, exception.Message);
+            return await ProbeReport.ExplainAsync(service, endpoint.Host, endpoint.Port, connector.ServerName, exception, cancellationToken);
         }
     }
 }
