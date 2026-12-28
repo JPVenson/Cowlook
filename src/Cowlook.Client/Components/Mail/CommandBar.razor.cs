@@ -14,6 +14,7 @@ public sealed partial class CommandBar : IDisposable
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private ISelectionService Selection { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
@@ -22,7 +23,7 @@ public sealed partial class CommandBar : IDisposable
     /// <summary>The page decides which row comes next.</summary>
     [Parameter] public EventCallback<MessageAction> Act { get; set; }
 
-    private bool picksTime;
+    private bool picksTime, namesFolder;
 
     private IReadOnlyList<MessageRow> Targets => Selection.Count > 0
         ? [.. Selection.RowIds.Select(Mail.FindRow).OfType<MessageRow>()]
@@ -35,8 +36,24 @@ public sealed partial class CommandBar : IDisposable
     private bool AllFlagged => Targets.All(row => row.Thread?.IsFlagged ?? row.Message.IsFlagged);
     private bool AllPinned => Targets.All(row => row.Thread?.IsPinned ?? row.Message.IsPinned);
 
-    private IReadOnlyList<MenuItem> MoveItems => [.. Mail.Folders.Where(folder => folder.IsSelectable && folder.Id != Mail.Folder?.Id)
-        .Select(folder => new MenuItem("mail.move.to", Text.FolderName(folder), () => ActAsync(new("move", FolderId: folder.Id)), folder.Role ?? "folder", IsDisabled: !folder.CanInsert, Depth: DepthOf(folder)))];
+    private IReadOnlyList<MenuItem> MoveItems
+    {
+        get
+        {
+            var targets = MoveTargets.Choose(Mail.Folders, Settings.MoveTargets, Mail.Folder?.Id);
+            return
+            [
+                new("mail.move.find", $"{Text["FindFolder"]}…", () => ChooseFolderAsync("move", "MoveTo", "Move"), "search"),
+                .. targets.Recent.Select((folder, index) => ToItem(folder, 0, index == 0)),
+                .. targets.Others.Select((folder, index) => ToItem(folder, targets.IsComplete ? DepthOf(folder) : 0, index == 0)),
+                new("mail.move.new", $"{Text["NewFolder"]}…", NameFolder, "plus", StartsGroup: true),
+                new("mail.copy", $"{Text["CopyTo"]}…", () => ChooseFolderAsync("copy", "CopyTo", "Copy"), "copy", IsDisabled: Selection.IsWholeList)
+            ];
+
+            MenuItem ToItem(FolderSummary folder, int depth, bool isFirst) => new("mail.move.to", Text.FolderName(folder), () => ActAsync(new("move", FolderId: folder.Id)), folder.Role ?? "folder",
+                IsDisabled: !folder.CanInsert, Depth: depth, StartsGroup: isFirst);
+        }
+    }
 
     private IReadOnlyList<MenuItem> CategoryItems =>
     [
@@ -93,6 +110,31 @@ public sealed partial class CommandBar : IDisposable
     {
         Shell.OpenSettings("categories");
         return Task.CompletedTask;
+    }
+
+    private async Task ChooseFolderAsync(string action, string title, string confirm)
+    {
+        if (await Shell.ChooseFolderAsync(new(Text[title], Text[confirm], [])) is { FolderId: { } folder })
+        {
+            await ActAsync(new(action, FolderId: folder));
+        }
+    }
+
+    private Task NameFolder()
+    {
+        namesFolder = true;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>If the folder cannot be made, the messages stay where they are.</summary>
+    private async Task MoveToNewAsync(string name)
+    {
+        namesFolder = false;
+        if (await Mail.CreateFolderAsync(null, name) is { } id)
+        {
+            await ActAsync(new("move", FolderId: id));
+        }
     }
 
     private Task PickTime()

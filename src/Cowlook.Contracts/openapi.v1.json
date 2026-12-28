@@ -16968,6 +16968,16 @@
                               "null",
                               "boolean"
                             ]
+                          },
+                          "moveTargets": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
                           }
                         }
                       }
@@ -23996,6 +24006,16 @@
               "null",
               "boolean"
             ]
+          },
+          "moveTargets": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },

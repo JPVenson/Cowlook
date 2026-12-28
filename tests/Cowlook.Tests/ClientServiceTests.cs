@@ -67,6 +67,24 @@ public sealed class ClientServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task What_somebody_has_ticked_stays_known_while_the_list_is_read_again()
+    {
+        await OpenAsync();
+        var row = _mail.LoadedRows[0];
+        var slow = new TaskCompletionSource<MessageWindow>();
+        _repository.Query = _ => slow.Task;
+        _mail.NoteMessagesChanged(null);
+        _ = _mail.ReadAsync(0, 10, _token);
+        Assert.Empty(_mail.LoadedRows);
+        Assert.Equal(row, _mail.FindRow(row.RowId));
+
+        // Another list knows nothing of it.
+        _repository.Query = query => Task.FromResult(FakeMailRepository.Window(query, 0, "none"));
+        await _mail.ShowAsync(new("words"));
+        Assert.Null(_mail.FindRow(row.RowId));
+    }
+
+    [Fact]
     public async Task A_receipt_is_asked_for_until_it_has_left()
     {
         var request = new ReceiptRequest(new("Ben", "ben@example.org"), IsFromSender: true);

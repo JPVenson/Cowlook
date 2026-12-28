@@ -42,6 +42,7 @@ public static class SettingsCatalog
     public const string ShowDeclined = "calendar.showDeclined";
     public const string ShowWeekNumbers = "calendar.showWeekNumbers";
     public const string ShowsAgenda = "viewState.mail.showsAgenda";
+    public const string MoveTargets = "viewState.mail.moveTargets";
     public const string CalendarView = "viewState.calendar.view";
     public const string WebCalendarNoticeSeen = "viewState.calendar.webCalendarNoticeSeen";
     public const string CalendarDayCount = "viewState.calendar.dayCount";
@@ -87,6 +88,7 @@ public static class SettingsCatalog
         SettingDefinition.Boolean(ShowDeclined, fallback: false),
         SettingDefinition.Boolean(ShowWeekNumbers, fallback: false),
         SettingDefinition.Boolean(ShowsAgenda, fallback: false),
+        SettingDefinition.Ids(MoveTargets, maximum: 5),
         SettingDefinition.Choice(CalendarView, "week", "day", "workWeek", "month", "agenda"),
         SettingDefinition.Boolean(WebCalendarNoticeSeen, fallback: false),
         SettingDefinition.Integer(CalendarDayCount, fallback: 1, minimum: 1, maximum: 7)

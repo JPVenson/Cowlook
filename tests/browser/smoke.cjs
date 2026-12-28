@@ -188,9 +188,24 @@ async function checkOrganising(page, screenshot) {
     await command(page, "mail.undo").click();
     await row(page, "This week on the coast").locator(".cl-mark").first().waitFor({state: "detached"});
 
+    // Moved into a folder that does not exist yet, and back.
+    const folder = text => page.locator(".cl-folder", {has: page.locator(".cl-folder-open", {hasText: text})}).first();
+    const shelf = `Shelf ${Date.now()}`;
+    await row(page, "This week on the coast").locator("input[type=checkbox]").check();
+    await command(page, "mail.move").click();
+    await screenshot("move-menu");
+    await command(page, "mail.move.new").click();
+    await page.locator(".cl-text-dialog input").fill(shelf);
+    await command(page, "dialog.confirm").click();
+    await row(page, "This week on the coast").waitFor({state: "detached"});
+    await folder(shelf).waitFor();
+    await command(page, "mail.undo").click();
+    await row(page, "This week on the coast").waitFor();
+    await call(page, "DELETE", `folders/${(await call(page, "GET", "folders")).items.find(item => item.name === shelf).id}?permanent=true`);
+    await folder(shelf).waitFor({state: "detached"});
+
     // A folder of one's own: made, renamed by its key, and deleted.
     const name = `Smoke ${Date.now()}`;
-    const folder = text => page.locator(".cl-folder", {has: page.locator(".cl-folder-open", {hasText: text})}).first();
     await command(page, "folder.new").first().click();
     await page.locator(".cl-text-dialog input").fill(name);
     await command(page, "dialog.confirm").click();

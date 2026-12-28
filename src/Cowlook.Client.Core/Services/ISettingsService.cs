@@ -76,6 +76,9 @@ public interface ISettingsService
     /// <summary>Whether the next days stand beside mail.</summary>
     bool ShowsAgenda { get; }
 
+    /// <summary>Folders to which messages were moved, the latest first.</summary>
+    IReadOnlyList<Guid> MoveTargets { get; }
+
     /// <summary>How the calendar is shown.</summary>
     CalendarPreferences Calendar { get; }
     bool IsSaving { get; }
@@ -112,6 +115,7 @@ public interface ISettingsService
     Task SetRemindOfAttachmentsAsync(bool value);
     Task SetDefaultFormatAsync(string value);
     Task SetShowsAgendaAsync(bool value);
+    Task SetMoveTargetsAsync(IReadOnlyList<Guid> value);
 
     /// <param name="view">What the calendar remembers by itself, or null to leave it.</param>
     Task SetCalendarAsync(CalendarSettingsPatch? settings, CalendarViewState? view = null);

@@ -44,6 +44,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public bool AlwaysShowBcc => _values.Mail.Compose.AlwaysShowBcc;
     public bool RemindOfAttachments => _values.Mail.Compose.RemindOfAttachments;
     public bool ShowsAgenda => _values.ViewState.Mail?.ShowsAgenda == true;
+    public IReadOnlyList<Guid> MoveTargets => _values.ViewState.Mail?.MoveTargets ?? [];
     public string DefaultFormat => _values.Mail.Compose.DefaultFormat;
     public CalendarPreferences Calendar { get; private set; } = CalendarPreferences.Default;
     public bool IsSaving { get; private set; }
@@ -73,6 +74,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public Task SetAlwaysShowBccAsync(bool value) => SaveComposeAsync(new(AlwaysShowBcc: value));
     public Task SetRemindOfAttachmentsAsync(bool value) => SaveComposeAsync(new(RemindOfAttachments: value));
     public Task SetShowsAgendaAsync(bool value) => SaveAsync(new(ViewState: new(Mail: new(value))));
+    public Task SetMoveTargetsAsync(IReadOnlyList<Guid> value) => SaveAsync(new(ViewState: new(Mail: new(MoveTargets: value))));
     public Task SetDefaultFormatAsync(string value) => SaveComposeAsync(new(DefaultFormat: value));
     public Task SetDensityAsync(string value) => SaveListAsync(new(Density: value));
     public Task SetLeadingElementAsync(string value) => SaveListAsync(new(LeadingElement: value));

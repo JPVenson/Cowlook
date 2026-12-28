@@ -159,6 +159,7 @@
   <data name="Move" xml:space="preserve"><value>Move</value></data>
   <data name="Copy" xml:space="preserve"><value>Copy</value></data>
   <data name="CopyTo" xml:space="preserve"><value>Copy to</value></data>
+  <data name="MoveToNewHint" xml:space="preserve"><value>The messages are moved into the new folder.</value></data>
   <data name="FindFolder" xml:space="preserve"><value>Find a folder</value></data>
   <data name="TopLevel" xml:space="preserve"><value>Top level</value></data>
   <data name="FolderPaneSize" xml:space="preserve"><value>Width of the folder pane</value></data>

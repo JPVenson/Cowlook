@@ -159,6 +159,7 @@
   <data name="Move" xml:space="preserve"><value>Verschieben</value></data>
   <data name="Copy" xml:space="preserve"><value>Kopieren</value></data>
   <data name="CopyTo" xml:space="preserve"><value>Kopieren nach</value></data>
+  <data name="MoveToNewHint" xml:space="preserve"><value>Die Nachrichten werden in den neuen Ordner verschoben.</value></data>
   <data name="FindFolder" xml:space="preserve"><value>Ordner suchen</value></data>
   <data name="TopLevel" xml:space="preserve"><value>Oberste Ebene</value></data>
   <data name="FolderPaneSize" xml:space="preserve"><value>Breite des Ordnerbereichs</value></data>

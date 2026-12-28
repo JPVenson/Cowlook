@@ -22,6 +22,9 @@ public sealed class MailService : IMailService
     private readonly TimeZoneInfo _zone;
     private readonly Dictionary<int, MessageRow> _rows = [];
     private readonly Dictionary<int, Task<bool>> _pages = [];
+
+    /// <summary>What the same list said before it was read again.</summary>
+    private readonly Dictionary<Guid, MessageRow> _former = [];
     private readonly HashSet<string> _closedGroups = [];
 
     /// <summary>Conversations that show their messages in the list. They are read again when the list was.</summary>
@@ -156,7 +159,7 @@ public sealed class MailService : IMailService
         }
     }
 
-    public MessageRow? FindRow(Guid rowId) => _rows.Values.FirstOrDefault(row => row.RowId == rowId);
+    public MessageRow? FindRow(Guid rowId) => _rows.Values.FirstOrDefault(row => row.RowId == rowId) ?? _former.GetValueOrDefault(rowId);
 
     public MessageRow? FindNeighbour(Guid rowId, int offset)
     {
@@ -356,11 +359,16 @@ public sealed class MailService : IMailService
         }
     }
 
-    public Task CreateFolderAsync(Guid? parentId, string name) => RunAsync(async cancellationToken =>
+    public async Task<Guid?> CreateFolderAsync(Guid? parentId, string name)
     {
-        var account = Folders.FirstOrDefault(folder => folder.Id == parentId)?.AccountId ?? Folders[0].AccountId;
-        await _repository.CreateFolderAsync(new(account, parentId, name), cancellationToken);
-    });
+        Guid? id = null;
+        await RunAsync(async cancellationToken =>
+        {
+            var account = Folders.FirstOrDefault(folder => folder.Id == parentId)?.AccountId ?? Folders[0].AccountId;
+            id = (await _repository.CreateFolderAsync(new(account, parentId, name), cancellationToken)).Id;
+        });
+        return id;
+    }
 
     public Task ChangeFolderAsync(Guid folderId, FolderChangeRequest change) =>
         RunAsync(cancellationToken => _repository.ChangeFolderAsync(folderId, change, cancellationToken));
@@ -396,6 +404,7 @@ public sealed class MailService : IMailService
     {
         View = view;
         Reset();
+        _former.Clear();
         _conversations.Clear();
         Total = null;
         IsComplete = true;
@@ -413,6 +422,11 @@ public sealed class MailService : IMailService
 
     private void Reset()
     {
+        foreach (var row in _rows.Values)
+        {
+            _former[row.RowId] = row;
+        }
+
         _generation++;
         _pages.Clear();
         _rows.Clear();
@@ -620,6 +634,7 @@ public sealed class MailService : IMailService
     private void Clear()
     {
         Reset();
+        _former.Clear();
         _conversations.Clear();
         _outdatedConversations.Clear();
         _closedGroups.Clear();

@@ -289,7 +289,13 @@ public sealed class MailboxTests(CowlookServer server)
         var projects = await CreateAsync("Projects", null);
         var child = await CreateAsync("Größe", projects.Id);
         Assert.Equal(projects.Id, child.ParentId);
-        await ApplyAsync(browser, new((await QueryAsync(browser, new(new([inbox.Id])))).Items.Select(row => row.RowId).ToArray(), SourceFolderId: inbox.Id), new("move", FolderId: child.Id));
+        Guid[] ids = [.. (await QueryAsync(browser, new(new([inbox.Id])))).Items.Select(row => row.RowId)];
+
+        // Nobody has looked into the new folder yet. The messages keep their ids all the same, so the move can be taken back.
+        var moved = await ApplyAsync(browser, new(ids, SourceFolderId: inbox.Id), new("move", FolderId: child.Id));
+        Assert.Equal(ids.Order(), moved.Results.Select(result => result.Id).Order());
+        Assert.All(moved.Results, result => Assert.Equal(child.Id, result.FolderId));
+        Assert.Equal(ids.Order(), (await QueryAsync(browser, new(new([child.Id])))).Items.Select(row => row.RowId).Order());
 
         // Renaming the parent keeps ids and messages of everything below.
         using var renamed = await browser.PatchAsJsonAsync($"api/v1/folders/{projects.Id}", new(Name: "Work"), Contract.FolderChangeRequest, _token);

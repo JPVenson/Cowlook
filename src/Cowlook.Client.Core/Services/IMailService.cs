@@ -68,7 +68,10 @@ public interface IMailService
     /// <summary>Single messages by their ids, wherever they are.</summary>
     Task<IReadOnlyList<MessageSummary>> FindMessagesAsync(IReadOnlyList<Guid> ids);
 
-    /// <summary>A row that has been read, or null.</summary>
+    /// <summary>
+    /// A row of the list on the screen that has been read, or null. While the list is read again, and for places nobody has scrolled to since, it is the row as it was
+    /// before. So what somebody has ticked does not lose its commands because new mail arrives.
+    /// </summary>
     MessageRow? FindRow(Guid rowId);
 
     /// <summary>The row before or after another one, as far as it has been read.</summary>
@@ -119,7 +122,8 @@ public interface IMailService
     /// <param name="folderIds">Folders whose messages have changed, or null for any.</param>
     void NoteMessagesChanged(IReadOnlyList<Guid>? folderIds);
 
-    Task CreateFolderAsync(Guid? parentId, string name);
+    /// <returns>Its id, or null if it was not made.</returns>
+    Task<Guid?> CreateFolderAsync(Guid? parentId, string name);
 
     Task ChangeFolderAsync(Guid folderId, FolderChangeRequest change);
 

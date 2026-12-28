@@ -80,7 +80,7 @@ internal sealed class SettingsService(
             new ViewState(new CalendarViewState(
                 Value(SettingsCatalog.CalendarView), int.Parse(Value(SettingsCatalog.CalendarDayCount), CultureInfo.InvariantCulture),
                 bool.Parse(Value(SettingsCatalog.WebCalendarNoticeSeen))),
-                new MailViewState(bool.Parse(Value(SettingsCatalog.ShowsAgenda))))),
+                new MailViewState(bool.Parse(Value(SettingsCatalog.ShowsAgenda)), Ids(SettingsCatalog.MoveTargets)))),
             [.. settings.ExplicitValues.Keys.Order(StringComparer.Ordinal)]);
 
         Guid[] Ids(string key) => [.. Value(key).Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Guid.Parse)];

@@ -134,6 +134,12 @@ internal sealed class MessageActionService(
             return ToResults(chunk, folderId);
         }
 
+        if (target.Cursor is null && action.Type != "copy")
+        {
+            // Somebody has just made it, and nobody has looked into it yet.
+            target = (await LearnAsync(account, target.Path, cancellationToken)).FirstOrDefault(folder => folder.Id == target.Id) ?? target;
+        }
+
         if (action.Type == "snooze")
         {
             // Noted before the message moves. A note without a message does no harm, a message without a note would never come back.
@@ -206,16 +212,22 @@ internal sealed class MessageActionService(
 
         var path = await engine.RunAsync(account, JobPriority.Command, (store, _) =>
             store.CreateFolderAsync(null, char.ToUpperInvariant(role[0]) + role[1..], cancellationToken), cancellationToken);
+        return (await LearnAsync(account, path, cancellationToken)).FirstOrDefault(folder => folder.Role == role)
+            ?? throw new BackEndRefusedException($"The mail server has no folder for {role}.");
+    }
+
+    /// <summary>Reads a new folder at once, because messages keep their ids only on the way into a folder whose numbering is known.</summary>
+    /// <returns>All folders of the account.</returns>
+    private async Task<IReadOnlyList<FolderDto>> LearnAsync(AccountScope account, string path, CancellationToken cancellationToken)
+    {
         await engine.RunAsync(account, JobPriority.Command, async (store, services) =>
         {
-            // Read at once, because messages keep their ids only on the way into a folder whose numbering is known.
             var reader = new FolderReader(account);
             await reader.ListAsync(store, services, cancellationToken);
             await reader.ReadAsync(store, services, path, cancellationToken);
             return true;
         }, cancellationToken);
-        return (await folders.ListAsync(new(account.PrincipalId), [account.AccountId], cancellationToken)).FirstOrDefault(folder => folder.Role == role)
-            ?? throw new BackEndRefusedException($"The mail server has no folder for {role}.");
+        return await folders.ListAsync(new(account.PrincipalId), [account.AccountId], cancellationToken);
     }
 
     internal static async Task StoreAsync(IServiceProvider services, AccountScope account, IReadOnlyList<FolderId> changed,

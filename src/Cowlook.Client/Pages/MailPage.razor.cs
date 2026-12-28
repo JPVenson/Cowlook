@@ -232,6 +232,7 @@ public sealed partial class MailPage : IAsyncDisposable
     /// <summary>Applies a command to the ticked rows or to the open one. When the open one leaves the list, its neighbour opens.</summary>
     private async Task ActAsync(MessageAction action)
     {
+        NoteTarget(action);
         if (Selection.IsWholeList)
         {
             await ActOnListAsync(action);
@@ -289,8 +290,18 @@ public sealed partial class MailPage : IAsyncDisposable
         await Mail.ApplyToListAsync(action, except, until);
     }
 
+    /// <summary>The menu for moving offers the last folders first. Nobody waits for that.</summary>
+    private void NoteTarget(MessageAction action)
+    {
+        if (action is { Type: "move", FolderId: { } folder } && !(Settings.MoveTargets is [var last, ..] && last == folder))
+        {
+            _ = Settings.SetMoveTargetsAsync(MoveTargets.Note(Settings.MoveTargets, folder));
+        }
+    }
+
     private async Task ActOnAsync((Guid RowId, MessageAction Action) wanted)
     {
+        NoteTarget(wanted.Action);
         if (await MayApplyAsync(wanted.Action, count: 1))
         {
             await Mail.ApplyAsync([wanted.RowId], wanted.Action);
@@ -316,7 +327,7 @@ public sealed partial class MailPage : IAsyncDisposable
         if (!Selection.Contains(rowId))
         {
             Selection.Clear();
-            return Mail.ApplyAsync([rowId], new("move", FolderId: folderId));
+            return ActOnAsync((rowId, new("move", FolderId: folderId)));
         }
 
         return ActAsync(new("move", FolderId: folderId));

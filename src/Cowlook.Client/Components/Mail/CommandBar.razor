@@ -47,6 +47,10 @@
     <ViewMenu />
 </div>
 
+@if (namesFolder)
+{
+    <div class="cl-overlay"><TextDialog Title="@Text["NewFolder"]" Message="@Text["MoveToNewHint"]" HasInput ConfirmLabel="@Text["Move"]" Confirmed="MoveToNewAsync" Cancelled="() => namesFolder = false" /></div>
+}
 @if (picksTime)
 {
     <div class="cl-overlay"><TimeDialog Title="@Text["SnoozeUntil"]" ConfirmLabel="@Text["Snooze"]" Confirmed="SnoozeAtAsync" Cancelled="() => picksTime = false" /></div>
