@@ -40,6 +40,13 @@ public sealed partial class Editor : IAsyncDisposable
 
     private static readonly (int Columns, int Rows)[] TableSizes = [(2, 2), (2, 4), (3, 3), (3, 5), (4, 4), (5, 5), (6, 4)];
 
+    // What the script understands. The caret says which row and which column.
+    private static readonly (string Name, string Label, bool StartsGroup)[] TableChanges =
+    [
+        ("rowAbove", "TableRowAbove", false), ("rowBelow", "TableRowBelow", false), ("columnBefore", "TableColumnBefore", true), ("columnAfter", "TableColumnAfter", false),
+        ("deleteRow", "TableDeleteRow", true), ("deleteColumn", "TableDeleteColumn", false), ("deleteTable", "TableDelete", false)
+    ];
+
     private static readonly int[] PointSizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36];
 
     private readonly HashSet<string> active = [];
@@ -81,8 +88,11 @@ public sealed partial class Editor : IAsyncDisposable
         new MenuItem("compose.format.size.to", $"{size}", () => ExecuteAsync("size", $"{size}pt")))];
 
     /// <summary>Tab goes to the next cell and makes a new row at the end, so the number of rows is only a beginning.</summary>
-    private IReadOnlyList<MenuItem> Tables => [.. TableSizes.Select(size => new MenuItem("compose.insertTable.size", Text.Format("TableSize", size.Columns, size.Rows),
-        () => ExecuteAsync("table", $"{size.Columns}x{size.Rows}")))];
+    private IReadOnlyList<MenuItem> Tables => IsInTable
+        ? [.. TableChanges.Select(change => new MenuItem($"compose.table.{change.Name}", Text[change.Label], () => ExecuteAsync("changeTable", change.Name), change.Name.StartsWith("delete", StringComparison.Ordinal) ? "trash" : "plus", StartsGroup: change.StartsGroup))]
+        : [.. TableSizes.Select(size => new MenuItem("compose.insertTable.size", Text.Format("TableSize", size.Columns, size.Rows), () => ExecuteAsync("table", $"{size.Columns}x{size.Rows}")))];
+
+    private bool IsInTable => active.Contains("table");
 
     private IReadOnlyList<MenuItem> Fonts => [.. Families.Select(font => new MenuItem("compose.format.font.to", Text[font.Label], () => ExecuteAsync("fontName", font.Value)))];
 

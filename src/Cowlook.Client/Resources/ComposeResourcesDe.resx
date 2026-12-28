@@ -221,4 +221,12 @@
   <data name="StoreCopyAgain" xml:space="preserve"><value>Kopie noch einmal ablegen</value></data>
   <data name="DraftOnlyHere" xml:space="preserve"><value>Ein Entwurf ist nur in cowlook gespeichert. Der Mailserver nimmt ihn nicht an, andere Geräte sehen ihn deshalb nicht.</value></data>
   <data name="DraftsOnlyHere" xml:space="preserve"><value>{0} Entwürfe sind nur in cowlook gespeichert. Der Mailserver nimmt sie nicht an, andere Geräte sehen sie deshalb nicht.</value></data>
+  <data name="ChangeTable" xml:space="preserve"><value>Tabelle ändern</value></data>
+  <data name="TableRowAbove" xml:space="preserve"><value>Zeile darüber</value></data>
+  <data name="TableRowBelow" xml:space="preserve"><value>Zeile darunter</value></data>
+  <data name="TableColumnBefore" xml:space="preserve"><value>Spalte links</value></data>
+  <data name="TableColumnAfter" xml:space="preserve"><value>Spalte rechts</value></data>
+  <data name="TableDeleteRow" xml:space="preserve"><value>Zeile löschen</value></data>
+  <data name="TableDeleteColumn" xml:space="preserve"><value>Spalte löschen</value></data>
+  <data name="TableDelete" xml:space="preserve"><value>Tabelle löschen</value></data>
 </root>

@@ -18,7 +18,7 @@
             <Menu Label="@Text["TextColour"]" Icon="textColour" Command="compose.format.colour" Items="Colours" />
             <Menu Label="@Text["Highlight"]" Icon="highlight" Command="compose.format.highlight" Items="Highlights" />
             <button type="button" class="cl-icon-button" data-cl-command="compose.insertLink" title="@Text["InsertLink"]" aria-label="@Text["InsertLink"]" @onmousedown:preventDefault @onclick="AskForLinkAsync"><Icon Name="link" /></button>
-            <Menu Label="@Text["InsertTable"]" Icon="table" Command="compose.insertTable" Items="Tables" />
+            <Menu Label="@Text[IsInTable ? "ChangeTable" : "InsertTable"]" Icon="table" Command="compose.insertTable" Items="Tables" />
         }
         @ChildContent
     </div>

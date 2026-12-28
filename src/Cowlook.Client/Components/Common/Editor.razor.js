@@ -156,6 +156,8 @@ export function execute(frame, command, value) {
         insertLink(page, value);
     } else if (command === "table") {
         insertTable(page, ...value.split("x").map(Number));
+    } else if (command === "changeTable") {
+        changeTable(page, value);
     } else if (command === "formatBlock" && page.getSelection().anchorNode && closest(page.getSelection().anchorNode, "blockquote")) {
         page.execCommand("outdent");
     } else {
@@ -354,6 +356,10 @@ function tidy(editor) {
 function showState(editor) {
     const page = editor.frame.contentDocument;
     const state = Toggles.filter(command => page.queryCommandState(command));
+    if (findCell(page)) {
+        state.push("table");
+    }
+
     if (state.join() !== editor.state) {
         editor.state = state.join();
         tell(editor, "ShowState", state);
@@ -370,6 +376,118 @@ function insertTable(page, columns, rows) {
     if (table) {
         page.getSelection().collapse(table.querySelector("td"), 0);
     }
+}
+
+/** The cell with the caret. The tables of a quoted message hold its layout and are left alone. */
+function findCell(page) {
+    const place = page.getSelection().anchorNode;
+    return place && !closest(place, ".cowlook-quote") ? closest(place, "td, th") : null;
+}
+
+/** Which cell lies on each place of a table, whatever it spans. */
+function readGrid(table) {
+    const grid = [...table.rows].map(() => []);
+    [...table.rows].forEach((row, y) => [...row.cells].forEach(cell => {
+        let x = 0;
+        while (grid[y][x]) x++;
+        for (let down = 0; down < (cell.rowSpan || 1) && y + down < grid.length; down++) {
+            for (let right = 0; right < cell.colSpan; right++) grid[y + down][x + right] = cell;
+        }
+    }));
+    return grid;
+}
+
+/**
+ * One row or column more or less where the caret is. The table is changed in a copy that takes its place as one step, so that it can be
+ * undone like everything else.
+ */
+function changeTable(page, change) {
+    const current = findCell(page);
+    if (!current) {
+        return;
+    }
+
+    const original = current.closest("table");
+    const table = original.cloneNode(true);
+    const cell = table.querySelectorAll("td, th")[[...original.querySelectorAll("td, th")].indexOf(current)];
+    const grid = readGrid(table);
+    const y = grid.findIndex(row => row.includes(cell)), x = grid[y].indexOf(cell);
+    const empty = model => {
+        const copy = model.cloneNode(false);
+        copy.removeAttribute("rowspan");
+        copy.innerHTML = "<br>";
+        return copy;
+    };
+    const nextOwn = (row, from) => grid[row].slice(from).find(other => other.parentElement === table.rows[row]) ?? null;
+    let caret = cell;
+    if (change === "deleteTable") {
+        caret = null;
+    } else if (change === "rowAbove" || change === "rowBelow") {
+        const at = change === "rowAbove" ? y : y + (cell.rowSpan || 1);
+        const row = table.rows[y].cloneNode(false);
+        for (let place = 0; place < grid[y].length;) {
+            const model = grid[y][place], above = grid[at - 1]?.[place];
+            if (above && above === grid[at]?.[place]) {
+                above.rowSpan++;
+                place += above.colSpan;
+            } else {
+                row.append(empty(model));
+                place += model.colSpan;
+            }
+        }
+
+        at < grid.length ? table.rows[at].before(row) : table.rows[at - 1].after(row);
+        caret = row.cells[0] ?? cell;
+    } else if (change === "columnBefore" || change === "columnAfter") {
+        const at = change === "columnBefore" ? x : x + cell.colSpan;
+        const wider = new Set();
+        grid.forEach((places, row) => {
+            const before = places[at - 1], after = places[at];
+            if (before && before === after) {
+                before.colSpan += wider.has(before) ? 0 : 1;
+                wider.add(before);
+            } else if (before ?? after) {
+                const added = empty(places[at === 0 ? at : at - 1] ?? after);
+                added.removeAttribute("colspan");
+                const next = nextOwn(row, at);
+                next ? next.before(added) : table.rows[row].append(added);
+                caret = row === y ? added : caret;
+            }
+        });
+    } else if (change === "deleteRow") {
+        new Set(grid[y]).forEach(other => {
+            if (other.rowSpan > 1) {
+                other.rowSpan--;
+                if (other.parentElement === table.rows[y]) {
+                    const next = nextOwn(y + 1, grid[y].lastIndexOf(other) + 1);
+                    next ? next.before(other) : table.rows[y + 1].append(other);
+                }
+            }
+        });
+        table.rows[y].remove();
+        caret = grid[y + 1]?.[x] ?? grid[y - 1]?.[x];
+    } else {
+        new Set(grid.map(places => places[x])).forEach(other => other && (other.colSpan > 1 ? other.colSpan-- : other.remove()));
+        caret = grid[y][x + 1] ?? grid[y][x - 1];
+    }
+
+    const range = page.createRange();
+    range.selectNode(original);
+    const selection = page.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    if (!caret || !table.contains(caret)) {
+        page.execCommand("delete");
+        original.isConnected && original.remove();
+        return;
+    }
+
+    caret.setAttribute("data-new", "");
+    page.execCommand("insertHTML", false, table.outerHTML);
+    original.isConnected && original.replaceWith(table);
+    const target = page.querySelector("td[data-new], th[data-new]");
+    page.querySelectorAll("[data-new]").forEach(element => element.removeAttribute("data-new"));
+    target && selection.collapse(target, 0);
 }
 
 /** To the next or the previous cell. Behind the last one there is a new row. */
@@ -412,7 +530,7 @@ function handleKey(editor, event) {
         const page = editor.frame.contentDocument;
         const place = page.getSelection().anchorNode;
         const isInList = place && closest(place, "li");
-        const cell = place && !closest(place, ".cowlook-quote") && closest(place, "td, th");
+        const cell = findCell(page);
         if (cell) {
             event.preventDefault();
             leaveCell(page, cell, event.shiftKey);
