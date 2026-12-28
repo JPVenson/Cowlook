@@ -157,6 +157,32 @@ public sealed class ContactServiceTests : IDisposable
         Assert.Empty(form.ToChange(contact)!.Addresses!);
     }
 
+    [Fact]
+    public void A_web_address_gets_its_scheme_and_one_of_another_program_stays()
+    {
+        var contact = Store.Person(0, "1") with { WebAddresses = [new("ftp://example.org/ada", "work")] };
+        var form = ContactForm.From(contact);
+        Assert.Null(form.ToChange(contact));
+        form.WebAddresses.Add(new() { Text = " www.example.org ", Use = "home" });
+        form.WebAddresses.Add(new());
+        Assert.Equal([contact.WebAddresses[0], new("https://www.example.org", "home")], form.ToChange(contact)!.WebAddresses!);
+        form.WebAddresses[0].Text = "ftp://example.org/other";
+        Assert.Null(ContactForm.ToWebAddress(form.WebAddresses[0]));
+    }
+
+    [Theory]
+    [InlineData("example.org", "https://example.org")]
+    [InlineData("http://example.org:8080/a?b=c#d", "http://example.org:8080/a?b=c#d")]
+    [InlineData("javascript:alert(1)", null)]
+    [InlineData("javascript://example.org/%0Aalert(1)", null)]
+    [InlineData("data:text/html,x", null)]
+    [InlineData("https://user:word@example.org", null)]
+    [InlineData("ada@example.org", null)]
+    [InlineData("two words.org", null)]
+    [InlineData("https://", null)]
+    [InlineData("", null)]
+    public void Only_a_web_page_becomes_a_link(string text, string? expected) => Assert.Equal(expected, ContactWebAddress.Normalize(text));
+
     [Theory]
     [InlineData(29, 2, null, true)]
     [InlineData(29, 2, 2023, false)]
@@ -210,7 +236,7 @@ public sealed class ContactServiceTests : IDisposable
         public Task<AddressBookSummary> CreateBookAsync(AddressBookCreateRequest request, CancellationToken cancellationToken) =>
             Task.FromException<AddressBookSummary>(Refusal ?? throw new NotSupportedException());
 
-        public Task<AddressBookSummary> RenameBookAsync(Guid id, string name, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<AddressBookSummary> ChangeBookAsync(Guid id, AddressBookChangeRequest change, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task DeleteBookAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
 

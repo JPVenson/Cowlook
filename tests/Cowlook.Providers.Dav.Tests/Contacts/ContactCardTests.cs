@@ -193,6 +193,7 @@ public sealed class ContactCardTests
             Emails = [new("ann@example.org", ContactValueUse.Work, true), new("a@example.org", Label: "Club")],
             Phones = [new("+1 555", PhoneKind.Mobile, ContactValueUse.Home)],
             Addresses = [new("1 Main St; Suite 2\nRear", "12345", "Springfield, IL", null, "USA", Use: ContactValueUse.Work, IsPreferred: true), new(null, null, "Rome", null, null, Label: "Summer")],
+            WebAddresses = [new("https://example.org/a,b;c?d=1", ContactValueUse.Work, true), new("https://example.net", Label: "Club")],
             Birthday = new(1815, 12, 10),
             Organization = new("ACME; Ltd.", ["Tools"]),
             JobTitle = "Engineer",
@@ -205,9 +206,23 @@ public sealed class ContactCardTests
         Assert.Equal(draft.Emails, contact.Emails);
         Assert.Equal(draft.Phones, contact.Phones);
         Assert.Equal(draft.Addresses, contact.Addresses);
+        Assert.Equal(draft.WebAddresses, contact.WebAddresses);
+        Assert.Contains("https://example.org/a,b;c?d=1\r\n", text, StringComparison.Ordinal);
         Assert.Equal(draft.Birthday, contact.Birthday);
         Assert.Equal(("ACME; Ltd.", "Tools"), (contact.Organization!.Name, contact.Organization.Units.Single()));
         Assert.Equal(Samples.Now, contact.LastModifiedAt);
+    }
+
+    [Fact]
+    public void Web_addresses_are_read_from_every_program_and_change_their_own_lines()
+    {
+        var text = Card("VERSION:3.0", "UID:w", "N:Pier;Ann;;;", "FN:Ann Pier", "item1.URL;type=pref:http\\://www.example.org", "item1.X-ABLabel:_$!<HomePage>!$_", "URL;TYPE=WORK;X-A=1:ftp://example.org/ann");
+        var pages = Read(text).WebAddresses;
+        Assert.Equal([new("http://www.example.org", IsPreferred: true, Label: "HomePage"), new ContactWebAddress("ftp://example.org/ann", ContactValueUse.Work)], pages);
+        AssertUpdate(text, new() { WebAddresses = pages });
+        AssertUpdate(text, new() { WebAddresses = [pages[1] with { Use = ContactValueUse.Home }, new("https://example.net")] },
+            "-item1.URL;type=pref:http\\://www.example.org", "-item1.X-ABLabel:_$!<HomePage>!$_", "-URL;TYPE=WORK;X-A=1:ftp://example.org/ann",
+            "+URL;TYPE=HOME;X-A=1:ftp://example.org/ann", "+URL:https://example.net");
     }
 
     [Fact]

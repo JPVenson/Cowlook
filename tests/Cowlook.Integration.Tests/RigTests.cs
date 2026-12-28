@@ -358,6 +358,13 @@ public sealed class RigTests(CowlookServer server)
                 Assert.Equal(["/person"], (await unknown.AssertProblemAsync(400, ProblemCodes.ValidationFailed)).Pointers());
             }
 
+            // New contacts can go to another address book than the first one of SOGo, and a web address stays as it is.
+            Assert.True((await SendAsync(mine, HttpMethod.Patch, $"address-books/{copy}", new(IsDefault: true), contract.AddressBookChangeRequest, contract.AddressBookSummary)).IsDefault);
+            var sails = await SendAsync(mine, HttpMethod.Post, "contacts", new(Guid.CreateVersion7(), null, new(Company: "Sails Ltd", WebAddresses: [new("www.example.org/a,b;c", "work")])), contract.ContactCreateRequest, contract.ContactDetail);
+            Assert.Equal((copy, new ContactWebAddress("https://www.example.org/a,b;c", "work")), (sails.Summary.AddressBookId, sails.WebAddresses!.Single()));
+            Assert.Equal(copy, (await ListBooksAsync(mine)).Single(book => book.IsDefault).Id);
+            await SendAsync(mine, HttpMethod.Patch, $"address-books/{usual.Id}", new(IsDefault: true), contract.AddressBookChangeRequest, contract.AddressBookSummary);
+
             // At first they may only read.
             var shares = await SendAsync(mine, HttpMethod.Put, $"address-books/{id}/access", new(Colleague), contract.AddressBookShareRequest, contract.AddressBookShareList);
             Assert.Equal([new("everybody", "everybody", null, false, false, false, false), new(Colleague, "person", "Anna Alias", true, false, false, false)], shares.Items);

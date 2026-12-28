@@ -142,8 +142,16 @@ public sealed class ContactService : IContactService
 
     public Task<bool> RenameBookAsync(Guid bookId, string name) => ChangeBookAsync(async token =>
     {
-        var renamed = await _repository.RenameBookAsync(bookId, name, token);
+        var renamed = await _repository.ChangeBookAsync(bookId, new(name), token);
         Books = [.. Books.Select(book => book.Id == bookId ? renamed : book)];
+    });
+
+    public Task<bool> ChooseBookAsync(Guid bookId) => ChangeBookAsync(async token =>
+    {
+        await _repository.ChangeBookAsync(bookId, new(IsDefault: true), token);
+
+        // The one that was chosen before can be deleted from now on, and that is for the server to say.
+        Books = await _repository.ListBooksAsync(token);
     });
 
     public Task<bool> DeleteBookAsync(Guid bookId) => ChangeBookAsync(async token =>

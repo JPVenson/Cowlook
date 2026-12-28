@@ -13,7 +13,7 @@ internal sealed class ContactFileReader(IContactCardEditor editor) : IContactFil
     private const int MaxItems = 10_000;
 
     /// <summary>What the versions write in different ways. Everything else is the same in all of them.</summary>
-    private static readonly string[] Translated = ["EMAIL", "TEL", "ADR", "BDAY", "PHOTO", "KIND"];
+    private static readonly string[] Translated = ["EMAIL", "TEL", "ADR", "URL", "BDAY", "PHOTO", "KIND"];
 
     public IReadOnlyList<ContactFileItem> Read(ReadOnlySpan<byte> content, ContactCardVersion version)
     {
@@ -87,6 +87,7 @@ internal sealed class ContactFileReader(IContactCardEditor editor) : IContactFil
             Emails = contact.Emails,
             Phones = contact.Phones,
             Addresses = contact.Addresses,
+            WebAddresses = contact.WebAddresses,
             Birthday = new(contact.Birthday),
             Photo = photo is not null && Core.Rendering.RasterImage.Detect(photo) is not null ? photo : null
         }, SystemClock.Instance.GetCurrentInstant());

@@ -893,12 +893,17 @@ async function checkPeople(page, screenshot) {
     await person.click();
     await command(page, "people.edit").click();
     await page.locator(".cl-contact-form textarea").fill("Met at the harbour");
+    await command(page, "people.web.add").click();
+    await page.locator('.cl-contact-form input[inputmode="url"]').fill("not a page");
+    await command(page, "people.save").click();
+    await page.locator('.cl-contact-form input[inputmode="url"][aria-invalid="true"]').fill("www.example.org/ada");
 
     // Nothing that was typed is lost by going somewhere else.
     await command(page, "module.mail").click();
     await command(page, "dialog.cancel").click();
     await command(page, "people.save").click();
     await page.locator(".cl-contact", {hasText: "Met at the harbour"}).waitFor();
+    assert.equal(await command(page, "people.web").getAttribute("href"), "https://www.example.org/ada");
     await screenshot("people");
     await command(page, "people.write").click();
     await page.locator(".cl-compose .cl-chip", {hasText: family}).waitFor();
@@ -966,6 +971,17 @@ async function checkPeople(page, screenshot) {
     const [saved] = await Promise.all([page.waitForEvent("download"), command(page, "people.book.export").click()]);
     assert.equal(saved.suggestedFilename(), `Club ${family}.vcf`);
     assert.match(require("node:fs").readFileSync(await saved.path(), "utf8"), /^BEGIN:VCARD\r\n[^]*Jörg[^]*END:VCARD\r\n$/);
+
+    // New contacts can go there. While they do, it stays.
+    const usual = page.locator(".cl-folder", {has: page.locator('[data-cl-book="personal"]')}).filter({hasNotText: family}).first();
+    await book.locator('[data-cl-command="people.book.menu"]').click();
+    await command(page, "people.book.default").click();
+    await book.locator('[data-cl-command="people.book.menu"]').click();
+    await page.locator('[data-cl-command="people.book.default"][aria-checked="true"]').waitFor();
+    assert.equal(await command(page, "people.book.delete").count(), 0);
+    await page.keyboard.press("Escape");
+    await usual.locator('[data-cl-command="people.book.menu"]').click();
+    await command(page, "people.book.default").click();
 
     await book.locator('[data-cl-command="people.book.menu"]').click();
     await command(page, "people.book.delete").click();

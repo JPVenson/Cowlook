@@ -18,6 +18,9 @@ public sealed record ContactPatch
     /// <summary>The whole list. Entries that did not change keep their line.</summary>
     public IReadOnlyList<ContactAddress>? Addresses { get; init; }
 
+    /// <summary>The whole list. Entries that did not change keep their line.</summary>
+    public IReadOnlyList<ContactWebAddress>? WebAddresses { get; init; }
+
     public Change<ContactBirthday?>? Birthday { get; init; }
 
     public Change<ContactOrganization?>? Organization { get; init; }

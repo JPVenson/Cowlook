@@ -123,6 +123,25 @@
             <button type="button" class="cl-text-link" data-cl-command="people.address.add" @onclick="() => Form.Addresses.Add(new())"><Icon Name="plus" />@Text["Person.AddAddress"]</button>
         </fieldset>
         <fieldset>
+            <legend>@Text["Person.Web"]</legend>
+            @foreach (var (index, line) in Form.WebAddresses.Index())
+            {
+                <div class="cl-form-line" @key="line">
+                    <input type="text" inputmode="url" spellcheck="false" autocapitalize="none" maxlength="@ContactWebAddress.MaxLength" aria-label="@Text["Person.WebAddress"]" aria-invalid="@(IsWrongPage(line) ? "true" : null)" @bind="line.Text" />
+                    <select aria-label="@Text.Format("Person.UseOf", index + 1)" value="@UseOf(line)" @onchange="args => SetUse(line, args)">
+                        @UseOptions(line.Label)
+                    </select>
+                    <button type="button" class="cl-icon-button" data-cl-command="people.web.remove" title="@Text.Format("Person.RemoveEntry", line.Text)" aria-label="@Text.Format("Person.RemoveEntry", line.Text)"
+                            @onclick="() => Form.WebAddresses.Remove(line)"><Icon Name="close" /></button>
+                    @if (IsWrongPage(line))
+                    {
+                        <small class="cl-danger">@Text["Person.InvalidWebAddress"]</small>
+                    }
+                </div>
+            }
+            <button type="button" class="cl-text-link" data-cl-command="people.web.add" @onclick="() => Form.WebAddresses.Add(new())"><Icon Name="plus" />@Text["Person.AddWeb"]</button>
+        </fieldset>
+        <fieldset>
             <legend>@Text["Person.Birthday"]</legend>
             <div class="cl-form-line cl-form-date">
                 <input type="number" min="1" max="31" placeholder="@Text["Person.Day"]" aria-label="@Text["Person.Day"]" aria-invalid="@(Form.IsBirthdayValid ? null : "true")" @bind="Form.BirthDay" @bind:event="oninput" />

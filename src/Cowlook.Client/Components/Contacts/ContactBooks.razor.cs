@@ -44,6 +44,11 @@ public sealed partial class ContactBooks : IDisposable
             items.Add(new("people.book.rename", Text["Person.RenameBook"], () => Ask(new(Text["Person.RenameBook"], Text["Rename"], book.Name, null, name => Contacts.RenameBookAsync(book.Id, name))), "compose"));
         }
 
+        if (book.CanWrite && book.Kind is "personal" or "shared")
+        {
+            items.Add(new("people.book.default", Text[book.IsDefault ? "Person.IsDefaultBook" : "Person.DefaultBook"], () => Contacts.ChooseBookAsync(book.Id), IsChecked: book.IsDefault, IsDisabled: book.IsDefault));
+        }
+
         if (book.CanShare)
         {
             items.Add(new("people.book.share", Text["Share.menu"], () => Shared.InvokeAsync(book), "people"));

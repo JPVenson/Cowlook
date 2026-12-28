@@ -36,6 +36,7 @@ internal static class ContactCardReader
             Emails = emails,
             Phones = [.. card.FindAll("TEL").Select(line => ReadPhone(card, line)).Where(phone => phone.Number.Length != 0)],
             Addresses = [.. card.FindAll("ADR").Select(line => ReadPostalAddress(card, line)).Where(address => !address.IsEmpty)],
+            WebAddresses = [.. card.FindAll("URL").Select(line => ReadWebAddress(card, line)).Where(address => address.Address.Length != 0)],
             Birthday = ReadBirthday(card),
             Organization = organization,
             JobTitle = ReadText(card, "TITLE"),
@@ -60,6 +61,10 @@ internal static class ContactCardReader
             : PhoneKind.Voice;
         return new(number, kind, ReadUse(line), IsPreferred(line), ReadLabel(card, line));
     }
+
+    /// <summary>By the standard nothing in it is escaped, but many programs do so.</summary>
+    public static ContactWebAddress ReadWebAddress(ContentComponent card, ContentLine line) =>
+        new(line.Text.Trim(), ReadUse(line), IsPreferred(line), ReadLabel(card, line));
 
     public static ContactAddress ReadPostalAddress(ContentComponent card, ContentLine line)
     {

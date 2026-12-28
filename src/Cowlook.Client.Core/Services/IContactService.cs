@@ -70,6 +70,9 @@ public interface IContactService
 
     Task<bool> RenameBookAsync(Guid bookId, string name);
 
+    /// <summary>New contacts go there from now on.</summary>
+    Task<bool> ChooseBookAsync(Guid bookId);
+
     /// <summary>Deletes an address book with everybody in it, or takes one of a colleague out of the list.</summary>
     Task<bool> DeleteBookAsync(Guid bookId);
 

@@ -19460,13 +19460,19 @@
         }
       },
       "AddressBookChangeRequest": {
-        "required": [
-          "name"
-        ],
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isDefault": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -21064,6 +21070,15 @@
               "string"
             ],
             "format": "byte"
+          },
+          "webAddresses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ContactWebAddress"
+            }
           }
         }
       },
@@ -21200,6 +21215,15 @@
                 "$ref": "#/components/schemas/ContactBirthday"
               }
             ]
+          },
+          "webAddresses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ContactWebAddress"
+            }
           }
         }
       },
@@ -21302,6 +21326,15 @@
               "string"
             ],
             "format": "byte"
+          },
+          "webAddresses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ContactWebAddress"
+            }
           }
         }
       },
@@ -21631,6 +21664,39 @@
           },
           "etag": {
             "type": "string"
+          }
+        }
+      },
+      "ContactWebAddress": {
+        "required": [
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "use": {
+            "enum": [
+              "home",
+              "work",
+              "other"
+            ],
+            "type": "string",
+            "default": "other"
+          },
+          "isPreferred": {
+            "type": "boolean",
+            "default": false
+          },
+          "label": {
+            "maxLength": 100,
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -26310,6 +26376,45 @@
                           "integer"
                         ],
                         "format": "int32"
+                      }
+                    }
+                  },
+                  "webAddresses": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "required": [
+                        "address"
+                      ],
+                      "type": "object",
+                      "properties": {
+                        "address": {
+                          "maxLength": 2000,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "use": {
+                          "enum": [
+                            "home",
+                            "work",
+                            "other"
+                          ],
+                          "type": "string",
+                          "default": "other"
+                        },
+                        "isPreferred": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "label": {
+                          "maxLength": 100,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        }
                       }
                     }
                   }

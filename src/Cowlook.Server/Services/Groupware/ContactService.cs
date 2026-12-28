@@ -11,7 +11,7 @@ using Model = Cowlook.Core.Contacts;
 namespace Cowlook.Server.Services.Groupware;
 
 internal sealed class ContactService(
-    IContactRepository contacts, IAccountRepository accounts, IGroupwareEngine engine, IServiceScopeFactory scopes, ObjectIndexer objects, ContactIndexer indexer,
+    IContactRepository contacts, IAccountRepository accounts, IGroupwareEngine engine, GroupwareStore store, IServiceScopeFactory scopes, ObjectIndexer objects, ContactIndexer indexer,
     Model.IContactCardEditor editor, TimeProvider clock) : IContactService
 {
     private const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#";
@@ -44,15 +44,30 @@ internal sealed class ContactService(
         return (await ListBooksAsync(scope, cancellationToken)).FirstOrDefault(book => book.Id == request.Id) ?? throw new GroupwareRefusedException(ProblemCodes.AlreadyExists);
     }
 
-    public async Task<AddressBookSummary> RenameBookAsync(PrincipalScope scope, Guid id, string name, CancellationToken cancellationToken)
+    public async Task<AddressBookSummary> ChangeBookAsync(PrincipalScope scope, Guid id, AddressBookChangeRequest request, CancellationToken cancellationToken)
     {
         var book = await FindBookAsync(scope, id, cancellationToken);
-        if (!book.Listed.Capabilities.HasFlag(Model.AddressBookCapabilities.Rename))
+        if (request.Name is not null && !book.Listed.Capabilities.HasFlag(Model.AddressBookCapabilities.Rename))
         {
             throw new GroupwareRefusedException(ProblemCodes.PermissionDenied, "This address book cannot be renamed.");
         }
 
-        await ChangeBooksAsync(scope, book, provider => provider.RenameAddressBookAsync(book.Listed.RemoteKey, name.Trim(), CancellationToken.None), cancellationToken);
+        if (request.IsDefault == true && !CanBeDefault(book))
+        {
+            throw new GroupwareRefusedException(ProblemCodes.PermissionDenied, "New contacts cannot go to this address book.");
+        }
+
+        if (request.Name?.Trim() is { } name)
+        {
+            await ChangeBooksAsync(scope, book, provider => provider.RenameAddressBookAsync(book.Listed.RemoteKey, name, CancellationToken.None), cancellationToken);
+        }
+
+        if (request.IsDefault == true && !book.Listed.IsDefault)
+        {
+            var account = new AccountScope(scope.PrincipalId, book.AccountId);
+            await store.ChangeAsync(account, StateTypes.AddressBook, null, _ => contacts.SetDefaultBookAsync(account, book.Id, cancellationToken), cancellationToken);
+        }
+
         return (await ListBooksAsync(scope, cancellationToken)).FirstOrDefault(other => other.Id == id) ?? throw new ResourceNotFoundException("address book");
     }
 
@@ -140,6 +155,7 @@ internal sealed class ContactService(
             Emails = ToEmails(draft.Emails ?? [], "/contact/emails"),
             Phones = ToPhones(draft.Phones ?? []),
             Addresses = ToAddresses(draft.Addresses ?? [], "/contact/addresses"),
+            WebAddresses = ToWebAddresses(draft.WebAddresses ?? [], [], "/contact/webAddresses"),
             Birthday = ToBirthday(draft.Birthday, "/contact/birthday"),
             Organization = ToOrganization(draft.Company, draft.Department),
             JobTitle = Clean(draft.JobTitle),
@@ -184,6 +200,7 @@ internal sealed class ContactService(
                 Emails = emails,
                 Phones = request.Phones is { } phones ? ToPhones(phones) : null,
                 Addresses = request.Addresses is { } addresses ? ToAddresses(addresses, "/addresses") : null,
+                WebAddresses = request.WebAddresses is { } pages ? ToWebAddresses(pages, old.WebAddresses, "/webAddresses") : null,
                 Birthday = GroupwareInput.ChangeIf(request.Birthday is not null || request.RemoveBirthday, request.RemoveBirthday ? null : ToBirthday(request.Birthday, "/birthday")),
                 Organization = GroupwareInput.ChangeIf(request.Company is not null || request.Department is not null, organization),
                 JobTitle = GroupwareInput.ToChange(request.JobTitle),
@@ -206,6 +223,9 @@ internal sealed class ContactService(
     /// <summary>Only what phones and SOGo show as well. The bytes tell what it is, not a name.</summary>
     private static byte[]? CheckPhoto(byte[]? photo, string pointer) => photo is null || RasterImage.Detect(photo) is "image/jpeg" or "image/png" ? photo
         : throw GroupwareRefusedException.Invalid(pointer, "This is no JPEG or PNG picture.");
+
+    /// <summary>The server fills the collected one by itself.</summary>
+    private static bool CanBeDefault(AddressBookDto book) => book.Listed is { IsWritable: true, Kind: Model.AddressBookKind.Personal or Model.AddressBookKind.Shared };
 
     /// <summary>New contacts need a place, so the usual address book stays.</summary>
     private static bool CanDelete(AddressBookDto book) => book.Listed.Capabilities.HasFlag(Model.AddressBookCapabilities.Delete) && !book.Listed.IsDefault;
@@ -264,6 +284,12 @@ internal sealed class ContactService(
         new Model.ContactAddress(Clean(address.Street)?.ReplaceLineEndings("\n"), Clean(address.PostalCode), Clean(address.City), Clean(address.Region), Clean(address.Country), Clean(address.PostOfficeBox),
             Clean(address.Extension), GroupwareInput.ToValue<Model.ContactValueUse>(address.Use), address.IsPreferred, Clean(address.Label)) is { IsEmpty: false } result
             ? result : throw GroupwareRefusedException.Invalid($"{pointer}/{index}", "The address is empty."))];
+
+    /// <summary>What another program has stored may stay, whatever it is.</summary>
+    private static IReadOnlyList<Model.ContactWebAddress> ToWebAddresses(IReadOnlyList<ContactWebAddress> pages, IReadOnlyList<Model.ContactWebAddress> old, string pointer) =>
+        [.. pages.Select((page, index) => new Model.ContactWebAddress(
+            (old.Any(known => known.Address == page.Address) ? page.Address : ContactWebAddress.Normalize(page.Address)) ?? throw GroupwareRefusedException.Invalid($"{pointer}/{index}/address", "This is no web address."),
+            GroupwareInput.ToValue<Model.ContactValueUse>(page.Use), page.IsPreferred, Clean(page.Label)))];
 
     private static Model.ContactBirthday? ToBirthday(ContactBirthday? birthday, string pointer) => birthday is null ? null
         : birthday.Day <= DateTime.DaysInMonth(birthday.Year ?? 2000, birthday.Month) ? new(birthday.Year, birthday.Month, birthday.Day)
@@ -380,6 +406,7 @@ internal sealed class ContactService(
             contact.LastModifiedAt?.ToDateTimeOffset(),
             [.. contact.Addresses.Select(address => new ContactAddress(address.Street, address.PostalCode, address.City, address.Region, address.Country, address.PostOfficeBox, address.Extension,
                 address.Use.ToName(), address.IsPreferred, address.Label))],
-            contact.Birthday is { } birthday ? new(birthday.Month, birthday.Day, birthday.Year) : null);
+            contact.Birthday is { } birthday ? new(birthday.Month, birthday.Day, birthday.Year) : null,
+            [.. contact.WebAddresses.Select(page => new ContactWebAddress(page.Address, page.Use.ToName(), page.IsPreferred, page.Label))]);
     }
 }

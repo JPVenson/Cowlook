@@ -9,7 +9,7 @@ public static class ContactEdit
     {
         var name = draft.DisplayName ?? Join(draft.Name) ?? draft.Company ?? Preferred(draft.Emails) ?? "";
         var summary = new ContactSummary(id, book.Id, book.AccountId, draft.Members is null ? "person" : "list", name, name, Preferred(draft.Emails), Preferred(draft.Phones), draft.Company, draft.JobTitle, draft.Members?.Count, HasPhoto: false, CanEdit: true, "");
-        return new(summary, draft.Name, null, draft.Emails ?? [], draft.Phones ?? [], draft.Company, draft.Department, draft.JobTitle, draft.Notes, [], ToMembers(draft.Members, []), null, draft.Addresses ?? [], draft.Birthday);
+        return new(summary, draft.Name, null, draft.Emails ?? [], draft.Phones ?? [], draft.Company, draft.Department, draft.JobTitle, draft.Notes, [], ToMembers(draft.Members, []), null, draft.Addresses ?? [], draft.Birthday, draft.WebAddresses ?? []);
     }
 
     public static ContactDetail Apply(ContactDetail contact, ContactChangeRequest change)
@@ -30,6 +30,7 @@ public static class ContactEdit
             Notes = Text(change.Notes, contact.Notes),
             Members = change.Members is null ? contact.Members : ToMembers(change.Members, contact.Members),
             Addresses = change.Addresses ?? contact.Addresses,
+            WebAddresses = change.WebAddresses ?? contact.WebAddresses,
             Birthday = change.RemoveBirthday ? null : change.Birthday ?? contact.Birthday
         };
     }
@@ -46,6 +47,7 @@ public static class ContactEdit
         && (change.Notes is null || seen.Notes == now.Notes)
         && (change.Members is null || seen.Members.SequenceEqual(now.Members))
         && (change.Addresses is null || (seen.Addresses ?? []).SequenceEqual(now.Addresses ?? []))
+        && (change.WebAddresses is null || (seen.WebAddresses ?? []).SequenceEqual(now.WebAddresses ?? []))
         && ((change.Birthday is null && !change.RemoveBirthday) || seen.Birthday == now.Birthday);
 
     /// <summary>Whoever was in the list before keeps the link to their contact, and stays if they have no address.</summary>

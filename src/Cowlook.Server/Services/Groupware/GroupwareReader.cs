@@ -290,12 +290,20 @@ internal sealed class GroupwareReader(
         }
     }
 
-    /// <summary>The server's own choice, otherwise the present one. An address book that is added later never takes its place.</summary>
+    /// <summary>
+    /// The present one, because the person may have chosen it, otherwise the server's own choice. An address book that is added later never
+    /// takes its place.
+    /// </summary>
     private static string? FindDefaultBook(IReadOnlyList<RemoteAddressBook> remote, IReadOnlyList<AddressBookDto> known)
     {
+        if (known.FirstOrDefault(book => book.Listed.IsDefault)?.Listed.RemoteKey is { } present
+            && remote.Any(book => book.Key == present && book is { IsWritable: true, Kind: AddressBookKind.Personal or AddressBookKind.Shared }))
+        {
+            return present;
+        }
+
         var usable = remote.Where(book => book is { IsWritable: true, Kind: AddressBookKind.Personal }).ToList();
-        return (usable.Find(book => book.IsDefault) ?? usable.Find(book => known.Any(other => other.Listed.IsDefault && other.Listed.RemoteKey == book.Key))
-            ?? usable.MinBy(book => book.Key, StringComparer.Ordinal))?.Key;
+        return (usable.Find(book => book.IsDefault) ?? usable.MinBy(book => book.Key, StringComparer.Ordinal))?.Key;
     }
 
     /// <summary>Reads the list of address books and stores it if it has changed.</summary>

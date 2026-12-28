@@ -66,6 +66,18 @@ internal sealed class ContactRepository(CowlookDbContext database) : IContactRep
         await database.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task SetDefaultBookAsync(AccountScope scope, AddressBookId id, CancellationToken cancellationToken)
+    {
+        var containers = await BooksOf(scope).AsTracking().Select(row => row.Container!).ToListAsync(cancellationToken);
+        var chosen = containers.Find(container => container.Id == id.Value) ?? throw new ResourceNotFoundException("address book");
+        containers.ForEach(container => container.Role = null);
+
+        // A role is unique, so the one gives it up before the other gets it.
+        await database.SaveChangesAsync(cancellationToken);
+        chosen.Role = ContainerEntity.Default;
+        await database.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task SetCheckpointAsync(
         AccountScope scope, AddressBookId id, SyncCheckpoint? checkpoint, DateTimeOffset? comparedAt, CancellationToken cancellationToken)
     {

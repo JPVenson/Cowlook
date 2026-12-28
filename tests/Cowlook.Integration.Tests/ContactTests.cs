@@ -101,6 +101,49 @@ public sealed class ContactTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_web_address_is_a_page_unless_another_program_has_stored_something_else()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var id = Guid.CreateVersion7();
+        var created = await client.SendAsync("POST", "contacts", new(id, null, new(Company: "Ropes Ltd", WebAddresses: [new(" www.example.org/ropes ", "work")])), Contract.ContactCreateRequest, Contract.ContactDetail);
+        Assert.Equal([new("https://www.example.org/ropes", "work")], created.WebAddresses!);
+        var changed = await client.SendAsync("PATCH", $"contacts/{id}", new(Notes: "x"), Contract.ContactChangeRequest, Contract.ContactDetail);
+        Assert.Equal(created.WebAddresses!, changed.WebAddresses!);
+
+        using (var refused = await client.SendAsync("PATCH", $"contacts/{id}", new(WebAddresses: [created.WebAddresses![0], new("javascript:alert(1)")]), Contract.ContactChangeRequest))
+        {
+            Assert.Equal(["/webAddresses/1/address"], (await refused.AssertProblemAsync(400, ProblemCodes.ValidationFailed)).Pointers());
+        }
+
+        Assert.Empty((await client.SendAsync("PATCH", $"contacts/{id}", new(WebAddresses: []), Contract.ContactChangeRequest, Contract.ContactDetail)).WebAddresses!);
+    }
+
+    [Fact]
+    public async Task New_contacts_go_to_the_address_book_that_was_chosen()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var id = Guid.CreateVersion7();
+        await client.SendAsync("POST", "address-books", new(id, client.Calendar.AccountId, "Agents"), Contract.AddressBookCreateRequest, Contract.AddressBookSummary);
+        var chosen = await client.SendAsync("PATCH", $"address-books/{id}", new(IsDefault: true), Contract.AddressBookChangeRequest, Contract.AddressBookSummary);
+        Assert.Equal(("Agents", true, false), (chosen.Name, chosen.IsDefault, chosen.CanDelete));
+
+        // The choice stays when the server is asked again and when the address book gets another name.
+        await client.SynchronizeAsync();
+        await client.SendAsync("PATCH", $"address-books/{id}", new("Agents of the harbour"), Contract.AddressBookChangeRequest, Contract.AddressBookSummary);
+        Assert.Equal([("Agents of the harbour", true, false), ("Contacts", false, true)], await ListAsync());
+        var contact = await client.SendAsync("POST", "contacts", new(Guid.CreateVersion7(), null, new(Company: "Ropes Ltd")), Contract.ContactCreateRequest, Contract.ContactDetail);
+        Assert.Equal(id, contact.Summary.AddressBookId);
+
+        // Somebody deletes it with another program. The next one takes its place.
+        await DavServer.Current.DeleteAsync(client.User.Address, $"{client.User.Address}/{id:D}/");
+        await client.SynchronizeAsync();
+        Assert.Equal([("Contacts", true, false)], await ListAsync());
+
+        async Task<IEnumerable<(string, bool, bool)>> ListAsync() =>
+            (await client.GetAsync("address-books", Contract.AddressBookListResponse)).Items.Select(book => (book.Name, book.IsDefault, book.CanDelete));
+    }
+
+    [Fact]
     public async Task An_address_book_gets_another_name_and_is_deleted_with_everybody_in_it()
     {
         using var client = await GroupwareClient.OpenAsync(server);

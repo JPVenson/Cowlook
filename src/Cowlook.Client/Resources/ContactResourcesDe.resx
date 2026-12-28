@@ -64,6 +64,12 @@
   <data name="Person.Region" xml:space="preserve"><value>Bundesland oder Provinz</value></data>
   <data name="Person.Country" xml:space="preserve"><value>Land</value></data>
   <data name="Person.AddAddress" xml:space="preserve"><value>Anschrift hinzufügen</value></data>
+  <data name="Person.Web" xml:space="preserve"><value>Webseite</value></data>
+  <data name="Person.WebAddress" xml:space="preserve"><value>Webadresse</value></data>
+  <data name="Person.AddWeb" xml:space="preserve"><value>Webseite hinzufügen</value></data>
+  <data name="Person.InvalidWebAddress" xml:space="preserve"><value>Das ist keine Webadresse, wie www.example.org eine ist.</value></data>
+  <data name="Person.DefaultBook" xml:space="preserve"><value>Für neue Kontakte verwenden</value></data>
+  <data name="Person.IsDefaultBook" xml:space="preserve"><value>Neue Kontakte kommen hierher</value></data>
   <data name="Person.Birthday" xml:space="preserve"><value>Geburtstag</value></data>
   <data name="Person.Day" xml:space="preserve"><value>Tag</value></data>
   <data name="Person.Month" xml:space="preserve"><value>Monat</value></data>

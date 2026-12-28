@@ -11,8 +11,8 @@ public sealed class HttpContactRepository(ApiClient api) : IContactRepository
     public Task<AddressBookSummary> CreateBookAsync(AddressBookCreateRequest request, CancellationToken cancellationToken) => api.SendAsync(
         HttpMethod.Post, Routes.AddressBooks, request, CowlookJsonContext.Default.AddressBookCreateRequest, CowlookJsonContext.Default.AddressBookSummary, cancellationToken);
 
-    public Task<AddressBookSummary> RenameBookAsync(Guid id, string name, CancellationToken cancellationToken) => api.SendAsync(
-        HttpMethod.Patch, $"{Routes.AddressBooks}/{id}", new(name), CowlookJsonContext.Default.AddressBookChangeRequest, CowlookJsonContext.Default.AddressBookSummary, cancellationToken);
+    public Task<AddressBookSummary> ChangeBookAsync(Guid id, AddressBookChangeRequest change, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Patch, $"{Routes.AddressBooks}/{id}", change, CowlookJsonContext.Default.AddressBookChangeRequest, CowlookJsonContext.Default.AddressBookSummary, cancellationToken);
 
     public Task DeleteBookAsync(Guid id, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Delete, $"{Routes.AddressBooks}/{id}", cancellationToken);
 

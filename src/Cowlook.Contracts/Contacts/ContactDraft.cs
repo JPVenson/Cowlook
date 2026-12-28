@@ -18,4 +18,5 @@ public sealed record ContactDraft(
     [ItemCount(20)] IReadOnlyList<ContactAddress>? Addresses = null,
     ContactBirthday? Birthday = null,
     [ItemCount(200)] IReadOnlyList<ContactMemberDraft>? Members = null,
-    [ItemCount(64 * 1024)] byte[]? Photo = null);
+    [ItemCount(64 * 1024)] byte[]? Photo = null,
+    [ItemCount(20)] IReadOnlyList<ContactWebAddress>? WebAddresses = null);

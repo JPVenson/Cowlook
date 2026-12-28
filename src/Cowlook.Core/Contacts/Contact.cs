@@ -21,6 +21,8 @@ public sealed record Contact
 
     public IReadOnlyList<ContactAddress> Addresses { get; init; } = [];
 
+    public IReadOnlyList<ContactWebAddress> WebAddresses { get; init; } = [];
+
     public ContactBirthday? Birthday { get; init; }
 
     public ContactOrganization? Organization { get; init; }

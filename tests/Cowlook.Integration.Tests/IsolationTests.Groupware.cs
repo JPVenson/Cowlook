@@ -101,6 +101,8 @@ public sealed partial class IsolationTests
         ["IContactRepository.ListBooksAsync(PrincipalScope)"] = async (services, scope, _) => await Contacts(services).ListBooksAsync(scope, _token),
         ["IContactRepository.ReplaceBooksAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Contacts(services).ReplaceBooksAsync(
             new(scope.PrincipalId, victim.Account), [], new Dictionary<string, AddressBookId>(), Now, _token)),
+        ["IContactRepository.SetDefaultBookAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Contacts(services).SetDefaultBookAsync(
+            new(scope.PrincipalId, victim.Account), victim.Groupware.Book, _token)),
         ["IContactRepository.SetCheckpointAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Contacts(services).SetCheckpointAsync(
             new(scope.PrincipalId, victim.Account), victim.Groupware.Book, new("stolen", 1, "stolen"), Now, _token)),
         ["IContactRepository.ListPhotosAsync(PrincipalScope)"] = async (services, scope, _) => await Contacts(services).ListPhotosAsync(scope, 100, _token),

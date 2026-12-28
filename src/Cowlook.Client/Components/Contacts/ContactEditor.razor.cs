@@ -108,6 +108,8 @@ public sealed partial class ContactEditor : IAsyncDisposable
         return text.Length > 0 && (at <= 0 || at == text.Length - 1 || text.Contains(' ', StringComparison.Ordinal));
     }
 
+    private static bool IsWrongPage(ContactFormLine line) => !string.IsNullOrWhiteSpace(line.Text) && ContactForm.ToWebAddress(line) is null;
+
     private static void SetUse(ContactFormLine line, ChangeEventArgs args)
     {
         if (args.Value is string use && use != OwnLabel)
@@ -141,7 +143,7 @@ public sealed partial class ContactEditor : IAsyncDisposable
         // The last address may still be typed and not be a chip yet.
         await (members?.CommitAsync() ?? Task.CompletedTask);
         isRefused = !Form.HasName || !Form.IsBirthdayValid || HasWrongMember;
-        if (!isRefused && !Form.Emails.Any(IsInvalid))
+        if (!isRefused && !Form.Emails.Any(IsInvalid) && !Form.WebAddresses.Any(IsWrongPage))
         {
             await Saved.InvokeAsync();
         }

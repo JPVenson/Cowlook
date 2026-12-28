@@ -27,6 +27,7 @@ internal sealed class ContactCardEditor : IContactCardEditor
             Emails = draft.Emails,
             Phones = draft.Phones,
             Addresses = draft.Addresses,
+            WebAddresses = draft.WebAddresses,
             Birthday = new(draft.Birthday),
             Organization = new(draft.Organization),
             JobTitle = new(draft.JobTitle),
@@ -131,6 +132,12 @@ internal sealed class ContactCardEditor : IContactCardEditor
             UpdateLines(card, "ADR", addresses, ContactCardReader.ReadPostalAddress, HaveSamePlace, address => address.Label,
                 (line, address) => WithTypes(line ?? ContentLine.Create("ADR", string.Join(';', PartsOf(address).Select(part => ContentText.Escape(part ?? "")))),
                     UseType(address.Use), null, address.IsPreferred, isVersion4));
+        }
+
+        if (patch.WebAddresses is { } pages)
+        {
+            UpdateLines(card, "URL", pages, ContactCardReader.ReadWebAddress, (left, right) => left.Address == right.Address, page => page.Label,
+                (line, page) => WithTypes(line ?? ContentLine.Create("URL", page.Address), UseType(page.Use), null, page.IsPreferred, isVersion4));
         }
 
         if (patch.Birthday is { } birthday && birthday.Value != ContactCardReader.ReadBirthday(card))

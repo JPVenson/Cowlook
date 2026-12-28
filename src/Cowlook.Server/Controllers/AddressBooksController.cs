@@ -17,8 +17,8 @@ public sealed class AddressBooksController(IContactService contacts, IContactImp
     public Task<AddressBookSummary> CreateAsync([FromBody] AddressBookCreateRequest request, CancellationToken cancellationToken) => contacts.CreateBookAsync(Scope, request, cancellationToken);
 
     [HttpPatch(Routes.AddressBooks + "/{bookId:guid}"), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), GroupwareProblems, TakesBody]
-    public Task<AddressBookSummary> RenameAsync(Guid bookId, [FromBody] AddressBookChangeRequest request, CancellationToken cancellationToken) =>
-        contacts.RenameBookAsync(Scope, bookId, request.Name, cancellationToken);
+    public Task<AddressBookSummary> ChangeAsync(Guid bookId, [FromBody] AddressBookChangeRequest request, CancellationToken cancellationToken) =>
+        contacts.ChangeBookAsync(Scope, bookId, request, cancellationToken);
 
     /// <summary>Deletes an address book with everybody in it. One of a colleague only disappears from the list.</summary>
     [HttpDelete(Routes.AddressBooks + "/{bookId:guid}"), EnableRateLimiting(RateLimits.Write), GroupwareProblems]

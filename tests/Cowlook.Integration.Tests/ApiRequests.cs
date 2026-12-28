@@ -133,7 +133,7 @@ internal static partial class ApiRequests
         ["deleteTask"] = new("DELETE tasks/{taskId}", HttpStatusCode.NotFound),
         ["getAddressBooks"] = new("GET address-books"),
         ["postAddressBooks"] = new("""POST address-books {"id":"01a2b409-7ef6-7305-877e-000000000006","accountId":"{accountId}","name":"New"}""", Ok),
-        ["patchAddressBook"] = new("""PATCH address-books/{addressBookId} {"name":"Renamed"}""", Ok),
+        ["patchAddressBook"] = new("""PATCH address-books/{addressBookId} {"name":"Renamed","isDefault":true}""", Ok),
         ["deleteAddressBook"] = new("DELETE address-books/{otherAddressBookId}", HttpStatusCode.NotFound),
         ["getAddressBookShares"] = new("GET address-books/{addressBookId}/access", Refusal: HttpStatusCode.UnprocessableEntity),
         ["putAddressBookShares"] = new("""PUT address-books/{addressBookId}/access {"person":"ben@example.test"}""", Refusal: HttpStatusCode.UnprocessableEntity),

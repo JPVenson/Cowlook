@@ -15,6 +15,9 @@ public interface IContactRepository
     Task ReplaceBooksAsync(AccountScope scope, IReadOnlyList<ListedAddressBookDto> books, IReadOnlyDictionary<string, AddressBookId> ids, DateTimeOffset now,
         CancellationToken cancellationToken);
 
+    /// <summary>New contacts belong to this one from now on. The choice survives a purge of the cache.</summary>
+    Task SetDefaultBookAsync(AccountScope scope, AddressBookId id, CancellationToken cancellationToken);
+
     /// <param name="checkpoint">Null makes the next pass compare everything.</param>
     /// <param name="comparedAt">Null keeps the stored time.</param>
     Task SetCheckpointAsync(

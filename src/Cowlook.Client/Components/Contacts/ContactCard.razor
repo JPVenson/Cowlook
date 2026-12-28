@@ -53,6 +53,22 @@
                 <dd class="cl-body">@Lines(address)</dd>
             </div>
         }
+        @foreach (var website in Contact.WebAddresses ?? [])
+        {
+            <div>
+                <dt>@Text["Person.Web"] <small>@Describe(website.Label, website.Use, website.IsPreferred && Contact.WebAddresses!.Count > 1)</small></dt>
+                <dd>
+                    @if (ContactWebAddress.Normalize(website.Address) is { } link)
+                    {
+                        <a class="cl-text-link" data-cl-command="people.web" href="@link" target="_blank" rel="noopener noreferrer">@website.Address</a>
+                    }
+                    else
+                    {
+                        <span class="cl-body">@website.Address</span>
+                    }
+                </dd>
+            </div>
+        }
         @foreach (var (label, value) in Facts)
         {
             <div @key="label">

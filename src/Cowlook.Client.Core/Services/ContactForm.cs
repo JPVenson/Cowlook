@@ -32,6 +32,7 @@ public sealed class ContactForm
     public List<ContactFormLine> Emails { get; init; } = [];
     public List<ContactFormLine> Phones { get; init; } = [];
     public List<ContactFormAddress> Addresses { get; init; } = [];
+    public List<ContactFormLine> WebAddresses { get; init; } = [];
     public int? BirthDay { get; set; }
     public int? BirthMonth { get; set; }
 
@@ -74,12 +75,13 @@ public sealed class ContactForm
         Emails = [.. contact.Emails.Select(email => new ContactFormLine { Text = email.Address, Use = email.Use, IsPreferred = email.IsPreferred, Label = email.Label })],
         Phones = [.. contact.Phones.Select(phone => new ContactFormLine { Text = phone.Number, Kind = phone.Kind, Use = phone.Use, IsPreferred = phone.IsPreferred, Label = phone.Label })],
         Addresses = [.. (contact.Addresses ?? []).Select(ContactFormAddress.From)],
+        WebAddresses = [.. (contact.WebAddresses ?? []).Select(page => new ContactFormLine { Text = page.Address, Stored = page.Address, Use = page.Use, IsPreferred = page.IsPreferred, Label = page.Label })],
         BirthDay = contact.Birthday?.Day,
         BirthMonth = contact.Birthday?.Month,
         BirthYear = contact.Birthday?.Year
     };
 
-    public ContactDraft ToDraft() => IsList ? new(DisplayName: Clean(DisplayName), Notes: Clean(Notes), Members: ToMembers()) : new(ToName(), Clean(DisplayName), ToEmails(), ToPhones(), Clean(Company), Clean(Department), Clean(JobTitle), Clean(Notes), ToAddresses(), ToBirthday(), Photo: Photo);
+    public ContactDraft ToDraft() => IsList ? new(DisplayName: Clean(DisplayName), Notes: Clean(Notes), Members: ToMembers()) : new(ToName(), Clean(DisplayName), ToEmails(), ToPhones(), Clean(Company), Clean(Department), Clean(JobTitle), Clean(Notes), ToAddresses(), ToBirthday(), Photo: Photo, WebAddresses: ToWebAddresses());
 
     /// <summary>Only what is different from before, so that a change made elsewhere stays. Null if nothing is.</summary>
     public ContactChangeRequest? ToChange(ContactDetail before)
@@ -92,7 +94,7 @@ public sealed class ContactForm
             return list == new ContactChangeRequest() ? null : list;
         }
 
-        var (name, emails, phones, addresses, birthday) = (ToName() ?? new(), ToEmails(), ToPhones(), ToAddresses(), ToBirthday());
+        var (name, emails, phones, addresses, pages, birthday) = (ToName() ?? new(), ToEmails(), ToPhones(), ToAddresses(), ToWebAddresses(), ToBirthday());
         var change = new ContactChangeRequest(
             name == (old.ToName() ?? new()) ? null : name,
             Clean(DisplayName) is { } display && display != before.Summary.DisplayName ? display : null,
@@ -100,9 +102,16 @@ public sealed class ContactForm
             phones.SequenceEqual(old.ToPhones()) ? null : phones,
             Changed(Company, old.Company), Changed(Department, old.Department), Changed(JobTitle, old.JobTitle), Changed(Notes, old.Notes),
             Addresses: addresses.SequenceEqual(old.ToAddresses()) ? null : addresses, Birthday: birthday == before.Birthday ? null : birthday,
-            RemoveBirthday: birthday is null && before.Birthday is not null, RemovePhoto: RemovesPhoto && Photo is null && before.Summary.HasPhoto, Photo: Photo);
+            RemoveBirthday: birthday is null && before.Birthday is not null, RemovePhoto: RemovesPhoto && Photo is null && before.Summary.HasPhoto, Photo: Photo,
+            WebAddresses: pages.SequenceEqual(old.ToWebAddresses()) ? null : pages);
         return change == new ContactChangeRequest() ? null : change;
     }
+
+    /// <summary>The address as it is sent, or null if this is none.</summary>
+    public static string? ToWebAddress(ContactFormLine line) => line.Text.Trim() is var text && text == line.Stored?.Trim() ? line.Stored : ContactWebAddress.Normalize(text);
+
+    private IReadOnlyList<ContactWebAddress> ToWebAddresses() =>
+        [.. WebAddresses.Where(line => !string.IsNullOrWhiteSpace(line.Text)).Select(line => new ContactWebAddress(ToWebAddress(line) ?? line.Text.Trim(), line.Use, line.IsPreferred, line.Label))];
 
     private IReadOnlyList<ContactMemberDraft> ToMembers() => [.. Members.Select(member => new ContactMemberDraft(Clean(member.Name ?? ""), member.Address))];
 

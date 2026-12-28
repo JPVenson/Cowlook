@@ -8,7 +8,7 @@ public interface IContactRepository
 
     Task<AddressBookSummary> CreateBookAsync(AddressBookCreateRequest request, CancellationToken cancellationToken);
 
-    Task<AddressBookSummary> RenameBookAsync(Guid id, string name, CancellationToken cancellationToken);
+    Task<AddressBookSummary> ChangeBookAsync(Guid id, AddressBookChangeRequest change, CancellationToken cancellationToken);
 
     /// <summary>One of a colleague only disappears from the list.</summary>
     Task DeleteBookAsync(Guid id, CancellationToken cancellationToken);
