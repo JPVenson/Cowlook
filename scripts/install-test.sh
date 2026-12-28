@@ -20,11 +20,23 @@ tar --extract --gzip --file "$1" --directory "$root"
 trap finish EXIT
 cd "$root/cowlook"
 
+# Without a terminal it asks nothing, and without answers it leaves two files to fill in.
 sudo ./setup.sh < /dev/null > /dev/null
-sudo sed -i -e 's/^MAILCOW_HOST=.*/MAILCOW_HOST=mail.invalid/' -e 's/^COWLOOK_SUBNET=.*/COWLOOK_SUBNET=172.30.8.0\/24/' -e 's/^BROKER_SUBNET=.*/BROKER_SUBNET=172.30.9.0\/24/' .env
-sudo sed -i -e 's/mail\.example\.org/mail.invalid/' -e 's/172\.30\.0\.1/172.30.8.1/' config/cowlook.json
-for name in mailcow-oauth.secret mailcow-api.key; do echo 'stand-in-of-enough-length' | sudo install -o root -g 1654 -m 0640 /dev/stdin "secrets/broker/$name"; done
-digest() { sudo sh -c 'sha256sum .env config/* secrets/*/*'; }
+cmp .env env.example
+sudo cmp config/cowlook.json cowlook.json.example
+
+# Now with somebody who answers. The proposals are taken where a line is empty, and "s" stops at the check, which finds no mailcow.
+answers=(mail.cowlook.invalid '' 'Say "hi" \ & more' host-gateway own no yes a-client-id a-secret-of-enough-length a-key-of-enough-length s)
+status=0
+output=$(printf '%s\n' "${answers[@]}" | timeout 90 env COMPOSE_PROJECT_NAME=$project script --quiet --return --command 'sudo --preserve-env=COMPOSE_PROJECT_NAME ./setup.sh' /dev/null) || status=$?
+[[ $status == 1 && $output == *'https://webmail.cowlook.invalid/auth/oauth/mailcow/callback'* && $output == *'PRB510'* && $output == *'Stopped.'* ]] \
+    || { echo "The questions went wrong ($status):"; echo "$output"; exit 1; } >&2
+grep -qx 'MAILCOW_HOST=mail.cowlook.invalid' .env
+grep -q 'server_name webmail.cowlook.invalid;' proxy/cowlook.conf
+sudo grep -qF '"DisplayName": "Say \"hi\" \\ & more"' config/cowlook.json
+sudo grep -q '"Updates": { "Check": false }' config/cowlook.json
+[[ $(sudo cat secrets/broker/mailcow-oauth.secret secrets/broker/mailcow-api.key) == a-secret-of-enough-lengtha-key-of-enough-length ]]
+digest() { sudo sh -c 'sha256sum .env config/* secrets/*/* proxy/*'; }
 before=$(digest)
 sudo ./setup.sh < /dev/null > /dev/null
 [[ $(digest) == "$before" ]] || { echo 'A second set-up changed something.' >&2; exit 1; }
