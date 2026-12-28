@@ -1,6 +1,7 @@
 namespace Cowlook.Contracts;
 
 /// <param name="Members">Only for a list.</param>
+/// <param name="Addresses">Postal addresses. An answer of the server always has the list, even if it is empty.</param>
 public sealed record ContactDetail(
     ContactSummary Summary,
     ContactName? Name,
@@ -13,4 +14,6 @@ public sealed record ContactDetail(
     string? Notes,
     IReadOnlyList<string> Categories,
     IReadOnlyList<ContactMember> Members,
-    DateTimeOffset? ChangedAt);
+    DateTimeOffset? ChangedAt,
+    IReadOnlyList<ContactAddress>? Addresses = null,
+    ContactBirthday? Birthday = null);

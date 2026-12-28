@@ -87,13 +87,23 @@ public sealed class RigTests(CowlookServer server)
     public async Task A_meeting_is_made_moved_and_cancelled_in_SOGo_with_an_app_password()
     {
         await using var rig = await RigInstallation.StartAsync(server);
+        var others = await rig.ListAppPasswordsAsync("plain@rig.test");
         var (browser, principal) = await SignInAsync(rig, "plain@rig.test");
         using var _ = browser;
         browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
         var contract = CowlookJsonContext.Default;
-        using (var refreshed = await browser.PostAsync("api/v1/calendars/actions/refresh", null, _token))
+        for (var attempt = 0; ; attempt++)
         {
-            Assert.True((await refreshed.Content.ReadFromJsonAsync(contract.CalendarRefreshResponse, _token))!.IsComplete);
+            // mailcow checks the password with every request, which can take two seconds each on a busy machine. The answer then says
+            // that the work goes on.
+            using var refreshed = await browser.PostAsync("api/v1/calendars/actions/refresh", null, _token);
+            var answer = (await refreshed.Content.ReadFromJsonAsync(contract.CalendarRefreshResponse, _token))!;
+            if (answer.IsComplete)
+            {
+                break;
+            }
+
+            Assert.True(attempt < 5 && answer.Accounts[0].State != "failed", $"{answer.Accounts[0]}");
         }
 
         var calendars = (await browser.GetFromJsonAsync("api/v1/calendars", contract.CalendarListResponse, _token))!.Items;
@@ -134,7 +144,7 @@ public sealed class RigTests(CowlookServer server)
         finally
         {
             Assert.Equal(HttpStatusCode.NoContent, (await browser.DeleteAsync($"api/v1/calendars/{other.Id}", _token)).StatusCode);
-            await browser.PostAsync("api/v1/sessions/actions/end-all", null, _token);
+            await LeaveAsync(rig, browser, "plain@rig.test", others);
         }
 
         async Task<TAnswer> SendAsync<TRequest, TAnswer>(string method, string path, TRequest body, JsonTypeInfo<TRequest> type, JsonTypeInfo<TAnswer> answer)
@@ -159,6 +169,7 @@ public sealed class RigTests(CowlookServer server)
     public async Task An_invitation_that_SOGo_sent_is_answered_and_the_organiser_learns_of_it()
     {
         await using var rig = await RigInstallation.StartAsync(server);
+        var others = await rig.ListAppPasswordsAsync("plain@rig.test");
         var (browser, principal) = await SignInAsync(rig, "plain@rig.test");
         using var _ = browser;
         browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
@@ -187,7 +198,7 @@ public sealed class RigTests(CowlookServer server)
         finally
         {
             await organizer.DeleteAsync($"{uid}.ics", _token);
-            await browser.PostAsync("api/v1/sessions/actions/end-all", null, _token);
+            await LeaveAsync(rig, browser, "plain@rig.test", others);
         }
 
         async Task PutAsync(string start, int sequence)
@@ -209,7 +220,6 @@ public sealed class RigTests(CowlookServer server)
                     continue;
                 }
 
-                await Invitations.LeaveFolderAsync(rig.Server.Services, new(principal, new(inbox.AccountId)));
                 using (await browser.PostAsync("api/v1/calendars/actions/refresh", null, _token))
                 {
                     using var response = await browser.PostAsJsonAsync("api/v1/messages/query", new(new([inbox.Id]), new(HasInvitation: true, Subject: title)), contract.MessageQuery, _token);
@@ -262,6 +272,15 @@ public sealed class RigTests(CowlookServer server)
         var rules = (await browser.GetFromJsonAsync($"api/v1/accounts/{accounts[0].Id}/rules?refresh=true", CowlookJsonContext.Default.RuleSetDocument, _token))!;
         Assert.False(rules.IsStale);
         Assert.Equal((12, 7, true), (rules.Abilities.Conditions.Count, rules.Abilities.Actions.Count, rules.Abilities.PreviousScript));
+        await LeaveAsync(rig, browser, mailbox, others);
+    }
+
+    /// <summary>
+    /// Signs out everywhere and waits until mailcow has deleted the app password. Each one that stays behind makes every later request
+    /// for this mailbox slower, because mailcow tries them all.
+    /// </summary>
+    private async Task LeaveAsync(RigInstallation rig, HttpClient browser, string mailbox, string[] others)
+    {
         Assert.Equal(HttpStatusCode.OK, (await browser.PostAsync("api/v1/sessions/actions/end-all", null, _token)).StatusCode);
         await rig.Server.Services.GetRequiredService<GrantSynchronizer>().SynchronizeAsync(_token);
         for (var attempt = 0; attempt < 40 && (await rig.ListAppPasswordsAsync(mailbox)).Except(others).Any(); attempt++)

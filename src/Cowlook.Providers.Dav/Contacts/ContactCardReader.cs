@@ -1,3 +1,4 @@
+using System.Globalization;
 using Cowlook.Core.Contacts;
 using Cowlook.Providers.Dav.Calendars;
 using Cowlook.Providers.Dav.Text;
@@ -10,6 +11,12 @@ namespace Cowlook.Providers.Dav.Contacts;
 internal static class ContactCardReader
 {
     public const string AppleLabel = "X-ABLABEL";
+
+    /// <summary>Apple's way to say that the year of a birthday is unknown. Version 3 has none, and many programs understand this one.</summary>
+    public const string OmittedYear = "X-APPLE-OMIT-YEAR";
+
+    /// <summary>Stands for an unknown year. It has a 29 February.</summary>
+    public const int LeapYear = 1604;
 
     public static bool IsCard(ContentComponent component) => component.Name is "VCARD" or "VLIST";
 
@@ -28,6 +35,8 @@ internal static class ContactCardReader
             Nickname = ReadText(card, "NICKNAME"),
             Emails = emails,
             Phones = [.. card.FindAll("TEL").Select(line => ReadPhone(card, line)).Where(phone => phone.Number.Length != 0)],
+            Addresses = [.. card.FindAll("ADR").Select(line => ReadPostalAddress(card, line)).Where(address => !address.IsEmpty)],
+            Birthday = ReadBirthday(card),
             Organization = organization,
             JobTitle = ReadText(card, "TITLE"),
             Note = ReadText(card, "NOTE"),
@@ -50,6 +59,43 @@ internal static class ContactCardReader
             : HasType(line, "PAGER") ? PhoneKind.Pager
             : PhoneKind.Voice;
         return new(number, kind, ReadUse(line), IsPreferred(line), ReadLabel(card, line));
+    }
+
+    public static ContactAddress ReadPostalAddress(ContentComponent card, ContentLine line)
+    {
+        // Several values of one part are allowed and rare. They are shown like a list.
+        var parts = ContentText.Split(line.Value, ';')
+            .Select(part => string.Join(", ", ContentText.Split(part, ',').Select(value => ContentText.Unescape(value).Trim()).Where(value => value.Length != 0)))
+            .Select(part => part.Length == 0 ? null : part).ToList();
+        string? Part(int index) => index < parts.Count ? parts[index] : null;
+        return new(Part(2), Part(5), Part(3), Part(4), Part(6), Part(0), Part(1), ReadUse(line), IsPreferred(line), ReadLabel(card, line));
+    }
+
+    /// <returns>Null for a text that is no date.</returns>
+    public static ContactBirthday? ReadBirthday(ContentComponent card)
+    {
+        if (card.Find("BDAY") is not { } line)
+        {
+            return null;
+        }
+
+        // A time is possible and means nothing. Without a year version 4 writes --0517, and Apple writes a year that does not count.
+        var text = line.Value.Trim().Split('T')[0];
+        var isWithoutYear = text.StartsWith("--", StringComparison.Ordinal);
+        var digits = string.Concat(text.Where(char.IsAsciiDigit));
+        if (digits.Length != (isWithoutYear ? 4 : 8) || text.Any(sign => !char.IsAsciiDigit(sign) && sign != '-'))
+        {
+            return null;
+        }
+
+        var year = isWithoutYear ? LeapYear : int.Parse(digits[..4], CultureInfo.InvariantCulture);
+        var (month, day) = (int.Parse(digits[^4..^2], CultureInfo.InvariantCulture), int.Parse(digits[^2..], CultureInfo.InvariantCulture));
+        if (year == 0 || month is < 1 or > 12 || day < 1 || day > DateTime.DaysInMonth(year, month))
+        {
+            return null;
+        }
+
+        return new(isWithoutYear || line.Parameter(OmittedYear) == digits[..4] ? null : year, month, day);
     }
 
     public static ContactName? ReadName(ContentComponent card)

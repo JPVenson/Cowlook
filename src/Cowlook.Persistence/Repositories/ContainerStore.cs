@@ -38,6 +38,7 @@ internal sealed class ContainerStore(CowlookDbContext database, AccountScope sco
         foreach (var missing in known.Values)
         {
             missing.MissingSince ??= now;
+            missing.Role = null;
         }
 
         return result;

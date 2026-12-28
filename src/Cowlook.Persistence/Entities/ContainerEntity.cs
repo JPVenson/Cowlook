@@ -7,6 +7,9 @@ internal sealed class ContainerEntity
     public const string Calendar = "calendar";
     public const string AddressBook = "addressBook";
 
+    /// <summary>Role of the address book new contacts belong to.</summary>
+    public const string Default = "default";
+
     public required Guid AccountId { get; init; }
     public required Guid Id { get; init; }
     public required string Kind { get; init; }

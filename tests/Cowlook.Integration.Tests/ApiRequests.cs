@@ -107,6 +107,7 @@ internal static partial class ApiRequests
         ["postTaskMove"] = new("""POST tasks/{taskId}/actions/move-task {"calendarId":"{otherCalendarId}"}""", HttpStatusCode.NoContent),
         ["deleteTask"] = new("DELETE tasks/{taskId}", HttpStatusCode.NotFound),
         ["getAddressBooks"] = new("GET address-books"),
+        ["postAddressBooks"] = new("""POST address-books {"id":"01a2b409-7ef6-7305-877e-000000000006","accountId":"{accountId}","name":"New"}""", Ok),
         ["postContactWindow"] = new("""POST contacts/query {"addressBookIds":["{addressBookId}"]}"""),
         ["getContact"] = new("GET contacts/{contactId}"),
         ["postContacts"] = new("""POST contacts {"id":"01a2b409-7ef6-7305-877e-000000000005","addressBookId":"{addressBookId}","contact":{"name":{"given":"New","family":"Person"}}}""", Ok),

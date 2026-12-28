@@ -152,18 +152,7 @@ public sealed class InvitationTests(CowlookServer server)
     private async Task<Guid> DeliverAsync(GroupwareClient client, MimeMessage letter, string folder = "INBOX")
     {
         await client.User.DeliverAsync(server, folder, letter);
-        for (var attempt = 0; ; attempt++)
-        {
-            var found = await server.Services.InScopeAsync(client.User.Scope, services => services.GetRequiredService<CowlookDbContext>().MessageDetails
-                .Where(row => row.InternetMessageId == letter.MessageId).Select(row => (Guid?)row.MessageId).SingleOrDefaultAsync(_token));
-            if (found is { } id)
-            {
-                return id;
-            }
-
-            Assert.True(attempt < 50, "The letter has not arrived.");
-            await Invitations.LeaveFolderAsync(server.Services, client.User.Account);
-            await client.User.SynchronizeAsync(server);
-        }
+        return await server.Services.InScopeAsync(client.User.Scope, async services =>
+            (await services.GetRequiredService<CowlookDbContext>().MessageDetails.SingleAsync(row => row.InternetMessageId == letter.MessageId, _token)).MessageId);
     }
 }

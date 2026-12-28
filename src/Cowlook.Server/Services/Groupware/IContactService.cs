@@ -10,6 +10,8 @@ public interface IContactService
 {
     Task<IReadOnlyList<AddressBookSummary>> ListBooksAsync(PrincipalScope scope, CancellationToken cancellationToken);
 
+    Task<AddressBookSummary> CreateBookAsync(PrincipalScope scope, AddressBookCreateRequest request, CancellationToken cancellationToken);
+
     Task<ContactWindow> QueryAsync(PrincipalScope scope, ContactQuery query, CancellationToken cancellationToken);
 
     Task<ContactDetail> GetAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);

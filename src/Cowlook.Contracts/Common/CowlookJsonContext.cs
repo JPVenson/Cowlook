@@ -76,6 +76,8 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(TaskChangeRequest))]
 [JsonSerializable(typeof(TaskCompleteRequest))]
 [JsonSerializable(typeof(AddressBookListResponse))]
+[JsonSerializable(typeof(AddressBookSummary))]
+[JsonSerializable(typeof(AddressBookCreateRequest))]
 [JsonSerializable(typeof(ContactQuery))]
 [JsonSerializable(typeof(ContactWindow))]
 [JsonSerializable(typeof(ContactDetail))]

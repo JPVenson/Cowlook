@@ -6,6 +6,7 @@ namespace Cowlook.Contracts;
 /// <param name="Name">All parts of the name. If the display name was made from the old one, it follows.</param>
 /// <param name="Emails">The whole list.</param>
 /// <param name="Phones">The whole list.</param>
+/// <param name="Addresses">The whole list.</param>
 public sealed record ContactChangeRequest(
     ContactName? Name = null,
     [DisplayText(255)] string? DisplayName = null,
@@ -15,4 +16,7 @@ public sealed record ContactChangeRequest(
     [StringLength(255)] string? Department = null,
     [StringLength(255)] string? JobTitle = null,
     [StringLength(16_000)] string? Notes = null,
-    bool RemovePhoto = false);
+    bool RemovePhoto = false,
+    [ItemCount(20)] IReadOnlyList<ContactAddress>? Addresses = null,
+    ContactBirthday? Birthday = null,
+    bool RemoveBirthday = false);

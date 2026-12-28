@@ -1,5 +1,6 @@
 using System.Net;
 using Cowlook.Contracts;
+using Cowlook.Core.Repositories;
 using Cowlook.Server.Services.Groupware;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -45,6 +46,77 @@ public sealed class ContactTests(CowlookServer server)
         await client.DeleteAsync($"contacts/{request.Id}");
         using var gone = await client.Browser.GetAsync($"api/v1/contacts/{request.Id}", _token);
         await gone.AssertProblemAsync(404, ProblemCodes.NotFound);
+    }
+
+    [Fact]
+    public async Task Postal_addresses_and_birthdays_are_kept_and_cleared()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var address = new ContactAddress("Quay 1\nBuilding B", "20457", "Hamburg", null, "Germany", Extension: "2nd floor", Use: "work");
+        var draft = new ContactDraft(new("Ann", "Pier"), Addresses: [address], Birthday: new(2, 29));
+        var created = await client.SendAsync("POST", "contacts", new(Guid.CreateVersion7(), null, draft), Contract.ContactCreateRequest, Contract.ContactDetail);
+        Assert.Equal([address], created.Addresses!);
+        Assert.Equal(new ContactBirthday(2, 29), created.Birthday);
+        var id = created.Summary.ContactId;
+        Assert.Equal(id, Assert.Single((await client.SendAsync("POST", "contacts/query", new(Text: "hamburg quay"), Contract.ContactQuery, Contract.ContactWindow)).Items).ContactId);
+
+        // Something else changes, and both stay.
+        var changed = await ChangeAsync(new(Notes: "Harbour master"));
+        Assert.Equal([address], changed.Addresses!);
+        Assert.Equal(new ContactBirthday(2, 29), changed.Birthday);
+        changed = await ChangeAsync(new(Birthday: new(5, 17, 1990), Addresses: [address with { City = "Kiel" }, new(City: "Rome", Label: "Summer")]));
+        Assert.Equal((new ContactBirthday(5, 17, 1990), "Kiel", "Summer"), (changed.Birthday, changed.Addresses![0].City, changed.Addresses[1].Label));
+        changed = await ChangeAsync(new(Addresses: [], RemoveBirthday: true));
+        Assert.Empty(changed.Addresses!);
+        Assert.Null(changed.Birthday);
+
+        foreach (var (wrong, pointer) in new (ContactDraft, string)[] { (draft with { Birthday = new(2, 29, 2027) }, "/contact/birthday/day"), (draft with { Addresses = [new(Use: "home")] }, "/contact/addresses/0") })
+        {
+            using var refused = await client.SendAsync("POST", "contacts", new(Guid.CreateVersion7(), null, wrong), Contract.ContactCreateRequest);
+            Assert.Equal([pointer], (await refused.AssertProblemAsync(400, ProblemCodes.ValidationFailed)).Pointers());
+        }
+
+        Task<ContactDetail> ChangeAsync(ContactChangeRequest change) => client.SendAsync("PATCH", $"contacts/{id}", change, Contract.ContactChangeRequest, Contract.ContactDetail);
+    }
+
+    [Fact]
+    public async Task An_address_book_is_created_under_the_id_of_the_client()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var request = new AddressBookCreateRequest(Guid.CreateVersion7(), client.Calendar.AccountId, "Agents");
+        var book = await CreateAsync();
+        Assert.Equal((request.Id, "Agents", "personal", true, false), (book.Id, book.Name, book.Kind, book.CanWrite, book.IsDefault));
+        Assert.Equal(request.Id, (await CreateAsync()).Id);
+        var contact = await client.SendAsync("POST", "contacts", new(Guid.CreateVersion7(), request.Id, new(Company: "Ropes Ltd")), Contract.ContactCreateRequest, Contract.ContactDetail);
+        Assert.Equal(request.Id, contact.Summary.AddressBookId);
+        await client.SynchronizeAsync();
+        var books = (await client.GetAsync("address-books", Contract.AddressBookListResponse)).Items;
+        Assert.Equal([("Agents", 1, true, false), ("Contacts", 0, true, true)], books.Select(item => (item.Name, item.ContactCount, item.IsLoaded, item.IsDefault)));
+
+        // It comes first by its name, and new contacts still go where they went before.
+        contact = await client.SendAsync("POST", "contacts", new(Guid.CreateVersion7(), null, new(Company: "Sails Ltd")), Contract.ContactCreateRequest, Contract.ContactDetail);
+        Assert.Equal(books.Single(item => item.IsDefault).Id, contact.Summary.AddressBookId);
+
+        Task<AddressBookSummary> CreateAsync() => client.SendAsync("POST", "address-books", request, Contract.AddressBookCreateRequest, Contract.AddressBookSummary);
+    }
+
+    [Fact]
+    public async Task A_recipient_is_found_among_contacts_then_people_written_to_then_senders()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        await client.User.DeliverAsync(server, "INBOX", MailServer.Letter("Hi", from: "Anna Writer <anna@writer.example>"), MailServer.Letter("Again", from: "Anton Old <ANTON@example.org>"));
+        await server.Services.InScopeAsync(client.User.Scope, async services =>
+        {
+            await using var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(_token);
+            await services.GetRequiredService<IPeopleRepository>().NoteUsedAsync(client.User.Scope, [new("Andy Used", "andy@example.org")], DateTimeOffset.UtcNow, _token);
+            await transaction.CommitAsync(_token);
+        });
+        await client.SendAsync("POST", "contacts", new(Guid.CreateVersion7(), null, new(new("Anton", "Contact"), Emails: [new("anton@example.org")])), Contract.ContactCreateRequest, Contract.ContactDetail);
+        await client.SendAsync("POST", "contacts", new(Guid.CreateVersion7(), null, new(new("Zed", "Other"), Emails: [new("zed@another.example")])), Contract.ContactCreateRequest, Contract.ContactDetail);
+
+        // The name comes from the contact, and somebody whose domain begins like that is not meant.
+        var found = await client.GetAsync("people?q=an", Contract.PeopleList);
+        Assert.Equal([new("Anton Contact", "anton@example.org"), new("Andy Used", "andy@example.org"), new MailAddress("Anna Writer", "anna@writer.example")], found.Items);
     }
 
     [Fact]

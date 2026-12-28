@@ -77,7 +77,7 @@ public sealed partial class IsolationTests
             RunAsync(services.GetRequiredService<IReminderStateRepository>().DeleteExpiredAsync(new(scope.PrincipalId, victim.Account), Never.AddYears(1), _token)),
         ["IContactRepository.ListBooksAsync(PrincipalScope)"] = async (services, scope, _) => await Contacts(services).ListBooksAsync(scope, _token),
         ["IContactRepository.ReplaceBooksAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Contacts(services).ReplaceBooksAsync(
-            new(scope.PrincipalId, victim.Account), [], Now, _token)),
+            new(scope.PrincipalId, victim.Account), [], new Dictionary<string, AddressBookId>(), Now, _token)),
         ["IContactRepository.SetCheckpointAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Contacts(services).SetCheckpointAsync(
             new(scope.PrincipalId, victim.Account), victim.Groupware.Book, new("stolen", 1, "stolen"), Now, _token)),
         ["IContactRepository.ListAsync(PrincipalScope)"] = async (services, scope, victim) => await Contacts(services).ListAsync(scope, [victim.Groupware.Book], [], null, 0, 100, _token),

@@ -1,6 +1,3 @@
-using Cowlook.Core.Identifiers;
-using Cowlook.Server.Services.Sync;
-using Microsoft.Extensions.DependencyInjection;
 using MimeKit;
 
 namespace Cowlook.Integration.Tests;
@@ -32,11 +29,4 @@ internal static class Invitations
         letter.Body = new MultipartAlternative { new TextPart("plain") { Text = title }, part };
         return letter;
     }
-
-    /// <summary>
-    /// Dovecot does not count the folder again that a connection has open, and opening a message leaves its folder open. New mail in it
-    /// would stay unseen, so another folder is opened.
-    /// </summary>
-    public static Task LeaveFolderAsync(IServiceProvider services, AccountScope account) => services.GetRequiredService<IMailboxEngine>().RunAsync(
-        account, JobPriority.Interactive, (store, _) => store.ListUidsAsync("Sent", onlyUnread: false, CancellationToken.None), CancellationToken.None);
 }

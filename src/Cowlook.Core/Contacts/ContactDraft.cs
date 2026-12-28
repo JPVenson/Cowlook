@@ -13,6 +13,10 @@ public sealed record ContactDraft
 
     public IReadOnlyList<ContactPhone> Phones { get; init; } = [];
 
+    public IReadOnlyList<ContactAddress> Addresses { get; init; } = [];
+
+    public ContactBirthday? Birthday { get; init; }
+
     public ContactOrganization? Organization { get; init; }
 
     public string? JobTitle { get; init; }

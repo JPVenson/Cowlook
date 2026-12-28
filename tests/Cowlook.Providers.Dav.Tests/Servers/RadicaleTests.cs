@@ -23,22 +23,6 @@ public sealed class RadicaleTests : IDisposable
     public Task Resources_are_moved() => Contract.ResourcesAreMovedAsync();
 
     [Fact]
-    public async Task An_address_book_is_made_once()
-    {
-        var contacts = _server.Open("alice@example.test", "cowlook-dev-only").Contacts;
-        var id = Guid.NewGuid();
-        var book = await contacts.CreateAddressBookAsync(id, "cowlook test", TestContext.Current.CancellationToken);
-        Assert.Equal(("cowlook test", true), (book.Name, book.IsWritable));
-        Assert.Equal(book.Key, (await contacts.CreateAddressBookAsync(id, "other", TestContext.Current.CancellationToken)).Key);
-
-        // The interfaces have no way to delete it, because nobody needs one.
-        using var client = new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.Zero });
-        client.DefaultRequestHeaders.Authorization = new("Basic", Convert.ToBase64String("alice@example.test:cowlook-dev-only"u8));
-        using var response = await client.DeleteAsync(new Uri(_server.Options.BaseUrl, book.Key), TestContext.Current.CancellationToken);
-        Assert.True(response.IsSuccessStatusCode);
-    }
-
-    [Fact]
     public Task Changes_are_found_with_change_tokens() => Contract.ChangesAreFoundAsync();
 
     [Fact]

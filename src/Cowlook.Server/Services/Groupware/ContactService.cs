@@ -10,7 +10,8 @@ using Model = Cowlook.Core.Contacts;
 namespace Cowlook.Server.Services.Groupware;
 
 internal sealed class ContactService(
-    IContactRepository contacts, IGroupwareEngine engine, ContactIndexer indexer, Model.IContactCardEditor editor, TimeProvider clock) : IContactService
+    IContactRepository contacts, IAccountRepository accounts, IGroupwareEngine engine, IServiceScopeFactory scopes, ObjectIndexer objects, ContactIndexer indexer,
+    Model.IContactCardEditor editor, TimeProvider clock) : IContactService
 {
     private const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#";
 
@@ -20,6 +21,22 @@ internal sealed class ContactService(
         var usual = FindDefault(books)?.Id;
         return [.. books.Select(book => new AddressBookSummary(book.Id.Value, book.AccountId.Value, book.Listed.Name, book.Listed.Kind.ToName(), book.Listed.IsWritable,
             book.Id == usual, book.ContactCount, book.ComparedAt is not null))];
+    }
+
+    public async Task<AddressBookSummary> CreateBookAsync(PrincipalScope scope, AddressBookCreateRequest request, CancellationToken cancellationToken)
+    {
+        var account = (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == request.AccountId)?.Scope ?? throw new ResourceNotFoundException("account");
+        if ((await contacts.ListBooksAsync(scope, cancellationToken)).All(book => book.Id.Value != request.Id))
+        {
+            await engine.RunAsync(account, async (providers, _) =>
+            {
+                await providers.Contacts.CreateAddressBookAsync(request.Id, request.Name.Trim(), CancellationToken.None);
+                await new GroupwareReader(account, scopes, objects, indexer, clock).ListBooksAsync(providers.Contacts, CancellationToken.None);
+                return true;
+            }, cancellationToken);
+        }
+
+        return (await ListBooksAsync(scope, cancellationToken)).FirstOrDefault(book => book.Id == request.Id) ?? throw new GroupwareRefusedException(ProblemCodes.AlreadyExists);
     }
 
     public async Task<ContactWindow> QueryAsync(PrincipalScope scope, ContactQuery query, CancellationToken cancellationToken)
@@ -71,6 +88,8 @@ internal sealed class ContactService(
             Name = name,
             Emails = ToEmails(draft.Emails ?? [], "/contact/emails"),
             Phones = ToPhones(draft.Phones ?? []),
+            Addresses = ToAddresses(draft.Addresses ?? [], "/contact/addresses"),
+            Birthday = ToBirthday(draft.Birthday, "/contact/birthday"),
             Organization = ToOrganization(draft.Company, draft.Department),
             JobTitle = Clean(draft.JobTitle),
             Note = Clean(draft.Notes)
@@ -115,6 +134,8 @@ internal sealed class ContactService(
                 Name = GroupwareInput.ChangeIf(request.Name is not null, name),
                 Emails = emails,
                 Phones = request.Phones is { } phones ? ToPhones(phones) : null,
+                Addresses = request.Addresses is { } addresses ? ToAddresses(addresses, "/addresses") : null,
+                Birthday = GroupwareInput.ChangeIf(request.Birthday is not null || request.RemoveBirthday, request.RemoveBirthday ? null : ToBirthday(request.Birthday, "/birthday")),
                 Organization = GroupwareInput.ChangeIf(request.Company is not null || request.Department is not null, organization),
                 JobTitle = GroupwareInput.ToChange(request.JobTitle),
                 Note = GroupwareInput.ToChange(request.Notes),
@@ -130,7 +151,7 @@ internal sealed class ContactService(
         indexer.ReadPhoto((await FindAsync(contacts, scope, new(id), cancellationToken)).Raw!) ?? throw new ResourceNotFoundException("photo");
 
     private static AddressBookDto? FindDefault(IReadOnlyList<AddressBookDto> books) =>
-        books.FirstOrDefault(book => book.Listed is { IsWritable: true, Kind: Model.AddressBookKind.Personal }) ?? books.FirstOrDefault(book => book.Listed.IsWritable);
+        books.FirstOrDefault(book => book.Listed.IsDefault) ?? books.FirstOrDefault(book => book.Listed.IsWritable);
 
     private static void CheckWritable(AddressBookDto book)
     {
@@ -162,6 +183,15 @@ internal sealed class ContactService(
 
     private static IReadOnlyList<Model.ContactPhone> ToPhones(IReadOnlyList<ContactPhone> phones) => [.. phones.Select(phone => new Model.ContactPhone(phone.Number.Trim(),
         GroupwareInput.ToValue<Model.PhoneKind>(phone.Kind), GroupwareInput.ToValue<Model.ContactValueUse>(phone.Use), phone.IsPreferred, Clean(phone.Label)))];
+
+    private static IReadOnlyList<Model.ContactAddress> ToAddresses(IReadOnlyList<ContactAddress> addresses, string pointer) => [.. addresses.Select((address, index) =>
+        new Model.ContactAddress(Clean(address.Street)?.ReplaceLineEndings("\n"), Clean(address.PostalCode), Clean(address.City), Clean(address.Region), Clean(address.Country), Clean(address.PostOfficeBox),
+            Clean(address.Extension), GroupwareInput.ToValue<Model.ContactValueUse>(address.Use), address.IsPreferred, Clean(address.Label)) is { IsEmpty: false } result
+            ? result : throw GroupwareRefusedException.Invalid($"{pointer}/{index}", "The address is empty."))];
+
+    private static Model.ContactBirthday? ToBirthday(ContactBirthday? birthday, string pointer) => birthday is null ? null
+        : birthday.Day <= DateTime.DaysInMonth(birthday.Year ?? 2000, birthday.Month) ? new(birthday.Year, birthday.Month, birthday.Day)
+        : throw GroupwareRefusedException.Invalid($"{pointer}/day", "The month has no such day.");
 
     private static ContactSummary ToSummary(ContactDto contact, AddressBookDto book)
     {
@@ -254,7 +284,10 @@ internal sealed class ContactService(
                 var known = ReferenceOf(member) is { } reference ? members.GetValueOrDefault(reference) : null;
                 return new ContactMember(member.Name ?? known?.Summary.DisplayName, member.Address ?? (known?.Summary.Emails is [var email, ..] ? email : null), known?.Id.Value);
             })],
-            contact.LastModifiedAt?.ToDateTimeOffset());
+            contact.LastModifiedAt?.ToDateTimeOffset(),
+            [.. contact.Addresses.Select(address => new ContactAddress(address.Street, address.PostalCode, address.City, address.Region, address.Country, address.PostOfficeBox, address.Extension,
+                address.Use.ToName(), address.IsPreferred, address.Label))],
+            contact.Birthday is { } birthday ? new(birthday.Month, birthday.Day, birthday.Year) : null);
     }
 
     private static string? ReferenceOf(Model.ContactMember member) => member.Reference is not { } reference ? null

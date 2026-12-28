@@ -79,30 +79,31 @@ internal sealed class GroupwareStore(
         await publisher.PublishAsync(scope, new Dictionary<string, IReadOnlyList<Guid>?> { [type] = containers }, cancellationToken);
     }
 
-    /// <summary>Counter value of the last change of the list of calendars.</summary>
-    public async Task<long> GetListPositionAsync(AccountScope scope, CancellationToken cancellationToken) =>
-        (await changes.ListAsync(new(scope.PrincipalId), cancellationToken)).Single(entry => entry.AccountId == scope.AccountId).Changed.GetValueOrDefault(StateTypes.Calendar);
+    /// <summary>Counter value of the last change of the list of calendars or of address books.</summary>
+    /// <param name="type"><see cref="StateTypes.Calendar"/> or <see cref="StateTypes.AddressBook"/>.</param>
+    public async Task<long> GetListPositionAsync(AccountScope scope, string type, CancellationToken cancellationToken) =>
+        (await changes.ListAsync(new(scope.PrincipalId), cancellationToken)).Single(entry => entry.AccountId == scope.AccountId).Changed.GetValueOrDefault(type);
 
-    /// <summary>Stores a list of calendars, unless somebody has changed the stored one since the server was asked.</summary>
+    /// <summary>Stores a list of calendars or address books, unless somebody has changed the stored one since the server was asked.</summary>
     /// <param name="position">Of <see cref="GetListPositionAsync"/>, read before the server was asked.</param>
     /// <returns>False if the list is out of date and has to be read again.</returns>
-    public async Task<bool> TryReplaceListAsync(AccountScope scope, long position, Func<Task> work, CancellationToken cancellationToken)
+    public async Task<bool> TryReplaceListAsync(AccountScope scope, string type, long position, Func<Task> work, CancellationToken cancellationToken)
     {
         await using (var transaction = await unitOfWork.BeginAsync(cancellationToken))
         {
-            // Any counter takes the lock. This one is announced to nobody, and it leaves the one of the calendars to be compared.
+            // Any counter takes the lock. This one is announced to nobody, and it leaves the one of the list to be compared.
             await changes.AdvanceAsync(scope, StateTypes.Older, cancellationToken);
-            if (await GetListPositionAsync(scope, cancellationToken) != position)
+            if (await GetListPositionAsync(scope, type, cancellationToken) != position)
             {
                 return false;
             }
 
-            await changes.AdvanceAsync(scope, StateTypes.Calendar, cancellationToken);
+            await changes.AdvanceAsync(scope, type, cancellationToken);
             await work();
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await publisher.PublishAsync(scope, new Dictionary<string, IReadOnlyList<Guid>?> { [StateTypes.Calendar] = null }, cancellationToken);
+        await publisher.PublishAsync(scope, new Dictionary<string, IReadOnlyList<Guid>?> { [type] = null }, cancellationToken);
         return true;
     }
 

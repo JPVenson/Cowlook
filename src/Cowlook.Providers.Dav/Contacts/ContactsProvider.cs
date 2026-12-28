@@ -49,8 +49,21 @@ internal sealed class ContactsProvider(DavSession session, DavOptions options) :
                 new XElement(DavNames.ResourceType, new XElement(DavNames.Dav + "collection"), new XElement(DavNames.AddressBook)),
                 new XElement(DavNames.DisplayName, name))))
         }, cancellationToken);
-        return (await ListAddressBooksAsync(cancellationToken)).FirstOrDefault(book => book.Key == path)
+        var book = (await ListAddressBooksAsync(cancellationToken)).FirstOrDefault(book => book.Key == path)
             ?? throw (response.IsSuccess ? new ProviderException(ProviderErrorKind.ProtocolViolation, "The new address book cannot be found.") : DavErrors.From(response));
+        if (!response.IsSuccess || book.Name == name)
+        {
+            return book;
+        }
+
+        // SOGo makes the address book and ignores its name.
+        var answer = await Session.QueryAsync(new("PROPPATCH", path)
+        {
+            Xml = new(DavNames.Dav + "propertyupdate", new XElement(DavNames.Dav + "set", new XElement(DavNames.Dav + "prop", new XElement(DavNames.DisplayName, name))))
+        }, cancellationToken);
+        return answer.Resources.Any(resource => resource.Properties.ContainsKey(DavNames.DisplayName))
+            ? book with { Name = name }
+            : throw new ProviderException(ProviderErrorKind.Rejected, "The server does not store the name.");
     }
 
     protected override async Task<IReadOnlyList<string>> GetHomesAsync(CancellationToken cancellationToken) =>
@@ -93,6 +106,6 @@ internal sealed class ContactsProvider(DavSession session, DavOptions options) :
             : null;
         var canWrite = privileges?.Overlaps(["write", "write-content", "bind"]) ?? kind == AddressBookKind.Personal;
         return new(path, resource.Text(DavNames.DisplayName) ?? DavPath.Name(path), kind, canWrite && kind != AddressBookKind.Directory,
-            ReadTag(resource), Session.Profile.CardVersion);
+            ReadTag(resource), Session.Profile.CardVersion, Session.Profile.HasFixedLayout && kind == AddressBookKind.Personal && DavPath.Name(path) == "personal");
     }
 }

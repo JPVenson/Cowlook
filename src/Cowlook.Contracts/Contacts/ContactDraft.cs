@@ -12,4 +12,6 @@ public sealed record ContactDraft(
     [StringLength(255)] string? Company = null,
     [StringLength(255)] string? Department = null,
     [StringLength(255)] string? JobTitle = null,
-    [StringLength(16_000)] string? Notes = null);
+    [StringLength(16_000)] string? Notes = null,
+    [ItemCount(20)] IReadOnlyList<ContactAddress>? Addresses = null,
+    ContactBirthday? Birthday = null);

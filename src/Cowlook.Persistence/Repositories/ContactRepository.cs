@@ -20,20 +20,33 @@ internal sealed class ContactRepository(CowlookDbContext database) : IContactRep
             .OrderBy(row => row.Account!.SortOrder).ThenBy(row => row.AccountId)
             .Select(row => new
             {
-                Book = row, row.Container!.RemoteKey,
+                Book = row, row.Container!.RemoteKey, IsDefault = row.Container.Role == ContainerEntity.Default,
                 Count = database.Contacts.Count(contact => contact.AccountId == row.AccountId && contact.AddressBookId == row.Id && contact.Kind != null)
             }).AsNoTracking().ToArrayAsync(cancellationToken);
         return [.. rows.Select(row => new AddressBookDto(new(row.Book.Id), new(row.Book.AccountId),
-                new(row.RemoteKey, row.Book.Name, row.Book.Kind, row.Book.IsWritable, row.Book.CardVersion), row.Count,
+                new(row.RemoteKey, row.Book.Name, row.Book.Kind, row.Book.IsWritable, row.Book.CardVersion, row.IsDefault), row.Count,
                 StoredCheckpoint.Read(row.Book.Checkpoint), row.Book.ComparedAt))
             .OrderBy(book => book.Listed.Kind).ThenBy(book => book.Listed.Name, StringComparer.OrdinalIgnoreCase).ThenBy(book => book.Id.Value)];
     }
 
-    public async Task ReplaceBooksAsync(
-        AccountScope scope, IReadOnlyList<ListedAddressBookDto> books, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task ReplaceBooksAsync(AccountScope scope, IReadOnlyList<ListedAddressBookDto> books, IReadOnlyDictionary<string, AddressBookId> ids, DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
         var containers = await new ContainerStore(database, scope, ContainerEntity.AddressBook).MatchAsync(
-            [.. books.Select(book => book.RemoteKey)], new Dictionary<string, Guid>(), now, cancellationToken);
+            [.. books.Select(book => book.RemoteKey)], ids.ToDictionary(pair => pair.Key, pair => pair.Value.Value), now, cancellationToken);
+        var chosen = books.FirstOrDefault(book => book.IsDefault)?.RemoteKey;
+        foreach (var container in containers.Where(pair => pair.Key != chosen).Select(pair => pair.Value))
+        {
+            container.Role = null;
+        }
+
+        // A role is unique, so whoever loses it gives it up before somebody else gets it.
+        await database.SaveChangesAsync(cancellationToken);
+        if (chosen is not null)
+        {
+            containers[chosen].Role = ContainerEntity.Default;
+        }
+
         var listed = containers.Values.Select(container => container.Id).ToHashSet();
         await BooksOf(scope).Where(row => !listed.Contains(row.Id)).ExecuteDeleteAsync(cancellationToken);
         var rows = await BooksOf(scope).AsTracking().ToDictionaryAsync(row => row.Id, cancellationToken);

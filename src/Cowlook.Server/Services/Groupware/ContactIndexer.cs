@@ -29,6 +29,7 @@ internal sealed class ContactIndexer(IContactCardParser parser)
             contact.DisplayName, contact.Name?.Given, contact.Name?.Family, contact.Name?.Additional, contact.Nickname, contact.Organization?.Name,
             contact.JobTitle, contact.Note, .. contact.Organization?.Units ?? [], .. contact.Emails.Select(email => email.Address),
             .. contact.Phones.Select(phone => phone.Number), .. contact.Phones.Select(phone => string.Concat(phone.Number.Where(char.IsAsciiDigit))),
+            .. contact.Addresses.SelectMany(address => new[] { address.Street, address.PostalCode, address.City, address.Region, address.Country }),
             .. contact.Members.SelectMany(member => new[] { member.Name, member.Address })
         ];
         return new(contact.Kind, contact.DisplayName, ToSortName(contact),

@@ -3,6 +3,7 @@ using Cowlook.Core.Contacts;
 using Cowlook.Providers.Dav.Calendars;
 using Cowlook.Providers.Dav.Text;
 using NodaTime;
+using NodaTime.Text;
 
 namespace Cowlook.Providers.Dav.Contacts;
 
@@ -24,6 +25,8 @@ internal sealed class ContactCardEditor : IContactCardEditor
             Name = new(draft.Name),
             Emails = draft.Emails,
             Phones = draft.Phones,
+            Addresses = draft.Addresses,
+            Birthday = new(draft.Birthday),
             Organization = new(draft.Organization),
             JobTitle = new(draft.JobTitle),
             Note = new(draft.Note)
@@ -82,6 +85,25 @@ internal sealed class ContactCardEditor : IContactCardEditor
             UpdateLines(card, "TEL", phones, ContactCardReader.ReadPhone, (left, right) => left.Number == right.Number, phone => phone.Label,
                 (line, phone) => WithTypes(line ?? ContentLine.CreateText("TEL", phone.Number),
                     UseType(phone.Use), PhoneType(phone.Kind), phone.IsPreferred, isVersion4));
+        }
+
+        if (patch.Addresses is { } addresses)
+        {
+            UpdateLines(card, "ADR", addresses, ContactCardReader.ReadPostalAddress, HaveSamePlace, address => address.Label,
+                (line, address) => WithTypes(line ?? ContentLine.Create("ADR", string.Join(';', PartsOf(address).Select(part => ContentText.Escape(part ?? "")))),
+                    UseType(address.Use), null, address.IsPreferred, isVersion4));
+        }
+
+        if (patch.Birthday is { } birthday && birthday.Value != ContactCardReader.ReadBirthday(card))
+        {
+            if (birthday.Value is { } date)
+            {
+                card.Set(CreateBirthday(date, isVersion4));
+            }
+            else
+            {
+                card.RemoveAll("BDAY");
+            }
         }
 
         if (patch.Organization is { } organization && !HaveSameText(organization.Value, ContactCardReader.ReadOrganization(card)))
@@ -190,6 +212,27 @@ internal sealed class ContactCardEditor : IContactCardEditor
         {
             rest.ForEach(card.Remove);
         }
+    }
+
+    /// <summary>In the order of the property ADR.</summary>
+    private static string?[] PartsOf(ContactAddress address) =>
+        [address.PostOfficeBox, address.Extension, address.Street, address.City, address.Region, address.PostalCode, address.Country];
+
+    private static bool HaveSamePlace(ContactAddress left, ContactAddress right) =>
+        PartsOf(left).Select(part => part ?? "").SequenceEqual(PartsOf(right).Select(part => part ?? ""), StringComparer.Ordinal);
+
+    private static ContentLine CreateBirthday(ContactBirthday date, bool isVersion4)
+    {
+        var day = new LocalDate(date.Year ?? ContactCardReader.LeapYear, date.Month, date.Day);
+        if (isVersion4)
+        {
+            return ContentLine.Create("BDAY", date.Year is null ? "--" + CalendarValues.FormatDate(day)[4..] : CalendarValues.FormatDate(day));
+        }
+
+        var text = LocalDatePattern.Iso.Format(day);
+        return date.Year is null
+            ? ContentLine.Create("BDAY", text, ContentParameter.Create(ContactCardReader.OmittedYear, text[..4]))
+            : ContentLine.Create("BDAY", text);
     }
 
     private static ContentLine CreateEmail(bool isVersion4) => isVersion4

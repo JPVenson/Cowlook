@@ -77,7 +77,7 @@ internal sealed class GroupwareReader(
     private async Task<(IReadOnlyList<CalendarDto> Calendars, IReadOnlyDictionary<string, string?> Markers)?> TryListCalendarsAsync(
         ICalendarProvider provider, GroupwareAccountDto info, CancellationToken cancellationToken)
     {
-        var position = await InScopeAsync(services => services.GetRequiredService<GroupwareStore>().GetListPositionAsync(account, cancellationToken));
+        var position = await InScopeAsync(services => services.GetRequiredService<GroupwareStore>().GetListPositionAsync(account, StateTypes.Calendar, cancellationToken));
         var remote = await provider.ListCalendarsAsync(cancellationToken);
         if (remote.Count == 0 && info.CanCreateCalendars)
         {
@@ -95,9 +95,9 @@ internal sealed class GroupwareReader(
             var known = await repository.ListAsync(_principal, cancellationToken);
             if (!known.Select(calendar => calendar.Listed).ToHashSet().SetEquals(listed))
             {
-                var isStored = await services.GetRequiredService<GroupwareStore>().TryReplaceListAsync(account, position, async () =>
+                var isStored = await services.GetRequiredService<GroupwareStore>().TryReplaceListAsync(account, StateTypes.Calendar, position, async () =>
                 {
-                    await repository.ReplaceAllAsync(account, listed, FindIds(listed), SuggestPreferences(listed, known), clock.GetUtcNow(), cancellationToken);
+                    await repository.ReplaceAllAsync(account, listed, FindIds(listed.Select(calendar => calendar.RemoteKey), id => new CalendarId(id)), SuggestPreferences(listed, known), clock.GetUtcNow(), cancellationToken);
                     await FollowAsync(repository, known, cancellationToken);
                 }, cancellationToken);
                 if (!isStored)
@@ -131,12 +131,12 @@ internal sealed class GroupwareReader(
         .OrderBy(calendar => calendar.Capabilities.HasFlag(CalendarCapabilities.ManageCalendar)).ThenBy(calendar => calendar.Key, StringComparer.Ordinal).FirstOrDefault();
 
     /// <summary>
-    /// A calendar that cowlook has made is named after the id its client chose. It gets that id whoever sees it first, the command that
-    /// made it or a synchronisation beside it.
+    /// A calendar or an address book that cowlook has made is named after the id its client chose. It gets that id whoever sees it first,
+    /// the command that made it or a synchronisation beside it.
     /// </summary>
-    private static Dictionary<string, CalendarId> FindIds(List<ListedCalendarDto> listed) => listed
-        .Select(calendar => (calendar.RemoteKey, IsId: Guid.TryParseExact(calendar.RemoteKey.TrimEnd('/').Split('/')[^1], "D", out var id) && id.Version == 7, Id: id))
-        .Where(item => item.IsId).DistinctBy(item => item.Id).ToDictionary(item => item.RemoteKey, item => new CalendarId(item.Id), StringComparer.Ordinal);
+    private static Dictionary<string, T> FindIds<T>(IEnumerable<string> keys, Func<Guid, T> toId) => keys
+        .Select(key => (Key: key, IsId: Guid.TryParseExact(key.TrimEnd('/').Split('/')[^1], "D", out var id) && id.Version == 7, Id: id))
+        .Where(item => item.IsId).DistinctBy(item => item.Id).ToDictionary(item => item.Key, item => toId(item.Id), StringComparer.Ordinal);
 
     private static Dictionary<string, CalendarPreferenceDto> SuggestPreferences(List<ListedCalendarDto> listed, IReadOnlyList<CalendarDto> known)
     {
@@ -270,13 +270,13 @@ internal sealed class GroupwareReader(
 
     private async Task ReadBooksAsync(IContactsProvider provider, CancellationToken cancellationToken)
     {
-        var remote = await provider.ListAddressBooksAsync(cancellationToken);
-        if (remote.All(book => book.Kind != AddressBookKind.Personal))
+        var (books, markers) = await ListBooksAsync(provider, cancellationToken);
+        if (books.All(book => book.Listed.Kind != AddressBookKind.Personal))
         {
             try
             {
                 await provider.CreateAddressBookAsync(Guid.CreateVersion7(), "Contacts", cancellationToken);
-                remote = await provider.ListAddressBooksAsync(cancellationToken);
+                (books, markers) = await ListBooksAsync(provider, cancellationToken);
             }
             catch (ProviderException exception) when (exception.Kind is ProviderErrorKind.NotSupported or ProviderErrorKind.PermissionDenied or ProviderErrorKind.Rejected)
             {
@@ -284,24 +284,49 @@ internal sealed class GroupwareReader(
             }
         }
 
-        var listed = remote.Select(book => new ListedAddressBookDto(book.Key, book.Name, book.Kind, book.IsWritable, book.CardVersion)).ToList();
-        var books = await InScopeAsync(async services =>
-        {
-            var repository = services.GetRequiredService<IContactRepository>();
-            var known = await repository.ListBooksAsync(_principal, cancellationToken);
-            if (!known.Select(book => book.Listed).ToHashSet().SetEquals(listed))
-            {
-                await services.GetRequiredService<GroupwareStore>().ChangeAsync(account, StateTypes.AddressBook, null,
-                    _ => repository.ReplaceBooksAsync(account, listed, clock.GetUtcNow(), cancellationToken), cancellationToken);
-                known = await repository.ListBooksAsync(_principal, cancellationToken);
-            }
-
-            return known;
-        });
         foreach (var book in books)
         {
-            await SkipIfGoneAsync(() => ReadBookAsync(provider, book, remote.First(item => item.Key == book.Listed.RemoteKey).ChangeMarker, cancellationToken));
+            await SkipIfGoneAsync(() => ReadBookAsync(provider, book, markers[book.Listed.RemoteKey], cancellationToken));
         }
+    }
+
+    /// <summary>The server's own choice, otherwise the present one. An address book that is added later never takes its place.</summary>
+    private static string? FindDefaultBook(IReadOnlyList<RemoteAddressBook> remote, IReadOnlyList<AddressBookDto> known)
+    {
+        var usable = remote.Where(book => book is { IsWritable: true, Kind: AddressBookKind.Personal }).ToList();
+        return (usable.Find(book => book.IsDefault) ?? usable.Find(book => known.Any(other => other.Listed.IsDefault && other.Listed.RemoteKey == book.Key))
+            ?? usable.MinBy(book => book.Key, StringComparer.Ordinal))?.Key;
+    }
+
+    /// <summary>Reads the list of address books and stores it if it has changed.</summary>
+    public async Task<(IReadOnlyList<AddressBookDto> Books, IReadOnlyDictionary<string, string?> Markers)> ListBooksAsync(IContactsProvider provider, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; attempt < ListAttempts; attempt++)
+        {
+            var position = await InScopeAsync(services => services.GetRequiredService<GroupwareStore>().GetListPositionAsync(account, StateTypes.AddressBook, cancellationToken));
+            var remote = await provider.ListAddressBooksAsync(cancellationToken);
+            var books = await InScopeAsync(async services =>
+            {
+                var repository = services.GetRequiredService<IContactRepository>();
+                var known = await repository.ListBooksAsync(_principal, cancellationToken);
+                var usual = FindDefaultBook(remote, known);
+                var listed = remote.Select(book => new ListedAddressBookDto(book.Key, book.Name, book.Kind, book.IsWritable, book.CardVersion, book.Key == usual)).ToList();
+                if (known.Select(book => book.Listed).ToHashSet().SetEquals(listed))
+                {
+                    return known;
+                }
+
+                return await services.GetRequiredService<GroupwareStore>().TryReplaceListAsync(account, StateTypes.AddressBook, position, () => repository.ReplaceBooksAsync(
+                    account, listed, FindIds(listed.Select(book => book.RemoteKey), id => new AddressBookId(id)), clock.GetUtcNow(), cancellationToken), cancellationToken)
+                    ? await repository.ListBooksAsync(_principal, cancellationToken) : null;
+            });
+            if (books is not null)
+            {
+                return (books, remote.ToDictionary(book => book.Key, book => book.ChangeMarker));
+            }
+        }
+
+        throw new ProviderException(ProviderErrorKind.Transient, "The list of address books changes all the time.");
     }
 
     private async Task ReadBookAsync(IContactsProvider provider, AddressBookDto book, string? marker, CancellationToken cancellationToken)

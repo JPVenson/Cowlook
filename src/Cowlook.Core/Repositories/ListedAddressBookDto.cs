@@ -2,4 +2,5 @@ using Cowlook.Core.Contacts;
 
 namespace Cowlook.Core.Repositories;
 
-public sealed record ListedAddressBookDto(string RemoteKey, string Name, AddressBookKind Kind, bool IsWritable, ContactCardVersion CardVersion);
+/// <param name="IsDefault">New contacts belong here. At most one address book of an account has it, whatever others are called.</param>
+public sealed record ListedAddressBookDto(string RemoteKey, string Name, AddressBookKind Kind, bool IsWritable, ContactCardVersion CardVersion, bool IsDefault);

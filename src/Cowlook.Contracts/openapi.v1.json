@@ -1194,6 +1194,189 @@
             "session": [ ]
           }
         ]
+      },
+      "post": {
+        "tags": [
+          "Contacts"
+        ],
+        "operationId": "postAddressBooks",
+        "parameters": [
+          {
+            "name": "Cowlook-Client",
+            "in": "header",
+            "description": "Build id of the client.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Cowlook-Principal",
+            "in": "header",
+            "description": "The principal the client works for.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressBookCreateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressBookCreateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressBookCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressBookSummary"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressBookSummary"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressBookSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad-request`, `validation-failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf-rejected`, `permission-denied`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not-found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`already-exists`, `principal-changed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload-too-large`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported-media-type`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`provider-refused`, `unsupported-by-account`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate-limited`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal-error`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`provider-unreachable`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
       }
     },
     "/api/v1/contacts/query": {
@@ -14022,6 +14205,27 @@
           }
         }
       },
+      "AddressBookCreateRequest": {
+        "required": [
+          "id",
+          "accountId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "AddressBookListResponse": {
         "required": [
           "items"
@@ -14872,6 +15076,107 @@
           }
         }
       },
+      "ContactAddress": {
+        "type": "object",
+        "properties": {
+          "street": {
+            "maxLength": 500,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "postalCode": {
+            "maxLength": 50,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "city": {
+            "maxLength": 200,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "region": {
+            "maxLength": 200,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "country": {
+            "maxLength": 200,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "postOfficeBox": {
+            "maxLength": 100,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "extension": {
+            "maxLength": 200,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "use": {
+            "enum": [
+              "home",
+              "work",
+              "other"
+            ],
+            "type": "string",
+            "default": "other"
+          },
+          "isPreferred": {
+            "type": "boolean",
+            "default": false
+          },
+          "label": {
+            "maxLength": 100,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ContactBirthday": {
+        "required": [
+          "month",
+          "day"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
+          "day": {
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
+          "year": {
+            "minimum": 1,
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ContactChangeRequest": {
         "type": "object",
         "properties": {
@@ -14938,6 +15243,29 @@
             ]
           },
           "removePhoto": {
+            "type": "boolean",
+            "default": false
+          },
+          "addresses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ContactAddress"
+            }
+          },
+          "birthday": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContactBirthday"
+              }
+            ]
+          },
+          "removeBirthday": {
             "type": "boolean",
             "default": false
           }
@@ -15057,6 +15385,25 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "addresses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ContactAddress"
+            }
+          },
+          "birthday": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContactBirthday"
+              }
+            ]
           }
         }
       },
@@ -15123,6 +15470,25 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "addresses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ContactAddress"
+            }
+          },
+          "birthday": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContactBirthday"
+              }
             ]
           }
         }
@@ -19496,6 +19862,113 @@
                       "string"
                     ],
                     "format": "date-time"
+                  },
+                  "addresses": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "street": {
+                          "maxLength": 500,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "postalCode": {
+                          "maxLength": 50,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "city": {
+                          "maxLength": 200,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "region": {
+                          "maxLength": 200,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "country": {
+                          "maxLength": 200,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "postOfficeBox": {
+                          "maxLength": 100,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "extension": {
+                          "maxLength": 200,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        },
+                        "use": {
+                          "enum": [
+                            "home",
+                            "work",
+                            "other"
+                          ],
+                          "type": "string",
+                          "default": "other"
+                        },
+                        "isPreferred": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "label": {
+                          "maxLength": 100,
+                          "type": [
+                            "null",
+                            "string"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "birthday": {
+                    "required": [
+                      "month",
+                      "day"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "month": {
+                        "minimum": 1,
+                        "type": "integer",
+                        "format": "int32"
+                      },
+                      "day": {
+                        "minimum": 1,
+                        "type": "integer",
+                        "format": "int32"
+                      },
+                      "year": {
+                        "minimum": 1,
+                        "type": [
+                          "null",
+                          "integer"
+                        ],
+                        "format": "int32"
+                      }
+                    }
                   }
                 }
               }

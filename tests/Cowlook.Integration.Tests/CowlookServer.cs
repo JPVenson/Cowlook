@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using DotNet.Testcontainers.Configurations;
+using DotNet.Testcontainers.Containers;
 using Testcontainers.PostgreSql;
 using Xunit;
 
@@ -22,7 +23,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
 {
     private const string Password = "integration-only";
 
-    private readonly PostgreSqlContainer _postgres;
+    private PostgreSqlContainer _postgres;
     private readonly string _root = Path.Combine(AppContext.BaseDirectory, $"installation-{Guid.NewGuid():N}");
     private string _database = "";
 
@@ -37,13 +38,12 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         // The library starts a helper that removes containers of crashed runs, and waits for its log by wall-clock time.
         // The clock of a WSL machine can step back by seconds, and then it waits in vain. DisposeAsync does the same job.
         TestcontainersSettings.ResourceReaperEnabled = false;
-        _postgres = new PostgreSqlBuilder("postgres:18.7").WithCommand(
-            "-c", "max_connections=500", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off").WithName($"cowlook-integration-{Guid.NewGuid():N}").Build();
+        _postgres = CreatePostgres();
     }
 
     public async ValueTask InitializeAsync()
     {
-        await Task.WhenAll(_postgres.StartAsync(), Mail.StartAsync(), Calendars.StartAsync());
+        await Task.WhenAll(StartPostgresAsync(), Mail.StartAsync(), Calendars.StartAsync());
 
         // What a set-up script would create. Every server of this process finds it through the variable.
         Directory.CreateDirectory(Path.Combine(_root, "keys"));
@@ -60,6 +60,24 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         // The factory is not safe against parallel first use, and the tests run in parallel.
         using var client = CreateClient();
         ApiDocument.Current = new(JsonNode.Parse(await client.GetStringAsync("openapi/v1.json"))!);
+    }
+
+    private static PostgreSqlContainer CreatePostgres() => new PostgreSqlBuilder("postgres:18.7").WithCommand(
+            "-c", "max_connections=500", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off").WithName($"cowlook-integration-{Guid.NewGuid():N}").Build();
+
+    /// <summary>Its own start script waits by the clock on the wall, and ends itself if that one steps back meanwhile.</summary>
+    private async Task StartPostgresAsync()
+    {
+        try
+        {
+            await _postgres.StartAsync();
+        }
+        catch (ContainerNotRunningException)
+        {
+            await _postgres.DisposeAsync();
+            _postgres = CreatePostgres();
+            await _postgres.StartAsync();
+        }
     }
 
     public override async ValueTask DisposeAsync()

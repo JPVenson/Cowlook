@@ -107,8 +107,8 @@ internal sealed class ServerContract(TestServer server, string address, string p
         var first = await cache.SyncAsync(Calendars, calendar.Key);
         Assert.Equal((7, 0), (first.Upserts.Count, first.Removed.Count));
 
-        // Beyond the seconds in which a tag is uncertain a pass finds nothing.
-        await Task.Delay(TimeSpan.FromSeconds(4), Token);
+        // Beyond the seconds in which a tag is uncertain a pass finds nothing. The clock of a WSL machine can step back by two seconds.
+        await Task.Delay(TimeSpan.FromSeconds(8), Token);
         await cache.SyncAsync(Calendars, calendar.Key);
         var marker = (await Calendars.ListCalendarsAsync(Token)).Single(item => item.Key == calendar.Key).ChangeMarker;
         Assert.NotNull(marker);
@@ -219,20 +219,17 @@ internal sealed class ServerContract(TestServer server, string address, string p
     public async Task ContactsAreWrittenAsync()
     {
         var session = server.OpenSession(address, password);
-        var homes = await session.GetHomesAsync(Token);
-        var path = homes.AddressBookHomes[0] + "cowlook-" + Guid.NewGuid().ToString("N") + "/";
-        var made = await session.SendAsync(new("MKCOL", path)
-        {
-            Xml = new(DavNames.Dav + "mkcol", new XElement(DavNames.Dav + "set", new XElement(DavNames.Dav + "prop",
-                new XElement(DavNames.ResourceType, new XElement(DavNames.Dav + "collection"), new XElement(DavNames.AddressBook)),
-                new XElement(DavNames.DisplayName, "cowlook test"))))
-        }, Token);
-        Assert.True(made.IsSuccess, made.Status.ToString());
+        var contacts = _providers.Contacts;
+        var bookId = Guid.NewGuid();
+        var path = (await contacts.CreateAddressBookAsync(bookId, "cowlook ä & test", Token)).Key;
         try
         {
-            var contacts = _providers.Contacts;
             var book = Assert.Single(await contacts.ListAddressBooksAsync(Token), item => item.Key == path);
-            Assert.True(book.IsWritable);
+            Assert.Equal(("cowlook ä & test", true), (book.Name, book.IsWritable));
+
+            // A repeated request finds it and leaves it alone.
+            var again = await contacts.CreateAddressBookAsync(bookId, "other", Token);
+            Assert.Equal((path, book.Name), (again.Key, again.Name));
             var editor = new ContactCardEditor();
             var parser = new ContactCardParser();
             var cache = new MemoryCache();
@@ -244,6 +241,8 @@ internal sealed class ServerContract(TestServer server, string address, string p
                 Name = new("Müller", "Jörg", null, "Dr.", null),
                 Emails = [new("joerg@example.org", ContactValueUse.Work, true), new("j@example.org", Label: "Club")],
                 Phones = [new("+49 170 1", PhoneKind.Mobile)],
+                Addresses = [new("Quay 1\nBuilding B, left", "20457", "Hamburg", "HH", "Germany", "PO 5", "2nd floor", ContactValueUse.Work)],
+                Birthday = new(null, 2, 29),
                 Organization = new("ACME, Inc.", ["Tools"]),
                 Note = "a\nb"
             };
@@ -253,6 +252,8 @@ internal sealed class ServerContract(TestServer server, string address, string p
             Assert.Equal((draft.DisplayName, draft.Name, draft.Note), (contact.DisplayName, contact.Name, contact.Note));
             Assert.Equal(draft.Emails, contact.Emails);
             Assert.Equal(draft.Phones, contact.Phones);
+            Assert.Equal(draft.Addresses, contact.Addresses);
+            Assert.Equal(draft.Birthday, contact.Birthday);
             Assert.Single((await cache.SyncAsync(contacts, path)).Upserts);
             Assert.Equal(created.Current, cache.Objects.Values.Single());
 
