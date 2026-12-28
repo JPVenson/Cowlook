@@ -12,6 +12,11 @@ public interface IContactService
 
     Task<AddressBookSummary> CreateBookAsync(PrincipalScope scope, AddressBookCreateRequest request, CancellationToken cancellationToken);
 
+    Task<AddressBookSummary> RenameBookAsync(PrincipalScope scope, Guid id, string name, CancellationToken cancellationToken);
+
+    /// <summary>Deletes an address book with everybody in it, or takes one of a colleague out of the list.</summary>
+    Task DeleteBookAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+
     Task<ContactWindow> QueryAsync(PrincipalScope scope, ContactQuery query, CancellationToken cancellationToken);
 
     Task<ContactDetail> GetAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);

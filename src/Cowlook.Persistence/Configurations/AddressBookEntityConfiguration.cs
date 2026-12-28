@@ -1,3 +1,4 @@
+using Cowlook.Core.Contacts;
 using Cowlook.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -20,6 +21,8 @@ internal sealed class AddressBookEntityConfiguration : IEntityTypeConfiguration<
         builder.Property(row => row.Kind).HasColumnName("kind").HasConversion<string>();
         builder.Property(row => row.IsWritable).HasColumnName("is_writable");
         builder.Property(row => row.CardVersion).HasColumnName("card_version").HasConversion<string>();
+        builder.Property(row => row.OwnerAddress).HasColumnName("owner_address");
+        builder.Property(row => row.Capabilities).HasColumnName("capabilities").HasDefaultValue(AddressBookCapabilities.None);
         builder.Property(row => row.Checkpoint).HasColumnName("checkpoint");
         builder.Property(row => row.ComparedAt).HasColumnName("compared_at");
     }

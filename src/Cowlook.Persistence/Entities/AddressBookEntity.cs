@@ -11,6 +11,8 @@ internal sealed class AddressBookEntity
     public AddressBookKind Kind { get; set; }
     public bool IsWritable { get; set; }
     public ContactCardVersion CardVersion { get; set; }
+    public string? OwnerAddress { get; set; }
+    public AddressBookCapabilities Capabilities { get; set; }
 
     /// <summary>Null until everything was read once.</summary>
     public string? Checkpoint { get; set; }

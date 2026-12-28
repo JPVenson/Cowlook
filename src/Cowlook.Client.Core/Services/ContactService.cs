@@ -131,18 +131,41 @@ public sealed class ContactService : IContactService
 
         // It belongs to the account of the others. Several accounts for one person come later (WP-504).
         var id = Guid.CreateVersion7();
-        var isMade = await WriteAsync(async token => Books = [.. Books, await _repository.CreateBookAsync(new(id, first.AccountId, name), token)], () => { });
+        var isMade = await ChangeBookAsync(async token => Books = [.. Books, await _repository.CreateBookAsync(new(id, first.AccountId, name), token)]);
         if (isMade)
         {
             await ShowAsync(id, "");
         }
-        else
+
+        return isMade;
+    }
+
+    public Task<bool> RenameBookAsync(Guid bookId, string name) => ChangeBookAsync(async token =>
+    {
+        var renamed = await _repository.RenameBookAsync(bookId, name, token);
+        Books = [.. Books.Select(book => book.Id == bookId ? renamed : book)];
+    });
+
+    public Task<bool> DeleteBookAsync(Guid bookId) => ChangeBookAsync(async token =>
+    {
+        await _repository.DeleteBookAsync(bookId, token);
+        Books = [.. Books.Where(book => book.Id != bookId)];
+        if (BookId == bookId)
+        {
+            _ = ShowAsync(null, Search);
+        }
+    });
+
+    private async Task<bool> ChangeBookAsync(Func<CancellationToken, Task> send)
+    {
+        var isDone = await WriteAsync(send, () => { });
+        if (!isDone)
         {
             IsBookProblem = true;
             Changed?.Invoke();
         }
 
-        return isMade;
+        return isDone;
     }
 
     public async Task<bool> CreateAsync(Guid bookId, ContactDraft draft)

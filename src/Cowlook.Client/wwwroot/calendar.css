@@ -225,7 +225,7 @@
 .cl-day-popover h2 { font-size: 15px; }
 .cl-day-items { display: grid; gap: 3px; padding-inline: 8px; }
 .cl-jump { inline-size: 270px; padding: 10px; }
-.cl-owner { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--cl-muted); font-size: 11px; }
+.cl-owner { display: block; text-align: start; overflow: hidden; text-overflow: ellipsis; color: var(--cl-muted); font-size: 11px; }
 .cl-calendar-entry .cl-truncate > .cl-owner { margin: 0; }
 .cl-choices { display: grid; gap: 4px; }
 .cl-choices label { display: flex; gap: 9px; padding: 6px 4px; cursor: pointer; }

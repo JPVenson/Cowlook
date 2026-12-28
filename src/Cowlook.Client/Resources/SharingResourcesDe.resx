@@ -12,8 +12,8 @@
   <data name="Share.who" xml:space="preserve"><value>Wer Zugriff hat</value></data>
   <data name="Share.loading" xml:space="preserve"><value>Wird geladen…</value></data>
   <data name="Share.unknown" xml:space="preserve"><value>Wer Zugriff hat, konnte nicht gelesen werden.</value></data>
-  <data name="Share.nobody" xml:space="preserve"><value>Niemand außer dir.</value></data>
-  <data name="Share.removal" xml:space="preserve"><value>Wer den Zugriff auf einen Kalender verliert, bekommt vom Mailserver Bescheid.</value></data>
+  <data name="Share.nobody" xml:space="preserve"><value>Niemand außer Ihnen.</value></data>
+  <data name="Share.removal" xml:space="preserve"><value>Wer den Zugriff verliert, bekommt vom Mailserver Bescheid.</value></data>
   <data name="Share.everybody" xml:space="preserve"><value>Alle anderen</value></data>
   <data name="Share.everybody.hint" xml:space="preserve"><value>Alle auf diesem Mailserver, die hier nicht stehen</value></data>
   <data name="Share.group" xml:space="preserve"><value>Gruppe {0}</value></data>
@@ -31,15 +31,15 @@
   <data name="Share.folder.reader" xml:space="preserve"><value>Lesen</value></data>
   <data name="Share.folder.editor" xml:space="preserve"><value>Lesen, ablegen und löschen</value></data>
   <data name="Share.folder.full" xml:space="preserve"><value>Alles, auch weiter teilen</value></data>
-  <data name="Share.folder.subject" xml:space="preserve"><value>Ich teile den Ordner „{0}“ mit dir</value></data>
+  <data name="Share.folder.subject" xml:space="preserve"><value>Ich teile den Ordner „{0}“ mit Ihnen</value></data>
   <data name="Share.folder.message" xml:space="preserve"><value>Hallo,
 
-ich habe meinen E-Mail-Ordner „{0}“ mit dir geteilt. Du findest ihn in deiner Ordnerliste unter „Für mich freigegeben“.
+ich habe meinen E-Mail-Ordner „{0}“ mit Ihnen geteilt. Sie finden ihn in Ihrer Ordnerliste unter „Für mich freigegeben“.
 
 {1}</value></data>
   <data name="Share.right.see" xml:space="preserve"><value>Den Ordner in der Liste sehen</value></data>
   <data name="Share.right.read" xml:space="preserve"><value>Nachrichten lesen</value></data>
-  <data name="Share.right.keepSeen" xml:space="preserve"><value>Nachrichten als gelesen markieren, auch für dich</value></data>
+  <data name="Share.right.keepSeen" xml:space="preserve"><value>Nachrichten als gelesen markieren, auch für Sie</value></data>
   <data name="Share.right.flag" xml:space="preserve"><value>Kennzeichnungen und Kategorien ändern</value></data>
   <data name="Share.right.insert" xml:space="preserve"><value>Nachrichten hineinlegen</value></data>
   <data name="Share.right.post" xml:space="preserve"><value>Nachrichten an den Ordner senden</value></data>
@@ -48,24 +48,24 @@ ich habe meinen E-Mail-Ordner „{0}“ mit dir geteilt. Du findest ihn in deine
   <data name="Share.right.delete" xml:space="preserve"><value>Nachrichten als gelöscht markieren</value></data>
   <data name="Share.right.expunge" xml:space="preserve"><value>Nachrichten endgültig entfernen</value></data>
   <data name="Share.right.administer" xml:space="preserve"><value>Den Ordner mit anderen teilen</value></data>
-  <data name="Share.calendar.hint" xml:space="preserve"><value>Die Aufgaben dieses Kalenders werden mit geteilt. Bei privaten Terminen sieht man nur die Zeit, wenn du nichts anderes wählst.</value></data>
+  <data name="Share.calendar.hint" xml:space="preserve"><value>Die Aufgaben dieses Kalenders werden mit geteilt. Bei privaten Terminen sieht man nur die Zeit, wenn Sie nichts anderes wählen.</value></data>
   <data name="Share.list.hint" xml:space="preserve"><value>Eine Liste ist auch ein Kalender. Termine darin werden also mit geteilt.</value></data>
   <data name="Share.calendar.none" xml:space="preserve"><value>Nichts</value></data>
   <data name="Share.calendar.busy" xml:space="preserve"><value>Sehen, wann etwas ist</value></data>
   <data name="Share.calendar.read" xml:space="preserve"><value>Alles sehen</value></data>
   <data name="Share.calendar.edit" xml:space="preserve"><value>Alles sehen und ändern</value></data>
   <data name="Share.calendar.editAll" xml:space="preserve"><value>Alles ändern, auch Privates</value></data>
-  <data name="Share.calendar.subject" xml:space="preserve"><value>Ich teile den Kalender „{0}“ mit dir</value></data>
+  <data name="Share.calendar.subject" xml:space="preserve"><value>Ich teile den Kalender „{0}“ mit Ihnen</value></data>
   <data name="Share.calendar.message" xml:space="preserve"><value>Hallo,
 
-ich habe meinen Kalender „{0}“ mit dir geteilt. Dieser Link fügt ihn zu deinen hinzu:
+ich habe meinen Kalender „{0}“ mit Ihnen geteilt. Dieser Link fügt ihn zu Ihren hinzu:
 {1}
 
 {2}</value></data>
-  <data name="Share.list.subject" xml:space="preserve"><value>Ich teile die Liste „{0}“ mit dir</value></data>
+  <data name="Share.list.subject" xml:space="preserve"><value>Ich teile die Liste „{0}“ mit Ihnen</value></data>
   <data name="Share.list.message" xml:space="preserve"><value>Hallo,
 
-ich habe meine Aufgabenliste „{0}“ mit dir geteilt. Dieser Link fügt sie zu deinen hinzu:
+ich habe meine Aufgabenliste „{0}“ mit Ihnen geteilt. Dieser Link fügt sie zu Ihren hinzu:
 {1}
 
 {2}</value></data>
@@ -81,22 +81,37 @@ ich habe meine Aufgabenliste „{0}“ mit dir geteilt. Dieser Link fügt sie zu
   <data name="Share.canDelete" xml:space="preserve"><value>Einträge löschen</value></data>
   <data name="Share.colleague" xml:space="preserve"><value>Von wem</value></data>
   <data name="Share.looking" xml:space="preserve"><value>Es wird gesucht…</value></data>
-  <data name="Share.offersNothing" xml:space="preserve"><value>{0} teilt nichts mit dir.</value></data>
-  <data name="Share.access.write" xml:space="preserve"><value>Du darfst ändern</value></data>
-  <data name="Share.access.read" xml:space="preserve"><value>Du darfst lesen</value></data>
-  <data name="Share.access.freeBusy" xml:space="preserve"><value>Du siehst nur, wann etwas ist</value></data>
+  <data name="Share.offersNothing" xml:space="preserve"><value>{0} teilt nichts mit Ihnen.</value></data>
+  <data name="Share.access.write" xml:space="preserve"><value>Sie dürfen ändern</value></data>
+  <data name="Share.access.read" xml:space="preserve"><value>Sie dürfen lesen</value></data>
+  <data name="Share.access.freeBusy" xml:space="preserve"><value>Sie sehen nur, wann etwas ist</value></data>
   <data name="Share.take" xml:space="preserve"><value>Hinzufügen</value></data>
   <data name="Share.takeOf" xml:space="preserve"><value>„{0}“ hinzufügen</value></data>
   <data name="Share.taken" xml:space="preserve"><value>Hinzugefügt</value></data>
   <data name="Share.leave" xml:space="preserve"><value>Aus meiner Liste entfernen</value></data>
-  <data name="Share.leave.question" xml:space="preserve"><value>„{0}“ gehört {1}. Der Eintrag verschwindet nur aus deiner Liste, und du kannst ihn wieder hinzufügen.</value></data>
+  <data name="Share.leave.question" xml:space="preserve"><value>„{0}“ gehört {1}. Der Eintrag verschwindet nur aus Ihrer Liste, und Sie können ihn wieder hinzufügen.</value></data>
   <data name="Share.list.new" xml:space="preserve"><value>Neue Liste</value></data>
   <data name="Share.list.add" xml:space="preserve"><value>Liste von jemand anderem</value></data>
   <data name="Share.list.adding" xml:space="preserve"><value>Liste hinzufügen</value></data>
-  <data name="Share.problem.validation-failed" xml:space="preserve"><value>Auf diesem Mailserver gibt es kein Postfach {0}, das du hier wählen könntest.</value></data>
+  <data name="Share.problem.validation-failed" xml:space="preserve"><value>Auf diesem Mailserver gibt es kein Postfach {0}, das Sie hier wählen könnten.</value></data>
   <data name="Share.problem.unsupported-by-account" xml:space="preserve"><value>Der Server lässt das nicht teilen.</value></data>
   <data name="Share.problem.permission-denied" xml:space="preserve"><value>Der Server erlaubt das nicht.</value></data>
   <data name="Share.problem.provider-refused" xml:space="preserve"><value>Der Server hat das abgelehnt.</value></data>
   <data name="Share.problem.not-found" xml:space="preserve"><value>Das gibt es nicht mehr.</value></data>
-  <data name="Share.problem.other" xml:space="preserve"><value>Das hat nicht geklappt. Versuche es gleich noch einmal.</value></data>
+  <data name="Share.problem.other" xml:space="preserve"><value>Das hat nicht geklappt. Versuchen Sie es gleich noch einmal.</value></data>
+  <data name="Share.book.adding" xml:space="preserve"><value>Adressbuch hinzufügen</value></data>
+  <data name="Share.book.add" xml:space="preserve"><value>Adressbuch einer anderen Person</value></data>
+  <data name="Share.book.read" xml:space="preserve"><value>Alle darin sehen</value></data>
+  <data name="Share.book.edit" xml:space="preserve"><value>Alles sehen und ändern</value></data>
+  <data name="Share.book.subject" xml:space="preserve"><value>Ich teile das Adressbuch „{0}“ mit Ihnen</value></data>
+  <data name="Share.book.message" xml:space="preserve"><value>Hallo,
+
+ich habe mein Adressbuch „{0}“ mit Ihnen geteilt. Dieser Link fügt es zu Ihren hinzu:
+{1}
+
+{2}</value></data>
+  <data name="Share.contacts.read" xml:space="preserve"><value>Kontakte sehen</value></data>
+  <data name="Share.contacts.edit" xml:space="preserve"><value>Kontakte ändern</value></data>
+  <data name="Share.contacts.create" xml:space="preserve"><value>Kontakte hinzufügen</value></data>
+  <data name="Share.contacts.delete" xml:space="preserve"><value>Kontakte löschen</value></data>
 </root>

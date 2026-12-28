@@ -1,0 +1,72 @@
+@inherits ShareDialogBase<AddressBookShare>
+<section class="cl-text-dialog cl-share-dialog" role="dialog" tabindex="-1" aria-modal="true" aria-label="@Title" aria-busy="@(IsBusy ? "true" : "false")" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <h2>@Title</h2>
+    <div class="cl-share-add">
+        <RecipientField Name="share" Label="@Text["Share.with"]" People="People" PeopleChanged="chosen => People = chosen" @ref="Field" />
+        <div>
+            <select data-cl-field="level" aria-label="@Text["Share.may"]" @bind="preset">
+                @foreach (var choice in SharePresets.OfBooks)
+                {
+                    <option value="@choice">@Text[$"Share.book.{choice}"]</option>
+                }
+            </select>
+            <button type="button" class="cl-primary" data-cl-command="share.add" @onclick="AddAsync">@Text["Share.add"]</button>
+        </div>
+    </div>
+    @if (Problem is not null)
+    {
+        <p class="cl-dialog-problem" role="alert">@Problem</p>
+    }
+    <ShareNotice People="Added" Subject="@Text.Format("Share.book.subject", Book.Name)" Message="@Text.Format("Share.book.message", Book.Name, Link, Session.DisplayName)" Leaving="Closed" />
+    <h3 tabindex="-1" @ref="Heading">@Text["Share.who"]</h3>
+    @if (Shares is null)
+    {
+        <p class="cl-hint">@Text[Problem is null ? "Share.loading" : "Share.unknown"]</p>
+    }
+    else
+    {
+        <ul class="cl-share-list">
+            @foreach (var share in Shares)
+            {
+                var isEverybody = share.Kind == "everybody";
+                <li @key="share.Person" data-cl-share="@share.Person">
+                    <span class="cl-share-name">
+                        <span class="cl-truncate">@NameOf(share)</span>
+                        <small class="@(isEverybody ? "" : "cl-truncate")">@(isEverybody ? Text["Share.everybody.hint"] : share.Name is null ? "" : share.Person)</small>
+                    </span>
+                    <select data-cl-field="shareLevel" aria-label="@Text.Format("Share.mayOf", NameOf(share))" value="@SharePresets.Of(share)" @onchange="args => ChooseAsync(share, args.Value as string)">
+                        <option value="none">@Text["Share.calendar.none"]</option>
+                        @foreach (var choice in SharePresets.OfBooks)
+                        {
+                            <option value="@choice">@Text[$"Share.book.{choice}"]</option>
+                        }
+                        <option value="custom">@Text["Share.custom"]</option>
+                    </select>
+                    <button type="button" class="cl-icon-button" data-cl-command="share.details" aria-expanded="@(share.Person == Opened ? "true" : "false")" title="@Text["Share.details"]" aria-label="@Text["Share.details"]" @onclick="() => Toggle(share)"><Icon Name="settings" /></button>
+                    @if (isEverybody)
+                    {
+                        <span class="cl-share-gap"></span>
+                    }
+                    else
+                    {
+                        <button type="button" class="cl-icon-button" data-cl-command="share.remove" title="@Text["Share.remove"]" aria-label="@Text.Format("Share.removeOf", NameOf(share))" @onclick="() => RemoveAsync(share)"><Icon Name="close" /></button>
+                    }
+                    @if (share.Person == Opened)
+                    {
+                        <div class="cl-share-details" role="group" aria-label="@Text["Share.details"]">
+                            @foreach (var (right, isOn, change) in RightsOf(share))
+                            {
+                                <label class="cl-check"><input type="checkbox" data-cl-right="@right" checked="@isOn" @onchange="args => ChangeAsync(share, now => change(now, args.Value is true))" />@Text[$"Share.contacts.{right}"]</label>
+                            }
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+        @if (Shares.Count > 1)
+        {
+            <p class="cl-hint">@Text["Share.removal"]</p>
+        }
+    }
+    <footer><button type="button" data-cl-command="dialog.cancel" @onclick="Closed">@Text["Close"]</button></footer>
+</section>

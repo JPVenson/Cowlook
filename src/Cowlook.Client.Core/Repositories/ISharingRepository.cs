@@ -22,4 +22,14 @@ public interface ISharingRepository
     Task<CalendarSummary> AddSharedAsync(SharedCalendarRequest request, CancellationToken cancellationToken);
 
     Task<BusyTimes> ListBusyAsync(BusyQuery query, CancellationToken cancellationToken);
+
+    Task<AddressBookShareList> ListBookSharesAsync(Guid bookId, CancellationToken cancellationToken);
+
+    Task<AddressBookShareList> ShareBookAsync(Guid bookId, AddressBookShareRequest request, CancellationToken cancellationToken);
+
+    Task<AddressBookShareList> UnshareBookAsync(Guid bookId, string person, CancellationToken cancellationToken);
+
+    Task<SharedAddressBookList> ListSharedBooksAsync(Guid accountId, string owner, CancellationToken cancellationToken);
+
+    Task<AddressBookSummary> AddSharedBookAsync(SharedAddressBookRequest request, CancellationToken cancellationToken);
 }

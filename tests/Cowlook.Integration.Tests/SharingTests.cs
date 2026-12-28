@@ -161,6 +161,8 @@ public sealed class SharingTests(CowlookServer server)
         Assert.All(calendars.Accounts, account => Assert.False(account.CanOpenShared));
         using var offered = await browser.GetAsync($"api/v1/shared-calendars?accountId={owner.Account.AccountId.Value}&owner=x%40example.test", _token);
         await offered.AssertProblemAsync(422, ProblemCodes.UnsupportedByAccount);
+        using var books = await browser.GetAsync($"api/v1/shared-address-books?accountId={owner.Account.AccountId.Value}&owner=x%40example.test", _token);
+        await books.AssertProblemAsync(422, ProblemCodes.UnsupportedByAccount);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"api/v1/shared-calendars?accountId={Guid.NewGuid()}&owner=x%40example.test", _token)).StatusCode);
     }
 

@@ -333,6 +333,97 @@ public sealed class RigTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task An_address_book_is_shared_with_a_colleague_who_adds_changes_and_leaves_it()
+    {
+        const string Owner = "plain@rig.test", Colleague = "alias@rig.test";
+        await using var rig = await RigInstallation.StartAsync(server);
+        var contract = CowlookJsonContext.Default;
+        using var mine = await OpenAsync(Owner);
+        using var theirs = await OpenAsync(Colleague);
+        var usual = (await ListBooksAsync(mine)).Single(book => book.IsDefault);
+        Assert.Equal((true, false, true, false), (usual.CanRename, usual.CanDelete, usual.CanShare, usual.CanLeave));
+        var account = (await ListBooksAsync(theirs)).Single(book => book.IsDefault).AccountId;
+        var id = Guid.CreateVersion7();
+        var made = await SendAsync(mine, HttpMethod.Post, "address-books", new(id, usual.AccountId, "Harbour people"), contract.AddressBookCreateRequest, contract.AddressBookSummary);
+        Assert.Equal(("Harbour people", true), (made.Name, made.CanDelete));
+        try
+        {
+            await SendAsync(mine, HttpMethod.Post, "contacts", new(Guid.CreateVersion7(), id, new(Company: "Ropes Ltd")), contract.ContactCreateRequest, contract.ContactDetail);
+            Assert.Equal("Harbour crew", (await SendAsync(mine, HttpMethod.Patch, $"address-books/{id}", new("Harbour crew"), contract.AddressBookChangeRequest, contract.AddressBookSummary)).Name);
+            using (var unknown = await mine.PutAsJsonAsync($"api/v1/address-books/{id}/access", new("nobody-there@rig.test"), contract.AddressBookShareRequest, _token))
+            {
+                Assert.Equal(["/person"], (await unknown.AssertProblemAsync(400, ProblemCodes.ValidationFailed)).Pointers());
+            }
+
+            // At first they may only read.
+            var shares = await SendAsync(mine, HttpMethod.Put, $"address-books/{id}/access", new(Colleague), contract.AddressBookShareRequest, contract.AddressBookShareList);
+            Assert.Equal([new("everybody", "everybody", null, false, false, false, false), new(Colleague, "person", "Anna Alias", true, false, false, false)], shares.Items);
+            var offered = (await theirs.GetFromJsonAsync($"api/v1/shared-address-books?accountId={account}&owner={Uri.EscapeDataString(Owner)}", contract.SharedAddressBookList, _token))!;
+            Assert.Equal("Paula Plain", offered.Name);
+            var shown = Assert.Single(offered.Items, book => book.Name == "Harbour crew");
+            Assert.Equal((false, false), (shown.CanWrite, shown.IsAdded));
+            var added = await SendAsync(theirs, HttpMethod.Post, "shared-address-books", new(account, Owner, shown.Key), contract.SharedAddressBookRequest, contract.AddressBookSummary);
+            Assert.Equal(("Harbour crew", "shared", Owner), (added.Name, added.Kind, added.Owner));
+            Assert.Equal((true, false, false, false, false), (added.CanLeave, added.CanWrite, added.CanRename, added.CanDelete, added.CanShare));
+            Assert.Equal(added.Id, (await SendAsync(theirs, HttpMethod.Post, "shared-address-books", new(account, Owner, shown.Key), contract.SharedAddressBookRequest, contract.AddressBookSummary)).Id);
+            for (var attempt = 0; attempt < 100 && (await ListBooksAsync(theirs)).Single(book => book.Id == added.Id).ContactCount == 0; attempt++)
+            {
+                await Task.Delay(200, _token);
+            }
+
+            var people = await SendAsync(theirs, HttpMethod.Post, "contacts/query", new([added.Id]), contract.ContactQuery, contract.ContactWindow);
+            Assert.Equal("Ropes Ltd", Assert.Single(people.Items).DisplayName);
+            using (var refused = await theirs.PostAsJsonAsync("api/v1/contacts", new(Guid.CreateVersion7(), added.Id, new(Company: "Sails Ltd")), contract.ContactCreateRequest, _token))
+            {
+                await refused.AssertProblemAsync(403, ProblemCodes.PermissionDenied);
+            }
+
+            // Then they may write, and both see it.
+            await SendAsync(mine, HttpMethod.Put, $"address-books/{id}/access", new(Colleague, true, true, true, true), contract.AddressBookShareRequest, contract.AddressBookShareList);
+            using (var refreshed = await theirs.PostAsync("api/v1/calendars/actions/refresh", null, _token))
+            {
+                Assert.True((await ListBooksAsync(theirs)).Single(book => book.Id == added.Id).CanWrite);
+            }
+
+            await SendAsync(theirs, HttpMethod.Post, "contacts", new(Guid.CreateVersion7(), added.Id, new(Company: "Sails Ltd")), contract.ContactCreateRequest, contract.ContactDetail);
+            using (var refreshed = await mine.PostAsync("api/v1/calendars/actions/refresh", null, _token))
+            {
+                var both = await SendAsync(mine, HttpMethod.Post, "contacts/query", new([id]), contract.ContactQuery, contract.ContactWindow);
+                Assert.Equal(["Ropes Ltd", "Sails Ltd"], both.Items.Select(contact => contact.DisplayName));
+            }
+
+            // Leaving takes it out of the list, and the book is still there.
+            Assert.Equal(HttpStatusCode.NoContent, (await theirs.DeleteAsync($"api/v1/address-books/{added.Id}", _token)).StatusCode);
+            Assert.DoesNotContain(await ListBooksAsync(theirs), book => book.Kind == "shared");
+            Assert.Equal(2, (await ListBooksAsync(mine)).Single(book => book.Id == id).ContactCount);
+            using var removed = await mine.DeleteAsync($"api/v1/address-books/{id}/access?person={Uri.EscapeDataString(Colleague)}", _token);
+            Assert.Equal("everybody", Assert.Single((await removed.Content.ReadFromJsonAsync(contract.AddressBookShareList, _token))!.Items).Kind);
+        }
+        finally
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await mine.DeleteAsync($"api/v1/address-books/{id}", _token)).StatusCode);
+        }
+
+        async Task<HttpClient> OpenAsync(string mailbox)
+        {
+            var (browser, principal) = await SignInAsync(rig, mailbox);
+            browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+            using var refreshed = await browser.PostAsync("api/v1/calendars/actions/refresh", null, _token);
+            return browser;
+        }
+
+        async Task<IReadOnlyList<AddressBookSummary>> ListBooksAsync(HttpClient browser) => (await browser.GetFromJsonAsync("api/v1/address-books", contract.AddressBookListResponse, _token))!.Items;
+
+        async Task<TAnswer> SendAsync<TRequest, TAnswer>(HttpClient browser, HttpMethod method, string path, TRequest body, JsonTypeInfo<TRequest> requestType, JsonTypeInfo<TAnswer> answerType)
+        {
+            using var request = new HttpRequestMessage(method, $"api/v1/{path}") { Content = JsonContent.Create(body, requestType) };
+            using var response = await browser.SendAsync(request, _token);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+            return (await response.Content.ReadFromJsonAsync(answerType, _token))!;
+        }
+    }
+
+    [Fact]
     public async Task A_meeting_is_made_moved_and_cancelled_in_SOGo_with_an_app_password()
     {
         await using var rig = await RigInstallation.StartAsync(server);

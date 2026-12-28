@@ -30,6 +30,17 @@ public sealed class SharingService(ISharingRepository repository, ClientSession 
 
     public Task<SharingAnswer<BusyTimes>> FindBusyAsync(BusyQuery query) => AskAsync(token => repository.ListBusyAsync(query, token));
 
+    public Task<SharingAnswer<AddressBookShareList>> ListBookSharesAsync(Guid bookId) => AskAsync(token => repository.ListBookSharesAsync(bookId, token));
+
+    public Task<SharingAnswer<AddressBookShareList>> ShareBookAsync(Guid bookId, AddressBookShareRequest request) => AskAsync(token => repository.ShareBookAsync(bookId, request, token));
+
+    public Task<SharingAnswer<AddressBookShareList>> UnshareBookAsync(Guid bookId, string person) => AskAsync(token => repository.UnshareBookAsync(bookId, person, token));
+
+    public Task<SharingAnswer<SharedAddressBookList>> FindSharedBooksAsync(Guid accountId, string owner) => AskAsync(token => repository.ListSharedBooksAsync(accountId, owner, token));
+
+    public Task<SharingAnswer<AddressBookSummary>> AddSharedBookAsync(Guid accountId, string owner, string key) =>
+        AskAsync(token => repository.AddSharedBookAsync(new(accountId, owner, key), token));
+
     private async Task<SharingAnswer<T>> AskAsync<T>(Func<CancellationToken, Task<T>> ask)
         where T : class
     {

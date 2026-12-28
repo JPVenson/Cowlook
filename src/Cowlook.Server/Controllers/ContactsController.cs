@@ -9,13 +9,6 @@ namespace Cowlook.Server.Controllers;
 [Route(Routes.ApiPrefix)]
 public sealed class ContactsController(IContactService contacts) : ApiControllerBase
 {
-    [HttpGet(Routes.AddressBooks)]
-    public async Task<AddressBookListResponse> ListBooksAsync(CancellationToken cancellationToken) => new(await contacts.ListBooksAsync(Scope, cancellationToken));
-
-    [HttpPost(Routes.AddressBooks), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), GroupwareProblems, TakesBody]
-    public Task<AddressBookSummary> CreateBookAsync([FromBody] AddressBookCreateRequest request, CancellationToken cancellationToken) =>
-        contacts.CreateBookAsync(Scope, request, cancellationToken);
-
     [HttpPost(Routes.ContactWindow), RequestSizeLimit(16 * 1024), TakesBody, Problems(ProblemCodes.NotFound)]
     public Task<ContactWindow> QueryAsync([FromBody] ContactQuery query, CancellationToken cancellationToken) => contacts.QueryAsync(Scope, query, cancellationToken);
 

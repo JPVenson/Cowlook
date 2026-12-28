@@ -11,7 +11,7 @@ public static class SharePresets
     public const string None = "none";
     public const string Custom = "custom";
 
-    // Of calendars.
+    // Of calendars. Address books have two of them.
     public const string Busy = "busy";
     public const string Read = "read";
     public const string Edit = "edit";
@@ -24,6 +24,7 @@ public static class SharePresets
 
     public static readonly IReadOnlyList<string> OfCalendars = [Busy, Read, Edit, EditAll];
     public static readonly IReadOnlyList<string> OfFolders = [Reader, Editor, Full];
+    public static readonly IReadOnlyList<string> OfBooks = [Read, Edit];
 
     /// <summary>Private entries stay private: whoever may see the others learns only when they are.</summary>
     public static CalendarShareRequest ForCalendar(string person, string preset) => preset switch
@@ -40,6 +41,18 @@ public static class SharePresets
         new(share.Person, share.Normal, share.Private, share.Confidential, share.CanCreate, share.CanDelete);
 
     public static string Of(CalendarShare share) => OfCalendars.Prepend(None).FirstOrDefault(preset => ForCalendar(share.Person, preset) == share.ToRequest()) ?? Custom;
+
+    public static AddressBookShareRequest ForBook(string person, string preset) => preset switch
+    {
+        None => new(person, CanRead: false),
+        Read => new(person),
+        Edit => new(person, CanRead: true, CanEdit: true, CanCreate: true, CanDelete: true),
+        _ => throw new ArgumentOutOfRangeException(nameof(preset))
+    };
+
+    public static AddressBookShareRequest ToRequest(this AddressBookShare share) => new(share.Person, share.CanRead, share.CanEdit, share.CanCreate, share.CanDelete);
+
+    public static string Of(AddressBookShare share) => OfBooks.Prepend(None).FirstOrDefault(preset => ForBook(share.Person, preset) == share.ToRequest()) ?? Custom;
 
     public static IReadOnlyList<string> ForFolder(string preset) => preset switch
     {

@@ -27,11 +27,13 @@ internal static class AuditEvents
     /// <summary>A filter of another program runs after cowlook's rules.</summary>
     public const string PreviousFilterIncluded = "rules.previous-included";
 
-    /// <summary>Somebody else may use a mail folder or a calendar, or may do something else there than before.</summary>
+    /// <summary>Somebody else may use a mail folder, a calendar or an address book, or may do something else there than before.</summary>
     public const string FolderShared = "folder.shared";
     public const string FolderUnshared = "folder.unshared";
     public const string CalendarShared = "calendar.shared";
     public const string CalendarUnshared = "calendar.unshared";
+    public const string AddressBookShared = "address-book.shared";
+    public const string AddressBookUnshared = "address-book.unshared";
 
     /// <summary>The cache of a mailbox was removed. The reason says why.</summary>
     public const string DataPurged = "data.purged";

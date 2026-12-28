@@ -13,7 +13,7 @@
   <data name="Share.loading" xml:space="preserve"><value>Loading…</value></data>
   <data name="Share.unknown" xml:space="preserve"><value>Who has access could not be read.</value></data>
   <data name="Share.nobody" xml:space="preserve"><value>Nobody but you.</value></data>
-  <data name="Share.removal" xml:space="preserve"><value>Whoever loses access to a calendar is told by the mail server.</value></data>
+  <data name="Share.removal" xml:space="preserve"><value>Whoever loses access is told by the mail server.</value></data>
   <data name="Share.everybody" xml:space="preserve"><value>Everybody else</value></data>
   <data name="Share.everybody.hint" xml:space="preserve"><value>Everybody at this mail server without an entry here</value></data>
   <data name="Share.group" xml:space="preserve"><value>Group {0}</value></data>
@@ -99,4 +99,19 @@ I have shared my to-do list “{0}” with you. This link adds it to yours:
   <data name="Share.problem.provider-refused" xml:space="preserve"><value>The server has refused that.</value></data>
   <data name="Share.problem.not-found" xml:space="preserve"><value>It is not there any more.</value></data>
   <data name="Share.problem.other" xml:space="preserve"><value>That did not work. Try again in a moment.</value></data>
+  <data name="Share.book.adding" xml:space="preserve"><value>Add an address book</value></data>
+  <data name="Share.book.add" xml:space="preserve"><value>Address book of a colleague</value></data>
+  <data name="Share.book.read" xml:space="preserve"><value>See everybody in it</value></data>
+  <data name="Share.book.edit" xml:space="preserve"><value>See and change everything</value></data>
+  <data name="Share.book.subject" xml:space="preserve"><value>I share the address book “{0}” with you</value></data>
+  <data name="Share.book.message" xml:space="preserve"><value>Hello,
+
+I have shared my address book “{0}” with you. This link adds it to yours:
+{1}
+
+{2}</value></data>
+  <data name="Share.contacts.read" xml:space="preserve"><value>See contacts</value></data>
+  <data name="Share.contacts.edit" xml:space="preserve"><value>Change contacts</value></data>
+  <data name="Share.contacts.create" xml:space="preserve"><value>Add contacts</value></data>
+  <data name="Share.contacts.delete" xml:space="preserve"><value>Delete contacts</value></data>
 </root>

@@ -24,7 +24,8 @@ internal sealed class ContactRepository(CowlookDbContext database) : IContactRep
                 Count = database.Contacts.Count(contact => contact.AccountId == row.AccountId && contact.AddressBookId == row.Id && contact.Kind != null)
             }).AsNoTracking().ToArrayAsync(cancellationToken);
         return [.. rows.Select(row => new AddressBookDto(new(row.Book.Id), new(row.Book.AccountId),
-                new(row.RemoteKey, row.Book.Name, row.Book.Kind, row.Book.IsWritable, row.Book.CardVersion, row.IsDefault), row.Count,
+                new(row.RemoteKey, row.Book.Name, row.Book.Kind, row.Book.IsWritable, row.Book.CardVersion, row.IsDefault,
+                    row.Book.OwnerAddress, row.Book.Capabilities), row.Count,
                 StoredCheckpoint.Read(row.Book.Checkpoint), row.Book.ComparedAt))
             .OrderBy(book => book.Listed.Kind).ThenBy(book => book.Listed.Name, StringComparer.OrdinalIgnoreCase).ThenBy(book => book.Id.Value)];
     }
@@ -59,6 +60,7 @@ internal sealed class ContactRepository(CowlookDbContext database) : IContactRep
             }
 
             (row.Name, row.Kind, row.IsWritable, row.CardVersion) = (book.Name, book.Kind, book.IsWritable, book.CardVersion);
+            (row.OwnerAddress, row.Capabilities) = (book.OwnerAddress, book.Capabilities);
         }
 
         await database.SaveChangesAsync(cancellationToken);

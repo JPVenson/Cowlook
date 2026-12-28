@@ -12,7 +12,9 @@ namespace Cowlook.Client.Pages;
 /// <summary>Address books, their people, and one person. Where there is no room for both, the person takes the place of the list.</summary>
 public sealed partial class PeoplePage : IDisposable
 {
-    private bool showsBooks, isDeleting;
+    private bool showsBooks, isDeleting, opensShared;
+    private AddressBookSummary? sharedBook;
+    private string? colleague;
     private ContactForm? form;
     private ContactDetail? edited;
     private Guid? bookId;
@@ -27,6 +29,9 @@ public sealed partial class PeoplePage : IDisposable
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
+
+    /// <summary>A colleague who shares an address book, as the link in a message says.</summary>
+    [SupplyParameterFromQuery(Name = "share")] private string? WantedShare { get; set; }
 
     private bool IsDetailOpen => form is not null || Contacts.Selected is not null;
 
@@ -48,6 +53,15 @@ public sealed partial class PeoplePage : IDisposable
         Contacts.Changed += Refresh;
         Shell.Enter(this, ShortcutAsync);
         return OpenAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (WantedShare is { } owner)
+        {
+            Navigation.NavigateTo("people", replace: true);
+            OpenShared(owner);
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -72,6 +86,13 @@ public sealed partial class PeoplePage : IDisposable
     }
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private void Share(AddressBookSummary book) => (showsBooks, sharedBook) = (false, book);
+
+    /// <summary>The dialog waits until it is known whether the server of the address books can share.</summary>
+    private void OpenShared(string? owner) => (showsBooks, opensShared, colleague) = (false, true, owner);
+
+    private void CloseSharing() => (sharedBook, opensShared, colleague) = (null, false, null);
 
     private Task ShowAsync(Guid? id)
     {

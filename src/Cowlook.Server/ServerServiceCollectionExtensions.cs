@@ -206,6 +206,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<ICalendarService, CalendarService>();
         services.AddScoped<ICalendarSourceService, CalendarSourceService>();
         services.AddScoped<ICalendarSharingService, CalendarSharingService>();
+        services.AddScoped<IAddressBookSharingService, AddressBookSharingService>();
         services.AddScoped<ICalendarImportService, CalendarImportService>();
         services.AddScoped<EventService>();
         services.AddScoped<IEventService>(provider => provider.GetRequiredService<EventService>());

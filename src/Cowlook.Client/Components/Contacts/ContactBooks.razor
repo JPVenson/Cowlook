@@ -1,9 +1,13 @@
 <nav class="cl-folders" aria-label="@Text["Person.Books"]">
     <div class="cl-folders-title">
         <h2>@Text["Person.Books"]</h2>
-        @if (Contacts.Books.Count > 0)
+        @if (Contacts.SharingAccount is not null)
         {
-            <button class="cl-icon-button" data-cl-command="people.book.new" title="@Text["Person.NewBook"]" aria-label="@Text["Person.NewBook"]" @onclick="() => asksForName = true"><Icon Name="plus" /></button>
+            <Menu Label="@Text["Share.book.adding"]" Icon="plus" Command="people.book.add" Items="AddItems" />
+        }
+        else if (Contacts.Books.Count > 0)
+        {
+            <button class="cl-icon-button" data-cl-command="people.book.new" title="@Text["Person.NewBook"]" aria-label="@Text["Person.NewBook"]" @onclick="AskForName"><Icon Name="plus" /></button>
         }
     </div>
     <div class="cl-folder">
@@ -15,18 +19,23 @@
     {
         <div class="cl-folder" @key="book.Id">
             <button class="cl-folder-open" data-cl-command="people.book" data-cl-book="@book.Kind" aria-current="@(Contacts.BookId == book.Id ? "page" : null)" @onclick="() => Select.InvokeAsync(book.Id)">
-                <Icon Name="@(book.Kind == "directory" ? "building" : "book")" /><span class="cl-truncate">@NameOf(book)</span>
+                <Icon Name="@(book.Kind == "directory" ? "building" : "book")" /><span class="cl-truncate">@NameOf(book) @if (book.Owner is not null) { <small class="cl-owner">@book.Owner</small> }</span>
                 @if (book.ContactCount > 0)
                 {
                     <span class="cl-count">@book.ContactCount</span>
                 }
             </button>
+            @if (ItemsOf(book) is { Count: > 0 } items)
+            {
+                <Menu Label="@Text.Format("Person.BookActions", NameOf(book))" Icon="more" Command="people.book.menu" ButtonClass="cl-icon-button cl-folder-more" Items="items" />
+            }
         </div>
     }
 </nav>
-@if (asksForName)
+@if (asking is { } question)
 {
     <div class="cl-overlay cl-task-overlay">
-        <TextDialog Title="@Text["Person.NewBook"]" Message="@Text["Person.NewBookHint"]" ConfirmLabel="@Text["Create"]" HasInput MaxLength="100" Confirmed="CreateAsync" Cancelled="() => asksForName = false" />
+        <TextDialog Title="@question.Title" Message="@question.Message" ConfirmLabel="@question.Confirm" HasInput="question.Value is not null" MaxLength="100" Value="@(question.Value ?? "")"
+                    Confirmed="AnswerAsync" Cancelled="() => asking = null" />
     </div>
 }

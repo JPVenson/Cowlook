@@ -18,12 +18,18 @@ public sealed class SharePresetsTests
             Assert.Equal(preset, SharePresets.Of(ToShare(SharePresets.ForCalendar("a@example.org", preset))));
         }
 
+        foreach (var preset in SharePresets.OfBooks.Append(SharePresets.None))
+        {
+            Assert.Equal(preset, SharePresets.Of(ToShare(SharePresets.ForBook("a@example.org", preset))));
+        }
+
         foreach (var preset in SharePresets.OfFolders)
         {
             Assert.Equal(preset, SharePresets.Of(new FolderShare("a@example.org", "person", [.. SharePresets.ForFolder(preset).Reverse()])));
         }
 
         Assert.Equal(SharePresets.Custom, SharePresets.Of(ToShare(SharePresets.ForCalendar("a@example.org", SharePresets.Read) with { CanCreate = true })));
+        Assert.Equal(SharePresets.Custom, SharePresets.Of(ToShare(SharePresets.ForBook("a@example.org", SharePresets.Edit) with { CanDelete = false })));
         Assert.Equal(SharePresets.Custom, SharePresets.Of(new FolderShare("a@example.org", "person", [FolderRightNames.Read])));
     }
 
@@ -53,4 +59,7 @@ public sealed class SharePresetsTests
 
     private static CalendarShare ToShare(CalendarShareRequest request) =>
         new(request.Person, "person", null, request.Normal, request.Private, request.Confidential, request.CanCreate, request.CanDelete);
+
+    private static AddressBookShare ToShare(AddressBookShareRequest request) =>
+        new(request.Person, "person", null, request.CanRead, request.CanEdit, request.CanCreate, request.CanDelete);
 }

@@ -9,7 +9,7 @@
 </SectionContent>
 <NavigationLock ConfirmExternalNavigation="IsDirty" OnBeforeInternalNavigation="HoldAsync" />
 <div class="cl-columns @(IsDetailOpen ? "cl-reading" : "")">
-    <aside class="cl-wide"><ContactBooks Select="id => GuardAsync(() => ShowAsync(id))" /></aside>
+    <aside class="cl-wide"><ContactBooks Select="id => GuardAsync(() => ShowAsync(id))" Shared="Share" SharedWanted="() => OpenShared(null)" /></aside>
     <ContactList Opened="contact => GuardAsync(() => OpenAsync(contact))" Created="() => GuardAsync(Create)" @ref="list">
         <LeadingContent>
             <button class="cl-icon-button cl-narrow" data-cl-command="people.books" title="@Text["Person.ShowBooks"]" aria-label="@Text["Person.ShowBooks"]" @onclick="OpenBooks" @ref="booksButton"><Icon Name="menu" /></button>
@@ -21,7 +21,7 @@
             @if (form is null && Contacts.Problem is { } problem)
             {
                 <div class="cl-task-notice cl-warning" role="alert">
-                    <Icon Name="important" /><span>@Text[Contacts.IsBookProblem ? "Person.BookNotCreated" : isDeleting ? "Person.NotDeleted" : "Person.NotLoaded"] @Text.ContactProblem(problem)</span>
+                    <Icon Name="important" /><span>@Text[Contacts.IsBookProblem ? "Person.BookNotChanged" : isDeleting ? "Person.NotDeleted" : "Person.NotLoaded"] @Text.ContactProblem(problem)</span>
                     <button class="cl-icon-button" data-cl-command="people.dismissProblem" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="Contacts.ForgetProblem"><Icon Name="close" /></button>
                 </div>
             }
@@ -46,7 +46,20 @@
     <Overlay>
         <section class="cl-drawer" role="dialog" aria-modal="true" aria-label="@Text["Person.Books"]" @onkeydown="CloseBooksOnEscape">
             <button class="cl-icon-button" data-cl-command="people.books" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="CloseBooks" @ref="booksClose"><Icon Name="close" /></button>
-            <ContactBooks Select="ShowAsync" />
+            <ContactBooks Select="ShowAsync" Shared="Share" SharedWanted="() => OpenShared(null)" />
         </section>
+    </Overlay>
+}
+@if (sharedBook is not null || (opensShared && Contacts.SharingAccount is not null))
+{
+    <Overlay>
+        @if (sharedBook is { } book)
+        {
+            <BookShareDialog Book="book" Closed="CloseSharing" />
+        }
+        else if (Contacts.SharingAccount is { } account)
+        {
+            <SharedCalendarDialog AccountId="account" Owner="@colleague" IsForBooks Closed="CloseSharing" />
+        }
     </Overlay>
 }

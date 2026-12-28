@@ -231,17 +231,12 @@ internal sealed class CalendarProvider(DavSession session, DavOptions options, C
         var kind = resource.HasChild(DavNames.ResourceType, DavNames.CalendarServer + "subscribed") ? CalendarKind.Subscription
             : isMine ? CalendarKind.Own : CalendarKind.SharedWithMe;
         var ownerName = owner is null ? null : DavPath.Name(owner);
-        return new(path, ReadName(resource.Text(DavNames.DisplayName), isMine ? null : ownerName) ?? DavPath.Name(path), resource.Text(DavNames.CalendarDescription),
+        return new(path, SogoAcl.WithoutOwner(resource.Text(DavNames.DisplayName), isMine ? null : ownerName) ?? DavPath.Name(path), resource.Text(DavNames.CalendarDescription),
             CalendarValues.ReadColor(resource.Text(DavNames.CalendarColor)),
             isMine ? Session.Address : ownerName?.Contains('@', StringComparison.Ordinal) == true ? ownerName : null,
             access, kind, contents, FindCapabilities(access, kind, path),
             new(int.MaxValue, int.TryParse(resource.Text(DavNames.MaxCalendarSize), out var size) && size > 0 ? size : null, null), ReadTag(resource));
     }
-
-    /// <summary>SOGo writes the owner behind the name, "Work (Ada &lt;ada@example.org&gt;)", and the owner is known anyway.</summary>
-    private static string? ReadName(string? text, string? owner) =>
-        text is not null && owner is not null && text.EndsWith($"<{owner}>)", StringComparison.OrdinalIgnoreCase) && text.LastIndexOf(" (", StringComparison.Ordinal) is > 0 and var start
-            ? text[..start] : text;
 
     private static CalendarAccess FindAccess(DavResource resource, bool isMine)
     {

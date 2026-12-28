@@ -87,6 +87,10 @@ public static class Routes
     public const string TaskReopen = "actions/reopen";
     public const string TaskMove = "actions/move-task";
     public const string AddressBooks = "address-books";
+
+    /// <summary>Below an address book.</summary>
+    public const string AddressBookShares = "access";
+    public const string SharedAddressBooks = "shared-address-books";
     public const string Contacts = "contacts";
     public const string ContactWindow = "contacts/query";
     public const string ClientErrors = "diagnostics/client-errors";

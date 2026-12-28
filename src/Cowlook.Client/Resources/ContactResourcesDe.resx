@@ -71,7 +71,6 @@
   <data name="Person.Year" xml:space="preserve"><value>Jahr, falls bekannt</value></data>
   <data name="Person.InvalidBirthday" xml:space="preserve"><value>Diesen Tag gibt es nicht. Tag und Monat gehören zusammen.</value></data>
   <data name="Person.NewBook" xml:space="preserve"><value>Neues Adressbuch</value></data>
-  <data name="Person.NewBookHint" xml:space="preserve"><value>Ein Adressbuch lässt sich hier später nicht umbenennen oder löschen.</value></data>
   <data name="Person.AddEmail" xml:space="preserve"><value>Adresse hinzufügen</value></data>
   <data name="Person.AddPhone" xml:space="preserve"><value>Nummer hinzufügen</value></data>
   <data name="Person.RemoveEntry" xml:space="preserve"><value>{0} entfernen</value></data>
@@ -83,7 +82,7 @@
   <data name="Person.Saving" xml:space="preserve"><value>Wird gespeichert …</value></data>
   <data name="Person.NotSaved" xml:space="preserve"><value>Der Kontakt wurde nicht gespeichert.</value></data>
   <data name="Person.NotDeleted" xml:space="preserve"><value>Der Kontakt wurde nicht gelöscht.</value></data>
-  <data name="Person.BookNotCreated" xml:space="preserve"><value>Das Adressbuch wurde nicht angelegt.</value></data>
+  <data name="Person.BookNotChanged" xml:space="preserve"><value>Das Adressbuch wurde nicht geändert.</value></data>
   <data name="Person.NotLoaded" xml:space="preserve"><value>Der Kontakt konnte nicht gelesen werden.</value></data>
   <data name="Person.Conflict" xml:space="preserve"><value>Dasselbe wurde inzwischen an anderer Stelle geändert.</value></data>
   <data name="Person.KeepMine" xml:space="preserve"><value>Meine Fassung speichern</value></data>
@@ -95,4 +94,8 @@
   <data name="Person.Problem.permission-denied" xml:space="preserve"><value>Dieses Adressbuch kann nur gelesen werden.</value></data>
   <data name="Person.Problem.validation-failed" xml:space="preserve"><value>Ein Teil der Angaben ist nicht gültig. Bitte prüfen Sie Adressen und Nummern.</value></data>
   <data name="Person.Problem.other" xml:space="preserve"><value>Bitte versuchen Sie es noch einmal.</value></data>
+  <data name="Person.BookActions" xml:space="preserve"><value>Aktionen für {0}</value></data>
+  <data name="Person.RenameBook" xml:space="preserve"><value>Adressbuch umbenennen</value></data>
+  <data name="Person.DeleteBook" xml:space="preserve"><value>Adressbuch löschen</value></data>
+  <data name="Person.DeleteBookQuestion" xml:space="preserve"><value>„{0}“ wird mit allem Inhalt (Kontakte: {1:N0}) endgültig gelöscht, auch auf Ihren anderen Geräten.</value></data>
 </root>

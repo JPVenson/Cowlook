@@ -1,4 +1,5 @@
-<section class="cl-text-dialog cl-share-dialog" role="dialog" tabindex="-1" aria-modal="true" aria-label="@Title" aria-busy="@(isBusy ? "true" : "false")" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+@inherits ShareDialogBase<FolderShare>
+<section class="cl-text-dialog cl-share-dialog" role="dialog" tabindex="-1" aria-modal="true" aria-label="@Title" aria-busy="@(IsBusy ? "true" : "false")" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
     <h2>@Title</h2>
     <label class="cl-field">
         <span>@Text["Share.scope"]</span>
@@ -14,7 +15,7 @@
         }
     </label>
     <div class="cl-share-add">
-        <RecipientField Name="share" Label="@Text["Share.with"]" People="people" PeopleChanged="chosen => people = chosen" @ref="field" />
+        <RecipientField Name="share" Label="@Text["Share.with"]" People="People" PeopleChanged="chosen => People = chosen" @ref="Field" />
         <div>
             <select data-cl-field="level" aria-label="@Text["Share.may"]" @bind="preset">
                 @foreach (var choice in SharePresets.OfFolders)
@@ -25,24 +26,24 @@
             <button type="button" class="cl-primary" data-cl-command="share.add" @onclick="AddAsync">@Text["Share.add"]</button>
         </div>
     </div>
-    @if (problem is not null)
+    @if (Problem is not null)
     {
-        <p class="cl-dialog-problem" role="alert">@problem</p>
+        <p class="cl-dialog-problem" role="alert">@Problem</p>
     }
-    <ShareNotice People="added" Subject="@Text.Format("Share.folder.subject", Text.FolderName(Folder))" Message="@Text.Format("Share.folder.message", Text.FolderName(Folder), Session.DisplayName)" Leaving="Closed" />
-    <h3 tabindex="-1" @ref="heading">@Text["Share.who"]</h3>
-    @if (shares is null)
+    <ShareNotice People="Added" Subject="@Text.Format("Share.folder.subject", Text.FolderName(Folder))" Message="@Text.Format("Share.folder.message", Text.FolderName(Folder), Session.DisplayName)" Leaving="Closed" />
+    <h3 tabindex="-1" @ref="Heading">@Text["Share.who"]</h3>
+    @if (Shares is null)
     {
-        <p class="cl-hint">@Text[problem is null ? "Share.loading" : "Share.unknown"]</p>
+        <p class="cl-hint">@Text[Problem is null ? "Share.loading" : "Share.unknown"]</p>
     }
-    else if (shares.Count == 0)
+    else if (Shares.Count == 0)
     {
         <p class="cl-hint">@Text["Share.nobody"]</p>
     }
     else
     {
         <ul class="cl-share-list">
-            @foreach (var share in shares)
+            @foreach (var share in Shares)
             {
                 <li @key="share.Person" data-cl-share="@share.Person">
                     <span class="cl-truncate">@NameOf(share)</span>
@@ -53,11 +54,11 @@
                         }
                         <option value="custom">@Text["Share.custom"]</option>
                     </select>
-                    <button type="button" class="cl-icon-button" data-cl-command="share.details" aria-expanded="@(share.Person == opened ? "true" : "false")" title="@Text["Share.details"]" aria-label="@Text["Share.details"]"
-                            @onclick="() => opened = opened == share.Person ? null : share.Person"><Icon Name="settings" /></button>
+                    <button type="button" class="cl-icon-button" data-cl-command="share.details" aria-expanded="@(share.Person == Opened ? "true" : "false")" title="@Text["Share.details"]" aria-label="@Text["Share.details"]"
+                            @onclick="() => Toggle(share)"><Icon Name="settings" /></button>
                     <button type="button" class="cl-icon-button" data-cl-command="share.remove" title="@Text["Share.remove"]" aria-label="@Text.Format("Share.removeOf", NameOf(share))"
                             @onclick="() => RemoveAsync(share)"><Icon Name="close" /></button>
-                    @if (share.Person == opened)
+                    @if (share.Person == Opened)
                     {
                         <div class="cl-share-details" role="group" aria-label="@Text["Share.details"]">
                             @foreach (var right in FolderRightNames.All)

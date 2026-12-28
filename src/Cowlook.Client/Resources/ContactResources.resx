@@ -71,7 +71,6 @@
   <data name="Person.Year" xml:space="preserve"><value>Year, if known</value></data>
   <data name="Person.InvalidBirthday" xml:space="preserve"><value>This day does not exist. Day and month belong together.</value></data>
   <data name="Person.NewBook" xml:space="preserve"><value>New address book</value></data>
-  <data name="Person.NewBookHint" xml:space="preserve"><value>An address book cannot be renamed or deleted here later.</value></data>
   <data name="Person.AddEmail" xml:space="preserve"><value>Add address</value></data>
   <data name="Person.AddPhone" xml:space="preserve"><value>Add number</value></data>
   <data name="Person.RemoveEntry" xml:space="preserve"><value>Remove {0}</value></data>
@@ -83,7 +82,7 @@
   <data name="Person.Saving" xml:space="preserve"><value>Saving…</value></data>
   <data name="Person.NotSaved" xml:space="preserve"><value>The contact was not stored.</value></data>
   <data name="Person.NotDeleted" xml:space="preserve"><value>The contact was not deleted.</value></data>
-  <data name="Person.BookNotCreated" xml:space="preserve"><value>The address book was not created.</value></data>
+  <data name="Person.BookNotChanged" xml:space="preserve"><value>The address book was not changed.</value></data>
   <data name="Person.NotLoaded" xml:space="preserve"><value>The contact could not be read.</value></data>
   <data name="Person.Conflict" xml:space="preserve"><value>The same was changed elsewhere meanwhile.</value></data>
   <data name="Person.KeepMine" xml:space="preserve"><value>Store my version</value></data>
@@ -95,4 +94,8 @@
   <data name="Person.Problem.permission-denied" xml:space="preserve"><value>This address book is read-only.</value></data>
   <data name="Person.Problem.validation-failed" xml:space="preserve"><value>Some of it is not valid. Please check addresses and numbers.</value></data>
   <data name="Person.Problem.other" xml:space="preserve"><value>Please try again.</value></data>
+  <data name="Person.BookActions" xml:space="preserve"><value>Actions for {0}</value></data>
+  <data name="Person.RenameBook" xml:space="preserve"><value>Rename address book</value></data>
+  <data name="Person.DeleteBook" xml:space="preserve"><value>Delete address book</value></data>
+  <data name="Person.DeleteBookQuestion" xml:space="preserve"><value>“{0}” and everything in it (contacts: {1:N0}) will be deleted for good, on your other devices too.</value></data>
 </root>

@@ -310,7 +310,8 @@ internal sealed class GroupwareReader(
                 var repository = services.GetRequiredService<IContactRepository>();
                 var known = await repository.ListBooksAsync(_principal, cancellationToken);
                 var usual = FindDefaultBook(remote, known);
-                var listed = remote.Select(book => new ListedAddressBookDto(book.Key, book.Name, book.Kind, book.IsWritable, book.CardVersion, book.Key == usual)).ToList();
+                var listed = remote.Select(book => new ListedAddressBookDto(book.Key, book.Name, book.Kind, book.IsWritable, book.CardVersion, book.Key == usual,
+                    book.OwnerAddress, book.Capabilities)).ToList();
                 if (known.Select(book => book.Listed).ToHashSet().SetEquals(listed))
                 {
                     return known;

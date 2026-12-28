@@ -10,6 +10,11 @@ namespace Cowlook.Providers.Dav.Contacts;
 /// <summary>CardDAV (RFC 6352).</summary>
 internal sealed class ContactsProvider(DavSession session, DavOptions options) : CollectionProvider(session, options), IContactsProvider
 {
+    private static readonly XName[] BookProperties =
+        [DavNames.ResourceType, DavNames.DisplayName, DavNames.Owner, DavNames.Privileges, DavNames.CollectionTag, DavNames.SyncToken];
+
+    public IContactsSharing? Sharing => Session.Profile.HasSogoSharing ? new SogoBookSharing(Session, BookProperties, ReadAddressBook) : null;
+
     protected override PayloadFormat Format => PayloadFormat.VCard;
 
     protected override string Extension => ".vcf";
@@ -24,8 +29,7 @@ internal sealed class ContactsProvider(DavSession session, DavOptions options) :
         var books = new List<RemoteAddressBook>();
         foreach (var home in homes.AddressBookHomes)
         {
-            var resources = await Session.ListCollectionsAsync(home, [DavNames.ResourceType, DavNames.DisplayName, DavNames.Owner,
-                DavNames.Privileges, DavNames.CollectionTag, DavNames.SyncToken], cancellationToken);
+            var resources = await Session.ListCollectionsAsync(home, BookProperties, cancellationToken);
             books.AddRange(resources.Where(resource => resource.HasChild(DavNames.ResourceType, DavNames.AddressBook))
                 .Select(resource => ReadAddressBook(resource, homes)));
         }
@@ -57,13 +61,32 @@ internal sealed class ContactsProvider(DavSession session, DavOptions options) :
         }
 
         // SOGo makes the address book and ignores its name.
+        await RenameAsync(path, name, cancellationToken);
+        return book with { Name = name };
+    }
+
+    public async Task RenameAddressBookAsync(string bookKey, string name, CancellationToken cancellationToken) =>
+        await RenameAsync(await CheckCollectionAsync(bookKey, cancellationToken), name, cancellationToken);
+
+    public async Task DeleteAddressBookAsync(string bookKey, CancellationToken cancellationToken)
+    {
+        var response = await Session.SendAsync(new("DELETE", await CheckCollectionAsync(bookKey, cancellationToken)), cancellationToken);
+        if (!response.IsSuccess && !response.IsMissing)
+        {
+            throw DavErrors.From(response);
+        }
+    }
+
+    private async Task RenameAsync(string path, string name, CancellationToken cancellationToken)
+    {
         var answer = await Session.QueryAsync(new("PROPPATCH", path)
         {
             Xml = new(DavNames.Dav + "propertyupdate", new XElement(DavNames.Dav + "set", new XElement(DavNames.Dav + "prop", new XElement(DavNames.DisplayName, name))))
         }, cancellationToken);
-        return answer.Resources.Any(resource => resource.Properties.ContainsKey(DavNames.DisplayName))
-            ? book with { Name = name }
-            : throw new ProviderException(ProviderErrorKind.Rejected, "The server does not store the name.");
+        if (!answer.Resources.Any(resource => resource.Properties.ContainsKey(DavNames.DisplayName)))
+        {
+            throw new ProviderException(ProviderErrorKind.Rejected, "The server does not store the name.");
+        }
     }
 
     protected override async Task<IReadOnlyList<string>> GetHomesAsync(CancellationToken cancellationToken) =>
@@ -105,7 +128,18 @@ internal sealed class ContactsProvider(DavSession session, DavOptions options) :
             ? element.Elements(DavNames.Dav + "privilege").Elements().Select(item => item.Name.LocalName).ToHashSet()
             : null;
         var canWrite = privileges?.Overlaps(["write", "write-content", "bind"]) ?? kind == AddressBookKind.Personal;
-        return new(path, resource.Text(DavNames.DisplayName) ?? DavPath.Name(path), kind, canWrite && kind != AddressBookKind.Directory,
-            ReadTag(resource), Session.Profile.CardVersion, Session.Profile.HasFixedLayout && kind == AddressBookKind.Personal && DavPath.Name(path) == "personal");
+        var isFirst = Session.Profile.HasFixedLayout && kind == AddressBookKind.Personal && DavPath.Name(path) == "personal";
+        var ownerName = kind == AddressBookKind.Shared && owner is not null && DavPath.Name(owner) is var known && known.Contains('@', StringComparison.Ordinal) ? known : null;
+        return new(path, SogoAcl.WithoutOwner(resource.Text(DavNames.DisplayName), ownerName) ?? DavPath.Name(path), kind, canWrite && kind != AddressBookKind.Directory,
+            ReadTag(resource), Session.Profile.CardVersion, isFirst, ownerName, FindCapabilities(kind, isFirst));
     }
+
+    /// <summary>SOGo does not let go of the first address book of a mailbox.</summary>
+    private AddressBookCapabilities FindCapabilities(AddressBookKind kind, bool isFirst) => kind switch
+    {
+        AddressBookKind.Personal => AddressBookCapabilities.Rename | (isFirst ? AddressBookCapabilities.None : AddressBookCapabilities.Delete)
+            | (Session.Profile.HasSogoSharing ? AddressBookCapabilities.Share : AddressBookCapabilities.None),
+        AddressBookKind.Shared when Session.Profile.HasSogoSharing => AddressBookCapabilities.Leave,
+        _ => AddressBookCapabilities.None
+    };
 }

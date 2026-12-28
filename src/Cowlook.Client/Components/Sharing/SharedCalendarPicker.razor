@@ -15,12 +15,12 @@
     else if (found is not null)
     {
         <ul class="cl-share-list">
-            @foreach (var calendar in found.Items)
+            @foreach (var item in found.Items)
             {
-                <li @key="calendar.Key" data-cl-shared="@calendar.Name">
-                    <span class="cl-share-name"><span class="cl-truncate">@calendar.Name</span><small>@Text[$"Share.access.{calendar.Access}"]</small></span>
-                    <button type="button" class="@(calendar.IsAdded ? "" : "cl-primary")" data-cl-command="share.take" aria-disabled="@(isBusy || calendar.IsAdded ? "true" : "false")" aria-label="@Text.Format("Share.takeOf", calendar.Name)"
-                            @onclick="() => AddAsync(calendar)">@Text[calendar.IsAdded ? "Share.taken" : "Share.take"]</button>
+                <li @key="item.Key" data-cl-shared="@item.Name">
+                    <span class="cl-share-name"><span class="cl-truncate">@item.Name</span><small>@Text[$"Share.access.{item.Access}"]</small></span>
+                    <button type="button" class="@(item.IsAdded ? "" : "cl-primary")" data-cl-command="share.take" aria-disabled="@(isBusy || item.IsAdded ? "true" : "false")" aria-label="@Text.Format("Share.takeOf", item.Name)"
+                            @onclick="() => AddAsync(item)">@Text[item.IsAdded ? "Share.taken" : "Share.take"]</button>
                 </li>
             }
         </ul>

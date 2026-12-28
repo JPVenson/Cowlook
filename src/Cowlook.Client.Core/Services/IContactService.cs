@@ -34,7 +34,7 @@ public interface IContactService
     /// <summary>Why the last change was not stored: a constant of <see cref="ProblemCodes"/>, or <c>offline</c>.</summary>
     string? Problem { get; }
 
-    /// <summary>The problem concerns a new address book and no contact.</summary>
+    /// <summary>The problem concerns an address book and no contact.</summary>
     bool IsBookProblem { get; }
 
     /// <summary>The book a new contact goes to, or null if there is none.</summary>
@@ -65,7 +65,15 @@ public interface IContactService
 
     void ForgetProblem();
 
-    /// <summary>Creates an address book and opens it. The server has no way to rename or delete one.</summary>
+    /// <summary>The account whose server lets people share address books, or null.</summary>
+    Guid? SharingAccount => Books.FirstOrDefault(book => book.CanShare)?.AccountId;
+
+    Task<bool> RenameBookAsync(Guid bookId, string name);
+
+    /// <summary>Deletes an address book with everybody in it, or takes one of a colleague out of the list.</summary>
+    Task<bool> DeleteBookAsync(Guid bookId);
+
+    /// <summary>Creates an address book and opens it.</summary>
     /// <returns>Whether it exists now.</returns>
     Task<bool> CreateBookAsync(string name);
 

@@ -210,6 +210,10 @@ public sealed class ContactServiceTests : IDisposable
         public Task<AddressBookSummary> CreateBookAsync(AddressBookCreateRequest request, CancellationToken cancellationToken) =>
             Task.FromException<AddressBookSummary>(Refusal ?? throw new NotSupportedException());
 
+        public Task<AddressBookSummary> RenameBookAsync(Guid id, string name, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task DeleteBookAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<ContactWindow> QueryAsync(ContactQuery query, CancellationToken cancellationToken)
         {
             Queries++;

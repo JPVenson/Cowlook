@@ -825,6 +825,23 @@ async function checkPeople(page, screenshot) {
     await command(page, "people.delete").click();
     await command(page, "dialog.confirm").click();
     await person.waitFor({state: "detached"});
+
+    // An address book of one's own: made, renamed and deleted.
+    const book = page.locator(".cl-folder", {hasText: `Club ${family}`});
+    await command(page, "people.book.new").click();
+    await page.locator(".cl-text-dialog input").fill(family);
+    await command(page, "dialog.confirm").click();
+    const made = page.locator(".cl-folder", {hasText: family});
+    await made.waitFor();
+    await made.locator('[data-cl-command="people.book.menu"]').click();
+    await command(page, "people.book.rename").click();
+    await page.locator(".cl-text-dialog input").fill(`Club ${family}`);
+    await command(page, "dialog.confirm").click();
+    await book.waitFor();
+    await book.locator('[data-cl-command="people.book.menu"]').click();
+    await command(page, "people.book.delete").click();
+    await command(page, "dialog.confirm").click();
+    await book.waitFor({state: "detached"});
     await command(page, "module.mail").click();
 }
 

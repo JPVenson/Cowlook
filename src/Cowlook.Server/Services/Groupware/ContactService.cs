@@ -20,7 +20,8 @@ internal sealed class ContactService(
         var books = await contacts.ListBooksAsync(scope, cancellationToken);
         var usual = FindDefault(books)?.Id;
         return [.. books.Select(book => new AddressBookSummary(book.Id.Value, book.AccountId.Value, book.Listed.Name, book.Listed.Kind.ToName(), book.Listed.IsWritable,
-            book.Id == usual, book.ContactCount, book.ComparedAt is not null))];
+            book.Id == usual, book.ContactCount, book.ComparedAt is not null, book.Listed.Capabilities.HasFlag(Model.AddressBookCapabilities.Rename),
+            CanDelete(book), book.Listed.Capabilities.HasFlag(Model.AddressBookCapabilities.Share), book.Listed.Capabilities.HasFlag(Model.AddressBookCapabilities.Leave), book.Listed.OwnerAddress))];
     }
 
     public async Task<AddressBookSummary> CreateBookAsync(PrincipalScope scope, AddressBookCreateRequest request, CancellationToken cancellationToken)
@@ -37,6 +38,31 @@ internal sealed class ContactService(
         }
 
         return (await ListBooksAsync(scope, cancellationToken)).FirstOrDefault(book => book.Id == request.Id) ?? throw new GroupwareRefusedException(ProblemCodes.AlreadyExists);
+    }
+
+    public async Task<AddressBookSummary> RenameBookAsync(PrincipalScope scope, Guid id, string name, CancellationToken cancellationToken)
+    {
+        var book = await FindBookAsync(scope, id, cancellationToken);
+        if (!book.Listed.Capabilities.HasFlag(Model.AddressBookCapabilities.Rename))
+        {
+            throw new GroupwareRefusedException(ProblemCodes.PermissionDenied, "This address book cannot be renamed.");
+        }
+
+        await ChangeBooksAsync(scope, book, provider => provider.RenameAddressBookAsync(book.Listed.RemoteKey, name.Trim(), CancellationToken.None), cancellationToken);
+        return (await ListBooksAsync(scope, cancellationToken)).FirstOrDefault(other => other.Id == id) ?? throw new ResourceNotFoundException("address book");
+    }
+
+    public async Task DeleteBookAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
+    {
+        var book = await FindBookAsync(scope, id, cancellationToken);
+        var isLeaving = book.Listed.Capabilities.HasFlag(Model.AddressBookCapabilities.Leave);
+        if (!isLeaving && !CanDelete(book))
+        {
+            throw new GroupwareRefusedException(ProblemCodes.PermissionDenied, "This address book cannot be deleted.");
+        }
+
+        await ChangeBooksAsync(scope, book, provider => isLeaving && provider.Sharing is { } sharing
+            ? sharing.UnsubscribeAsync(book.Listed.RemoteKey, CancellationToken.None) : provider.DeleteAddressBookAsync(book.Listed.RemoteKey, CancellationToken.None), cancellationToken);
     }
 
     public async Task<ContactWindow> QueryAsync(PrincipalScope scope, ContactQuery query, CancellationToken cancellationToken)
@@ -149,6 +175,23 @@ internal sealed class ContactService(
 
     public async Task<byte[]> ReadPhotoAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
         indexer.ReadPhoto((await FindAsync(contacts, scope, new(id), cancellationToken)).Raw!) ?? throw new ResourceNotFoundException("photo");
+
+    /// <summary>New contacts need a place, so the usual address book stays.</summary>
+    private static bool CanDelete(AddressBookDto book) => book.Listed.Capabilities.HasFlag(Model.AddressBookCapabilities.Delete) && !book.Listed.IsDefault;
+
+    private async Task<AddressBookDto> FindBookAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
+        (await contacts.ListBooksAsync(scope, cancellationToken)).FirstOrDefault(book => book.Id.Value == id) ?? throw new ResourceNotFoundException("address book");
+
+    private Task<bool> ChangeBooksAsync(PrincipalScope scope, AddressBookDto book, Func<Model.IContactsProvider, Task> change, CancellationToken cancellationToken)
+    {
+        var account = new AccountScope(scope.PrincipalId, book.AccountId);
+        return engine.RunAsync(account, async (providers, _) =>
+        {
+            await change(providers.Contacts);
+            await new GroupwareReader(account, scopes, objects, indexer, clock).ListBooksAsync(providers.Contacts, CancellationToken.None);
+            return true;
+        }, cancellationToken);
+    }
 
     private static AddressBookDto? FindDefault(IReadOnlyList<AddressBookDto> books) =>
         books.FirstOrDefault(book => book.Listed.IsDefault) ?? books.FirstOrDefault(book => book.Listed.IsWritable);

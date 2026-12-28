@@ -4,7 +4,6 @@ using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Providers;
 using Cowlook.Core.Repositories;
-using Cowlook.Server.Services.Compose;
 using NodaTime;
 using NodaTime.Text;
 
@@ -28,12 +27,12 @@ internal sealed class CalendarSharingService(
         var calendar = await FindOwnAsync(scope, calendarId, cancellationToken);
         var account = new AccountScope(scope.PrincipalId, calendar.AccountId);
         var rights = new CalendarRights(ToLevel(request.Normal), ToLevel(request.Private), ToLevel(request.Confidential), request.CanCreate, request.CanDelete);
-        var person = request.Person == ShareLevels.Everybody ? null : ToAddress(request.Person, "/person");
+        var person = request.Person == ShareLevels.Everybody ? null : SharingInput.ToAddress(request.Person, "/person");
         var list = await RunAsync(account, async sharing =>
         {
             if (person is not null && (await sharing.ListGrantsAsync(calendar.Listed.RemoteKey, CancellationToken.None)).All(grant => grant.Person != person))
             {
-                await RequirePersonAsync(sharing, person, calendar.Listed.OwnerAddress, "/person");
+                await SharingInput.RequirePersonAsync(sharing.FindPersonAsync, person, calendar.Listed.OwnerAddress, "/person");
             }
 
             await sharing.SetGrantAsync(calendar.Listed.RemoteKey, person, rights, CancellationToken.None);
@@ -70,28 +69,28 @@ internal sealed class CalendarSharingService(
     public async Task<SharedCalendarList> ListSharedAsync(PrincipalScope scope, Guid accountId, string owner, CancellationToken cancellationToken)
     {
         var account = await FindAccountAsync(scope, accountId, cancellationToken);
-        var address = ToAddress(owner, "owner");
+        var address = SharingInput.ToAddress(owner, "owner");
         var known = await calendars.ListAsync(scope, cancellationToken);
         return await RunAsync(account.Scope, async sharing =>
         {
-            var name = await RequirePersonAsync(sharing, address, account.Address, "owner");
+            var name = await SharingInput.RequirePersonAsync(sharing.FindPersonAsync, address, account.Address, "owner");
             var offered = await sharing.ListOfferedAsync(address, CancellationToken.None);
-            return new SharedCalendarList(address, name == address ? null : name, [.. offered.Select(calendar => new SharedCalendar(KeyOf(calendar.Key), calendar.Name, calendar.Access.ToAccessName(),
-                calendar.Contents.HasFlag(CalendarContents.Events), calendar.Contents.HasFlag(CalendarContents.Tasks), FindAdded(known, account.Id, address, KeyOf(calendar.Key)) is not null))]);
+            return new SharedCalendarList(address, name == address ? null : name, [.. offered.Select(calendar => new SharedCalendar(SharingInput.KeyOf(calendar.Key), calendar.Name, calendar.Access.ToAccessName(),
+                calendar.Contents.HasFlag(CalendarContents.Events), calendar.Contents.HasFlag(CalendarContents.Tasks), FindAdded(known, account.Id, address, SharingInput.KeyOf(calendar.Key)) is not null))]);
         }, cancellationToken);
     }
 
     public async Task<CalendarSummary> AddSharedAsync(PrincipalScope scope, SharedCalendarRequest request, CancellationToken cancellationToken)
     {
         var account = await FindAccountAsync(scope, request.AccountId, cancellationToken);
-        var owner = ToAddress(request.Owner, "/owner");
+        var owner = SharingInput.ToAddress(request.Owner, "/owner");
         if (FindAdded(await calendars.ListAsync(scope, cancellationToken), account.Id, owner, request.Key) is null)
         {
             await engine.RunAsync(account.Scope, async (providers, services) =>
             {
                 var sharing = providers.Calendars.Sharing ?? throw Unsupported();
-                await RequirePersonAsync(sharing, owner, account.Address, "/owner");
-                var offered = (await sharing.ListOfferedAsync(owner, CancellationToken.None)).FirstOrDefault(calendar => KeyOf(calendar.Key) == request.Key)
+                await SharingInput.RequirePersonAsync(sharing.FindPersonAsync, owner, account.Address, "/owner");
+                var offered = (await sharing.ListOfferedAsync(owner, CancellationToken.None)).FirstOrDefault(calendar => SharingInput.KeyOf(calendar.Key) == request.Key)
                     ?? throw GroupwareRefusedException.Invalid("/key", "This calendar is not shared with the person.");
                 await sharing.SubscribeAsync(owner, offered.Key, CancellationToken.None);
                 var info = await services.GetRequiredService<GroupwareStore>().GetAccountAsync(account.Scope, CancellationToken.None);
@@ -121,7 +120,7 @@ internal sealed class CalendarSharingService(
             throw GroupwareRefusedException.Invalid("/people", "There have to be between 1 and 50 people.");
         }
 
-        var addresses = query.People.Select((person, index) => ToAddress(person, $"/people/{index}")).ToList();
+        var addresses = query.People.Select((person, index) => SharingInput.ToAddress(person, $"/people/{index}")).ToList();
         var window = new Interval(StartOf(query.From), StartOf(query.To.AddDays(1)));
         var people = await RunAsync(account.Scope, sharing => sharing.ListBusyAsync(addresses, window, CancellationToken.None), cancellationToken);
         return new([.. people.Select(person => new PersonBusyTimes(person.Address, person.Busy is not null,
@@ -138,23 +137,12 @@ internal sealed class CalendarSharingService(
             grant.Person is null ? "everybody" : grant.IsGroup ? "group" : "person", grant.Name, grant.Rights.Normal.ToName(), grant.Rights.Private.ToName(), grant.Rights.Confidential.ToName(),
             grant.Rights.CanCreate, grant.Rights.CanDelete))]);
 
-    /// <summary>The last part of a path. The rest is the owner, whom the client knows.</summary>
-    private static string KeyOf(string path) => Uri.UnescapeDataString(path.TrimEnd('/').Split('/')[^1]);
-
     /// <summary>SOGo names a calendar of a colleague after both: the owner, an underscore, the name at the owner.</summary>
     private static CalendarDto? FindAdded(IReadOnlyList<CalendarDto> known, AccountId account, string owner, string key) => known.FirstOrDefault(calendar =>
         calendar.AccountId == account && calendar.Listed.Kind == CalendarKind.SharedWithMe && string.Equals(calendar.Listed.OwnerAddress, owner, StringComparison.OrdinalIgnoreCase)
-        && KeyOf(calendar.Listed.RemoteKey).EndsWith($"_{key}", StringComparison.Ordinal));
+        && SharingInput.KeyOf(calendar.Listed.RemoteKey).EndsWith($"_{key}", StringComparison.Ordinal));
 
     private static ShareLevel ToLevel(string name) => (ShareLevel)ShareLevels.All.ToList().IndexOf(name);
-
-    private static string ToAddress(string text, string pointer) => AddressPattern.IsAddress(text.Trim().ToLowerInvariant())
-        ? text.Trim().ToLowerInvariant() : throw GroupwareRefusedException.Invalid(pointer, "This is no mail address.");
-
-    /// <summary>The server would take any name, and then somebody waits for a calendar that never comes.</summary>
-    private static async Task<string> RequirePersonAsync(ICalendarSharing sharing, string address, string? own, string pointer) =>
-        string.Equals(address, own, StringComparison.OrdinalIgnoreCase) ? throw GroupwareRefusedException.Invalid(pointer, "This is the person themselves.")
-            : await sharing.FindPersonAsync(address, CancellationToken.None) ?? throw GroupwareRefusedException.Invalid(pointer, "There is no mailbox with this address at this mail server.");
 
     private static GroupwareRefusedException Unsupported() => new(ProblemCodes.UnsupportedByAccount, "The calendar server lets nobody share.");
 

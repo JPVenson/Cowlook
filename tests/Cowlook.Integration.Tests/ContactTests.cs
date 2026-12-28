@@ -101,6 +101,35 @@ public sealed class ContactTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task An_address_book_gets_another_name_and_is_deleted_with_everybody_in_it()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var id = Guid.CreateVersion7();
+        var book = await client.SendAsync("POST", "address-books", new(id, client.Calendar.AccountId, "Agents"), Contract.AddressBookCreateRequest, Contract.AddressBookSummary);
+        Assert.Equal((true, true, false, false), (book.CanRename, book.CanDelete, book.CanShare, book.CanLeave)); // Radicale lets nobody share.
+        var contact = await client.SendAsync("POST", "contacts", new(Guid.CreateVersion7(), id, new(Company: "Ropes Ltd")), Contract.ContactCreateRequest, Contract.ContactDetail);
+
+        Assert.Equal("Old agents", (await client.SendAsync("PATCH", $"address-books/{id}", new(" Old agents "), Contract.AddressBookChangeRequest, Contract.AddressBookSummary)).Name);
+        await client.SynchronizeAsync();
+        var books = (await client.GetAsync("address-books", Contract.AddressBookListResponse)).Items;
+        Assert.Equal([("Contacts", 0), ("Old agents", 1)], books.Select(item => (item.Name, item.ContactCount)));
+
+        // New contacts need a place.
+        var usual = books.Single(item => item.IsDefault);
+        Assert.False(usual.CanDelete);
+        using (var refused = await client.Browser.DeleteAsync($"api/v1/address-books/{usual.Id}", _token))
+        {
+            await refused.AssertProblemAsync(403, ProblemCodes.PermissionDenied);
+        }
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.Browser.DeleteAsync($"api/v1/address-books/{id}", _token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.Browser.DeleteAsync($"api/v1/address-books/{id}", _token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.Browser.GetAsync($"api/v1/contacts/{contact.Summary.ContactId}", _token)).StatusCode);
+        await client.SynchronizeAsync();
+        Assert.Equal(["Contacts"], (await client.GetAsync("address-books", Contract.AddressBookListResponse)).Items.Select(item => item.Name));
+    }
+
+    [Fact]
     public async Task A_recipient_is_found_among_contacts_then_people_written_to_then_senders()
     {
         using var client = await GroupwareClient.OpenAsync(server);

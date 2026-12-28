@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228121439_AddFolderRights";
+    public override string LastMigrationId => "20261228162725_AddBookSharing";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -97,6 +97,12 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<int>("Capabilities")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("capabilities");
+
                 b.Property<string>("CardVersion")
                     .IsRequired()
                     .HasColumnType("text")
@@ -123,6 +129,10 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text")
                     .HasColumnName("name");
+
+                b.Property<string>("OwnerAddress")
+                    .HasColumnType("text")
+                    .HasColumnName("owner_address");
 
                 b.HasKey("AccountId", "Id");
 

@@ -130,6 +130,13 @@ internal static partial class ApiRequests
         ["deleteTask"] = new("DELETE tasks/{taskId}", HttpStatusCode.NotFound),
         ["getAddressBooks"] = new("GET address-books"),
         ["postAddressBooks"] = new("""POST address-books {"id":"01a2b409-7ef6-7305-877e-000000000006","accountId":"{accountId}","name":"New"}""", Ok),
+        ["patchAddressBook"] = new("""PATCH address-books/{addressBookId} {"name":"Renamed"}""", Ok),
+        ["deleteAddressBook"] = new("DELETE address-books/{otherAddressBookId}", HttpStatusCode.NotFound),
+        ["getAddressBookShares"] = new("GET address-books/{addressBookId}/access", Refusal: HttpStatusCode.UnprocessableEntity),
+        ["putAddressBookShares"] = new("""PUT address-books/{addressBookId}/access {"person":"ben@example.test"}""", Refusal: HttpStatusCode.UnprocessableEntity),
+        ["deleteAddressBookShares"] = new("DELETE address-books/{addressBookId}/access?person=ben@example.test", Refusal: HttpStatusCode.UnprocessableEntity),
+        ["getSharedAddressBooks"] = new("GET shared-address-books?accountId={accountId}&owner=ben@example.test", Refusal: HttpStatusCode.UnprocessableEntity),
+        ["postSharedAddressBooks"] = new("""POST shared-address-books {"accountId":"{accountId}","owner":"ben@example.test","key":"personal"}""", Refusal: HttpStatusCode.UnprocessableEntity),
         ["postContactWindow"] = new("""POST contacts/query {"addressBookIds":["{addressBookId}"]}"""),
         ["getContact"] = new("GET contacts/{contactId}"),
         ["postContacts"] = new("""POST contacts {"id":"01a2b409-7ef6-7305-877e-000000000005","addressBookId":"{addressBookId}","contact":{"name":{"given":"New","family":"Person"}}}""", Ok),
@@ -156,6 +163,12 @@ internal static partial class ApiRequests
             answer.EnsureSuccessStatusCode();
         }
 
+        var book = Guid.CreateVersion7();
+        using (var answer = await browser.PostAsJsonAsync($"{Routes.ApiPrefix}/{Routes.AddressBooks}", new(book, user.Account.AccountId.Value, "Others"), CowlookJsonContext.Default.AddressBookCreateRequest, token))
+        {
+            answer.EnsureSuccessStatusCode();
+        }
+
         await user.SynchronizeCalendarsAsync(server);
         return await server.Services.InScopeAsync(user.Scope, async services =>
         {
@@ -172,6 +185,7 @@ internal static partial class ApiRequests
                 ["invitedEventId"] = items.Single(item => item.Uid == "invited").Id,
                 ["taskId"] = items.Single(item => item.Uid == "task").Id,
                 ["addressBookId"] = contact.AddressBookId,
+                ["otherAddressBookId"] = book,
                 ["contactId"] = contact.Id,
                 ["invitationMessageId"] = (await database.Messages.AsNoTracking().SingleAsync(message => message.InvitationMethod == "REQUEST", token)).Id
             };
@@ -259,7 +273,7 @@ internal static partial class ApiRequests
         return (await response.Content.ReadFromJsonAsync(type, TestContext.Current.CancellationToken))!;
     }
 
-    [GeneratedRegex(@"\{(calendar|otherCalendar|calendarSource|event|invitedEvent|task|addressBook|contact|invitationMessage)Id\}")]
+    [GeneratedRegex(@"\{(calendar|otherCalendar|calendarSource|event|invitedEvent|task|addressBook|otherAddressBook|contact|invitationMessage)Id\}")]
     private static partial Regex CalendarPlaceholder();
 
     [GeneratedRegex(@"\{([a-zA-Z]+Id)\}")]
