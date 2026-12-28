@@ -1,0 +1,56 @@
+<li class="cl-task @(IsDone ? "cl-done" : "") @(IsActive ? "cl-active" : "") @(IsDropTarget ? "cl-drop" : "")" data-cl-task="@Task.TaskId" draggable="@(CanDrag ? "true" : "false")"
+    @onkeydown="HandleKeyAsync" @oncontextmenu="OpenMenu" @oncontextmenu:preventDefault @onfocusin="Focused" @ondragstart="DragStarted" @ondragend="DragEnded" @ondragenter="DragEntered" @ondragover:preventDefault @ondrop="Dropped" @ondrop:preventDefault>
+    <button type="button" class="cl-task-check" role="checkbox" aria-checked="@(IsDone ? "true" : "false")" data-cl-command="tasks.complete" style="--cl-list-colour: @(List?.Color)" tabindex="@Tab"
+            disabled="@(!CanWrite)" title="@CheckLabel" aria-label="@CheckLabel" @onclick="() => Checked.InvokeAsync(!IsDone)"><Icon Name="check" /></button>
+    <button type="button" class="cl-task-open" data-cl-command="tasks.open" aria-current="@(IsActive ? "true" : null)" tabindex="@Tab" @onclick="Opened" @ref="opener">
+        <span class="cl-task-title">@Task.Title</span>
+        <span class="cl-task-facts">
+            @if (ShowsMyDay && Task.MyDay == Tasks.Today)
+            {
+                <span><Icon Name="sun" />@Text["Todo.View.myDay"]</span>
+            }
+            @if (ShowsList && List is not null)
+            {
+                <span class="cl-truncate">@List.Name</span>
+            }
+            @if (Task.StepCount > 0)
+            {
+                <span>@Text.Format("Todo.StepsDone", Task.CompletedStepCount, Task.StepCount)</span>
+            }
+            @if (Task.Due is { } due)
+            {
+                <span class="@(IsOverdue ? "cl-overdue" : "")"><Icon Name="calendar" />@TaskText.Due(due, Tasks.Today, Tasks.Zone, Text)@if (Task.IsRecurring)
+                    {
+                        <Icon Name="repeat" /><span class="cl-sr-only">@Text["Todo.Repeats"]</span>
+                    }
+                </span>
+            }
+            @if (Task.HasReminder && !IsDone)
+            {
+                <span title="@Text["Todo.HasReminder"]"><Icon Name="bell" /><span class="cl-sr-only">@Text["Todo.HasReminder"]</span></span>
+            }
+            @if (Task.HasNotes)
+            {
+                <span title="@Text["Todo.HasNotes"]"><Icon Name="note" /><span class="cl-sr-only">@Text["Todo.HasNotes"]</span></span>
+            }
+            @if (Task.AssignedBy is { } person)
+            {
+                <span class="cl-truncate"><Icon Name="person" />@(person.Name ?? person.Address)</span>
+            }
+            @if (Task.Importance == "low")
+            {
+                <span title="@Text["Todo.LowImportance"]"><Icon Name="low" /><span class="cl-sr-only">@Text["Todo.LowImportance"]</span></span>
+            }
+        </span>
+    </button>
+    @if (CanWrite)
+    {
+        <Menu Label="@Text.Format("Todo.TaskActions", Task.Title)" Icon="more" Command="tasks.menu" ButtonClass="cl-icon-button cl-task-more" Items="MenuItems" OpensUpwards="IsNearEnd" />
+    }
+    <button type="button" class="cl-icon-button cl-task-star" aria-pressed="@(IsImportant ? "true" : "false")" data-cl-command="tasks.star" tabindex="@Tab" disabled="@(!CanWrite)"
+            title="@StarLabel" aria-label="@StarLabel" @onclick="@(() => Changed.InvokeAsync(new(Importance: IsImportant ? "normal" : "high")))"><Icon Name="star" /></button>
+    @if (menuAt is { } place)
+    {
+        <ContextMenu Label="@Text.Format("Todo.TaskActions", Task.Title)" Items="MenuItems" Left="place.ClientX" Top="place.ClientY" Closed="CloseMenuAsync" />
+    }
+</li>

@@ -1,0 +1,115 @@
+<section class="cl-event-form" role="dialog" aria-label="@Heading" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation @ref="host">
+    <div class="cl-command-bar" role="toolbar" aria-label="@Heading">
+        <button type="button" class="cl-primary" data-cl-command="calendar.event.save" disabled="@(!CanSave)" aria-busy="@(IsSaving ? "true" : null)" @onclick="SaveAsync">
+            <Icon Name="@(Edit.HasAttendees ? "sent" : "check")" /> @Text[SaveLabel]
+        </button>
+        @if (!Edit.IsNew)
+        {
+            <button type="button" data-cl-command="calendar.event.delete" disabled="@IsSaving" @onclick="Deleted"><Icon Name="trash" /><span>@Text[Edit.Original is { HasAttendees: true, IsOrganizer: true } ? "Calendar.CancelMeeting" : "Calendar.Delete"]</span></button>
+        }
+        <button type="button" data-cl-command="calendar.event.private" aria-pressed="@(Edit.IsPrivate ? "true" : "false")" title="@Text["Calendar.Private"]" @onclick="() => Edit.IsPrivate = !Edit.IsPrivate"><Icon Name="lock" /><span>@Text["Calendar.Private"]</span></button>
+        <button type="button" class="cl-icon-button cl-form-close" data-cl-command="calendar.event.closeForm" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="Closed"><Icon Name="close" /></button>
+    </div>
+    @if (Failure is { } failure)
+    {
+        <div class="cl-message-bar cl-warning" role="alert">
+            <span>@Text.Problem(failure)</span>
+            @if (failure.Code == ProblemCodes.StateMismatch)
+            {
+                <button type="button" data-cl-command="calendar.event.overwrite" @onclick="() => SaveAsync(true)">@Text["Calendar.ApplyMine"]</button>
+                <button type="button" data-cl-command="calendar.event.discard" @onclick="Reloaded">@Text["Calendar.DiscardMine"]</button>
+            }
+        </div>
+    }
+    @if (Edit.Scope == "this")
+    {
+        <div class="cl-message-bar"><span>@Text["Calendar.OneOccurrence"]</span><button type="button" data-cl-command="calendar.event.editSeries" @onclick="SeriesRequested">@Text["Calendar.EditSeries"]</button></div>
+    }
+    <div class="cl-form-fields">
+        <input class="cl-form-title" maxlength="255" placeholder="@Text["Calendar.TitleHint"]" aria-label="@Text["Calendar.Title"]" data-cl-field="title" @bind="Edit.Title" @bind:event="oninput" @ref="title" />
+        @if (CanInvite)
+        {
+            <RecipientField Name="required" Label="@Text["Calendar.Attendees"]" People="Edit.Required" PeopleChanged="people => Edit.Required = people" Others="Edit.Optional" @ref="required">
+                @if (!showsOptional)
+                {
+                    <button type="button" class="cl-more-people" data-cl-command="calendar.event.optional" @onclick="() => showsOptional = true">@Text["Calendar.Optional"]</button>
+                }
+            </RecipientField>
+            @if (showsOptional)
+            {
+                <RecipientField Name="optional" Label="@Text["Calendar.Optional"]" People="Edit.Optional" PeopleChanged="people => Edit.Optional = people" Others="Edit.Required" @ref="optional" />
+            }
+            @if (Edit.HasAttendees)
+            {
+                <p class="cl-hint">@Text.Say("OrganiserHint", Session.MailboxAddress)</p>
+            }
+        }
+        <div class="cl-form-row">
+            <Icon Name="clock" />
+            <div>
+                <TimeFields IsAllDay="Edit.IsAllDay" Start="Start" End="End" Changed="TakeTimes" />
+                <label class="cl-check"><input type="checkbox" data-cl-field="allDay" checked="@Edit.IsAllDay" @onchange="args => Edit.SetAllDay(args.Value is true)" />@Text["Calendar.AllDay"]</label>
+                @if (!Edit.IsAllDay)
+                {
+                    @if (showsZone || Edit.Zone != Calendar.Zone)
+                    {
+                        <label class="cl-field"><span>@Text["Calendar.Zone"]</span>
+                            <select data-cl-field="zone" @bind="Edit.Zone">
+                                @foreach (var zone in Zones)
+                                {
+                                    <option value="@zone">@zone.Replace('_', ' ')</option>
+                                }
+                            </select></label>
+                    }
+                    else
+                    {
+                        <button type="button" class="cl-link" data-cl-command="calendar.event.zone" @onclick="() => showsZone = true">@Text["Calendar.Zone"]: @Edit.Zone.Replace('_', ' ')</button>
+                    }
+                }
+            </div>
+        </div>
+        @if (Edit.CanRepeat)
+        {
+            <div class="cl-form-row"><Icon Name="repeat" /><RecurrenceEditor Value="Edit.Recurrence" ValueChanged="value => Edit.Recurrence = value" Start="Edit.StartDate" FirstDay="FirstDay" /></div>
+        }
+        <div class="cl-form-row"><Icon Name="place" /><input maxlength="255" placeholder="@Text["Calendar.Location"]" aria-label="@Text["Calendar.Location"]" data-cl-field="location" @bind="Edit.Location" @bind:event="oninput" /></div>
+        <div class="cl-form-row"><Icon Name="bell" />
+            <div>
+                <select data-cl-field="reminder" aria-label="@Text["Calendar.Reminder"]" value="@(Edit.Reminder?.ToString(CultureInfo.InvariantCulture) ?? "")" @onchange="TakeReminder">
+                    <option value="">@Text.Reminder(null, Edit.IsAllDay)</option>
+                    @foreach (var minutes in Reminders)
+                    {
+                        <option value="@minutes">@Text.Reminder(minutes, Edit.IsAllDay)</option>
+                    }
+                </select>
+                @if (Edit.OtherReminders.Count > 0)
+                {
+                    <p class="cl-hint">@Text.Say("OtherReminders", Edit.OtherReminders.Count)</p>
+                }
+            </div>
+        </div>
+        <div class="cl-form-row"><Icon Name="calendar" />
+            <div class="cl-form-pair">
+                <label class="cl-field"><span>@Text["Calendar.Calendar"]</span>
+                    <select data-cl-field="calendar" disabled="@(!Edit.CanChangeCalendar)" @bind="Edit.CalendarId">
+                        @foreach (var calendar in Writable)
+                        {
+                            <option value="@calendar.Id">@calendar.Name</option>
+                        }
+                    </select></label>
+                <label class="cl-field"><span>@Text["Calendar.ShowAs"]</span>
+                    <select data-cl-field="showAs" value="@Edit.ShowAs" @onchange="@(args => Edit.SetShowAs(args.Value as string ?? "busy"))">
+                        @foreach (var value in ShowAsValues)
+                        {
+                            <option value="@value">@Text.ShowAs(value)</option>
+                        }
+                    </select></label>
+            </div>
+        </div>
+        <div class="cl-form-row"><Icon Name="drafts" /><textarea rows="7" maxlength="32000" placeholder="@Text["Calendar.Notes"]" aria-label="@Text["Calendar.Notes"]" data-cl-field="notes" @bind="Edit.Description" @bind:event="oninput"></textarea></div>
+        @if (Detail is { Attendees.Count: > 0 })
+        {
+            <AttendeeList Detail="Detail" />
+        }
+    </div>
+</section>

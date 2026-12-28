@@ -1,0 +1,41 @@
+<div class="cl-month @(Preferences.ShowWeekNumbers ? "cl-with-weeks" : "")" data-cl-scroller role="group" aria-label="@Label">
+    <div class="cl-month-head" aria-hidden="true">
+        @if (Preferences.ShowWeekNumbers)
+        {
+            <span></span>
+        }
+        @foreach (var day in Days.Take(7))
+        {
+            <span>@day.ToString("ddd", Text.Culture)</span>
+        }
+    </div>
+    @foreach (var week in Days.Chunk(7))
+    {
+        var layout = LaneLayout.Arrange(Items, week, Lanes);
+        <div class="cl-week" @key="week[0]">
+            @if (Preferences.ShowWeekNumbers)
+            {
+                <span class="cl-week-number" title="@Text["Calendar.Week"]">@CalendarDays.WeekNumber(week[0], week[0].DayOfWeek)</span>
+            }
+            @foreach (var (index, day) in week.Index())
+            {
+                <div class="cl-month-day @(day.Month == Month ? "" : "cl-other-month") @(IsSelected(day) ? "cl-selected-day" : "")" style="grid-column: @(index + Offset) / @(index + Offset + 1)" data-cl-day="@EventTimes.Print(day)" data-cl-whole
+                     data-cl-selection="@(IsFirstSelected(day) ? "true" : null)">
+                    <button type="button" class="cl-day-number" data-cl-command="calendar.openDay" aria-current="@(day == Today ? "date" : null)" aria-label="@Text.Date(day, "long")"
+                            @onclick="() => Actions.OpenDay.InvokeAsync(day)">@(day.Day == 1 ? day.ToString("d MMM", Text.Culture) : Text.Number(day.Day))</button>
+                </div>
+            }
+            @foreach (var bar in layout.Bars)
+            {
+                <EventBlock Item="bar.Item" Calendar="Service.FindCalendar(bar.Item.Event.CalendarId)" Shape="@(bar.Item.IsBar || bar.DayCount > 1 ? "bar" : "chip")" Piece="@($"-{week[0].DayNumber}")" Actions="Actions"
+                            IsSelected="bar.Item.Key == SelectedKey" IsCutBefore="bar.IsCutBefore" IsCutAfter="bar.IsCutAfter"
+                            Place="@($"grid-column: {bar.FirstDay + Offset} / span {bar.DayCount}; grid-row: {bar.Lane + 2};")" @key="bar.Item.Key" />
+            }
+            @foreach (var (index, count) in layout.Hidden.Index().Where(entry => entry.Item > 0))
+            {
+                <button type="button" class="cl-more" style="grid-column: @(index + Offset); grid-row: @(Lanes + 1)" data-cl-command="calendar.showMore" data-cl-more="@EventTimes.Print(week[index])"
+                        aria-label="@Text.Say("MoreOn", count, Text.Date(week[index], "long"))" @onclick="() => Actions.More.InvokeAsync(week[index])">+@count <span>@Text["Calendar.More"]</span></button>
+            }
+        </div>
+    }
+</div>

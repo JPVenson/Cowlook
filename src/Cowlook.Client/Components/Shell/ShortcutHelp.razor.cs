@@ -18,6 +18,13 @@ public sealed partial class ShortcutHelp
             ("Ctrl Enter", "Send"), ("Ctrl S", "SaveDraft"), ("Esc", "CloseKeepsDraft"), ("Ctrl B", "Bold"), ("Ctrl I", "Italic"), ("Ctrl U", "Underline"), ("Ctrl K", "InsertLink"),
             ("Ctrl Shift V", "PasteText"), ("Alt F10", "Formatting")
         ]),
+        ("Calendar",
+        [
+            ("n", "Calendar.NewEvent"), ("Enter", "Calendar.Open"), ("Space", "Calendar.PeekKey"), ("m", "Calendar.MoveWithKeys"), ("Del", "Delete"), ("Shift ← →", "Calendar.StepKey"),
+            ("Shift Alt Y", "Calendar.Today"), ("Shift Alt 1–5", "Calendar.View")
+        ]),
+        ("Tasks", [("n", "Todo.AddTask"), ("↑ ↓", "Todo.NextTask"), ("Alt ↑ ↓", "Todo.Rearrange"), ("Del", "Todo.Delete"), ("Esc", "Todo.CloseDetails"), ("/", "Todo.Search")]),
+        ("People", [("n", "Person.New"), ("Del", "Person.Delete"), ("Esc", "Person.Back"), ("/", "Person.Search")]),
         ("KeysEverywhere", [("?", "KeyboardShortcuts")])
     ];
 

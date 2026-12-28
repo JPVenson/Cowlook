@@ -1,0 +1,37 @@
+<div class="cl-event cl-event-@Shape @StateClasses" style="@Style" role="button" tabindex="0" aria-haspopup="dialog" aria-label="@Text.NameOf(Item, Calendar)" aria-busy="@(Item.IsPending ? "true" : null)"
+     title="@Tooltip" data-cl-command="calendar.event.peek" data-cl-event="@Item.Key" data-cl-anchor="@AnchorKey" data-cl-swatch="@swatch" data-cl-movable="@(CanMove ? "true" : null)" data-cl-show="@ShowAs"
+     data-cl-start="@((int)Item.Start.TimeOfDay.TotalMinutes)" data-cl-minutes="@((int)(Item.End - Item.Start).TotalMinutes)"
+     data-cl-first="@EventTimes.Print(Item.FirstDay)" data-cl-last="@EventTimes.Print(Item.LastDay)"
+     @onclick="() => Actions.Peek.InvokeAsync(this)" @ondblclick="() => Actions.Open.InvokeAsync(this)" @onkeydown="HandleKeyAsync"
+     @oncontextmenu="args => Actions.Menu.InvokeAsync((this, args))" @oncontextmenu:preventDefault>
+    <span class="cl-event-mark" aria-hidden="true"></span>
+    <span class="cl-event-text" aria-hidden="true">
+        @if (ShowsTime)
+        {
+            <span class="cl-event-time">@Text.Time(Item.Start)</span>
+        }
+        <strong>@Text.TitleOf(Item.Event)</strong>
+        @if (Item.Event.Location is { Length: > 0 } location)
+        {
+            <span class="cl-event-place">@location</span>
+        }
+        @if (Shape == "card" && Item.Event is { HasAttendees: true, Organizer: { } organizer })
+        {
+            <span class="cl-event-place">@(organizer.Name ?? organizer.Address)</span>
+        }
+    </span>
+    <span class="cl-event-icons" aria-hidden="true">
+        @if (Item.Event.Classification != "normal")
+        {
+            <Icon Name="lock" />
+        }
+        @if (Item.Event.IsRecurring)
+        {
+            <Icon Name="@(Item.Event.Kind == "exception" ? "repeatOff" : "repeat")" />
+        }
+    </span>
+    @if (CanMove && HasEnd)
+    {
+        <span class="cl-event-end" aria-hidden="true"></span>
+    }
+</div>

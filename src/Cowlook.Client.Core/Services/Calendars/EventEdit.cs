@@ -1,0 +1,221 @@
+using Cowlook.Contracts;
+
+namespace Cowlook.Client.Core.Services.Calendars;
+
+/// <summary>What the form for an event holds until it is saved (specs/ui-05, section 8).</summary>
+public sealed class EventEdit
+{
+    private static readonly TimeSpan DefaultLength = TimeSpan.FromMinutes(30);
+
+    private readonly EventDetail? _original;
+    private readonly string _zoneBefore;
+    private readonly int? _defaultReminder;
+    private readonly Moment _before;
+    private readonly int? _reminderBefore;
+    private TimeOnly _lastStart, _lastEnd;
+    private bool _hasOwnShowAs, _hasOwnReminder;
+
+    private EventEdit(Guid eventId, Guid calendarId, string scope, EventDetail? original, Moment moment, string zone, int? defaultReminder)
+    {
+        (EventId, CalendarId, Scope, _original, Zone, _defaultReminder) = (eventId, calendarId, scope, original, zone, defaultReminder);
+        (IsAllDay, StartDate, StartTime, EndDate, EndTime) = moment;
+        (_lastStart, _lastEnd) = (StartTime, EndTime);
+        ShowAs = original?.Summary.ShowAs ?? (moment.IsAllDay ? "free" : "busy");
+        Reminder = original is null ? moment.IsAllDay ? null : defaultReminder : original.Reminders.FirstOrDefault(CanOffer)?.MinutesBefore;
+        Title = original?.Summary.Title ?? "";
+        Location = original?.Summary.Location ?? "";
+        Description = original?.Description ?? "";
+        IsPrivate = original?.Summary.Classification is "private" or "confidential";
+        Recurrence = original?.Recurrence;
+        Required = People("required");
+        Optional = People("optional");
+        (_zoneBefore, _before, _reminderBefore) = (zone, moment, Reminder);
+    }
+
+    public Guid EventId { get; }
+
+    public Guid CalendarId { get; set; }
+
+    /// <summary>One occurrence cannot live in another calendar than its series.</summary>
+    public bool CanChangeCalendar => Scope == "all";
+
+    /// <summary>The event has to be moved as well, which is a request of its own.</summary>
+    public bool ChangesCalendar => !IsNew && CalendarId != _original!.Summary.CalendarId;
+
+    /// <summary>There is something to store beside the calendar.</summary>
+    public bool ChangesEvent => StopsRepeating || ToPatch() != new EventPatch();
+
+    /// <summary><c>all</c>, <c>this</c> or <c>following</c>.</summary>
+    public string Scope { get; }
+    public string? OccurrenceKey => _original?.Summary.OccurrenceKey;
+
+    /// <summary>The version the person looks at.</summary>
+    public string? Etag => _original?.Summary.Etag;
+    public EventSummary? Original => _original?.Summary;
+    public bool IsNew => _original is null;
+    public string Title { get; set; }
+    public string Location { get; set; }
+    public string Description { get; set; }
+    public bool IsAllDay { get; private set; }
+    public DateOnly StartDate { get; private set; }
+    public TimeOnly StartTime { get; private set; }
+
+    /// <summary>For whole days the last one of them, as people say it.</summary>
+    public DateOnly EndDate { get; set; }
+    public TimeOnly EndTime { get; set; }
+
+    /// <summary>The IANA id both times are meant in.</summary>
+    public string Zone { get; set; }
+    public string ShowAs { get; private set; }
+
+    /// <summary>Minutes before the start, or before midnight of a whole day. Null for none.</summary>
+    public int? Reminder { get; private set; }
+
+    /// <summary>What another program made and the form cannot show. It stays.</summary>
+    public IReadOnlyList<ReminderSummary> OtherReminders => [.. _original?.Reminders.Where(reminder => !IsShown(reminder)) ?? []];
+    public bool IsPrivate { get; set; }
+    public Recurrence? Recurrence { get; set; }
+    public IReadOnlyList<MailAddress> Required { get; set; }
+    public IReadOnlyList<MailAddress> Optional { get; set; }
+    public bool HasAttendees => Required.Count + Optional.Count > 0;
+
+    /// <summary>One occurrence has no rule of its own.</summary>
+    public bool CanRepeat => Scope != "this" && (_original?.CanEditSeries ?? true);
+    public bool IsEndValid => IsAllDay ? EndDate >= StartDate : EndDate.ToDateTime(EndTime) > StartDate.ToDateTime(StartTime);
+    public bool IsValid => IsEndValid && (Recurrence?.Until is not { } until || until >= StartDate);
+    public bool StopsRepeating => _original?.Recurrence is not null && CanRepeat && Recurrence is null;
+    public bool HasChanges => IsNew
+        ? Title.Trim().Length > 0 || Location.Trim().Length > 0 || Description.Trim().Length > 0 || HasAttendees
+        : ChangesCalendar || ChangesEvent;
+
+    /// <summary>Only the time of day is different, so occurrences that were changed can follow.</summary>
+    public bool CanShift => !IsNew && StartDate == _before.StartDate && IsAllDay == _before.IsAllDay && ToPatch().Recurrence is null && !StopsRepeating;
+
+    /// <param name="end">Exclusive.</param>
+    /// <param name="defaultReminder">For events with a time. Whole days get none.</param>
+    public static EventEdit Create(Guid calendarId, DateTime start, DateTime end, bool isAllDay, string zone, int? defaultReminder) =>
+        new(Guid.CreateVersion7(), calendarId, "all", original: null, isAllDay
+            ? new(true, DateOnly.FromDateTime(start), new(8, 0), DateOnly.FromDateTime(end > start ? end.AddDays(-1) : start), new(8, 30))
+            : new(false, DateOnly.FromDateTime(start), TimeOnly.FromDateTime(start), DateOnly.FromDateTime(end), TimeOnly.FromDateTime(end)), zone, defaultReminder);
+
+    /// <param name="detail">One occurrence for <c>this</c> and <c>following</c>, the series itself for <c>all</c>.</param>
+    /// <param name="zone">The display zone, for times that have no zone of their own.</param>
+    public static EventEdit Open(EventDetail detail, string scope, string zone, int? defaultReminder)
+    {
+        var summary = detail.Summary;
+        if (summary is { IsAllDay: true, Start.Date: { } first, End.Date: { } end })
+        {
+            return new(summary.EventId, summary.CalendarId, scope, detail,
+                new(true, first, new(8, 0), end > first ? end.AddDays(-1) : first, new(8, 30)), zone, defaultReminder);
+        }
+
+        var hasOwnZone = summary.Start is { Kind: "zoned", Local: not null, Zone: not null } && summary.End is { Kind: "zoned", Local: not null } && summary.Start.Zone == summary.End.Zone;
+        var (from, to) = hasOwnZone
+            ? (CalendarItem.Parse(summary.Start.Local!), CalendarItem.Parse(summary.End.Local!))
+            : (CalendarItem.Parse(summary.DisplayStart), CalendarItem.Parse(summary.DisplayEnd));
+        return new(summary.EventId, summary.CalendarId, scope, detail,
+            new(false, DateOnly.FromDateTime(from), TimeOnly.FromDateTime(from), DateOnly.FromDateTime(to), TimeOnly.FromDateTime(to)),
+            hasOwnZone ? summary.Start.Zone! : zone, defaultReminder);
+    }
+
+    /// <summary>Moves the end by the same amount, and with it whatever of the repetition followed from the date.</summary>
+    public void MoveStart(DateOnly date, TimeOnly time, DayOfWeek firstDay)
+    {
+        var by = date.ToDateTime(time) - StartDate.ToDateTime(StartTime);
+        var end = EndDate.ToDateTime(EndTime) + by;
+        if (Recurrence is { Pattern: { } pattern } && date != StartDate)
+        {
+            var until = Recurrence.Until is { } last && last < date ? date : Recurrence.Until;
+            Recurrence = Recurrence with { Pattern = RecurrencePatterns.Follow(pattern, StartDate, date, firstDay), Until = until };
+        }
+
+        (StartDate, StartTime, EndDate, EndTime) = (date, time, DateOnly.FromDateTime(end), TimeOnly.FromDateTime(end));
+    }
+
+    /// <summary>The usual values for whole days differ. They change as well, unless the person has chosen them.</summary>
+    public void SetAllDay(bool isAllDay)
+    {
+        if (isAllDay == IsAllDay)
+        {
+            return;
+        }
+
+        if (isAllDay)
+        {
+            (_lastStart, _lastEnd) = (StartTime, EndTime);
+        }
+
+        IsAllDay = isAllDay;
+        (StartTime, EndTime) = (_lastStart, _lastEnd);
+        if (!isAllDay && EndDate.ToDateTime(EndTime) <= StartDate.ToDateTime(StartTime))
+        {
+            var end = StartDate.ToDateTime(StartTime) + DefaultLength;
+            (EndDate, EndTime) = (DateOnly.FromDateTime(end), TimeOnly.FromDateTime(end));
+        }
+
+        ShowAs = _hasOwnShowAs ? ShowAs : isAllDay ? "free" : "busy";
+        Reminder = _hasOwnReminder ? Reminder : isAllDay ? null : _defaultReminder;
+    }
+
+    public void SetShowAs(string value) => (ShowAs, _hasOwnShowAs) = (value, true);
+
+    public void SetReminder(int? minutes) => (Reminder, _hasOwnReminder) = (minutes, true);
+
+    public EventDraft ToDraft() => new(
+        StartTimeOf(), EndTimeOf(), TextOrNull(Title), TextOrNull(Location), TextOrNull(Description), ShowAs, IsPrivate ? "private" : "normal",
+        Reminders: Reminder is { } minutes ? [new(MinutesBefore: minutes)] : null, Recurrence: Recurrence, Attendees: HasAttendees ? Attendees() : null);
+
+    /// <summary>Only what is different, so that everything another program has changed meanwhile survives.</summary>
+    public EventPatch ToPatch()
+    {
+        var original = _original ?? throw new InvalidOperationException("A new event has nothing to compare with.");
+        var hasMoved = new Moment(IsAllDay, StartDate, IsAllDay ? _before.StartTime : StartTime, EndDate, IsAllDay ? _before.EndTime : EndTime) != _before
+            || (!IsAllDay && Zone != _zoneBefore);
+        var hasOtherPeople = !SamePeople(Required, People("required")) || !SamePeople(Optional, People("optional"));
+        return new(
+            hasMoved ? StartTimeOf() : null,
+            hasMoved ? EndTimeOf() : null,
+            Changed(Title, original.Summary.Title),
+            Changed(Location, original.Summary.Location),
+            Changed(Description, original.Description),
+            ShowAs == original.Summary.ShowAs ? null : ShowAs,
+            IsPrivate == (original.Summary.Classification is "private" or "confidential") ? null : IsPrivate ? "private" : "normal",
+            Reminders: Reminder == _reminderBefore ? null
+                : [.. OtherReminders.Select(other => new ReminderDraft(other.Key)), .. Reminder is { } minutes ? [new ReminderDraft(MinutesBefore: minutes)] : Array.Empty<ReminderDraft>()],
+            Recurrence: !CanRepeat || Recurrence is null || IsSame(Recurrence, original.Recurrence) ? null : Recurrence,
+            Attendees: hasOtherPeople ? Attendees() : null);
+    }
+
+    private static bool CanOffer(ReminderSummary reminder) => reminder is { Action: "display", MinutesBefore: not null, FromEnd: false };
+
+    private static string? TextOrNull(string text) => text.Trim() is { Length: > 0 } trimmed ? trimmed : null;
+
+    private static string? Changed(string text, string? before) => text.Trim() == (before ?? "").Trim() ? null : text.Trim();
+
+    private static bool SamePeople(IReadOnlyList<MailAddress> left, IReadOnlyList<MailAddress> right) =>
+        left.Select(person => person.Address).SequenceEqual(right.Select(person => person.Address), StringComparer.OrdinalIgnoreCase);
+
+    private static bool IsSame(Recurrence left, Recurrence? right) => right is not null && left.Until == right.Until && left.Count == right.Count
+        && (left.Pattern, right.Pattern) switch
+        {
+            (null, null) => true,
+            ({ } one, { } other) => one with { DaysOfWeek = null } == other with { DaysOfWeek = null }
+                && (one.DaysOfWeek ?? []).ToHashSet(StringComparer.Ordinal).SetEquals(other.DaysOfWeek ?? []),
+            _ => false
+        };
+
+    private bool IsShown(ReminderSummary reminder) => reminder == _original?.Reminders.FirstOrDefault(CanOffer);
+
+    private EventTime StartTimeOf() => IsAllDay ? EventTimes.On(StartDate) : EventTimes.At(StartDate.ToDateTime(StartTime), Zone);
+
+    private EventTime EndTimeOf() => IsAllDay ? EventTimes.On(EndDate.AddDays(1)) : EventTimes.At(EndDate.ToDateTime(EndTime), Zone);
+
+    private IReadOnlyList<MailAddress> People(string role) =>
+        [.. _original?.Attendees.Where(attendee => !attendee.IsMe && attendee.Role == "required" == (role == "required"))
+            .Select(attendee => new MailAddress(attendee.Name, attendee.Address)) ?? []];
+
+    private AttendeeDraft[] Attendees() =>
+        [.. Required.Select(person => new AttendeeDraft(person.Address, person.Name)), .. Optional.Select(person => new AttendeeDraft(person.Address, person.Name, "optional"))];
+
+    private sealed record Moment(bool IsAllDay, DateOnly StartDate, TimeOnly StartTime, DateOnly EndDate, TimeOnly EndTime);
+}

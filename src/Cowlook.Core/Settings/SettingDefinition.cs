@@ -6,6 +6,8 @@ namespace Cowlook.Core.Settings;
 /// <summary>One key of the settings document: its default and the values it accepts.</summary>
 internal sealed record SettingDefinition(string Key, string Default, Func<JsonElement, string?> Read)
 {
+    internal static readonly string[] Weekdays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+
     /// <summary>The first choice is the default.</summary>
     public static SettingDefinition Choice(string key, params string[] choices) => new(key, choices[0], value =>
         value.ValueKind == JsonValueKind.String && choices.Contains(value.GetString()) ? value.GetString() : null);
@@ -27,6 +29,27 @@ internal sealed record SettingDefinition(string Key, string Default, Func<JsonEl
 
         var ids = value.EnumerateArray().Select(item => item.ValueKind == JsonValueKind.String && item.TryGetGuid(out var id) ? id : (Guid?)null).ToArray();
         return ids.Contains(null) || ids.Distinct().Count() != ids.Length ? null : string.Join(',', ids.Select(id => id!.Value.ToString("N")));
+    });
+
+    /// <summary>The first number is the default.</summary>
+    public static SettingDefinition Number(string key, params int[] choices) => new(key, Text(choices[0]), value =>
+        value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) && choices.Contains(number) ? Text(number) : null);
+
+    /// <summary>A wall-clock time as <c>HH:mm</c>. .NET reads 24:00 as midnight, which would end a working day before it begins.</summary>
+    public static SettingDefinition Time(string key, string fallback) => new(key, fallback, value =>
+        value.ValueKind == JsonValueKind.String && TimeOnly.TryParseExact(value.GetString(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
+            && time.ToString("HH:mm", CultureInfo.InvariantCulture) == value.GetString() ? value.GetString() : null);
+
+    /// <summary>Days of the week, kept in their order and separated by commas. At least one is needed.</summary>
+    public static SettingDefinition WeekdayList(string key, string fallback) => new(key, fallback, value =>
+    {
+        if (value.ValueKind != JsonValueKind.Array || value.GetArrayLength() is 0 or > 7 || value.EnumerateArray().Any(day => day.ValueKind != JsonValueKind.String))
+        {
+            return null;
+        }
+
+        var days = value.EnumerateArray().Select(day => day.GetString()!).ToHashSet(StringComparer.Ordinal);
+        return days.IsSubsetOf(Weekdays) ? string.Join(',', Weekdays.Where(days.Contains)) : null;
     });
 
     private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);

@@ -1,0 +1,54 @@
+<div class="cl-navigator" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <header>
+        <button type="button" class="cl-navigator-title" data-cl-command="calendar.navigator.months" aria-expanded="@(showsMonths ? "true" : "false")" @onclick="() => showsMonths = !showsMonths">
+            @(showsMonths ? Text.Number(month.Year) : Text.Date(month, "month"))
+        </button>
+        <button type="button" class="cl-icon-button" data-cl-command="calendar.navigator.previous" title="@Text[showsMonths ? "Calendar.PreviousYear" : "Calendar.PreviousMonth"]" aria-label="@Text[showsMonths ? "Calendar.PreviousYear" : "Calendar.PreviousMonth"]" @onclick="() => Page(-1)"><Icon Name="previous" /></button>
+        <button type="button" class="cl-icon-button" data-cl-command="calendar.navigator.next" title="@Text[showsMonths ? "Calendar.NextYear" : "Calendar.NextMonth"]" aria-label="@Text[showsMonths ? "Calendar.NextYear" : "Calendar.NextMonth"]" @onclick="() => Page(1)"><Icon Name="chevron" /></button>
+    </header>
+    @if (showsMonths)
+    {
+        <div class="cl-navigator-months">
+            @for (var number = 1; number <= 12; number++)
+            {
+                var shown = new DateOnly(month.Year, number, 1);
+                <button type="button" data-cl-command="calendar.navigator.month" aria-pressed="@(shown == month ? "true" : "false")" @onclick="() => (month, cursor, showsMonths) = (shown, shown, false)">@shown.ToString("MMM", Text.Culture)</button>
+            }
+        </div>
+    }
+    else
+    {
+        <table role="grid" aria-label="@Text.Date(month, "month")">
+            <thead>
+                <tr>
+                    @if (ShowsWeeks)
+                    {
+                        <th aria-hidden="true"></th>
+                    }
+                    @foreach (var day in Days.Take(7))
+                    {
+                        <th scope="col" abbr="@day.ToString("dddd", Text.Culture)">@Text.Culture.DateTimeFormat.GetShortestDayName(day.DayOfWeek)</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var week in Days.Chunk(7))
+                {
+                    <tr>
+                        @if (ShowsWeeks)
+                        {
+                            <th scope="row" class="cl-week-number">@CalendarDays.WeekNumber(week[0], week[0].DayOfWeek)</th>
+                        }
+                        @foreach (var day in week)
+                        {
+                            <td role="gridcell" aria-selected="@(Visible.Contains(day) ? "true" : "false")">
+                                <button type="button" class="@(day.Month == month.Month ? "" : "cl-other-month")" tabindex="@(day == cursor ? 0 : -1)" aria-current="@(day == Today ? "date" : null)" aria-label="@Text.Date(day, "long")"
+                                        data-cl-command="calendar.navigator.day" data-cl-date="@EventTimes.Print(day)" @onclick="() => PickAsync(day)" @ref="buttons[day]" @key="day">@day.Day</button>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

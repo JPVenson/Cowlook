@@ -1,0 +1,31 @@
+using Cowlook.Contracts;
+
+namespace Cowlook.Client.Core.Repositories;
+
+public interface ICalendarRepository
+{
+    Task<CalendarListResponse> ListAsync(CancellationToken cancellationToken);
+
+    Task<CalendarSummary> CreateAsync(CalendarCreateRequest request, CancellationToken cancellationToken);
+
+    Task<CalendarSummary> ChangeAsync(Guid id, CalendarChangeRequest request, CancellationToken cancellationToken);
+
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<CalendarRefreshResponse> RefreshAsync(CancellationToken cancellationToken);
+
+    Task<EventWindow> QueryEventsAsync(EventQuery query, CancellationToken cancellationToken);
+
+    Task<EventDetail> GetEventAsync(Guid id, string? occurrenceKey, string zone, CancellationToken cancellationToken);
+
+    Task<EventChangeResponse> CreateEventAsync(EventCreateRequest request, CancellationToken cancellationToken);
+
+    /// <param name="etag">Refuses the change if the event has another version by now. Null applies it to whatever is there.</param>
+    Task<EventChangeResponse> ChangeEventAsync(Guid id, EventChangeRequest request, string? etag, CancellationToken cancellationToken);
+
+    Task DeleteEventAsync(Guid id, string scope, string? occurrenceKey, string? etag, CancellationToken cancellationToken);
+
+    Task MoveEventAsync(Guid id, Guid calendarId, CancellationToken cancellationToken);
+
+    Task<EventChangeResponse> RespondAsync(Guid id, EventAnswerRequest request, CancellationToken cancellationToken);
+}

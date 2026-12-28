@@ -1,0 +1,99 @@
+using Cowlook.Contracts;
+
+namespace Cowlook.Client.Core.Services.Calendars;
+
+/// <summary>
+/// The calendars and what happens in them. A change is on the screen at once and taken back if the calendar server refuses it
+/// (specs/ui-05, section 7.8).
+/// </summary>
+public interface ICalendarService
+{
+    event Action? Changed;
+
+    /// <summary>IANA id of the zone every time is shown in.</summary>
+    string Zone { get; }
+
+    /// <summary>In the display zone.</summary>
+    DateTime Now { get; }
+    DateOnly Today { get; }
+
+    /// <summary>Every calendar that can hold events, in display order.</summary>
+    IReadOnlyList<CalendarSummary> Calendars { get; }
+
+    /// <summary>The accounts that have calendars, and how their server is doing.</summary>
+    IReadOnlyList<CalendarAccountStatus> Accounts { get; }
+
+    /// <summary>False until the list of calendars is there.</summary>
+    bool HasCalendars { get; }
+
+    /// <summary>The list of calendars could not be read or changed.</summary>
+    bool HasListError { get; }
+
+    /// <summary>Where new events belong. Null if no calendar can be written.</summary>
+    CalendarSummary? DefaultCalendar { get; }
+
+    /// <summary>What happens on the days that are shown, in the calendars that are visible, in the order of time.</summary>
+    IReadOnlyList<CalendarItem> Items { get; }
+
+    /// <summary>Some of the days are being read.</summary>
+    bool IsLoading { get; }
+
+    /// <summary>Some of the days could not be read. What is known of them stays.</summary>
+    bool HasReadError { get; }
+
+    /// <summary>There is more than cowlook shows.</summary>
+    bool IsTruncated { get; }
+
+    /// <summary>Reads the list of calendars, unless it is there.</summary>
+    Task OpenAsync();
+
+    /// <summary>Reads what is missing of these days. Everything that was read before is there at once.</summary>
+    /// <param name="before">The first day that is not shown any more.</param>
+    Task ShowAsync(DateOnly start, DateOnly before);
+
+    /// <summary>Reads the days on the screen again.</summary>
+    Task ReloadAsync();
+
+    /// <summary>Asks the calendar server now instead of within the next minute.</summary>
+    /// <returns>False if it could not be reached.</returns>
+    Task<bool> SynchroniseAsync();
+
+    Task SetVisibleAsync(Guid calendarId, bool isVisible);
+
+    /// <summary>Hides all others.</summary>
+    Task ShowOnlyAsync(Guid calendarId);
+
+    /// <param name="request">Applied at once and taken back on an error.</param>
+    Task<bool> ChangeCalendarAsync(Guid calendarId, CalendarChangeRequest request);
+
+    /// <param name="offset">-1 for one place up, 1 for one down.</param>
+    Task MoveCalendarAsync(Guid calendarId, int offset);
+
+    Task<bool> CreateCalendarAsync(string name, string? color);
+
+    Task<bool> DeleteCalendarAsync(Guid calendarId);
+
+    CalendarSummary? FindCalendar(Guid calendarId);
+
+    /// <summary>Everything about an event, an occurrence, or a series if the key is null.</summary>
+    /// <returns>Null if it is gone or cannot be read.</returns>
+    Task<EventDetail?> GetAsync(Guid eventId, string? occurrenceKey);
+
+    Task<EventResult> CreateAsync(Guid eventId, Guid calendarId, EventDraft draft);
+
+    /// <summary>Stores what the form for an existing event says.</summary>
+    /// <param name="exceptions">What happens to occurrences that differ: <c>fail</c>, <c>shift</c> or <c>drop</c>.</param>
+    /// <param name="overwrites">Applies the change even if the event was changed elsewhere meanwhile.</param>
+    Task<EventResult> SaveAsync(EventEdit edit, string exceptions = "fail", bool overwrites = false);
+
+    /// <param name="scope"><c>all</c>, <c>this</c> or <c>following</c>.</param>
+    Task<EventResult> MoveAsync(EventMove move, string scope, string exceptions = "fail", bool overwrites = false);
+
+    /// <summary>Puts a whole event or series into another calendar of the same account.</summary>
+    Task<EventResult> MoveToAsync(EventSummary target, Guid calendarId);
+
+    Task<EventResult> DeleteAsync(EventSummary target, string scope);
+
+    /// <param name="isSeries">Answers for every occurrence.</param>
+    Task<EventResult> RespondAsync(EventSummary target, string response, bool isSeries);
+}

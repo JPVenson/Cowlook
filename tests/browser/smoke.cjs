@@ -198,6 +198,175 @@ async function checkWriting(page, engine, screenshot) {
     await row(page, subject).waitFor({state: "detached"});
 }
 
+// The calendar: a click on an empty hour, a drag, keys, the form, a question before it is gone. Then an invitation from the mail.
+async function checkCalendar(page, engine, screenshot) {
+    const title = `Smoke ${engine} ${Date.now()}`;
+    const event = page.locator(".cl-surface .cl-event", {hasText: title});
+    const spot = async (day, hour) => {
+        const box = await page.locator(`.cl-day[data-cl-day="${day}"]`).boundingBox();
+        return [box.x + box.width / 2, box.y + box.height * hour / 24];
+    };
+    const settled = (day, start) => page.waitForFunction(([title, day, start]) => {
+        const card = [...document.querySelectorAll(".cl-surface .cl-event:not(.cl-event-pending)")].find(card => card.innerText.includes(title));
+        return card?.closest("[data-cl-day]").dataset.clDay === day && card.dataset.clStart === String(start);
+    }, [title, day, start], {timeout: 25000});
+
+    await page.locator('.cl-module-bar a[href="calendar"]').click();
+    await page.locator(".cl-calendar-entry").first().waitFor({timeout: 30000});
+    await page.goto(`${base}calendar/week/2027-06-14`);
+    await page.locator(".cl-day").nth(6).waitFor();
+    await page.locator(".cl-calendar-entry").first().waitFor();
+    await page.mouse.click(...await spot("2027-06-15", 9.2));
+    await page.locator(".cl-quick-title").fill(title);
+    await page.keyboard.press("Enter");
+    await settled("2027-06-15", 540);
+
+    const box = await event.boundingBox();
+    await page.mouse.move(box.x + 30, box.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(...await spot("2027-06-17", 11.2), {steps: 8});
+    await page.mouse.up();
+    await settled("2027-06-17", 660);
+    await event.focus();
+    for (const key of ["m", "ArrowLeft", "ArrowDown", "Enter"]) await page.keyboard.press(key);
+    await settled("2027-06-16", 690);
+    await screenshot("calendar");
+
+    await event.dblclick();
+    await page.locator('.cl-event-form [data-cl-field="repeat"]').selectOption("daily");
+    await page.locator('.cl-event-form [data-cl-field="repeatEnd"]').selectOption("count");
+    await page.locator('.cl-event-form [data-cl-field="count"]').fill("3");
+    await page.keyboard.press("Tab");
+    await page.getByText("Every day, 3 times").waitFor();
+    await screenshot("calendar-form");
+    await command(page, "calendar.event.save").click();
+    await page.waitForFunction(title => [...document.querySelectorAll(".cl-surface .cl-event:not(.cl-event-pending)")].filter(card => card.innerText.includes(title)).length === 3, title, {timeout: 25000});
+    await event.first().focus();
+    await page.keyboard.press("Delete");
+    await page.locator('.cl-choices input[value="all"]').check();
+    await screenshot("calendar-question");
+    await command(page, "dialog.confirm").click();
+    await page.locator(".cl-choices").waitFor({state: "detached"});
+    await command(page, "dialog.confirm").click();
+    await event.first().waitFor({state: "detached"});
+
+    await page.goto(`${base}mail`);
+    await row(page, "Lunch on Friday?").click();
+    await command(page, "calendar.invitation.accepted").click();
+    await page.locator('[data-cl-command="calendar.invitation.accepted"][aria-pressed="true"]').waitFor({timeout: 25000});
+    await screenshot("invitation");
+    await command(page, "calendar.invitation.show").click();
+    await page.locator(".cl-peek").getByText("Harbour cafe").waitFor({timeout: 25000});
+    await command(page, "calendar.event.delete").click();
+    await command(page, "dialog.confirm").click();
+    await page.locator(".cl-surface .cl-event", {hasText: "Lunch"}).waitFor({state: "detached", timeout: 25000});
+    await page.goto(`${base}mail`);
+}
+
+// A list of its own with tasks that are arranged, repeated, done and taken back, and a task made from a message.
+async function checkTasks(page, screenshot) {
+    const name = `Smoke ${Date.now()}`;
+    const task = text => page.locator(".cl-task-board .cl-task", {has: page.locator(".cl-task-title", {hasText: text})}).first();
+    const list = page.locator(".cl-folder", {hasText: name});
+    const read = () => page.locator(".cl-task-board .cl-task-list .cl-task-title").allInnerTexts();
+    const inOrder = async (...expected) => {
+        for (let attempt = 0; attempt < 60 && (await read()).join() !== expected.join(); attempt++) await page.waitForTimeout(100);
+        assert.deepEqual(await read(), expected);
+    };
+    await command(page, "mail.message.more").or(row(page, "Harbour project")).first().click();
+    await command(page, "mail.message.more").click();
+    await command(page, "mail.message.task").click();
+    await command(page, "mail.task.open").click();
+    await command(page, "tasks.view.all").click();
+    await task("Harbour project").click({button: "right"});
+    await page.locator('.cl-context-menu [data-cl-command="tasks.delete"]').click();
+    await command(page, "dialog.confirm").click();
+    await task("Harbour project").waitFor({state: "detached"});
+
+    await command(page, "tasks.list.new").click();
+    await page.fill(".cl-text-dialog input", name);
+    await page.keyboard.press("Enter");
+    await page.locator(".cl-task-header h1", {hasText: name}).waitFor();
+    for (const title of ["Alpha", "Beta", "Gamma"]) {
+        await page.fill(".cl-task-input > input", title);
+        if (title === "Beta") {
+            await command(page, "tasks.add.repeat").click();
+            await command(page, "tasks.repeat.weekly").click();
+            await page.locator(".cl-task-input .cl-chosen").nth(1).waitFor();
+        }
+        await page.keyboard.press("Enter");
+        await task(title).waitFor();
+    }
+
+    // The newest is on top, but the clock of a test machine can step back. So this begins with the order that is there.
+    let order = [], before;
+    do {
+        before = order;
+        await page.waitForTimeout(800);
+        order = await read();
+    } while (order.join() !== before.join());
+    assert.deepEqual([...order].sort(), ["Alpha", "Beta", "Gamma"]);
+    const [first, second, third] = order;
+    await task(first).dragTo(task(third));
+    await inOrder(second, third, first);
+    await task(third).locator(".cl-task-open").focus();
+    await page.keyboard.press("Alt+ArrowUp");
+    await inOrder(third, second, first);
+    assert.equal(await page.evaluate(() => document.activeElement.closest(".cl-task")?.querySelector(".cl-task-title").textContent), third);
+    await page.keyboard.press("Enter");
+    await page.locator('.cl-task-pane[aria-busy="false"]').waitFor();
+    await page.fill(".cl-task-step-input input", "First step");
+    await page.keyboard.press("Enter");
+    await task(third).getByText("0 of 1").waitFor();
+    await screenshot("tasks");
+
+    // The next occurrence takes the place of the one that is done.
+    await task("Beta").locator(".cl-task-check").click();
+    await command(page, "tasks.completed").click();
+    await page.locator(".cl-task.cl-done", {hasText: "Beta"}).waitFor();
+    await inOrder(third, second, first, "Beta");
+    await list.hover();
+    await list.locator('[data-cl-command="tasks.list.menu"]').click();
+    await command(page, "tasks.list.delete").click();
+    await command(page, "dialog.confirm").click();
+    await list.waitFor({state: "detached"});
+    await command(page, "module.mail").click();
+}
+
+// Somebody new is found, changed, written to and forgotten.
+async function checkPeople(page, screenshot) {
+    const family = `Smoke${Date.now()}`;
+    const person = page.locator(".cl-contact-row", {hasText: family});
+    await command(page, "module.people").click();
+    await command(page, "people.new").click();
+    await page.locator(".cl-contact-form input").nth(0).fill("Ada");
+    await page.locator(".cl-contact-form input").nth(1).fill(family);
+    await page.locator('.cl-contact-form input[type="email"]').fill("ada@example.org");
+    await command(page, "people.save").click();
+    await person.waitFor();
+    await page.fill(".cl-search input", family.toLowerCase());
+    await person.click();
+    await command(page, "people.edit").click();
+    await page.locator(".cl-contact-form textarea").fill("Met at the harbour");
+
+    // Nothing that was typed is lost by going somewhere else.
+    await command(page, "module.mail").click();
+    await command(page, "dialog.cancel").click();
+    await command(page, "people.save").click();
+    await page.locator(".cl-contact", {hasText: "Met at the harbour"}).waitFor();
+    await screenshot("people");
+    await command(page, "people.write").click();
+    await page.locator(".cl-compose .cl-chip", {hasText: family}).waitFor();
+    await command(page, "compose.close").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+    await command(page, "module.people").click();
+    await person.click();
+    await command(page, "people.delete").click();
+    await command(page, "dialog.confirm").click();
+    await person.waitFor({state: "detached"});
+    await command(page, "module.mail").click();
+}
+
 // Dark, German, compact, and on a phone. No page is wider than the screen.
 async function checkAppearance(page, screenshot) {
     await call(page, "PATCH", "settings", {appearance: {theme: "dark"}, general: {language: "de"}, mail: {list: {density: "compact"}}});
@@ -246,7 +415,7 @@ async function run(engine) {
         await row(page, "Harbour project").waitFor({timeout: 30000});
         console.log(engine, "mail loaded in", Date.now() - started, "ms");
         const reset = async () => {
-            await call(page, "PATCH", "settings", {appearance: null, general: null, mail: null});
+            await call(page, "PATCH", "settings", {appearance: null, general: null, mail: null, calendar: null, viewState: null});
             await page.reload();
             await row(page, "Harbour project").waitFor();
         };
@@ -254,7 +423,8 @@ async function run(engine) {
         await screenshot("desktop");
         const steps = {
             organising: () => checkOrganising(page), reading: () => checkReading(page, screenshot), search: () => checkSearch(page),
-            writing: () => checkWriting(page, engine, screenshot), "view settings": () => checkViewSettings(page, screenshot), appearance: () => checkAppearance(page, screenshot)
+            writing: () => checkWriting(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot), tasks: () => checkTasks(page, screenshot),
+            people: () => checkPeople(page, screenshot), "view settings": () => checkViewSettings(page, screenshot), appearance: () => checkAppearance(page, screenshot)
         };
         for (const [name, check] of Object.entries(steps)) {
             step = name;

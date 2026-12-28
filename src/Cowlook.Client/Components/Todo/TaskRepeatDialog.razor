@@ -1,0 +1,53 @@
+<section class="cl-text-dialog cl-repeat-dialog" role="dialog" aria-modal="true" aria-label="@Text["Todo.Repeat"]" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <h2>@Text["Todo.Repeat"]</h2>
+    <div class="cl-repeat-row">
+        <label>@Text["Todo.Repeat.every"] <input type="number" min="1" max="999" @bind="interval" @bind:event="oninput" @ref="first" /></label>
+        <select aria-label="@Text["Todo.Unit"]" @bind="unit">
+            @foreach (var name in Units)
+            {
+                <option value="@name">@Text[$"Todo.Unit.{name}"]</option>
+            }
+        </select>
+    </div>
+    @if (unit == "weekly")
+    {
+        <div class="cl-repeat-days" role="group" aria-label="@Text["Todo.Repeat.on"]">
+            @foreach (var day in Week)
+            {
+                <button type="button" data-cl-command="tasks.repeat.day" aria-pressed="@(days.Contains(day) ? "true" : "false")" title="@TaskRecurrenceText.DayName(day, Text)"
+                        aria-label="@TaskRecurrenceText.DayName(day, Text)" @onclick="() => Toggle(day)">@TaskRecurrenceText.DayName(day, Text)[..2]</button>
+            }
+        </div>
+    }
+    else if (unit is "monthly" or "yearly")
+    {
+        <div class="cl-repeat-choice" role="radiogroup" aria-label="@Text["Todo.Repeat.on"]">
+            @foreach (var (key, label) in Forms)
+            {
+                <label><input type="radio" name="form" value="@key" checked="@(form == key)" @onchange="() => form = key" /> @label</label>
+            }
+        </div>
+    }
+    <div class="cl-repeat-row">
+        <label>@Text["Todo.Repeat.ends"]
+            <select @bind="ends">
+                <option value="never">@Text["Todo.Ends.never"]</option>
+                <option value="until">@Text["Todo.Ends.until"]</option>
+                <option value="count">@Text["Todo.Ends.count"]</option>
+            </select>
+        </label>
+        @if (ends == "until")
+        {
+            <input type="date" min="@Day.ToString("yyyy-MM-dd")" aria-label="@Text["Todo.Ends.until"]" @bind="until" @bind:format="yyyy-MM-dd" />
+        }
+        else if (ends == "count")
+        {
+            <input type="number" min="1" max="999" aria-label="@Text["Todo.Ends.times"]" @bind="count" @bind:event="oninput" />
+        }
+    </div>
+    <p class="cl-hint" role="status">@(IsValid ? TaskRecurrenceText.Describe(Create(), Text) : "")</p>
+    <footer>
+        <button class="cl-primary" data-cl-command="dialog.confirm" disabled="@(!IsValid)" @onclick="() => Confirmed.InvokeAsync(Create())">@Text["Save"]</button>
+        <button data-cl-command="dialog.cancel" @onclick="Cancelled">@Text["Cancel"]</button>
+    </footer>
+</section>

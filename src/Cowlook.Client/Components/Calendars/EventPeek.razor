@@ -1,0 +1,93 @@
+<Popover Label="@Text.TitleOf(Event)" Anchor="@Anchor" Class="cl-peek" Closed="Closed" KeyPressed="KeyPressed">
+    <header data-cl-swatch="@Swatch.Match(Color)" style="@(Swatch.Match(Color) is null ? Swatch.Style(Color) : null)">
+        <h2 class="@(Event.Status == "cancelled" ? "cl-struck" : "")">@Text.TitleOf(Event)</h2>
+        <span class="cl-peek-tools">
+            @if (Event.CanEdit)
+            {
+                @if (Event.IsRecurring)
+                {
+                    <Menu Label="@Text["Calendar.Edit"]" Icon="compose" Command="calendar.event.edit" Items="EditItems" />
+                    <Menu Label="@DeleteLabel" Icon="trash" Command="calendar.event.delete" Items="DeleteItems" />
+                }
+                else
+                {
+                    <button type="button" class="cl-icon-button" data-cl-command="calendar.event.edit" title="@Text["Calendar.Edit"]" aria-label="@Text["Calendar.Edit"]" @onclick="@(() => Edited.InvokeAsync("all"))"><Icon Name="compose" /></button>
+                    <button type="button" class="cl-icon-button" data-cl-command="calendar.event.delete" title="@DeleteLabel" aria-label="@DeleteLabel" @onclick="@(() => Deleted.InvokeAsync("all"))"><Icon Name="trash" /></button>
+                }
+            }
+            else if (CanRemove)
+            {
+                <button type="button" class="cl-icon-button" data-cl-command="calendar.event.delete" title="@Text["Calendar.Remove"]" aria-label="@Text["Calendar.Remove"]" @onclick="@(() => Deleted.InvokeAsync(null))"><Icon Name="trash" /></button>
+            }
+            <button type="button" class="cl-icon-button" data-cl-command="calendar.event.closePeek" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="Closed"><Icon Name="close" /></button>
+        </span>
+    </header>
+    <div class="cl-peek-body">
+        <p><Icon Name="clock" /><span>@Text.When(Item)
+            @if (Event.IsRecurring)
+            {
+                <small>@(Detail?.Recurrence is { } rule ? Text.Recurrences().Describe(rule, SeriesStart) : Text["Calendar.Repeats"])@(Event.Kind == "exception" ? $" · {Text["Calendar.ChangedOccurrence"]}" : "")</small>
+            }
+            @if (OwnZone is { } zone)
+            {
+                <small>@zone</small>
+            }
+            @if (Detail is { HasUncertainZone: true })
+            {
+                <small class="cl-danger">@Text["Calendar.UncertainZone"]</small>
+            }
+        </span></p>
+        @if (Event.Location is { Length: > 0 } location)
+        {
+            <p><Icon Name="place" /><span>
+                @if (Address(location) is { } link)
+                {
+                    <a href="@link" target="_blank" rel="noopener noreferrer">@location</a>
+                }
+                else
+                {
+                    @location
+                }
+            </span></p>
+        }
+        @if (Event.JoinUrl is { } join && Address(join) is { } meeting && Event.Location != join)
+        {
+            <p><Icon Name="link" /><a href="@meeting" target="_blank" rel="noopener noreferrer">@Text["Calendar.Join"]</a></p>
+        }
+        @if (Calendar is not null)
+        {
+            <p><span class="cl-dot" data-cl-swatch="@Swatch.Match(Color)" style="@(Swatch.Match(Color) is null ? Swatch.Style(Color) : null)"></span><span>@Calendar.Name @if (!Calendar.CanWrite) { <small>@Text["Calendar.ReadOnly"]</small> }</span></p>
+        }
+        @if (Event.HasAttendees)
+        {
+            <p><Icon Name="people" /><span>@People</span></p>
+        }
+        <p><Icon Name="calendar" /><span>@string.Join(" · ", Properties)</span></p>
+        @if (Detail is { Description.Length: > 0 })
+        {
+            <p class="cl-peek-notes"><Icon Name="drafts" /><span>@Detail.Description</span></p>
+        }
+        else if (HasError)
+        {
+            <p class="cl-error" role="alert">@Text["Calendar.DetailsError"] <button type="button" data-cl-command="calendar.event.retry" @onclick="LoadAsync">@Text["Retry"]</button></p>
+        }
+        else if (Detail is null)
+        {
+            <p class="cl-skeleton" aria-hidden="true"></p>
+        }
+    </div>
+    <footer>
+        @if (Event.CanRespond)
+        {
+            @foreach (var answer in Answers)
+            {
+                <button type="button" data-cl-command="@($"calendar.event.{answer}")" aria-pressed="@(Event.MyResponse == answer ? "true" : "false")" @onclick="() => Answered.InvokeAsync(answer)">@Text[$"Calendar.Answer.{answer}"]</button>
+            }
+        }
+        @if (Event.CanEdit)
+        {
+            <button type="button" data-cl-command="calendar.event.changeTime" @onclick="TimeRequested">@Text["Calendar.ChangeTime"]</button>
+        }
+        <button type="button" data-cl-command="calendar.event.open" @onclick="Opened">@Text["Calendar.Open"]</button>
+    </footer>
+</Popover>

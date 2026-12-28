@@ -1,0 +1,20 @@
+<nav class="cl-folders" aria-label="@Text["Person.Books"]">
+    <div class="cl-folders-title"><h2>@Text["Person.Books"]</h2></div>
+    <div class="cl-folder">
+        <button class="cl-folder-open" data-cl-command="people.all" aria-current="@(Contacts.BookId is null ? "page" : null)" @onclick="() => Select.InvokeAsync(null)">
+            <Icon Name="people" /><span class="cl-truncate">@Text["Person.All"]</span>
+        </button>
+    </div>
+    @foreach (var book in Contacts.Books)
+    {
+        <div class="cl-folder" @key="book.Id">
+            <button class="cl-folder-open" data-cl-command="people.book" data-cl-book="@book.Kind" aria-current="@(Contacts.BookId == book.Id ? "page" : null)" @onclick="() => Select.InvokeAsync(book.Id)">
+                <Icon Name="@(book.Kind == "directory" ? "building" : "book")" /><span class="cl-truncate">@NameOf(book)</span>
+                @if (book.ContactCount > 0)
+                {
+                    <span class="cl-count">@book.ContactCount</span>
+                }
+            </button>
+        </div>
+    }
+</nav>

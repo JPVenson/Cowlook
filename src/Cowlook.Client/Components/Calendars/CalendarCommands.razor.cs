@@ -1,0 +1,50 @@
+using Cowlook.Client.Components.Common;
+using Cowlook.Client.Core.Services;
+using Cowlook.Client.Core.Services.Calendars;
+using Cowlook.Client.Services;
+using Cowlook.Contracts;
+using Microsoft.AspNetCore.Components;
+
+namespace Cowlook.Client.Components.Calendars;
+
+/// <summary>New event, the five views, and what belongs to all of them (specs/ui-05, section 3.2).</summary>
+public sealed partial class CalendarCommands
+{
+    private static readonly (CalendarView View, string Name)[] Views =
+        [(CalendarView.Day, "day"), (CalendarView.WorkWeek, "workWeek"), (CalendarView.Week, "week"), (CalendarView.Month, "month"), (CalendarView.Agenda, "agenda")];
+
+    private static readonly int[] DayCounts = [1, 2, 3, 4, 5, 6, 7];
+    private static readonly int[] Scales = [60, 30, 15];
+
+    [Inject] private ICalendarService Service { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
+    [CascadingParameter] private MailText Text { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public CalendarView View { get; set; }
+    [Parameter] public EventCallback<CalendarView> ViewChanged { get; set; }
+
+    /// <summary>How many days the day view shows.</summary>
+    [Parameter] public int DayCount { get; set; } = 1;
+    [Parameter] public EventCallback<int> DayCountChanged { get; set; }
+    [Parameter] public EventCallback Created { get; set; }
+    [Parameter] public EventCallback Synchronised { get; set; }
+
+    /// <summary>A setting of the calendar was changed here.</summary>
+    [Parameter] public EventCallback<CalendarSettingsPatch> Changed { get; set; }
+
+    private IReadOnlyList<MenuItem> ViewItems =>
+        [.. Views.Select(entry => new MenuItem($"calendar.view.{entry.Name}", Text[$"Calendar.View.{entry.Name}"], () => ViewChanged.InvokeAsync(entry.View), IsChecked: entry.View == View))];
+
+    private IReadOnlyList<MenuItem> OptionItems =>
+    [
+        new("calendar.sync", Text["Calendar.Synchronise"], () => Synchronised.InvokeAsync(), "refresh"),
+        .. DayCounts.Select(count => new MenuItem($"calendar.days.{count}", Text.Say(count == 1 ? "DaysShown.1" : "DaysShown", count),
+            () => DayCountChanged.InvokeAsync(count), IsChecked: View == CalendarView.Day && DayCount == count, StartsGroup: count == 1)),
+        .. Scales.Select(minutes => new MenuItem($"calendar.scale.{minutes}", Text.Say("Scale", minutes),
+            () => Changed.InvokeAsync(new(TimeScaleMinutes: minutes)), IsChecked: Settings.Calendar.SlotMinutes == minutes, StartsGroup: minutes == 60)),
+        new("calendar.weekNumbers", Text["Calendar.ShowWeekNumbers"], () => Changed.InvokeAsync(new(ShowWeekNumbers: !Settings.Calendar.ShowWeekNumbers)), IsChecked: Settings.Calendar.ShowWeekNumbers, StartsGroup: true),
+        new("calendar.showDeclined", Text["Calendar.ShowDeclined"], () => Changed.InvokeAsync(new(ShowDeclined: !Settings.Calendar.ShowDeclined)), IsChecked: Settings.Calendar.ShowDeclined)
+    ];
+
+    private static string NameOf(CalendarView view) => Views.First(entry => entry.View == view).Name;
+}

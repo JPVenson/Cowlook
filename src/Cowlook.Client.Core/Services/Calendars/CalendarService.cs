@@ -1,0 +1,593 @@
+using Cowlook.Client.Core.Repositories;
+using Cowlook.Contracts;
+
+namespace Cowlook.Client.Core.Services.Calendars;
+
+/// <remarks>
+/// Events are read by the month, so going back and forth in a month asks nothing. A change stands beside what was read until
+/// the server has confirmed it and the days were read again; only then the guess is dropped.
+/// </remarks>
+public sealed class CalendarService : ICalendarService
+{
+    /// <summary>What was looked at longer ago is read again.</summary>
+    private const int MaxMonths = 8;
+    private const int Attempts = 3;
+
+    /// <summary>Several changes in a row are read once.</summary>
+    private static readonly TimeSpan SettleTime = TimeSpan.FromMilliseconds(150);
+    private static readonly TimeSpan PrefetchDelay = TimeSpan.FromMilliseconds(300);
+
+    private readonly ICalendarRepository _repository;
+    private readonly ISettingsService _settings;
+    private readonly ClientSession _session;
+    private readonly TimeProvider _clock;
+    private readonly Dictionary<DateOnly, Month> _months = [];
+    private readonly List<PendingChange> _pending = [];
+    private (DateOnly Start, DateOnly End) _shown;
+    private IReadOnlyList<CalendarItem>? _items;
+    private bool _showsDeclined;
+    private bool _isSettling;
+    private int _visits;
+
+    public CalendarService(ICalendarRepository repository, ISettingsService settings, ILiveService live, ClientSession session, TimeProvider clock)
+    {
+        (_repository, _settings, _session, _clock) = (repository, settings, session, clock);
+        live.ChangeReceived += Follow;
+        session.Ended += Clear;
+    }
+
+    public event Action? Changed;
+
+    public string Zone => _clock.LocalTimeZone.Id;
+    public DateTime Now => _clock.GetLocalNow().DateTime;
+    public DateOnly Today => DateOnly.FromDateTime(Now);
+    public IReadOnlyList<CalendarSummary> Calendars { get; private set; } = [];
+    public IReadOnlyList<CalendarAccountStatus> Accounts { get; private set; } = [];
+    public bool HasCalendars { get; private set; }
+    public bool HasListError { get; private set; }
+    public CalendarSummary? DefaultCalendar => Calendars.FirstOrDefault(calendar => calendar is { IsDefault: true, CanWrite: true }) ?? Calendars.FirstOrDefault(calendar => calendar.CanWrite);
+    public IReadOnlyList<CalendarItem> Items => _items ??= Project();
+    public bool IsLoading => ShownMonths().Any(month => _months.GetValueOrDefault(month) is { Running: > 0 });
+    public bool HasReadError => ShownMonths().Any(month => _months.GetValueOrDefault(month) is { HasFailed: true });
+    public bool IsTruncated => ShownMonths().Any(month => _months.GetValueOrDefault(month) is { IsTruncated: true });
+
+    public Task OpenAsync() => HasCalendars ? Task.CompletedTask : LoadCalendarsAsync();
+
+    public async Task ShowAsync(DateOnly start, DateOnly before)
+    {
+        _shown = (start, before);
+        if (_showsDeclined != _settings.Calendar.ShowDeclined)
+        {
+            _showsDeclined = _settings.Calendar.ShowDeclined;
+            MarkStale(null);
+        }
+
+        var visit = ++_visits;
+        await ReadAsync(ShownMonths());
+        _ = PrefetchAsync(visit);
+    }
+
+    public Task ReloadAsync()
+    {
+        MarkStale(null);
+        return ReadAsync(ShownMonths());
+    }
+
+    public async Task<bool> SynchroniseAsync()
+    {
+        try
+        {
+            var answer = await _repository.RefreshAsync(_session.Lifetime);
+            Accounts = answer.Accounts;
+            await LoadCalendarsAsync();
+            await ReloadAsync();
+            return answer.Accounts.All(account => account.State != "failed");
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return false;
+        }
+    }
+
+    public Task SetVisibleAsync(Guid calendarId, bool isVisible) => ChangeCalendarAsync(calendarId, new(IsVisible: isVisible));
+
+    public async Task ShowOnlyAsync(Guid calendarId)
+    {
+        foreach (var calendar in Calendars.Where(calendar => calendar.IsVisible != (calendar.Id == calendarId)).ToArray())
+        {
+            await SetVisibleAsync(calendar.Id, calendar.Id == calendarId);
+        }
+    }
+
+    public async Task<bool> ChangeCalendarAsync(Guid calendarId, CalendarChangeRequest request)
+    {
+        if (FindCalendar(calendarId) is not { } before)
+        {
+            return false;
+        }
+
+        HasListError = false;
+        Replace(before with
+        {
+            Name = request.Name ?? before.Name,
+            Color = request.Color ?? before.Color,
+            IsVisible = request.IsVisible ?? before.IsVisible,
+            SortOrder = request.SortOrder ?? before.SortOrder,
+            RemindersEnabled = request.RemindersEnabled ?? before.RemindersEnabled
+        });
+        try
+        {
+            Replace(await _repository.ChangeAsync(calendarId, request, _session.Lifetime));
+            if (request.IsVisible == true)
+            {
+                await ReloadAsync();
+            }
+            else if (request.IsDefault == true)
+            {
+                await LoadCalendarsAsync();
+            }
+
+            return true;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            HasListError = true;
+            _session.EndIfRefused(exception);
+            Replace(before);
+            return false;
+        }
+    }
+
+    public Task MoveCalendarAsync(Guid calendarId, int offset)
+    {
+        CalendarSummary[] others = [.. Calendars.Where(calendar => calendar.Id != calendarId)];
+        var index = Calendars.Index().First(entry => entry.Item.Id == calendarId).Index + offset;
+        if (index < 0 || index > others.Length)
+        {
+            return Task.CompletedTask;
+        }
+
+        var before = index == 0 ? others[0].SortOrder - 2 : others[index - 1].SortOrder;
+        var after = index == others.Length ? others[^1].SortOrder + 2 : others[index].SortOrder;
+        return ChangeCalendarAsync(calendarId, new(SortOrder: (before + after) / 2));
+    }
+
+    public async Task<bool> CreateCalendarAsync(string name, string? color)
+    {
+        HasListError = false;
+        try
+        {
+            if (Accounts.FirstOrDefault(account => account.CanCreateCalendars) is not { } account)
+            {
+                return false;
+            }
+
+            await _repository.CreateAsync(new(Guid.CreateVersion7(), account.AccountId, name, color), _session.Lifetime);
+            await LoadCalendarsAsync();
+            return true;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            ReportListError(exception);
+            return false;
+        }
+    }
+
+    public async Task<bool> DeleteCalendarAsync(Guid calendarId)
+    {
+        HasListError = false;
+        try
+        {
+            await _repository.DeleteAsync(calendarId, _session.Lifetime);
+            Calendars = [.. Calendars.Where(calendar => calendar.Id != calendarId)];
+            Notify();
+            return true;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            ReportListError(exception);
+            return false;
+        }
+    }
+
+    public CalendarSummary? FindCalendar(Guid calendarId) => Calendars.FirstOrDefault(calendar => calendar.Id == calendarId);
+
+    public async Task<EventDetail?> GetAsync(Guid eventId, string? occurrenceKey)
+    {
+        try
+        {
+            return await _repository.GetEventAsync(eventId, occurrenceKey, Zone, _session.Lifetime);
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return null;
+        }
+    }
+
+    public Task<EventResult> CreateAsync(Guid eventId, Guid calendarId, EventDraft draft)
+    {
+        // In another zone than the one on the screen only the server knows where the card belongs.
+        var guess = Guess(eventId, calendarId, draft);
+        return WriteAsync(new(eventId, summary => summary, guess), async _ =>
+            (await _repository.CreateEventAsync(new(eventId, calendarId, draft, Zone), _session.Lifetime)).Event);
+    }
+
+    public Task<EventResult> SaveAsync(EventEdit edit, string exceptions = "fail", bool overwrites = false)
+    {
+        var original = edit.Original ?? throw new InvalidOperationException("A new event is created, not changed.");
+        var patch = edit.ToPatch();
+        TimeSpan startBy = default, endBy = default;
+        if (patch is { Start: { } start, End: { } end } && (edit.IsAllDay || edit.Zone == Zone))
+        {
+            // The form of a series shows its first occurrence. What is on the screen moves by the same time of day.
+            var before = CalendarItem.From(original);
+            (startBy, endBy) = (DisplayOf(start) - before.Start, DisplayOf(end) - before.End);
+        }
+
+        var request = new EventChangeRequest(patch, Zone, edit.Scope, edit.Scope == "all" ? null : edit.OccurrenceKey,
+            edit.Scope == "following" ? Guid.CreateVersion7() : null, exceptions, edit.StopsRepeating);
+        var shown = original with { OccurrenceKey = edit.OccurrenceKey };
+        return WriteAsync(new(edit.EventId, summary => IsInScope(summary, shown, edit.Scope) ? Preview(summary, patch, startBy, endBy) : summary),
+            attempt => ChangeAsync(edit.EventId, request, overwrites ? null : edit.Etag, attempt));
+    }
+
+    public Task<EventResult> MoveAsync(EventMove move, string scope, string exceptions = "fail", bool overwrites = false)
+    {
+        var target = move.Item.Event;
+        var (startBy, endBy) = (move.Start - move.Item.Start, move.End - move.Item.End);
+
+        // One id for every attempt: that is how the server recognises a repeated split.
+        Guid? newEventId = scope == "following" ? Guid.CreateVersion7() : null;
+        return WriteAsync(new(target.EventId, summary => IsInScope(summary, target, scope) ? Preview(summary, new(), startBy, endBy) : summary), async attempt =>
+        {
+            // One event gets exactly the place it was put to. A series keeps its own zone, because its other days follow that one.
+            var isSeries = target.IsRecurring && scope != "this";
+            var based = isSeries && scope == "all" ? (await _repository.GetEventAsync(target.EventId, null, Zone, _session.Lifetime)).Summary : target;
+            var patch = isSeries || target.IsAllDay
+                ? new EventPatch(EventTimes.Shift(based.Start, startBy, move.Start, Zone), EventTimes.Shift(based.End, endBy, move.End, Zone))
+                : new EventPatch(EventTimes.At(move.Start, Zone), EventTimes.At(move.End, Zone));
+            return await ChangeAsync(target.EventId, new(patch, Zone, scope, scope == "all" ? null : target.OccurrenceKey,
+                newEventId, exceptions), overwrites ? null : target.Etag, attempt);
+        });
+    }
+
+    public Task<EventResult> MoveToAsync(EventSummary target, Guid calendarId) =>
+        WriteAsync(new(target.EventId, summary => summary with { CalendarId = calendarId }), async _ =>
+        {
+            await _repository.MoveEventAsync(target.EventId, calendarId, _session.Lifetime);
+            return null;
+        });
+
+    public Task<EventResult> DeleteAsync(EventSummary target, string scope) =>
+        WriteAsync(new(target.EventId, summary => IsInScope(summary, target, scope) ? null : summary), async attempt =>
+        {
+            try
+            {
+                await _repository.DeleteEventAsync(target.EventId, scope, scope == "all" ? null : target.OccurrenceKey, target.Etag, _session.Lifetime);
+            }
+            catch (ApiException exception) when (attempt > 1 && exception.Problem?.Code == ProblemCodes.NotFound)
+            {
+                // The first attempt has worked, only its answer was lost.
+            }
+
+            return null;
+        });
+
+    public Task<EventResult> RespondAsync(EventSummary target, string response, bool isSeries) =>
+        WriteAsync(new(target.EventId, summary => IsInScope(summary, target, isSeries ? "all" : "this")
+                ? response == "declined" && !_showsDeclined ? null : summary with { MyResponse = response }
+                : summary),
+            async _ => (await _repository.RespondAsync(target.EventId, new(response, Zone, isSeries ? null : target.OccurrenceKey), _session.Lifetime)).Event);
+
+    /// <summary>The answer to a change that is repeated after a lost answer: whether the event already looks as wanted.</summary>
+    private static bool Shows(EventDetail current, EventPatch patch) =>
+        (patch.Title is null || patch.Title == current.Summary.Title)
+        && (patch.Start is null || (patch.Start.Local, patch.Start.Date) == (current.Summary.Start.Local, current.Summary.Start.Date))
+        && (patch.End is null || (patch.End.Local, patch.End.Date) == (current.Summary.End.Local, current.Summary.End.Date));
+
+    private static bool IsInScope(EventSummary summary, EventSummary target, string scope) => summary.EventId == target.EventId && scope switch
+    {
+        "this" => summary.OccurrenceKey == target.OccurrenceKey,
+        "following" => string.CompareOrdinal(summary.OccurrenceKey, target.OccurrenceKey) >= 0,
+        _ => true
+    };
+
+    private static EventSummary Preview(EventSummary summary, EventPatch patch, TimeSpan startBy, TimeSpan endBy) => summary with
+    {
+        Title = patch.Title ?? summary.Title,
+        Location = patch.Location ?? summary.Location,
+        ShowAs = patch.ShowAs ?? summary.ShowAs,
+        Classification = patch.Classification ?? summary.Classification,
+        IsAllDay = patch.Start is { } start ? start.Kind == "date" : summary.IsAllDay,
+        DisplayStart = CalendarItem.Print(CalendarItem.Parse(summary.DisplayStart) + startBy),
+        DisplayEnd = CalendarItem.Print(CalendarItem.Parse(summary.DisplayEnd) + endBy)
+    };
+
+    private static DateTime DisplayOf(EventTime time) => time.Date is { } date ? date.ToDateTime(TimeOnly.MinValue) : CalendarItem.Parse(time.Local!);
+
+    private static IEnumerable<DateOnly> MonthsOf(DateOnly start, DateOnly end)
+    {
+        for (var month = new DateOnly(start.Year, start.Month, 1); month < end; month = month.AddMonths(1))
+        {
+            yield return month;
+        }
+    }
+
+    private EventSummary? Guess(Guid eventId, Guid calendarId, EventDraft draft)
+    {
+        if (FindCalendar(calendarId) is not { } calendar || (draft.Start.Kind == "zoned" && draft.Start.Zone != Zone))
+        {
+            return null;
+        }
+
+        return new(eventId, OccurrenceKey: null, calendarId, calendar.AccountId, "single", draft.Title ?? "", draft.Location, draft.Start, draft.End,
+            CalendarItem.Print(DisplayOf(draft.Start)), CalendarItem.Print(DisplayOf(draft.End)), draft.Start.Kind == "date", draft.ShowAs ?? "busy", draft.Classification,
+            "confirmed", IsRecurring: draft.Recurrence is not null, IsOrganizer: false, Organizer: null, MyResponse: null, HasAttendees: draft.Attendees is not null,
+            HasReminder: draft.Reminders is not null, HasAttachments: false, [], JoinUrl: null, CanEdit: false, CanRespond: false, Etag: "");
+    }
+
+    private async Task<EventDetail?> ChangeAsync(Guid eventId, EventChangeRequest request, string? etag, int attempt)
+    {
+        try
+        {
+            var answer = await _repository.ChangeEventAsync(eventId, request, etag, _session.Lifetime);
+            return answer.Following ?? answer.Event;
+        }
+        catch (ApiException exception) when (attempt > 1 && exception.Problem is { Code: ProblemCodes.StateMismatch, Current.Event: { } current } && Shows(current, request.Set))
+        {
+            return current;
+        }
+    }
+
+    private async Task<EventResult> WriteAsync(PendingChange change, Func<int, Task<EventDetail?>> send)
+    {
+        _pending.Add(change);
+        Notify();
+        try
+        {
+            var stored = await RepeatAsync(send);
+            await ReloadAsync();
+            return new(stored);
+        }
+        catch (ApiException exception)
+        {
+            _session.EndIfRefused(exception);
+            if (exception.Problem?.Code is ProblemCodes.StateMismatch or ProblemCodes.NotFound)
+            {
+                await ReloadAsync();
+            }
+
+            var problem = exception.Problem;
+            return new(Code: problem?.Code ?? EventResult.NoAnswer, Detail: problem?.Detail, Count: problem?.Count ?? 0, Current: problem?.Current?.Event, Errors: problem?.Errors);
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            return new(Code: EventResult.NoAnswer);
+        }
+        finally
+        {
+            _pending.Remove(change);
+            Notify();
+        }
+    }
+
+    /// <summary>Without an answer nobody knows whether the change was stored. All of these requests can be repeated.</summary>
+    private async Task<EventDetail?> RepeatAsync(Func<int, Task<EventDetail?>> send)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await send(attempt);
+            }
+            catch (HttpRequestException exception) when (exception is not ApiException && attempt < Attempts)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(attempt * 2), _clock, _session.Lifetime);
+            }
+        }
+    }
+
+    private async Task LoadCalendarsAsync()
+    {
+        try
+        {
+            var answer = await _repository.ListAsync(_session.Lifetime);
+            var wereVisible = Calendars.Where(calendar => calendar.IsVisible).Select(calendar => calendar.Id).ToHashSet();
+            Calendars = Order(answer.Items.Where(calendar => calendar.HoldsEvents));
+            Accounts = answer.Accounts;
+            (HasCalendars, HasListError) = (true, false);
+            Notify();
+            if (_months.Count > 0 && Calendars.Any(calendar => calendar.IsVisible && !wereVisible.Contains(calendar.Id)))
+            {
+                await ReloadAsync();
+            }
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            ReportListError(exception);
+        }
+    }
+
+    private async Task ReadAsync(IEnumerable<DateOnly> months)
+    {
+        Task[] reads = [.. months.Where(month => _months.GetValueOrDefault(month) is null or { IsStale: true }).ToArray().Select(ReadAsync)];
+        Notify();
+        await Task.WhenAll(reads);
+    }
+
+    private async Task ReadAsync(DateOnly start)
+    {
+        var month = _months.TryGetValue(start, out var known) ? known : _months[start] = new();
+        var end = start.AddMonths(1);
+        var number = ++month.Asked;
+        month.Running++;
+        month.IsStale = false;
+        month.LastVisit = _visits;
+        try
+        {
+            var answer = await _repository.QueryEventsAsync(
+                new(EventTimes.Before(start), EventTimes.After(end), Zone, IncludeDeclined: _showsDeclined), _session.Lifetime);
+            if (number > month.Answered)
+            {
+                // The question had a day to spare on both sides, so that it is right in every zone.
+                var (from, to) = (CalendarItem.Print(start.ToDateTime(TimeOnly.MinValue)), CalendarItem.Print(end.ToDateTime(TimeOnly.MinValue)));
+                month.Answered = number;
+                month.Items = [.. answer.Items.Where(item => string.CompareOrdinal(item.DisplayStart, to) < 0
+                    && (string.CompareOrdinal(item.DisplayEnd, from) > 0 || string.CompareOrdinal(item.DisplayStart, from) >= 0))];
+                (month.HasFailed, month.IsTruncated) = (false, answer.IsTruncated);
+            }
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            if (number == month.Asked)
+            {
+                (month.HasFailed, month.IsStale) = (true, true);
+            }
+        }
+        finally
+        {
+            month.Running--;
+            Notify();
+        }
+    }
+
+    /// <summary>If nobody goes further at once, the next step is likely to lead to one of the neighbours.</summary>
+    private async Task PrefetchAsync(int visit)
+    {
+        await Task.Delay(PrefetchDelay, _clock, _session.Lifetime).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        if (visit == _visits && !_session.Lifetime.IsCancellationRequested)
+        {
+            var length = _shown.End.DayNumber - _shown.Start.DayNumber;
+            await ReadAsync(MonthsOf(_shown.Start.AddDays(-length), _shown.End.AddDays(length)));
+            Trim();
+        }
+    }
+
+    private IEnumerable<DateOnly> ShownMonths() => MonthsOf(_shown.Start, _shown.End);
+
+    private void MarkStale(IReadOnlyList<Guid>? calendarIds)
+    {
+        foreach (var month in _months.Values)
+        {
+            // An event can also have come from another month, so the names of the calendars only tell whether anything matters.
+            month.IsStale |= calendarIds is null || calendarIds.Any(id => FindCalendar(id) is null or { IsVisible: true });
+        }
+    }
+
+    private void Trim()
+    {
+        foreach (var month in _months.OrderByDescending(entry => entry.Value.LastVisit).Skip(MaxMonths).Select(entry => entry.Key).Except(ShownMonths()).ToArray())
+        {
+            _months.Remove(month);
+        }
+    }
+
+    private void Follow(ChangeEvent change)
+    {
+        if (!HasCalendars)
+        {
+            return;
+        }
+
+        if (change.Type == StateTypes.Calendar)
+        {
+            _ = LoadCalendarsAsync();
+        }
+        else if (change.Type == StateTypes.Event)
+        {
+            MarkStale(change.ContainerIds);
+            _ = SettleAsync();
+        }
+    }
+
+    private async Task SettleAsync()
+    {
+        if (_isSettling)
+        {
+            return;
+        }
+
+        _isSettling = true;
+        await Task.Delay(SettleTime, _clock, _session.Lifetime).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        _isSettling = false;
+        if (!_session.Lifetime.IsCancellationRequested)
+        {
+            await ReadAsync(ShownMonths());
+        }
+    }
+
+    private CalendarItem[] Project()
+    {
+        var ranks = Calendars.Index().Where(entry => entry.Item.IsVisible).ToDictionary(entry => entry.Item.Id, entry => entry.Index);
+        var (from, to) = (_shown.Start.ToDateTime(TimeOnly.MinValue), _shown.End.ToDateTime(TimeOnly.MinValue));
+        var confirmed = ShownMonths().SelectMany(month => _months.GetValueOrDefault(month)?.Items ?? []).DistinctBy(item => (item.EventId, item.OccurrenceKey)).ToArray();
+        var added = _pending.Select(change => change.Added).OfType<EventSummary>().Where(item => !confirmed.Any(known => known.EventId == item.EventId));
+        var items = new List<CalendarItem>();
+        foreach (var known in confirmed.Concat(added))
+        {
+            var item = known;
+            foreach (var change in _pending.Where(change => change.EventId == known.EventId))
+            {
+                item = item is null ? null : change.Apply(item);
+            }
+
+            if (item is not null && ranks.TryGetValue(item.CalendarId, out var rank))
+            {
+                items.Add(CalendarItem.From(item, rank, isPending: item != known || item.Etag.Length == 0));
+            }
+        }
+
+        return [.. items.Where(item => item.Start < to && (item.End > from || item.Start >= from)).Order(Comparer<CalendarItem>.Create(CalendarItem.Compare))];
+    }
+
+    private static IReadOnlyList<CalendarSummary> Order(IEnumerable<CalendarSummary> calendars) => [.. calendars.OrderBy(calendar => calendar.SortOrder)];
+
+    private void Replace(CalendarSummary calendar)
+    {
+        Calendars = Order(Calendars.Select(other => other.Id == calendar.Id ? calendar : other));
+        Notify();
+    }
+
+    private void ReportListError(Exception exception)
+    {
+        HasListError = true;
+        _session.EndIfRefused(exception);
+        Notify();
+    }
+
+    private void Notify()
+    {
+        _items = null;
+        Changed?.Invoke();
+    }
+
+    private void Clear()
+    {
+        (Calendars, Accounts, HasCalendars, _shown) = ([], [], false, default);
+        _months.Clear();
+        _pending.Clear();
+        _items = null;
+    }
+
+    /// <summary>What was read of one month.</summary>
+    private sealed class Month
+    {
+        public IReadOnlyList<EventSummary> Items { get; set; } = [];
+        public bool IsStale { get; set; }
+        public bool HasFailed { get; set; }
+        public bool IsTruncated { get; set; }
+
+        /// <summary>Questions are numbered, so that a slow answer cannot replace a newer one.</summary>
+        public int Asked { get; set; }
+        public int Answered { get; set; }
+        public int Running { get; set; }
+        public int LastVisit { get; set; }
+    }
+
+    /// <param name="Apply">Returns the same object if it is not concerned, or null if the event disappears.</param>
+    /// <param name="Added">An event the server does not know yet.</param>
+    private sealed record PendingChange(Guid EventId, Func<EventSummary, EventSummary?> Apply, EventSummary? Added = null);
+}

@@ -49,6 +49,7 @@
                         <div class="cl-module">@Body</div>
                     </div>
                     <OutboxNotices DraftOpened="OpenDraftAsync" />
+                    <ReminderWindow />
                     <div class="cl-status" role="status" aria-live="polite">@(context.Status ?? (Settings.HasWriteError || Session.HasSignOutError ? Text["UpdateError"] : ""))</div>
                 </div>
                 <SectionOutlet SectionName="overlay" />

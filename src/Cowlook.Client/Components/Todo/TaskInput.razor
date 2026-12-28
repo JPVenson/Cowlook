@@ -1,0 +1,35 @@
+<form class="cl-task-input" autocomplete="off" @onsubmit="AddAsync" @onsubmit:preventDefault>
+    <Icon Name="plus" />
+    <input maxlength="1000" placeholder="@Text["Todo.AddTask"]" aria-label="@Text["Todo.AddTask"]" enterkeyhint="done" value="@title" @oninput="@(args => title = args.Value as string ?? "")"
+           @onkeydown="HandleKey" @onkeydown:stopPropagation @ref="input" />
+    <span class="cl-task-tools">
+        @if (Tasks.Place.ListId is null && Tasks.Lists.Count(list => list.CanWrite) > 1)
+        {
+            <Menu Label="@Text.Format("Todo.InList", Target?.Name)" Icon="tasks" Command="tasks.add.list" ShowsLabel="listId is not null" ButtonClass="@ClassFor(listId is not null)" Items="ListItems" />
+        }
+        <Menu Label="@(due is { } day ? Text.Format("Todo.DueOn", TaskText.Day(day, Tasks.Today, Text)) : Text["Todo.Due"])" Icon="calendar" Command="tasks.add.due" ShowsLabel="due is not null"
+              ButtonClass="@ClassFor(due is not null)" Items="TaskChoices.Due(Tasks.Today, due, Text, SetDue, () => Ask(Pick.Day))" />
+        <Menu Label="@(remindAt is { } time ? Text.Format("Todo.RemindAt", TaskText.Moment(time, Tasks.Today, Text)) : Text["Todo.Remind"])" Icon="bell" Command="tasks.add.reminder" ShowsLabel="remindAt is not null"
+              ButtonClass="@ClassFor(remindAt is not null)" Items="TaskChoices.Reminder(Clock.GetLocalNow().DateTime, remindAt is not null, Text, SetReminder, () => Ask(Pick.Time))" />
+        <Menu Label="@(recurrence is null ? Text["Todo.Repeat"] : TaskRecurrenceText.Describe(recurrence, Text))" Icon="repeat" Command="tasks.add.repeat" ShowsLabel="recurrence is not null"
+              ButtonClass="@ClassFor(recurrence is not null)" Items="TaskChoices.Repeat(due ?? Tasks.Today, recurrence, Text, SetRecurrence, () => Ask(Pick.Rule))" />
+        <button type="submit" class="cl-primary" data-cl-command="tasks.add" disabled="@string.IsNullOrWhiteSpace(title)">@Text["Todo.Add"]</button>
+    </span>
+</form>
+@if (asking != Pick.Nothing)
+{
+    <div class="cl-overlay cl-task-overlay">
+        @if (asking == Pick.Day)
+        {
+            <TaskDayDialog Value="due ?? Tasks.Today" Confirmed="day => SetDue(day)" Cancelled="() => Ask(Pick.Nothing)" />
+        }
+        else if (asking == Pick.Time)
+        {
+            <TimeDialog Title="@Text["Todo.Remind"]" ConfirmLabel="@Text["Save"]" Confirmed="time => SetReminder(time.DateTime)" Cancelled="() => Ask(Pick.Nothing)" />
+        }
+        else
+        {
+            <TaskRepeatDialog Day="due ?? Tasks.Today" Value="recurrence" Confirmed="SetRecurrence" Cancelled="() => Ask(Pick.Nothing)" />
+        }
+    </div>
+}

@@ -1,0 +1,46 @@
+using System.Net.Http.Json;
+using Cowlook.Contracts;
+
+namespace Cowlook.Client.Core.Repositories;
+
+public sealed class HttpCalendarRepository(ApiClient api) : ICalendarRepository
+{
+    public Task<CalendarListResponse> ListAsync(CancellationToken cancellationToken) =>
+        api.GetAsync(Routes.Calendars, CowlookJsonContext.Default.CalendarListResponse, cancellationToken);
+
+    public Task<CalendarSummary> CreateAsync(CalendarCreateRequest request, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Post, Routes.Calendars, request, CowlookJsonContext.Default.CalendarCreateRequest, CowlookJsonContext.Default.CalendarSummary, cancellationToken);
+
+    public Task<CalendarSummary> ChangeAsync(Guid id, CalendarChangeRequest request, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Patch, $"{Routes.Calendars}/{id}", request, CowlookJsonContext.Default.CalendarChangeRequest, CowlookJsonContext.Default.CalendarSummary, cancellationToken);
+
+    public Task DeleteAsync(Guid id, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Delete, $"{Routes.Calendars}/{id}", cancellationToken);
+
+    public Task<CalendarRefreshResponse> RefreshAsync(CancellationToken cancellationToken) =>
+        api.SendAsync(HttpMethod.Post, Routes.CalendarRefresh, body: null, CowlookJsonContext.Default.CalendarRefreshResponse, cancellationToken);
+
+    public Task<EventWindow> QueryEventsAsync(EventQuery query, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Post, Routes.EventWindow, query, CowlookJsonContext.Default.EventQuery, CowlookJsonContext.Default.EventWindow, cancellationToken);
+
+    public Task<EventDetail> GetEventAsync(Guid id, string? occurrenceKey, string zone, CancellationToken cancellationToken) => api.GetAsync(
+        $"{Routes.Events}/{id}?zone={Uri.EscapeDataString(zone)}{Key(occurrenceKey)}", CowlookJsonContext.Default.EventDetail, cancellationToken);
+
+    public Task<EventChangeResponse> CreateEventAsync(EventCreateRequest request, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Post, Routes.Events, request, CowlookJsonContext.Default.EventCreateRequest, CowlookJsonContext.Default.EventChangeResponse, cancellationToken);
+
+    public Task<EventChangeResponse> ChangeEventAsync(Guid id, EventChangeRequest request, string? etag, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Patch, $"{Routes.Events}/{id}", JsonContent.Create(request, CowlookJsonContext.Default.EventChangeRequest), CowlookJsonContext.Default.EventChangeResponse,
+        cancellationToken, etag);
+
+    public Task DeleteEventAsync(Guid id, string scope, string? occurrenceKey, string? etag, CancellationToken cancellationToken) =>
+        api.SendAsync(HttpMethod.Delete, $"{Routes.Events}/{id}?scope={scope}{Key(occurrenceKey)}", etag, cancellationToken);
+
+    public Task MoveEventAsync(Guid id, Guid calendarId, CancellationToken cancellationToken) => api.PostAsync(
+        $"{Routes.Events}/{id}/{Routes.EventMove}", new ItemMoveRequest(calendarId), CowlookJsonContext.Default.ItemMoveRequest, cancellationToken);
+
+    public Task<EventChangeResponse> RespondAsync(Guid id, EventAnswerRequest request, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Post, $"{Routes.Events}/{id}/{Routes.EventRespond}", request, CowlookJsonContext.Default.EventAnswerRequest,
+        CowlookJsonContext.Default.EventChangeResponse, cancellationToken);
+
+    private static string Key(string? occurrenceKey) => occurrenceKey is null ? "" : $"&occurrenceKey={Uri.EscapeDataString(occurrenceKey)}";
+}

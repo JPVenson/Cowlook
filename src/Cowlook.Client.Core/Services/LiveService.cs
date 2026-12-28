@@ -18,6 +18,7 @@ public sealed class LiveService(
 
     public event Action<IReadOnlyList<Guid>>? NewMail;
     public event Action? ConnectionChanged;
+    public event Action<ChangeEvent>? ChangeReceived;
 
     public bool IsConnected { get; private set; } = true;
 
@@ -110,6 +111,7 @@ public sealed class LiveService(
 
     private async Task FollowAsync(ChangeEvent change)
     {
+        ChangeReceived?.Invoke(change);
         switch (change.Type)
         {
             case StateTypes.Folder:

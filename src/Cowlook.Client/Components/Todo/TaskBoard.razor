@@ -1,0 +1,102 @@
+@{
+    var places = Tasks.Open.Index().ToDictionary(entry => KeyOf(entry.Item), entry => entry.Index);
+    var stop = TabStop;
+    RenderFragment<TaskSummary> Line = task =>
+        @<TaskLine @key="KeyOf(task)" @ref="lines[KeyOf(task)]" Task="task" IsActive="IsActive(task)" IsTabStop="stop == KeyOf(task)" ShowsList="Tasks.Place.ListId is null || Tasks.Search.Length > 0"
+                   ShowsMyDay="!IsMyDay" CanMoveUp="Tasks.CanArrange && places.GetValueOrDefault(KeyOf(task), 0) > 0" CanMoveDown="Tasks.CanArrange && places.GetValueOrDefault(KeyOf(task), int.MaxValue) < places.Count - 1"
+                   IsDropTarget="dropTarget == KeyOf(task)" IsNearEnd="!showsCompleted && places.GetValueOrDefault(KeyOf(task), 0) > Math.Max(5, places.Count - 5)"
+                   Opened="() => Opened.InvokeAsync(task)" Focused="() => tabStop = KeyOf(task)" Checked="isDone => CheckAsync(task, isDone)" Changed="change => Tasks.ChangeAsync(task, change)"
+                   ListChosen="list => Tasks.MoveAsync(task, list)" Deleted="() => DeleteAsync(task)" Moved="distance => ArrangeAsync(task, places[KeyOf(task)] + distance)"
+                   FocusMoved="distance => focusNext = NeighbourOf(task, distance)" DragStarted="() => StartDragAsync(task)" DragEnded="EndDragAsync" DragEntered="() => Enter(task)"
+                   Dropped="() => DropAsync(task, places.GetValueOrDefault(KeyOf(task), -1))" />;
+}
+<section class="cl-task-board" aria-label="@TaskText.PlaceName(Tasks, Text)" aria-busy="@(Tasks.IsLoaded || Tasks.HasReadError ? "false" : "true")">
+    <header class="cl-task-header">
+        @LeadingContent
+        <div>
+            <h1 class="cl-truncate" tabindex="-1" @ref="title">@TaskText.PlaceName(Tasks, Text)</h1>
+            @if (IsMyDay)
+            {
+                <p>@Greeting · @Tasks.Today.ToString(Text.IsGerman ? "dddd, d. MMMM" : "dddd, d MMMM", Text.Culture)</p>
+            }
+            else if (Tasks is { Search.Length: 0, List.Owner: { } owner })
+            {
+                <p>@Text.Format("Todo.SharedBy", owner)</p>
+            }
+        </div>
+        @if (IsMyDay)
+        {
+            <button class="cl-icon-button cl-task-suggest" data-cl-command="tasks.suggestions" aria-expanded="@(ShowsSuggestions ? "true" : "false")" title="@Text["Todo.Suggestions"]" @onclick="SuggestionsToggled">
+                <Icon Name="bulb" /><span>@Text["Todo.Suggestions"]</span>
+                @if (Tasks.Suggestions.Count > 0)
+                {
+                    <span class="cl-count">@Tasks.Suggestions.Count</span>
+                }
+            </button>
+        }
+        <Menu Label="@Text["Todo.Sort"]" Icon="sort" Command="tasks.sort" Items="SortItems" />
+    </header>
+    @if (Tasks.Search.Length == 0 && Tasks.Place != TaskPlace.Assigned && Tasks.TargetList is not null)
+    {
+        <TaskInput Added="NoteAdded" @ref="input" />
+    }
+    <div class="cl-task-rows">
+        @if (!Tasks.IsLoaded && Tasks.HasReadError)
+        {
+            <div class="cl-empty" role="alert">
+                <p class="cl-error">@Text["Todo.ReadError"]</p>
+                <button data-cl-command="tasks.retry" @onclick="Tasks.RefreshAsync">@Text["Retry"]</button>
+            </div>
+        }
+        else if (!Tasks.IsLoaded)
+        {
+            <div class="cl-task-skeleton" role="status"><span class="cl-sr-only">@Text["Loading"]</span><i></i><i></i><i></i><i></i></div>
+        }
+        else
+        {
+            @if (!Tasks.IsComplete)
+            {
+                <p class="cl-list-note" role="status">@Text["Todo.LoadingLists"]</p>
+            }
+            @if (Tasks.Open.Count == 0 && Tasks.IsComplete)
+            {
+                <div class="cl-empty" role="status">
+                    <Icon Name="@(Tasks.Search.Length > 0 ? "search" : IsMyDay ? "sun" : Tasks.CompletedTotal > 0 ? "check" : "tasks")" />
+                    <p>@Text[EmptyText]</p>
+                </div>
+            }
+            @foreach (var (group, tasks) in Groups)
+            {
+                @if (group is not null)
+                {
+                    <h2 @key="group" class="cl-task-group" data-cl-group="@group">@Text[$"Todo.Group.{group}"] <span>@tasks.Count</span></h2>
+                }
+                <ul class="cl-task-list" @key="@($"list {group}")">
+                    @foreach (var task in tasks)
+                    {
+                        @Line(task)
+                    }
+                </ul>
+            }
+            @if (Tasks.CompletedTotal > 0)
+            {
+                <button class="cl-task-group cl-task-completed" data-cl-command="tasks.completed" aria-expanded="@(showsCompleted ? "true" : "false")" @onclick="() => showsCompleted = !showsCompleted">
+                    <Icon Name="@(showsCompleted ? "expand" : "chevron")" /> @Text["Todo.Completed"] <span>@Tasks.CompletedTotal</span>
+                </button>
+                @if (showsCompleted)
+                {
+                    <ul class="cl-task-list">
+                        @foreach (var task in Tasks.Completed)
+                        {
+                            @Line(task)
+                        }
+                    </ul>
+                }
+            }
+            @if (Tasks.HasMoreOpen || (showsCompleted && Tasks.HasMore))
+            {
+                <button class="cl-task-more-rows" data-cl-command="tasks.more" @onclick="Tasks.ReadMoreAsync">@Text["Todo.ShowMore"]</button>
+            }
+        }
+    </div>
+</section>

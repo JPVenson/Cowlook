@@ -11,7 +11,8 @@ public sealed partial class SettingsDialog
     private static readonly SettingsCategory Account = new("account", "SettingsAccounts", Icon: "person");
     private static readonly SettingsCategory General = new("general", "SettingsGeneral", Icon: "settings");
     private static readonly SettingsCategory MailCategory = new("mail", "Mail", Icon: "mail");
-    private static readonly SettingsCategory[] Categories = [Account, General, MailCategory];
+    private static readonly SettingsCategory CalendarCategory = new("calendar", "Calendar", Icon: "calendar");
+    private static readonly SettingsCategory[] Categories = [Account, General, MailCategory, CalendarCategory];
 
     private static readonly SettingsPage[] Catalog =
     [
@@ -21,6 +22,7 @@ public sealed partial class SettingsDialog
         new("reading", "SettingsReading", MailCategory, ["reading", "pane", "position"]),
         new("categories", "SettingsCategoriesPage", MailCategory, ["category", "label", "kategorie", "etikett", "colour", "farbe"]),
         new("compose", "SettingsCompose", MailCategory, ["compose", "signature", "signatur", "sender", "absender", "undo", "bcc", "reply"]),
+        new("calendar", "Calendar", CalendarCategory, ["calendar", "kalender", "week", "woche", "reminder", "erinnerung", "work", "arbeit"]),
         new("appearance", "SettingsAppearance", General, ["theme", "light", "dark"]),
         new("notifications", "SettingsNotifications", General, ["notification", "benachrichtigung", "desktop"]),
         new("language", "Language", General, ["language", "culture", "date"]),

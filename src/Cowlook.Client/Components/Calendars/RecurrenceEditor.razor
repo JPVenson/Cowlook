@@ -1,0 +1,58 @@
+<div class="cl-repeat">
+    <select data-cl-field="repeat" aria-label="@Text["Calendar.Repeat"]" value="@Type" @onchange="args => Choose(args.Value as string)">
+        <option value="">@Text["Calendar.Repeat.never"]</option>
+        @if (Value is { Pattern: null })
+        {
+            <option value="custom">@Text["Calendar.Repeat.custom"]</option>
+        }
+        @foreach (var type in Types)
+        {
+            <option value="@type">@Text[$"Calendar.RepeatType.{type}"]</option>
+        }
+    </select>
+    @if (Value is { Pattern: { } pattern })
+    {
+        <label class="cl-repeat-every">@Text["Calendar.Every"]
+            <input type="number" min="1" max="999" data-cl-field="interval" value="@pattern.Interval" @onchange="args => Change(pattern with { Interval = Number(args, pattern.Interval) })" />
+            @Text[$"Calendar.Unit.{Unit(pattern.Type)}"]</label>
+        @if (pattern.Type == "weekly")
+        {
+            <span class="cl-weekdays" role="group" aria-label="@Text["Calendar.RepeatOn"]">
+                @foreach (var day in CalendarDays.Week(FirstDay))
+                {
+                    var name = CalendarPreferences.NameOf(day);
+                    <button type="button" data-cl-command="calendar.repeat.day" data-cl-day-name="@name" aria-pressed="@(pattern.DaysOfWeek?.Contains(name) == true ? "true" : "false")" disabled="@(day == Start.DayOfWeek)"
+                            title="@Text.Culture.DateTimeFormat.GetDayName(day)" @onclick="() => Toggle(pattern, name)">@Text.Culture.DateTimeFormat.GetShortestDayName(day)</button>
+                }
+            </span>
+        }
+        else if (pattern.Position is not null && RecurrencePatterns.PositionsOf(Start) is { Count: > 1 } positions)
+        {
+            <select data-cl-field="position" aria-label="@Text["Calendar.RepeatOn"]" value="@pattern.Position" @onchange="args => Change(pattern with { Position = args.Value as string })">
+                @foreach (var position in positions)
+                {
+                    <option value="@position">@Text[$"Calendar.Repeat.position.{position}"] @Text.Culture.DateTimeFormat.GetDayName(Start.DayOfWeek)</option>
+                }
+            </select>
+        }
+    }
+    @if (Value is not null && Value.Pattern is not null)
+    {
+        <span class="cl-repeat-end">
+            <select data-cl-field="repeatEnd" aria-label="@Text["Calendar.RepeatEnds"]" value="@EndKind" @onchange="args => ChooseEnd(args.Value as string)">
+                <option value="never">@Text["Calendar.RepeatEnd.never"]</option>
+                <option value="until">@Text["Calendar.RepeatEnd.until"]</option>
+                <option value="count">@Text["Calendar.RepeatEnd.count"]</option>
+            </select>
+            @if (Value.Until is { } until)
+            {
+                <input type="date" data-cl-field="until" aria-label="@Text["Calendar.RepeatEnd.until"]" min="@EventTimes.Print(Start)" max="2999-12-31" value="@EventTimes.Print(until)" @onchange="TakeUntil" />
+            }
+            else if (Value.Count is { } count)
+            {
+                <input type="number" min="1" max="999" data-cl-field="count" aria-label="@Text["Calendar.RepeatEnd.count"]" value="@count" @onchange="args => ValueChanged.InvokeAsync(Value with { Count = Number(args, count) })" /> @Text["Calendar.Times"]
+            }
+        </span>
+        <p class="cl-repeat-text" aria-live="polite">@Text.Recurrences().Describe(Value, Start)</p>
+    }
+</div>

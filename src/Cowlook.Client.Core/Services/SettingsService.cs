@@ -1,4 +1,5 @@
 using Cowlook.Client.Core.Repositories;
+using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Contracts;
 
 namespace Cowlook.Client.Core.Services;
@@ -8,7 +9,9 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     // Shown until the bootstrap call has answered.
     private ViewSettings _values = new(new("system"), new("auto"),
         new(new("cozy", "senderImage", PreviewLines: 1, SenderFirst: true, "auto"), new("right"), new(5, AlwaysShowBcc: false, RemindOfAttachments: true), new([], []),
-            new("immediately", "next"), new(0, 0, 0)));
+            new("immediately", "next"), new(0, 0, 0)),
+        new("auto", ["monday", "tuesday", "wednesday", "thursday", "friday"], new("08:00", "17:00"), 30, 15, ShowDeclined: false, ShowWeekNumbers: false), new());
+    private string? _etag;
 
     public event Action? Changed;
 
@@ -30,10 +33,15 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public int UndoSeconds => _values.Mail.Compose.UndoSeconds;
     public bool AlwaysShowBcc => _values.Mail.Compose.AlwaysShowBcc;
     public bool RemindOfAttachments => _values.Mail.Compose.RemindOfAttachments;
+    public CalendarPreferences Calendar { get; private set; } = CalendarPreferences.Default;
     public bool IsSaving { get; private set; }
     public bool HasWriteError { get; private set; }
 
-    public void Show(SettingsDocument document) => _values = document.Values;
+    public void Show(SettingsDocument document)
+    {
+        (_values, _etag) = (document.Values, document.Etag);
+        Calendar = CalendarPreferences.From(_values.Calendar, _values.ViewState.Calendar);
+    }
 
     public Task SetThemeAsync(string value) => SaveAsync(new(Appearance: new(value)));
     public Task SetLanguageAsync(string value) => SaveAsync(new(General: new(Language: value)));
@@ -53,6 +61,9 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public Task SetSenderFirstAsync(bool value) => SaveListAsync(new(SenderFirst: value));
     public Task SetRowLayoutAsync(string value) => SaveListAsync(new(RowLayout: value));
 
+    public Task SetCalendarAsync(CalendarSettingsPatch? settings, CalendarViewState? view = null) =>
+        SaveAsync(new(Calendar: settings, ViewState: view is null ? null : new(view)));
+
     public Task SetConversationsAsync(bool value) => SaveListAsync(new(Conversations: value));
 
     public async Task ReloadAsync()
@@ -60,7 +71,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
         try
         {
             var document = await repository.GetAsync(session.Lifetime);
-            if (document.Values != _values)
+            if (document.Etag != _etag)
             {
                 Show(document);
                 Changed?.Invoke();

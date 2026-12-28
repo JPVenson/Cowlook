@@ -1,0 +1,70 @@
+<div class="cl-grid" data-cl-scroller style="--cl-days: @Days.Count; --cl-hour: @(HourHeight)px" role="group" aria-label="@Label">
+    <div class="cl-grid-top">
+        <div class="cl-grid-head">
+            <span class="cl-gutter">@(Preferences.ShowWeekNumbers ? Text.Say("WeekShort", CalendarDays.WeekNumber(Days[0], Preferences.FirstDay(Text.Culture))) : "")</span>
+            @foreach (var day in Days)
+            {
+                <button type="button" class="cl-day-head" data-cl-command="calendar.openDay" aria-current="@(day == Today ? "date" : null)" aria-label="@Text.Date(day, "long")"
+                        @onclick="() => Actions.OpenDay.InvokeAsync(day)" @key="day">
+                    <span>@day.ToString("ddd", Text.Culture)</span><strong>@day.Day</strong>
+                </button>
+            }
+        </div>
+        <div class="cl-lane" style="--cl-lanes: @Math.Max(1, Lane.LaneCount)">
+            <span class="cl-gutter">@Text["Calendar.AllDayWord"]</span>
+            @foreach (var (index, day) in Days.Index())
+            {
+                <div class="cl-lane-day @(IsSelected(day) ? "cl-selected-day" : "")" style="grid-column: @(index + 2)" data-cl-day="@EventTimes.Print(day)" data-cl-whole data-cl-selection="@(IsFirstSelected(day) ? "true" : null)"></div>
+            }
+            @foreach (var bar in Lane.Bars)
+            {
+                <EventBlock Item="bar.Item" Calendar="Service.FindCalendar(bar.Item.Event.CalendarId)" Shape="bar" Piece="-lane" Actions="Actions" IsSelected="bar.Item.Key == SelectedKey"
+                            IsCutBefore="bar.IsCutBefore" IsCutAfter="bar.IsCutAfter" Place="@($"grid-column: {bar.FirstDay + 2} / span {bar.DayCount}; grid-row: {bar.Lane + 1};")" @key="@($"lane-{bar.Item.Key}")" />
+            }
+            @foreach (var (index, count) in Lane.Hidden.Index().Where(entry => entry.Item > 0))
+            {
+                <button type="button" class="cl-more" style="grid-column: @(index + 2); grid-row: @Lane.LaneCount" data-cl-command="calendar.showMore" data-cl-more="@EventTimes.Print(Days[index])"
+                        aria-label="@Text.Say("MoreOn", count, Text.Date(Days[index], "long"))" @onclick="() => Actions.More.InvokeAsync(Days[index])">+@count</button>
+            }
+        </div>
+    </div>
+    <div class="cl-grid-body">
+        <div class="cl-hours" aria-hidden="true">
+            @for (var hour = 1; hour < 24; hour++)
+            {
+                <span style="inset-block-start: calc(var(--cl-hour) * @hour)">@Text.Time(new DateTime(2000, 1, 1, hour, 0, 0))</span>
+            }
+        </div>
+        @foreach (var day in Days)
+        {
+            var layout = DayLayout.Arrange(Timed, day, Shortest);
+            var isWorkDay = Preferences.WorkDays.Contains(day.DayOfWeek);
+            <div class="cl-day" data-cl-day="@EventTimes.Print(day)" data-cl-slots="@SlotsPerHour" @key="day">
+                @if (isWorkDay)
+                {
+                    <div class="cl-work" style="@Span(Minutes(Preferences.WorkStart), Minutes(Preferences.WorkEnd))"></div>
+                }
+                <div class="cl-lines" aria-hidden="true"></div>
+                @if (Selection is { IsAllDay: false } chosen && DateOnly.FromDateTime(chosen.Start) == day)
+                {
+                    <div class="cl-selection" data-cl-selection="true" style="@Span(Minutes(TimeOnly.FromDateTime(chosen.Start)), EndOn(day, chosen.End))">@Text.Hours(chosen.Start, chosen.End)</div>
+                }
+                @foreach (var placed in layout.Events)
+                {
+                    <EventBlock Item="placed.Item" Calendar="Service.FindCalendar(placed.Item.Event.CalendarId)" Shape="card" Piece="@($"-{day.DayNumber}")" Actions="Actions" IsSelected="placed.Item.Key == SelectedKey"
+                                IsCutBefore="placed.Item.FirstDay < day" IsCutAfter="placed.Item.LastDay > day" HasEnd="placed.Item.LastDay == day"
+                                Place="@(Span(placed.Start, placed.End) + Across(placed.Column, placed.Span, placed.ColumnCount))" @key="placed.Item.Key" />
+                }
+                @foreach (var hidden in layout.Hidden)
+                {
+                    <button type="button" class="cl-more" style="@(Span(hidden.Start, hidden.Start + Shortest) + Across(hidden.Column, 1, hidden.ColumnCount))" data-cl-command="calendar.showMore" data-cl-more="@EventTimes.Print(day)"
+                            aria-label="@Text.Say("MoreOn", hidden.Items.Count, Text.Date(day, "long"))" @onclick="() => Actions.More.InvokeAsync(day)">+@hidden.Items.Count</button>
+                }
+                @if (day == Today)
+                {
+                    <div class="cl-now" aria-hidden="true" style="inset-block-start: calc(var(--cl-hour) * @Hours(Minutes(TimeOnly.FromDateTime(Now))))"></div>
+                }
+            </div>
+        }
+    </div>
+</div>

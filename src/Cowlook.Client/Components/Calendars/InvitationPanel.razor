@@ -1,0 +1,84 @@
+<section class="cl-invitation" aria-label="@Text["Calendar.Invitation"]" aria-busy="@(Open.IsBusy ? "true" : null)">
+    @if (Open.Card is { Method: "unreadable" })
+    {
+        <p><Icon Name="calendar" />@Text["Calendar.Invitation.unreadable"]</p>
+    }
+    else if (Open.Card is { } card)
+    {
+        <Icon Name="calendar" />
+        <div>
+            <h3 class="@(card.Method == "cancel" ? "cl-struck" : "")">@(card.Title is { Length: > 0 } title ? title : Text["Calendar.NoTitle"])</h3>
+            @if (card is { DisplayStart: { } start, DisplayEnd: { } end })
+            {
+                <p>@Text.When(CalendarItem.Parse(start), CalendarItem.Parse(end), card.IsAllDay)</p>
+                @if (card.Recurrence is { } rule)
+                {
+                    <p class="cl-hint">@Text.Recurrences().Describe(rule, DateOnly.FromDateTime(CalendarItem.Parse(start)))</p>
+                }
+            }
+            @if (card.Location is { Length: > 0 } location)
+            {
+                <p>@location</p>
+            }
+            @if (card is { Method: "request", Organizer: { } organizer })
+            {
+                <p>@Text.Say("InvitedBy", organizer.Name ?? organizer.Address)</p>
+            }
+            <p class="cl-invitation-state @(card.State == "foreignSender" ? "cl-danger" : "")" role="status" data-cl-state="@card.State">@StateOf(card)</p>
+            @if (card.Conflicts is { Count: > 0 } conflicts)
+            {
+                <p class="cl-invitation-conflicts">@Text["Calendar.Conflicts"]
+                    @foreach (var other in conflicts)
+                    {
+                        <span>@Text.Hours(CalendarItem.Parse(other.DisplayStart), CalendarItem.Parse(other.DisplayEnd)) @Text.TitleOf(other)</span>
+                    }
+                </p>
+            }
+            else if (card.Actions?.Contains("respond") == true)
+            {
+                <p class="cl-hint">@Text["Calendar.NoConflicts"]</p>
+            }
+            <div class="cl-invitation-actions">
+                @if (Can("respond"))
+                {
+                    @foreach (var answer in Answers)
+                    {
+                        <button type="button" data-cl-command="@($"calendar.invitation.{answer}")" aria-pressed="@(card.MyResponse == answer ? "true" : "false")" disabled="@Open.IsBusy" @onclick="() => Invitations.RespondAsync(MessageId, answer)">@Text[$"Calendar.Answer.{answer}"]</button>
+                    }
+                }
+                @if (Can("add"))
+                {
+                    <button type="button" data-cl-command="calendar.invitation.add" disabled="@Open.IsBusy" @onclick="@(() => Invitations.ApplyAsync(MessageId, "add"))">@Text["Calendar.AddToCalendar"]</button>
+                }
+                @if (Can("update"))
+                {
+                    <button type="button" data-cl-command="calendar.invitation.update" disabled="@Open.IsBusy" @onclick="@(() => Invitations.ApplyAsync(MessageId, "update"))">@Text["Calendar.UpdateCalendar"]</button>
+                }
+                @if (Can("remove"))
+                {
+                    <button type="button" data-cl-command="calendar.invitation.remove" disabled="@Open.IsBusy" @onclick="() => Invitations.RemoveAsync(MessageId)">@Text["Calendar.RemoveFromCalendar"]</button>
+                }
+                @if (Can("show") && card.EventId is { } eventId)
+                {
+                    <a class="cl-link" data-cl-command="calendar.invitation.show" href="@CalendarAddress.Of(eventId, card.OccurrenceKey)">@Text["Calendar.ShowInCalendar"]</a>
+                }
+                @if (Open.HasAnswered && !card.InformsOrganizer)
+                {
+                    <button type="button" data-cl-command="calendar.invitation.write" @onclick="Written">@Text["Calendar.WriteToOrganiser"]</button>
+                }
+            </div>
+            @if (Open.HasError)
+            {
+                <p class="cl-error" role="alert">@(Open.Detail is { } detail ? Text.Say("Problem.refusedBecause", detail) : Text["Calendar.Problem.unreachable"])</p>
+            }
+        </div>
+    }
+    else if (Open.HasError)
+    {
+        <p class="cl-error" role="alert">@Text["Calendar.Invitation.error"] <button type="button" data-cl-command="calendar.invitation.retry" @onclick="() => Invitations.ReloadAsync(MessageId)">@Text["Retry"]</button></p>
+    }
+    else
+    {
+        <p class="cl-skeleton"></p>
+    }
+</section>

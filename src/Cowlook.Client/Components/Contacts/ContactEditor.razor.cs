@@ -1,0 +1,103 @@
+using Cowlook.Client.Core.Services;
+using Cowlook.Client.Services;
+using Cowlook.Contracts;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+
+namespace Cowlook.Client.Components.Contacts;
+
+/// <summary>The form for a new contact and for one that is changed.</summary>
+public sealed partial class ContactEditor
+{
+    /// <summary>In the list of uses: the name another program gave an entry, as long as nobody chooses another.</summary>
+    private const string OwnLabel = "label";
+
+    private static readonly string[] Uses = ["work", "home", "other"];
+    private static readonly string[] Kinds = ["voice", "mobile", "fax", "pager"];
+
+    private bool showsNames, isRefused;
+    private ElementReference first;
+
+    [CascadingParameter] private MailText Text { get; set; } = default!;
+    [Parameter, EditorRequired] public ContactForm Form { get; set; } = default!;
+    [Parameter] public bool IsNew { get; set; }
+
+    /// <summary>The books a new contact can go to.</summary>
+    [Parameter] public IReadOnlyList<AddressBookSummary> Books { get; set; } = [];
+    [Parameter] public Guid? BookId { get; set; }
+    [Parameter] public EventCallback<Guid> BookChosen { get; set; }
+
+    /// <summary>Why the last attempt was refused.</summary>
+    [Parameter] public string? Problem { get; set; }
+    [Parameter] public EventCallback Saved { get; set; }
+    [Parameter] public EventCallback Closed { get; set; }
+
+    /// <summary>Somebody wants to store this version although another one was stored meanwhile.</summary>
+    [Parameter] public EventCallback KeepMine { get; set; }
+
+    /// <summary>Or gives way to the other one.</summary>
+    [Parameter] public EventCallback OtherTaken { get; set; }
+
+    private bool IsConflict => Problem == ProblemCodes.StateMismatch;
+
+    protected override void OnInitialized()
+    {
+        // Whoever has only a display name, a company for example, has to find it.
+        showsNames = Form is { Prefix.Length: > 0 } or { Additional.Length: > 0 } or { Suffix.Length: > 0 } || (!IsNew && Form is { Given.Length: 0, Family.Length: 0 });
+        if (IsNew && Form.Emails.Count == 0)
+        {
+            Form.Emails.Add(new());
+        }
+
+        if (IsNew && Form.Phones.Count == 0)
+        {
+            Form.Phones.Add(new() { Kind = "mobile" });
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await first.FocusAsync();
+        }
+    }
+
+    private static string UseOf(ContactFormLine line) => line.Label is null ? line.Use : OwnLabel;
+
+    /// <summary>Only what the form can say for sure. The server checks the rest.</summary>
+    private static bool IsInvalid(ContactFormLine line)
+    {
+        var text = line.Text.Trim();
+        var at = text.IndexOf('@', StringComparison.Ordinal);
+        return text.Length > 0 && (at <= 0 || at == text.Length - 1 || text.Contains(' ', StringComparison.Ordinal));
+    }
+
+    private static void SetUse(ContactFormLine line, ChangeEventArgs args)
+    {
+        if (args.Value is string use && use != OwnLabel)
+        {
+            (line.Use, line.Label) = (use, null);
+        }
+    }
+
+    private RenderFragment UseOptions(ContactFormLine line) => builder =>
+    {
+        foreach (var (key, label) in Uses.Select(use => (use, Text[$"Person.Use.{use}"])).Concat(line.Label is { } own ? [(OwnLabel, own)] : []))
+        {
+            builder.OpenElement(0, "option");
+            builder.SetKey(key);
+            builder.AddAttribute(1, "value", key);
+            builder.AddContent(2, label);
+            builder.CloseElement();
+        }
+    };
+
+    private Task SaveAsync()
+    {
+        isRefused = !Form.HasName;
+        return isRefused || Form.Emails.Any(IsInvalid) ? Task.CompletedTask : Saved.InvokeAsync();
+    }
+
+    private Task HandleKeyAsync(KeyboardEventArgs args) => args.Key == "Escape" ? Closed.InvokeAsync() : Task.CompletedTask;
+}

@@ -1,0 +1,12 @@
+@if (Contact.HasPhoto)
+{
+    <img class="cl-avatar cl-contact-photo" src="@($"/{Contracts.Routes.ApiPrefix}/{Contracts.Routes.Contacts}/{Contact.ContactId}/photo?v={Uri.EscapeDataString(Contact.Etag)}")" alt="" loading="lazy" />
+}
+else if (Contact.Kind != "person")
+{
+    <span class="cl-avatar" aria-hidden="true"><Icon Name="@(Contact.Kind == "list" ? "people" : "building")" /></span>
+}
+else
+{
+    <Avatar Name="@Contact.DisplayName" Address="@(Contact.Email ?? Contact.DisplayName)" />
+}

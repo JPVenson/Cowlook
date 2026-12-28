@@ -1,0 +1,45 @@
+<nav class="cl-folders cl-task-places" aria-label="@Text["Todo.Lists"]">
+    @foreach (var (place, icon) in Views)
+    {
+        <div @key="place" class="cl-folder">
+            <button class="cl-folder-open" data-cl-command="@($"tasks.view.{place.View}")" aria-current="@(IsOpen(place) ? "page" : null)" @onclick="() => Select.InvokeAsync(place)">
+                <Icon Name="@icon" />
+                <span class="cl-truncate">@Text[$"Todo.View.{place.View}"]</span>
+                @if (Tasks.CountOf(place) is > 0 and var count)
+                {
+                    <span class="cl-count">@count <span class="cl-sr-only">@Text["Todo.OpenTasks"]</span></span>
+                }
+            </button>
+        </div>
+    }
+    <div class="cl-folders-title cl-task-lists">
+        <h2>@Text["Todo.Lists"]</h2>
+        @if (Tasks.CanCreateLists)
+        {
+            <button class="cl-icon-button" data-cl-command="tasks.list.new" title="@Text["Todo.NewList"]" aria-label="@Text["Todo.NewList"]" @onclick="AskForList"><Icon Name="plus" /></button>
+        }
+    </div>
+    @foreach (var list in Tasks.Lists)
+    {
+        <div @key="list.CalendarId" class="cl-folder @(dropTarget == list.CalendarId ? "cl-drop" : "")"
+             @ondragenter="() => dropTarget = list.CanWrite ? list.CalendarId : null" @ondragover:preventDefault @ondrop="() => DropAsync(list)" @ondrop:preventDefault>
+            <button class="cl-folder-open" data-cl-command="tasks.list.open" title="@(list.Owner is null ? list.Name : $"{list.Name} · {Text.Format("Todo.SharedBy", list.Owner)}")"
+                    aria-current="@(IsOpen(TaskPlace.List(list.CalendarId)) ? "page" : null)" @onclick="() => Select.InvokeAsync(TaskPlace.List(list.CalendarId))">
+                <span class="cl-task-list-mark" style="--cl-list-colour: @list.Color"><Icon Name="tasks" /></span>
+                <span class="cl-truncate">@list.Name</span>
+                @if (list.OpenCount > 0)
+                {
+                    <span class="cl-count">@list.OpenCount <span class="cl-sr-only">@Text["Todo.OpenTasks"]</span></span>
+                }
+            </button>
+            <Menu Label="@Text.Format("Todo.ListActions", list.Name)" Icon="more" Command="tasks.list.menu" ButtonClass="cl-icon-button cl-folder-more" Items="ItemsOf(list)" />
+        </div>
+    }
+</nav>
+@if (asking is { } question)
+{
+    <div class="cl-overlay cl-task-overlay">
+        <TextDialog Title="@question.Title" ConfirmLabel="@question.Confirm" HasInput MaxLength="100" Value="@question.Value"
+                    Confirmed="AnswerAsync" Cancelled="() => asking = null" />
+    </div>
+}

@@ -1,0 +1,37 @@
+<aside class="cl-task-pane" aria-label="@Text["Todo.Suggestions"]">
+    <div class="cl-task-pane-title">
+        <h2 tabindex="-1" @ref="title">@Text["Todo.Suggestions"]</h2>
+        <button class="cl-icon-button" data-cl-command="tasks.suggestions" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="Closed"><Icon Name="close" /></button>
+    </div>
+    @if (Tasks.Suggestions.Count == 0)
+    {
+        <p class="cl-list-note" role="status">@Text["Todo.NoSuggestions"]</p>
+    }
+    else
+    {
+        <p class="cl-hint">@Text["Todo.SuggestionsHint"]</p>
+    }
+    @foreach (var group in Tasks.Suggestions.GroupBy(suggestion => suggestion.Reason))
+    {
+        <h3 class="cl-task-group" @key="group.Key">@Text[$"Todo.Suggest.{group.Key}"]</h3>
+        <ul class="cl-task-list" @key="@($"list {group.Key}")">
+            @foreach (var (task, _) in group)
+            {
+                <li class="cl-task" @key="task.TaskId" data-cl-suggestion="@task.TaskId">
+                    <button class="cl-task-open" data-cl-command="tasks.open" @onclick="() => Opened.InvokeAsync(task)">
+                        <span class="cl-task-title">@task.Title</span>
+                        <span class="cl-task-facts">
+                            <span class="cl-truncate">@Tasks.Lists.FirstOrDefault(list => list.CalendarId == task.CalendarId)?.Name</span>
+                            @if (task.Due is { } due)
+                            {
+                                <span class="@(group.Key == "overdue" ? "cl-overdue" : "")"><Icon Name="calendar" />@TaskText.Due(due, Tasks.Today, Tasks.Zone, Text)</span>
+                            }
+                        </span>
+                    </button>
+                    <button class="cl-icon-button" data-cl-command="tasks.myDay" title="@Text["Todo.AddToMyDay"]" aria-label="@($"{Text["Todo.AddToMyDay"]}: {task.Title}")"
+                            @onclick="() => Tasks.ChangeAsync(task, TaskChanges.SetMyDay(true, Tasks.Today))"><Icon Name="plus" /></button>
+                </li>
+            }
+        </ul>
+    }
+</aside>

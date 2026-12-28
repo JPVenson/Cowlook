@@ -1,0 +1,24 @@
+using System.Net.Http.Json;
+using Cowlook.Contracts;
+
+namespace Cowlook.Client.Core.Repositories;
+
+public sealed class HttpContactRepository(ApiClient api) : IContactRepository
+{
+    public async Task<IReadOnlyList<AddressBookSummary>> ListBooksAsync(CancellationToken cancellationToken) =>
+        (await api.GetAsync(Routes.AddressBooks, CowlookJsonContext.Default.AddressBookListResponse, cancellationToken)).Items;
+
+    public Task<ContactWindow> QueryAsync(ContactQuery query, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Post, Routes.ContactWindow, query, CowlookJsonContext.Default.ContactQuery, CowlookJsonContext.Default.ContactWindow, cancellationToken);
+
+    public Task<ContactDetail> GetAsync(Guid id, CancellationToken cancellationToken) =>
+        api.GetAsync($"{Routes.Contacts}/{id}", CowlookJsonContext.Default.ContactDetail, cancellationToken);
+
+    public Task<ContactDetail> CreateAsync(ContactCreateRequest request, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Post, Routes.Contacts, request, CowlookJsonContext.Default.ContactCreateRequest, CowlookJsonContext.Default.ContactDetail, cancellationToken);
+
+    public Task<ContactDetail> ChangeAsync(Guid id, ContactChangeRequest change, string? etag, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Patch, $"{Routes.Contacts}/{id}", JsonContent.Create(change, CowlookJsonContext.Default.ContactChangeRequest), CowlookJsonContext.Default.ContactDetail, cancellationToken, etag);
+
+    public Task DeleteAsync(Guid id, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Delete, $"{Routes.Contacts}/{id}", cancellationToken);
+}

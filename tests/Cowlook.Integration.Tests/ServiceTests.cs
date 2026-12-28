@@ -38,7 +38,7 @@ public sealed class ServiceTests(CowlookServer server)
 
         var winner = Assert.Single(updates, update => update.IsAccepted);
         Assert.All(updates, update => Assert.Equal(winner.Current.Etag, update.Current.Etag));
-        Assert.Equal(winner.Current.Values, (await SettingsAsync(user, service => service.GetAsync(user.Scope, _token))).Values);
+        Assert.Equivalent(winner.Current.Values, (await SettingsAsync(user, service => service.GetAsync(user.Scope, _token))).Values, strict: true);
     }
 
     [Fact]

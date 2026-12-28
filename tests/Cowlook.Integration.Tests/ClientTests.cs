@@ -1,6 +1,7 @@
 using System.Net;
 using Cowlook.Client.Core.Repositories;
 using Cowlook.Client.Core.Services;
+using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Contracts;
 using Xunit;
 
@@ -263,7 +264,7 @@ public sealed class ClientTests(CowlookServer server)
         Assert.Empty(tab.Compose.Sessions);
     }
 
-    private sealed class Tab : INavigator, IDisposable
+    internal sealed class Tab : INavigator, IDisposable
     {
         private readonly HttpClient _http;
         private readonly ClientSession _session;
@@ -283,6 +284,11 @@ public sealed class ClientTests(CowlookServer server)
             Categories = new CategoryService(new HttpMailRepository(api), _session);
             Filters = new FilterService(new HttpFilterRepository(api), Mail, _session);
             Live = new LiveService(new HttpEventRepository(api), Mail, Reading, Settings, Compose, Outbox, Senders, Filters, Categories, _session, TimeProvider.System);
+            Calendar = new CalendarService(new HttpCalendarRepository(api), Settings, Live, _session, TimeProvider.System);
+            Invitations = new InvitationService(new HttpInvitationRepository(api), new HttpCalendarRepository(api), Live, _session, TimeProvider.System);
+            Reminders = new ReminderService(new HttpReminderRepository(api), Live, _session, TimeProvider.System);
+            Tasks = new TaskService(new HttpTaskRepository(api), Live, _session, TimeProvider.System);
+            Contacts = new ContactService(new HttpContactRepository(api), Live, _session);
         }
 
         public MailService Mail { get; }
@@ -295,6 +301,11 @@ public sealed class ClientTests(CowlookServer server)
         public OutboxService Outbox { get; }
         public ComposeService Compose { get; }
         public SessionService Session { get; }
+        public CalendarService Calendar { get; }
+        public InvitationService Invitations { get; }
+        public ReminderService Reminders { get; }
+        public TaskService Tasks { get; }
+        public ContactService Contacts { get; }
         public bool HasLeft { get; private set; }
 
         public void Leave(string address) => HasLeft = true;
@@ -303,6 +314,7 @@ public sealed class ClientTests(CowlookServer server)
 
         public void Dispose()
         {
+            Reminders.Dispose();
             _session.Dispose();
             _http.Dispose();
         }

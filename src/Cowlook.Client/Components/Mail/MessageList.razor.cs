@@ -118,7 +118,13 @@ public sealed partial class MessageList : IAsyncDisposable
         }
         else if (rows is not null)
         {
+            // Mail that arrives above must not push away what somebody is reading.
+            module ??= new(Script, "./Components/Mail/MessageList.razor.js");
+            await module.RunAsync("remember", host);
             await rows.RefreshDataAsync();
+            StateHasChanged();
+            await module.RunAsync("restore", host);
+            return;
         }
 
         StateHasChanged();

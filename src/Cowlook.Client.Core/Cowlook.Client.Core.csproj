@@ -3,6 +3,7 @@
     <IsTrimmable>true</IsTrimmable>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Cowlook.Tests" />
     <ProjectReference Include="../Cowlook.Contracts/Cowlook.Contracts.csproj" />
   </ItemGroup>
 </Project>

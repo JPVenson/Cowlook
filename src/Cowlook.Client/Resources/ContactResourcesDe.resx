@@ -1,0 +1,83 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Person.Search" xml:space="preserve"><value>Personen suchen</value></data>
+  <data name="Person.Books" xml:space="preserve"><value>Adressbücher</value></data>
+  <data name="Person.ShowBooks" xml:space="preserve"><value>Adressbücher anzeigen</value></data>
+  <data name="Person.All" xml:space="preserve"><value>Alle Personen</value></data>
+  <data name="Person.Kind.collected" xml:space="preserve"><value>Gesammelte Adressen</value></data>
+  <data name="Person.Kind.directory" xml:space="preserve"><value>Verzeichnis</value></data>
+  <data name="Person.New" xml:space="preserve"><value>Neuer Kontakt</value></data>
+  <data name="Person.Count" xml:space="preserve"><value>{0} Personen</value></data>
+  <data name="Person.CountOne" xml:space="preserve"><value>1 Person</value></data>
+  <data name="Person.Letters" xml:space="preserve"><value>Zu einem Buchstaben springen</value></data>
+  <data name="Person.List" xml:space="preserve"><value>Personen</value></data>
+  <data name="Person.Empty" xml:space="preserve"><value>In diesem Adressbuch ist noch niemand.</value></data>
+  <data name="Person.NoResults" xml:space="preserve"><value>Niemand passt zu diesen Wörtern.</value></data>
+  <data name="Person.ReadError" xml:space="preserve"><value>Die Personen konnten nicht gelesen werden.</value></data>
+  <data name="Person.Nobody" xml:space="preserve"><value>Wählen Sie jemanden aus der Liste.</value></data>
+  <data name="Person.Back" xml:space="preserve"><value>Zurück zur Liste</value></data>
+  <data name="Person.Write" xml:space="preserve"><value>Nachricht schreiben</value></data>
+  <data name="Person.WriteTo" xml:space="preserve"><value>An {0} schreiben</value></data>
+  <data name="Person.WriteAll" xml:space="preserve"><value>An alle schreiben</value></data>
+  <data name="Person.Edit" xml:space="preserve"><value>Bearbeiten</value></data>
+  <data name="Person.Delete" xml:space="preserve"><value>Kontakt löschen</value></data>
+  <data name="Person.DeleteQuestion" xml:space="preserve"><value>„{0}“ wird endgültig gelöscht.</value></data>
+  <data name="Person.Emails" xml:space="preserve"><value>E-Mail</value></data>
+  <data name="Person.Phones" xml:space="preserve"><value>Telefon</value></data>
+  <data name="Person.Company" xml:space="preserve"><value>Firma</value></data>
+  <data name="Person.Department" xml:space="preserve"><value>Abteilung</value></data>
+  <data name="Person.JobTitle" xml:space="preserve"><value>Position</value></data>
+  <data name="Person.Nickname" xml:space="preserve"><value>Spitzname</value></data>
+  <data name="Person.Categories" xml:space="preserve"><value>Kategorien</value></data>
+  <data name="Person.Notes" xml:space="preserve"><value>Notizen</value></data>
+  <data name="Person.Book" xml:space="preserve"><value>Adressbuch</value></data>
+  <data name="Person.ChangedAt" xml:space="preserve"><value>Zuletzt geändert</value></data>
+  <data name="Person.Members" xml:space="preserve"><value>Mitglieder</value></data>
+  <data name="Person.MemberCount" xml:space="preserve"><value>{0} Mitglieder</value></data>
+  <data name="Person.IsList" xml:space="preserve"><value>Verteilerliste. Sie kann hier gelesen und gelöscht, aber nicht geändert werden.</value></data>
+  <data name="Person.ReadOnly" xml:space="preserve"><value>Dieser Eintrag kann nur gelesen werden.</value></data>
+  <data name="Person.Use.home" xml:space="preserve"><value>Privat</value></data>
+  <data name="Person.Use.work" xml:space="preserve"><value>Geschäftlich</value></data>
+  <data name="Person.Use.other" xml:space="preserve"><value>Sonstige</value></data>
+  <data name="Person.Kind.voice" xml:space="preserve"><value>Telefon</value></data>
+  <data name="Person.Kind.mobile" xml:space="preserve"><value>Mobil</value></data>
+  <data name="Person.Kind.fax" xml:space="preserve"><value>Fax</value></data>
+  <data name="Person.Kind.pager" xml:space="preserve"><value>Pager</value></data>
+  <data name="Person.Preferred" xml:space="preserve"><value>bevorzugt</value></data>
+  <data name="Person.EditTitle" xml:space="preserve"><value>Kontakt bearbeiten</value></data>
+  <data name="Person.Prefix" xml:space="preserve"><value>Titel</value></data>
+  <data name="Person.Given" xml:space="preserve"><value>Vorname</value></data>
+  <data name="Person.Additional" xml:space="preserve"><value>Weitere Vornamen</value></data>
+  <data name="Person.Family" xml:space="preserve"><value>Nachname</value></data>
+  <data name="Person.Suffix" xml:space="preserve"><value>Namenszusatz</value></data>
+  <data name="Person.DisplayName" xml:space="preserve"><value>Anzeigename</value></data>
+  <data name="Person.Address" xml:space="preserve"><value>E-Mail-Adresse</value></data>
+  <data name="Person.Number" xml:space="preserve"><value>Nummer</value></data>
+  <data name="Person.UseOf" xml:space="preserve"><value>Art von Eintrag {0}</value></data>
+  <data name="Person.KindOf" xml:space="preserve"><value>Gerät von Nummer {0}</value></data>
+  <data name="Person.AddEmail" xml:space="preserve"><value>Adresse hinzufügen</value></data>
+  <data name="Person.AddPhone" xml:space="preserve"><value>Nummer hinzufügen</value></data>
+  <data name="Person.RemoveEntry" xml:space="preserve"><value>{0} entfernen</value></data>
+  <data name="Person.MoreNames" xml:space="preserve"><value>Weitere Namensfelder</value></data>
+  <data name="Person.NeedsName" xml:space="preserve"><value>Ein Name, eine Firma oder eine Adresse ist nötig.</value></data>
+  <data name="Person.InvalidAddress" xml:space="preserve"><value>Das ist keine E-Mail-Adresse.</value></data>
+  <data name="Person.Discard" xml:space="preserve"><value>Änderungen verwerfen</value></data>
+  <data name="Person.DiscardQuestion" xml:space="preserve"><value>Was Sie hier geändert haben, ist noch nicht gespeichert.</value></data>
+  <data name="Person.Saving" xml:space="preserve"><value>Wird gespeichert …</value></data>
+  <data name="Person.NotSaved" xml:space="preserve"><value>Der Kontakt wurde nicht gespeichert.</value></data>
+  <data name="Person.NotDeleted" xml:space="preserve"><value>Der Kontakt wurde nicht gelöscht.</value></data>
+  <data name="Person.NotLoaded" xml:space="preserve"><value>Der Kontakt konnte nicht gelesen werden.</value></data>
+  <data name="Person.Conflict" xml:space="preserve"><value>Dasselbe wurde inzwischen an anderer Stelle geändert.</value></data>
+  <data name="Person.KeepMine" xml:space="preserve"><value>Meine Fassung speichern</value></data>
+  <data name="Person.TakeOther" xml:space="preserve"><value>Andere Fassung anzeigen</value></data>
+  <data name="Person.Problem.offline" xml:space="preserve"><value>Der Server ist nicht erreichbar.</value></data>
+  <data name="Person.Problem.provider-unreachable" xml:space="preserve"><value>Der Adressbuchserver ist nicht erreichbar. Versuchen Sie es später noch einmal.</value></data>
+  <data name="Person.Problem.provider-refused" xml:space="preserve"><value>Der Adressbuchserver hat es abgelehnt.</value></data>
+  <data name="Person.Problem.not-found" xml:space="preserve"><value>Der Eintrag existiert nicht mehr.</value></data>
+  <data name="Person.Problem.permission-denied" xml:space="preserve"><value>Dieses Adressbuch kann nur gelesen werden.</value></data>
+  <data name="Person.Problem.validation-failed" xml:space="preserve"><value>Ein Teil der Angaben ist nicht gültig. Bitte prüfen Sie Adressen und Nummern.</value></data>
+  <data name="Person.Problem.other" xml:space="preserve"><value>Bitte versuchen Sie es noch einmal.</value></data>
+</root>

@@ -65,7 +65,17 @@ internal sealed class SettingsService(
                     bool.Parse(Value(SettingsCatalog.RemindOfAttachments))),
                 new FolderSettings(Ids(SettingsCatalog.FavouriteFolders), Ids(SettingsCatalog.CollapsedFolders)),
                 new ReadingSettings(Value(SettingsCatalog.MarkAsRead), Value(SettingsCatalog.AfterRemoval)),
-                new LayoutSettings(Number(SettingsCatalog.FolderWidth), Number(SettingsCatalog.ListWidth), Number(SettingsCatalog.ListHeight)))),
+                new LayoutSettings(Number(SettingsCatalog.FolderWidth), Number(SettingsCatalog.ListWidth), Number(SettingsCatalog.ListHeight))),
+            new CalendarSettings(
+                Value(SettingsCatalog.FirstDayOfWeek),
+                Value(SettingsCatalog.WorkDays).Split(','),
+                new WorkingHours(Value(SettingsCatalog.WorkStart), Value(SettingsCatalog.WorkEnd)),
+                int.Parse(Value(SettingsCatalog.TimeScale), CultureInfo.InvariantCulture),
+                int.Parse(Value(SettingsCatalog.DefaultReminder), CultureInfo.InvariantCulture),
+                bool.Parse(Value(SettingsCatalog.ShowDeclined)),
+                bool.Parse(Value(SettingsCatalog.ShowWeekNumbers))),
+            new ViewState(new CalendarViewState(
+                Value(SettingsCatalog.CalendarView), int.Parse(Value(SettingsCatalog.CalendarDayCount), CultureInfo.InvariantCulture)))),
             [.. settings.ExplicitValues.Keys.Order(StringComparer.Ordinal)]);
 
         Guid[] Ids(string key) => [.. Value(key).Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Guid.Parse)];

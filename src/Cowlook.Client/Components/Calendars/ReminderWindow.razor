@@ -1,0 +1,45 @@
+@if (IsOpen && Reminders.Due.Count > 0)
+{
+    <section class="cl-reminders" role="dialog" aria-label="@Text["Calendar.Reminders"]" @onkeydown="@(args => { if (args.Key == "Escape") IsOpen = false; })" @onkeydown:stopPropagation>
+        <header>
+            <Icon Name="bell" /><h2>@Text["Calendar.Reminders"]</h2>
+            <button type="button" class="cl-icon-button" data-cl-command="reminders.close" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="() => IsOpen = false"><Icon Name="close" /></button>
+        </header>
+        <ul>
+            @foreach (var item in Reminders.Due.Take(MaxRows))
+            {
+                <li data-cl-reminder="@item.Kind" @key="item.Id">
+                    <button type="button" class="cl-reminder-open" data-cl-command="reminders.open" @onclick="() => Open(item)">
+                        <Icon Name="@(item.Kind == "task" ? "tasks" : "calendar")" />
+                        <span>
+                            <strong>@(item.Title.Length == 0 ? Text["Calendar.NoTitle"] : item.Title)</strong>
+                            <small>@When(item)</small>
+                            @if (item.Location is { Length: > 0 } location)
+                            {
+                                <small>@location</small>
+                            }
+                        </span>
+                    </button>
+                    <Menu Label="@Text["Calendar.Snooze"]" Icon="clock" Command="reminders.snooze" OpensUpwards Items="SnoozeItems(item)" />
+                    <button type="button" class="cl-icon-button" data-cl-command="reminders.dismiss" title="@Text["Calendar.Dismiss"]" aria-label="@Text.Say("DismissNamed", item.Title)" @onclick="() => Reminders.DismissAsync([item.Id])"><Icon Name="check" /></button>
+                </li>
+            }
+        </ul>
+        @if (Reminders.Due.Count > MaxRows)
+        {
+            <p class="cl-hint">@Text.Say("MoreReminders", Reminders.Due.Count - MaxRows)</p>
+        }
+        @if (Reminders.HasError)
+        {
+            <p class="cl-error" role="alert">@Text["Calendar.ReminderError"]</p>
+        }
+        <footer><button type="button" data-cl-command="reminders.dismissAll" @onclick="() => Reminders.DismissAsync([.. Reminders.Due.Select(item => item.Id)])">@Text["Calendar.DismissAll"]</button></footer>
+    </section>
+}
+<div class="cl-sr-only" role="status" aria-live="polite">@announcement</div>
+@if (!IsOpen && Reminders.Due.Count > 0)
+{
+    <button type="button" class="cl-reminder-count" data-cl-command="reminders.show" aria-label="@Text.Say("ShowReminders", Reminders.Due.Count)" title="@Text.Say("ShowReminders", Reminders.Due.Count)" @onclick="() => IsOpen = true">
+        <Icon Name="bell" /> @Reminders.Due.Count
+    </button>
+}

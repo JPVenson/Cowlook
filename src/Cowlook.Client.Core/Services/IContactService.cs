@@ -1,0 +1,67 @@
+using Cowlook.Contracts;
+
+namespace Cowlook.Client.Core.Services;
+
+/// <summary>Address books, the list of people, and the one somebody looks at.</summary>
+public interface IContactService
+{
+    event Action? Changed;
+
+    /// <summary>Raised when the list has to be read again from its first visible row.</summary>
+    event Action? ListChanged;
+
+    IReadOnlyList<AddressBookSummary> Books { get; }
+
+    /// <summary>Null for all books.</summary>
+    Guid? BookId { get; }
+    string Search { get; }
+
+    /// <summary>People of the whole list, or null until the first answer.</summary>
+    int? Total { get; }
+
+    /// <summary>Where each initial begins in the list.</summary>
+    IReadOnlyDictionary<string, int> Letters { get; }
+    bool HasReadError { get; }
+
+    ContactDetail? Selected { get; }
+
+    /// <summary>False while only what the row knows is there.</summary>
+    bool IsSelectedLoaded { get; }
+
+    /// <summary>A change is on its way to the server.</summary>
+    bool IsSaving { get; }
+
+    /// <summary>Why the last change was not stored: a constant of <see cref="ProblemCodes"/>, or <c>offline</c>.</summary>
+    string? Problem { get; }
+
+    /// <summary>The book a new contact goes to, or null if there is none.</summary>
+    AddressBookSummary? TargetBook { get; }
+
+    /// <summary>Begins to follow changes. Call it when the page appears.</summary>
+    Task OpenAsync();
+
+    void Leave();
+
+    Task ShowAsync(Guid? bookId, string search);
+
+    /// <summary>Reads rows of the list. A row that cannot be read is null.</summary>
+    Task<(IReadOnlyList<ContactSummary?> Rows, int Total)> ReadAsync(int start, int count, CancellationToken cancellationToken);
+
+    Task SelectAsync(ContactSummary contact);
+
+    /// <summary>Opens somebody the list does not show, such as a member of a distribution list.</summary>
+    Task SelectAsync(Guid contactId);
+
+    void CloseSelected();
+
+    void ForgetProblem();
+
+    /// <returns>Whether it is stored. If not, the form belongs back on the screen.</returns>
+    Task<bool> CreateAsync(Guid bookId, ContactDraft draft);
+
+    /// <param name="overwrites">Change it although the same was changed elsewhere.</param>
+    /// <returns>Whether it is stored. After <c>state-mismatch</c> <see cref="Selected"/> is what the other one has stored.</returns>
+    Task<bool> ChangeAsync(ContactDetail seen, ContactChangeRequest change, bool overwrites = false);
+
+    Task<bool> DeleteAsync(ContactSummary contact);
+}

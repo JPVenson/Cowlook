@@ -1,0 +1,41 @@
+<div class="cl-agenda" data-cl-scroller data-cl-agenda role="list" aria-label="@Label">
+    @foreach (var (day, items) in Entries)
+    {
+        <section role="listitem" @key="day">
+            <h3><button type="button" data-cl-command="calendar.openDay" aria-current="@(day == Today ? "date" : null)" @onclick="() => Actions.OpenDay.InvokeAsync(day)">@Heading(day)</button></h3>
+            @if (items.Count == 0)
+            {
+                <p class="cl-agenda-none">@Text["Calendar.NoEvents"]</p>
+            }
+            @foreach (var item in items)
+            {
+                <div class="cl-agenda-row" @key="item.Key">
+                    <span class="cl-agenda-time" aria-hidden="true">
+                        @if (Starts(item, day) is { } start)
+                        {
+                            <span>@Text.Time(start)</span>
+                        }
+                        @if (Ends(item, day) is { } end)
+                        {
+                            <span>@Text.Time(end)</span>
+                        }
+                        else if (Starts(item, day) is null)
+                        {
+                            <span>@Text["Calendar.AllDayWord"]</span>
+                        }
+                        @if (item.LastDay > item.FirstDay)
+                        {
+                            <small>@Text.Say("DayOf", day.DayNumber - item.FirstDay.DayNumber + 1, item.LastDay.DayNumber - item.FirstDay.DayNumber + 1)</small>
+                        }
+                    </span>
+                    <EventBlock Item="item" Calendar="Service.FindCalendar(item.Event.CalendarId)" Shape="row" Piece="@($"-{day.DayNumber}")" Actions="Actions" IsSelected="item.Key == SelectedKey" />
+                </div>
+            }
+        </section>
+    }
+    @if (Items.Count == 0 && !Service.IsLoading)
+    {
+        <p class="cl-list-note">@Text["Calendar.AgendaEmpty"]</p>
+    }
+    <button type="button" class="cl-agenda-more" data-cl-command="calendar.agenda.more" @onclick="More">@Text["Calendar.LaterEvents"]</button>
+</div>

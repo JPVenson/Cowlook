@@ -1,0 +1,208 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Todo.Search" xml:space="preserve"><value>Search in all tasks</value></data>
+  <data name="Todo.Lists" xml:space="preserve"><value>Lists</value></data>
+  <data name="Todo.ShowLists" xml:space="preserve"><value>Show lists</value></data>
+  <data name="Todo.View.myDay" xml:space="preserve"><value>My Day</value></data>
+  <data name="Todo.View.important" xml:space="preserve"><value>Important</value></data>
+  <data name="Todo.View.planned" xml:space="preserve"><value>Planned</value></data>
+  <data name="Todo.View.assigned" xml:space="preserve"><value>Assigned to me</value></data>
+  <data name="Todo.View.all" xml:space="preserve"><value>Tasks</value></data>
+  <data name="Todo.OpenTasks" xml:space="preserve"><value>open tasks</value></data>
+  <data name="Todo.Results" xml:space="preserve"><value>Search results</value></data>
+  <data name="Todo.ListActions" xml:space="preserve"><value>Actions for {0}</value></data>
+  <data name="Todo.NewList" xml:space="preserve"><value>New list</value></data>
+  <data name="Todo.RenameList" xml:space="preserve"><value>Rename list</value></data>
+  <data name="Todo.DefaultList" xml:space="preserve"><value>Use for new tasks</value></data>
+  <data name="Todo.IsDefaultList" xml:space="preserve"><value>New tasks go here</value></data>
+  <data name="Todo.DeleteList" xml:space="preserve"><value>Delete list</value></data>
+  <data name="Todo.DeleteListQuestion" xml:space="preserve"><value>"{0}" and everything in it is deleted for good. If it is also a calendar, its events are gone too.</value></data>
+  <data name="Todo.SharedBy" xml:space="preserve"><value>From {0}</value></data>
+  <data name="Todo.Colour.burgundy" xml:space="preserve"><value>Burgundy</value></data>
+  <data name="Todo.Colour.red" xml:space="preserve"><value>Red</value></data>
+  <data name="Todo.Colour.orange" xml:space="preserve"><value>Orange</value></data>
+  <data name="Todo.Colour.yellow" xml:space="preserve"><value>Yellow</value></data>
+  <data name="Todo.Colour.brown" xml:space="preserve"><value>Brown</value></data>
+  <data name="Todo.Colour.seafoam" xml:space="preserve"><value>Seafoam</value></data>
+  <data name="Todo.Colour.green" xml:space="preserve"><value>Green</value></data>
+  <data name="Todo.Colour.teal" xml:space="preserve"><value>Teal</value></data>
+  <data name="Todo.Colour.cyan" xml:space="preserve"><value>Cyan</value></data>
+  <data name="Todo.Colour.blue" xml:space="preserve"><value>Blue</value></data>
+  <data name="Todo.Colour.navy" xml:space="preserve"><value>Navy</value></data>
+  <data name="Todo.Colour.purple" xml:space="preserve"><value>Purple</value></data>
+  <data name="Todo.Colour.lilac" xml:space="preserve"><value>Lilac</value></data>
+  <data name="Todo.Colour.magenta" xml:space="preserve"><value>Magenta</value></data>
+  <data name="Todo.Colour.platinum" xml:space="preserve"><value>Grey</value></data>
+  <data name="Todo.Morning" xml:space="preserve"><value>Good morning</value></data>
+  <data name="Todo.Afternoon" xml:space="preserve"><value>Good afternoon</value></data>
+  <data name="Todo.Evening" xml:space="preserve"><value>Good evening</value></data>
+  <data name="Todo.AddTask" xml:space="preserve"><value>Add a task</value></data>
+  <data name="Todo.Add" xml:space="preserve"><value>Add</value></data>
+  <data name="Todo.Sort" xml:space="preserve"><value>Sort</value></data>
+  <data name="Todo.Sort.order" xml:space="preserve"><value>By hand</value></data>
+  <data name="Todo.Sort.due" xml:space="preserve"><value>Due date</value></data>
+  <data name="Todo.Sort.importance" xml:space="preserve"><value>Importance</value></data>
+  <data name="Todo.Sort.title" xml:space="preserve"><value>Alphabetically</value></data>
+  <data name="Todo.Sort.created" xml:space="preserve"><value>Creation date</value></data>
+  <data name="Todo.Sort.reverse" xml:space="preserve"><value>Reverse order</value></data>
+  <data name="Todo.Suggestions" xml:space="preserve"><value>Suggestions</value></data>
+  <data name="Todo.SuggestionsHint" xml:space="preserve"><value>Tasks that could be for today.</value></data>
+  <data name="Todo.NoSuggestions" xml:space="preserve"><value>Nothing is late, due today or new.</value></data>
+  <data name="Todo.Suggest.overdue" xml:space="preserve"><value>Overdue</value></data>
+  <data name="Todo.Suggest.today" xml:space="preserve"><value>Due today</value></data>
+  <data name="Todo.Suggest.recent" xml:space="preserve"><value>Added lately</value></data>
+  <data name="Todo.Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Todo.ShowMore" xml:space="preserve"><value>Show more</value></data>
+  <data name="Todo.LoadingLists" xml:space="preserve"><value>Tasks are still being fetched from the server.</value></data>
+  <data name="Todo.ReadError" xml:space="preserve"><value>The tasks could not be read.</value></data>
+  <data name="Todo.Empty.myDay" xml:space="preserve"><value>What do you want to get done today? Add a task or take one of the suggestions.</value></data>
+  <data name="Todo.Empty.important" xml:space="preserve"><value>Tasks marked with a star appear here.</value></data>
+  <data name="Todo.Empty.planned" xml:space="preserve"><value>Tasks with a due date appear here.</value></data>
+  <data name="Todo.Empty.assigned" xml:space="preserve"><value>Nobody has given you a task.</value></data>
+  <data name="Todo.Empty.all" xml:space="preserve"><value>There is nothing to do.</value></data>
+  <data name="Todo.Empty.done" xml:space="preserve"><value>Everything here is done.</value></data>
+  <data name="Todo.NoResults" xml:space="preserve"><value>No task contains these words.</value></data>
+  <data name="Todo.Group.overdue" xml:space="preserve"><value>Overdue</value></data>
+  <data name="Todo.Group.today" xml:space="preserve"><value>Today</value></data>
+  <data name="Todo.Group.tomorrow" xml:space="preserve"><value>Tomorrow</value></data>
+  <data name="Todo.Group.week" xml:space="preserve"><value>This week</value></data>
+  <data name="Todo.Group.later" xml:space="preserve"><value>Later</value></data>
+  <data name="Todo.Complete" xml:space="preserve"><value>Mark "{0}" as completed</value></data>
+  <data name="Todo.Reopen" xml:space="preserve"><value>Mark "{0}" as not completed</value></data>
+  <data name="Todo.Star" xml:space="preserve"><value>Mark "{0}" as important</value></data>
+  <data name="Todo.Unstar" xml:space="preserve"><value>Remove importance of "{0}"</value></data>
+  <data name="Todo.TaskActions" xml:space="preserve"><value>Actions for {0}</value></data>
+  <data name="Todo.StepsDone" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="Todo.HasNotes" xml:space="preserve"><value>Has notes</value></data>
+  <data name="Todo.HasReminder" xml:space="preserve"><value>Has a reminder</value></data>
+  <data name="Todo.Repeats" xml:space="preserve"><value>Repeats</value></data>
+  <data name="Todo.LowImportance" xml:space="preserve"><value>Low importance</value></data>
+  <data name="Todo.AddToMyDay" xml:space="preserve"><value>Add to My Day</value></data>
+  <data name="Todo.InMyDay" xml:space="preserve"><value>Added to My Day</value></data>
+  <data name="Todo.RemoveFromMyDay" xml:space="preserve"><value>Remove from My Day</value></data>
+  <data name="Todo.MarkImportant" xml:space="preserve"><value>Mark as important</value></data>
+  <data name="Todo.UnmarkImportant" xml:space="preserve"><value>Remove importance</value></data>
+  <data name="Todo.DueToday" xml:space="preserve"><value>Due today</value></data>
+  <data name="Todo.DueTomorrow" xml:space="preserve"><value>Due tomorrow</value></data>
+  <data name="Todo.RemoveDue" xml:space="preserve"><value>Remove due date</value></data>
+  <data name="Todo.MoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="Todo.MoveDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="Todo.MoveTo" xml:space="preserve"><value>Move to {0}</value></data>
+  <data name="Todo.Moved" xml:space="preserve"><value>"{0}" is now number {1} of {2}.</value></data>
+  <data name="Todo.WasCompleted" xml:space="preserve"><value>"{0}" is done.</value></data>
+  <data name="Todo.WasAdded" xml:space="preserve"><value>"{0}" was added.</value></data>
+  <data name="Todo.Delete" xml:space="preserve"><value>Delete task</value></data>
+  <data name="Todo.DeleteQuestion" xml:space="preserve"><value>"{0}" is deleted for good.</value></data>
+  <data name="Todo.DeleteSeriesQuestion" xml:space="preserve"><value>"{0}" repeats. All of it is deleted for good, also what is done.</value></data>
+  <data name="Todo.Due" xml:space="preserve"><value>Due date</value></data>
+  <data name="Todo.DueOn" xml:space="preserve"><value>Due: {0}</value></data>
+  <data name="Todo.Today" xml:space="preserve"><value>Today</value></data>
+  <data name="Todo.Tomorrow" xml:space="preserve"><value>Tomorrow</value></data>
+  <data name="Todo.Yesterday" xml:space="preserve"><value>Yesterday</value></data>
+  <data name="Todo.NextWeek" xml:space="preserve"><value>Next week</value></data>
+  <data name="Todo.PickDay" xml:space="preserve"><value>Choose a day…</value></data>
+  <data name="Todo.PickTime" xml:space="preserve"><value>Choose a day and time…</value></data>
+  <data name="Todo.Remind" xml:space="preserve"><value>Remind me</value></data>
+  <data name="Todo.RemindAt" xml:space="preserve"><value>Reminder: {0}</value></data>
+  <data name="Todo.RemindLater" xml:space="preserve"><value>Later today</value></data>
+  <data name="Todo.RemoveReminder" xml:space="preserve"><value>Remove reminder</value></data>
+  <data name="Todo.Repeat" xml:space="preserve"><value>Repeat</value></data>
+  <data name="Todo.RemoveRepeat" xml:space="preserve"><value>Never repeat</value></data>
+  <data name="Todo.Repeat.daily" xml:space="preserve"><value>Daily</value></data>
+  <data name="Todo.Repeat.weekdays" xml:space="preserve"><value>On working days</value></data>
+  <data name="Todo.Repeat.weekly" xml:space="preserve"><value>Weekly</value></data>
+  <data name="Todo.Repeat.monthly" xml:space="preserve"><value>Monthly</value></data>
+  <data name="Todo.Repeat.yearly" xml:space="preserve"><value>Yearly</value></data>
+  <data name="Todo.Repeat.custom" xml:space="preserve"><value>Custom…</value></data>
+  <data name="Todo.Repeat.every" xml:space="preserve"><value>Every</value></data>
+  <data name="Todo.Unit.daily" xml:space="preserve"><value>days</value></data>
+  <data name="Todo.Unit.weekly" xml:space="preserve"><value>weeks</value></data>
+  <data name="Todo.Unit.monthly" xml:space="preserve"><value>months</value></data>
+  <data name="Todo.Unit.yearly" xml:space="preserve"><value>years</value></data>
+  <data name="Todo.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Todo.Repeat.on" xml:space="preserve"><value>On</value></data>
+  <data name="Todo.Repeat.ends" xml:space="preserve"><value>Ends</value></data>
+  <data name="Todo.Ends.never" xml:space="preserve"><value>Never</value></data>
+  <data name="Todo.Ends.until" xml:space="preserve"><value>On a day</value></data>
+  <data name="Todo.Ends.count" xml:space="preserve"><value>After a number of times</value></data>
+  <data name="Todo.Ends.times" xml:space="preserve"><value>Times</value></data>
+  <data name="Todo.OnDay" xml:space="preserve"><value>On day {0}</value></data>
+  <data name="Todo.OnWeekday" xml:space="preserve"><value>On the {0} {1}</value></data>
+  <data name="Todo.OnDate" xml:space="preserve"><value>On {0}</value></data>
+  <data name="Todo.OnWeekdayOf" xml:space="preserve"><value>On the {0} {1} of {2}</value></data>
+  <data name="Todo.Position.first" xml:space="preserve"><value>first</value></data>
+  <data name="Todo.Position.second" xml:space="preserve"><value>second</value></data>
+  <data name="Todo.Position.third" xml:space="preserve"><value>third</value></data>
+  <data name="Todo.Position.fourth" xml:space="preserve"><value>fourth</value></data>
+  <data name="Todo.Position.last" xml:space="preserve"><value>last</value></data>
+  <data name="Todo.And" xml:space="preserve"><value>and</value></data>
+  <data name="Todo.Every.day" xml:space="preserve"><value>Every day</value></data>
+  <data name="Todo.Every.days" xml:space="preserve"><value>Every {0} days</value></data>
+  <data name="Todo.Every.week" xml:space="preserve"><value>Every week</value></data>
+  <data name="Todo.Every.weeks" xml:space="preserve"><value>Every {0} weeks</value></data>
+  <data name="Todo.Every.month" xml:space="preserve"><value>Every month</value></data>
+  <data name="Todo.Every.months" xml:space="preserve"><value>Every {0} months</value></data>
+  <data name="Todo.Every.year" xml:space="preserve"><value>Every year</value></data>
+  <data name="Todo.Every.years" xml:space="preserve"><value>Every {0} years</value></data>
+  <data name="Todo.Every.workday" xml:space="preserve"><value>Every working day</value></data>
+  <data name="Todo.Rule.onDays" xml:space="preserve"><value>{0} on {1}</value></data>
+  <data name="Todo.Rule.onDay" xml:space="preserve"><value>{0} on day {1}</value></data>
+  <data name="Todo.Rule.onWeekday" xml:space="preserve"><value>{0} on the {1} {2}</value></data>
+  <data name="Todo.Rule.onDate" xml:space="preserve"><value>{0} on {1}</value></data>
+  <data name="Todo.Rule.onWeekdayOf" xml:space="preserve"><value>{0} on the {1} {2} of {3}</value></data>
+  <data name="Todo.Rule.until" xml:space="preserve"><value>{0}, until {1}</value></data>
+  <data name="Todo.Rule.count" xml:space="preserve"><value>{0}, {1} times</value></data>
+  <data name="Todo.Rule.once" xml:space="preserve"><value>{0}, once</value></data>
+  <data name="Todo.Rule.other" xml:space="preserve"><value>A rule of another program</value></data>
+  <data name="Todo.NextTask" xml:space="preserve"><value>Next or previous task</value></data>
+  <data name="Todo.Rearrange" xml:space="preserve"><value>Move the task</value></data>
+  <data name="Todo.Details" xml:space="preserve"><value>Details of the task</value></data>
+  <data name="Todo.CloseDetails" xml:space="preserve"><value>Close details</value></data>
+  <data name="Todo.BackToTasks" xml:space="preserve"><value>Back to tasks</value></data>
+  <data name="Todo.Title" xml:space="preserve"><value>Title</value></data>
+  <data name="Todo.Steps" xml:space="preserve"><value>Steps</value></data>
+  <data name="Todo.AddStep" xml:space="preserve"><value>Add step</value></data>
+  <data name="Todo.NextStep" xml:space="preserve"><value>Next step</value></data>
+  <data name="Todo.StepDone" xml:space="preserve"><value>Step "{0}" is done</value></data>
+  <data name="Todo.StepTitle" xml:space="preserve"><value>Text of the step</value></data>
+  <data name="Todo.RemoveStep" xml:space="preserve"><value>Remove step "{0}"</value></data>
+  <data name="Todo.InList" xml:space="preserve"><value>List: {0}</value></data>
+  <data name="Todo.Importance" xml:space="preserve"><value>Importance</value></data>
+  <data name="Todo.Importance.high" xml:space="preserve"><value>High importance</value></data>
+  <data name="Todo.Importance.normal" xml:space="preserve"><value>Normal importance</value></data>
+  <data name="Todo.Importance.low" xml:space="preserve"><value>Low importance</value></data>
+  <data name="Todo.Notes" xml:space="preserve"><value>Notes</value></data>
+  <data name="Todo.AddNotes" xml:space="preserve"><value>Add notes</value></data>
+  <data name="Todo.AssignedBy" xml:space="preserve"><value>Given by {0}</value></data>
+  <data name="Todo.CreatedOn" xml:space="preserve"><value>Created {0}</value></data>
+  <data name="Todo.CompletedOn" xml:space="preserve"><value>Completed {0}</value></data>
+  <data name="Todo.ReadOnly" xml:space="preserve"><value>You can only read this list.</value></data>
+  <data name="Todo.DoneOccurrence" xml:space="preserve"><value>This occurrence of a repeating task is done. Reopen it to change something.</value></data>
+  <data name="Todo.Conflict" xml:space="preserve"><value>The same was changed elsewhere. Your change is not stored.</value></data>
+  <data name="Todo.KeepMine" xml:space="preserve"><value>Store my change</value></data>
+  <data name="Todo.TakeOther" xml:space="preserve"><value>Keep the other version</value></data>
+  <data name="Todo.NotSaved" xml:space="preserve"><value>The last change was not stored.</value></data>
+  <data name="Todo.NotLoaded" xml:space="preserve"><value>The task could not be read.</value></data>
+  <data name="Todo.Dismiss" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="Todo.Problem.offline" xml:space="preserve"><value>The server cannot be reached.</value></data>
+  <data name="Todo.Problem.provider-unreachable" xml:space="preserve"><value>The calendar server cannot be reached. Try again later.</value></data>
+  <data name="Todo.Problem.provider-refused" xml:space="preserve"><value>The calendar server has refused it.</value></data>
+  <data name="Todo.Problem.not-found" xml:space="preserve"><value>It does not exist any more.</value></data>
+  <data name="Todo.Problem.state-mismatch" xml:space="preserve"><value>It was changed elsewhere at the same time. Please check and try again.</value></data>
+  <data name="Todo.Problem.permission-denied" xml:space="preserve"><value>You may only read this list.</value></data>
+  <data name="Todo.Problem.unsupported-by-account" xml:space="preserve"><value>The account cannot do this.</value></data>
+  <data name="Todo.Problem.recurrence-unsupported" xml:space="preserve"><value>The rule of this series is too unusual to be changed here.</value></data>
+  <data name="Todo.Problem.validation-failed" xml:space="preserve"><value>Some of it is not valid.</value></data>
+  <data name="Todo.Problem.rate-limited" xml:space="preserve"><value>Too much at once. Wait a moment.</value></data>
+  <data name="Todo.Problem.other" xml:space="preserve"><value>Please try again.</value></data>
+  <data name="Todo.FromMail" xml:space="preserve"><value>Create a task</value></data>
+  <data name="Todo.FromMail.Working" xml:space="preserve"><value>The task is being created…</value></data>
+  <data name="Todo.FromMail.Done" xml:space="preserve"><value>A task was created from this message.</value></data>
+  <data name="Todo.FromMail.Open" xml:space="preserve"><value>Show tasks</value></data>
+  <data name="Todo.FromMail.From" xml:space="preserve"><value>From: {0}</value></data>
+  <data name="Todo.FromMail.Date" xml:space="preserve"><value>Received: {0}</value></data>
+  <data name="Todo.FromMail.Subject" xml:space="preserve"><value>Subject: {0}</value></data>
+</root>

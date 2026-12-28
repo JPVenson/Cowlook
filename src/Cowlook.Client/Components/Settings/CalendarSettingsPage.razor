@@ -1,0 +1,42 @@
+<section class="cl-settings-page">
+    <h1>@Text["Calendar"]</h1>
+    <label class="cl-settings-field"><span>@Text["Calendar.FirstDay"]</span>
+        <select data-cl-setting="firstDayOfWeek" value="@(Calendar.FirstDayOfWeek is { } first ? CalendarPreferences.NameOf(first) : "auto")" @onchange="args => SaveAsync(new(FirstDayOfWeek: args.Value as string))">
+            <option value="auto">@Text["Calendar.FirstDay.auto"]</option>
+            @foreach (var day in Week)
+            {
+                <option value="@CalendarPreferences.NameOf(day)">@Text.Culture.DateTimeFormat.GetDayName(day)</option>
+            }
+        </select></label>
+    <div class="cl-settings-field"><span>@Text["Calendar.WorkDays"]</span>
+        <span class="cl-weekdays" role="group" aria-label="@Text["Calendar.WorkDays"]">
+            @foreach (var day in Week)
+            {
+                <button type="button" data-cl-command="calendar.settings.workDay" aria-pressed="@(Calendar.WorkDays.Contains(day) ? "true" : "false")" title="@Text.Culture.DateTimeFormat.GetDayName(day)" @onclick="() => ToggleAsync(day)">@Text.Culture.DateTimeFormat.GetShortestDayName(day)</button>
+            }
+        </span></div>
+    <div class="cl-settings-field"><span>@Text["Calendar.WorkHours"]</span>
+        <span class="cl-settings-pair">
+            <input type="time" data-cl-setting="workStart" aria-label="@Text["Calendar.StartTime"]" value="@Print(Calendar.WorkStart)" @onchange="args => SaveHoursAsync(args, Calendar.WorkEnd, isStart: true)" /> –
+            <input type="time" data-cl-setting="workEnd" aria-label="@Text["Calendar.EndTime"]" value="@Print(Calendar.WorkEnd)" @onchange="args => SaveHoursAsync(args, Calendar.WorkStart, isStart: false)" />
+        </span></div>
+    <label class="cl-settings-field"><span>@Text["Calendar.TimeScale"]</span>
+        <select data-cl-setting="timeScale" value="@Calendar.SlotMinutes" @onchange="args => SaveAsync(new(TimeScaleMinutes: Number(args)))">
+            @foreach (var minutes in Scales)
+            {
+                <option value="@minutes">@Text.Length(minutes)</option>
+            }
+        </select></label>
+    <label class="cl-settings-field"><span>@Text["Calendar.DefaultReminder"]</span>
+        <select data-cl-setting="defaultReminder" value="@(Calendar.DefaultReminder ?? -1)" @onchange="args => SaveAsync(new(DefaultReminderMinutes: Number(args)))">
+            <option value="-1">@Text["Calendar.Reminder.none"]</option>
+            @foreach (var minutes in CalendarText.TimedReminders)
+            {
+                <option value="@minutes">@Text.Reminder(minutes, false)</option>
+            }
+        </select></label>
+    <div class="cl-settings-stacked-radios">
+        <label><input type="checkbox" data-cl-setting="showWeekNumbers" checked="@Calendar.ShowWeekNumbers" @onchange="args => SaveAsync(new(ShowWeekNumbers: args.Value is true))" />@Text["Calendar.ShowWeekNumbers"]</label>
+        <label><input type="checkbox" data-cl-setting="showDeclined" checked="@Calendar.ShowDeclined" @onchange="args => SaveAsync(new(ShowDeclined: args.Value is true))" />@Text["Calendar.ShowDeclined"]</label>
+    </div>
+</section>

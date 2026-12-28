@@ -23,6 +23,16 @@ public static class SettingsCatalog
     public const string UndoSeconds = "mail.compose.undoSeconds";
     public const string AlwaysShowBcc = "mail.compose.alwaysShowBcc";
     public const string RemindOfAttachments = "mail.compose.remindOfAttachments";
+    public const string FirstDayOfWeek = "calendar.firstDayOfWeek";
+    public const string WorkDays = "calendar.workDays";
+    public const string WorkStart = "calendar.workingHours.start";
+    public const string WorkEnd = "calendar.workingHours.end";
+    public const string TimeScale = "calendar.timeScaleMinutes";
+    public const string DefaultReminder = "calendar.defaultReminderMinutes";
+    public const string ShowDeclined = "calendar.showDeclined";
+    public const string ShowWeekNumbers = "calendar.showWeekNumbers";
+    public const string CalendarView = "viewState.calendar.view";
+    public const string CalendarDayCount = "viewState.calendar.dayCount";
 
     internal static readonly IReadOnlyDictionary<string, SettingDefinition> Definitions = new[]
     {
@@ -45,7 +55,17 @@ public static class SettingsCatalog
         SettingDefinition.Boolean(DesktopNotifications, fallback: false),
         SettingDefinition.Integer(UndoSeconds, fallback: 5, minimum: 0, maximum: 30),
         SettingDefinition.Boolean(AlwaysShowBcc, fallback: false),
-        SettingDefinition.Boolean(RemindOfAttachments, fallback: true)
+        SettingDefinition.Boolean(RemindOfAttachments, fallback: true),
+        SettingDefinition.Choice(FirstDayOfWeek, ["auto", .. SettingDefinition.Weekdays]),
+        SettingDefinition.WeekdayList(WorkDays, "monday,tuesday,wednesday,thursday,friday"),
+        SettingDefinition.Time(WorkStart, "08:00"),
+        SettingDefinition.Time(WorkEnd, "17:00"),
+        SettingDefinition.Number(TimeScale, 30, 60, 15),
+        SettingDefinition.Integer(DefaultReminder, fallback: 15, minimum: -1, maximum: 10_080),
+        SettingDefinition.Boolean(ShowDeclined, fallback: false),
+        SettingDefinition.Boolean(ShowWeekNumbers, fallback: false),
+        SettingDefinition.Choice(CalendarView, "week", "day", "workWeek", "month", "agenda"),
+        SettingDefinition.Integer(CalendarDayCount, fallback: 1, minimum: 1, maximum: 7)
     }.ToDictionary(definition => definition.Key, StringComparer.Ordinal);
 
     /// <summary>The user's choice, or the shipped default.</summary>

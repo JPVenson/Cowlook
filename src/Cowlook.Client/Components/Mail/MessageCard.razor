@@ -62,6 +62,20 @@
     }
     @if (IsExpanded)
     {
+        @if (Message.HasInvitation)
+        {
+            <InvitationPanel MessageId="Message.Id" Written="@(() => Compose.InvokeAsync(new("reply", Message.Id)))" />
+        }
+        @if (taskState is { } state)
+        {
+            <p class="cl-notice @(state is "Working" or "Done" ? "" : "cl-warning")" role="status">
+                <Icon Name="tasks" /><span>@(state is "Working" or "Done" ? Text[$"Todo.FromMail.{state}"] : $"{Text["Todo.NotSaved"]} {Text.TaskProblem(state)}")</span>
+                @if (state == "Done")
+                {
+                    <a class="cl-text-link" data-cl-command="mail.task.open" href="tasks">@Text["Todo.FromMail.Open"]</a>
+                }
+            </p>
+        }
         @if (Body is { } body)
         {
             @if (body.Info.IsSigned || body.Info.IsEncrypted)

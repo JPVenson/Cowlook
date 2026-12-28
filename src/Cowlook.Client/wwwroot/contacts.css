@@ -1,0 +1,67 @@
+/* People. The frame of the three columns is that of mail (app.css). */
+.cl-contact-list .cl-list-header { padding: 12px 14px 10px; border-block-end: 1px solid var(--cl-stroke); }
+.cl-contact-count { color: var(--cl-muted); font-size: 12px; white-space: nowrap; }
+.cl-contact-body { flex: 1; min-block-size: 0; display: flex; }
+.cl-contact-body .cl-rows { min-inline-size: 0; }
+/* The height is known to ContactList, which needs it to jump to a letter. */
+.cl-workspace .cl-contact-row { inline-size: 100%; block-size: 58px; justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; border-block-end: 1px solid var(--cl-stroke); border-radius: 0; font-weight: 400; text-align: start; }
+.cl-workspace .cl-contact-row[aria-current] { background: var(--cl-selected); }
+.cl-contact-letter { flex: 0 0 16px; color: var(--cl-accent); font-size: 12px; font-weight: 650; text-align: center; }
+.cl-contact-lines { flex: 1; min-inline-size: 0; display: grid; }
+.cl-contact-lines small { color: var(--cl-muted); }
+.cl-contact-photo { object-fit: cover; }
+.cl-letters { flex: 0 0 26px; display: flex; flex-direction: column; justify-content: flex-start; padding-block: 6px; overflow: auto; scrollbar-width: none; border-inline-start: 1px solid var(--cl-stroke); }
+.cl-workspace .cl-letters button { flex: 0 1 24px; min-block-size: 15px; min-inline-size: 0; padding: 0; color: var(--cl-accent); font-size: 11px; }
+
+.cl-detail .cl-contact { max-inline-size: 720px; padding: 22px; border: 1px solid var(--cl-stroke); border-radius: var(--cl-radius); background: var(--cl-surface); box-shadow: var(--cl-shadow); }
+.cl-contact > header { display: flex; align-items: center; gap: 16px; }
+.cl-contact > header .cl-avatar { inline-size: 64px; block-size: 64px; font-size: 22px; }
+.cl-contact > header div { min-inline-size: 0; }
+.cl-detail .cl-contact h2 { margin: 0; }
+.cl-contact > header p { color: var(--cl-muted); }
+.cl-contact-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 18px; }
+.cl-workspace .cl-contact-actions button:not(.cl-primary) { color: var(--cl-accent); border: 1px solid var(--cl-stroke); }
+.cl-contact-actions button:disabled { opacity: .55; cursor: default; }
+.cl-contact dl { display: grid; gap: 14px; margin: 0; }
+.cl-contact dl > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 2px 14px; }
+.cl-contact dt { color: var(--cl-muted); font-size: 13px; }
+.cl-contact dd { margin: 0; overflow-wrap: anywhere; }
+.cl-detail .cl-contact dd.cl-body { margin: 0; padding: 0; border: 0; font-size: inherit; line-height: inherit; }
+.cl-contact small, .cl-contact h3 small { color: var(--cl-muted); font-weight: 400; }
+.cl-contact h3 { margin-block: 22px 8px; font-size: 15px; }
+.cl-contact-members { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.cl-workspace button.cl-text-link { min-block-size: 24px; padding: 0 2px; margin-inline-start: -2px; color: var(--cl-accent); text-align: start; overflow-wrap: anywhere; }
+.cl-workspace button.cl-text-link:hover { background: none; text-decoration: underline; }
+.cl-contact a.cl-text-link:not(:hover) { text-decoration: none; }
+.cl-contact-form > .cl-text-link { justify-self: start; }
+
+.cl-contact-form { display: grid; gap: 16px; }
+.cl-contact-form label { display: grid; gap: 4px; color: var(--cl-muted); font-size: 13px; }
+.cl-contact-form :is(input, select, textarea) { min-inline-size: 0; inline-size: 100%; padding: 8px 9px; color: var(--cl-text); font-size: 14px; background: var(--cl-alt); border: 1px solid var(--cl-border); border-radius: var(--cl-small); }
+.cl-contact-form input[aria-invalid] { border-color: var(--cl-danger); }
+.cl-contact-form textarea { resize: vertical; }
+.cl-form-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 14px; }
+.cl-contact-form fieldset { display: grid; justify-items: start; gap: 8px; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.cl-contact-form legend { padding: 0; margin-block-end: 6px; font-weight: 600; }
+.cl-form-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; inline-size: 100%; }
+.cl-form-line > input { flex: 1 1 190px; }
+.cl-form-line > select { flex: 0 1 130px; }
+.cl-form-line > small { flex: 1 0 100%; }
+.cl-detail .cl-contact-form footer { padding: 0; }
+.cl-detail .cl-contact-form footer .cl-primary { color: var(--cl-on-brand); border-color: transparent; }
+
+@media (max-width: 767px) {
+    .cl-detail .cl-contact { padding: 16px; }
+    .cl-contact dl > div { grid-template-columns: minmax(0, 1fr); }
+    .cl-contact-list .cl-primary span { display: none; }
+    .cl-letters { flex-basis: 34px; }
+    .cl-form-line > input { flex-basis: 140px; }
+    .cl-form-line > input[type="tel"] { flex-basis: 100%; }
+    .cl-form-line > select { flex: 1 1 96px; max-inline-size: 140px; }
+}
+
+@media (pointer: coarse) {
+    /* So many letters cannot all have 44 px. The finger glides over them, as in every address book. */
+    .cl-workspace .cl-letters button { min-block-size: 18px; min-inline-size: 34px; }
+    .cl-contact-form :is(input, select) { min-block-size: 44px; }
+}

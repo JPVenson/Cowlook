@@ -1,3 +1,4 @@
+using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Contracts;
 
 namespace Cowlook.Client.Core.Services;
@@ -47,6 +48,9 @@ public interface ISettingsService
 
     /// <summary>Ask before sending a text that speaks of an attachment and has none.</summary>
     bool RemindOfAttachments { get; }
+
+    /// <summary>How the calendar is shown.</summary>
+    CalendarPreferences Calendar { get; }
     bool IsSaving { get; }
     bool HasWriteError { get; }
 
@@ -74,4 +78,7 @@ public interface ISettingsService
     Task SetUndoSecondsAsync(int value);
     Task SetAlwaysShowBccAsync(bool value);
     Task SetRemindOfAttachmentsAsync(bool value);
+
+    /// <param name="view">What the calendar remembers by itself, or null to leave it.</param>
+    Task SetCalendarAsync(CalendarSettingsPatch? settings, CalendarViewState? view = null);
 }

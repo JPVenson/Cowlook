@@ -1,0 +1,15 @@
+<div class="cl-command-bar" role="toolbar" aria-label="@Text["Calendar"]">
+    @ChildContent
+    <button type="button" class="cl-primary" data-cl-command="calendar.event.new" disabled="@(Service.HasCalendars && Service.DefaultCalendar is null)"
+            title="@Text[Service.HasCalendars && Service.DefaultCalendar is null ? "Calendar.NothingWritable" : "Calendar.NewEvent"]" @onclick="Created"><Icon Name="add" /> <span>@Text["Calendar.NewEvent"]</span></button>
+    <span class="cl-views cl-wide" role="group" aria-label="@Text["Calendar.View"]">
+        @foreach (var (view, name) in Views)
+        {
+            <button type="button" data-cl-command="@($"calendar.view.{name}")" aria-pressed="@(view == View ? "true" : "false")" @onclick="() => ViewChanged.InvokeAsync(view)">@Text[$"Calendar.View.{name}"]</button>
+        }
+    </span>
+    <span class="cl-narrow"><Menu Label="@Text[$"Calendar.View.{NameOf(View)}"]" Icon="calendar" ShowsLabel ButtonClass="" Command="calendar.view" Items="ViewItems" /></span>
+    <span class="cl-command-end">
+        <Menu Label="@Text["Calendar.Options"]" Icon="more" Command="calendar.options" Items="OptionItems" />
+    </span>
+</div>

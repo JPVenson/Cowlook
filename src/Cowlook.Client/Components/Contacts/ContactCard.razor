@@ -1,0 +1,80 @@
+<article class="cl-contact" data-cl-contact-card="@Summary.ContactId" aria-label="@Summary.DisplayName" aria-busy="@(Contacts.IsSelectedLoaded ? "false" : "true")">
+    <header>
+        <ContactAvatar Contact="Summary" />
+        <div>
+            <h2 tabindex="-1" @ref="name">@Summary.DisplayName</h2>
+            @if (Position.Length > 0)
+            {
+                <p>@Position</p>
+            }
+            @if (Contacts.IsSaving)
+            {
+                <p role="status">@Text["Person.Saving"]</p>
+            }
+        </div>
+    </header>
+    <div class="cl-contact-actions">
+        @if (People.Count > 0)
+        {
+            <button class="cl-primary" data-cl-command="people.write" @onclick="() => Write.InvokeAsync(People)"><Icon Name="mail" />@Text[IsList ? "Person.WriteAll" : "Person.Write"]</button>
+        }
+        @if (Summary.CanEdit && !IsList)
+        {
+            <button data-cl-command="people.edit" disabled="@(Contacts.IsSaving || !Contacts.IsSelectedLoaded)" @onclick="Edited"><Icon Name="compose" />@Text["Person.Edit"]</button>
+        }
+        @if (Summary.CanEdit || (IsList && Book?.CanWrite == true))
+        {
+            <button data-cl-command="people.delete" disabled="@Contacts.IsSaving" @onclick="Deleted"><Icon Name="trash" />@Text["Person.Delete"]</button>
+        }
+    </div>
+    @if (IsList || !Summary.CanEdit)
+    {
+        <p class="cl-task-notice">@Text[IsList ? "Person.IsList" : "Person.ReadOnly"]</p>
+    }
+    <dl>
+        @foreach (var email in Contact.Emails)
+        {
+            <div>
+                <dt>@Text["Person.Emails"] <small>@Describe(email.Label, email.Use, email.IsPreferred && Contact.Emails.Count > 1)</small></dt>
+                <dd><button class="cl-text-link" data-cl-command="people.write.address" title="@Text.Format("Person.WriteTo", email.Address)" @onclick="() => Write.InvokeAsync([new(Summary.DisplayName, email.Address)])">@email.Address</button></dd>
+            </div>
+        }
+        @foreach (var phone in Contact.Phones)
+        {
+            <div>
+                <dt>@Text[$"Person.Kind.{phone.Kind}"] <small>@Describe(phone.Label, phone.Use, phone.IsPreferred && Contact.Phones.Count > 1)</small></dt>
+                <dd><a class="cl-text-link" data-cl-command="people.call" href="@($"tel:{string.Concat(phone.Number.Where(character => char.IsAsciiDigit(character) || character is '+' or '*' or '#'))}")">@phone.Number</a></dd>
+            </div>
+        }
+        @foreach (var (label, value) in Facts)
+        {
+            <div @key="label">
+                <dt>@Text[label]</dt>
+                <dd class="cl-body">@value</dd>
+            </div>
+        }
+    </dl>
+    @if (Contact.Members.Count > 0)
+    {
+        <h3>@Text["Person.Members"] <small>@Contact.Members.Count</small></h3>
+        <ul class="cl-contact-members">
+            @foreach (var member in Contact.Members)
+            {
+                <li>
+                    @if (member.ContactId is { } id)
+                    {
+                        <button class="cl-text-link" data-cl-command="people.member" @onclick="() => Contacts.SelectAsync(id)">@(member.Name ?? member.Address)</button>
+                    }
+                    else
+                    {
+                        <span>@(member.Name ?? member.Address)</span>
+                    }
+                    @if (member.Name is not null)
+                    {
+                        <small>@member.Address</small>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</article>

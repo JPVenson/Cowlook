@@ -37,6 +37,18 @@ public sealed class ApiClient(HttpClient http, ClientSession session)
         using var response = await SendAsync(method, route, body: null, HttpCompletionOption.ResponseContentRead, cancellationToken);
     }
 
+    /// <summary>A deletion that is refused if the thing has another version by now.</summary>
+    internal async Task SendAsync(HttpMethod method, string route, string? ifMatch, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(method, route, body: null, HttpCompletionOption.ResponseContentRead, cancellationToken, ifMatch);
+    }
+
+    /// <summary>For requests with a body whose answer says nothing but that it worked.</summary>
+    internal async Task PostAsync<TRequest>(string route, TRequest body, JsonTypeInfo<TRequest> requestType, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(HttpMethod.Post, route, JsonContent.Create(body, requestType), HttpCompletionOption.ResponseContentRead, cancellationToken);
+    }
+
     /// <summary>Opens an answer that goes on for as long as somebody reads it.</summary>
     internal Task<HttpResponseMessage> OpenAsync(string route, CancellationToken cancellationToken) =>
         SendAsync(HttpMethod.Get, route, body: null, HttpCompletionOption.ResponseHeadersRead, cancellationToken);

@@ -1,0 +1,100 @@
+<form class="cl-contact cl-contact-form" autocomplete="off" aria-label="@Text[IsNew ? "Person.New" : "Person.EditTitle"]" @onsubmit="SaveAsync" @onsubmit:preventDefault @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <h2>@Text[IsNew ? "Person.New" : "Person.EditTitle"]</h2>
+    @if (Problem is not null)
+    {
+        <div class="cl-task-notice cl-warning" role="alert">
+            @if (IsConflict)
+            {
+                <span>@Text["Person.Conflict"]</span>
+                <button type="button" data-cl-command="people.keepMine" @onclick="KeepMine">@Text["Person.KeepMine"]</button>
+                <button type="button" data-cl-command="people.takeOther" @onclick="OtherTaken">@Text["Person.TakeOther"]</button>
+            }
+            else
+            {
+                <span>@Text["Person.NotSaved"] @Text.ContactProblem(Problem)</span>
+            }
+        </div>
+    }
+    <div class="cl-form-pair">
+        <label>@Text["Person.Given"]<input maxlength="100" @bind="Form.Given" @bind:event="oninput" @ref="first" /></label>
+        <label>@Text["Person.Family"]<input maxlength="100" @bind="Form.Family" @bind:event="oninput" /></label>
+    </div>
+    @if (showsNames)
+    {
+        <div class="cl-form-pair">
+            <label>@Text["Person.Prefix"]<input maxlength="50" @bind="Form.Prefix" /></label>
+            <label>@Text["Person.Additional"]<input maxlength="100" @bind="Form.Additional" /></label>
+            <label>@Text["Person.Suffix"]<input maxlength="50" @bind="Form.Suffix" /></label>
+            <label>@Text["Person.DisplayName"]<input maxlength="255" @bind="Form.DisplayName" @bind:event="oninput" /></label>
+        </div>
+    }
+    else
+    {
+        <button type="button" class="cl-text-link" data-cl-command="people.moreNames" @onclick="() => showsNames = true">@Text["Person.MoreNames"]</button>
+    }
+    <fieldset>
+        <legend>@Text["Person.Emails"]</legend>
+        @foreach (var (index, line) in Form.Emails.Index())
+        {
+            <div class="cl-form-line" @key="line">
+                <input type="email" maxlength="320" aria-label="@Text["Person.Address"]" aria-invalid="@(IsInvalid(line) ? "true" : null)" @bind="line.Text" @bind:event="oninput" />
+                <select aria-label="@Text.Format("Person.UseOf", index + 1)" value="@UseOf(line)" @onchange="args => SetUse(line, args)">
+                    @UseOptions(line)
+                </select>
+                <button type="button" class="cl-icon-button" data-cl-command="people.email.remove" title="@Text.Format("Person.RemoveEntry", line.Text)" aria-label="@Text.Format("Person.RemoveEntry", line.Text)"
+                        @onclick="() => Form.Emails.Remove(line)"><Icon Name="close" /></button>
+                @if (IsInvalid(line))
+                {
+                    <small class="cl-danger">@Text["Person.InvalidAddress"]</small>
+                }
+            </div>
+        }
+        <button type="button" class="cl-text-link" data-cl-command="people.email.add" @onclick="() => Form.Emails.Add(new())"><Icon Name="plus" />@Text["Person.AddEmail"]</button>
+    </fieldset>
+    <fieldset>
+        <legend>@Text["Person.Phones"]</legend>
+        @foreach (var (index, line) in Form.Phones.Index())
+        {
+            <div class="cl-form-line" @key="line">
+                <input type="tel" maxlength="100" aria-label="@Text["Person.Number"]" @bind="line.Text" />
+                <select aria-label="@Text.Format("Person.KindOf", index + 1)" @bind="line.Kind">
+                    @foreach (var kind in Kinds)
+                    {
+                        <option value="@kind">@Text[$"Person.Kind.{kind}"]</option>
+                    }
+                </select>
+                <select aria-label="@Text.Format("Person.UseOf", index + 1)" value="@UseOf(line)" @onchange="args => SetUse(line, args)">
+                    @UseOptions(line)
+                </select>
+                <button type="button" class="cl-icon-button" data-cl-command="people.phone.remove" title="@Text.Format("Person.RemoveEntry", line.Text)" aria-label="@Text.Format("Person.RemoveEntry", line.Text)"
+                        @onclick="() => Form.Phones.Remove(line)"><Icon Name="close" /></button>
+            </div>
+        }
+        <button type="button" class="cl-text-link" data-cl-command="people.phone.add" @onclick="() => Form.Phones.Add(new())"><Icon Name="plus" />@Text["Person.AddPhone"]</button>
+    </fieldset>
+    <div class="cl-form-pair">
+        <label>@Text["Person.Company"]<input maxlength="255" @bind="Form.Company" @bind:event="oninput" /></label>
+        <label>@Text["Person.Department"]<input maxlength="255" @bind="Form.Department" /></label>
+        <label>@Text["Person.JobTitle"]<input maxlength="255" @bind="Form.JobTitle" /></label>
+        @if (IsNew && Books.Count > 1)
+        {
+            <label>@Text["Person.Book"]
+                <select value="@BookId" @onchange="args => BookChosen.InvokeAsync(Guid.Parse((string)args.Value!))">
+                    @foreach (var book in Books)
+                    {
+                        <option value="@book.Id">@(book.Kind == "collected" ? Text["Person.Kind.collected"] : book.Name)</option>
+                    }
+                </select>
+            </label>
+        }
+    </div>
+    <label>@Text["Person.Notes"]<textarea rows="4" maxlength="16000" @bind="Form.Notes"></textarea></label>
+    @if (isRefused)
+    {
+        <p class="cl-danger" role="alert">@Text["Person.NeedsName"]</p>
+    }
+    <footer>
+        <button type="submit" class="cl-primary" data-cl-command="people.save">@Text["Save"]</button>
+        <button type="button" data-cl-command="people.cancel" @onclick="Closed">@Text["Cancel"]</button>
+    </footer>
+</form>

@@ -1,0 +1,18 @@
+<div class="cl-surface" data-cl-view="@View" data-cl-culture="@Text.Culture.Name" @ref="host">
+    @if (!IsMeasured)
+    {
+        <div class="cl-grid"></div>
+    }
+    else if (View == CalendarView.Month)
+    {
+        <MonthGrid Days="Days" Items="Items" Preferences="Preferences" Actions="Actions" Month="Month" Lanes="Lanes" Label="@Label" Today="@DateOnly.FromDateTime(Now)" Selection="Selection" SelectedKey="@SelectedKey" />
+    }
+    else if (View == CalendarView.Agenda)
+    {
+        <AgendaList Days="Days" Items="Items" Actions="Actions" Label="@Label" Today="@DateOnly.FromDateTime(Now)" SelectedKey="@SelectedKey" More="More" />
+    }
+    else
+    {
+        <TimeGrid Days="Days" Items="Items" Preferences="Preferences" Actions="Actions" Label="@Label" Now="Now" Selection="Selection" SelectedKey="@SelectedKey" />
+    }
+</div>

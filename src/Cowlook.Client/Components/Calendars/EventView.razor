@@ -1,0 +1,45 @@
+<section class="cl-event-form" role="dialog" aria-label="@Text.TitleOf(Event)" @onkeydown="@(args => args.Key == "Escape" ? Closed.InvokeAsync() : Task.CompletedTask)" @onkeydown:stopPropagation>
+    <div class="cl-command-bar" role="toolbar" aria-label="@Text.TitleOf(Event)">
+        @if (Event.CanRespond)
+        {
+            @foreach (var answer in Answers)
+            {
+                <button type="button" data-cl-command="@($"calendar.event.{answer}")" aria-pressed="@(Event.MyResponse == answer ? "true" : "false")" @onclick="() => Answered.InvokeAsync(answer)">@Text[$"Calendar.Answer.{answer}"]</button>
+            }
+        }
+        @if (Event.CanEdit)
+        {
+            <button type="button" class="cl-primary" data-cl-command="calendar.event.edit" @onclick="Edited"><Icon Name="compose" /> @Text["Calendar.Edit"]</button>
+        }
+        <button type="button" class="cl-icon-button cl-form-close" data-cl-command="calendar.event.closeForm" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="Closed" @ref="close"><Icon Name="close" /></button>
+    </div>
+    <div class="cl-form-fields">
+        <h2 class="@(Event.Status == "cancelled" ? "cl-struck" : "")">@Text.TitleOf(Event)</h2>
+        <div class="cl-form-row"><Icon Name="clock" /><div>@Text.When(CalendarItem.From(Event))
+            @if (Detail.Recurrence is { } rule)
+            {
+                <p class="cl-hint">@Text.Recurrences().Describe(rule, DateOnly.FromDateTime(CalendarItem.Parse(Event.DisplayStart)))</p>
+            }
+        </div></div>
+        @if (Event.Location is { Length: > 0 } location)
+        {
+            <div class="cl-form-row"><Icon Name="place" /><div>@location</div></div>
+        }
+        <div class="cl-form-row"><Icon Name="calendar" /><div>@Service.FindCalendar(Event.CalendarId)?.Name · @Text.ShowAs(Event.ShowAs)</div></div>
+        @if (Detail.Description is { Length: > 0 } notes)
+        {
+            <div class="cl-form-row"><Icon Name="drafts" /><div class="cl-event-notes">@foreach (var part in Parts(notes))
+            {
+                @if (part.Address is { } address) { <a href="@address" target="_blank" rel="noopener noreferrer">@part.Text</a> } else { @part.Text }
+            }</div></div>
+        }
+        @if (Detail.Attachments.Count > 0)
+        {
+            <div class="cl-form-row"><Icon Name="attachment" /><div>@foreach (var file in Detail.Attachments) { <p>@(file.Name ?? file.Link)</p> }</div></div>
+        }
+        @if (Detail.Attendees.Count > 0)
+        {
+            <AttendeeList Detail="Detail" />
+        }
+    </div>
+</section>

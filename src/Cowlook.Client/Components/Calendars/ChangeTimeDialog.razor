@@ -1,0 +1,10 @@
+<section class="cl-text-dialog cl-change-time" role="dialog" aria-modal="true" aria-label="@Text["Calendar.ChangeTime"]" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <h2>@Text["Calendar.ChangeTime"]</h2>
+    <p>@Text.TitleOf(Item.Event)</p>
+    <TimeFields IsAllDay="Item.Event.IsAllDay" Start="start" End="end" Changed="Take" IsFocused />
+    <small>@Calendar.Zone</small>
+    <footer>
+        <button class="cl-primary" data-cl-command="dialog.confirm" disabled="@(!IsValid)" @onclick="ConfirmAsync">@Text["Calendar.Save"]</button>
+        <button data-cl-command="dialog.cancel" @onclick="() => Answered.InvokeAsync(null)">@Text["Cancel"]</button>
+    </footer>
+</section>

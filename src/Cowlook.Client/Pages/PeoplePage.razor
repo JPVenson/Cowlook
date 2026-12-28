@@ -1,0 +1,54 @@
+@page "/people"
+
+<SectionContent SectionName="search">
+    <label class="cl-search">
+        <Icon Name="search" />
+        <input type="search" maxlength="200" placeholder="@Text["Person.Search"]" aria-label="@Text["Person.Search"]" autocomplete="off" @ref="searchBox" @onkeydown:stopPropagation
+               value="@Contacts.Search" @oninput="SearchAsync" />
+    </label>
+</SectionContent>
+<NavigationLock ConfirmExternalNavigation="IsDirty" OnBeforeInternalNavigation="HoldAsync" />
+<div class="cl-columns @(IsDetailOpen ? "cl-reading" : "")">
+    <aside class="cl-wide"><ContactBooks Select="id => GuardAsync(() => ShowAsync(id))" /></aside>
+    <ContactList Opened="contact => GuardAsync(() => OpenAsync(contact))" Created="() => GuardAsync(Create)" @ref="list">
+        <LeadingContent>
+            <button class="cl-icon-button cl-narrow" data-cl-command="people.books" title="@Text["Person.ShowBooks"]" aria-label="@Text["Person.ShowBooks"]" @onclick="OpenBooks" @ref="booksButton"><Icon Name="menu" /></button>
+        </LeadingContent>
+    </ContactList>
+    <div class="cl-pane">
+        <div class="cl-detail">
+            <button class="cl-back" data-cl-command="people.back" @onclick="() => GuardAsync(BackAsync)"><Icon Name="back" /> @Text["Person.Back"]</button>
+            @if (form is null && Contacts.Problem is { } problem)
+            {
+                <div class="cl-task-notice cl-warning" role="alert">
+                    <Icon Name="important" /><span>@Text[isDeleting ? "Person.NotDeleted" : "Person.NotLoaded"] @Text.ContactProblem(problem)</span>
+                    <button class="cl-icon-button" data-cl-command="people.dismissProblem" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="Contacts.ForgetProblem"><Icon Name="close" /></button>
+                </div>
+            }
+            @if (form is { } open)
+            {
+                <ContactEditor @key="open" Form="open" IsNew="edited is null" Books="[.. Contacts.Books.Where(book => book.CanWrite)]" BookId="bookId" BookChosen="id => bookId = id" Problem="@formProblem"
+                               Saved="() => SaveAsync(false)" KeepMine="() => SaveAsync(true)" OtherTaken="CloseForm" Closed="CancelAsync" />
+            }
+            else if (Contacts.Selected is { } contact)
+            {
+                <ContactCard Contact="contact" Write="WriteAsync" Edited="Edit" Deleted="DeleteAsync" @ref="card" />
+            }
+            else
+            {
+                <div class="cl-empty"><Icon Name="people" /><p>@Text["Person.Nobody"]</p></div>
+            }
+        </div>
+    </div>
+</div>
+@if (showsBooks)
+{
+    <SectionContent SectionName="overlay">
+        <div class="cl-overlay">
+            <section class="cl-drawer" role="dialog" aria-modal="true" aria-label="@Text["Person.Books"]" @onkeydown="CloseBooksOnEscape">
+                <button class="cl-icon-button" data-cl-command="people.books" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="CloseBooks" @ref="booksClose"><Icon Name="close" /></button>
+                <ContactBooks Select="ShowAsync" />
+            </section>
+        </div>
+    </SectionContent>
+}

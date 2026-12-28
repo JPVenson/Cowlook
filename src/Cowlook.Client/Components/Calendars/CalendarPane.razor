@@ -1,0 +1,45 @@
+<div class="cl-calendar-pane">
+    <MonthNavigator Date="Date" Today="Service.Today" FirstDay="Settings.Calendar.FirstDay(Text.Culture)" ShowsWeeks="Settings.Calendar.ShowWeekNumbers" Visible="Visible" Picked="Picked" />
+    <section class="cl-calendar-list" role="group" aria-label="@Text["Calendar.Calendars"]">
+        <header>
+            <h2>@Text["Calendar.Calendars"]</h2>
+            @if (Service.Accounts.Any(account => account.State == "failed"))
+            {
+                <span class="cl-danger" title="@Text["Calendar.NotConnected"]" role="img" aria-label="@Text["Calendar.NotConnected"]"><Icon Name="important" /></span>
+            }
+            @if (Service.Accounts.Any(account => account.CanCreateCalendars))
+            {
+                <button type="button" class="cl-icon-button" data-cl-command="calendar.calendar.add" title="@Text["Calendar.NewCalendar"]" aria-label="@Text["Calendar.NewCalendar"]" @onclick="Added"><Icon Name="add" /></button>
+            }
+        </header>
+        @if (!Service.HasCalendars && !Service.HasListError)
+        {
+            <p class="cl-skeleton"></p><p class="cl-skeleton"></p><p class="cl-skeleton"></p>
+        }
+        else if (Service.Calendars.Count == 0)
+        {
+            <p class="cl-hint">@Text[Service.HasListError ? "Calendar.ListError" : "Calendar.NoCalendars"]</p>
+        }
+        @foreach (var (index, calendar) in Service.Calendars.Index())
+        {
+            var swatch = Swatch.Match(calendar.Color);
+            <div class="cl-calendar-entry" data-cl-calendar="@calendar.Name" data-cl-swatch="@swatch" style="@(swatch is null ? Swatch.Style(calendar.Color) : null)" @key="calendar.Id">
+                <button type="button" role="checkbox" aria-checked="@(calendar.IsVisible ? "true" : "false")" data-cl-command="calendar.calendar.toggle" title="@calendar.Name"
+                        aria-label="@NameOf(calendar)" @onclick="() => Service.SetVisibleAsync(calendar.Id, !calendar.IsVisible)">
+                    <span class="cl-calendar-check">
+                        @if (calendar.IsVisible)
+                        {
+                            <Icon Name="check" />
+                        }
+                    </span>
+                    <span class="cl-truncate">@calendar.Name @if (calendar.Owner is { } owner) { <small>@owner</small> }</span>
+                    @if (calendar.IsDefault)
+                    {
+                        <small>@Text["Calendar.Default"]</small>
+                    }
+                </button>
+                <Menu Label="@Text.Say("CalendarOptions", calendar.Name)" Icon="more" Command="calendar.calendar.more" Items="ItemsOf(calendar, index)" />
+            </div>
+        }
+    </section>
+</div>

@@ -1,0 +1,23 @@
+<section class="cl-text-dialog" role="dialog" aria-modal="true" aria-label="@Title" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <h2>@Title</h2>
+    @if (Message is not null)
+    {
+        <p>@Message</p>
+    }
+    @if (Choices.Count > 1)
+    {
+        <div class="cl-choices" role="radiogroup" aria-label="@Title">
+            @foreach (var choice in Choices)
+            {
+                <label>
+                    <input type="radio" name="cl-choice" value="@choice.Value" checked="@(choice.Value == selected)" disabled="@choice.IsDisabled" @onchange="() => selected = choice.Value" />
+                    <span>@choice.Label @if (choice.Hint is not null) { <small>@choice.Hint</small> }</span>
+                </label>
+            }
+        </div>
+    }
+    <footer>
+        <button class="cl-primary" data-cl-command="dialog.confirm" @onclick="() => Answered.InvokeAsync(selected)" @ref="confirm">@ConfirmLabel</button>
+        <button data-cl-command="dialog.cancel" @onclick="() => Answered.InvokeAsync(null)">@(CancelLabel ?? Text["Cancel"])</button>
+    </footer>
+</section>

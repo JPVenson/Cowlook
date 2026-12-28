@@ -1,0 +1,8 @@
+<section class="cl-text-dialog" role="dialog" aria-modal="true" aria-label="@Text["Todo.Due"]" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <h2>@Text["Todo.Due"]</h2>
+    <input type="date" aria-label="@Text["Todo.Due"]" @bind="value" @bind:format="yyyy-MM-dd" @ref="input" />
+    <footer>
+        <button class="cl-primary" data-cl-command="dialog.confirm" disabled="@(value is null)" @onclick="ConfirmAsync">@Text["Save"]</button>
+        <button data-cl-command="dialog.cancel" @onclick="Cancelled">@Text["Cancel"]</button>
+    </footer>
+</section>

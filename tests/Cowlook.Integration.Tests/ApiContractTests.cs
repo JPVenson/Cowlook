@@ -25,28 +25,7 @@ public sealed partial class ApiContractTests(CowlookServer server)
     private static readonly Dictionary<string, string> UnusedRoutes = new()
     {
         [nameof(Routes.Session)] = "WP-106, periodic check of the session",
-        [nameof(Routes.ClientErrors)] = "WP-111, error reports",
-        [nameof(Routes.Calendars)] = "WP-409, list of calendars",
-        [nameof(Routes.CalendarRefresh)] = "WP-409, list of calendars",
-        [nameof(Routes.Events)] = "WP-406, calendar",
-        [nameof(Routes.EventWindow)] = "WP-406, calendar",
-        [nameof(Routes.EventMove)] = "WP-408, event form",
-        [nameof(Routes.EventRespond)] = "WP-407, peek card",
-        [nameof(Routes.Invitation)] = "WP-410, invitations",
-        [nameof(Routes.InvitationRespond)] = "WP-410, invitations",
-        [nameof(Routes.InvitationApply)] = "WP-410, invitations",
-        [nameof(Routes.Reminders)] = "WP-411, reminders",
-        [nameof(Routes.ReminderSnooze)] = "WP-411, reminders",
-        [nameof(Routes.ReminderDismiss)] = "WP-411, reminders",
-        [nameof(Routes.TaskLists)] = "to-do module",
-        [nameof(Routes.Tasks)] = "to-do module",
-        [nameof(Routes.TaskWindow)] = "to-do module",
-        [nameof(Routes.TaskComplete)] = "to-do module",
-        [nameof(Routes.TaskReopen)] = "to-do module",
-        [nameof(Routes.TaskMove)] = "to-do module",
-        [nameof(Routes.AddressBooks)] = "people module",
-        [nameof(Routes.Contacts)] = "people module",
-        [nameof(Routes.ContactWindow)] = "people module"
+        [nameof(Routes.ClientErrors)] = "WP-111, error reports"
     };
 
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;

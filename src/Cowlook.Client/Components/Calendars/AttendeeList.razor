@@ -1,0 +1,19 @@
+<div class="cl-attendees">
+    @if (Detail.Summary.Organizer is { } organizer)
+    {
+        <h3>@Text["Calendar.Organiser"]</h3>
+        <p><strong>@(organizer.Name ?? organizer.Address)</strong> @if (organizer.Name is not null) { <small>@organizer.Address</small> }</p>
+    }
+    @foreach (var group in Detail.Attendees.GroupBy(attendee => Text.Response(attendee.Response)))
+    {
+        <h3>@group.Key (@group.Count())</h3>
+        @foreach (var attendee in group)
+        {
+            <p><strong>@(attendee.Name ?? attendee.Address)</strong> <small>@(attendee.Name is null ? "" : $"{attendee.Address} · ")@Text[attendee.Role == "required" ? "Calendar.Required" : "Calendar.Optional"]</small></p>
+        }
+    }
+    @if (Detail.Summary.IsOrganizer)
+    {
+        <p class="cl-hint">@Text["Calendar.AnswersHint"]</p>
+    }
+</div>

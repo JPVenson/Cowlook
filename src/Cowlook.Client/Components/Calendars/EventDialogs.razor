@@ -1,0 +1,31 @@
+@if (Current is { } question)
+{
+    <SectionContent SectionName="overlay">
+        <div class="cl-overlay">
+            @if (question.Move is { } move)
+            {
+                <ChangeTimeDialog Item="move" Answered="AnswerTime" />
+            }
+            else
+            {
+                <ChoiceDialog Title="@question.Title" Message="@question.Message" Choices="question.Choices" ConfirmLabel="@question.ConfirmLabel" CancelLabel="@question.CancelLabel" Answered="Answer" />
+            }
+        </div>
+    </SectionContent>
+}
+@if (Notices.Count > 0)
+{
+    <div class="cl-notices" role="region" aria-label="@Text["Calendar"]">
+        @foreach (var notice in Notices)
+        {
+            <div class="cl-toast cl-warning" role="alert" @key="notice">
+                <div><strong>@notice.Message</strong></div>
+                @if (notice is { ActionLabel: { } label, Run: { } run })
+                {
+                    <button type="button" data-cl-command="calendar.notice.action" @onclick="() => RunAsync(notice, run)">@label</button>
+                }
+                <button type="button" class="cl-icon-button" data-cl-command="notice.close" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="() => Notices.Remove(notice)"><Icon Name="close" /></button>
+            </div>
+        }
+    </div>
+}

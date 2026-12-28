@@ -1,5 +1,6 @@
 using Cowlook.Client.Core.Repositories;
 using Cowlook.Client.Core.Services;
+using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Client.Services;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,11 @@ builder.Services.AddScoped<IComposeRepository, HttpComposeRepository>();
 builder.Services.AddScoped<ISenderRepository, HttpSenderRepository>();
 builder.Services.AddScoped<ISettingsRepository, HttpSettingsRepository>();
 builder.Services.AddScoped<IFilterRepository, HttpFilterRepository>();
+builder.Services.AddScoped<ICalendarRepository, HttpCalendarRepository>();
+builder.Services.AddScoped<IInvitationRepository, HttpInvitationRepository>();
+builder.Services.AddScoped<IReminderRepository, HttpReminderRepository>();
+builder.Services.AddScoped<ITaskRepository, HttpTaskRepository>();
+builder.Services.AddScoped<IContactRepository, HttpContactRepository>();
 
 // Application: state and use cases. Components know only these interfaces.
 builder.Services.AddScoped<INavigator, BrowserNavigator>();
@@ -31,6 +37,11 @@ builder.Services.AddScoped<IFilterService, FilterService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ILiveService, LiveService>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
+builder.Services.AddScoped<ICalendarService, CalendarService>();
+builder.Services.AddScoped<IInvitationService, InvitationService>();
+builder.Services.AddScoped<IReminderService, ReminderService>();
+builder.Services.AddScoped<ITaskService, TaskService>();
+builder.Services.AddScoped<IContactService, ContactService>();
 builder.Services.AddScoped<ISessionService, SessionService>();
 
 await builder.Build().RunAsync();

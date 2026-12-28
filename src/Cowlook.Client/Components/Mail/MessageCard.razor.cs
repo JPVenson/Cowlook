@@ -18,6 +18,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     [Inject] private IFilterService Filters { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
+    [Inject] private ITaskService Tasks { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
@@ -37,6 +38,9 @@ public sealed partial class MessageCard : IAsyncDisposable
 
     private IEnumerable<Category> Labels => Message.Categories.Select(Categories.Find).OfType<Category>();
 
+    /// <summary>What has become of a task made from this message: <c>Working</c>, <c>Done</c> or a code for why there is none.</summary>
+    private string? taskState;
+
     private MessageBody? Body { get; set; }
     private bool HasError { get; set; }
 
@@ -48,6 +52,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     [
         new("mail.message.unread", Text[Message.IsUnread ? "MarkRead" : "MarkUnread"], () => Mail.ApplyToMessagesAsync([Message], new("setRead", Message.IsUnread)), "mail"),
         new("mail.message.trash", Text["DeleteMessage"], DeleteAsync, "trash"),
+        new("mail.message.task", Text["Todo.FromMail"], CreateTaskAsync, "tasks", IsDisabled: taskState == "Working"),
         new("mail.message.block", Text["BlockSender"], BlockAsync, "block", IsDisabled: Message.From is null, StartsGroup: true),
         new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(Message), "filter", IsDisabled: Message.From is null),
         new("mail.message.print", Text["Print"], PrintAsync, "print", IsDisabled: Body is null, StartsGroup: true),
@@ -131,6 +136,20 @@ public sealed partial class MessageCard : IAsyncDisposable
             [Text["SortDate"], Message.ReceivedAt.ToLocalTime().ToString("f", Text.Culture)]
         ];
         return module.RunAsync("print", Body.Html, Message.Subject ?? Text["NoSubject"], lines);
+    }
+
+    /// <summary>The subject becomes the title. A message has no address of its own yet, so the notes say how to find it again.</summary>
+    private async Task CreateTaskAsync()
+    {
+        // Called from an entry of the menu, which renders only itself.
+        taskState = "Working";
+        StateHasChanged();
+        var sender = Message.From is { } from ? People([from]) : Text["UnknownSender"];
+        var notes = string.Join('\n', string.Format(Text.Culture, Text["Todo.FromMail.From"], sender), string.Format(Text.Culture, Text["Todo.FromMail.Date"], Message.ReceivedAt.ToLocalTime().ToString("f", Text.Culture)),
+            string.Format(Text.Culture, Text["Todo.FromMail.Subject"], Message.Subject ?? Text["NoSubject"]));
+        var title = TaskEdit.CleanTitle(Message.Subject ?? "") is { Length: > 0 } subject ? subject : Text["NoSubject"];
+        taskState = await Tasks.AddAsync(new(title, Notes: notes, IsForPlace: false)) ? "Done" : Tasks.Problem ?? "offline";
+        StateHasChanged();
     }
 
     private Task ToggleOnClick() => CanCollapse ? Toggled.InvokeAsync() : Task.CompletedTask;

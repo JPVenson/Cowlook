@@ -1,0 +1,150 @@
+/* The to-do list: lists, tasks, details. Colours are the tokens of app.css. */
+.cl-todo { flex: 1; min-block-size: 0; display: flex; }
+.cl-task-side { flex: 0 0 var(--cl-folder-width); overflow: auto; }
+.cl-task-lists { margin-block-start: 20px; }
+.cl-task-list-mark { display: inline-flex; color: color-mix(in srgb, var(--cl-list-colour) 72%, var(--cl-text)); }
+.cl-task-places .cl-menu-list { max-block-size: min(50dvh, 420px); }
+
+.cl-task-board { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; background: var(--cl-surface); border-inline: 1px solid var(--cl-stroke); }
+.cl-task-header { display: flex; align-items: center; gap: 8px; padding: 14px 20px 8px; }
+.cl-task-header > div:not(.cl-menu) { flex: 1; min-inline-size: 0; }
+.cl-task-header h1 { font-size: 20px; }
+.cl-task-header p { color: var(--cl-muted); font-size: 13px; }
+.cl-task-suggest .cl-count { margin-inline-start: 0; }
+
+.cl-task-input { display: flex; align-items: center; gap: 10px; margin: 4px 20px 10px; padding: 3px 4px 3px 12px; background: var(--cl-alt); border: 1px solid var(--cl-stroke); border-radius: var(--cl-radius); }
+.cl-task-input:focus-within { border-color: var(--cl-accent); }
+.cl-task-input > .cl-icon { color: var(--cl-accent); }
+.cl-task-input > input { flex: 1; min-inline-size: 60px; padding: 9px 0; border: 0; background: transparent; }
+.cl-workspace .cl-task-input > input:focus-visible { outline: 0; }
+.cl-task-input input::placeholder, .cl-task-step-input input::placeholder, .cl-task-notes::placeholder { color: var(--cl-muted); opacity: 1; }
+.cl-task-tools { display: flex; align-items: center; gap: 2px; }
+.cl-task-tools .cl-chosen { color: var(--cl-accent-strong); background: var(--cl-selected); font-size: 13px; white-space: nowrap; }
+.cl-task-tools .cl-chosen span { max-inline-size: 190px; overflow: hidden; text-overflow: ellipsis; }
+.cl-task-tools .cl-primary { margin-inline-start: 4px; }
+
+.cl-task-rows { flex: 1; min-block-size: 0; overflow: auto; padding: 0 20px 24px; }
+.cl-task-rows .cl-empty { block-size: auto; padding-block: 64px; }
+.cl-task-rows .cl-empty p { max-inline-size: 340px; }
+.cl-task-list, .cl-task-steps { margin: 0; padding: 0; list-style: none; }
+.cl-task-group { display: flex; align-items: center; gap: 8px; margin: 0; padding: 16px 4px 6px; font-size: 14px; font-weight: 650; }
+.cl-task-group span { color: var(--cl-muted); font-weight: 400; }
+.cl-workspace .cl-task-completed { margin-block-start: 12px; padding: 6px 8px; }
+.cl-task-completed .cl-icon { inline-size: 14px; block-size: 14px; }
+.cl-workspace .cl-task-more-rows { margin-block-start: 10px; color: var(--cl-accent); }
+
+.cl-task { position: relative; display: flex; align-items: center; gap: 4px; padding-inline: 6px 4px; border-block-end: 1px solid var(--cl-stroke); }
+.cl-task:is(:hover, :focus-within) { background: var(--cl-hover); }
+.cl-task.cl-active { background: var(--cl-selected); }
+.cl-task.cl-drop { outline: 2px dashed var(--cl-accent); outline-offset: -2px; }
+.cl-workspace .cl-task-open { flex: 1; min-inline-size: 0; display: grid; justify-content: stretch; justify-items: start; gap: 1px; padding: calc(var(--cl-padding) - 4px) 6px; text-align: start; font-weight: 400; }
+.cl-workspace .cl-task-open:hover { background: none; }
+.cl-task-title { max-inline-size: 100%; overflow-wrap: anywhere; }
+.cl-done .cl-task-title, .cl-done .cl-task-name, .cl-task-steps .cl-done input { text-decoration: line-through; color: var(--cl-muted); }
+.cl-task-facts { display: flex; flex-wrap: wrap; gap: 0 12px; max-inline-size: 100%; color: var(--cl-muted); font-size: 12px; }
+.cl-task-facts:empty { display: none; }
+.cl-task-facts > span { display: inline-flex; align-items: center; gap: 4px; }
+.cl-task-facts .cl-icon { inline-size: 14px; block-size: 14px; }
+.cl-task-facts .cl-overdue, .cl-workspace .cl-overdue .cl-task-choice { color: var(--cl-danger); }
+
+/* The circle has a target of its full size around it. */
+.cl-workspace .cl-task-check { flex: none; inline-size: 34px; min-block-size: 34px; padding: 0; border-radius: 50%; }
+.cl-workspace .cl-task-check:hover { background: none; }
+.cl-task-check .cl-icon { inline-size: 20px; block-size: 20px; padding: 3px; border: 1.5px solid var(--cl-border); border-radius: 50%; stroke-width: 3; color: transparent; }
+.cl-task-check:not(:disabled):hover .cl-icon { color: var(--cl-border); }
+.cl-task-check[aria-checked="true"] .cl-icon { color: var(--cl-on-brand); background: var(--cl-brand); border-color: var(--cl-brand); }
+.cl-task-check:disabled { cursor: default; opacity: .6; }
+.cl-task-star { color: var(--cl-muted); }
+.cl-task-star[aria-pressed="true"] { color: var(--cl-accent); }
+.cl-task-star[aria-pressed="true"] .cl-icon { fill: currentColor; }
+.cl-task-star:disabled { cursor: default; }
+
+.cl-task-pane { flex: 0 0 clamp(300px, 27vw, 380px); overflow: auto; padding: 14px; background: var(--cl-pane); }
+.cl-task-pane-title { display: flex; align-items: center; justify-content: space-between; }
+.cl-task-pane-title h2 { font-size: 16px; }
+.cl-task-pane > .cl-task-list { background: var(--cl-surface); border: 1px solid var(--cl-stroke); border-radius: var(--cl-radius); }
+.cl-task-pane > .cl-task-list .cl-task:last-child { border: 0; }
+.cl-task-card { margin-block-end: 10px; background: var(--cl-surface); border: 1px solid var(--cl-stroke); border-radius: var(--cl-radius); }
+.cl-task-main { align-items: flex-start; padding-block: 6px; border: 0; }
+.cl-task-main:is(:hover, :focus-within) { background: none; }
+.cl-task-name { flex: 1; min-inline-size: 0; padding: 6px 4px; border: 0; background: transparent; resize: none; field-sizing: content; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.cl-task-steps li { display: flex; align-items: center; gap: 4px; margin-inline: 6px 4px; border-block-end: 1px solid var(--cl-stroke); }
+.cl-task-steps .cl-task-check .cl-icon { inline-size: 17px; block-size: 17px; }
+.cl-task-steps input, .cl-task-step-input input { flex: 1; min-inline-size: 0; padding: 8px 4px; border: 0; background: transparent; }
+.cl-task-steps li:not(:hover, :focus-within) .cl-icon-button { opacity: 0; }
+.cl-task-step-input { display: flex; align-items: center; gap: 11px; padding: 2px 10px 4px 13px; color: var(--cl-accent); }
+.cl-task-step-input input { color: var(--cl-text); }
+.cl-task-rowset > *, .cl-task-rowset .cl-menu { display: flex; inline-size: 100%; }
+.cl-workspace .cl-task-rowset > button, .cl-workspace .cl-task-choice { inline-size: 100%; min-block-size: 42px; justify-content: flex-start; gap: 12px; padding-inline: 13px; font-weight: 400; text-align: start; }
+.cl-task-rowset > * + * { border-block-start: 1px solid var(--cl-stroke); }
+.cl-workspace .cl-task-rowset > .cl-chosen, .cl-workspace .cl-chosen .cl-task-choice { color: var(--cl-accent-strong); }
+.cl-workspace .cl-chosen.cl-overdue .cl-task-choice { color: var(--cl-danger); }
+.cl-task-rowset .cl-menu-list { inset-inline: 10px; max-inline-size: none; }
+.cl-task-rowset button:disabled { cursor: default; opacity: .7; }
+.cl-task-notes { display: block; inline-size: 100%; min-block-size: 110px; max-block-size: 50dvh; padding: 12px 14px; border: 0; border-radius: var(--cl-radius); background: transparent; resize: vertical; field-sizing: content; }
+.cl-task-footer { display: flex; align-items: center; gap: 4px; color: var(--cl-muted); font-size: 12px; }
+.cl-task-footer > span { flex: 1; }
+.cl-task-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-block-end: 10px; padding: 8px 14px; font-size: 13px; background: var(--cl-alt); border: 1px solid var(--cl-stroke); border-radius: var(--cl-small); }
+.cl-module > .cl-task-notice { margin: 0; border-inline: 0; border-block-start: 0; border-radius: 0; }
+.cl-task-notice span { flex: 1; }
+.cl-task-notice button:not(.cl-icon-button) { color: var(--cl-accent); }
+.cl-task-notice.cl-warning { color: var(--cl-danger); }
+.cl-task-overlay { z-index: 40; }
+.cl-text-link { color: var(--cl-accent); }
+
+.cl-task-skeleton { display: grid; gap: 10px; padding-block: 6px; }
+.cl-task-skeleton i { block-size: 40px; border-radius: var(--cl-small); background: var(--cl-hover); }
+
+.cl-overlay > section.cl-repeat-dialog { inline-size: 440px; }
+.cl-repeat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cl-repeat-row label { display: inline-flex; align-items: center; gap: 10px; }
+.cl-repeat-row input[type="number"] { inline-size: 76px; }
+.cl-repeat-row select { padding: 9px; border: 1px solid var(--cl-border); border-radius: var(--cl-small); background: var(--cl-alt); }
+.cl-repeat-days { display: flex; flex-wrap: wrap; gap: 6px; }
+.cl-workspace .cl-repeat-days button { inline-size: 40px; padding: 0; border: 1px solid var(--cl-border); border-radius: 50%; block-size: 40px; }
+.cl-workspace .cl-repeat-days button[aria-pressed="true"] { color: var(--cl-on-brand); background: var(--cl-brand); border-color: var(--cl-brand); }
+.cl-repeat-choice { display: grid; gap: 8px; }
+.cl-repeat-choice label { display: flex; align-items: center; gap: 8px; min-block-size: 28px; }
+.cl-repeat-dialog .cl-hint { min-block-size: 2lh; padding: 0; }
+
+@media (hover: hover) and (min-width: 768px) {
+    .cl-task:not(:hover, :focus-within) .cl-task-more { opacity: 0; }
+}
+
+/* Between a phone and a wide screen the details cover the tasks at the end. */
+@media (min-width: 768px) and (max-width: 1099px) {
+    .cl-todo { position: relative; }
+    .cl-task-pane { position: absolute; z-index: 5; inset-block: 0; inset-inline-end: 0; inline-size: 360px; border-inline-start: 1px solid var(--cl-stroke); box-shadow: var(--cl-shadow-overlay); }
+}
+
+/* One at a time. */
+@media (max-width: 767px) {
+    .cl-with-pane .cl-task-board { display: none; }
+    .cl-task-board { border: 0; }
+    .cl-task-pane { flex: 1; padding: 10px 12px; }
+    .cl-task-header { padding: 8px 10px 4px; }
+    .cl-task-suggest > span:not(.cl-count) { display: none; }
+    .cl-task-input { flex-wrap: wrap; margin-inline: 10px; }
+    .cl-task-tools { flex: 1 0 100%; flex-wrap: wrap; justify-content: flex-end; margin-inline-start: -8px; }
+    .cl-task-tools .cl-menu { position: static; }
+    .cl-task-input { position: relative; }
+    .cl-task-tools .cl-menu-list { inset-inline: 0; max-inline-size: none; }
+    /* It depends on the text and not on the focus. Otherwise the rows below would move between touching one and letting go. */
+    .cl-task-input:has(> input:placeholder-shown):not(:has(.cl-chosen, .cl-menu-list)) .cl-task-tools { display: none; }
+    .cl-task-rows { padding-inline: 10px; }
+    .cl-workspace .cl-task-close { display: none; }
+}
+
+@media (pointer: coarse) {
+    .cl-workspace .cl-task-check { inline-size: 44px; min-block-size: 44px; }
+    .cl-task-steps li:not(:hover, :focus-within) .cl-icon-button { opacity: 1; }
+    .cl-task-steps input, .cl-task-step-input input { min-block-size: 44px; }
+}
+
+@media (forced-colors: active) {
+    .cl-task-check .cl-icon { border-color: ButtonText; }
+    .cl-task-check[aria-checked="true"] .cl-icon { color: HighlightText; background: Highlight; forced-color-adjust: none; }
+    .cl-task-star[aria-pressed="true"] { color: Highlight; }
+    .cl-task.cl-active { outline: 2px solid Highlight; outline-offset: -2px; }
+    .cl-task-list-mark { color: ButtonText; }
+}

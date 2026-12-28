@@ -1,0 +1,60 @@
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+
+<section class="cl-list cl-contact-list" aria-label="@Text["Person.List"]" aria-busy="@(Contacts.Total is null && !Contacts.HasReadError ? "true" : "false")">
+    <div class="cl-list-header">
+        @LeadingContent
+        <h1 class="cl-truncate" tabindex="-1" @ref="title">@Title</h1>
+        @if (Contacts.Total is > 0 and var total)
+        {
+            <span class="cl-contact-count">@(total == 1 ? Text["Person.CountOne"] : Text.Format("Person.Count", total))</span>
+        }
+        @if (Contacts.TargetBook is not null)
+        {
+            <button class="cl-primary" data-cl-command="people.new" title="@Text["Person.New"]" @onclick="Created"><Icon Name="plus" /><span>@Text["Person.New"]</span></button>
+        }
+    </div>
+    <div class="cl-contact-body">
+        <div class="cl-rows" @key="(Contacts.BookId, Contacts.Search)" @ref="host">
+            @if (Contacts.HasReadError && Contacts.Total is null)
+            {
+                <div class="cl-empty" role="alert">
+                    <p class="cl-error">@Text["Person.ReadError"]</p>
+                    <button data-cl-command="people.retry" @onclick="() => Contacts.ShowAsync(Contacts.BookId, Contacts.Search)">@Text["Retry"]</button>
+                </div>
+            }
+            else if (Contacts.Total == 0)
+            {
+                <div class="cl-empty" role="status"><Icon Name="@(Contacts.Search.Length > 0 ? "search" : "people")" /><p>@Text[Contacts.Search.Length > 0 ? "Person.NoResults" : "Person.Empty"]</p></div>
+            }
+            else
+            {
+                <Virtualize @ref="rows" ItemsProvider="ReadAsync" ItemComparer="SamePerson" ItemSize="RowHeight" OverscanCount="8" Context="entry">
+                    <ItemContent>
+                        @if (entry.Contact is { } contact)
+                        {
+                            <button @key="contact.ContactId" class="cl-contact-row" data-cl-command="people.open" data-cl-contact="@contact.ContactId"
+                                    aria-current="@(contact.ContactId == Contacts.Selected?.Summary.ContactId ? "true" : null)" @onclick="() => Opened.InvokeAsync(contact)">
+                                <span class="cl-contact-letter" aria-hidden="true">@Initials.GetValueOrDefault(entry.Position)</span>
+                                <ContactAvatar Contact="contact" />
+                                <span class="cl-contact-lines">
+                                    <span class="cl-truncate">@contact.DisplayName</span>
+                                    <small class="cl-truncate">@SecondLineOf(contact)</small>
+                                </span>
+                            </button>
+                        }
+                    </ItemContent>
+                    <Placeholder><div class="cl-contact-row" aria-hidden="true"></div></Placeholder>
+                </Virtualize>
+            }
+        </div>
+        @if (Contacts.Letters.Count > 1)
+        {
+            <nav class="cl-letters" aria-label="@Text["Person.Letters"]">
+                @foreach (var (letter, position) in Contacts.Letters.OrderBy(entry => entry.Value))
+                {
+                    <button type="button" data-cl-command="people.letter" @key="letter" @onclick="() => JumpAsync(position)">@letter</button>
+                }
+            </nav>
+        }
+    </div>
+</section>

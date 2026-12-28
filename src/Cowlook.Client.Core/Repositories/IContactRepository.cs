@@ -1,0 +1,19 @@
+using Cowlook.Contracts;
+
+namespace Cowlook.Client.Core.Repositories;
+
+public interface IContactRepository
+{
+    Task<IReadOnlyList<AddressBookSummary>> ListBooksAsync(CancellationToken cancellationToken);
+
+    Task<ContactWindow> QueryAsync(ContactQuery query, CancellationToken cancellationToken);
+
+    Task<ContactDetail> GetAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<ContactDetail> CreateAsync(ContactCreateRequest request, CancellationToken cancellationToken);
+
+    /// <param name="etag">What the person was looking at, or null to change whatever is there.</param>
+    Task<ContactDetail> ChangeAsync(Guid id, ContactChangeRequest change, string? etag, CancellationToken cancellationToken);
+
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken);
+}

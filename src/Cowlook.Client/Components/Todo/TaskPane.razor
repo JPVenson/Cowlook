@@ -1,0 +1,108 @@
+<aside class="cl-task-pane" aria-label="@Text["Todo.Details"]" data-cl-task-pane="@Summary.TaskId" aria-busy="@(Tasks.IsSelectedLoaded ? "false" : "true")" tabindex="-1" @ref="host">
+    <button class="cl-back" data-cl-command="tasks.back" @onclick="Closed"><Icon Name="back" /> @Text["Todo.BackToTasks"]</button>
+    @if (Tasks.Conflict is not null)
+    {
+        <div class="cl-task-notice cl-warning" role="alert">
+            <span>@Text["Todo.Conflict"]</span>
+            <button data-cl-command="tasks.keepMine" @onclick="() => ResolveAsync(true)">@Text["Todo.KeepMine"]</button>
+            <button data-cl-command="tasks.takeOther" @onclick="() => ResolveAsync(false)">@Text["Todo.TakeOther"]</button>
+        </div>
+    }
+    @if (!Summary.CanEdit || IsDoneOccurrence)
+    {
+        <p class="cl-task-notice">@Text[IsDoneOccurrence ? "Todo.DoneOccurrence" : "Todo.ReadOnly"]</p>
+    }
+    <div class="cl-task-card">
+        <div class="cl-task cl-task-main @(IsDone ? "cl-done" : "")">
+            <button type="button" class="cl-task-check" role="checkbox" aria-checked="@(IsDone ? "true" : "false")" data-cl-command="tasks.complete" style="--cl-list-colour: @(List?.Color)" disabled="@(!Summary.CanEdit)"
+                    title="@CheckLabel" aria-label="@CheckLabel" @onclick="() => Tasks.SetCompletedAsync(Summary, !IsDone)"><Icon Name="check" /></button>
+            <textarea class="cl-task-name" rows="1" maxlength="1000" aria-label="@Text["Todo.Title"]" readonly="@(!CanWrite)" value="@(title ?? Summary.Title)" @oninput="NoteTitle"
+                      @onchange="SaveTitleAsync" @onkeydown="HandleTitleKeyAsync" @onkeydown:stopPropagation></textarea>
+            <button type="button" class="cl-icon-button cl-task-star" aria-pressed="@(Summary.Importance == "high" ? "true" : "false")" data-cl-command="tasks.star" disabled="@(!CanWrite)"
+                    title="@StarLabel" aria-label="@StarLabel" @onclick="@(() => Tasks.EditAsync(new(Importance: Summary.Importance == "high" ? "normal" : "high")))"><Icon Name="star" /></button>
+        </div>
+        <ul class="cl-task-steps" aria-label="@Text["Todo.Steps"]">
+            @foreach (var (index, step) in Detail.Steps.Index())
+            {
+                <li @key="index" class="@(step.IsCompleted ? "cl-done" : "")">
+                    <button type="button" class="cl-task-check" role="checkbox" aria-checked="@(step.IsCompleted ? "true" : "false")" data-cl-command="tasks.step.complete" disabled="@(!CanWrite)"
+                            aria-label="@Text.Format("Todo.StepDone", step.Title)" @onclick="() => SetStepAsync(index, step with { IsCompleted = !step.IsCompleted })"><Icon Name="check" /></button>
+                    <input maxlength="255" aria-label="@Text["Todo.StepTitle"]" readonly="@(!CanWrite)" value="@step.Title" @onchange="args => RenameStepAsync(index, step, args.Value as string)" @onkeydown:stopPropagation />
+                    @if (CanWrite)
+                    {
+                        <button type="button" class="cl-icon-button" data-cl-command="tasks.step.remove" title="@Text.Format("Todo.RemoveStep", step.Title)" aria-label="@Text.Format("Todo.RemoveStep", step.Title)"
+                                @onclick="() => SetStepAsync(index, null)"><Icon Name="close" /></button>
+                    }
+                </li>
+            }
+        </ul>
+        @if (CanWrite)
+        {
+            <form class="cl-task-step-input" autocomplete="off" @onsubmit="AddStepAsync" @onsubmit:preventDefault>
+                <Icon Name="plus" />
+                <input maxlength="255" placeholder="@Text[Detail.Steps.Count == 0 ? "Todo.AddStep" : "Todo.NextStep"]" aria-label="@Text["Todo.AddStep"]" enterkeyhint="done" value="@step" @oninput="@(args => step = args.Value as string ?? "")"
+                       @onblur="AddStepAsync" @onkeydown:stopPropagation />
+            </form>
+        }
+    </div>
+    <div class="cl-task-card cl-task-rowset">
+        <button type="button" class="@(IsInMyDay ? "cl-chosen" : "")" data-cl-command="tasks.myDay" aria-pressed="@(IsInMyDay ? "true" : "false")" disabled="@(!CanWrite)" @onclick="() => Tasks.EditAsync(TaskChanges.SetMyDay(!IsInMyDay, Tasks.Today))">
+            <Icon Name="sun" /><span>@Text[IsInMyDay ? "Todo.InMyDay" : "Todo.AddToMyDay"]</span>
+        </button>
+        <div class="@(Reminder is null ? "" : "cl-chosen")">
+            <Menu Label="@(Reminder is { } time ? Text.Format("Todo.RemindAt", TaskText.Moment(time, Tasks.Today, Text)) : Text["Todo.Remind"])" Icon="bell" Command="tasks.reminder" ShowsLabel Disabled="@(!CanWrite)"
+                  ButtonClass="cl-task-choice" Items="TaskChoices.Reminder(Clock.GetLocalNow().DateTime, Detail.Reminders.Count > 0, Text, SetReminderAsync, () => Ask(Pick.Time))" />
+        </div>
+        <div class="@(Summary.Due is null ? "" : "cl-chosen") @(IsOverdue ? "cl-overdue" : "")">
+            <Menu Label="@(Summary.Due is { } due ? Text.Format("Todo.DueOn", TaskText.Due(due, Tasks.Today, Tasks.Zone, Text)) : Text["Todo.Due"])" Icon="calendar" Command="tasks.due" ShowsLabel Disabled="@(!CanWrite)"
+                  ButtonClass="cl-task-choice" Items="TaskChoices.Due(Tasks.Today, DueDay, Text, SetDueAsync, () => Ask(Pick.Day))" />
+        </div>
+        <div class="@(Detail.Recurrence is null ? "" : "cl-chosen")">
+            <Menu Label="@(Detail.Recurrence is { } recurrence ? TaskRecurrenceText.Describe(recurrence, Text) : Text["Todo.Repeat"])" Icon="repeat" Command="tasks.repeat" ShowsLabel Disabled="@(!CanWrite)"
+                  ButtonClass="cl-task-choice" Items="TaskChoices.Repeat(DueDay ?? Tasks.Today, Detail.Recurrence, Text, SetRecurrenceAsync, () => Ask(Pick.Rule))" />
+        </div>
+    </div>
+    <div class="cl-task-card cl-task-rowset">
+        <Menu Label="@Text.Format("Todo.InList", List?.Name)" Icon="tasks" Command="tasks.list" ShowsLabel Disabled="@(!CanWrite || ListItems.Count < 2)" ButtonClass="cl-task-choice" Items="ListItems" />
+        <Menu Label="@Text[$"Todo.Importance.{Summary.Importance}"]" Icon="important" Command="tasks.importance" ShowsLabel Disabled="@(!CanWrite)" ButtonClass="cl-task-choice" Items="ImportanceItems" />
+    </div>
+    <div class="cl-task-card">
+        <textarea class="cl-task-notes" maxlength="16000" placeholder="@Text["Todo.AddNotes"]" aria-label="@Text["Todo.Notes"]" readonly="@(!CanWrite)" value="@(notes ?? Detail.Notes)" @oninput="NoteNotesAsync"
+                  @onchange="SaveNotesAsync" @onkeydown:stopPropagation></textarea>
+    </div>
+    <footer class="cl-task-footer">
+        <span>
+            @if (Summary.AssignedBy is { } person)
+            {
+                @Text.Format("Todo.AssignedBy", person.Name ?? person.Address)<br />
+            }
+            @if (Summary.CompletedAt is { } completed)
+            {
+                @Text.Format("Todo.CompletedOn", completed.ToLocalTime().ToString("g", Text.Culture))
+            }
+            else if (Summary.CreatedAt is { } created)
+            {
+                @Text.Format("Todo.CreatedOn", TaskText.Day(DateOnly.FromDateTime(created.ToLocalTime().DateTime), Tasks.Today, Text))
+            }
+        </span>
+        <button class="cl-icon-button" data-cl-command="tasks.delete" title="@Text["Todo.Delete"]" aria-label="@Text["Todo.Delete"]" disabled="@(!Summary.CanEdit)" @onclick="() => Deleted.InvokeAsync(Summary)"><Icon Name="trash" /></button>
+        <button class="cl-icon-button cl-task-close" data-cl-command="tasks.closeDetails" title="@Text["Todo.CloseDetails"]" aria-label="@Text["Todo.CloseDetails"]" @onclick="Closed"><Icon Name="close" /></button>
+    </footer>
+</aside>
+@if (asking != Pick.Nothing)
+{
+    <div class="cl-overlay cl-task-overlay">
+        @if (asking == Pick.Day)
+        {
+            <TaskDayDialog Value="DueDay ?? Tasks.Today" Confirmed="day => SetDueAsync(day)" Cancelled="() => Ask(Pick.Nothing)" />
+        }
+        else if (asking == Pick.Time)
+        {
+            <TimeDialog Title="@Text["Todo.Remind"]" ConfirmLabel="@Text["Save"]" Confirmed="time => SetReminderAsync(time.DateTime)" Cancelled="() => Ask(Pick.Nothing)" />
+        }
+        else
+        {
+            <TaskRepeatDialog Day="DueDay ?? Tasks.Today" Value="Detail.Recurrence" Confirmed="SetRecurrenceAsync" Cancelled="() => Ask(Pick.Nothing)" />
+        }
+    </div>
+}

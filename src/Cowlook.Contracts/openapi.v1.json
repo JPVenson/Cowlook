@@ -11740,6 +11740,92 @@
                         }
                       }
                     }
+                  },
+                  "calendar": {
+                    "type": "object",
+                    "properties": {
+                      "firstDayOfWeek": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "workDays": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "workingHours": {
+                        "type": "object",
+                        "properties": {
+                          "start": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "end": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          }
+                        }
+                      },
+                      "timeScaleMinutes": {
+                        "type": [
+                          "null",
+                          "integer"
+                        ],
+                        "format": "int32"
+                      },
+                      "defaultReminderMinutes": {
+                        "type": [
+                          "null",
+                          "integer"
+                        ],
+                        "format": "int32"
+                      },
+                      "showDeclined": {
+                        "type": [
+                          "null",
+                          "boolean"
+                        ]
+                      },
+                      "showWeekNumbers": {
+                        "type": [
+                          "null",
+                          "boolean"
+                        ]
+                      }
+                    }
+                  },
+                  "viewState": {
+                    "type": "object",
+                    "properties": {
+                      "calendar": {
+                        "type": "object",
+                        "properties": {
+                          "view": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "dayCount": {
+                            "type": [
+                              "null",
+                              "integer"
+                            ],
+                            "format": "int32"
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -14809,6 +14895,46 @@
           }
         }
       },
+      "CalendarSettings": {
+        "required": [
+          "firstDayOfWeek",
+          "workDays",
+          "workingHours",
+          "timeScaleMinutes",
+          "defaultReminderMinutes",
+          "showDeclined",
+          "showWeekNumbers"
+        ],
+        "type": "object",
+        "properties": {
+          "firstDayOfWeek": {
+            "type": "string"
+          },
+          "workDays": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workingHours": {
+            "$ref": "#/components/schemas/WorkingHours"
+          },
+          "timeScaleMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "defaultReminderMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "showDeclined": {
+            "type": "boolean"
+          },
+          "showWeekNumbers": {
+            "type": "boolean"
+          }
+        }
+      },
       "CalendarSummary": {
         "required": [
           "id",
@@ -14902,6 +15028,24 @@
           },
           "isLoaded": {
             "type": "boolean"
+          }
+        }
+      },
+      "CalendarViewState": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dayCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -21883,7 +22027,9 @@
         "required": [
           "appearance",
           "general",
-          "mail"
+          "mail",
+          "calendar",
+          "viewState"
         ],
         "type": "object",
         "properties": {
@@ -21895,6 +22041,44 @@
           },
           "mail": {
             "$ref": "#/components/schemas/MailSettings"
+          },
+          "calendar": {
+            "$ref": "#/components/schemas/CalendarSettings"
+          },
+          "viewState": {
+            "$ref": "#/components/schemas/ViewState"
+          }
+        }
+      },
+      "ViewState": {
+        "type": "object",
+        "properties": {
+          "calendar": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CalendarViewState"
+              }
+            ]
+          }
+        }
+      },
+      "WorkingHours": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       }
