@@ -43,7 +43,7 @@ internal sealed partial class AccountActor : IAsyncDisposable
     private IMailStore? _store;
     private DateTimeOffset _openedAt;
     private long _number;
-    private bool _isSyncQueued, _isRenewalWanted;
+    private bool _isSyncQueued, _isRenewalWanted, _isClosed;
     private int _failures;
     private DateTimeOffset _nextAttempt;
     private DateTimeOffset _nextRepeat;
@@ -118,12 +118,17 @@ internal sealed partial class AccountActor : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        lock (_gate)
+        {
+            _isClosed = true;
+        }
+
         await _stop.CancelAsync();
         _signal.Release();
         await Task.WhenAll(_work, _watch).WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         while (TryDequeue(out var job))
         {
-            job.Fail(new BackEndUnavailableException("The account is not active any more."));
+            job.Fail(NotActive());
         }
 
         if (_store is not null)
@@ -134,6 +139,8 @@ internal sealed partial class AccountActor : IAsyncDisposable
         _stop.Dispose();
     }
 
+    private static BackEndUnavailableException NotActive() => new("The account is not active any more.");
+
     private static void Ignore(Exception exception)
     {
         // Nobody waits for this one. The next round tries again.
@@ -143,10 +150,16 @@ internal sealed partial class AccountActor : IAsyncDisposable
     {
         lock (_gate)
         {
-            _jobs.Enqueue(job, (priority, _number++));
+            if (!_isClosed)
+            {
+                _jobs.Enqueue(job, (priority, _number++));
+                _signal.Release();
+                return;
+            }
         }
 
-        _signal.Release();
+        // Whoever found the account a moment before it was closed must not wait for ever.
+        job.Fail(NotActive());
     }
 
     private bool TryDequeue(out Job job)

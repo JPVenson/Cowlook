@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text;
 using Cowlook.Contracts;
+using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Repositories;
@@ -280,6 +281,17 @@ public sealed class ReliabilityTests(CowlookServer server)
         }
 
         Assert.DoesNotContain(stores.Created, store => store.IsConnected);
+    }
+
+    [Fact]
+    public async Task Work_for_an_account_that_was_just_closed_is_answered_at_once()
+    {
+        var user = await TestUser.SignInAsync(server);
+        var actor = ActivatorUtilities.CreateInstance<AccountActor>(server.Services, user.Account);
+        Assert.True(await actor.RunAsync(JobPriority.Interactive, (_, _) => Task.FromResult(true), _token));
+        await actor.DisposeAsync();
+        await Assert.ThrowsAsync<BackEndUnavailableException>(() =>
+            actor.RunAsync(JobPriority.Interactive, (_, _) => Task.FromResult(true), CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5), _token));
     }
 
     [Fact]

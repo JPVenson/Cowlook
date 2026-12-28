@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
+using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Repositories;
@@ -19,8 +20,9 @@ internal sealed partial class MailboxEngine(
     private static readonly TimeSpan VisitInterval = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan VisitLength = TimeSpan.FromMinutes(1);
 
-    // Lazy, because the dictionary may ask for a new value twice at the same moment, and an actor begins to work as soon as it exists.
-    private readonly ConcurrentDictionary<AccountId, Lazy<AccountActor>> _actors = new();
+    private readonly ActorSet<AccountActor> _actors = new(
+        scope => new(scope, scopes, stores, refusals, storage, clock, loggers.CreateLogger<AccountActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength },
+        exception => LogStop(logger, exception));
     private readonly ConcurrentDictionary<PrincipalId, DateTimeOffset> _presence = new();
     private readonly ConcurrentDictionary<PrincipalId, Task> _activations = new();
 
@@ -34,7 +36,7 @@ internal sealed partial class MailboxEngine(
             follower.NotePresence(scope);
         }
 
-        if (isNew || Actors.All(actor => actor.Scope.PrincipalId != scope.PrincipalId))
+        if (isNew || _actors.Running.All(actor => actor.Scope.PrincipalId != scope.PrincipalId))
         {
             _activations.GetOrAdd(scope.PrincipalId, _ => Task.Run(() => ActivateAsync(scope)));
         }
@@ -56,25 +58,24 @@ internal sealed partial class MailboxEngine(
             follower.Drop(scope);
         }
 
-        return _actors.TryRemove(scope.AccountId, out var actor) ? StopAsync(actor.Value) : Task.CompletedTask;
+        return _actors.StopAsync(scope.AccountId);
     }
 
-    public AccountActivity GetActivity(AccountId accountId) => _actors.TryGetValue(accountId, out var actor) ? actor.Value.Activity : AccountActivity.Stopped;
+    public AccountActivity GetActivity(AccountId accountId) => _actors.Find(accountId)?.Activity ?? AccountActivity.Stopped;
 
-    public IReadOnlyList<AccountActivity> ListActivities() => [.. Actors.Select(actor => actor.Activity)];
+    public IReadOnlyList<AccountActivity> ListActivities() => [.. _actors.Running.Select(actor => actor.Activity)];
 
     public IReadOnlyList<AccountScope> ListPresentAccounts()
     {
         var now = clock.GetUtcNow();
-        return [.. Actors.Where(actor => actor.Activity is { Sync: "live" or "backfilling" } && IsPresent(actor.Scope.PrincipalId, now))
+        return [.. _actors.Running.Where(actor => actor.Activity is { Sync: "live" or "backfilling" } && IsPresent(actor.Scope.PrincipalId, now))
             .Select(actor => actor.Scope)];
     }
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         await base.StopAsync(cancellationToken);
-        await Task.WhenAll(Actors.Select(StopAsync));
-        _actors.Clear();
+        await _actors.CloseAsync();
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -84,7 +85,7 @@ internal sealed partial class MailboxEngine(
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             var now = clock.GetUtcNow();
-            foreach (var actor in Actors.Where(actor => now >= actor.KeepUntil && !IsPresent(actor.Scope.PrincipalId, now)))
+            foreach (var actor in _actors.Running.Where(actor => now >= actor.KeepUntil && !IsPresent(actor.Scope.PrincipalId, now)))
             {
                 Drop(actor.Scope);
             }
@@ -99,10 +100,7 @@ internal sealed partial class MailboxEngine(
 
     private bool IsPresent(PrincipalId principal, DateTimeOffset now) => _presence.TryGetValue(principal, out var last) && now - last <= Linger;
 
-    private IEnumerable<AccountActor> Actors => _actors.Values.Select(actor => actor.Value);
-
-    private AccountActor GetActor(AccountScope scope) => _actors.GetOrAdd(scope.AccountId, _ => new(() => new AccountActor(
-        scope, scopes, stores, refusals, storage, clock, loggers.CreateLogger<AccountActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength })).Value;
+    private AccountActor GetActor(AccountScope scope) => _actors.GetOrStart(scope) ?? throw new BackEndUnavailableException("cowlook is stopping.");
 
     private async Task ActivateAsync(PrincipalScope scope)
     {
@@ -112,7 +110,7 @@ internal sealed partial class MailboxEngine(
             services.ServiceProvider.GetRequiredService<DataScope>().Bind(scope);
             foreach (var account in await services.ServiceProvider.GetRequiredService<IAccountRepository>().ListAsync(scope, CancellationToken.None))
             {
-                GetActor(account.Scope).RequestSync();
+                _actors.GetOrStart(account.Scope)?.RequestSync();
             }
         }
         catch (DbException exception)
@@ -132,7 +130,7 @@ internal sealed partial class MailboxEngine(
         {
             await using var services = scopes.CreateAsyncScope();
             var held = await services.ServiceProvider.GetRequiredService<IAppPasswordRepository>().ListHeldAsync(cancellationToken);
-            foreach (var password in held.Where(password => !password.IsWithdrawn && !_actors.ContainsKey(password.Account.AccountId)))
+            foreach (var password in held.Where(password => !password.IsWithdrawn && _actors.Find(password.Account.AccountId) is null))
             {
                 var actor = GetActor(password.Account);
                 actor.KeepUntil = now + VisitLength;
@@ -146,21 +144,9 @@ internal sealed partial class MailboxEngine(
         }
     }
 
-    private async Task StopAsync(AccountActor actor)
-    {
-        try
-        {
-            await actor.DisposeAsync();
-        }
-        catch (Exception exception) when (exception is not OutOfMemoryException)
-        {
-            LogStop(exception);
-        }
-    }
-
     [LoggerMessage(700, LogLevel.Warning, "Accounts could not be read: {Reason}")]
     private partial void LogFailure(string reason);
 
     [LoggerMessage(701, LogLevel.Warning, "An account did not stop properly.")]
-    private partial void LogStop(Exception exception);
+    private static partial void LogStop(ILogger logger, Exception exception);
 }

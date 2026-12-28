@@ -213,8 +213,7 @@ public sealed class ClientCalendarTests(CowlookServer server)
         var message = await FindMessageAsync(tab, "Budget");
         Assert.True(message.HasInvitation);
         Assert.Null(tab.Invitations.Find(message.Id).Card);
-        await WaitAsync(() => tab.Invitations.Find(message.Id).Card is not null);
-        var card = tab.Invitations.Find(message.Id).Card!;
+        var card = (await ReadInvitationAsync(tab, message.Id)).Card!;
         Assert.Equal(("request", "new", "needsAction"), (card.Method, card.State, card.MyResponse));
         Assert.Empty(tab.Calendar.Items);
 
@@ -231,9 +230,7 @@ public sealed class ClientCalendarTests(CowlookServer server)
 
         await user.DeliverAsync(server, "INBOX", Invitations.Letter("CANCEL", user.Address, "meeting", "Budget is off", sequence: 1, stamp: "20261222T080000Z"));
         var cancellation = await FindMessageAsync(tab, "Budget is off");
-        tab.Invitations.Find(cancellation.Id);
-        await WaitAsync(() => tab.Invitations.Find(cancellation.Id).Card is not null);
-        Assert.True(tab.Invitations.Find(cancellation.Id).WasApplied);
+        Assert.True((await ReadInvitationAsync(tab, cancellation.Id)).WasApplied);
         await tab.Calendar.ReloadAsync();
         Assert.Equal("cancelled", tab.Calendar.Items[0].Event.Status);
         await tab.Invitations.RemoveAsync(cancellation.Id);
@@ -263,6 +260,14 @@ public sealed class ClientCalendarTests(CowlookServer server)
         await tab.Mail.ShowAsync(new());
         await tab.Mail.ReadAsync(0, 50, _token);
         return tab.Mail.LoadedRows.Select(row => row.Message).Single(message => message.Subject == subject);
+    }
+
+    private async Task<OpenInvitation> ReadInvitationAsync(Tab tab, Guid messageId)
+    {
+        await WaitAsync(() => tab.Invitations.Find(messageId) is { Card: not null } or { HasError: true });
+        var open = tab.Invitations.Find(messageId);
+        Assert.False(open.HasError, "The invitation could not be read.");
+        return open;
     }
 
     private async Task WaitAsync(Func<bool> condition)
