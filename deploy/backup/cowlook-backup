@@ -7,6 +7,10 @@
 #
 # It runs where the PostgreSQL tools are, usually in a container of the PostgreSQL image. The connection comes from PGHOST, PGPORT,
 # PGDATABASE and PGUSER, the password from a file.
+#
+#   cowlook-backup [--with-installation]   makes one set now
+#   cowlook-backup --daily                 makes one every day, and goes on after a restart where it was
+#   cowlook-backup --check                 tells whether the newest set is young enough
 set -Eeuo pipefail
 umask 077
 
@@ -19,14 +23,25 @@ export PGHOST=${PGHOST:-cowlook-db} PGDATABASE=${PGDATABASE:-cowlook} PGUSER=${P
 
 with_installation=
 daily=
+check=
 for argument in "$@"; do
     case "$argument" in
         --with-installation) with_installation=1 ;;
         --daily) daily=1 ;;
-        *) echo 'Usage: cowlook-backup [--with-installation] [--daily]' >&2; exit 64 ;;
+        --check) check=1 ;;
+        *) echo 'Usage: cowlook-backup [--with-installation] [--daily] | --check' >&2; exit 64 ;;
     esac
 done
 [[ $keep =~ ^[1-9][0-9]*$ ]] || { echo 'COWLOOK_BACKUP_KEEP must be a number above zero.' >&2; exit 64; }
+
+sets() { find "$target" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]{8}T[0-9]{6}Z' 2>/dev/null | sort --reverse; }
+
+# Seconds since the newest set was made, or nothing.
+age() {
+    local newest
+    newest=$(sets | sed -n 1p)
+    [[ -z $newest ]] || echo $(( $(date +%s) - $(stat --format=%Y "$newest") ))
+}
 
 query() { psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 --command "$1"; }
 
@@ -42,6 +57,7 @@ backup() (
     fi
 
     name=$(date --utc +%Y%m%dT%H%M%SZ)
+    while [[ -e "$target/$name" ]]; do sleep 1; name=$(date --utc +%Y%m%dT%H%M%SZ); done
     staging="$target/.$name"
     rm -rf "$target"/.[0-9]*T[0-9]*Z # left behind by a run that was killed
     mkdir "$staging"
@@ -56,7 +72,7 @@ backup() (
     # A file that disappears while it is read was sent or removed. That is no reason to have no backup (exit code 1).
     status=0
     tar --create --file "$staging/files.tar" --directory "$root" --exclude '*.tmp' --exclude '*.new' --warning=no-file-changed \
-        --ignore-failed-read --files-from <(printf '%s\n' "${present[@]}") || status=$?
+        --ignore-failed-read --files-from <((( ${#present[@]} == 0 )) || printf '%s\n' "${present[@]}") || status=$?
     (( status <= 1 )) || exit "$status"
     if [[ -n $with_installation ]]; then
         present=()
@@ -75,15 +91,25 @@ backup() (
     trap - EXIT
 
     # Only names of this form are sets. Whatever else lies there belongs to somebody else.
-    find "$target" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]{8}T[0-9]{6}Z' | sort --reverse | tail -n "+$((keep + 1))" \
-        | while IFS= read -r old; do rm -rf "$old"; done
+    sets | tail -n "+$((keep + 1))" | while IFS= read -r old; do rm -rf "$old"; done
     echo "$target/$name"
 )
+
+if [[ -n $check ]]; then
+    seconds=$(age)
+    [[ -n $seconds ]] || { echo 'There is no backup yet.' >&2; exit 1; }
+    echo "The newest backup is $((seconds / 3600)) hours old."
+    exit $(( seconds < 36 * 3600 ? 0 : 1 ))
+fi
 
 if [[ -z $daily ]]; then
     backup
     exit
 fi
+
+# A machine that is started again and again must not replace the sets of two weeks by those of one hour.
+seconds=$(age)
+if [[ -n $seconds ]] && (( seconds >= 0 && seconds < 86400 )); then sleep $((86400 - seconds)) & wait $!; fi
 
 # As a process of its own, because the shell ignores errors inside of a function whose result is asked for.
 while true; do

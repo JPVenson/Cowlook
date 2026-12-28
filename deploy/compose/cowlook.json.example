@@ -1,0 +1,18 @@
+// Read by server and broker. It contains no secret.
+{
+  "Cowlook": {
+    "Hosting": {
+      "PublicUrl": "https://webmail.example.org/",
+      // The peer cowlook sees: the gateway of its own network "front".
+      "TrustedProxies": [ "172.30.0.1" ]
+    },
+    "BackEnds": {
+      "mailcow": {                               // permanent: part of the redirect address
+        "Type": "mailcow",
+        "DisplayName": "Example Mail",
+        "Hostname": "mail.example.org",
+        "OAuth2": { "ClientId": "the-client-id-of-mailcow" }
+      }
+    }
+  }
+}

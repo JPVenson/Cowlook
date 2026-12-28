@@ -7,7 +7,14 @@
 #   3. The data: cowlook-restore <set>
 #   4. Cowlook.Server restore-finalize, so that nothing is sent twice. Then server and broker can start.
 #
-# It takes the same settings as cowlook-backup.
+# It takes the same settings as cowlook-backup. With the Compose project of deploy/compose, and "20270102T030405Z" for the set:
+#
+#   docker compose down --volumes               the volume of the database is all that this deletes
+#   docker compose up -d --wait cowlook-db
+#   docker compose run --rm --no-deps cowlook migrate
+#   docker compose run --rm cowlook-restore backup/20270102T030405Z
+#   docker compose run --rm --no-deps cowlook restore-finalize
+#   docker compose up -d
 set -Eeuo pipefail
 umask 077
 
