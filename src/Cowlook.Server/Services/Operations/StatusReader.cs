@@ -10,7 +10,7 @@ namespace Cowlook.Server.Services.Operations;
 /// <summary>Collects what works and what does not. It asks everybody else and decides nothing.</summary>
 internal sealed class StatusReader(
     IServiceScopeFactory scopes, IEnumerable<IMailServerProbe> mailServer, IMailboxEngine engine, GrantSynchronizer grants, StorageGuard storage, MessageCache cache,
-    RetentionJob retention, BackupInspector backups, ChangeHub hub, BackEndOptions backEnd, TimeProvider clock)
+    RetentionJob retention, BackupInspector backups, ChangeHub hub, BackEndOptions backEnd, VersionCheck versions, TimeProvider clock)
 {
     private static readonly TimeSpan LateSend = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan OldBackup = TimeSpan.FromHours(36);
@@ -52,6 +52,7 @@ internal sealed class StatusReader(
             ? new("clean-up", SystemCheck.Degraded, $"has not succeeded since {retention.LastSuccess ?? _startedAt:u}")
             : new("clean-up", SystemCheck.Ok, retention.LastSuccess is { } success ? $"last at {success:u}" : "waits for its first turn"));
         checks.Add(CheckBackup(backup, now));
+        checks.Add(versions.Describe());
 
         var numbers = store is null ? null : new SystemNumbers(store.Principals, store.Sessions, store.Grants, hub.CountStreams(), activities.Count, failing,
             store.WaitingSends, store.UndecidedSends, store.DatabaseBytes, isThorough ? cache.CountBytes() : null, storage.FreeBytes,

@@ -18,4 +18,4 @@ public sealed record CowlookOptions(
     UiOptions Ui,
     SecurityOptions Security,
     DiagnosticsOptions Diagnostics,
-    bool ChecksForUpdates);
+    UpdateOptions Updates);

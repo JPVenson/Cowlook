@@ -96,6 +96,10 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<MailboxEngine>();
         services.AddSingleton<AccountCleaner>();
         services.AddSingleton<BackupInspector>();
+        services.AddSingleton(options.Updates);
+        services.AddSingleton<ImageRegistry>();
+        services.AddSingleton<VersionCheck>();
+        services.AddHostedService(provider => provider.GetRequiredService<VersionCheck>());
         services.AddSingleton<StatusReader>();
         services.AddSingleton<OperatorService>();
         services.AddHostedService<ManagementListener>();

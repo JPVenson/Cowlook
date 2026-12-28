@@ -111,6 +111,9 @@ internal sealed partial class ConfigurationReader(IConfigurationRoot configurati
         });
     }
 
+    public ImageReference? Image(string key, ImageReference? fallback) => Value(key, fallback, fallback?.ToString(), text =>
+        ImageReference.TryParse(text, out var image) ? (image, null) : ((ImageReference?)null, "must be an image without a tag, such as ghcr.io/owner/cowlook"));
+
     /// <returns>Null if the key is absent. An empty list is a value of its own.</returns>
     public IReadOnlyList<T>? List<T>(string key, Func<string, (T? Value, string? Error)> parse, int? maximum = null, bool allowEmpty = true)
     {

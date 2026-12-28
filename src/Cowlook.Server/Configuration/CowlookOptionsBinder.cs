@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Text.RegularExpressions;
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Sessions;
+using Cowlook.Server.Services;
 
 namespace Cowlook.Server.Configuration;
 
@@ -45,7 +46,9 @@ internal sealed partial class CowlookOptionsBinder(
                 ForDevelopment("Cowlook:Security:Csp:ReportOnly", key => reader.Boolean(key, false))),
             new DiagnosticsOptions(
                 reader.List("Cowlook:Diagnostics:ProtocolTrace:Accounts", ConfigurationReader.ParseAddress, maximum: 5) ?? []),
-            reader.Boolean("Cowlook:Updates:Check", true));
+            new UpdateOptions(
+                reader.Boolean("Cowlook:Updates:Check", true),
+                reader.Image("Cowlook:Updates:Image", BuildInfo.Image)));
         UnknownKeys.Report(configuration, reader, _skippedSections);
         return options;
     }

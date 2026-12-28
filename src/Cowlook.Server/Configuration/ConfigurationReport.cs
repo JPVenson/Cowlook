@@ -45,6 +45,7 @@ internal static class ConfigurationReport
             output.WriteLine("Back end: none, development preview");
         }
 
+        output.WriteLine($"Version check: {(!options.Updates.IsEnabled ? "off" : options.Updates.Image is { } image ? $"daily at {image}" : "off, because this build names no image")}");
         var insecure = InsecureSwitches(options);
         output.WriteLine($"Insecure settings: {(insecure.Count == 0 ? "none" : string.Join(", ", insecure))}");
         output.WriteLine($"Configuration fingerprint: {Fingerprint(settings)}");

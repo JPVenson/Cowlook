@@ -59,6 +59,7 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData("""{"Session":"long"}""", "CFG202", "Cowlook:Session")]
     [InlineData("""{"Rendering":{"TextOnly":"yes"}}""", "CFG202", "Cowlook:Rendering:TextOnly")]
     [InlineData("""{"Updates":{"Check":{"Daily":true}}}""", "CFG202", "Cowlook:Updates:Check")]
+    [InlineData("""{"Updates":{"Image":"ghcr.io/owner/cowlook:1.0"}}""", "CFG202", "Cowlook:Updates:Image")]
     [InlineData("""{"Outbound":{"AdditionalDeniedNetworks":["198.51.100.0/33"]}}""", "CFG202", "Cowlook:Outbound:AdditionalDeniedNetworks:0")]
     [InlineData("""{"Ui":{"HelpUrl":"help.html"}}""", "CFG202", "Cowlook:Ui:HelpUrl")]
     [InlineData("""{"Storage":{"Database":{"ConnectionString":"nonsense"}}}""", "CFG202", "Cowlook:Storage:Database:ConnectionString")]
@@ -351,6 +352,7 @@ public sealed class ConfigurationTests : IDisposable
             ["Ui:HelpUrl"] = "(not set)",
             ["Ui:DefaultCulture"] = "en",
             ["Updates:Check"] = "true",
+            ["Updates:Image"] = "(not set)",
             ["Diagnostics:ProtocolTrace:Accounts"] = "(not set)"
         };
         Assert.True(_check.Run(out _, Without("\"TrustedProxies\": [ \"172.30.0.1\" ]")
