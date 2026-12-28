@@ -34,8 +34,8 @@ public sealed partial class CalendarPane
             items.Add(new("calendar.calendar.default", Text["Calendar.MakeDefault"], () => Service.ChangeCalendarAsync(calendar.Id, new(IsDefault: true))));
         }
 
-        items.Add(new("calendar.calendar.reminders", Text["Calendar.ShowReminders"], () => Service.ChangeCalendarAsync(calendar.Id, new(RemindersEnabled: !calendar.RemindersEnabled)), IsChecked: calendar.RemindersEnabled));
-        items.Add(new("calendar.calendar.up", Text["Calendar.MoveUp"], () => Service.MoveCalendarAsync(calendar.Id, -1), "low", IsDisabled: index == 0));
+        items.Add(new("calendar.calendar.reminders", Text["Calendar.ItsReminders"], () => Service.ChangeCalendarAsync(calendar.Id, new(RemindersEnabled: !calendar.RemindersEnabled)), IsChecked: calendar.RemindersEnabled));
+        items.Add(new("calendar.calendar.up", Text["Calendar.MoveUp"], () => Service.MoveCalendarAsync(calendar.Id, -1), IsDisabled: index == 0));
         items.Add(new("calendar.calendar.down", Text["Calendar.MoveDown"], () => Service.MoveCalendarAsync(calendar.Id, 1), IsDisabled: index == Service.Calendars.Count - 1));
         items.Add(new("calendar.calendar.rename", Text["Calendar.Rename"], () => Renamed.InvokeAsync(calendar), "compose"));
         if (calendar is { CanManage: true, IsDefault: false })

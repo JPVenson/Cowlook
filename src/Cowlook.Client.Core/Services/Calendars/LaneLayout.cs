@@ -20,7 +20,7 @@ public sealed class LaneLayout
     {
         var lanes = new List<bool[]>();
         var placed = new List<PlacedBar>();
-        foreach (var item in items.Order(Comparer<CalendarItem>.Create(Compare)))
+        foreach (var item in items.Where(item => item.FirstDay <= days[^1] && item.LastDay >= days[0]).Order(Comparer<CalendarItem>.Create(Compare)))
         {
             int[] covered = [.. Enumerable.Range(0, days.Count).Where(index => item.IsOn(days[index]))];
             if (covered.Length == 0)

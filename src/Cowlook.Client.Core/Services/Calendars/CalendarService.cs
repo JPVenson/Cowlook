@@ -360,7 +360,7 @@ public sealed class CalendarService : ICalendarService
             }
 
             var problem = exception.Problem;
-            return new(Code: problem?.Code ?? EventResult.NoAnswer, Detail: problem?.Detail, Count: problem?.Count ?? 0, Current: problem?.Current?.Event, Errors: problem?.Errors);
+            return new(Code: problem?.Code ?? EventResult.NoAnswer, Detail: problem?.Detail, Count: problem?.Count ?? 0, Current: problem?.Current?.Event);
         }
         catch (Exception exception) when (RequestFailure.Matches(exception))
         {
@@ -435,7 +435,7 @@ public sealed class CalendarService : ICalendarService
                 var (from, to) = (CalendarItem.Print(start.ToDateTime(TimeOnly.MinValue)), CalendarItem.Print(end.ToDateTime(TimeOnly.MinValue)));
                 month.Answered = number;
                 month.Items = [.. answer.Items.Where(item => string.CompareOrdinal(item.DisplayStart, to) < 0
-                    && (string.CompareOrdinal(item.DisplayEnd, from) > 0 || string.CompareOrdinal(item.DisplayStart, from) >= 0))];
+                    && (string.CompareOrdinal(item.DisplayEnd, from) > 0 || string.CompareOrdinal(item.DisplayStart, from) >= 0)).Select(item => CalendarItem.From(item))];
                 (month.HasFailed, month.IsTruncated) = (false, answer.IsTruncated);
             }
         }
@@ -523,20 +523,21 @@ public sealed class CalendarService : ICalendarService
     {
         var ranks = Calendars.Index().Where(entry => entry.Item.IsVisible).ToDictionary(entry => entry.Item.Id, entry => entry.Index);
         var (from, to) = (_shown.Start.ToDateTime(TimeOnly.MinValue), _shown.End.ToDateTime(TimeOnly.MinValue));
-        var confirmed = ShownMonths().SelectMany(month => _months.GetValueOrDefault(month)?.Items ?? []).DistinctBy(item => (item.EventId, item.OccurrenceKey)).ToArray();
-        var added = _pending.Select(change => change.Added).OfType<EventSummary>().Where(item => !confirmed.Any(known => known.EventId == item.EventId));
+        var confirmed = ShownMonths().SelectMany(month => _months.GetValueOrDefault(month)?.Items ?? []).DistinctBy(item => item.Key).ToArray();
+        var known = confirmed.Select(item => item.Event.EventId).ToHashSet();
+        var added = _pending.Select(change => change.Added).OfType<EventSummary>().Where(item => !known.Contains(item.EventId)).Select(item => CalendarItem.From(item, isPending: true));
         var items = new List<CalendarItem>();
-        foreach (var known in confirmed.Concat(added))
+        foreach (var original in confirmed.Concat(added))
         {
-            var item = known;
-            foreach (var change in _pending.Where(change => change.EventId == known.EventId))
+            EventSummary? changed = original.Event;
+            foreach (var change in _pending.Where(change => change.EventId == original.Event.EventId))
             {
-                item = item is null ? null : change.Apply(item);
+                changed = changed is null ? null : change.Apply(changed);
             }
 
-            if (item is not null && ranks.TryGetValue(item.CalendarId, out var rank))
+            if (changed is not null && ranks.TryGetValue(changed.CalendarId, out var rank))
             {
-                items.Add(CalendarItem.From(item, rank, isPending: item != known || item.Etag.Length == 0));
+                items.Add(changed != original.Event ? CalendarItem.From(changed, rank, isPending: true) : original.Rank == rank ? original : original with { Rank = rank });
             }
         }
 
@@ -575,7 +576,8 @@ public sealed class CalendarService : ICalendarService
     /// <summary>What was read of one month.</summary>
     private sealed class Month
     {
-        public IReadOnlyList<EventSummary> Items { get; set; } = [];
+        /// <summary>Kept with their times worked out, because the screen asks for them again and again.</summary>
+        public IReadOnlyList<CalendarItem> Items { get; set; } = [];
         public bool IsStale { get; set; }
         public bool HasFailed { get; set; }
         public bool IsTruncated { get; set; }

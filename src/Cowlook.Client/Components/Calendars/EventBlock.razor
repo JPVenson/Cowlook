@@ -11,9 +11,9 @@
             <span class="cl-event-time">@Text.Time(Item.Start)</span>
         }
         <strong>@Text.TitleOf(Item.Event)</strong>
-        @if (Item.Event.Location is { Length: > 0 } location)
+        @if (SecondLine is { Length: > 0 } line)
         {
-            <span class="cl-event-place">@location</span>
+            <span class="cl-event-place">@line</span>
         }
         @if (Shape == "card" && Item.Event is { HasAttendees: true, Organizer: { } organizer })
         {

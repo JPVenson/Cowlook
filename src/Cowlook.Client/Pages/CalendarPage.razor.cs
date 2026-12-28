@@ -49,7 +49,7 @@ public sealed partial class CalendarPage : IDisposable
     private EventDialogs dialogs = default!;
     private EventForm? formView;
     private QuickEventForm? quickView;
-    private ElementReference drawerButton, drawerClose;
+    private ElementReference main, drawerButton, drawerClose;
     private Func<ValueTask>? focusAfterRender;
 
     public CalendarPage() => actions = new(
@@ -110,6 +110,12 @@ public sealed partial class CalendarPage : IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender)
+        {
+            // Without a focus in the frame its keys reach nobody.
+            await main.FocusAsync(preventScroll: true);
+        }
+
         if (!hasScrolled && capacity > 0 && surface is not null && view is not (CalendarView.Month or CalendarView.Agenda))
         {
             hasScrolled = true;
@@ -544,7 +550,11 @@ public sealed partial class CalendarPage : IDisposable
         _ = ContinueInFormAsync();
     }
 
-    private void CloseQuick() => (quick, selection) = (null, null);
+    private void CloseQuick()
+    {
+        (quick, selection) = (null, null);
+        focusAfterRender = () => main.FocusAsync(preventScroll: true);
+    }
 
     private void FollowQuick() => selection = quick is null ? null : new(quick.StartDate.ToDateTime(quick.IsAllDay ? TimeOnly.MinValue : quick.StartTime),
         quick.IsAllDay ? quick.EndDate.AddDays(1).ToDateTime(TimeOnly.MinValue) : quick.EndDate.ToDateTime(quick.EndTime), quick.IsAllDay);

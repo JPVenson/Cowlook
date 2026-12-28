@@ -73,12 +73,41 @@ public sealed partial class CalendarTextTests
         Assert.All(english, entry => Assert.Equal(Gaps(entry.Value), Gaps(german[entry.Key])));
     }
 
+    /// <summary>A text with a gap has to be filled, and one without has nothing to fill.</summary>
+    [Fact]
+    public void Texts_with_gaps_are_filled_and_all_others_are_shown_as_they_are()
+    {
+        var texts = Texts(false).GetResourceSet(CultureInfo.InvariantCulture, true, false)!.Cast<DictionaryEntry>().ToDictionary(entry => (string)entry.Key, entry => (string)entry.Value!);
+        var source = string.Concat(Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "src", "Cowlook.Client"), "*.*", SearchOption.AllDirectories)
+            .Where(path => path.EndsWith(".razor", StringComparison.Ordinal) || (path.EndsWith(".cs", StringComparison.Ordinal) && !path.Contains("/obj/", StringComparison.Ordinal))).Select(File.ReadAllText));
+        Assert.True(ShownAsIs().Count(source) > 100 && Filled().Count(source) > 10);
+        Assert.All(ShownAsIs().Matches(source), match => Assert.Empty(Gaps(texts[match.Groups[1].Value])));
+        Assert.All(Filled().Matches(source), match => Assert.NotEmpty(Gaps(texts[$"Calendar.{match.Groups[1].Value}"])));
+    }
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(directory.FullName, "Cowlook.slnx")))
+        {
+            directory = directory.Parent ?? throw new DirectoryNotFoundException("Could not locate the repository root.");
+        }
+
+        return directory.FullName;
+    }
+
     private static IEnumerable<string> Gaps(string text) => Gap().Matches(text).Select(match => match.Value).Distinct().Order(StringComparer.Ordinal);
 
     private static RecurrenceText Sentences(bool isGerman) =>
         new(key => Texts(isGerman).GetString($"Calendar.{key}", CultureInfo.InvariantCulture)!, CultureInfo.GetCultureInfo(isGerman ? "de-DE" : "en-GB"));
 
     private static ResourceManager Texts(bool isGerman) => new($"Cowlook.Client.Resources.CalendarResources{(isGerman ? "De" : "")}", typeof(Cowlook.Client.Routes).Assembly);
+
+    [GeneratedRegex("""[Tt]ext\["(Calendar\.[A-Za-z.0-9]+)"\]""")]
+    private static partial Regex ShownAsIs();
+
+    [GeneratedRegex("""\.Say\("([A-Za-z.0-9]+)",""")]
+    private static partial Regex Filled();
 
     [GeneratedRegex("""\{\d\}""")]
     private static partial Regex Gap();

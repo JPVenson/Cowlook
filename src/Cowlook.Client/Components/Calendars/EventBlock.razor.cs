@@ -41,6 +41,9 @@ public sealed partial class EventBlock
     /// <summary>The attribute is missing where nothing can be moved.</summary>
     private bool CanMove => Item.Event.CanEdit && !Item.IsPending;
     private bool ShowsTime => Shape == "chip" || (Shape == "bar" && !Item.Event.IsAllDay && !IsCutBefore);
+
+    /// <summary>In a list there is room to name the calendar as well.</summary>
+    private string? SecondLine => Shape == "row" ? string.Join(" · ", new[] { Item.Event.Location, Calendar?.Name }.Where(part => !string.IsNullOrEmpty(part))) : Item.Event.Location;
     private string Tooltip => string.Join("\n", new[] { Text.TitleOf(Item.Event), Text.When(Item), Item.Event.Location }.Where(line => !string.IsNullOrEmpty(line)));
 
     protected override void OnParametersSet()

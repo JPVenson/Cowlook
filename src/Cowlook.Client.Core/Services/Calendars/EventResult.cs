@@ -9,7 +9,7 @@ namespace Cowlook.Client.Core.Services.Calendars;
 /// <param name="Count">For <c>exceptions-affected</c>: how many occurrences.</param>
 /// <param name="Current">For <c>state-mismatch</c>: the event as it is now.</param>
 public sealed record EventResult(
-    EventDetail? Event = null, string? Code = null, string? Detail = null, int Count = 0, EventDetail? Current = null, IReadOnlyList<FieldError>? Errors = null)
+    EventDetail? Event = null, string? Code = null, string? Detail = null, int Count = 0, EventDetail? Current = null)
 {
     /// <summary>The server could not be reached, or did not answer several times in a row.</summary>
     public const string NoAnswer = "no-answer";

@@ -49,6 +49,11 @@
 [aria-checked="true"] > .cl-calendar-check { background: var(--cl-swatch-stroke); }
 .cl-calendar-check .cl-icon { inline-size: 12px; block-size: 12px; stroke: var(--cl-surface); stroke-width: 3; }
 @media (hover: hover) { .cl-calendar-entry:not(:hover, :focus-within) .cl-menu { opacity: 0; } }
+/* Its colours are a palette, eight in the first row. */
+.cl-calendar-entry .cl-menu-list { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); inline-size: 206px; min-inline-size: 0; max-block-size: min(56dvh, 420px); }
+.cl-calendar-entry .cl-menu-list > * { grid-column: 1 / -1; }
+.cl-workspace .cl-calendar-entry .cl-menu-list > [data-cl-command*=".color."] { grid-column: auto; justify-content: center; min-inline-size: 0; min-block-size: 28px; padding: 3px; }
+.cl-calendar-entry .cl-menu-list > [data-cl-command*=".color."] > .cl-truncate { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; }
 .cl-hint { color: var(--cl-muted); font-size: 12px; }
 .cl-skeleton { block-size: 18px; margin-block: 8px; border-radius: var(--cl-small); background: var(--cl-hover); }
 
@@ -297,5 +302,7 @@
     .cl-event-mark { forced-color-adjust: none; background: CanvasText; }
     .cl-event[data-cl-show="free"] .cl-event-mark { background: Canvas; }
     .cl-selected-day, .cl-drop { outline: 2px solid Highlight; outline-offset: -2px; }
+    .cl-calendar-check .cl-icon { stroke: CanvasText; }
+    .cl-navigator td[aria-selected="true"] { border-block-end: 3px solid Highlight; }
     .cl-navigator td button[aria-current], .cl-day-number[aria-current], .cl-day-head[aria-current] { outline: 2px solid Highlight; }
 }

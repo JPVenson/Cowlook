@@ -109,6 +109,7 @@
   <data name="Calendar.Invitation.unreadable" xml:space="preserve"><value>Diese Einladung konnte nicht gelesen werden.</value></data>
   <data name="Calendar.Invitation.updated" xml:space="preserve"><value>Geändert: {0}</value></data>
   <data name="Calendar.InvitedBy" xml:space="preserve"><value>{0} hat dich eingeladen</value></data>
+  <data name="Calendar.ItsReminders" xml:space="preserve"><value>Erinnerungen zeigen</value></data>
   <data name="Calendar.Join" xml:space="preserve"><value>Online teilnehmen</value></data>
   <data name="Calendar.JumpTo" xml:space="preserve"><value>Gehe zu einem Datum</value></data>
   <data name="Calendar.KeepEditing" xml:space="preserve"><value>Weiter bearbeiten</value></data>

@@ -14,7 +14,7 @@
             {
                 <aside class="cl-wide" role="region" aria-label="@Text["Calendar.Calendars"]"><CalendarPane Date="anchor" Visible="days" Picked="Jump" Added="AddCalendar" Renamed="Rename" Deleted="DeleteCalendarAsync" /></aside>
             }
-            <main class="cl-calendar-surface" role="main" aria-label="@Text["Calendar"]">
+            <main class="cl-calendar-surface" role="main" aria-label="@Text["Calendar"]" tabindex="-1" @ref="main">
                 <header class="cl-surface-head">
                     <button type="button" data-cl-command="calendar.today" @onclick="() => Jump(Calendar.Today)">@Text["Calendar.Today"]</button>
                     <button type="button" class="cl-icon-button" data-cl-command="calendar.previous" title="@Text["Calendar.Previous"]" aria-label="@Text["Calendar.Previous"]" @onclick="() => Step(-1)"><Icon Name="previous" /></button>
