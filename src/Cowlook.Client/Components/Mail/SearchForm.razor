@@ -1,0 +1,30 @@
+<Popover Label="@Text["SearchConditions"]" Anchor="[data-cl-search]" Class="cl-search-form" IsBelow Closed="Closed">
+    <form novalidate @onsubmit="SearchAsync" @onsubmit:preventDefault>
+        <label class="cl-field"><span>@Text["From"]</span><input data-cl-field="from" maxlength="256" autocomplete="off" @bind="from" data-cl-autofocus /></label>
+        <label class="cl-field"><span>@Text["To"]</span><input data-cl-field="to" maxlength="256" autocomplete="off" @bind="to" /></label>
+        <label class="cl-field"><span>@Text["SortSubject"]</span><input data-cl-field="subject" maxlength="256" autocomplete="off" @bind="subject" /></label>
+        <label class="cl-field"><span>@Text["SearchWords"]</span><input data-cl-field="words" maxlength="512" autocomplete="off" @bind="words" /></label>
+        <div class="cl-form-pair">
+            <label class="cl-field"><span>@Text["SearchAfter"]</span><input type="date" data-cl-field="after" @bind="after" /></label>
+            <label class="cl-field"><span>@Text["SearchBefore"]</span><input type="date" data-cl-field="before" @bind="before" /></label>
+        </div>
+        <label class="cl-field"><span>@Text["SearchSize"]</span>
+            <select data-cl-field="size" @bind="megabytes">
+                <option value="0">@Text["SearchAnySize"]</option>
+                @foreach (var size in Sizes)
+                {
+                    <option value="@size">@Text.Format("SearchLarger", size)</option>
+                }
+            </select>
+        </label>
+        <div class="cl-search-marks">
+            <label class="cl-check"><input type="checkbox" data-cl-field="attachments" @bind="hasAttachments" />@Text["FilterAttachments"]</label>
+            <label class="cl-check"><input type="checkbox" data-cl-field="unread" @bind="isUnread" />@Text["Unread"]</label>
+            <label class="cl-check"><input type="checkbox" data-cl-field="flagged" @bind="isFlagged" />@Text["Flagged"]</label>
+        </div>
+        <div class="cl-search-buttons">
+            <button type="submit" class="cl-primary" data-cl-command="mail.search.apply">@Text["SearchNow"]</button>
+            <button type="button" data-cl-command="mail.search.clear" @onclick="Clear">@Text["SearchClear"]</button>
+        </div>
+    </form>
+</Popover>

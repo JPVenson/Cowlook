@@ -15,7 +15,7 @@ public sealed partial class SearchBox
         [("has:attachment", "hat:anhang", "FilterAttachments"), ("is:unread", "ist:ungelesen", "Unread"), ("is:flagged", "ist:gekennzeichnet", "Flagged")];
 
     private IReadOnlyList<MailAddress> people = [];
-    private bool isOpen;
+    private bool isOpen, showsForm;
     private int highlighted = -1;
     private int number;
     private ElementReference input;
@@ -26,7 +26,7 @@ public sealed partial class SearchBox
     [Parameter] public string Value { get; set; } = "";
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
 
-    private bool IsShown => isOpen && Choices.Count > 0;
+    private bool IsShown => isOpen && !showsForm && Choices.Count > 0;
 
     private IReadOnlyList<Choice> Choices => Value.Length == 0
         ? [.. History.Items.Select(item => new Choice("clock", item, null, item)), .. Conditions.Select(entry => new Choice("filter", Text[entry.Label], Text.IsGerman ? entry.German : entry.English, Text.IsGerman ? entry.German : entry.English))]
@@ -48,6 +48,14 @@ public sealed partial class SearchBox
 
         // Only a single word can be a person. A condition is one already.
         people = text.Trim() is { Length: > 1 } word && !word.Contains(':', StringComparison.Ordinal) ? [.. (await Senders.FindPeopleAsync(word, CancellationToken.None)).Items.Take(4)] : [];
+    }
+
+    private async Task SearchAsync(string search)
+    {
+        (showsForm, isOpen, people) = (false, false, []);
+        number++;
+        History.Add(search);
+        await ValueChanged.InvokeAsync(search);
     }
 
     private async Task TakeAsync(Choice choice)

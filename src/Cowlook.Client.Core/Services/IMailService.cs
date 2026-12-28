@@ -24,6 +24,9 @@ public interface IMailService
     /// <summary>Whether the mail server is still looking into the messages.</summary>
     bool IsSearchingBodies { get; }
 
+    /// <summary>The mail server could not look into the messages, or took too long. What is shown is what is known without it.</summary>
+    bool HasBodySearchFailed { get; }
+
     /// <summary>Rows of the whole list, or null until the first answer.</summary>
     int? Total { get; }
 
@@ -45,6 +48,9 @@ public interface IMailService
 
     /// <summary>Lets the mail server look into the whole messages, after what is known here has been shown.</summary>
     void ExtendSearch();
+
+    /// <summary>Does not wait for the mail server any longer.</summary>
+    void StopSearch();
 
     Task SetConversationsAsync(bool isOn);
 

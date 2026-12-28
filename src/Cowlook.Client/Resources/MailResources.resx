@@ -256,4 +256,15 @@
   <data name="RepliesGoTo" xml:space="preserve"><value>Replies go to {0}.</value></data>
   <data name="OnlyBeginning" xml:space="preserve"><value>This is only the beginning. Download the file to see everything.</value></data>
   <data name="NotReadable" xml:space="preserve"><value>This file cannot be shown. You can download it.</value></data>
+  <data name="SearchConditions" xml:space="preserve"><value>Search with conditions</value></data>
+  <data name="SearchWords" xml:space="preserve"><value>Contains the words</value></data>
+  <data name="SearchAfter" xml:space="preserve"><value>From this day on</value></data>
+  <data name="SearchBefore" xml:space="preserve"><value>Before this day</value></data>
+  <data name="SearchSize" xml:space="preserve"><value>Size</value></data>
+  <data name="SearchAnySize" xml:space="preserve"><value>Any</value></data>
+  <data name="SearchLarger" xml:space="preserve"><value>At least {0} MB</value></data>
+  <data name="SearchNow" xml:space="preserve"><value>Search</value></data>
+  <data name="SearchClear" xml:space="preserve"><value>Clear</value></data>
+  <data name="Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="BodySearchFailed" xml:space="preserve"><value>The mail server could not look into the messages. These hits come from subject, people and the first lines.</value></data>
 </root>

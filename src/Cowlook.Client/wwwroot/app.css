@@ -697,6 +697,18 @@ body { margin: 0; }
 .cl-accents label:has(input:focus-visible) { outline: 3px dashed currentColor; outline-offset: 3px; }
 .cl-accents input { position: absolute; opacity: 0; pointer-events: none; }
 .cl-search-box { position: relative; flex: 1; min-inline-size: 0; max-inline-size: 560px; color: var(--cl-text); }
+.cl-search-box { display: flex; align-items: center; }
+.cl-search-box > .cl-search { flex: 1; padding-inline-end: 38px; }
+.cl-workspace .cl-search-box .cl-search-more { position: absolute; inset-inline-end: 3px; min-block-size: 28px; color: var(--cl-muted); }
+.cl-search-box .cl-search-more:hover { color: var(--cl-text); }
+.cl-popover.cl-search-form { inline-size: min(560px, calc(100vw - 24px)); padding: 14px 16px 16px; color: var(--cl-text); }
+.cl-search-form form { display: grid; gap: 4px; }
+.cl-search-form :is(input:not([type="checkbox"]), select) { min-inline-size: 0; min-block-size: 34px; padding: 5px 8px; border: 1px solid var(--cl-border); border-radius: var(--cl-small); background: var(--cl-alt); }
+.cl-workspace .cl-search-buttons button { color: var(--cl-text); }
+.cl-workspace .cl-search-buttons .cl-primary { color: var(--cl-on-brand); }
+.cl-search-marks { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-block: 8px 4px; }
+.cl-search-buttons { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 10px; }
+.cl-search-scope button { color: var(--cl-accent); min-block-size: 24px; padding: 1px 7px; }
 .cl-search-box .cl-suggestions { inset-block-start: calc(100% + 4px); inline-size: 100%; }
 .cl-search-box .cl-suggestion > .cl-icon { inline-size: 17px; block-size: 17px; color: var(--cl-muted); }
 .cl-message-page { max-inline-size: 1100px; inline-size: 100%; margin-inline: auto; }

@@ -33,6 +33,12 @@
             @if (Mail.IsSearchingBodies)
             {
                 <span role="status">@Text["SearchingBodies"]</span>
+                <button type="button" data-cl-command="mail.search.stop" @onclick="Mail.StopSearch">@Text["Stop"]</button>
+            }
+            else if (Mail.HasBodySearchFailed)
+            {
+                <span role="status">@Text["BodySearchFailed"]</span>
+                <button type="button" data-cl-command="mail.search.retry" @onclick="RepeatSearch">@Text["Retry"]</button>
             }
         </div>
     }

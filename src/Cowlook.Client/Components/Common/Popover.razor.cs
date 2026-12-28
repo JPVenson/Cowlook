@@ -22,6 +22,9 @@ public sealed partial class Popover : IAsyncDisposable
     /// <summary>A CSS selector for the thing the panel belongs to.</summary>
     [Parameter, EditorRequired] public string Anchor { get; set; } = "";
     [Parameter] public string Class { get; set; } = "";
+
+    /// <summary>Under the thing it belongs to, even if there is room beside it.</summary>
+    [Parameter] public bool IsBelow { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>Somebody pressed Escape.</summary>
@@ -53,7 +56,7 @@ public sealed partial class Popover : IAsyncDisposable
         {
             module = new(Script, "./Components/Common/Popover.razor.js");
             reference = DotNetObjectReference.Create(this);
-            await module.RunAsync("open", host, Anchor, reference);
+            await module.RunAsync("open", host, Anchor, reference, IsBelow);
         }
     }
 

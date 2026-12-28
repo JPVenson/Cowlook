@@ -39,6 +39,27 @@ public sealed class ClientServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_search_the_mail_server_could_not_do_is_told_and_can_be_stopped()
+    {
+        await OpenAsync();
+        var slow = new TaskCompletionSource<MessageWindow>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _repository.Query = query => query.Filter?.IsInBody == true ? slow.Task : Task.FromResult(FakeMailRepository.Window(query, 1, "known"));
+        await _mail.ShowAsync(new("words"));
+        _mail.ExtendSearch();
+        var reading = _mail.ReadAsync(0, 10, _token);
+        Assert.Equal((true, false), (_mail.IsSearchingBodies, _mail.HasBodySearchFailed));
+        _mail.StopSearch();
+        Assert.False(_mail.IsSearchingBodies);
+        slow.SetResult(FakeMailRepository.Window(_repository.LastQuery!, 0, "none"));
+        Assert.Equal("known", Assert.Single((await reading).Entries).Row!.Message.Subject);
+
+        // The answer has only what is known without the mail server.
+        _mail.ExtendSearch();
+        await _mail.ReadAsync(0, 10, _token);
+        Assert.Equal((false, true), (_mail.IsSearchingBodies, _mail.HasBodySearchFailed));
+    }
+
+    [Fact]
     public async Task Only_the_pages_on_the_screen_are_read_and_headings_stand_between_the_rows()
     {
         _repository.Groups = [new("today", 0, 3), new("yesterday", 3, 247)];

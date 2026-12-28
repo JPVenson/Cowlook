@@ -189,6 +189,12 @@ public sealed partial class MessageList : IAsyncDisposable
         Mail.ExtendSearch();
     }
 
+    private void RepeatSearch()
+    {
+        Mail.StopSearch();
+        _ = SearchInAsync(Mail.View.IsEverywhere);
+    }
+
     private void OpenMenu(MessageRow row, MouseEventArgs args)
     {
         var isMany = Selection.Contains(row.RowId) && Selection.Count > 1;

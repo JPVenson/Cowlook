@@ -382,6 +382,17 @@ public sealed class MailboxTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task Days_are_those_of_the_person_and_not_of_the_server()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("one"));
+        using var browser = user.OpenBrowser(server);
+        var inbox = await FolderAsync(browser, "inbox");
+        var received = (await QueryAsync(browser, new(new([inbox.Id])))).Items[0].Message.ReceivedAt.ToOffset(TimeSpan.FromHours(5.5));
+        Assert.Single((await QueryAsync(browser, new(new([inbox.Id]), new(After: received.AddMinutes(-1), Before: received.AddMinutes(1))))).Items);
+        Assert.Empty((await QueryAsync(browser, new(new([inbox.Id]), new(After: received.AddMinutes(1))))).Items);
+    }
+
+    [Fact]
     public async Task An_action_reaches_everything_a_list_shows_but_nothing_else()
     {
         var user = await TestUser.SignInAsync(server, [.. Enumerable.Range(0, 230).Select(index => MailServer.Letter(index % 2 == 0 ? $"even {index}" : $"odd {index}"))]);

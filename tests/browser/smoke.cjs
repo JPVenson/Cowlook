@@ -206,7 +206,7 @@ async function checkReading(page, screenshot) {
 }
 
 // First what cowlook knows, then what the mail server finds in the texts. A broken answer can be repeated.
-async function checkSearch(page) {
+async function checkSearch(page, screenshot) {
     const search = page.locator("input[type=search]").first();
     await page.route("**/api/v1/messages/query", route => route.fulfill({contentType: "application/json", body: "{"}), {times: 1});
     await search.fill("coast");
@@ -217,6 +217,20 @@ async function checkSearch(page) {
     await search.fill("");
     await row(page, "Harbour project").waitFor();
     await search.press("Escape");
+
+    // The form writes what somebody could have typed, and understands it again.
+    await command(page, "mail.search.conditions").click();
+    await page.locator('[data-cl-field="from"]').fill("Ben Carter");
+    await page.locator('[data-cl-field="after"]').fill("2020-01-31");
+    await screenshot("search-form");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.querySelector("input[type=search]").value === 'from:"Ben Carter" after:2020-01-31');
+    await row(page, "Access to the site").waitFor();
+    await command(page, "mail.search.conditions").click();
+    assert.equal(await page.locator('[data-cl-field="after"]').inputValue(), "2020-01-31");
+    await page.keyboard.press("Escape");
+    await search.fill("");
+    await row(page, "This week on the coast").waitFor();
     await page.locator(".cl-filters button").nth(1).click();
     await page.waitForFunction(() => [...document.querySelectorAll(".cl-row:not(.cl-placeholder)")].every(row => row.classList.contains("cl-unread")));
     await page.locator(".cl-filters button").nth(0).click();

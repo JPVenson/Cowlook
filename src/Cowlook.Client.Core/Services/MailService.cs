@@ -29,6 +29,7 @@ public sealed class MailService : IMailService
     private readonly HashSet<Guid> _outdatedConversations = [];
     private IReadOnlyList<MessageGroup> _groups = [];
     private string? _queryState;
+    private bool _wasBodySearched;
     private int _generation;
     private MessageBatchRequest[] _undo = [];
     private bool _wantsConversations = true;
@@ -50,6 +51,7 @@ public sealed class MailService : IMailService
     public bool IsComplete { get; private set; } = true;
     public bool IsAcrossFolders => View is { IsSearch: true, IsEverywhere: true };
     public bool IsSearchingBodies => View.IsInBody && _queryState is null;
+    public bool HasBodySearchFailed => View.IsInBody && _queryState is not null && !_wasBodySearched;
     public bool IsApplyingAction { get; private set; }
     public (int Done, int Total)? Progress { get; private set; }
     public bool HasReadError { get; private set; }
@@ -78,6 +80,15 @@ public sealed class MailService : IMailService
         {
             // The rows stay until the answer is there. It has at least the same ones.
             View = View with { IsInBody = true };
+            Reload();
+        }
+    }
+
+    public void StopSearch()
+    {
+        if (IsSearchingBodies)
+        {
+            View = View with { IsInBody = false };
             Reload();
         }
     }
@@ -453,6 +464,7 @@ public sealed class MailService : IMailService
             }
 
             (_queryState, Total, IsComplete, HasReadError) = (window.QueryState, window.Total, window.IsComplete, false);
+            _wasBodySearched = window.WasBodySearched;
             _groups = window.Groups ?? [];
             foreach (var (index, row) in window.Items.Index())
             {

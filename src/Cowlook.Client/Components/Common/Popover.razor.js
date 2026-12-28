@@ -1,7 +1,7 @@
 const margin = 8;
 const panels = new Map();
 
-export function open(host, anchor, callback) {
+export function open(host, anchor, callback, isBelow) {
     const place = () => {
         const target = document.querySelector(anchor)?.getBoundingClientRect();
         if (!target || matchMedia("(max-width: 639px)").matches) {
@@ -11,7 +11,7 @@ export function open(host, anchor, callback) {
         }
         const {offsetWidth: width, offsetHeight: height} = host;
         const right = innerWidth - target.right, left = target.left;
-        const fitsBeside = Math.max(right, left) >= width + 2 * margin;
+        const fitsBeside = !isBelow && Math.max(right, left) >= width + 2 * margin;
         const x = !fitsBeside ? target.left : right >= width + 2 * margin ? target.right + margin : target.left - width - margin;
         const below = target.bottom + margin + height <= innerHeight;
         const y = fitsBeside ? target.top : below ? target.bottom + margin : target.top - height - margin;
@@ -19,7 +19,9 @@ export function open(host, anchor, callback) {
         host.style.inset = `${clamp(y, height, innerHeight)}px auto auto ${clamp(x, width, innerWidth)}px`;
     };
     const leave = event => {
-        if (!host.contains(event.target) && !event.target.closest?.(".cl-overlay")) {
+        // The button that has opened the panel closes it itself.
+        const isOpener = document.querySelector(anchor)?.contains(event.target) && event.target.closest?.('[aria-haspopup="dialog"]');
+        if (!host.contains(event.target) && !isOpener && !event.target.closest?.(".cl-overlay")) {
             state.isLeft = true;
             callback.invokeMethodAsync("LeaveAsync");
         }

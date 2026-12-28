@@ -1,9 +1,11 @@
-<div class="cl-search-box" @onfocusin="() => isOpen = true" @onfocusout="CloseSoonAsync">
+<div class="cl-search-box" data-cl-search @onfocusin="() => isOpen = true" @onfocusout="CloseSoonAsync">
     <label class="cl-search">
         <Icon Name="search" />
         <input type="search" maxlength="512" placeholder="@Text["SearchHint"]" aria-label="@Text["Search"]" autocomplete="off" role="combobox" aria-expanded="@(IsShown ? "true" : "false")" aria-controls="cl-search-list" aria-autocomplete="list"
                @ref="input" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation value="@Value" @oninput="TypeAsync" />
     </label>
+    <button type="button" class="cl-icon-button cl-search-more" data-cl-command="mail.search.conditions" title="@Text["SearchConditions"]" aria-label="@Text["SearchConditions"]" aria-haspopup="dialog" aria-expanded="@(showsForm ? "true" : "false")"
+            @onclick="() => (showsForm, isOpen) = (!showsForm, false)" @onkeydown="@(args => showsForm &= args.Key != "Escape")"><Icon Name="filter" /></button>
     @if (IsShown)
     {
         <div class="cl-suggestions" role="listbox" id="cl-search-list" aria-label="@Text["Suggestions"]">
@@ -16,3 +18,7 @@
         </div>
     }
 </div>
+@if (showsForm)
+{
+    <SearchForm Search="@Value" Searched="SearchAsync" Closed="() => showsForm = false" />
+}

@@ -32,6 +32,31 @@ public static class SearchParser
         return rest.Length == 0 ? filter : filter with { Text = rest };
     }
 
+    /// <summary>Writes conditions as somebody would type them. <see cref="Parse"/> understands the result again.</summary>
+    public static string Write(MessageFilter filter, bool isGerman)
+    {
+        string Name(string english, string german) => isGerman ? german : english;
+        string? Of(string name, string? value) => string.IsNullOrWhiteSpace(value) ? null : $"{name}:{Quote(value)}";
+        string? Mark(bool? isOn, string english, string german) => isOn == true ? Name(english, german) : null;
+        return string.Join(' ', new[]
+        {
+            filter.Text?.Trim(),
+            Of(Name("from", "von"), filter.From), Of(Name("to", "an"), filter.To), Of(Name("subject", "betreff"), filter.Subject),
+            Mark(filter.HasAttachments, "has:attachment", "hat:anhang"), Mark(filter.HasInvitation, "has:invitation", "hat:einladung"),
+            Mark(filter.IsUnread, "is:unread", "ist:ungelesen"), Mark(filter.IsUnread == false, "is:read", "ist:gelesen"),
+            Mark(filter.IsFlagged, "is:flagged", "ist:gekennzeichnet"), Mark(filter.IsPinned, "is:pinned", "ist:angeheftet"), Mark(filter.IsImportant, "is:important", "ist:wichtig"),
+            Of(Name("category", "kategorie"), filter.Category), Of(Name("after", "nach"), filter.After?.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            Of(Name("before", "vor"), filter.Before?.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            filter.MinSize is { } size ? $"{Name("larger", "größer")}:{(size % 1024 == 0 ? $"{size / 1024}k" : size.ToString(CultureInfo.InvariantCulture))}" : null
+        }.Where(part => !string.IsNullOrEmpty(part)));
+    }
+
+    private static string Quote(string value)
+    {
+        value = value.Trim().Replace("\"", "", StringComparison.Ordinal);
+        return value.Any(char.IsWhiteSpace) ? $"\"{value}\"" : value;
+    }
+
     private static MessageFilter? Apply(MessageFilter filter, string name, string value) => name switch
     {
         "from" or "von" => filter with { From = value },
