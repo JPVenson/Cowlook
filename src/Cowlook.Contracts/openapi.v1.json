@@ -18774,9 +18774,28 @@
           }
         }
       },
+      "PeopleGroup": {
+        "required": [
+          "name",
+          "members"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MailAddress"
+            }
+          }
+        }
+      },
       "PeopleList": {
         "required": [
-          "items"
+          "items",
+          "groups"
         ],
         "type": "object",
         "properties": {
@@ -18784,6 +18803,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MailAddress"
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeopleGroup"
             }
           }
         }

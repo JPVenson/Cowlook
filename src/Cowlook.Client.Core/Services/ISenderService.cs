@@ -33,7 +33,7 @@ public interface ISenderService
 
     Task<SenderVerdict> CheckAsync(Guid accountId, string address, bool isAgain = false);
 
-    Task<IReadOnlyList<MailAddress>> FindPeopleAsync(string text, CancellationToken cancellationToken);
+    Task<PeopleList> FindPeopleAsync(string text, CancellationToken cancellationToken);
 
     Task ForgetPersonAsync(string address);
 

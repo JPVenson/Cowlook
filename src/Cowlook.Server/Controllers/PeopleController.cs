@@ -11,7 +11,7 @@ public sealed class PeopleController(IPeopleService people) : ApiControllerBase
 {
     /// <param name="q">The beginning of a name or an address.</param>
     [HttpGet, Problems(ProblemCodes.ValidationFailed)]
-    public async Task<PeopleList> FindAsync([FromQuery] string q, CancellationToken cancellationToken) => new(await people.FindAsync(Scope, q, cancellationToken));
+    public Task<PeopleList> FindAsync([FromQuery] string q, CancellationToken cancellationToken) => people.FindAsync(Scope, q, cancellationToken);
 
     /// <summary>Takes somebody out of the suggestions.</summary>
     [HttpDelete("{address}"), EnableRateLimiting(RateLimits.Write)]

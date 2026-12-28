@@ -17,7 +17,7 @@ public interface ISenderRepository
 
     Task<SenderOptions> DeleteSignatureAsync(Guid id, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<MailAddress>> FindPeopleAsync(string text, CancellationToken cancellationToken);
+    Task<PeopleList> FindPeopleAsync(string text, CancellationToken cancellationToken);
 
     Task ForgetPersonAsync(string address, CancellationToken cancellationToken);
 }

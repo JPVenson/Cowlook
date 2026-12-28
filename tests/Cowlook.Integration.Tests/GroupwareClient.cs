@@ -100,6 +100,9 @@ internal sealed class GroupwareClient(CowlookServer server, TestUser user, HttpC
     public Task<string> FindCalendarPathAsync() => server.Services.InScopeAsync(User.Scope, async services =>
         (await services.GetRequiredService<ICalendarRepository>().ListAsync(User.Scope, _token)).Single(calendar => calendar.Id.Value == Calendar.Id).Listed.RemoteKey.TrimStart('/'));
 
+    public Task<string> FindAddressBookPathAsync() => server.Services.InScopeAsync(User.Scope, async services =>
+        (await services.GetRequiredService<IContactRepository>().ListBooksAsync(User.Scope, _token))[0].Listed.RemoteKey.TrimStart('/'));
+
     public static EventTime Day(int year, int month, int day) => new("date", Date: new DateOnly(year, month, day));
 
     public static EventTime At(string local, string zone = "Europe/Berlin") => new("zoned", local, zone);

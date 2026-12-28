@@ -21,8 +21,8 @@ public sealed class HttpSenderRepository(ApiClient api) : ISenderRepository
     public Task<SenderOptions> DeleteSignatureAsync(Guid id, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Delete, $"{Routes.Signatures}/{id}", body: null, CowlookJsonContext.Default.SenderOptions, cancellationToken);
 
-    public async Task<IReadOnlyList<MailAddress>> FindPeopleAsync(string text, CancellationToken cancellationToken) =>
-        (await api.GetAsync($"{Routes.People}?q={Uri.EscapeDataString(text)}", CowlookJsonContext.Default.PeopleList, cancellationToken)).Items;
+    public Task<PeopleList> FindPeopleAsync(string text, CancellationToken cancellationToken) =>
+        api.GetAsync($"{Routes.People}?q={Uri.EscapeDataString(text)}", CowlookJsonContext.Default.PeopleList, cancellationToken);
 
     public Task ForgetPersonAsync(string address, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Delete, $"{Routes.People}/{Uri.EscapeDataString(address)}", cancellationToken);

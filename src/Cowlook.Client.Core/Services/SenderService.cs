@@ -53,7 +53,7 @@ public sealed class SenderService(ISenderRepository repository, ClientSession se
         }
     }
 
-    public async Task<IReadOnlyList<MailAddress>> FindPeopleAsync(string text, CancellationToken cancellationToken)
+    public async Task<PeopleList> FindPeopleAsync(string text, CancellationToken cancellationToken)
     {
         try
         {
@@ -63,7 +63,7 @@ public sealed class SenderService(ISenderRepository repository, ClientSession se
         {
             // Suggestions are an extra. A typed address works without them.
             session.EndIfRefused(exception);
-            return [];
+            return new([], []);
         }
     }
 

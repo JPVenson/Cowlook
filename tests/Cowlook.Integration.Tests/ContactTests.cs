@@ -117,6 +117,19 @@ public sealed class ContactTests(CowlookServer server)
         // The name comes from the contact, and somebody whose domain begins like that is not meant.
         var found = await client.GetAsync("people?q=an", Contract.PeopleList);
         Assert.Equal([new("Anton Contact", "anton@example.org"), new("Andy Used", "andy@example.org"), new MailAddress("Anna Writer", "anna@writer.example")], found.Items);
+        Assert.Empty(found.Groups);
+    }
+
+    [Fact]
+    public async Task A_distribution_list_is_found_with_everybody_who_has_an_address()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var anton = await client.SendAsync("POST", "contacts", new(Guid.CreateVersion7(), null, new(new("Anton", "Contact"), Emails: [new("anton@example.org")])), Contract.ContactCreateRequest, Contract.ContactDetail);
+        await DavServer.Current.PutAsync(client.User.Address, $"{await client.FindAddressBookPathAsync()}crew.vcf",
+            $"BEGIN:VCARD\r\nVERSION:4.0\r\nKIND:group\r\nUID:crew\r\nFN:Harbour crew\r\nMEMBER:urn:uuid:{anton.Summary.ContactId}\r\nMEMBER:mailto:berta@example.org\r\nEND:VCARD\r\n", "text/vcard; charset=utf-8");
+        await client.SynchronizeAsync();
+        var group = Assert.Single((await client.GetAsync("people?q=harb", Contract.PeopleList)).Groups);
+        Assert.Equal(("Harbour crew", "anton@example.org berta@example.org"), (group.Name, string.Join(' ', group.Members.Select(member => member.Address).Order(StringComparer.Ordinal))));
     }
 
     [Fact]

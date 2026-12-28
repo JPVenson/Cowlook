@@ -21,14 +21,23 @@
         @if (found.Count > 0)
         {
             <div class="cl-suggestions" role="listbox" id="@($"cl-{Name}-list")" aria-label="@Text["Suggestions"]">
-                @foreach (var (index, person) in found.Index())
+                @foreach (var (index, choice) in found.Index())
                 {
                     <div role="option" id="@($"cl-{Name}-{index}")" class="cl-suggestion @(index == highlighted ? "cl-highlighted" : "")" aria-selected="@(index == highlighted ? "true" : "false")"
-                         data-cl-command="compose.takeSuggestion" @onmousedown:preventDefault @onclick="() => TakeAsync(person)" @onclick:stopPropagation>
+                         data-cl-command="compose.takeSuggestion" @onmousedown:preventDefault @onclick="() => TakeAsync(choice)" @onclick:stopPropagation>
+                        @if (choice.Group is { } group)
+                        {
+                            <span class="cl-avatar" aria-hidden="true"><Icon Name="people" /></span>
+                            <span><strong class="cl-truncate">@group.Name</strong><small class="cl-truncate">@string.Join(", ", group.Members.Select(member => member.Name ?? member.Address))</small></span>
+                        }
+                        else
+                        {
+                        var person = choice.People[0];
                         <Avatar Name="@(person.Name ?? person.Address)" Address="@person.Address" />
                         <span><strong class="cl-truncate">@(person.Name ?? person.Address)</strong><small class="cl-truncate">@person.Address</small></span>
                         <button type="button" class="cl-icon-button" tabindex="-1" title="@Text["ForgetPerson"]" aria-label="@Text["ForgetPerson"]" data-cl-command="compose.forgetSuggestion"
-                                @onmousedown:preventDefault @onclick="() => ForgetAsync(person)" @onclick:stopPropagation><Icon Name="close" /></button>
+                                @onmousedown:preventDefault @onclick="() => ForgetAsync(choice)" @onclick:stopPropagation><Icon Name="close" /></button>
+                        }
                     </div>
                 }
             </div>

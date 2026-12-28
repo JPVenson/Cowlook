@@ -47,7 +47,7 @@ public sealed partial class SearchBox
         }
 
         // Only a single word can be a person. A condition is one already.
-        people = text.Trim() is { Length: > 1 } word && !word.Contains(':', StringComparison.Ordinal) ? [.. (await Senders.FindPeopleAsync(word, CancellationToken.None)).Take(4)] : [];
+        people = text.Trim() is { Length: > 1 } word && !word.Contains(':', StringComparison.Ordinal) ? [.. (await Senders.FindPeopleAsync(word, CancellationToken.None)).Items.Take(4)] : [];
     }
 
     private async Task TakeAsync(Choice choice)

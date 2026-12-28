@@ -14,7 +14,7 @@ public sealed partial class RecipientField : IAsyncDisposable
 
     private string typed = "";
     private int highlighted;
-    private IReadOnlyList<MailAddress> found = [];
+    private IReadOnlyList<Choice> found = [];
     private CancellationTokenSource? search;
     private DotNetObjectReference<RecipientField>? reference;
     private ScriptModule? module;
@@ -112,10 +112,15 @@ public sealed partial class RecipientField : IAsyncDisposable
         var people = await Senders.FindPeopleAsync(wanted, token);
         if (!token.IsCancellationRequested)
         {
-            found = [.. people.Where(person => !IsPresent(person)).Take(6)];
+            // A list is taken as its members. Those who are there already stay as they are.
+            found =
+            [
+                .. people.Groups.Where(group => !group.Members.All(IsPresent)).Select(group => new Choice(group.Members, group)),
+                .. people.Items.Where(person => !IsPresent(person)).Take(6).Select(person => new Choice([person]))
+            ];
 
             // Somebody who types a whole address means exactly that one.
-            highlighted = RecipientParser.IsAddress(wanted) && found.All(person => !person.Address.Equals(wanted, StringComparison.OrdinalIgnoreCase)) ? -1 : 0;
+            highlighted = RecipientParser.IsAddress(wanted) && found.All(choice => !choice.People[0].Address.Equals(wanted, StringComparison.OrdinalIgnoreCase)) ? -1 : 0;
         }
     }
 
@@ -146,7 +151,7 @@ public sealed partial class RecipientField : IAsyncDisposable
         }
     }
 
-    private Task TakeAsync(MailAddress person) => AddAsync([person]);
+    private Task TakeAsync(Choice choice) => AddAsync(choice.People);
 
     private async Task AddAsync(IReadOnlyList<MailAddress> people)
     {
@@ -181,10 +186,10 @@ public sealed partial class RecipientField : IAsyncDisposable
         _ => Task.CompletedTask
     };
 
-    private async Task ForgetAsync(MailAddress person)
+    private async Task ForgetAsync(Choice choice)
     {
-        found = [.. found.Where(other => other != person)];
-        await Senders.ForgetPersonAsync(person.Address);
+        found = [.. found.Where(other => other != choice)];
+        await Senders.ForgetPersonAsync(choice.People[0].Address);
     }
 
     private Task LeaveAsync()
@@ -192,4 +197,8 @@ public sealed partial class RecipientField : IAsyncDisposable
         IsFocused = false;
         return CommitAsync();
     }
+
+    /// <param name="People">Whom the choice adds.</param>
+    /// <param name="Group">The distribution list, or null for one person.</param>
+    private sealed record Choice(IReadOnlyList<MailAddress> People, PeopleGroup? Group = null);
 }
