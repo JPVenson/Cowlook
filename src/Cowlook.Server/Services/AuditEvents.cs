@@ -42,6 +42,9 @@ internal static class AuditEvents
     /// <summary>A backup was put back.</summary>
     public const string RestoreFinalized = "restore.finalized";
 
+    /// <summary>The operator has asked for the protocol of a mailbox. The detail says which one.</summary>
+    public const string TraceStarted = "trace.started";
+
     /// <summary>Everything cowlook had of a person was removed.</summary>
     public const string PrincipalRemoved = "principal.removed";
 

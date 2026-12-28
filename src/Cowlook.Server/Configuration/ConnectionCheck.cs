@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Cowlook.Core.Broker;
+using Cowlook.Core.Configuration;
 using Cowlook.Core.Mail;
 using Cowlook.Persistence;
 using Cowlook.Server.Services.Development;
@@ -45,17 +46,22 @@ internal static class ConnectionCheck
         {
             output.WriteLine(result.Problem is null
                 ? $"  ok       {result.Service,-14} {result.Endpoint}"
-                : $"{(result.Service == Database ? 'E' : 'W')} {CodeOf(result)} {result.Service,-14} {(result.Endpoint.Length == 0 ? "" : $"{result.Endpoint}: ")}{result.Problem}");
+                : $"{(result.Service == Database && result.Failure != ProbeFailure.OtherBackEnd ? 'E' : 'W')} {CodeOf(result)} {result.Service,-14} {(result.Endpoint.Length == 0 ? "" : $"{result.Endpoint}: ")}{result.Problem}");
         }
 
         var failed = results.Count(result => result.Problem is not null);
         output.WriteLine(failed == 0 ? $"Result: all {results.Count} work." : $"Result: {failed} of {results.Count} do not work (exit code {ExitCodes.Unavailable}).");
     }
 
+    /// <summary>The id is part of every account, so another one makes everybody a new person.</summary>
+    public static string DescribeOther(string backEndId, int accounts) =>
+        $"has {accounts} accounts of the back end \"{backEndId}\", which the configuration does not name. They are deleted after 7 days. If it only got another id, give it the old one back";
+
     /// <summary>Documented in architecture/12, section 6.2.</summary>
     private static string CodeOf(ServiceProbe result) => (result.Service, result.Failure) switch
     {
         (_, ProbeFailure.None) => "",
+        (_, ProbeFailure.OtherBackEnd) => "CFG305",
         (Database, ProbeFailure.Unexpected) => "PRB501",
         (Database, _) => "PRB500",
         (Broker, _) => "PRB519",
@@ -74,9 +80,12 @@ internal static class ConnectionCheck
         try
         {
             await using var scope = provider.CreateAsyncScope();
-            var (applied, newest) = await scope.ServiceProvider.GetRequiredService<IDatabaseStartup>().GetSchemaAsync(limit.Token);
+            var startup = scope.ServiceProvider.GetRequiredService<IDatabaseStartup>();
+            var (applied, newest) = await startup.GetSchemaAsync(limit.Token);
+            var others = applied == newest && provider.GetService<BackEndOptions>() is { } backEnd ? await startup.ListOtherBackEndsAsync(backEnd.Id, limit.Token) : [];
             return
             [
+                .. others.Select(other => new ServiceProbe(Database, "", DescribeOther(other.BackEndId, other.Accounts), ProbeFailure.OtherBackEnd)),
                 applied is null ? new(Database, $"{Endpoint}, empty: the first start fills it")
                     : applied == newest ? new(Database, $"{Endpoint}, schema {applied}")
 

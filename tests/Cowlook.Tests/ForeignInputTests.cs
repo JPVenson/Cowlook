@@ -96,7 +96,7 @@ public sealed class ForeignInputTests
         for (var round = 0; round < 3_000; round++)
         {
             var text = string.Concat(Enumerable.Range(0, random.Next(1, 30)).Select(_ => lines[random.Next(lines.Length)] + (random.Next(6) == 0 ? "" : "\r\n")));
-            await using var session = new SmtpSession(new Script(Encoding.UTF8.GetBytes(text)));
+            await using var session = new SmtpSession(new Script(Encoding.UTF8.GetBytes(text)), trace: null);
             try
             {
                 await session.OpenAsync(new("me", "secret-password", "grant"), "localhost", TestContext.Current.CancellationToken);
@@ -110,7 +110,7 @@ public sealed class ForeignInputTests
             }
         }
 
-        await using var quiet = new SmtpSession(new Script("250 ok\r\n"u8.ToArray()));
+        await using var quiet = new SmtpSession(new Script("250 ok\r\n"u8.ToArray()), trace: null);
         await Assert.ThrowsAsync<ArgumentException>(() => quiet.MailFromAsync("a@b.test>\r\nRCPT TO:<c@d.test", null, TestContext.Current.CancellationToken));
     }
 

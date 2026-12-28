@@ -9,12 +9,13 @@ namespace Cowlook.Server.Services.Operations;
 
 /// <summary>Collects what works and what does not. It asks everybody else and decides nothing.</summary>
 internal sealed class StatusReader(
-    IServiceScopeFactory scopes, IEnumerable<IMailServerProbe> mailServer, IMailboxEngine engine, GrantSynchronizer grants, StorageGuard storage, MessageCache cache,
-    RetentionJob retention, BackupInspector backups, ChangeHub hub, BackEndOptions backEnd, VersionCheck versions, TimeProvider clock)
+    IServiceScopeFactory scopes, IEnumerable<IMailServerProbe> mailServer, IMailboxEngine engine, ConnectionBudget connections, GrantSynchronizer grants, StorageGuard storage, MessageCache cache,
+    RetentionJob retention, BackupInspector backups, ChangeHub hub, BackEndOptions backEnd, VersionCheck versions, ProtocolTrace traces, TimeProvider clock)
 {
     private static readonly TimeSpan LateSend = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan OldBackup = TimeSpan.FromHours(36);
     private static readonly TimeSpan LateCleanUp = TimeSpan.FromHours(3);
+    private static readonly TimeSpan RecentWait = TimeSpan.FromMinutes(15);
 
     private readonly DateTimeOffset _startedAt = clock.GetUtcNow();
 
@@ -42,7 +43,7 @@ internal sealed class StatusReader(
             ? (await Task.WhenAll(mailServer.Select(probe => probe.ProbeAsync(cancellationToken)))).SelectMany(probes => probes).Select(probe =>
                 new SystemCheck($"mail server, {probe.Service}", probe.Problem is null ? SystemCheck.Ok : SystemCheck.Failed, probe.Problem is null ? probe.Endpoint : $"{probe.Endpoint}: {probe.Problem}"))
             : []);
-        checks.Add(CheckAccounts(activities.Count, failing));
+        checks.Add(CheckAccounts(activities.Count, failing, now));
         checks.Add(CheckBroker());
         checks.Add(CheckStorage());
         checks.Add(store?.OldestDueSend is { } due && now - due > LateSend
@@ -53,16 +54,19 @@ internal sealed class StatusReader(
             : new("clean-up", SystemCheck.Ok, retention.LastSuccess is { } success ? $"last at {success:u}" : "waits for its first turn"));
         checks.Add(CheckBackup(backup, now));
         checks.Add(versions.Describe());
+        checks.AddRange(traces.End is { } end && now < end ? [new SystemCheck("protocol trace", SystemCheck.Notice, $"is written until {end:u}")] : []);
 
         var numbers = store is null ? null : new SystemNumbers(store.Principals, store.Sessions, store.Grants, hub.CountStreams(), activities.Count, failing,
-            store.WaitingSends, store.UndecidedSends, store.DatabaseBytes, isThorough ? cache.CountBytes() : null, storage.FreeBytes,
+            connections.Used, connections.Limit,            store.WaitingSends, store.UndecidedSends, store.DatabaseBytes, isThorough ? cache.CountBytes() : null, storage.FreeBytes,
             backup is { } time ? Math.Round((now - time).TotalHours, 1) : null);
         return new(checks.All(check => check.IsHealthy) ? SystemStatus.Ok : SystemStatus.Degraded, BuildInfo.Id, _startedAt, checks, numbers);
     }
 
-    private static SystemCheck CheckAccounts(int connected, int failing) => failing != 0 && failing == connected
+    private SystemCheck CheckAccounts(int connected, int failing, DateTimeOffset now) => failing != 0 && failing == connected
         ? new("mailboxes", SystemCheck.Degraded, $"none of the {connected} that are in use can connect")
-        : new("mailboxes", SystemCheck.Ok, $"{connected} in use, {failing} of them cannot connect");
+        : now - connections.LastWait < RecentWait
+            ? new("mailboxes", SystemCheck.Notice, $"{connected} in use, {failing} of them cannot connect. All {connections.Limit} connections were taken, so new mail shows later for some (Imap:MaxConnections)")
+            : new("mailboxes", SystemCheck.Ok, $"{connected} in use, {failing} of them cannot connect, {connections.Used} of {connections.Limit} connections");
 
     private SystemCheck CheckBroker() => !backEnd.IsMailcow
         ? new("broker", SystemCheck.Off, "there is none without mailcow")

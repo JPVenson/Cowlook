@@ -159,6 +159,9 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("Cowlook:BackEnds:mailcow:Type", "imap");
         builder.UseSetting("Cowlook:BackEnds:mailcow:Hostname", "localhost");
         builder.UseSetting("Cowlook:BackEnds:mailcow:Imap:Port", $"{Mail.Imap.Port}");
+
+        // Every test invents people who stay connected for a while. No installation has as many at the same time.
+        builder.UseSetting("Cowlook:BackEnds:mailcow:Imap:MaxConnections", "10000");
         builder.UseSetting("Cowlook:BackEnds:mailcow:Smtp:Port", $"{Submission.Port}");
         builder.UseSetting("Cowlook:BackEnds:mailcow:Sieve:Port", $"{Mail.Sieve.Port}");
         builder.UseSetting("Cowlook:BackEnds:mailcow:Dav:BaseUrl", Calendars.BaseUrl.AbsoluteUri);

@@ -284,6 +284,40 @@ public sealed class ReliabilityTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task More_people_than_connections_can_all_read_their_mail()
+    {
+        const int Limit = 3;
+        await using var host = Hook(await server.CreateDatabaseAsync(), ("Cowlook:BackEnds:mailcow:Imap:MaxConnections", $"{Limit}"));
+        var (stores, budget) = (host.Services.GetRequiredService<CountingStores>(), host.Services.GetRequiredService<ConnectionBudget>());
+        Assert.Equal(Limit, budget.Limit);
+        var users = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => TestUser.SignInAsync(host)));
+        var most = 0;
+        using var watching = CancellationTokenSource.CreateLinkedTokenSource(_token);
+        var watch = Task.Run(async () =>
+        {
+            while (!watching.IsCancellationRequested)
+            {
+                most = Math.Max(most, stores.Created.Count(store => store.IsConnected));
+                await Task.Delay(5, CancellationToken.None);
+            }
+        }, _token);
+        for (var round = 0; round < 3; round++)
+        {
+            await Task.WhenAll(users.Select(user => user.DeliverAsync(host, "INBOX", WithFile($"Round {round}"))));
+        }
+
+        await watching.CancelAsync();
+        await watch;
+        Assert.InRange(most, 1, Limit);
+        Assert.NotNull(budget.LastWait);
+        foreach (var user in users)
+        {
+            using var browser = user.OpenBrowser(host);
+            Assert.Equal("Round 2", (await FindFirstAsync(browser, "inbox")).Subject);
+        }
+    }
+
+    [Fact]
     public async Task Work_for_an_account_that_was_just_closed_is_answered_at_once()
     {
         var user = await TestUser.SignInAsync(server);
@@ -399,7 +433,7 @@ public sealed class ReliabilityTests(CowlookServer server)
         return (user, browser, draft);
     }
 
-    private WebApplicationFactory<Program> Hook(string database) => server.StartAnother(database).WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+    private WebApplicationFactory<Program> Hook(string database, params (string Key, string Value)[] settings) => server.StartAnother(database, null, settings).WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
     {
         var (stores, transport) = (services.Last(service => service.ServiceType == typeof(IMailStoreFactory)), services.Last(service => service.ServiceType == typeof(IMailTransport)));
         services.AddSingleton(provider => new CountingStores((IMailStoreFactory)Create(provider, stores)));

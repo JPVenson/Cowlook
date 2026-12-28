@@ -143,9 +143,9 @@ public sealed partial class SecurityTests(CowlookServer server)
     {
         using var log = new LogRecorder();
         var database = await server.CreateDatabaseAsync();
-        await using var host = server.StartAnother(database, null, ("Logging:LogLevel:Cowlook", "Trace"))
-            .WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddSingleton<ILoggerProvider>(log)));
         var address = $"{Guid.NewGuid():N}@example.test";
+        await using var host = server.StartAnother(database, null, ("Logging:LogLevel:Cowlook", "Trace"), ("Cowlook:Diagnostics:ProtocolTrace:Accounts:0", address.ToUpperInvariant()))
+            .WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddSingleton<ILoggerProvider>(log)));
         var letter = MailServer.Letter("canary-subject", "canary-text https://canary-link.example/?canary-query", "canary-name <canary-sender@example.org>");
         letter.Body = new Multipart("mixed") { new TextPart("html") { Text = "<p>canary-text</p><img src=\"https://canary-picture.example/a.png?canary-query\" width=90 height=90>" }, Attachment("canary-file.txt", [65]) };
         await server.Mail.DeliverAsync(address, "INBOX", letter);
@@ -199,6 +199,9 @@ public sealed partial class SecurityTests(CowlookServer server)
             answers.Append(await failed.Content.ReadAsStringAsync(_token));
         }
 
+        var account = (await browser.GetFromJsonAsync("api/v1/folders", CowlookJsonContext.Default.FolderListResponse, _token))!.Items[0].AccountId;
+        using var rules = await browser.GetAsync($"api/v1/accounts/{account}/rules", _token);
+        Assert.Equal(HttpStatusCode.OK, rules.StatusCode);
         await browser.PostAsync("api/v1/sessions/actions/end-all", null, _token);
         await host.DisposeAsync();
 
@@ -211,6 +214,13 @@ public sealed partial class SecurityTests(CowlookServer server)
         Assert.Contains(written, line => line.Category == "Cowlook.Audit" && line.Text.Contains("session.signed-in", StringComparison.Ordinal));
         Assert.Contains(written, line => line.Category == "Cowlook.Audit" && line.Text.Contains("send.denied", StringComparison.Ordinal) && line.Text.Contains("other-sender@denied.test", StringComparison.Ordinal));
         string[] secrets = [MailServer.Password, "canary-mistyped", cookie, Convert.ToBase64String(Encoding.UTF8.GetBytes($"\0{address}\0{MailServer.Password}"))];
+
+        // The protocol of a mailbox names its folders and the people it writes to, but nothing of what is in a message.
+        var trace = await File.ReadAllTextAsync(Assert.Single(Directory.GetFiles(Path.Combine(server.DirectoryOf(database), "data", "traces"))), _token);
+        Assert.All([" imap#", " smtp#", " dav#", " sieve#", " AUTHENTICATE ***", "SELECT INBOX", "UID SEARCH … (", " FETCH … (", "MAIL FROM:<", "(the message, ", "PROPFIND "],
+            part => Assert.Contains(part, trace, StringComparison.Ordinal));
+        Assert.All(secrets.Concat(["canary-subject", "canary-text", "canary-name", "canary-sender", "canary-link", "canary-picture", "canary-file", "canary-search"]),
+            canary => Assert.DoesNotContain(canary, trace, StringComparison.Ordinal));
         foreach (var canary in secrets.Append("canary"))
         {
             Assert.DoesNotContain(written, line => line.Text.Contains(canary, StringComparison.OrdinalIgnoreCase));

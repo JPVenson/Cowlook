@@ -9,8 +9,8 @@ using Cowlook.Server.Services.Operations;
 namespace Cowlook.Server.Services.Sync;
 
 internal sealed partial class MailboxEngine(
-    IServiceScopeFactory scopes, IMailStoreFactory stores, RefusedCredentials refusals, StorageGuard storage, TimeProvider clock, ILoggerFactory loggers,
-    ILogger<MailboxEngine> logger, IEnumerable<IPresenceFollower> followers)
+    IServiceScopeFactory scopes, IMailStoreFactory stores, RefusedCredentials refusals, StorageGuard storage, ConnectionBudget budget, TimeProvider clock,
+    ILoggerFactory loggers,    ILogger<MailboxEngine> logger, IEnumerable<IPresenceFollower> followers)
     : BackgroundService, IMailboxEngine
 {
     /// <summary>How long an account stays connected after its owner was here last.</summary>
@@ -21,7 +21,7 @@ internal sealed partial class MailboxEngine(
     private static readonly TimeSpan VisitLength = TimeSpan.FromMinutes(1);
 
     private readonly ActorSet<AccountActor> _actors = new(
-        scope => new(scope, scopes, stores, refusals, storage, clock, loggers.CreateLogger<AccountActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength },
+        scope => new(scope, scopes, stores, refusals, storage, budget, clock, loggers.CreateLogger<AccountActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength },
         exception => LogStop(logger, exception));
     private readonly ConcurrentDictionary<PrincipalId, DateTimeOffset> _presence = new();
     private readonly ConcurrentDictionary<PrincipalId, Task> _activations = new();
@@ -74,8 +74,15 @@ internal sealed partial class MailboxEngine(
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
+        budget.Wanted -= MakeRoom;
         await base.StopAsync(cancellationToken);
         await _actors.CloseAsync();
+    }
+
+    public override Task StartAsync(CancellationToken cancellationToken)
+    {
+        budget.Wanted += MakeRoom;
+        return base.StartAsync(cancellationToken);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -99,6 +106,28 @@ internal sealed partial class MailboxEngine(
     }
 
     private bool IsPresent(PrincipalId principal, DateTimeOffset now) => _presence.TryGetValue(principal, out var last) && now - last <= Linger;
+
+    /// <summary>
+    /// Somebody needs a connection and there is none left. What is missed least goes first: one that has nothing to do, then a mailbox whose
+    /// owner has gone, then one that only waits for news.
+    /// </summary>
+    private void MakeRoom()
+    {
+        var now = clock.GetUtcNow();
+        var actors = _actors.Running.OrderBy(actor => _presence.GetValueOrDefault(actor.Scope.PrincipalId)).ToList();
+        if (actors.Exists(actor => actor.TryYield()))
+        {
+            return;
+        }
+
+        if (actors.Find(actor => actor.IsIdle && !IsPresent(actor.Scope.PrincipalId, now)) is { } left)
+        {
+            Drop(left.Scope);
+            return;
+        }
+
+        actors.Exists(actor => actor.TryStopWatching());
+    }
 
     private AccountActor GetActor(AccountScope scope) => _actors.GetOrStart(scope) ?? throw new BackEndUnavailableException("cowlook is stopping.");
 

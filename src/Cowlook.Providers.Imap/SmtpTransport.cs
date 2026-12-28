@@ -2,12 +2,13 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Credentials;
+using Cowlook.Core.Diagnostics;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Mail;
 
 namespace Cowlook.Providers.Imap;
 
-internal sealed class SmtpTransport(ServerConnector connector, EndpointOptions endpoint) : IMailTransport
+internal sealed class SmtpTransport(ServerConnector connector, EndpointOptions endpoint, IProtocolTrace? trace = null) : IMailTransport
 {
     /// <summary>What cowlook calls itself. It reveals no host name of the installation.</summary>
     private const string OwnName = "cowlook.invalid";
@@ -21,7 +22,7 @@ internal sealed class SmtpTransport(ServerConnector connector, EndpointOptions e
         var hasBegun = false;
         try
         {
-            await using var session = new SmtpSession(await connector.OpenAsync(endpoint, Silence, cancellationToken));
+            await using var session = new SmtpSession(await connector.OpenAsync(endpoint, Silence, cancellationToken), trace?.Open(credential.UserName, "smtp"));
             await session.OpenAsync(credential, OwnName, cancellationToken);
             var reply = await session.MailFromAsync(submission.From, submission.Size, cancellationToken);
             if (!reply.IsPositive)
@@ -70,7 +71,7 @@ internal sealed class SmtpTransport(ServerConnector connector, EndpointOptions e
     {
         try
         {
-            await using var session = new SmtpSession(await connector.OpenAsync(endpoint, Silence, cancellationToken));
+            await using var session = new SmtpSession(await connector.OpenAsync(endpoint, Silence, cancellationToken), trace?.Open(credential.UserName, "smtp"));
             await session.OpenAsync(credential, OwnName, cancellationToken);
             var (isAllowed, reply) = await AskAsync(session, candidate, credential.UserName, cancellationToken);
             if (isAllowed != true)

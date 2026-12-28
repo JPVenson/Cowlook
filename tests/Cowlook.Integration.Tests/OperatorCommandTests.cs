@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Cowlook.Persistence;
 using Cowlook.Server.Management;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Cowlook.Integration.Tests;
@@ -21,6 +23,12 @@ public sealed class OperatorCommandTests(CowlookServer server)
         {
             user = await TestUser.SignInAsync(before, MailServer.Letter("One"), MailServer.Letter("Two"));
             other = await TestUser.SignInAsync(before);
+
+            // Somebody gives the back end another id and is told what that means.
+            await using var scope = before.Services.CreateAsyncScope();
+            var startup = scope.ServiceProvider.GetRequiredService<IDatabaseStartup>();
+            Assert.Equal([("mailcow", 2)], await startup.ListOtherBackEndsAsync("mail", _token));
+            Assert.Empty(await startup.ListOtherBackEndsAsync("mailcow", _token));
         }
 
         using var cowlook = new OperatorProcess(server, database, root);

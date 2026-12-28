@@ -18,9 +18,13 @@ internal sealed record TestUser(string Name, PrincipalScope Scope, AccountScope 
 
     /// <summary>Signs in somebody nobody else in this run is. Their folders are known when this returns.</summary>
     /// <param name="letters">Mail that waits in the inbox, the oldest first.</param>
-    public static async Task<TestUser> SignInAsync(WebApplicationFactory<Program> server, params MimeMessage[] letters)
+    public static Task<TestUser> SignInAsync(WebApplicationFactory<Program> server, params MimeMessage[] letters) => SignInAsync(server, NewName(), letters);
+
+    public static string NewName() => Guid.NewGuid().ToString("N");
+
+    /// <summary>The same with a name the server has to know before, for example from its configuration.</summary>
+    public static async Task<TestUser> SignInAsync(WebApplicationFactory<Program> server, string name, params MimeMessage[] letters)
     {
-        var name = Guid.NewGuid().ToString("N");
         if (letters.Length != 0)
         {
             await MailServer.Current.DeliverAsync($"{name}@example.test", "INBOX", letters);

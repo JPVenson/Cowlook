@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
+using Cowlook.Core.Diagnostics;
 using Cowlook.Core.Rules;
 
 namespace Cowlook.Providers.Sieve.Protocol;
@@ -25,6 +26,9 @@ internal sealed class ManageSieveClient : IManageSieveClient
         _stream = Stream.Null;
         _reader = new ManageSieveReader(_stream, limits);
     }
+
+    /// <summary>Null if nobody wants to know what is said here.</summary>
+    public ITraceWriter? Trace { get; set; }
 
     public ManageSieveCapabilities Capabilities { get; private set; } = ManageSieveCapabilities.None;
 
@@ -75,7 +79,7 @@ internal sealed class ManageSieveClient : IManageSieveClient
         try
         {
             var response = await SendAsync(
-                new ManageSieveCommand("AUTHENTICATE").Text("PLAIN").Text(Convert.ToBase64String(secret)), cancellationToken);
+                new ManageSieveCommand("AUTHENTICATE").Text("PLAIN").Secret(Convert.ToBase64String(secret)), cancellationToken);
             if (response.Status == ResponseStatus.No)
             {
                 throw response.HasCode("TRYLATER")
@@ -230,6 +234,7 @@ internal sealed class ManageSieveClient : IManageSieveClient
 
         return GuardAsync(_limits.Command, async token =>
         {
+            Trace?.WriteClient(command.Shown);
             await _stream.WriteAsync(command.ToBytes(), token);
             return await ReadAsync(token);
         }, cancellationToken);
@@ -238,6 +243,7 @@ internal sealed class ManageSieveClient : IManageSieveClient
     private async Task<ManageSieveResponse> ReadAsync(CancellationToken cancellationToken)
     {
         var response = await _reader.ReadResponseAsync(cancellationToken);
+        Trace?.WriteServer($"{response.Status}{(response.Code is { } code ? $" ({code})" : "")} {response.Text.ReplaceLineEndings(" | ")}");
         return response.Status == ResponseStatus.Bye
             ? throw new ManageSieveException(ManageSieveError.Unavailable, "The ManageSieve server ended the connection.", response.Text)
             : response;

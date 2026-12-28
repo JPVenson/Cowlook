@@ -2,13 +2,14 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Xml.Linq;
+using Cowlook.Core.Diagnostics;
 using Cowlook.Core.Providers;
 using Cowlook.Providers.Dav.Calendars;
 
 namespace Cowlook.Providers.Dav.Protocol;
 
 /// <summary>The requests of one account: its credential, its addresses and the check that a key belongs to it.</summary>
-internal sealed class DavSession(DavClient client, DavProfile profile, GroupwareAccount account)
+internal sealed class DavSession(DavClient client, DavProfile profile, GroupwareAccount account, ITraceWriter? trace = null)
 {
     // mailcow counts refused sign-ins towards a ban, so a refused secret is remembered. Only its hash is kept.
     private byte[]? _refused;
@@ -109,7 +110,7 @@ internal sealed class DavSession(DavClient client, DavProfile profile, Groupware
             throw new ProviderException(ProviderErrorKind.AuthenticationFailed, "This credential was refused before and is not sent again.");
         }
 
-        var response = await client.SendAsync(request, credential, cancellationToken);
+        var response = await SendAsync(request, credential, cancellationToken);
         if (response.Status == HttpStatusCode.Unauthorized)
         {
             _refused = hash;
@@ -118,6 +119,29 @@ internal sealed class DavSession(DavClient client, DavProfile profile, Groupware
         }
 
         return response;
+    }
+
+    /// <summary>What an entry contains is private, so the trace has addresses and lengths only.</summary>
+    private async Task<DavResponse> SendAsync(DavRequest request, GroupwareCredential credential, CancellationToken cancellationToken)
+    {
+        if (trace is null)
+        {
+            return await client.SendAsync(request, credential, cancellationToken);
+        }
+
+        var question = request.Xml is { } xml ? $", {xml.Name.LocalName}" : request.Text is { } text ? $", {text.Length} characters" : "";
+        trace.WriteClient($"{request.Method} {request.Path}{(request.Depth is { } depth ? $", depth {depth}" : "")}{question}{(request.IfMatch is { } version ? $", if it is {version}" : "")}");
+        try
+        {
+            var response = await client.SendAsync(request, credential, cancellationToken);
+            trace.WriteServer($"{(int)response.Status} for {request.Method} {response.Path}, {response.Body.Length} bytes{(response.ETag is { } tag ? $", version {tag}" : "")}");
+            return response;
+        }
+        catch (ProviderException exception)
+        {
+            trace.WriteServer($"no answer to {request.Method} {request.Path}: {exception.Kind}");
+            throw;
+        }
     }
 
     private async Task<DavHomes> ReadFixedHomesAsync(CancellationToken cancellationToken)

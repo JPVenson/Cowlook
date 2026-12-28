@@ -12,7 +12,7 @@ namespace Cowlook.Server.Services.Operations;
 /// their own. Every step can be repeated, so an end in the middle costs nothing.
 /// </summary>
 internal sealed partial class RetentionJob(
-    IServiceScopeFactory scopes, SystemScopeRunner runner, AccountCleaner cleaner, FileSweeper sweeper, BackEndOptions backEnd, RetentionOptions retention,
+    IServiceScopeFactory scopes, SystemScopeRunner runner, AccountCleaner cleaner, FileSweeper sweeper, ProtocolTrace traces, BackEndOptions backEnd, RetentionOptions retention,
     TimeProvider clock, ILogger<RetentionJob> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromHours(1);
@@ -68,6 +68,7 @@ internal sealed partial class RetentionJob(
         }
 
         await sweeper.SweepAsync(cancellationToken);
+        traces.DeleteOld();
         LastSuccess = clock.GetUtcNow();
     }
 

@@ -14,6 +14,9 @@ internal static partial class ConfigurationLog
         }
     }
 
+    [LoggerMessage(102, LogLevel.Warning, "CFG305 The database {Problem}.", EventName = "OtherBackEnd")]
+    public static partial void WriteOtherBackEnd(ILogger logger, string problem);
+
     [LoggerMessage(100, LogLevel.Information, "Configuration loaded for {PublicUrl}, back end {BackEnd}.", EventName = "ConfigurationLoaded")]
     private static partial void LogLoaded(ILogger logger, Uri publicUrl, string backEnd);
 

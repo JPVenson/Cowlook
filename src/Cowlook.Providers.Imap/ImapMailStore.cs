@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.Sockets;
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Credentials;
+using Cowlook.Core.Diagnostics;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Mail;
 using MailKit;
@@ -16,7 +17,7 @@ namespace Cowlook.Providers.Imap;
 /// A command that was cancelled halfway leaves MailKit without a usable connection, so tokens reach MailKit only while it
 /// connects and while it waits. Every failure of the protocol closes the connection; the caller opens a new one.
 /// </remarks>
-internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions endpoint) : Core.Mail.IMailStore
+internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions endpoint, IProtocolTrace? trace) : Core.Mail.IMailStore
 {
     private const MessageSummaryItems ListItems = MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.InternalDate
         | MessageSummaryItems.Size | MessageSummaryItems.Envelope | MessageSummaryItems.BodyStructure | MessageSummaryItems.References;
@@ -33,7 +34,7 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
         (FolderRights.CreateFolders, 'k'), (FolderRights.DeleteFolder, 'x'), (FolderRights.Delete, 't'), (FolderRights.Expunge, 'e'), (FolderRights.Administer, 'a')
     ];
 
-    private readonly ImapClient _client = new() { Timeout = 60_000 };
+    private readonly ImapClient _client = new(new ImapTrace()) { Timeout = 60_000 };
     private readonly Dictionary<string, FolderRights> _rights = new(StringComparer.Ordinal);
     private IMailFolder? _open;
 
@@ -42,6 +43,7 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
     public async Task ConnectAsync(BackEndCredential credential, CancellationToken cancellationToken)
     {
         var stream = await connector.OpenAsync(endpoint, Silence, cancellationToken);
+        ((ImapTrace)_client.ProtocolLogger).Writer = trace?.Open(credential.UserName, "imap");
         try
         {
             await _client.ConnectAsync(stream, endpoint.Host, endpoint.Port, SecureSocketOptions.None, cancellationToken);

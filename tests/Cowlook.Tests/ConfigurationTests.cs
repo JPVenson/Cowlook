@@ -485,11 +485,12 @@ public sealed class ConfigurationTests : IDisposable
             new("imap", "mail:993"), new("smtp", "mail:465", "?", ProbeFailure.UnknownName), new("sieve", "mail:4190", "?", ProbeFailure.NoConnection),
             new("dav", "mail:443", "?", ProbeFailure.Certificate), new("imap", "mail:143", "?", ProbeFailure.Unexpected), new("broker", "", "?", ProbeFailure.NoConnection),
             new("mailcow API", "mail", "?", ProbeFailure.KeyRefused), new("mailcow OAuth2", "mail", "?", ProbeFailure.ClientRefused),
-            new("database", "PostgreSQL", "?", ProbeFailure.NoConnection), new("database", "PostgreSQL", "?", ProbeFailure.Unexpected)
+            new("database", "PostgreSQL", "?", ProbeFailure.NoConnection), new("database", "PostgreSQL", "?", ProbeFailure.Unexpected),
+            new("database", "", "?", ProbeFailure.OtherBackEnd)
         ]);
         var lines = output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        Assert.Equal(["E PRB500 database", "E PRB501 database", "W PRB510 smtp", "W PRB511 sieve", "W PRB512 dav", "W PRB513 imap", "W PRB519 broker", "W PRB520 mailcow", "W PRB521 mailcow", "ok imap"],
+        Assert.Equal(["W CFG305 database", "E PRB500 database", "E PRB501 database", "W PRB510 smtp", "W PRB511 sieve", "W PRB512 dav", "W PRB513 imap", "W PRB519 broker", "W PRB520 mailcow", "W PRB521 mailcow", "ok imap"],
             lines[1..^1].Select(line => string.Join(' ', line.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(line.StartsWith("ok", StringComparison.Ordinal) ? 2 : 3))));
-        Assert.Equal("Result: 9 of 10 do not work (exit code 69).", lines[^1]);
+        Assert.Equal("Result: 10 of 11 do not work (exit code 69).", lines[^1]);
     }
 }

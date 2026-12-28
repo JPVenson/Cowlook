@@ -74,6 +74,11 @@ await using (var scope = app.Services.CreateAsyncScope())
     {
         return ExitCodes.Unavailable;
     }
+
+    foreach (var (id, accounts) in await database.ListOtherBackEndsAsync(backEnd.Id, app.Lifetime.ApplicationStopping))
+    {
+        ConfigurationLog.WriteOtherBackEnd(app.Logger, ConnectionCheck.DescribeOther(id, accounts));
+    }
 }
 
 if (options.Hosting.TrustedProxies.Count != 0)

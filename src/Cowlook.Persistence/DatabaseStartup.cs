@@ -1,3 +1,4 @@
+using Cowlook.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -35,6 +36,12 @@ internal sealed partial class DatabaseStartup(
 
     public async Task<(string? Applied, string Newest)> GetSchemaAsync(CancellationToken cancellationToken) =>
         ((await database.Database.GetAppliedMigrationsAsync(cancellationToken)).LastOrDefault(), database.Database.GetMigrations().Last());
+
+    public async Task<IReadOnlyList<(string BackEndId, int Accounts)>> ListOtherBackEndsAsync(string backEndId, CancellationToken cancellationToken) =>
+    [
+        .. (await database.Accounts.Unscoped("accounts of another back end").Where(row => row.BackEndId != backEndId)
+            .GroupBy(row => row.BackEndId).Select(group => new { group.Key, Count = group.Count() }).ToListAsync(cancellationToken)).Select(group => (group.Key, group.Count))
+    ];
 
     private async Task<bool> LockAndMigrateAsync(CancellationToken cancellationToken)
     {

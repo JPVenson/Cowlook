@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Cowlook.Contracts;
 using Cowlook.Core.Configuration;
+using Cowlook.Core.Diagnostics;
 using Cowlook.Core.Credentials;
 using Cowlook.Persistence;
 using Cowlook.Core.Broker;
@@ -91,8 +92,13 @@ internal static class ServerServiceCollectionExtensions
     {
         services.AddSingleton(backEnd);
         services.AddImapProvider(backEnd);
+        services.AddSingleton(options.Diagnostics);
+        services.AddSingleton<ProtocolTrace>();
+        services.AddSingleton<IProtocolTrace>(provider => provider.GetRequiredService<ProtocolTrace>());
+        services.AddHostedService(provider => provider.GetRequiredService<ProtocolTrace>());
         services.AddSingleton<ChangeHub>();
         services.AddScoped<ChangePublisher>();
+        services.AddSingleton(provider => new ConnectionBudget(backEnd.Imap.MaxConnections, provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<MailboxEngine>();
         services.AddSingleton<AccountCleaner>();
         services.AddSingleton<BackupInspector>();

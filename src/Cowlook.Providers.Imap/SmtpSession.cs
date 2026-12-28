@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Globalization;
 using System.Text;
 using Cowlook.Core.Credentials;
+using Cowlook.Core.Diagnostics;
 using Cowlook.Core.Errors;
 
 namespace Cowlook.Providers.Imap;
@@ -10,7 +11,7 @@ namespace Cowlook.Providers.Imap;
 /// The dialogue of a submission. cowlook leads it itself, because three things matter that a library hides: the message leaves
 /// exactly as it was stored, the moment before its first byte is known, and nobody receives anything unless everybody does.
 /// </summary>
-internal sealed class SmtpSession(Stream stream) : IAsyncDisposable
+internal sealed class SmtpSession(Stream stream, ITraceWriter? trace) : IAsyncDisposable
 {
     private const int MaxReplyLength = 64 * 1024;
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(60);
@@ -55,6 +56,7 @@ internal sealed class SmtpSession(Stream stream) : IAsyncDisposable
             throw new ArgumentException("A command is one line.", nameof(command));
         }
 
+        trace?.WriteClient(command.StartsWith("AUTH", StringComparison.Ordinal) ? "AUTH ***" : command);
         await stream.WriteAsync(Encoding.ASCII.GetBytes($"{command}\r\n"), cancellationToken);
         await stream.FlushAsync(cancellationToken);
         return await ReadAsync(CommandTimeout, cancellationToken);
@@ -72,6 +74,7 @@ internal sealed class SmtpSession(Stream stream) : IAsyncDisposable
         try
         {
             var isLineStart = true;
+            var sent = 0L;
             int read;
             while ((read = await message.ReadAsync(input)) != 0)
             {
@@ -88,7 +91,10 @@ internal sealed class SmtpSession(Stream stream) : IAsyncDisposable
                 }
 
                 await stream.WriteAsync(output.AsMemory(0, length));
+                sent += length;
             }
+
+            trace?.WriteClient($"(the message, {sent} bytes)");
 
             await stream.WriteAsync(Encoding.ASCII.GetBytes(isLineStart ? ".\r\n" : "\r\n.\r\n"));
             await stream.FlushAsync();
@@ -141,7 +147,9 @@ internal sealed class SmtpSession(Stream stream) : IAsyncDisposable
             text.Append(text.Length == 0 ? "" : "\n").Append(line.Length > 4 ? line[4..] : "");
             if (line.Length == 3 || line[3] != '-')
             {
-                return new(code, text.ToString());
+                var reply = new SmtpReply(code, text.ToString());
+                trace?.WriteServer($"{reply.Code} {reply.Text.ReplaceLineEndings(" | ")}");
+                return reply;
             }
         }
     }

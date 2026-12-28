@@ -26,10 +26,15 @@ internal sealed partial class AccountActor : IAsyncDisposable
     private static readonly TimeSpan AfterRefusal = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan AfterTrouble = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>How often an account is looked at that has no connection to wait for news.</summary>
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan PatienceForConnection = TimeSpan.FromSeconds(5);
+
     private readonly IServiceScopeFactory _scopes;
     private readonly IMailStoreFactory _stores;
     private readonly RefusedCredentials _refusals;
     private readonly StorageGuard _storage;
+    private readonly ConnectionBudget _budget;
     private readonly TimeProvider _clock;
     private readonly ILogger<AccountActor> _logger;
     private readonly PriorityQueue<Job, (JobPriority, long)> _jobs = new();
@@ -41,18 +46,21 @@ internal sealed partial class AccountActor : IAsyncDisposable
     private readonly Task _watch;
 
     private IMailStore? _store;
+    private IDisposable? _slot;
+    private CancellationTokenSource? _watching;
     private DateTimeOffset _openedAt;
     private long _number;
-    private bool _isSyncQueued, _isRenewalWanted, _isClosed;
+    private bool _isSyncQueued, _isRenewalWanted, _isClosed, _isBusy, _isYieldWanted;
     private int _failures;
     private DateTimeOffset _nextAttempt;
     private DateTimeOffset _nextRepeat;
     private Exception? _lastFailure;
 
     public AccountActor(
-        AccountScope scope, IServiceScopeFactory scopes, IMailStoreFactory stores, RefusedCredentials refusals, StorageGuard storage, TimeProvider clock, ILogger<AccountActor> logger)
+        AccountScope scope, IServiceScopeFactory scopes, IMailStoreFactory stores, RefusedCredentials refusals, StorageGuard storage, ConnectionBudget budget,
+        TimeProvider clock, ILogger<AccountActor> logger)
     {
-        (Scope, _scopes, _stores, _refusals, _storage, _clock, _logger) = (scope, scopes, stores, refusals, storage, clock, logger);
+        (Scope, _scopes, _stores, _refusals, _storage, _budget, _clock, _logger) = (scope, scopes, stores, refusals, storage, budget, clock, logger);
         _reader = new(scope);
         _work = Task.Run(WorkAsync);
         _watch = Task.Run(WatchAsync);
@@ -64,6 +72,53 @@ internal sealed partial class AccountActor : IAsyncDisposable
     public DateTimeOffset KeepUntil { get; set; }
 
     public AccountActivity Activity { get; private set; } = new("starting");
+
+    /// <summary>Nobody waits for anything here. Fetching older mail does not count.</summary>
+    public bool IsIdle
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return !_isBusy && _jobs.Count == 0;
+            }
+        }
+    }
+
+    /// <summary>Gives up the connection for work, if nobody needs it. The next job opens another one.</summary>
+    /// <returns>Whether there was one to give up.</returns>
+    public bool TryYield()
+    {
+        lock (_gate)
+        {
+            if (_isBusy || _isYieldWanted || _jobs.Count != 0 || _slot is null)
+            {
+                return false;
+            }
+
+            _isYieldWanted = true;
+        }
+
+        _signal.Release();
+        return true;
+    }
+
+    /// <summary>Gives up the connection that waits for news. The account is looked at now and then instead, until there are enough again.</summary>
+    /// <returns>Whether there was one to give up.</returns>
+    public bool TryStopWatching()
+    {
+        lock (_gate)
+        {
+            if (_watching is not { IsCancellationRequested: false } watching)
+            {
+                return false;
+            }
+
+            // What it runs must not run under the lock.
+            _ = watching.CancelAsync();
+            return true;
+        }
+    }
 
     public Task<T> RunAsync<T>(JobPriority priority, Func<IMailStore, IServiceProvider, Task<T>> work, CancellationToken abandon)
     {
@@ -131,11 +186,7 @@ internal sealed partial class AccountActor : IAsyncDisposable
             job.Fail(NotActive());
         }
 
-        if (_store is not null)
-        {
-            await _store.DisposeAsync();
-        }
-
+        await CloseAsync();
         _stop.Dispose();
     }
 
@@ -166,7 +217,32 @@ internal sealed partial class AccountActor : IAsyncDisposable
     {
         lock (_gate)
         {
-            return _jobs.TryDequeue(out job!, out _);
+            return _isBusy = _jobs.TryDequeue(out job!, out _);
+        }
+    }
+
+    private bool TakeYield()
+    {
+        lock (_gate)
+        {
+            var isWanted = _isYieldWanted;
+            _isYieldWanted = false;
+            return isWanted;
+        }
+    }
+
+    private async ValueTask CloseAsync()
+    {
+        if (_store is not null)
+        {
+            await _store.DisposeAsync();
+            _store = null;
+        }
+
+        lock (_gate)
+        {
+            _slot?.Dispose();
+            _slot = null;
         }
     }
 
@@ -180,6 +256,11 @@ internal sealed partial class AccountActor : IAsyncDisposable
                 {
                     await RunAsync(job);
                 }
+            }
+            else if (TakeYield() || (_slot is not null && _budget.IsWanted))
+            {
+                // Asked to, or somebody began to wait while there was still work here.
+                await CloseAsync();
             }
             else if (_reader.HasGaps && (_store is { IsConnected: true } || (_reader.IsLookingForTrouble && _lastFailure is null)) && _storage.Level == StorageLevel.Normal)
             {
@@ -253,15 +334,17 @@ internal sealed partial class AccountActor : IAsyncDisposable
             return _store;
         }
 
-        if (_store is not null)
-        {
-            await _store.DisposeAsync();
-            _store = null;
-        }
-
+        await CloseAsync();
         if (_lastFailure is not null && _clock.GetUtcNow() < _nextAttempt)
         {
             throw new BackEndUnavailableException("The mail server could not be reached a moment ago.", _lastFailure);
+        }
+
+        var slot = await _budget.TakeAsync(PatienceForConnection, _stop.Token)
+            ?? throw new BackEndUnavailableException("cowlook has as many connections to the mail server as it may, and none became free.");
+        lock (_gate)
+        {
+            _slot = slot;
         }
 
         try
@@ -279,6 +362,12 @@ internal sealed partial class AccountActor : IAsyncDisposable
             Activity = new("reconnecting", "unavailable", exception is BackEndUnavailableException ? "back-end-unreachable" : "back-end-fault",
                 Activity.Since ?? _clock.GetUtcNow());
             LogConnection(Scope.AccountId.Value, exception.Message);
+            await CloseAsync();
+            throw;
+        }
+        catch
+        {
+            await CloseAsync();
             throw;
         }
     }
@@ -317,29 +406,72 @@ internal sealed partial class AccountActor : IAsyncDisposable
         }
     }
 
-    /// <summary>Waits for news on a connection of its own. At least once a minute all folders are compared.</summary>
+    /// <summary>
+    /// Waits for news on a connection of its own. At least once a minute all folders are compared. When there are not enough connections for
+    /// everybody, the account goes without this one and is looked at every other minute.
+    /// </summary>
     private async Task WatchAsync()
     {
         var pause = ShortestPause;
         while (!_stop.IsCancellationRequested)
         {
-            try
+            if (_budget.TryTakeForWatching() is not { } slot)
             {
-                await using var store = await OpenAsync();
-                pause = ShortestPause;
-                while (true)
-                {
-                    // The first call returns at once, after the connection has begun to see changes.
-                    await store.WaitForChangeAsync(WatchInterval, _stop.Token);
-                    _stop.Token.ThrowIfCancellationRequested();
-                    RequestSync();
-                }
+                await Task.Delay(PollInterval, _clock, _stop.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                RequestSync();
+                continue;
             }
-            catch (Exception exception) when (exception is not OutOfMemoryException)
+
+            Exception? failure;
+            using (slot)
             {
-                pause = exception is CredentialRefusedException ? AfterRefusal : pause;
+                failure = await WatchAsync(() => pause = ShortestPause);
+            }
+
+            if (failure is not null)
+            {
+                pause = failure is CredentialRefusedException ? AfterRefusal : pause;
                 await Task.Delay(pause, _stop.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
                 pause = TimeSpan.FromTicks(Math.Min(LongestPause.Ticks, pause.Ticks * 2));
+            }
+        }
+    }
+
+    /// <returns>Why it ended, or null if it was asked to.</returns>
+    private async Task<Exception?> WatchAsync(Action noteSuccess)
+    {
+        using var watching = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+        lock (_gate)
+        {
+            _watching = watching;
+        }
+
+        try
+        {
+            await using var store = await OpenAsync();
+            noteSuccess();
+            while (true)
+            {
+                // The first call returns at once, after the connection has begun to see changes.
+                await store.WaitForChangeAsync(WatchInterval, watching.Token);
+                watching.Token.ThrowIfCancellationRequested();
+                RequestSync();
+            }
+        }
+        catch (OperationCanceledException) when (watching.IsCancellationRequested)
+        {
+            // Somebody else needs the connection more, or the account stops.
+            return null;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            return exception;
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                _watching = null;
             }
         }
     }

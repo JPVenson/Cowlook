@@ -11,4 +11,10 @@ public interface IDatabaseStartup
     /// <summary>Names the last migration the database has, or null, and the last one this build knows.</summary>
     /// <exception cref="System.Data.Common.DbException">The database cannot be reached.</exception>
     Task<(string? Applied, string Newest)> GetSchemaAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Back ends of accounts that are not the one the configuration names, with the number of accounts. Somebody has given it another id,
+    /// and everybody would begin anew. It needs the current schema.
+    /// </summary>
+    Task<IReadOnlyList<(string BackEndId, int Accounts)>> ListOtherBackEndsAsync(string backEndId, CancellationToken cancellationToken);
 }

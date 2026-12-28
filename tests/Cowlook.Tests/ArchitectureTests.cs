@@ -46,7 +46,7 @@ public sealed partial class ArchitectureTests
         var sources = Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "src", "Cowlook.Persistence"), "*.cs", SearchOption.AllDirectories)
             .Where(path => Path.GetFileName(path) != "UnscopedQuery.cs").Select(File.ReadAllText).ToArray();
         Assert.All(sources, source => Assert.DoesNotContain("IgnoreQueryFilters", source, StringComparison.Ordinal));
-        Assert.Equal(["accounts nobody uses any more", "accounts of a back end at start-up",
+        Assert.Equal(["accounts nobody uses any more", "accounts of a back end at start-up", "accounts of another back end",
             "drafts nobody has written in", "drafts whose copy is out of date", "every token from before a restore", "folders that are gone for long",
             "how many grants the server holds", "how many messages wait", "how many people there are", "how many sessions are open", "messages of unknown fate that have arrived", "operations that ended long ago",
             "sessions past a time limit", "sessions that ended long ago", "the operator asks who is here", "what comes back from a snooze", "what is due to be sent", "what was on its way before a restore",

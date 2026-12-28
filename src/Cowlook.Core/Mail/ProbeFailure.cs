@@ -21,5 +21,8 @@ public enum ProbeFailure
     KeyRefused,
 
     /// <summary>mailcow does not accept the OAuth2 client.</summary>
-    ClientRefused
+    ClientRefused,
+
+    /// <summary>The store has accounts of a back end that the configuration does not name.</summary>
+    OtherBackEnd
 }

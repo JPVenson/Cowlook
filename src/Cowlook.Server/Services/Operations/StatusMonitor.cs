@@ -62,7 +62,7 @@ internal sealed partial class StatusMonitor(
         if (writesNumbers && status.Numbers is { } numbers)
         {
             LogNumbers(status.State, numbers.People, numbers.Sessions, numbers.Grants, numbers.Streams, numbers.Accounts, numbers.FailingAccounts,
-                numbers.WaitingSends, numbers.UndecidedSends, numbers.DatabaseBytes >> 20, numbers.FreeBytes >> 20, numbers.BackupAgeHours);
+                numbers.Connections, numbers.ConnectionLimit, numbers.WaitingSends, numbers.UndecidedSends, numbers.DatabaseBytes >> 20, numbers.FreeBytes >> 20, numbers.BackupAgeHours);
         }
     }
 
@@ -85,11 +85,11 @@ internal sealed partial class StatusMonitor(
     }
 
     [LoggerMessage(940, LogLevel.Information,
-        "{State}: {People} people, {Sessions} sessions, {Grants} grants, {Streams} streams, {Accounts} mailboxes in use ({FailingAccounts} failing), "
-        + "{WaitingSends} messages waiting ({UndecidedSends} undecided), database {DatabaseMiB} MiB, {FreeMiB} MiB free, backup {BackupAgeHours} hours old.",
+        "{State}: {People} people, {Sessions} sessions, {Grants} grants, {Streams} streams, {Accounts} mailboxes in use ({FailingAccounts} failing) "
+        + "with {Connections} of {ConnectionLimit} connections, {WaitingSends} messages waiting ({UndecidedSends} undecided), database {DatabaseMiB} MiB, {FreeMiB} MiB free, backup {BackupAgeHours} hours old.",
         EventName = "StatusSummary")]
     private partial void LogNumbers(string state, int people, int sessions, int grants, int streams, int accounts, int failingAccounts,
-        int waitingSends, int undecidedSends, long databaseMiB, long freeMiB, double? backupAgeHours);
+        int connections, int connectionLimit, int waitingSends, int undecidedSends, long databaseMiB, long freeMiB, double? backupAgeHours);
 
     [LoggerMessage(943, LogLevel.Error, "The state of the server could not be read.")]
     private partial void LogUnexpected(Exception exception);
