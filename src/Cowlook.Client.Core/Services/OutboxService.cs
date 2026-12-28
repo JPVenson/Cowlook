@@ -128,8 +128,12 @@ public sealed class OutboxService : IOutboxService
         }
     }
 
-    /// <summary>A failed attempt is history as soon as the same draft is sent again.</summary>
-    private bool IsLatest(OutboxItem item) => !_items.Any(other => other.DraftId == item.DraftId && other.CreatedAt > item.CreatedAt);
+    /// <summary>
+    /// A failed attempt is history as soon as the same draft is sent again. The times decide only between two failures, because the clock of
+    /// a server can step back, and then what was sent last looks older than what was taken back before it.
+    /// </summary>
+    private bool IsLatest(OutboxItem item) => item.State != "failed" || !_items.Any(other => other.DraftId == item.DraftId && other.Id != item.Id
+        && (other.State is not ("failed" or "canceled") || other.CreatedAt > item.CreatedAt));
 
     private void Replace(OutboxItem item)
     {
