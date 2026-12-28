@@ -307,21 +307,33 @@ public sealed class CalendarService : ICalendarService
             var patch = isSeries || target.IsAllDay
                 ? new EventPatch(EventTimes.Shift(based.Start, startBy, move.Start, Zone), EventTimes.Shift(based.End, endBy, move.End, Zone))
                 : new EventPatch(EventTimes.At(settled.Start, Zone), EventTimes.At(settled.End, Zone));
-            var request = new EventChangeRequest(patch, Zone, scope, scope == "all" ? null : target.OccurrenceKey, newEventId, exceptions);
-            try
-            {
-                return await ChangeAsync(target.EventId, request, overwrites ? null : etag, attempt);
-            }
-            catch (ApiException exception) when (exception.Problem?.Code == ProblemCodes.StateMismatch)
-            {
-                if (await FindUnchangedAsync(target, etag) is not { } newer)
-                {
-                    throw;
-                }
-
-                return await ChangeAsync(target.EventId, request, newer, attempt);
-            }
+            return await SendAsync(target, new(patch, Zone, scope, scope == "all" ? null : target.OccurrenceKey, newEventId, exceptions), overwrites, etag, attempt);
         });
+    }
+
+    public Task<EventResult> ChangeAsync(EventSummary target, EventPatch patch, string scope, bool overwrites = false)
+    {
+        Guid? newEventId = scope == "following" ? Guid.CreateVersion7() : null;
+        return WriteAsync(new(target.EventId, summary => IsInScope(summary, target, scope) ? Preview(summary, patch, default, default) : summary), target.Etag, (attempt, etag) =>
+            SendAsync(target, new(patch, Zone, scope, scope == "all" ? null : target.OccurrenceKey, newEventId), overwrites, etag, attempt));
+    }
+
+    /// <summary>Another version of the event is no reason to ask anybody if it still looks the same, for example because somebody has answered.</summary>
+    private async Task<EventDetail?> SendAsync(EventSummary target, EventChangeRequest request, bool overwrites, string? etag, int attempt)
+    {
+        try
+        {
+            return await ChangeAsync(target.EventId, request, overwrites ? null : etag, attempt);
+        }
+        catch (ApiException exception) when (exception.Problem?.Code == ProblemCodes.StateMismatch)
+        {
+            if (await FindUnchangedAsync(target, etag) is not { } newer)
+            {
+                throw;
+            }
+
+            return await ChangeAsync(target.EventId, request, newer, attempt);
+        }
     }
 
     public Task<EventResult> MoveToAsync(EventSummary target, Guid calendarId) =>
@@ -364,6 +376,8 @@ public sealed class CalendarService : ICalendarService
     /// <summary>The answer to a change that is repeated after a lost answer: whether the event already looks as wanted.</summary>
     private static bool Shows(EventDetail current, EventPatch patch) =>
         (patch.Title is null || patch.Title == current.Summary.Title)
+        && (patch.ShowAs is null || patch.ShowAs == current.Summary.ShowAs)
+        && (patch.Classification is null || patch.Classification == current.Summary.Classification)
         && (patch.Start is null || (patch.Start.Local, patch.Start.Date) == (current.Summary.Start.Local, current.Summary.Start.Date))
         && (patch.End is null || (patch.End.Local, patch.End.Date) == (current.Summary.End.Local, current.Summary.End.Date));
 
@@ -487,8 +501,8 @@ public sealed class CalendarService : ICalendarService
         return _months.Values.SelectMany(month => month.Items).Select(item => item.Event).FirstOrDefault(now => now.EventId == seen.EventId && now.OccurrenceKey == seen.OccurrenceKey) is { } found
             && found.Etag != etag && Look(found) == Look(seen) ? found.Etag : null;
 
-        static (string, string, string, string?, string, string) Look(EventSummary item) =>
-            (item.DisplayStart, item.DisplayEnd, item.Title, item.Location, item.ShowAs, item.Status);
+        static (string, string, string, string?, string, string, string) Look(EventSummary item) =>
+            (item.DisplayStart, item.DisplayEnd, item.Title, item.Location, item.ShowAs, item.Status, item.Classification);
     }
 
     /// <summary>The version after a change: as it was answered, or as it was read again where the answer says nothing.</summary>

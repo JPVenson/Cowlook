@@ -65,6 +65,9 @@
   <data name="Calendar.DismissAll" xml:space="preserve"><value>Alle schließen</value></data>
   <data name="Calendar.DismissNamed" xml:space="preserve"><value>Erinnerung an {0} schließen</value></data>
   <data name="Calendar.Edit" xml:space="preserve"><value>Bearbeiten</value></data>
+  <data name="Calendar.RenameEvent" xml:space="preserve"><value>Termin umbenennen</value></data>
+  <data name="Calendar.ShowFree" xml:space="preserve"><value>Als frei anzeigen</value></data>
+  <data name="Calendar.ShowBusy" xml:space="preserve"><value>Als gebucht anzeigen</value></data>
   <data name="Calendar.Duplicate" xml:space="preserve"><value>Duplizieren</value></data>
   <data name="Calendar.EditEvent" xml:space="preserve"><value>Termin bearbeiten</value></data>
   <data name="Calendar.EditSeries" xml:space="preserve"><value>Serie bearbeiten</value></data>

@@ -20,7 +20,7 @@ public sealed partial class ShortcutList
         ]),
         ("Calendar",
         [
-            ("n", "Calendar.NewEvent"), ("Enter", "Calendar.Open"), ("Space", "Calendar.PeekKey"), ("m", "Calendar.MoveWithKeys"), ("Del", "Delete"), ("Shift ← →", "Calendar.StepKey"),
+            ("n", "Calendar.NewEvent"), ("Enter", "Calendar.Open"), ("Space", "Calendar.PeekKey"), ("m", "Calendar.MoveWithKeys"), ("F2", "Calendar.RenameEvent"), ("Del", "Delete"), ("Shift ← →", "Calendar.StepKey"),
             ("Shift Alt Y", "Calendar.Today"), ("Shift Alt 1\u20115", "Calendar.View"), ("/", "Calendar.Search")
         ]),
         ("Tasks", [("n", "Todo.AddTask"), ("↑ ↓", "Todo.NextTask"), ("Alt ↑ ↓", "Todo.Rearrange"), ("Del", "Todo.Delete"), ("Esc", "Todo.CloseDetails"), ("/", "Todo.Search")]),

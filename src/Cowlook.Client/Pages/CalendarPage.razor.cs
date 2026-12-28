@@ -84,6 +84,9 @@ public sealed partial class CalendarPage : IDisposable
 
     /// <summary>The dialog is there for files that were dropped, perhaps on a calendar.</summary>
     private bool hasDropped;
+
+    /// <summary>The event that gets another title.</summary>
+    private CalendarItem? titled;
     private Guid? droppedInto;
 
     private DayOfWeek FirstDay => Settings.Calendar.FirstDay(Text.Culture);
@@ -396,7 +399,11 @@ public sealed partial class CalendarPage : IDisposable
 
         if (summary.CanEdit)
         {
+            var (isFree, isPrivate) = (summary.ShowAs == "free", summary.Classification != "normal");
             items.Add(new("calendar.event.edit", Text["Calendar.Edit"], () => EditAsync(item, null), "compose", StartsGroup: true));
+            items.Add(new("calendar.event.rename", $"{Text["Calendar.Rename"]}…", () => AskTitle(item)));
+            items.Add(new("calendar.event.showAs", Text[isFree ? "Calendar.ShowBusy" : "Calendar.ShowFree"], () => ChangeAsync(item, new(ShowAs: isFree ? "busy" : "free"))));
+            items.Add(new("calendar.event.private", Text["Calendar.Private"], () => ChangeAsync(item, new(Classification: isPrivate ? "normal" : "private")), "lock", IsChecked: isPrivate));
             items.Add(new("calendar.event.changeTime", Text["Calendar.ChangeTime"], () => ChangeTimeAsync(item), "clock"));
             items.Add(new("calendar.event.moveMode", Text["Calendar.MoveWithKeys"], () => BeginMoveAsync(item), "move"));
         }
@@ -504,6 +511,31 @@ public sealed partial class CalendarPage : IDisposable
         (moving, focusKey) = (null, move.Item.Key);
     }
 
+    private async Task ChangeAsync(CalendarItem item, EventPatch patch)
+    {
+        ClosePanels();
+        await dialogs.ChangeAsync(item, patch);
+        focusKey = item.Key;
+    }
+
+    private Task AskTitle(CalendarItem item)
+    {
+        ClosePanels();
+        (titled, panel) = (item, "Title");
+        Shell.Cover(this, true);
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task TitleAsync(string title)
+    {
+        ClosePanel();
+        if (titled is { } item && title != item.Event.Title)
+        {
+            await ChangeAsync(item, new(Title: title));
+        }
+    }
+
     /// <summary>Opens the form with a new event that is like this one. Nothing exists until it is saved.</summary>
     private async Task DuplicateAsync(CalendarItem item)
     {
@@ -584,6 +616,7 @@ public sealed partial class CalendarPage : IDisposable
         return args.Key switch
         {
             "Delete" when item.Event.CanEdit || item.Event.HasAttendees => DeleteAsync(item, null),
+            "F2" when item.Event.CanEdit && !item.IsPending => AskTitle(item),
             "m" or "M" when item.Event.CanEdit && !item.IsPending && view != CalendarView.Agenda => BeginMoveAsync(item),
             _ => Task.CompletedTask
         };

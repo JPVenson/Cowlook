@@ -654,6 +654,26 @@ async function checkCalendar(page, engine, screenshot) {
     await settled("2027-06-16", 690);
     await screenshot("calendar");
 
+    // Its menu changes one thing without the form, and F2 its title.
+    await event.click({button: "right"});
+    await command(page, "calendar.event.showAs").click();
+    await page.locator('.cl-surface .cl-event[data-cl-show="free"]:not(.cl-event-pending)', {hasText: title}).waitFor();
+    await event.click({button: "right"});
+    await command(page, "calendar.event.private").click();
+    await event.locator('.cl-event-icons svg').first().waitFor();
+    await settled("2027-06-16", 690);
+    await event.focus();
+    await page.keyboard.press("F2");
+    await page.locator(".cl-text-dialog input").fill(`${title} renamed`);
+    await page.keyboard.press("Enter");
+    await page.locator(".cl-surface .cl-event:not(.cl-event-pending)", {hasText: `${title} renamed`}).waitFor();
+    await event.focus();
+    await page.keyboard.press("F2");
+    await page.locator(".cl-text-dialog input").fill(title);
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(title => document.querySelector(".cl-surface .cl-event:not(.cl-event-pending) strong")?.innerText === title, title);
+    await settled("2027-06-16", 690);
+
     // With the control key it stays and gets a copy, which can be the pattern of another one.
     const stays = await event.boundingBox();
     const copy = page.locator('[data-cl-day="2027-06-18"] .cl-event:not(.cl-event-pending)', {hasText: title});

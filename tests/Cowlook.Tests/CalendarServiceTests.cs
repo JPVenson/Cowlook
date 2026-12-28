@@ -139,6 +139,21 @@ public sealed class CalendarServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task One_thing_changes_at_once_and_only_that_is_sent()
+    {
+        _repository.Stored = [Event("2026-12-15T09:00", "2026-12-15T10:00")];
+        await OpenAsync();
+        var item = _service.Items[0];
+        _repository.Gate = new();
+        var changing = _service.ChangeAsync(item.Event, new(Title: "Harbour", ShowAs: "free", Classification: "private"), "all");
+        Assert.Equal(("Harbour", "free", "private", item.Start, true), (_service.Items[0].Event.Title, _service.Items[0].Event.ShowAs, _service.Items[0].Event.Classification, _service.Items[0].Start, _service.Items[0].IsPending));
+        _repository.Gate.SetException(Refusal(403, ProblemCodes.PermissionDenied));
+        Assert.Equal(ProblemCodes.PermissionDenied, (await changing).Code);
+        Assert.Equal((item.Event.Title, false), (_service.Items[0].Event.Title, _service.Items[0].IsPending));
+        Assert.Equal((new EventPatch(Title: "Harbour", ShowAs: "free", Classification: "private"), "all"), (_repository.LastChange!.Set, _repository.LastChange.Scope));
+    }
+
+    [Fact]
     public async Task Scopes_reach_the_occurrences_they_mean()
     {
         var series = Guid.CreateVersion7();

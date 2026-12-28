@@ -97,6 +97,24 @@ public sealed partial class EventDialogs : IDisposable
         return (await ApplyAsync((exceptions, overwrites) => Calendar.MoveAsync(move, scope, exceptions, overwrites), !move.ChangesDay)).IsDone;
     }
 
+    /// <summary>Changes one thing without the form. The attendees hear only of what concerns them, which is the title.</summary>
+    public async Task<bool> ChangeAsync(CalendarItem item, EventPatch patch)
+    {
+        var summary = item.Event;
+        if ((summary.IsRecurring ? await AskScopeAsync(summary) : All) is not { } scope)
+        {
+            return false;
+        }
+
+        if (patch.Title is not null && summary is { HasAttendees: true, IsOrganizer: true } && SchedulingOf(summary)?.OrganizerMail == "server" && item.End > Calendar.Now
+            && !await ConfirmAsync(Text["Calendar.SendUpdate.title"], Text["Calendar.SendUpdate.text"], Text["Calendar.SendUpdate"]))
+        {
+            return false;
+        }
+
+        return (await ApplyAsync((_, overwrites) => Calendar.ChangeAsync(summary, patch, scope, overwrites))).IsDone;
+    }
+
     public async Task<bool> DeleteAsync(EventSummary summary, string? scope = null)
     {
         var isInvited = summary is { HasAttendees: true, IsOrganizer: false };

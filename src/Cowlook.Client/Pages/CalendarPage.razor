@@ -108,6 +108,10 @@
         {
             <CalendarDialog Source="changedSource" Colleague="@colleague" IsForFiles="hasDropped" Into="droppedInto" Closed="ClosePanel" />
         }
+        else if (panel == "Title" && titled is { } item)
+        {
+            <TextDialog Title="@Text["Calendar.RenameEvent"]" HasInput MaxLength="255" Value="@item.Event.Title" ConfirmLabel="@Text["Calendar.Save"]" Confirmed="TitleAsync" Cancelled="ClosePanel" />
+        }
         else if (panel == "Share" && renamed is { } own)
         {
             <CalendarShareDialog CalendarId="own.Id" Name="@own.Name" Closed="ClosePanel" />

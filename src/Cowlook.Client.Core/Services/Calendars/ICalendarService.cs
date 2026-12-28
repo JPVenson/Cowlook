@@ -122,6 +122,9 @@ public interface ICalendarService
     /// <summary>Puts a whole event or series into another calendar of the same account.</summary>
     Task<EventResult> MoveToAsync(EventSummary target, Guid calendarId);
 
+    /// <summary>Changes one thing without the form, such as the title. Not for times, which <see cref="MoveAsync"/> knows how to handle.</summary>
+    Task<EventResult> ChangeAsync(EventSummary target, EventPatch patch, string scope, bool overwrites = false);
+
     Task<EventResult> DeleteAsync(EventSummary target, string scope);
 
     /// <param name="isSeries">Answers for every occurrence.</param>
