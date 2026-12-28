@@ -12,7 +12,7 @@
             <button type="button" role="menuitem" data-cl-command="profile.theme" @onclick="ToggleThemeAsync"><Icon Name="moon" /><span>@Text[Settings.Theme == "dark" ? "UseLight" : "UseDark"]</span></button>
             <button type="button" role="menuitem" data-cl-command="profile.keys" @onclick="() => RunAsync(HelpWanted)"><Icon Name="keyboard" /><span>@Text["KeyboardShortcuts"]</span></button>
             <hr />
-            <button type="button" role="menuitem" data-cl-command="session.signOut" @onclick="() => Session.SignOutAsync()"><Icon Name="exit" /><span>@Text["SignOut"]</span></button>
+            <button type="button" role="menuitem" data-cl-command="session.signOut" @onclick="SignOutAsync"><Icon Name="exit" /><span>@Text["SignOut"]</span></button>
         </div>
     }
 </div>

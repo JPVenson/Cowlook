@@ -47,7 +47,7 @@ public sealed partial class PeoplePage : IDisposable
     {
         Contacts.Changed += Refresh;
         Shell.Shortcut = ShortcutAsync;
-        return Contacts.OpenAsync();
+        return OpenAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -57,6 +57,17 @@ public sealed partial class PeoplePage : IDisposable
         {
             focusAfterRender = null;
             await focus();
+        }
+    }
+
+    private async Task OpenAsync()
+    {
+        var person = Contacts.NewPerson;
+        Contacts.NewPerson = null;
+        await Contacts.OpenAsync();
+        if (person is not null)
+        {
+            (form, edited, bookId, formProblem) = (ContactForm.From(person), null, Contacts.TargetBook?.Id, null);
         }
     }
 

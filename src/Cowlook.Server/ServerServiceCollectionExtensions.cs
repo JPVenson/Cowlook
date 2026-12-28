@@ -136,7 +136,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<RenderPool>();
         services.AddSingleton<RemoteImageAddress>();
         services.AddSingleton(new RemoteImageClient(
-            [options.Hosting.PublicUrl.Host, backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Imap.Endpoint.Host, backEnd.Smtp.Host, backEnd.Filters.Endpoint.Host, options.Broker.Address.Host],
+            [options.Hosting.PublicUrl.Host, backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Imap.Endpoint.Host, backEnd.Smtp.Host, backEnd.Filters.Endpoint.Host, backEnd.Dav.BaseUrl.Host, options.Broker.Address.Host],
             options.Content.AdditionalDeniedNetworks));
         services.AddScoped<IRemoteImageService, RemoteImageService>();
         services.AddScoped<IEventStreamService, EventStreamService>();

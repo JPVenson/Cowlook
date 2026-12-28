@@ -224,4 +224,8 @@
   <data name="DeleteCategoryHint" xml:space="preserve"><value>Ihre Nachrichten bleiben unverändert. Andere Programme zeigen die Kategorie möglicherweise weiter an.</value></data>
   <data name="OpenInWindow" xml:space="preserve"><value>In neuem Fenster öffnen</value></data>
   <data name="MessageGone" xml:space="preserve"><value>Diese Nachricht ist nicht mehr vorhanden.</value></data>
+  <data name="PersonWrite" xml:space="preserve"><value>Nachricht schreiben</value></data>
+  <data name="PersonMessages" xml:space="preserve"><value>Nachrichten dieser Person anzeigen</value></data>
+  <data name="PersonAdd" xml:space="preserve"><value>Zu den Kontakten hinzufügen</value></data>
+  <data name="PersonOpen" xml:space="preserve"><value>Kontakt öffnen</value></data>
 </root>

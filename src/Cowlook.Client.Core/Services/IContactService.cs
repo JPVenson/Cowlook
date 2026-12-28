@@ -40,6 +40,12 @@ public interface IContactService
     /// <summary>The book a new contact goes to, or null if there is none.</summary>
     AddressBookSummary? TargetBook { get; }
 
+    /// <summary>Somebody the form for a new contact begins with. The page takes it away.</summary>
+    MailAddress? NewPerson { get; set; }
+
+    /// <summary>The contact with exactly this address, or null.</summary>
+    Task<ContactSummary?> FindAsync(string address);
+
     /// <summary>Begins to follow changes. Call it when the page appears.</summary>
     Task OpenAsync();
 

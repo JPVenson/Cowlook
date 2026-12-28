@@ -2,16 +2,25 @@
     <header class="cl-message-header" @onclick="ToggleOnClick">
         <Avatar Name="@(Message.From?.Name ?? Message.From?.Address ?? "?")" Address="@(Message.From?.Address ?? "")" />
         <div>
-            <strong>@(Message.From?.Name ?? Message.From?.Address ?? Text["UnknownSender"])</strong>
+            <strong>
+                @if (Message.From is { } author && IsExpanded)
+                {
+                    <PersonLink Person="author" Compose="Compose" />
+                }
+                else
+                {
+                    @(Message.From?.Name ?? Message.From?.Address ?? Text["UnknownSender"])
+                }
+            </strong>
             @if (IsExpanded)
             {
                 <span>@Message.From?.Address</span>
                 @if (Body?.Message is { } detail)
                 {
-                    <span class="cl-recipients">@Text["To"]: @People(detail.To)</span>
+                    <span class="cl-recipients">@Text["To"]: @foreach (var person in detail.To) {<PersonLink Person="person" ShowsAddress Compose="Compose" />}</span>
                     @if (detail.Cc.Count > 0)
                     {
-                        <span class="cl-recipients">@Text["Cc"]: @People(detail.Cc)</span>
+                        <span class="cl-recipients">@Text["Cc"]: @foreach (var person in detail.Cc) {<PersonLink Person="person" ShowsAddress Compose="Compose" />}</span>
                     }
                     @if (detail.Bcc.Count > 0)
                     {

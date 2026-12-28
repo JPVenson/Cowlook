@@ -25,13 +25,14 @@ public sealed partial class Shell : IAsyncDisposable
     private bool focusesSettingsButton;
     private ElementReference settingsButton;
 
-    public Shell() => context = new(OpenSettings, ConfirmAsync, ChooseFolderAsync, Refresh);
+    public Shell() => context = new(OpenSettings, ConfirmAsync, ChooseFolderAsync, SignOutAsync, Refresh);
 
     [Inject] private ISessionService Session { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private ILiveService Live { get; set; } = default!;
     [Inject] private IComposeService Compose { get; set; } = default!;
     [Inject] private IOutboxService Outbox { get; set; } = default!;
+    [Inject] private TimeProvider Clock { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
@@ -157,6 +158,20 @@ public sealed partial class Shell : IAsyncDisposable
         question = new(title, message, confirmLabel, new());
         Refresh();
         return question.Answer.Task;
+    }
+
+    /// <summary>
+    /// Messages leave without a session as well, for a day at most (D-105). Whoever signs out should know. The seconds in which sending
+    /// can be undone cause no question.
+    /// </summary>
+    private async Task SignOutAsync(bool everywhere)
+    {
+        var soon = Clock.GetUtcNow().AddSeconds(35);
+        var waiting = Outbox.Open.Count(item => item.State == "waiting" || (everywhere && item.State == "scheduled" && item.NotBefore > soon));
+        if (waiting == 0 || await ConfirmAsync(waiting == 1 ? Text["SignOutWaitingOne"] : Text.Format("SignOutWaiting", waiting), Text["SignOutWaitingHint"], Text["SignOut"]))
+        {
+            await Session.SignOutAsync(everywhere);
+        }
     }
 
     private Task<FolderAnswer?> ChooseFolderAsync(FolderQuestion asked)

@@ -138,6 +138,8 @@ export function execute(frame, command, value) {
         setSize(page, value);
     } else if (command === "link") {
         insertLink(page, value);
+    } else if (command === "table") {
+        insertTable(page, ...value.split("x").map(Number));
     } else if (command === "formatBlock" && page.getSelection().anchorNode && closest(page.getSelection().anchorNode, "blockquote")) {
         page.execCommand("outdent");
     } else {
@@ -332,6 +334,38 @@ function showState(editor) {
     }
 }
 
+const CellStyle = "border: 1px solid #a5afbd; padding: 4px 8px; min-width: 50px; vertical-align: top";
+
+function insertTable(page, columns, rows) {
+    const line = `<tr>${`<td style="${CellStyle}"><br></td>`.repeat(columns)}</tr>`;
+    page.execCommand("insertHTML", false, `<table data-new="" style="border-collapse: collapse"><tbody>${line.repeat(rows)}</tbody></table><div><br></div>`);
+    const table = page.querySelector("table[data-new]");
+    table?.removeAttribute("data-new");
+    if (table) {
+        page.getSelection().collapse(table.querySelector("td"), 0);
+    }
+}
+
+/** To the next or the previous cell. Behind the last one there is a new row. */
+function leaveCell(page, cell, isBackwards) {
+    const table = cell.closest("table");
+    const cells = [...table.querySelectorAll("td, th")].filter(other => other.closest("table") === table);
+    let target = cells[cells.indexOf(cell) + (isBackwards ? -1 : 1)];
+    if (!target && !isBackwards) {
+        const row = cell.parentElement.cloneNode(true);
+        [...row.children].forEach(copy => copy.innerHTML = "<br>");
+        cell.parentElement.after(row);
+        target = row.firstElementChild;
+    }
+    if (target) {
+        const selection = page.getSelection();
+        selection.selectAllChildren(target);
+        if (!target.textContent) {
+            selection.collapseToStart();
+        }
+    }
+}
+
 /** The page is dark only if nobody has chosen colours for a white one. */
 function follow(editor) {
     const workspace = editor.frame.closest(".cl-workspace");
@@ -350,8 +384,14 @@ function handleKey(editor, event) {
     handleCommand(editor, event);
     if (event.key === "Tab" && !event.ctrlKey && !event.altKey && !event.metaKey) {
         const page = editor.frame.contentDocument;
-        const isInList = page.getSelection().anchorNode && closest(page.getSelection().anchorNode, "li");
-        if (isInList) {
+        const place = page.getSelection().anchorNode;
+        const isInList = place && closest(place, "li");
+        const cell = place && !closest(place, ".cowlook-quote") && closest(place, "td, th");
+        if (cell) {
+            event.preventDefault();
+            leaveCell(page, cell, event.shiftKey);
+            noteChange(editor);
+        } else if (isInList) {
             event.preventDefault();
             page.execCommand(event.shiftKey ? "outdent" : "indent");
         } else if (!event.shiftKey) {

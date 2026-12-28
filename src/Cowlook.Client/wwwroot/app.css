@@ -642,3 +642,13 @@ body { margin: 0; }
 .cl-search-box .cl-suggestion > .cl-icon { inline-size: 17px; block-size: 17px; color: var(--cl-muted); }
 .cl-message-page { max-inline-size: 1100px; inline-size: 100%; margin-inline: auto; }
 .cl-text-link { color: var(--cl-accent); }
+.cl-workspace .cl-person { display: inline-block; min-block-size: 24px; min-inline-size: 24px; padding: 0 2px; border: 0; font: inherit; color: inherit; text-align: start; white-space: normal; overflow-wrap: anywhere; line-height: inherit; }
+.cl-workspace .cl-person:hover { text-decoration: underline; background: none; }
+.cl-recipients .cl-person-link:not(:last-child)::after { content: "; "; }
+.cl-person-card { padding: 6px; font-weight: 400; inline-size: 300px; }
+.cl-person-card > header { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; border: 0; }
+.cl-person-card > header > div { display: grid; min-inline-size: 0; overflow-wrap: anywhere; }
+.cl-person-card > header span { color: var(--cl-muted); font-size: 13px; }
+.cl-workspace .cl-person-card > button { inline-size: 100%; justify-content: flex-start; }
+.cl-message-header strong .cl-person-link { color: inherit; font-size: inherit; }
+.cl-message-header .cl-person-card { font-size: 14px; color: var(--cl-text); }

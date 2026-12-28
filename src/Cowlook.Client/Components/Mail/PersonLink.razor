@@ -1,0 +1,15 @@
+<span class="cl-person-link" @onclick:stopPropagation @onkeydown:stopPropagation>
+    <button type="button" class="cl-person" data-cl-person="@id" data-cl-command="mail.person" title="@Person.Address" aria-haspopup="dialog" aria-expanded="@(isOpen ? "true" : "false")" @onclick="ToggleAsync">@(ShowsAddress && Person.Name is not null ? $"{Person.Name} <{Person.Address}>" : Name)</button>
+    @if (isOpen)
+    {
+        <Popover Label="@Name" Anchor="@($"[data-cl-person='{id}']")" Class="cl-person-card" Closed="Close">
+            <header>
+                <Avatar Name="@Name" Address="@Person.Address" />
+                <div><strong>@Name</strong><span>@Person.Address</span></div>
+            </header>
+            <button type="button" data-cl-command="mail.person.write" @onclick="WriteAsync" data-cl-autofocus><Icon Name="mail" />@Text["PersonWrite"]</button>
+            <button type="button" data-cl-command="mail.person.messages" @onclick="ShowMessagesAsync"><Icon Name="search" />@Text["PersonMessages"]</button>
+            <button type="button" data-cl-command="mail.person.contact" disabled="@(!isLookedUp)" @onclick="OpenContactAsync"><Icon Name="person" />@Text[contact is null ? "PersonAdd" : "PersonOpen"]</button>
+        </Popover>
+    }
+</span>

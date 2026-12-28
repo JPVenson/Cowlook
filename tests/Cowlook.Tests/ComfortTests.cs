@@ -30,6 +30,19 @@ public sealed class ComfortTests
     }
 
     [Theory]
+    [InlineData("Ben Carter", "Ben", "Carter")]
+    [InlineData("Carter, Ben", "Ben", "Carter")]
+    [InlineData("Ana Maria de Souza", "Ana Maria de", "Souza")]
+    [InlineData("Newsletter", "", "Newsletter")]
+    [InlineData("ben@example.org", "", "")]
+    [InlineData(null, "", "")]
+    public void The_sender_of_a_message_becomes_a_contact(string? name, string given, string family)
+    {
+        var form = ContactForm.From(new Contracts.MailAddress(name, "ben@example.org"));
+        Assert.Equal((given, family, "ben@example.org"), (form.Given, form.Family, form.Emails.Single().Text));
+    }
+
+    [Theory]
     [InlineData("en", "auto", "17:05")]
     [InlineData("de", "auto", "17:05")]
     [InlineData("en", "24h", "17:05")]

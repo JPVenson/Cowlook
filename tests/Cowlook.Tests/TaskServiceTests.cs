@@ -336,9 +336,10 @@ public sealed class TaskServiceTests : IDisposable
         /// <summary>So many changes are refused because they come too fast.</summary>
         public int TooFast { get; set; }
 
-        public TaskCompletionSource Hold() => _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        // What waits goes on inside of SetResult and not on another thread. A browser has only one, and the services rely on it.
+        public TaskCompletionSource Hold() => _gate = new();
 
-        public TaskCompletionSource HoldReads() => _readGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource HoldReads() => _readGate = new();
 
         public TaskSummary Put(TaskSummary task)
         {

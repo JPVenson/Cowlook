@@ -33,6 +33,7 @@ public sealed class ContactService : IContactService
     public IReadOnlyList<AddressBookSummary> Books { get; private set; } = [];
     public Guid? BookId { get; private set; }
     public string Search { get; private set; } = "";
+    public MailAddress? NewPerson { get; set; }
     public int? Total { get; private set; }
     public IReadOnlyDictionary<string, int> Letters { get; private set; } = new Dictionary<string, int>();
     public bool HasReadError { get; private set; }
@@ -52,6 +53,20 @@ public sealed class ContactService : IContactService
     }
 
     public void Leave() => _isOpen = false;
+
+    public async Task<ContactSummary?> FindAsync(string address)
+    {
+        try
+        {
+            var found = await _repository.QueryAsync(new(Text: address, Limit: 20), _session.Lifetime);
+            return found.Items.FirstOrDefault(contact => string.Equals(contact.Email, address, StringComparison.OrdinalIgnoreCase)) ?? (found.Items is [{ Kind: not "list" } only] ? only : null);
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return null;
+        }
+    }
 
     public Task ShowAsync(Guid? bookId, string search)
     {

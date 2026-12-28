@@ -5,10 +5,10 @@
         <Icon Name="person" />
         <div><strong>@Session.MailboxAddress</strong><small>@Text["SettingsAccount"]</small></div>
     </div>
-    <button class="cl-settings-signout" data-cl-command="session.signOut" @onclick="() => Session.SignOutAsync()">
+    <button class="cl-settings-signout" data-cl-command="session.signOut" @onclick="() => Shell.SignOutAsync()">
         <Icon Name="exit" /> @Text["SignOut"]
     </button>
     <h2>@Text["SignOutEverywhere"]</h2>
     <p class="cl-settings-lede">@Text["SignOutEverywhereHint"]</p>
-    <button class="cl-settings-signout" data-cl-command="session.signOutEverywhere" @onclick="() => Session.SignOutAsync(everywhere: true)">@Text["SignOutEverywhere"]</button>
+    <button class="cl-settings-signout" data-cl-command="session.signOutEverywhere" @onclick="() => Shell.SignOutAsync(everywhere: true)">@Text["SignOutEverywhere"]</button>
 </section>

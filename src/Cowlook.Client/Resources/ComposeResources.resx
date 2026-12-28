@@ -167,7 +167,7 @@
   <data name="PasteText" xml:space="preserve"><value>Paste without formatting</value></data>
   <data name="Print" xml:space="preserve"><value>Print</value></data>
   <data name="SignOutEverywhere" xml:space="preserve"><value>Sign out everywhere</value></data>
-  <data name="SignOutEverywhereHint" xml:space="preserve"><value>Ends your sessions in all browsers and removes cowlook’s access to your mailbox until you sign in again.</value></data>
+  <data name="SignOutEverywhereHint" xml:space="preserve"><value>Ends your sessions in all browsers and removes cowlook’s access to your mailbox until you sign in again. A message that is due within a day still leaves before that.</value></data>
   <data name="SettingsNotifications" xml:space="preserve"><value>Notifications</value></data>
   <data name="SettingsNotificationsLede" xml:space="preserve"><value>The number of unread messages is always in the title of the tab.</value></data>
   <data name="DesktopNotifications" xml:space="preserve"><value>Tell me about new mail while cowlook is in the background</value></data>
@@ -179,4 +179,9 @@
   <data name="SaveAsTemplate" xml:space="preserve"><value>Save as template…</value></data>
   <data name="NewTemplate" xml:space="preserve"><value>New template</value></data>
   <data name="SignaturesAndTemplates" xml:space="preserve"><value>Signatures and templates</value></data>
+  <data name="InsertTable" xml:space="preserve"><value>Insert table</value></data>
+  <data name="TableSize" xml:space="preserve"><value>{0} columns, {1} rows</value></data>
+  <data name="SignOutWaitingOne" xml:space="preserve"><value>One message has not left yet</value></data>
+  <data name="SignOutWaiting" xml:space="preserve"><value>{0} messages have not left yet</value></data>
+  <data name="SignOutWaitingHint" xml:space="preserve"><value>cowlook goes on trying for up to 24 hours. What has not left by then is in your drafts.</value></data>
 </root>

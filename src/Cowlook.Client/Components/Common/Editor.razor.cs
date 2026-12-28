@@ -38,6 +38,8 @@ public sealed partial class Editor : IAsyncDisposable
     private static readonly (string Label, string Value)[] Families =
         [("FontSans", "Arial, Helvetica, sans-serif"), ("FontSerif", "Georgia, 'Times New Roman', serif"), ("FontMono", "Consolas, 'Courier New', monospace")];
 
+    private static readonly (int Columns, int Rows)[] TableSizes = [(2, 2), (2, 4), (3, 3), (3, 5), (4, 4), (5, 5), (6, 4)];
+
     private static readonly int[] PointSizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36];
 
     private readonly HashSet<string> active = [];
@@ -74,6 +76,10 @@ public sealed partial class Editor : IAsyncDisposable
 
     private IReadOnlyList<MenuItem> Sizes => [.. PointSizes.Select(size =>
         new MenuItem("compose.format.size.to", $"{size}", () => ExecuteAsync("size", $"{size}pt")))];
+
+    /// <summary>Tab goes to the next cell and makes a new row at the end, so the number of rows is only a beginning.</summary>
+    private IReadOnlyList<MenuItem> Tables => [.. TableSizes.Select(size => new MenuItem("compose.insertTable.size", Text.Format("TableSize", size.Columns, size.Rows),
+        () => ExecuteAsync("table", $"{size.Columns}x{size.Rows}")))];
 
     private IReadOnlyList<MenuItem> Fonts => [.. Families.Select(font => new MenuItem("compose.format.font.to", Text[font.Label], () => ExecuteAsync("fontName", font.Value)))];
 

@@ -48,6 +48,7 @@ public sealed partial class Icon
         "replyAll" => "M7 5 1 11l6 6M13 5 7 11l6 6v-4c5 0 8 1 10 6 0-8-4-11-10-11Z",
         "filter" => "M3 5h18M6 12h12M10 19h4",
         "download" => "M12 3v12m-5-5 5 5 5-5M4 20h16",
+        "table" => "M4 5h16v14H4ZM4 10h16M4 14.500h16M10 5v14M15 5v14",
         "print" => "M7 8V3h10v5M7 17H4q-1 0-1-1v-6q0-2 2-2h14q2 0 2 2v6q0 1-1 1h-3M7 14h10v7H7Z",
         "exit" => "M11 3H5q-2 0-2 2v14q0 2 2 2h6m-1-9h12l-5-5m5 5-5 5",
         "undo" => "M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3",

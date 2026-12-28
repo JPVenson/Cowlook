@@ -37,6 +37,17 @@ public sealed class ContactForm
     /// <summary>The server needs one of these to have something to show.</summary>
     public bool HasName => new[] { Prefix, Given, Additional, Family, Suffix, DisplayName, Company }.Any(text => !string.IsNullOrWhiteSpace(text)) || ToEmails().Count > 0;
 
+    /// <summary>Begins with what a mail tells about its sender.</summary>
+    public static ContactForm From(MailAddress person)
+    {
+        var name = person.Name?.Trim().Trim('"') is { Length: > 0 } text && !text.Contains('@', StringComparison.Ordinal) ? text : "";
+
+        // "Carter, Ben" as well as "Ben Carter". Whoever is called otherwise corrects it in the form.
+        var (family, given) = name.Split(',', 2, StringSplitOptions.TrimEntries) is [var last, var first] ? (last, first)
+            : name.LastIndexOf(' ') is var space and > 0 ? (name[(space + 1)..], name[..space].Trim()) : (name, "");
+        return new() { Given = given, Family = family, Emails = [new() { Text = person.Address, Use = "other" }] };
+    }
+
     public static ContactForm From(ContactDetail contact) => new()
     {
         Prefix = contact.Name?.Prefix ?? "",

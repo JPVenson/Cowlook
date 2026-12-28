@@ -66,7 +66,7 @@ public sealed class ContactServiceTests : IDisposable
         await _contacts.OpenAsync();
         var (rows, _) = await _contacts.ReadAsync(0, 10, _token);
         await _contacts.SelectAsync(rows[1]!);
-        var gate = _store.Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gate = _store.Gate = new();
         _store.Refusal = new(HttpStatusCode.ServiceUnavailable, new("", "", 503, "provider-unreachable", "trace"));
         var deleting = _contacts.DeleteAsync(rows[1]!);
         Assert.Equal(["Person 0", "Person 2"], (await _contacts.ReadAsync(0, 10, _token)).Rows.Select(row => row!.DisplayName));
@@ -84,7 +84,7 @@ public sealed class ContactServiceTests : IDisposable
         _store.Letters = new() { ["A"] = 0, ["B"] = 1, ["C"] = 3 };
         await _contacts.OpenAsync();
         var (rows, _) = await _contacts.ReadAsync(0, 10, _token);
-        _store.Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _store.Gate = new();
         _ = _contacts.DeleteAsync(rows[1]!);
         Assert.Equal(new Dictionary<string, int> { ["A"] = 0, ["B"] = 1, ["C"] = 2 }, _contacts.Letters);
         _ = _contacts.DeleteAsync(rows[0]!);

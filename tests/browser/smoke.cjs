@@ -445,6 +445,18 @@ async function checkComfort(page, screenshot) {
     assert.match(other.url(), /\/mail\/message\//);
     await other.close();
 
+    // The card of the sender leads to everything they have written.
+    await command(page, "mail.person").click();
+    await command(page, "mail.person.contact").waitFor();
+    await screenshot("person");
+    await command(page, "mail.person.messages").click();
+    await page.waitForFunction(() => document.querySelector(".cl-search input").value.startsWith("from:"));
+    await row(page, "Harbour project").waitFor({state: "detached"});
+    await field.fill("");
+    await field.press("Escape");
+    await row(page, "Harbour project").waitFor();
+    await row(page, "This week on the coast").click();
+
     // A menu gets the focus, is used with keys and gives the focus back.
     await command(page, "mail.message.more").click();
     await focused("mail.message.unread");
@@ -462,6 +474,22 @@ async function checkComfort(page, screenshot) {
     await page.locator(".cl-event-form").waitFor({state: "detached"});
     await page.goto(`${base}mail`);
     await row(page, "Harbour project").waitFor();
+
+    // A table: Tab goes from cell to cell and makes a row at the end.
+    await command(page, "mail.new").click();
+    const text = page.frameLocator(".cl-editor-frame").locator("body");
+    await text.click();
+    await command(page, "compose.insertTable").click();
+    await command(page, "compose.insertTable.size").click();
+    await text.locator("table").waitFor();
+    for (const word of ["a", "b", "c", "d", "e"]) {
+        await page.keyboard.type(word);
+        await page.keyboard.press("Tab");
+    }
+    assert.deepEqual(await text.locator("td").allInnerTexts().then(all => all.map(cell => cell.trim())), ["a", "b", "c", "d", "e", ""]);
+    await command(page, "compose.discard").click();
+    if (await command(page, "dialog.confirm").isVisible()) await command(page, "dialog.confirm").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
 }
 
 // Dark, German, compact, and on a phone. No page is wider than the screen.
