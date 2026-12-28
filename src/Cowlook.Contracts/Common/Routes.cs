@@ -47,6 +47,7 @@ public static class Routes
     public const string Rules = "rules";
 
     public const string RuleScript = "rules/script";
+    public const string RuleMatches = "rules/actions/match";
     public const string RuleTakeOver = "rules/actions/take-over";
     public const string RuleRelease = "rules/actions/release";
     public const string RuleRestore = "rules/actions/restore";

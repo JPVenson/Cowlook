@@ -15,6 +15,7 @@ public sealed partial class RulesSettingsPage : IDisposable
     private ElementReference confirm;
     private RuleEntry? editing;
     private Question? question;
+    private Guid? running;
     private string announcement = "";
     private int switchVersion;
     private Func<ValueTask>? focusAfterRender;
@@ -89,6 +90,7 @@ public sealed partial class RulesSettingsPage : IDisposable
 
     private IReadOnlyList<MenuItem> ItemsOf(RuleEntry rule) =>
     [
+        .. rule.Id is { } id ? [new MenuItem("rules.run", Text["RuleRun"], () => Run(id), "refresh")] : Array.Empty<MenuItem>(),
         new("rules.duplicate", Text["RuleDuplicate"], () => DuplicateAsync(rule), "drafts"),
         new("rules.delete", Text["RuleDelete"], () => Ask(new(Text.Format("RuleDeleteQuestion", rule.Name), Text["Delete"], () => DeleteAsync(rule), rule.Id)), "trash",
             StartsGroup: true)
@@ -99,12 +101,25 @@ public sealed partial class RulesSettingsPage : IDisposable
     private void Edit(RuleEntry rule)
     {
         Filters.ForgetFailure();
-        (editing, question, announcement) = (rule, null, "");
+        (editing, question, running, announcement) = (rule, null, null, "");
     }
 
     private void CloseEditor()
     {
         editing = null;
+        focusAfterRender = () => title.FocusAsync();
+    }
+
+    private Task Run(Guid ruleId)
+    {
+        (running, question) = (ruleId, null);
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private void CloseRun()
+    {
+        running = null;
         focusAfterRender = () => title.FocusAsync();
     }
 

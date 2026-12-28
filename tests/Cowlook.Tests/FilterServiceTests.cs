@@ -171,6 +171,8 @@ public sealed class FilterServiceTests : IDisposable
             return Rules;
         }
 
+        public Task<RuleMatches> FindMatchesAsync(Guid accountId, RuleMatchRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<RuleScript> GetScriptAsync(Guid accountId, bool wantsPrevious, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<RuleSetDocument> TakeOverAsync(Guid accountId, TakeOverRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();

@@ -40,6 +40,7 @@ builder.Services.AddScoped<ISenderService, SenderService>();
 builder.Services.AddScoped<IOutboxService, OutboxService>();
 builder.Services.AddScoped<IComposeService, ComposeService>();
 builder.Services.AddScoped<IFilterService, FilterService>();
+builder.Services.AddScoped<IRuleRunService, RuleRunService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ILiveService, LiveService>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();

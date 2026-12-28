@@ -233,6 +233,13 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
                 .Select(uid => (long)uid.Id).OrderDescending().Take(limit)];
         });
 
+    public Task<IReadOnlyList<long>> SearchPartAsync(string path, string? header, string text, CancellationToken cancellationToken) => RunAsync(path, async () =>
+    {
+        var folder = await OpenAsync(path, uidValidity: null);
+        SearchQuery query = header is null ? SearchQuery.BodyContains(text) : SearchQuery.HeaderContains(header, text);
+        return (IReadOnlyList<long>)[.. (await folder.SearchAsync(query, CancellationToken.None)).Select(uid => (long)uid.Id)];
+    });
+
     public Task<long?> FindAsync(string path, string messageId, CancellationToken cancellationToken) => RunAsync(path, async () =>
     {
         var folder = await OpenAsync(path, uidValidity: null);

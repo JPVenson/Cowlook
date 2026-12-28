@@ -126,6 +126,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<AccountFilters>();
         services.AddScoped<FilterContextReader>();
         services.AddScoped<IMailboxFilterService, MailboxFilterService>();
+        services.AddScoped<IRuleMatchService, RuleMatchService>();
         services.AddSingleton<FilterWatcher>();
         services.AddHostedService(provider => provider.GetRequiredService<FilterWatcher>());
         services.AddSingleton<MessageCache>();

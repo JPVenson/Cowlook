@@ -21,6 +21,9 @@ public interface IMessageRepository
     Task<IReadOnlyList<MessageTargetDto>> ListTargetsAsync(
         PrincipalScope scope, IReadOnlyCollection<MessageId> ids, CancellationToken cancellationToken);
 
+    /// <summary>What rules ask about, for every message of a folder, the newest first.</summary>
+    Task<IReadOnlyList<MessageFactsDto>> ListFactsAsync(PrincipalScope scope, FolderId folderId, CancellationToken cancellationToken);
+
     /// <summary>Finds messages of a folder by their numbers at the server.</summary>
     Task<IReadOnlyDictionary<long, MessageId>> FindByUidAsync(
         AccountScope scope, FolderId folderId, IReadOnlyCollection<long> uids, CancellationToken cancellationToken);

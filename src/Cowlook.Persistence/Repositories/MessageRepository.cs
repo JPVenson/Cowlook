@@ -64,6 +64,13 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
             .ToArrayAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<MessageFactsDto>> ListFactsAsync(PrincipalScope scope, FolderId folderId, CancellationToken cancellationToken) =>
+    [
+        .. (await InScope(scope).Where(row => row.FolderId == folderId.Value).OrderByDescending(row => row.ReceivedAt).ThenByDescending(row => row.Uid)
+            .Select(row => new { row.Id, row.Uid, row.FromAddress, row.Detail!.To, row.Detail!.Cc, row.Subject, row.Size, row.HasAttachments }).ToListAsync(cancellationToken))
+            .Select(row => new MessageFactsDto(new(row.Id), row.Uid, row.FromAddress, AddressesOf(row.To), AddressesOf(row.Cc), row.Subject, row.Size, row.HasAttachments))
+    ];
+
     public async Task<IReadOnlyDictionary<long, MessageId>> FindByUidAsync(
         AccountScope scope, FolderId folderId, IReadOnlyCollection<long> uids, CancellationToken cancellationToken)
     {
@@ -304,6 +311,8 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
     private async Task<FolderEntity> FindFolderAsync(AccountScope scope, FolderId folderId, CancellationToken cancellationToken) =>
         await database.Folders.AsTracking().SingleOrDefaultAsync(row => row.Id == folderId.Value && row.AccountId == scope.AccountId.Value
             && row.Container!.Account!.PrincipalId == scope.PrincipalId.Value, cancellationToken) ?? throw new ResourceNotFoundException("folder");
+
+    private static IReadOnlyList<string> AddressesOf(AddressColumn[] people) => [.. people.Select(person => person.A)];
 
     private IQueryable<MessageEntity> InScope(PrincipalScope scope) =>
         database.Messages.Where(row => row.Account!.PrincipalId == scope.PrincipalId.Value);

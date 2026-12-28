@@ -5,6 +5,7 @@ using Cowlook.Persistence;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using MimeKit;
 using Xunit;
 using IFilterProviderFactory = Cowlook.Core.Rules.IFilterProviderFactory;
 
@@ -66,6 +67,74 @@ public sealed class RuleTests(CowlookServer server)
 
         Assert.Equal(["missing-folder"], (await GetAsync(browser, account, refresh: true)).Items[0].Warnings);
         Assert.Contains("fileinto \"Reading\"", await MailServer.Current.GetScriptAsync(user.Address, "cowlook"));
+    }
+
+    /// <summary>The filter of the mail server decides about new mail and cowlook about old mail. Both have to come to the same result.</summary>
+    [Fact]
+    public async Task A_rule_finds_in_old_mail_what_the_filter_finds_in_new_mail()
+    {
+        RuleCondition[] conditions =
+        [
+            new(RuleConditionTypes.From, Addresses: ["ANN@example.org"]),
+            new(RuleConditionTypes.To, Addresses: ["cat@example.org"]),
+            new(RuleConditionTypes.SenderAddress, Values: ["example.net"]),
+            new(RuleConditionTypes.RecipientAddress, Values: ["cat@", "dora"]),
+            new(RuleConditionTypes.Subject, Values: ["harbour", "größe"]),
+            new(RuleConditionTypes.SubjectOrBody, Values: ["crane"]),
+            new(RuleConditionTypes.Body, Values: ["crane is", "nothing"]),
+            new(RuleConditionTypes.Header, Values: ["ye"], Name: "X-Test"),
+            new(RuleConditionTypes.HasAttachment),
+            new(RuleConditionTypes.Size, MinBytes: 3000, MaxBytes: 60_000),
+            .. Scopes.Select(scope => new RuleCondition(RuleConditionTypes.RecipientIsMe, Scope: scope))
+        ];
+        await Task.WhenAll(conditions.Select(async condition =>
+        {
+            var (user, browser, account) = await OpenAsync();
+            using var _ = browser;
+            var rule = (await SaveAsync(browser, await GetAsync(browser, account), [new("Read", true, "all", [condition], [], [new(RuleActionTypes.MarkAsRead)], StopProcessing: true)])).Items[0];
+            foreach (var letter in Letters(user.Address))
+            {
+                await MailServer.Current.ReceiveAsync(user.Address, letter);
+            }
+
+            await user.SynchronizeAsync(server);
+            var folders = (await browser.GetFromJsonAsync("api/v1/folders", Contract.FolderListResponse, _token))!.Items;
+            var inbox = folders.Single(folder => folder.Role == "inbox");
+            using var listed = await browser.PostAsJsonAsync("api/v1/messages/query", new MessageQuery(new([inbox.Id])), Contract.MessageQuery, _token);
+            var messages = (await listed.Content.ReadFromJsonAsync(Contract.MessageWindow, _token))!.Items.Select(row => row.Message).ToList();
+            Assert.Equal(6, messages.Count);
+            var filtered = messages.Where(message => !message.IsUnread).ToList();
+            Assert.InRange(filtered.Count, 1, 5);
+
+            using var asked = await browser.PostAsJsonAsync($"api/v1/accounts/{account}/rules/actions/match", new(rule.Id!.Value, inbox.Id), Contract.RuleMatchRequest, _token);
+            var matches = (await asked.Content.ReadFromJsonAsync(Contract.RuleMatches, _token))!;
+            Assert.True(filtered.Select(message => message.Id).ToHashSet().SetEquals(matches.MessageIds),
+                $"{condition.Type} {condition.Scope}: the filter took {string.Join(", ", filtered.Select(message => message.Subject))}, and cowlook "
+                + string.Join(", ", messages.Where(message => matches.MessageIds.Contains(message.Id)).Select(message => message.Subject)));
+            Assert.Equal((6, filtered.Count, true), (matches.Examined, matches.Matched, matches.IsComplete));
+        }));
+
+        static IEnumerable<MimeMessage> Letters(string me)
+        {
+            yield return Letter("Harbour project", "bob@example.net", [me], [], new TextPart("plain") { Text = "The crane is ready" });
+            yield return Letter("Re: HARBOUR", "Ann Berg <ann@example.org>", ["other@example.org"], [me, "cat@example.org"], new TextPart("html") { Text = "<p>The <b>crane</b> is old</p>" });
+            var file = new MimePart("application", "pdf") { Content = new MimeContent(new MemoryStream(new byte[4000])), ContentDisposition = new ContentDisposition(ContentDisposition.Attachment), ContentTransferEncoding = ContentEncoding.Base64, FileName = "plan.pdf" };
+            yield return Letter("With a file", "joann@example.org", [me, "dora@example.org"], [], new Multipart("mixed") { new TextPart("plain") { Text = "See the file" }, file });
+            var marked = Letter("Größe", "bob@example.net", ["Cat <cat@example.org>"], [], new TextPart("plain") { Text = "Der Crane is hier: größer", ContentTransferEncoding = ContentEncoding.Base64 });
+            marked.Headers.Add("X-Test", "yes");
+            yield return marked;
+            yield return Letter("Nobody named", "carl@example.net", [], [], new TextPart("plain") { Text = "A blind copy" });
+            yield return Letter("Crane", "Ann <ann@example.org>", [me], [], new TextPart("plain") { Text = "Nothing in the text" });
+        }
+
+        static MimeMessage Letter(string subject, string from, string[] to, string[] cc, MimeEntity body)
+        {
+            var letter = new MimeMessage { Subject = subject, Body = body, MessageId = $"{Guid.NewGuid():N}@example.org" };
+            letter.From.Add(MailboxAddress.Parse(from));
+            letter.To.AddRange(to.Select(MailboxAddress.Parse));
+            letter.Cc.AddRange(cc.Select(MailboxAddress.Parse));
+            return letter;
+        }
     }
 
     [Fact]

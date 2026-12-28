@@ -10,6 +10,8 @@ public interface IFilterRepository
 
     Task<RuleSetDocument> SaveRulesAsync(Guid accountId, RuleSetUpdate update, string etag, CancellationToken cancellationToken);
 
+    Task<RuleMatches> FindMatchesAsync(Guid accountId, RuleMatchRequest request, CancellationToken cancellationToken);
+
     Task<RuleScript> GetScriptAsync(Guid accountId, bool wantsPrevious, CancellationToken cancellationToken);
 
     Task<RuleSetDocument> TakeOverAsync(Guid accountId, TakeOverRequest request, CancellationToken cancellationToken);

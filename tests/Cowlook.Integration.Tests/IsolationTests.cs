@@ -70,6 +70,7 @@ public sealed partial class IsolationTests(CowlookServer server)
         ["IMessageRepository.ListThreadMembersAsync(PrincipalScope)"] = async (services, scope, victim) =>
             await Messages(services).ListThreadMembersAsync(scope, [victim.Thread], _token),
         ["IMessageRepository.FindDetailAsync(PrincipalScope)"] = async (services, scope, victim) => await Messages(services).FindDetailAsync(scope, victim.Message, _token),
+        ["IMessageRepository.ListFactsAsync(PrincipalScope)"] = async (services, scope, victim) => await Messages(services).ListFactsAsync(scope, victim.Folder, _token),
         ["IMessageRepository.ListTargetsAsync(PrincipalScope)"] = async (services, scope, victim) => await Messages(services).ListTargetsAsync(scope, [victim.Message], _token),
         ["IMessageRepository.FindByUidAsync(AccountScope)"] = async (services, scope, victim) =>
             (await Messages(services).FindByUidAsync(new(scope.PrincipalId, victim.Account), victim.Folder, [1], _token)).Values.ToArray(),

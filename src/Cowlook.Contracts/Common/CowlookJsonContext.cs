@@ -50,6 +50,8 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(RuleSetUpdate))]
 [JsonSerializable(typeof(RuleScript))]
 [JsonSerializable(typeof(TakeOverRequest))]
+[JsonSerializable(typeof(RuleMatchRequest))]
+[JsonSerializable(typeof(RuleMatches))]
 [JsonSerializable(typeof(AutomaticReplyDocument))]
 [JsonSerializable(typeof(AutomaticReplyUpdate))]
 [JsonSerializable(typeof(ForwardingDocument))]

@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Cowlook.Server.Controllers;
 
 [Route(Routes.ApiPrefix + "/" + Routes.Accounts + "/{accountId:guid}")]
-public sealed class RulesController(IMailboxFilterService filters) : ApiControllerBase
+public sealed class RulesController(IMailboxFilterService filters, IRuleMatchService matches) : ApiControllerBase
 {
     // A script has at most 1 MiB, and the rules are only one part of it.
     private const int MaxBytes = 2 * 1024 * 1024;
@@ -40,6 +40,12 @@ public sealed class RulesController(IMailboxFilterService filters) : ApiControll
     public Task<RuleScript> GetScriptAsync(
         Guid accountId, [FromQuery, AllowedValues("active", "previous")] string which = "active", CancellationToken cancellationToken = default) =>
         filters.GetScriptAsync(Scope, accountId, which == "previous", cancellationToken);
+
+    /// <summary>Counts the mail that is already there and a rule applies to. It changes nothing.</summary>
+    [HttpPost(Routes.RuleMatches), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), TakesBody]
+    [Problems(ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused, ProblemCodes.PermissionDenied)]
+    public Task<RuleMatches> FindMatchesAsync(Guid accountId, [FromBody] RuleMatchRequest request, CancellationToken cancellationToken) =>
+        matches.FindAsync(Scope, accountId, request, cancellationToken);
 
     /// <summary>Makes cowlook's filter the active one, after the person has seen what is active now (D-72).</summary>
     [HttpPost(Routes.RuleTakeOver), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write)]

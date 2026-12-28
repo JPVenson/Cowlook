@@ -16,6 +16,9 @@ public sealed class HttpFilterRepository(ApiClient api) : IFilterRepository
     public Task<RuleScript> GetScriptAsync(Guid accountId, bool wantsPrevious, CancellationToken cancellationToken) =>
         api.GetAsync($"{Of(accountId)}/{Routes.RuleScript}?which={(wantsPrevious ? "previous" : "active")}", Contract.RuleScript, cancellationToken);
 
+    public Task<RuleMatches> FindMatchesAsync(Guid accountId, RuleMatchRequest request, CancellationToken cancellationToken) =>
+        api.SendAsync(HttpMethod.Post, $"{Of(accountId)}/{Routes.RuleMatches}", request, Contract.RuleMatchRequest, Contract.RuleMatches, cancellationToken);
+
     public Task<RuleSetDocument> TakeOverAsync(Guid accountId, TakeOverRequest request, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Post, $"{Of(accountId)}/{Routes.RuleTakeOver}", request, Contract.TakeOverRequest, Contract.RuleSetDocument, cancellationToken);
 

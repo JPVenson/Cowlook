@@ -1,0 +1,29 @@
+<div class="cl-rule-run" role="group" aria-label="@Text.Format("RuleRunOf", Rule.Name)" aria-busy="@(isBusy ? "true" : "false")">
+    <div class="cl-field">
+        <span>@Text["RuleRunFolder"]</span>
+        <FolderSelect Folders="Choices" Label="@Text["RuleRunFolder"]" Selected="source?.Id" Disabled="isRunning" Changed="ChooseAsync" @ref="select" />
+    </div>
+    <p role="status">@Status</p>
+    @if (Rule.Actions.Any(action => action.Type == RuleActionTypes.RedirectTo))
+    {
+        <p class="cl-hint">@Text["RuleRunNoForwarding"]</p>
+    }
+    @if (isRunning)
+    {
+        <progress max="@matches!.MessageIds.Count" value="@done" aria-label="@Status"></progress>
+    }
+    <div class="cl-bar-actions">
+        @if (isRunning)
+        {
+            <button type="button" data-cl-command="rules.run.stop" @onclick="() => stop?.Cancel()">@Text["RuleRunStop"]</button>
+        }
+        else
+        {
+            @if (!isOver)
+            {
+                <button type="button" class="cl-primary" data-cl-command="rules.run.start" disabled="@(!CanRun)" @onclick="RunAsync">@Text["RuleRunStart"]</button>
+            }
+            <button type="button" data-cl-command="rules.run.close" @onclick="Closed" @ref="close">@Text[isOver ? "Close" : "Cancel"]</button>
+        }
+    </div>
+</div>

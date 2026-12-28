@@ -256,4 +256,21 @@
   <data name="BannerTwoReplies" xml:space="preserve"><value>Two automatic replies are switched on. New mail is not sorted or answered until one is off.</value></data>
   <data name="BannerOpenRules" xml:space="preserve"><value>Open rules</value></data>
   <data name="BannerOpenReplies" xml:space="preserve"><value>Automatic replies</value></data>
+  <data name="RuleRun" xml:space="preserve"><value>Run on existing mail…</value></data>
+  <data name="RuleRunOf" xml:space="preserve"><value>Run “{0}” on existing mail</value></data>
+  <data name="RuleRunFolder" xml:space="preserve"><value>On the mail in this folder</value></data>
+  <data name="RuleRunLooking" xml:space="preserve"><value>Looking for messages the rule applies to…</value></data>
+  <data name="RuleRunFound" xml:space="preserve"><value>The rule applies to {0:N0} of {1:N0} messages.</value></data>
+  <data name="RuleRunNone" xml:space="preserve"><value>The rule applies to none of the {1:N0} messages.</value></data>
+  <data name="RuleRunPart" xml:space="preserve"><value>The newest {0:N0} are done first. Run it again for the others.</value></data>
+  <data name="RuleRunNothing" xml:space="preserve"><value>It does nothing with them here.</value></data>
+  <data name="RuleRunIncomplete" xml:space="preserve"><value>This folder is still being read, so there may be more.</value></data>
+  <data name="RuleRunNoForwarding" xml:space="preserve"><value>Existing mail is never sent on.</value></data>
+  <data name="RuleRunStart" xml:space="preserve"><value>Run</value></data>
+  <data name="RuleRunStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="RuleRunProgress" xml:space="preserve"><value>{0:N0} of {1:N0} messages done</value></data>
+  <data name="RuleRunDone" xml:space="preserve"><value>Done: {0:N0} messages.</value></data>
+  <data name="RuleRunStopped" xml:space="preserve"><value>Stopped after {0:N0} of {1:N0} messages.</value></data>
+  <data name="RuleRunFailed" xml:space="preserve"><value>The messages cannot be searched right now. Choose the folder again to try once more.</value></data>
+  <data name="RuleRunBroken" xml:space="preserve"><value>The mail server stopped answering. What was done stays done; run the rule again for the rest.</value></data>
 </root>

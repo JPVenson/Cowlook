@@ -43,6 +43,10 @@ public interface IMailStore : IAsyncDisposable
     /// <summary>Messages whose text contains all of the words, newest first.</summary>
     Task<IReadOnlyList<long>> SearchAsync(string path, string text, int limit, CancellationToken cancellationToken);
 
+    /// <summary>Messages that contain a text in one header, or in their own text. All of them, in no particular order.</summary>
+    /// <param name="header">Name of the header, or null for the text.</param>
+    Task<IReadOnlyList<long>> SearchPartAsync(string path, string? header, string text, CancellationToken cancellationToken);
+
     /// <summary>Finds a message by its Message-ID.</summary>
     Task<long?> FindAsync(string path, string messageId, CancellationToken cancellationToken);
 

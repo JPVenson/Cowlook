@@ -222,6 +222,44 @@ async function checkReading(page, screenshot) {
     await page.locator(".cl-message-details").waitFor({state: "detached"});
 }
 
+// A rule is made and then run on the mail that is already there. It is deleted again, and so are its flags. An empty filter stays.
+async function checkRules(page, screenshot) {
+    const inbox = (await call(page, "GET", "folders")).items.find(folder => folder.role === "inbox" && !folder.isShared);
+    const flagged = async () => (await call(page, "POST", "messages/query", {scope: {folderIds: [inbox.id]}, filter: {isFlagged: true}, limit: 100})).items.map(item => item.message.id);
+    const before = await flagged();
+    const line = page.locator('[data-cl-rule="Harbour"]');
+    await openSettings(page, "mail", "rules");
+    await command(page, "rules.add").click();
+    await page.fill("#cl-rule-name", "Harbour");
+    if (!await page.locator('[data-cl-command="rules.condition.type"]').count()) await command(page, "rules.condition.add").click();
+    await page.locator('[data-cl-command="rules.condition.type"]').selectOption("subject");
+    await page.locator(".cl-rule-editor .cl-tokens input").first().fill("harbour project");
+    await page.keyboard.press("Enter");
+    if (!await page.locator('[data-cl-command="rules.action.type"]').count()) await command(page, "rules.action.add").click();
+    await page.locator('[data-cl-command="rules.action.type"]').selectOption("flag");
+    await command(page, "rules.save").click();
+    await line.locator('[data-cl-command="rules.item.more"]').click();
+    await command(page, "rules.run").click();
+    const panel = line.locator(".cl-rule-run");
+    await panel.locator('[data-cl-command="rules.run.start"]:enabled').waitFor();
+    assert.match(await panel.locator("[role=status]").innerText(), /^The rule applies to [1-9]\d* of \d+ messages\.$/);
+    assert.deepEqual(await flagged(), before);
+    await screenshot("rule-run");
+    await panel.locator('[data-cl-command="rules.run.start"]').click();
+    await panel.locator("progress").waitFor({state: "detached"});
+    await panel.locator('[data-cl-command="rules.run.close"]:focus').waitFor();
+    assert.match(await panel.locator("[role=status]").innerText(), /^Done: [1-9]\d* messages\.$/);
+    const added = (await flagged()).filter(id => !before.includes(id));
+    assert.ok(added.length > 0);
+    await panel.locator('[data-cl-command="rules.run.close"]').click();
+    await panel.waitFor({state: "detached"});
+    await line.locator('[data-cl-command="rules.item.more"]').click();
+    await command(page, "rules.delete").click();
+    await command(page, "rules.confirm").click();
+    await line.waitFor({state: "detached"});
+    await call(page, "POST", "messages/batch", {target: {messageIds: added, sourceFolderId: inbox.id}, action: {type: "setFlagged", value: false}});
+}
+
 // First what cowlook knows, then what the mail server finds in the texts. A broken answer can be repeated.
 async function checkSearch(page, screenshot) {
     const search = page.locator("input[type=search]").first();
@@ -895,7 +933,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), search: () => checkSearch(page, screenshot),
+            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot),
             flagged: () => checkFlagged(page, screenshot),

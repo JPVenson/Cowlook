@@ -86,6 +86,10 @@ else
                                             @onclick="() => Edit(rule)"><Icon Name="compose" /></button>
                                     <Menu Label="@Text.Format("RuleMore", rule.Name)" Icon="more" Command="rules.item.more" Disabled="!Filters.CanEdit" Items="ItemsOf(rule)" />
                                 </div>
+                                @if (running is not null && running == rule.Id)
+                                {
+                                    <RuleRunPanel @key="running" AccountId="rules.AccountId" Rule="rule" Closed="CloseRun" />
+                                }
                             }
                         </li>
                     }

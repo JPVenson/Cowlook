@@ -136,6 +136,10 @@
 .cl-rule-buttons .cl-up .cl-icon { transform: rotate(-90deg); }
 .cl-rule-buttons .cl-down .cl-icon { transform: rotate(90deg); }
 .cl-rule-buttons .cl-icon { inline-size: 18px; block-size: 18px; }
+.cl-rule-run { flex: 1 0 100%; display: grid; gap: 8px; margin-block-start: 6px; padding: 12px; border-radius: var(--cl-small); background: var(--cl-alt); box-shadow: inset 0 0 0 1px var(--cl-stroke); }
+.cl-rule-run .cl-field { display: grid; gap: 3px; margin: 0; }
+.cl-rule-run progress { inline-size: 100%; accent-color: var(--cl-accent); }
+.cl-rule-run button:not(.cl-primary) { border: 1px solid var(--cl-border); }
 .cl-rule-question { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cl-rule-question > span { flex: 1 1 200px; font-weight: 600; overflow-wrap: anywhere; }
 .cl-rule-question button:not(.cl-primary) { border: 1px solid var(--cl-border); }

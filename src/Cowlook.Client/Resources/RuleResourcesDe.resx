@@ -256,4 +256,21 @@
   <data name="BannerTwoReplies" xml:space="preserve"><value>Zwei automatische Antworten sind eingeschaltet. Neue Mail wird weder sortiert noch beantwortet, bis eine aus ist.</value></data>
   <data name="BannerOpenRules" xml:space="preserve"><value>Regeln öffnen</value></data>
   <data name="BannerOpenReplies" xml:space="preserve"><value>Automatische Antworten</value></data>
+  <data name="RuleRun" xml:space="preserve"><value>Auf vorhandene E-Mails anwenden…</value></data>
+  <data name="RuleRunOf" xml:space="preserve"><value>„{0}“ auf vorhandene E-Mails anwenden</value></data>
+  <data name="RuleRunFolder" xml:space="preserve"><value>Auf die E-Mails in diesem Ordner</value></data>
+  <data name="RuleRunLooking" xml:space="preserve"><value>Es wird nach passenden Nachrichten gesucht…</value></data>
+  <data name="RuleRunFound" xml:space="preserve"><value>Die Regel trifft auf {0:N0} von {1:N0} Nachrichten zu.</value></data>
+  <data name="RuleRunNone" xml:space="preserve"><value>Die Regel trifft auf keine der {1:N0} Nachrichten zu.</value></data>
+  <data name="RuleRunPart" xml:space="preserve"><value>Zuerst kommen die neuesten {0:N0}. Für die übrigen starten Sie noch einmal.</value></data>
+  <data name="RuleRunNothing" xml:space="preserve"><value>Hier bewirkt sie bei ihnen nichts.</value></data>
+  <data name="RuleRunIncomplete" xml:space="preserve"><value>Dieser Ordner wird noch gelesen, es können mehr werden.</value></data>
+  <data name="RuleRunNoForwarding" xml:space="preserve"><value>Vorhandene E-Mails werden nie weitergeleitet.</value></data>
+  <data name="RuleRunStart" xml:space="preserve"><value>Anwenden</value></data>
+  <data name="RuleRunStop" xml:space="preserve"><value>Anhalten</value></data>
+  <data name="RuleRunProgress" xml:space="preserve"><value>{0:N0} von {1:N0} Nachrichten erledigt</value></data>
+  <data name="RuleRunDone" xml:space="preserve"><value>Fertig: {0:N0} Nachrichten.</value></data>
+  <data name="RuleRunStopped" xml:space="preserve"><value>Nach {0:N0} von {1:N0} Nachrichten angehalten.</value></data>
+  <data name="RuleRunFailed" xml:space="preserve"><value>Die Nachrichten lassen sich gerade nicht durchsuchen. Wählen Sie den Ordner noch einmal, um es erneut zu versuchen.</value></data>
+  <data name="RuleRunBroken" xml:space="preserve"><value>Der Mailserver antwortet nicht mehr. Was erledigt ist, bleibt erledigt. Wenden Sie die Regel für den Rest noch einmal an.</value></data>
 </root>
