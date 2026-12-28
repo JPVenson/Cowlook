@@ -1,0 +1,170 @@
+using System.Collections.Concurrent;
+using System.Text.Json.Nodes;
+using Cowlook.Core.Configuration;
+using Cowlook.Providers.Mailcow;
+using Cowlook.Providers.Mailcow.Api;
+using Cowlook.Providers.Mailcow.Broker;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Cowlook.Integration.Tests;
+
+/// <summary>
+/// A stand-in for mailcow's web server with a real broker in front of it. Its answers have the form that the test server of
+/// WP-004 gave, numbers as text included.
+/// </summary>
+internal sealed class FakeMailcow : IAsyncDisposable
+{
+    public const string BrokerToken = "tttttttttttttttttttttttttttttttt";
+    private const string ApiKey = "the-api-key";
+    private const string ClientSecret = "the-client-secret";
+
+    private readonly string _directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, $"broker-{Guid.NewGuid():N}")).FullName;
+    private readonly ConcurrentDictionary<string, string> _codes = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, string> _tokens = new(StringComparer.Ordinal);
+    private readonly WebApplication _mailcow;
+    private readonly WebApplication _broker;
+    private int _nextId;
+
+    private FakeMailcow(TimeProvider clock)
+    {
+        File.WriteAllText(Path.Combine(_directory, "secret"), ClientSecret);
+        File.WriteAllText(Path.Combine(_directory, "key"), ApiKey);
+        var mailcow = WebApplication.CreateSlimBuilder();
+        mailcow.WebHost.UseTestServer();
+        _mailcow = mailcow.Build();
+        MapOAuth();
+        MapApi();
+
+        var backEnd = new BackEndOptions("mailcow", "mailcow", "mailcow", "mailcow.example", new("https://mailcow.example/"), null, null,
+            new("client", new("secret", Path.Combine(_directory, "secret")), new("key", Path.Combine(_directory, "key")), "mail.example"),
+            new(new("mailcow.example", 993), 400), new("mailcow.example", 465), new(true, false, false));
+        var hosting = new HostingOptions(new("https://mail.example/"), [], 1);
+        var broker = WebApplication.CreateSlimBuilder();
+        broker.WebHost.UseTestServer();
+        broker.Services.AddSingleton(clock);
+        broker.Services.AddBroker(backEnd, hosting, _directory);
+        broker.Services.Replace(ServiceDescriptor.Singleton<IMailcowApi>(_ => new MailcowApi(_mailcow.GetTestClient(), backEnd)));
+        broker.Services.Replace(ServiceDescriptor.Singleton(_ => new MailcowOAuthClient(_mailcow.GetTestClient(), backEnd, hosting)));
+        _broker = broker.Build();
+        _broker.MapBroker(BrokerToken);
+    }
+
+    /// <summary>mailbox address → its JSON as the API returns it.</summary>
+    public Dictionary<string, JsonObject> Mailboxes { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, List<JsonObject>> AppPasswords { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>What every call to mailcow is answered with instead, or null.</summary>
+    public int? Failure { get; set; }
+
+    public GrantKeeper Keeper => _broker.Services.GetRequiredService<GrantKeeper>();
+
+    public static async Task<FakeMailcow> StartAsync(TimeProvider clock)
+    {
+        var fake = new FakeMailcow(clock);
+        await fake._mailcow.StartAsync();
+        await fake._broker.StartAsync();
+        return fake;
+    }
+
+    public BrokerClient CreateBrokerClient(string token = BrokerToken) =>
+        new(new("http://broker/"), token, _broker.GetTestServer().CreateHandler());
+
+    public HttpClient OpenBroker() => _broker.GetTestClient();
+
+    public void AddMailbox(string address, string created = "2025-01-01 10:00:00") => Mailboxes[address] = new()
+    {
+        ["username"] = address, ["domain"] = address[(address.IndexOf('@') + 1)..], ["name"] = "Alice Example", ["active_int"] = "1",
+        ["created"] = created, ["authsource"] = "mailcow", ["sender_acl"] = new JsonArray(),
+        ["attributes"] = new JsonObject { ["force_pw_update"] = "0", ["passwd_update"] = "2025-01-01 10:00:00" }
+    };
+
+    /// <summary>What the person does at mailcow after cowlook has sent them there.</summary>
+    /// <returns>The address mailcow sends the browser back to.</returns>
+    public Uri Confirm(Uri authorization, string mailbox)
+    {
+        var query = System.Web.HttpUtility.ParseQueryString(authorization.Query);
+        if (authorization.GetLeftPart(UriPartial.Path) != "https://mailcow.example/oauth/authorize" || query["client_id"] != "client"
+            || query["response_type"] != "code" || query["redirect_uri"] != "https://mail.example/auth/oauth/mailcow/callback")
+        {
+            throw new InvalidOperationException($"mailcow would refuse {authorization}");
+        }
+
+        var code = Guid.NewGuid().ToString("N");
+        _codes[code] = mailbox;
+        return new($"{query["redirect_uri"]}?code={code}&state={query["state"]}");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _broker.DisposeAsync();
+        await _mailcow.DisposeAsync();
+        Directory.Delete(_directory, recursive: true);
+    }
+
+    private void MapOAuth()
+    {
+        _mailcow.MapPost("/oauth/token", async (HttpRequest request) =>
+        {
+            var form = await request.ReadFormAsync();
+            if (Failure is { } failure)
+            {
+                return Results.StatusCode(failure);
+            }
+
+            if (form["client_id"] != "client" || form["client_secret"] != ClientSecret)
+            {
+                return Results.Json(new { error = "invalid_client" }, statusCode: 400);
+            }
+
+            if (!_codes.TryRemove(form["code"].ToString(), out var mailbox) || form["redirect_uri"] != "https://mail.example/auth/oauth/mailcow/callback")
+            {
+                return Results.Json(new { error = "invalid_grant" }, statusCode: 400);
+            }
+
+            var token = Guid.NewGuid().ToString("N");
+            _tokens[token] = mailbox;
+            return Results.Json(new { access_token = token, expires_in = 86400, token_type = "Bearer", scope = "profile" });
+        });
+        _mailcow.MapGet("/oauth/profile", (HttpRequest request) =>
+            _tokens.TryGetValue(request.Headers.Authorization.ToString().Replace("Bearer ", ""), out var mailbox) && mailbox.Length != 0
+                ? Results.Json(new { success = true, email = mailbox, full_name = "Alice Example", active = 1 })
+                : Results.Json(new { success = false }));
+    }
+
+    private void MapApi()
+    {
+        var api = _mailcow.MapGroup("/api/v1").AddEndpointFilter(async (context, next) =>
+            Failure is { } failure ? Results.StatusCode(failure)
+            : context.HttpContext.Request.Headers["X-API-Key"] == ApiKey ? await next(context)
+            : Results.Json(new { type = "error", msg = "api access not allowed for ip 172.22.1.1" }, statusCode: 401));
+        api.MapGet("/get/mailbox/{address}", (string address) => Results.Json(Mailboxes.GetValueOrDefault(address) ?? []));
+        api.MapGet("/get/domain/{domain}", (string domain) => Results.Json(new { domain_name = domain, active_int = 1 }));
+        api.MapGet("/get/passwordpolicy", () => Results.Json(new { length = "6", chars = "0" }));
+        api.MapGet("/get/app-passwd/all/{address}", (string address) =>
+            AppPasswords.GetValueOrDefault(address) is { Count: > 0 } entries ? Results.Json(entries) : Results.Json(new JsonObject()));
+        api.MapGet("/get/alias/all/{domain}", () => Results.Json(new JsonObject()));
+        api.MapGet("/get/alias-domain/all", () => Results.Json(new JsonObject()));
+        api.MapPost("/add/app-passwd", (JsonObject body) =>
+        {
+            var address = (string)body["username"]!;
+            AppPasswords.TryAdd(address, []);
+            AppPasswords[address].Add(new() { ["id"] = ++_nextId, ["name"] = (string)body["app_name"]!, ["active"] = (int)body["active"]!,
+                ["password"] = (string)body["app_passwd"]! });
+            return Results.Json(new[] { new { type = "success", msg = "app_passwd_added" } });
+        });
+        api.MapPost("/delete/app-passwd", (string[] ids) =>
+        {
+            foreach (var entries in AppPasswords.Values)
+            {
+                entries.RemoveAll(entry => ids.Contains(entry["id"]!.ToString()));
+            }
+
+            return Results.Json(new[] { new { type = "success", msg = "app_passwd_removed" } });
+        });
+    }
+}

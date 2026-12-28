@@ -2,7 +2,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Cowlook.Contracts;
 using Cowlook.Core.Configuration;
+using Cowlook.Core.Credentials;
 using Cowlook.Persistence;
+using Cowlook.Providers.Mailcow;
 using Cowlook.Server.Configuration;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services;
@@ -42,8 +44,24 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<ISettingsService, SettingsService>();
         services.AddScoped<IStateService, StateService>();
         services.AddScoped<IBootstrapService, BootstrapService>();
+        services.AddSingleton<AppPasswordProtector>();
+        services.AddScoped<IBackEndCredentialProvider, AppPasswordCredentialProvider>();
+        services.AddScoped<IAccessService, AccessService>();
+        services.AddSingleton(options.Retention);
+        services.AddHostedService<SessionSweeper>();
         services.AddSingleton<SystemScopeRunner>();
         services.AddHostedService<SingleInstanceGuard>();
+        return services;
+    }
+
+    /// <summary>Sign-in through mailcow and the exchange with the broker.</summary>
+    public static IServiceCollection AddMailcowAccess(this IServiceCollection services, BackEndOptions backEnd, BrokerOptions broker)
+    {
+        services.AddSingleton(backEnd);
+        services.AddBrokerClient(broker, SecretReader.Read(broker.TokenFile));
+        services.AddScoped<IMailcowSignInService, MailcowSignInService>();
+        services.AddSingleton<GrantSynchronizer>();
+        services.AddHostedService(provider => provider.GetRequiredService<GrantSynchronizer>());
         return services;
     }
 
@@ -58,13 +76,18 @@ internal static class ServerServiceCollectionExtensions
         return services;
     }
 
-    public static IServiceCollection AddCowlookApi(this IServiceCollection services, bool isDevelopment)
+    public static IServiceCollection AddCowlookApi(this IServiceCollection services, bool isDevelopment, bool hasMailcow)
     {
         services.AddControllers(options =>
         {
             if (!isDevelopment)
             {
                 options.Conventions.Add(new WithoutDevelopmentControllers());
+            }
+
+            if (!hasMailcow)
+            {
+                options.Conventions.Add(new WithoutMailcowSignIn());
             }
         }).AddJsonOptions(options =>
         {

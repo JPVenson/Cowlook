@@ -14,7 +14,7 @@ namespace Cowlook.Providers.Mailcow.Broker;
 /// point leaves nothing that is not cleaned up.
 /// </summary>
 internal sealed partial class GrantKeeper(
-    IMailcowApi api, SignInGate gate, GrantList grants, BackEndOptions backEnd, TimeProvider clock, ILogger<GrantKeeper> logger) : IDisposable
+    IMailcowApi api, SignInGate gate, GrantList grants, MailcowOptions mailcow, TimeProvider clock, ILogger<GrantKeeper> logger) : IDisposable
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(31);
 
@@ -25,8 +25,16 @@ internal sealed partial class GrantKeeper(
     private static readonly TimeSpan[] RemovalRetries =
         [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15), TimeSpan.FromHours(1)];
 
+    private static readonly TimeSpan FreshFor = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Passwords just created, for a second browser of the same person that signs in before the server has stored the first
+    /// answer. Without this, each of the two would take the other's app password away.
+    /// </summary>
+    private readonly ConcurrentDictionary<string, (string Password, DateTimeOffset Until)> _fresh = new(StringComparer.Ordinal);
+
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _mailboxLocks = new(StringComparer.Ordinal);
-    private readonly string _label = $"cowlook webmail {backEnd.Mailcow.InstanceLabel} ";
+    private readonly string _label = $"cowlook webmail {mailcow.InstanceLabel} ";
 
     /// <summary>How the last contact with mailcow went.</summary>
     public string MailcowState { get; private set; } = "ok";
@@ -56,14 +64,16 @@ internal sealed partial class GrantKeeper(
                 throw new SignInRefusedException(SignInReasons.AccessDisabled);
             }
 
-            if (checkedGrant is { State: GrantState.Current } && held.Contains(grant.Id))
-            {
-                grants.Put(checkedGrant with { LastSignInAt = now, MissingSince = null });
-                return new(mailbox.Address, displayName, mailbox.CreatedAt, grant.Id, Password: null);
-            }
-
             if (checkedGrant is { State: GrantState.Current })
             {
+                var isHeld = held.Contains(grant.Id);
+                var isFresh = _fresh.TryGetValue(grant.Id, out var fresh) && now < fresh.Until;
+                if (isHeld || isFresh)
+                {
+                    grants.Put(checkedGrant with { LastSignInAt = now, MissingSince = null });
+                    return new(mailbox.Address, displayName, mailbox.CreatedAt, grant.Id, isHeld ? null : fresh.Password);
+                }
+
                 // The server has lost the password, so this entry is of no use to anybody.
                 BeginRemoval(checkedGrant, endReason: null);
             }
@@ -77,6 +87,11 @@ internal sealed partial class GrantKeeper(
     public IReadOnlyList<EndedGrant> Sync(IReadOnlySet<string> held)
     {
         var now = clock.GetUtcNow();
+        foreach (var id in _fresh.Where(entry => held.Contains(entry.Key) || now >= entry.Value.Until).Select(entry => entry.Key).ToArray())
+        {
+            _fresh.TryRemove(id, out var _);
+        }
+
         var ended = held.Select(id => grants.Find(id) is { } grant
                 ? grant.EndReason is { } reason ? new EndedGrant(id, reason) : null
                 : new EndedGrant(id, GrantEndReasons.Unknown))
@@ -231,6 +246,7 @@ internal sealed partial class GrantKeeper(
             var entry = entries.SingleOrDefault(entry => entry.Name == grant.EntryName)
                 ?? throw new MailcowUnavailableException("mailcow does not list the app password it has just added.");
             grant = grants.Put(grant with { State = GrantState.Current, EntryId = entry.Id, CheckedAt = now });
+            _fresh[grant.Id] = (password, now + FreshFor);
             LogCreated(grant.Id);
             await RemoveLeftoversAsync(mailbox.Address, entries, cancellationToken);
             return (grant, password);

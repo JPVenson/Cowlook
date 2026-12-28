@@ -8,16 +8,16 @@ using Cowlook.Core.Sessions;
 namespace Cowlook.Server.Services;
 
 internal sealed class SessionService(
-    ISessionRepository sessions, IUnitOfWork unitOfWork, DataScope dataScope, SessionPolicy policy, TimeProvider clock)
-    : ISessionService
+    ISessionRepository sessions, IAppPasswordRepository passwords, IAuditRepository audit, IUnitOfWork unitOfWork, DataScope dataScope,
+    SessionPolicy policy, TimeProvider clock) : ISessionService
 {
-    public async Task<CreatedSession> CreateAsync(
-        PrincipalScope scope, string authenticator, bool isSharedComputer, CancellationToken cancellationToken)
+    public async Task<CreatedSession> CreateAsync(PrincipalScope scope, SessionRequest request, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        var session = new SessionDto(SessionId.New(), scope.PrincipalId, authenticator, CreatedAt: now, LastActivityAt: now,
-            AbsoluteExpiresAt: now + policy.AbsoluteTimeout, isSharedComputer);
+        var session = new SessionDto(SessionId.New(), scope.PrincipalId, request.Authenticator, CreatedAt: now, LastActivityAt: now,
+            AbsoluteExpiresAt: now + policy.AbsoluteTimeout, request.IsSharedComputer, EndReason: null,
+            request.Client.Address, request.Client.UserAgent);
 
         await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
         var others = 0;
@@ -29,10 +29,13 @@ internal sealed class SessionService(
             if (reason is not null)
             {
                 await sessions.EndAsync(scope, other.Id, reason, now, cancellationToken);
+                audit.Add(new(now, AuditEvents.SessionEnded, reason, scope.PrincipalId, SessionId: other.Id));
             }
         }
 
         sessions.Add(session, Hash(secret));
+        audit.Add(new(now, AuditEvents.SignedIn, PrincipalId: scope.PrincipalId, SessionId: session.Id,
+            ClientAddress: session.ClientAddress, UserAgent: session.UserAgent));
         await transaction.CommitAsync(cancellationToken);
         return new(session, secret);
     }
@@ -66,11 +69,24 @@ internal sealed class SessionService(
         return new(session with { LastActivityAt = now });
     }
 
-    public Task SignOutAsync(SessionDto session, CancellationToken cancellationToken) =>
-        sessions.EndAsync(session.Scope, session.Id, SignInReasons.SignedOut, clock.GetUtcNow(), cancellationToken);
+    public async Task SignOutAsync(SessionDto session, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
+        await sessions.EndAsync(session.Scope, session.Id, SignInReasons.SignedOut, now, cancellationToken);
+        audit.Add(new(now, AuditEvents.SessionEnded, SignInReasons.SignedOut, session.PrincipalId, SessionId: session.Id));
+        await transaction.CommitAsync(cancellationToken);
+    }
 
-    public Task SignOutEverywhereAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
-        sessions.EndAllAsync(scope, SignInReasons.SignedOut, clock.GetUtcNow(), cancellationToken);
+    public async Task SignOutEverywhereAsync(PrincipalScope scope, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
+        await sessions.EndAllAsync(scope, SignInReasons.SignedOut, now, cancellationToken);
+        await passwords.WithdrawAsync(scope, cancellationToken);
+        audit.Add(new(now, AuditEvents.SessionEnded, SignInReasons.SignedOut, scope.PrincipalId));
+        await transaction.CommitAsync(cancellationToken);
+    }
 
     private static byte[] Hash(string secret) => SHA256.HashData(Encoding.UTF8.GetBytes(secret));
 }

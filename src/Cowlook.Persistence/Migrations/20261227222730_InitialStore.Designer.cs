@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Cowlook.Persistence.Migrations;
 
 [DbContext(typeof(CowlookDbContext))]
-[Migration("20261227194009_InitialStore")]
-partial class _20261227194009_InitialStore
+[Migration("20261227222730_InitialStore")]
+partial class _20261227222730_InitialStore
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -83,6 +83,93 @@ partial class _20261227194009_InitialStore
                     .HasFilter("is_primary");
 
                 b.ToTable("account", "core");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.AppPasswordEntity", b =>
+            {
+                b.Property<string>("GrantId")
+                    .HasColumnType("text")
+                    .HasColumnName("grant_id")
+                    .UseCollation("C");
+
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<bool>("IsWithdrawn")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_withdrawn");
+
+                b.Property<byte[]>("ProtectedSecret")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("protected_secret");
+
+                b.HasKey("GrantId");
+
+                b.HasIndex("AccountId")
+                    .IsUnique();
+
+                b.ToTable("app_password", "auth");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.AuditEventEntity", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(id);
+
+                b.Property<Guid?>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<DateTimeOffset>("At")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("at");
+
+                b.Property<string>("ClientAddress")
+                    .HasColumnType("text")
+                    .HasColumnName("client_address");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("name");
+
+                b.Property<Guid?>("PrincipalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("principal_id");
+
+                b.Property<string>("Reason")
+                    .HasColumnType("text")
+                    .HasColumnName("reason");
+
+                b.Property<Guid?>("SessionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("session_id");
+
+                b.Property<string>("TraceId")
+                    .HasColumnType("text")
+                    .HasColumnName("trace_id");
+
+                b.Property<string>("UserAgent")
+                    .HasColumnType("text")
+                    .HasColumnName("user_agent");
+
+                b.HasKey("Id");
+
+                b.HasIndex("At");
+
+                b.HasIndex("PrincipalId", "At");
+
+                b.ToTable("event", "audit");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.ChangeScopeEntity", b =>
@@ -208,6 +295,42 @@ partial class _20261227194009_InitialStore
                 b.ToTable("folder", "cache");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.PendingAuthorizationEntity", b =>
+            {
+                b.Property<byte[]>("StateHash")
+                    .HasColumnType("bytea")
+                    .HasColumnName("state_hash");
+
+                b.Property<string>("BackEndId")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("back_end_id");
+
+                b.Property<byte[]>("CorrelationHash")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("correlation_hash");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<bool>("IsSharedComputer")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_shared_computer");
+
+                b.Property<string>("ReturnPath")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("return_path");
+
+                b.HasKey("StateHash");
+
+                b.HasIndex("ExpiresAt");
+
+                b.ToTable("pending_authorization", "auth");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.PrincipalEntity", b =>
             {
                 b.Property<Guid>("Id")
@@ -231,6 +354,10 @@ partial class _20261227194009_InitialStore
                 b.Property<DateTimeOffset?>("LastSignInAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_sign_in_at");
+
+                b.Property<string>("MailboxCreatedAt")
+                    .HasColumnType("text")
+                    .HasColumnName("mailbox_created_at");
 
                 b.Property<string>("Subject")
                     .IsRequired()
@@ -261,6 +388,10 @@ partial class _20261227194009_InitialStore
                     .HasColumnType("text")
                     .HasColumnName("authenticator");
 
+                b.Property<string>("ClientAddress")
+                    .HasColumnType("text")
+                    .HasColumnName("client_address");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
@@ -289,6 +420,10 @@ partial class _20261227194009_InitialStore
                     .IsRequired()
                     .HasColumnType("bytea")
                     .HasColumnName("secret_hash");
+
+                b.Property<string>("UserAgent")
+                    .HasColumnType("text")
+                    .HasColumnName("user_agent");
 
                 b.HasKey("Id");
 
@@ -347,6 +482,17 @@ partial class _20261227194009_InitialStore
                     .HasForeignKey("PrincipalId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.AppPasswordEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.ChangeScopeEntity", b =>

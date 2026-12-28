@@ -18,5 +18,6 @@ internal sealed class PrincipalEntityConfiguration : IEntityTypeConfiguration<Pr
         builder.Property(row => row.DisplayName).HasColumnName("display_name");
         builder.Property(row => row.CreatedAt).HasColumnName("created_at");
         builder.Property(row => row.LastSignInAt).HasColumnName("last_sign_in_at");
+        builder.Property(row => row.MailboxCreatedAt).HasColumnName("mailbox_created_at");
     }
 }

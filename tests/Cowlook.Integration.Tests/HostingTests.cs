@@ -64,7 +64,7 @@ public sealed class HostingTests(CowlookServer server)
             await server.CreateDatabaseAsync(), null, ("Cowlook:Security:AllowInsecureCookies", isAllowed));
         using var browser = TestUser.OpenAnonymousBrowser(instance);
         using var response = await SignInAsync(browser, await ApiProtectionTests.ReadTokenAsync(browser));
-        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), value => value.StartsWith(SessionCookie.Name, StringComparison.Ordinal));
+        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), value => value.StartsWith(isSecure ? SessionCookie.Name : $"{SessionCookie.InsecureName}=", StringComparison.Ordinal));
         Assert.Equal(isSecure, cookie.Contains("; secure", StringComparison.Ordinal));
     }
 

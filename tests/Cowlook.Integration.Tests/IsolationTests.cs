@@ -28,6 +28,15 @@ public sealed class IsolationTests(CowlookServer server)
             await services.GetRequiredService<IPrincipalRepository>().GetAsync(scope, _token),
         ["IPrincipalRepository.RecordSignInAsync(PrincipalScope)"] = (services, scope, _) =>
             RunAsync(services.GetRequiredService<IPrincipalRepository>().RecordSignInAsync(scope, Now, _token)),
+        ["IPrincipalRepository.DeleteAsync(PrincipalScope)"] = (services, scope, _) =>
+            RunAsync(services.GetRequiredService<IPrincipalRepository>().DeleteAsync(scope, _token)),
+        ["IAppPasswordRepository.FindAsync(AccountScope)"] = async (services, scope, victim) =>
+            await services.GetRequiredService<IAppPasswordRepository>().FindAsync(new(scope.PrincipalId, victim.Account), _token),
+        ["IAppPasswordRepository.DeleteAsync(AccountScope)"] = async (services, scope, victim) =>
+            await services.GetRequiredService<IAppPasswordRepository>().DeleteAsync(
+                new(scope.PrincipalId, victim.Account), $"grant-{victim.Account.Value}", _token),
+        ["IAppPasswordRepository.WithdrawAsync(PrincipalScope)"] = (services, scope, _) =>
+            RunAsync(services.GetRequiredService<IAppPasswordRepository>().WithdrawAsync(scope, _token)),
         ["IAccountRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) =>
             await services.GetRequiredService<IAccountRepository>().ListAsync(scope, _token),
         ["IFolderRepository.ListAsync(PrincipalScope)"] = async (services, scope, victim) =>
@@ -171,6 +180,9 @@ public sealed class IsolationTests(CowlookServer server)
             var account = Assert.Single(await services.GetRequiredService<IAccountRepository>().ListAsync(user.Scope, _token));
             var folders = await services.GetRequiredService<IFolderRepository>().ListAsync(user.Scope, [account.Id], _token);
             var session = Assert.Single(await services.GetRequiredService<ISessionRepository>().ListActiveAsync(user.Scope, _token));
+            await using var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(_token);
+            services.GetRequiredService<IAppPasswordRepository>().Add(new($"grant-{account.Id.Value}", account.Scope, [1, 2, 3], Now));
+            await transaction.CommitAsync(_token);
             return new Victim(user, account.Id, folders[0].Id, session.Id);
         });
     }
@@ -210,7 +222,8 @@ public sealed class IsolationTests(CowlookServer server)
             await database.ChangeScopes.AsNoTracking().OrderBy(row => row.ScopeId).ToListAsync(_token),
             await database.UserSettings.AsNoTracking().ToListAsync(_token),
             await database.Folders.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
-            await database.Sessions.AsNoTracking().ToListAsync(_token)
+            await database.Sessions.AsNoTracking().ToListAsync(_token),
+            await database.AppPasswords.AsNoTracking().ToListAsync(_token)
         });
     });
 

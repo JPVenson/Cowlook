@@ -1,0 +1,27 @@
+@page "/signed-out"
+<main>
+    <div class="cl-brand"><img src="/mark.svg" width="36" height="36" alt="" />@Ui.ProductName</div>
+    <h1>@Text[IsSignedOut ? "SignedOutTitle" : "RefusedTitle"]</h1>
+    <p role="status">@Text[MessageKey, Ui.ProductName]</p>
+    @if (Options.BackEnd is { Mailcow: not null } backEnd)
+    {
+        @if (IsSignedOut || Reason == SignInReasons.NoMailbox)
+        {
+            // Without script the person presses the button.
+            <form action="@backEnd.WebUrl" method="post" id="@(IsSignedOut ? "leave-mailcow" : null)">
+                <input type="hidden" name="logout" value="1" />
+                <button type="submit">@Text["LeaveMailcow"]</button>
+            </form>
+            @if (IsSignedOut)
+            {
+                <script src="/signed-out.js"></script>
+            }
+        }
+        else if (Reason is SignInReasons.PasswordChangeRequired or SignInReasons.AccessDisabled)
+        {
+            <p><a href="@backEnd.WebUrl">@Text["OpenMailcow"]</a></p>
+        }
+    }
+
+    <p><a href="/login">@Text[IsSignedOut ? "SignInAgain" : "TryAgain"]</a></p>
+</main>

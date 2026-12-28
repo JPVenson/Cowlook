@@ -12,6 +12,6 @@ internal sealed class DevelopmentSignInService(
     {
         var scope = await principals.FindOrCreateAsync(IdentityFor("development"), cancellationToken);
         await mailbox.PrepareAsync(scope, cancellationToken);
-        return await sessions.CreateAsync(scope, authenticator: "development", isSharedComputer, cancellationToken);
+        return await sessions.CreateAsync(scope, new("development", isSharedComputer), cancellationToken);
     }
 }

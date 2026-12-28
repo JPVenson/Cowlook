@@ -9,7 +9,7 @@ namespace Cowlook.Server.Http;
 /// The request filter of D-49 and D-88. It runs before the rate limiter, which counts per principal, and before
 /// model binding, so a caller it refuses uses up nothing and learns nothing about the endpoint.
 /// </summary>
-internal sealed class ApiProtectionMiddleware(RequestDelegate next, HostingOptions hosting)
+internal sealed class ApiProtectionMiddleware(RequestDelegate next, HostingOptions hosting, SecurityOptions security)
 {
     public async Task InvokeAsync(HttpContext http, ISessionService sessions)
     {
@@ -34,7 +34,7 @@ internal sealed class ApiProtectionMiddleware(RequestDelegate next, HostingOptio
         }
 
         var use = endpoint.Metadata.GetMetadata<SessionUseAttribute>()?.Use ?? SessionUse.Principal;
-        var (session, reason) = await SessionCookie.AuthenticateAsync(http, sessions);
+        var (session, reason) = await SessionCookie.AuthenticateAsync(http, security, sessions);
         if (session is null && use != SessionUse.Optional)
         {
             return ApiProblems.Create(http, ProblemCodes.Unauthenticated) with { Reason = reason };

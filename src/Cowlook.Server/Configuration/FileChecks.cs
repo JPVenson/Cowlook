@@ -20,7 +20,11 @@ internal sealed class FileChecks(
             CheckTrustAnchor($"Cowlook:BackEnds:{backEnd.Id}:Tls:TrustAnchorFile", backEnd.TrustAnchorFile);
         }
 
-        if (process == ConfigurationProcess.Server)
+        if (process == ConfigurationProcess.Broker)
+        {
+            CheckDirectory(BrokerHost.DirectoryOf(options.Storage));
+        }
+        else
         {
             CheckSecret(options.Storage.PasswordFile);
             CheckKeyRing(options.KeyRing);
@@ -94,11 +98,7 @@ internal sealed class FileChecks(
 
     private void CheckKeyRing(KeyRingOptions keyRing)
     {
-        if (!IsWritable(keyRing.Directory))
-        {
-            findings.Add(new(IsError: true, "CFG420", keyRing.Directory, $"must be a directory that user {Environment.UserName} can write", Source: null));
-        }
-
+        CheckDirectory(keyRing.Directory);
         if (keyRing.Certificate is not { } file || HasError(file.Key))
         {
             return;
@@ -120,6 +120,14 @@ internal sealed class FileChecks(
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CryptographicException)
         {
             reader.Report("CFG421", file.Key, "the certificate cannot be loaded; check file and password");
+        }
+    }
+
+    private void CheckDirectory(string directory)
+    {
+        if (!IsWritable(directory))
+        {
+            findings.Add(new(IsError: true, "CFG420", directory, $"must be a directory that user {Environment.UserName} can write", Source: null));
         }
     }
 

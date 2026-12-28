@@ -20,7 +20,7 @@ internal static class ApiDescription
     private const string CookieScheme = "session";
 
     private static readonly Dictionary<string, string> RouteNames = typeof(Routes).GetFields()
-        .Where(field => field.Name is not (nameof(Routes.ApiPrefix) or nameof(Routes.Login)))
+        .Where(field => field.Name is not (nameof(Routes.ApiPrefix) or nameof(Routes.Login) or nameof(Routes.SignedOut)))
         .ToDictionary(field => (string)field.GetRawConstantValue()!, field => field.Name, StringComparer.Ordinal);
 
     public static void Configure(OpenApiOptions options)

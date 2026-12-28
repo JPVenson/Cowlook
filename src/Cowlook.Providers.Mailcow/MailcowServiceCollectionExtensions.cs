@@ -21,6 +21,7 @@ public static class MailcowServiceCollectionExtensions
     {
         var http = MailcowHttp.CreateClient(backEnd);
         services.AddSingleton(backEnd);
+        services.AddSingleton(backEnd.Mailcow);
         services.AddSingleton(new MailcowOAuthClient(http, backEnd, hosting));
         services.AddSingleton<IMailcowApi>(new MailcowApi(http, backEnd));
         services.AddSingleton(_ => new GrantList(directory));

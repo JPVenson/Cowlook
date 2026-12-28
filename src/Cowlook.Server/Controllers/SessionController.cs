@@ -37,6 +37,6 @@ public sealed class SessionController(IBootstrapService bootstrap, ISessionServi
     {
         SessionCookie.Delete(HttpContext, security);
         Response.Headers["Clear-Site-Data"] = "\"cache\", \"storage\"";
-        return new("/" + Routes.Login);
+        return new($"/{Routes.SignedOut}?reason={SignInReasons.SignedOut}");
     }
 }

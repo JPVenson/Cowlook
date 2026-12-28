@@ -2,7 +2,35 @@
 @attribute [EnableRateLimiting(RateLimits.SignIn)]
 <main>
     <div class="cl-brand"><img src="/mark.svg" width="36" height="36" alt="" />@Ui.ProductName</div>
-    @if (Environment.IsDevelopment())
+    @if (Options.BackEnd is { } backEnd)
+    {
+        <h1>@Text["SignInTitle"]</h1>
+        @if (IsUnfinished)
+        {
+            <p role="status">@Text["Unfinished"]</p>
+        }
+        else
+        {
+            <p>@Text["SignInDescription"]</p>
+        }
+
+        <form action="/auth/oauth/@backEnd.Id/start" method="get">
+            @if (ReturnPath is not null)
+            {
+                <input type="hidden" name="returnPath" value="@ReturnPath" />
+            }
+
+            <label><input type="checkbox" name="sharedComputer" />@Text["Shared"]</label>
+            <button type="submit">@Text[IsUnfinished ? "TryAgain" : "SignIn"]</button>
+        </form>
+        @if (IsUnfinished)
+        {
+            <form action="@backEnd.WebUrl" method="post">
+                <button type="submit" name="logout" value="1" class="cl-second">@Text["LeaveMailcow"]</button>
+            </form>
+        }
+    }
+    else if (Environment.IsDevelopment())
     {
         <h1>@Text["Title"]</h1>
         <p>@Text["Description"]</p>

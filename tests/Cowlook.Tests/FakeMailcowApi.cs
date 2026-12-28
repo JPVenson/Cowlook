@@ -1,0 +1,73 @@
+using Cowlook.Providers.Mailcow.Api;
+
+namespace Cowlook.Tests;
+
+/// <summary>mailcow's administration API in memory, with switches for everything that can go wrong.</summary>
+internal sealed class FakeMailcowApi : IMailcowApi
+{
+    private int _nextId = 100;
+
+    public Dictionary<string, MailcowMailbox> Mailboxes { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, List<AppPasswordEntry>> Entries { get; } = new(StringComparer.Ordinal);
+    public Dictionary<int, string> Passwords { get; } = [];
+    public Dictionary<string, List<MailcowAlias>> Aliases { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> AliasDomains { get; } = new(StringComparer.Ordinal);
+    public HashSet<string> InactiveDomains { get; } = new(StringComparer.Ordinal);
+    public List<string> Calls { get; } = [];
+
+    /// <summary>Runs before every call. Throw here to let it fail.</summary>
+    public Action<string> Before { get; set; } = _ => { };
+
+    /// <summary>Runs after a call has taken effect. Throw here to lose the answer.</summary>
+    public Action<string> After { get; set; } = _ => { };
+
+    public MailcowMailbox AddMailbox(string address, string? passwordStamp = "2026-01-01 10:00:00") =>
+        Mailboxes[address] = new(address, address[(address.IndexOf('@') + 1)..], "Somebody", IsActive: true, IsShared: false,
+            MustChangePassword: false, "2025-01-01 10:00:00", passwordStamp, []);
+
+    public List<AppPasswordEntry> EntriesOf(string address) =>
+        Entries.TryGetValue(address, out var entries) ? entries : Entries[address] = [];
+
+    public Task<MailcowMailbox?> FindMailboxAsync(string address, CancellationToken cancellationToken) =>
+        Answer("find-mailbox", () => Mailboxes.GetValueOrDefault(address));
+
+    public Task<bool> IsDomainActiveAsync(string domain, CancellationToken cancellationToken) =>
+        Answer("domain", () => !InactiveDomains.Contains(domain));
+
+    public Task<PasswordPolicy> GetPasswordPolicyAsync(CancellationToken cancellationToken) => Answer("policy", () => new PasswordPolicy(6));
+
+    public Task AddAppPasswordAsync(string mailbox, string name, string password, CancellationToken cancellationToken) => Answer("add", () =>
+    {
+        EntriesOf(mailbox).Add(new(++_nextId, name, IsActive: true));
+        Passwords[_nextId] = password;
+        return true;
+    });
+
+    public Task<IReadOnlyList<AppPasswordEntry>> ListAppPasswordsAsync(string mailbox, CancellationToken cancellationToken) =>
+        Answer<IReadOnlyList<AppPasswordEntry>>("list", () => [.. EntriesOf(mailbox)]);
+
+    public Task DeleteAppPasswordAsync(int id, CancellationToken cancellationToken) =>
+        Answer("delete", () => Entries.Values.Sum(entries => entries.RemoveAll(entry => entry.Id == id)));
+
+    public Task<IReadOnlyList<MailcowAlias>> ListAliasesAsync(string domain, CancellationToken cancellationToken) =>
+        Answer<IReadOnlyList<MailcowAlias>>("aliases", () => Aliases.GetValueOrDefault(domain) ?? []);
+
+    public Task<IReadOnlyDictionary<string, string>> ListAliasDomainsAsync(CancellationToken cancellationToken) =>
+        Answer<IReadOnlyDictionary<string, string>>("alias-domains", () => AliasDomains);
+
+    private Task<T> Answer<T>(string call, Func<T> work)
+    {
+        Calls.Add(call);
+        try
+        {
+            Before(call);
+            var result = work();
+            After(call);
+            return Task.FromResult(result);
+        }
+        catch (Exception exception)
+        {
+            return Task.FromException<T>(exception);
+        }
+    }
+}

@@ -24,6 +24,9 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IFolderRepository, FolderRepository>();
         services.AddScoped<ISettingsRepository, SettingsRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
+        services.AddScoped<IPendingAuthorizationRepository, PendingAuthorizationRepository>();
+        services.AddScoped<IAppPasswordRepository, AppPasswordRepository>();
+        services.AddScoped<IAuditRepository, AuditRepository>();
         return services;
     }
 

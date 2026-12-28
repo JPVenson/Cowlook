@@ -10,7 +10,7 @@ namespace Cowlook.Persistence.Repositories;
 internal sealed class PrincipalRepository(CowlookDbContext database) : IPrincipalRepository
 {
     private static readonly Expression<Func<PrincipalEntity, PrincipalDto>> ToDto = row =>
-        new PrincipalDto(new PrincipalId(row.Id), row.BackEndId, row.Subject, row.DisplayName, row.CreatedAt);
+        new PrincipalDto(new PrincipalId(row.Id), row.BackEndId, row.Subject, row.DisplayName, row.CreatedAt, row.MailboxCreatedAt);
 
     public Task<PrincipalDto?> FindByIdentityAsync(string backEndId, string subject, CancellationToken cancellationToken) =>
         database.Principals.Unscoped("who is signing in")
@@ -28,8 +28,12 @@ internal sealed class PrincipalRepository(CowlookDbContext database) : IPrincipa
         Subject = principal.Subject,
         DisplayName = principal.DisplayName,
         CreatedAt = principal.CreatedAt,
-        LastSignInAt = principal.CreatedAt
+        LastSignInAt = principal.CreatedAt,
+        MailboxCreatedAt = principal.MailboxCreatedAt
     });
+
+    public Task DeleteAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
+        database.Principals.Where(row => row.Id == scope.PrincipalId.Value).ExecuteDeleteAsync(cancellationToken);
 
     public Task RecordSignInAsync(PrincipalScope scope, DateTimeOffset at, CancellationToken cancellationToken) =>
         database.Principals.Where(row => row.Id == scope.PrincipalId.Value)

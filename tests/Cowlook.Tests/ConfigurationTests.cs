@@ -199,10 +199,11 @@ public sealed class ConfigurationTests : IDisposable
     public void Each_process_needs_its_own_secrets_and_the_server_must_not_see_those_of_the_broker()
     {
         Assert.False(_check.Run(out _, arguments: "--broker"));
-        Assert.Equal(["CFG400", "CFG400"], _check.Errors.Select(error => error.Code));
+        Assert.Equal(["CFG400", "CFG400", "CFG420"], _check.Errors.Select(error => error.Code));
 
         _check.WriteSecret("mailcow-oauth.secret", "canary-oauth");
         _check.WriteSecret("mailcow-api.key", "canary-api-key");
+        Directory.CreateDirectory(Path.Combine(_check.Root, "broker"));
         Assert.True(_check.Run(out _, arguments: ["--broker", "--print"]), _check.Output);
         Assert.DoesNotContain("canary", _check.Output);
 

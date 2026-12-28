@@ -6,8 +6,11 @@ using Cowlook.Server.Services;
 namespace Cowlook.Server.Http;
 
 /// <summary>Sends visitors without a session to the login page and gives each page its content security policy.</summary>
-internal sealed class PageProtectionMiddleware(RequestDelegate next, HostingOptions hosting, SecurityOptions security)
+internal sealed class PageProtectionMiddleware(RequestDelegate next, HostingOptions hosting, SecurityOptions security, CowlookOptions options)
 {
+    // A form of these pages leads to mailcow, and browsers also check the redirects that follow a form.
+    private readonly string _formTargets = options.BackEnd is { } backEnd ? $"'self' {backEnd.WebUrl.GetLeftPart(UriPartial.Authority)}" : "'self'";
+
     public async Task InvokeAsync(HttpContext context, ISessionService sessions, ISettingsService settings)
     {
         if (ResponseHeadersMiddleware.FindPage(context) is not { } page)
@@ -19,14 +22,14 @@ internal sealed class PageProtectionMiddleware(RequestDelegate next, HostingOpti
         var headers = context.Response.Headers;
         headers["Cross-Origin-Opener-Policy"] = "same-origin";
         headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
-        if (page == typeof(Login))
+        if (page == typeof(Login) || page == typeof(SignedOut))
         {
             // The form post is checked against the origin, which the browser sends only under this policy.
             headers["Referrer-Policy"] = "same-origin";
-            headers.ContentSecurityPolicy = "default-src 'none'; style-src 'self'; img-src 'self'; "
-                + "form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+            headers.ContentSecurityPolicy = "default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; "
+                + $"form-action {_formTargets}; base-uri 'none'; frame-ancestors 'none'";
         }
-        else if ((await SessionCookie.AuthenticateAsync(context, sessions)).Session is { } session)
+        else if ((await SessionCookie.AuthenticateAsync(context, security, sessions)).Session is { } session)
         {
             var values = (await settings.GetAsync(session.Scope, context.RequestAborted)).Values;
             var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(24));
@@ -41,7 +44,9 @@ internal sealed class PageProtectionMiddleware(RequestDelegate next, HostingOpti
         }
         else
         {
-            context.Response.Redirect("/" + Contracts.Routes.Login);
+            var target = context.Request.Path + context.Request.QueryString;
+            context.Response.Redirect("/" + Contracts.Routes.Login
+                + (target == "/" ? "" : $"?returnPath={Uri.EscapeDataString(target)}"));
             return;
         }
 

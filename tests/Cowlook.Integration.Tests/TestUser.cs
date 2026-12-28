@@ -20,7 +20,7 @@ internal sealed record TestUser(string Name, PrincipalScope Scope, string Secret
                 .FindOrCreateAsync(DevelopmentSignInService.IdentityFor(name), CancellationToken.None);
             await services.GetRequiredService<IDevelopmentMailboxService>().PrepareAsync(scope, CancellationToken.None);
             var created = await services.GetRequiredService<ISessionService>()
-                .CreateAsync(scope, "test", isSharedComputer: false, CancellationToken.None);
+                .CreateAsync(scope, new("test", IsSharedComputer: false), CancellationToken.None);
             return new TestUser(name, scope, created.Secret);
         });
     }
@@ -30,14 +30,14 @@ internal sealed record TestUser(string Name, PrincipalScope Scope, string Secret
         this with
         {
             Secret = (await server.Services.InScopeAsync(Scope, services => services.GetRequiredService<ISessionService>()
-                .CreateAsync(Scope, "test", isSharedComputer: false, CancellationToken.None))).Secret
+                .CreateAsync(Scope, new("test", IsSharedComputer: false), CancellationToken.None))).Secret
         };
 
     /// <summary>A browser with the cookie of this user. With headers it behaves like the client after its bootstrap call.</summary>
     public HttpClient OpenBrowser(WebApplicationFactory<Program> server, bool withApiHeaders = true)
     {
         var browser = OpenAnonymousBrowser(server);
-        browser.DefaultRequestHeaders.Add("Cookie", $"{SessionCookie.Name}={Secret}");
+        browser.DefaultRequestHeaders.Add("Cookie", $"{SessionCookie.InsecureName}={Secret}");
         if (withApiHeaders)
         {
             browser.DefaultRequestHeaders.Add(ApiHeaders.Client, "tests");

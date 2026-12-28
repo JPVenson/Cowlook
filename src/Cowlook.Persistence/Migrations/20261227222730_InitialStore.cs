@@ -1,12 +1,13 @@
 using System;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
 namespace Cowlook.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261227194009_InitialStore : Migration
+public partial class _20261227222730_InitialStore : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -15,10 +16,52 @@ public partial class _20261227194009_InitialStore : Migration
             name: "core");
 
         migrationBuilder.EnsureSchema(
-            name: "cache");
+            name: "auth");
 
         migrationBuilder.EnsureSchema(
-            name: "auth");
+            name: "audit");
+
+        migrationBuilder.EnsureSchema(
+            name: "cache");
+
+        migrationBuilder.CreateTable(
+            name: "event",
+            schema: "audit",
+            columns: table => new
+            {
+                id = table.Column<long>(type: "bigint", nullable: false)
+                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityAlwaysColumn),
+                at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                name = table.Column<string>(type: "text", nullable: false),
+                reason = table.Column<string>(type: "text", nullable: true),
+                principal_id = table.Column<Guid>(type: "uuid", nullable: true),
+                account_id = table.Column<Guid>(type: "uuid", nullable: true),
+                session_id = table.Column<Guid>(type: "uuid", nullable: true),
+                client_address = table.Column<string>(type: "text", nullable: true),
+                user_agent = table.Column<string>(type: "text", nullable: true),
+                trace_id = table.Column<string>(type: "text", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_event", x => x.id);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "pending_authorization",
+            schema: "auth",
+            columns: table => new
+            {
+                state_hash = table.Column<byte[]>(type: "bytea", nullable: false),
+                back_end_id = table.Column<string>(type: "text", nullable: false),
+                return_path = table.Column<string>(type: "text", nullable: false),
+                is_shared_computer = table.Column<bool>(type: "boolean", nullable: false),
+                correlation_hash = table.Column<byte[]>(type: "bytea", nullable: false),
+                expires_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_pending_authorization", x => x.state_hash);
+            });
 
         migrationBuilder.CreateTable(
             name: "principal",
@@ -30,7 +73,8 @@ public partial class _20261227194009_InitialStore : Migration
                 subject = table.Column<string>(type: "text", nullable: false, collation: "C"),
                 display_name = table.Column<string>(type: "text", nullable: true),
                 created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                last_sign_in_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+                last_sign_in_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                mailbox_created_at = table.Column<string>(type: "text", nullable: true)
             },
             constraints: table =>
             {
@@ -79,6 +123,8 @@ public partial class _20261227194009_InitialStore : Migration
                 last_activity_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 absolute_expires_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 is_shared_computer = table.Column<bool>(type: "boolean", nullable: false),
+                client_address = table.Column<string>(type: "text", nullable: true),
+                user_agent = table.Column<string>(type: "text", nullable: true),
                 ended_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                 end_reason = table.Column<string>(type: "text", nullable: true)
             },
@@ -116,6 +162,29 @@ public partial class _20261227194009_InitialStore : Migration
                     column: x => x.principal_id,
                     principalSchema: "core",
                     principalTable: "principal",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "app_password",
+            schema: "auth",
+            columns: table => new
+            {
+                grant_id = table.Column<string>(type: "text", nullable: false, collation: "C"),
+                account_id = table.Column<Guid>(type: "uuid", nullable: false),
+                protected_secret = table.Column<byte[]>(type: "bytea", nullable: false),
+                created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                is_withdrawn = table.Column<bool>(type: "boolean", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_app_password", x => x.grant_id);
+                table.ForeignKey(
+                    name: "FK_app_password_account_account_id",
+                    column: x => x.account_id,
+                    principalSchema: "core",
+                    principalTable: "account",
                     principalColumn: "id",
                     onDelete: ReferentialAction.Cascade);
             });
@@ -226,6 +295,13 @@ public partial class _20261227194009_InitialStore : Migration
             unique: true);
 
         migrationBuilder.CreateIndex(
+            name: "IX_app_password_account_id",
+            schema: "auth",
+            table: "app_password",
+            column: "account_id",
+            unique: true);
+
+        migrationBuilder.CreateIndex(
             name: "IX_change_scope_principal_id_account_id",
             schema: "core",
             table: "change_scope",
@@ -239,10 +315,28 @@ public partial class _20261227194009_InitialStore : Migration
             unique: true);
 
         migrationBuilder.CreateIndex(
+            name: "IX_event_at",
+            schema: "audit",
+            table: "event",
+            column: "at");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_event_principal_id_at",
+            schema: "audit",
+            table: "event",
+            columns: new[] { "principal_id", "at" });
+
+        migrationBuilder.CreateIndex(
             name: "IX_folder_account_id_parent_id",
             schema: "cache",
             table: "folder",
             columns: new[] { "account_id", "parent_id" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_pending_authorization_expires_at",
+            schema: "auth",
+            table: "pending_authorization",
+            column: "expires_at");
 
         migrationBuilder.CreateIndex(
             name: "IX_principal_back_end_id_subject",
@@ -272,23 +366,31 @@ public partial class _20261227194009_InitialStore : Migration
             column: "secret_hash",
             unique: true);
 
-        // A key can exceed the size limit of an index entry, so its hash is unique instead.
-        migrationBuilder.Sql("""
-            CREATE UNIQUE INDEX "IX_container_account_id_kind_remote_key"
-                ON core.container (account_id, kind, md5(remote_key));
-            """);
+        HandWrittenIndexes.Create(migrationBuilder);
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.DropTable(
+            name: "app_password",
+            schema: "auth");
+
+        migrationBuilder.DropTable(
             name: "change_scope",
             schema: "core");
 
         migrationBuilder.DropTable(
+            name: "event",
+            schema: "audit");
+
+        migrationBuilder.DropTable(
             name: "folder",
             schema: "cache");
+
+        migrationBuilder.DropTable(
+            name: "pending_authorization",
+            schema: "auth");
 
         migrationBuilder.DropTable(
             name: "session",

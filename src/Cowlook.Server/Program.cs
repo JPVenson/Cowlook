@@ -8,10 +8,15 @@ using Cowlook.Server.Configuration;
 using Cowlook.Server.Http;
 
 var builder = WebApplication.CreateBuilder(args);
-var (options, exitCode) = StartupConfiguration.Load(builder, args);
+var (options, process, exitCode) = StartupConfiguration.Load(builder, args);
 if (options is null)
 {
     return exitCode;
+}
+
+if (process == ConfigurationProcess.Broker)
+{
+    return await BrokerHost.RunAsync(builder, options);
 }
 
 builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
@@ -21,7 +26,12 @@ builder.Services.AddCowlookPersistence(new DbConnectionStringBuilder
     ["Password"] = SecretReader.Read(options.Storage.PasswordFile)
 }.ConnectionString);
 builder.Services.AddCowlookServices(options);
-builder.Services.AddCowlookApi(builder.Environment.IsDevelopment());
+builder.Services.AddCowlookApi(builder.Environment.IsDevelopment(), hasMailcow: options.BackEnd is not null);
+if (options.BackEnd is { } backEnd)
+{
+    builder.Services.AddMailcowAccess(backEnd, options.Broker);
+}
+
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddDevelopmentPreview();

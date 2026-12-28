@@ -7,6 +7,7 @@ using Cowlook.Persistence;
 using Cowlook.Server.Controllers;
 using Cowlook.Server.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Xunit;
 
 namespace Cowlook.Tests;
@@ -45,7 +46,8 @@ public sealed partial class ArchitectureTests
         var sources = Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "src", "Cowlook.Persistence"), "*.cs", SearchOption.AllDirectories)
             .Where(path => Path.GetFileName(path) != "UnscopedQuery.cs").Select(File.ReadAllText).ToArray();
         Assert.All(sources, source => Assert.DoesNotContain("IgnoreQueryFilters", source, StringComparison.Ordinal));
-        Assert.Equal(["accounts of a back end at start-up", "who is signing in", "whose cookie is this"],
+        Assert.Equal(["accounts of a back end at start-up", "sessions past a time limit", "which grants the server holds", "who is signing in",
+            "whose cookie is this"],
             sources.SelectMany(source => UnscopedReason().Matches(source)).Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal));
     }
 
@@ -62,7 +64,7 @@ public sealed partial class ArchitectureTests
         Assert.NotEmpty(Controllers);
         Assert.All(Controllers.SelectMany(ConstructorParameters), parameter => Assert.True(
             parameter.Namespace!.StartsWith("Cowlook.Server.Services", StringComparison.Ordinal)
-            || parameter == typeof(Core.Configuration.SecurityOptions), parameter.FullName));
+            || parameter == typeof(Core.Configuration.SecurityOptions) || parameter == typeof(Core.Configuration.BackEndOptions), parameter.FullName));
     }
 
     [Fact]
@@ -79,7 +81,13 @@ public sealed partial class ArchitectureTests
     {
         foreach (var controller in Controllers.Where(type => !type.IsAssignableTo(typeof(ApiControllerBase))))
         {
-            // The sign-in form is the one controller outside the API. It brings its own protection.
+            if (controller == typeof(MailcowSignInController))
+            {
+                // The browser navigates there. The single-use state protects the answer (D-69), and both ways are limited.
+                Assert.NotNull(controller.GetCustomAttribute<EnableRateLimitingAttribute>());
+                continue;
+            }
+
             Assert.Equal(typeof(DevelopmentSignInController), controller);
             var action = Assert.Single(controller.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly));
             Assert.NotNull(action.GetCustomAttribute<ServiceFilterAttribute<SignInFormFilter>>());

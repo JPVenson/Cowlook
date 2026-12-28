@@ -16,7 +16,7 @@ public sealed class ApiProtectionTests(CowlookServer server)
         using var browser = TestUser.OpenAnonymousBrowser(server);
         using var page = await browser.GetAsync("mail", _token);
         Assert.Equal(HttpStatusCode.Redirect, page.StatusCode);
-        Assert.Equal("/login", page.Headers.Location?.OriginalString);
+        Assert.Equal("/login?returnPath=%2Fmail", page.Headers.Location?.OriginalString);
 
         browser.DefaultRequestHeaders.Add(ApiHeaders.Client, "tests");
         using var api = await browser.GetAsync("api/v1/bootstrap", _token);
@@ -113,7 +113,7 @@ public sealed class ApiProtectionTests(CowlookServer server)
         using var untouched = await other.GetAsync("api/v1/session", _token);
         untouched.EnsureSuccessStatusCode();
         using var signOut = await other.PostAsync("api/v1/session/sign-out", null, _token);
-        Assert.Equal("""{"nextUrl":"/login"}""", await signOut.Content.ReadAsStringAsync(_token));
+        Assert.Equal("""{"nextUrl":"/signed-out?reason=signed-out"}""", await signOut.Content.ReadAsStringAsync(_token));
         using var page = await other.GetAsync("mail", _token);
         Assert.Equal(HttpStatusCode.Redirect, page.StatusCode);
     }
@@ -135,7 +135,7 @@ public sealed class ApiProtectionTests(CowlookServer server)
 
         using var response = await browser.PostAsync("auth/dev-sign-in", new FormUrlEncodedContent(form), _token);
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), value => value.StartsWith(SessionCookie.Name, StringComparison.Ordinal));
+        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), value => value.StartsWith(SessionCookie.InsecureName, StringComparison.Ordinal));
         Assert.Contains("httponly", cookie);
         Assert.Contains("samesite=lax", cookie);
         Assert.Equal(!isSharedComputer, cookie.Contains("expires=", StringComparison.Ordinal));

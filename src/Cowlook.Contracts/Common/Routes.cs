@@ -21,4 +21,7 @@ public static class Routes
 
     /// <summary>Page outside the API.</summary>
     public const string Login = "login";
+
+    /// <summary>Page outside the API that says why somebody is not signed in.</summary>
+    public const string SignedOut = "signed-out";
 }

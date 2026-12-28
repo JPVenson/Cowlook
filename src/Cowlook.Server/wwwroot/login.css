@@ -42,3 +42,7 @@ button {
   cursor: pointer;
 }
 button:hover { background: var(--cl-hover); }
+button.cl-second { margin-block-start: .6rem; background: transparent; color: var(--cl-text); border-color: var(--cl-line); }
+button.cl-second:hover { background: var(--cl-canvas); }
+a { color: light-dark(#1262b0, #8cc1f5); }
+p:last-child { margin-block-end: 0; }

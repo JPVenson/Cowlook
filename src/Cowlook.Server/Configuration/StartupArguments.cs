@@ -8,6 +8,7 @@ internal sealed record StartupArguments(
 {
     public const string Usage = """
         Usage: Cowlook.Server [serve] [--config <file>]
+               Cowlook.Server broker [--config <file>]
                Cowlook.Server check-config [--config <file>] [--broker] [--print] [--strict]
         """;
 
@@ -15,10 +16,10 @@ internal sealed record StartupArguments(
     public static StartupArguments? Parse(string[] args)
     {
         var isCheckOnly = args is ["check-config", ..];
-        var hasVerb = args is ["serve" or "check-config", ..];
+        var hasVerb = args is ["serve" or "broker" or "check-config", ..];
         var result = new StartupArguments(isCheckOnly, Environment.GetEnvironmentVariable("COWLOOK_CONFIG_FILE"),
             Environment.GetEnvironmentVariable("COWLOOK_ROOT_DIRECTORY") is { Length: > 0 } root ? Path.GetFullPath(root) : "/opt/cowlook",
-            ConfigurationProcess.Server, PrintsSettings: false, IsStrict: false);
+            args is ["broker", ..] ? ConfigurationProcess.Broker : ConfigurationProcess.Server, PrintsSettings: false, IsStrict: false);
         for (var rest = hasVerb ? args.AsSpan(1) : args; rest.Length != 0;)
         {
             switch (rest)

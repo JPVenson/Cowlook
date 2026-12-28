@@ -51,6 +51,12 @@ internal sealed partial class OwnerConditionInterceptor : DbCommandInterceptor
 
         foreach (Match table in Table().Matches(sql))
         {
+            if (table.Groups["name"].Value == "pending_authorization")
+            {
+                // Somebody who is signing in is nobody yet.
+                return null;
+            }
+
             // The principal is its own owner. Every other table names one of the two.
             var owner = table.Groups["name"].Value == "principal" ? "id" : "(principal_id|account_id)";
             var alias = table.Groups["alias"].Value;

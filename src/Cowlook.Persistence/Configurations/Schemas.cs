@@ -12,6 +12,9 @@ internal static class Schemas
     /// <summary>Rebuildable by synchronising again.</summary>
     public const string Cache = "cache";
 
+    /// <summary>Who signed in and what was done. Kept for as long as the operator says.</summary>
+    public const string Audit = "audit";
+
     /// <summary>Collation of keys and other opaque strings: compared by byte.</summary>
     public const string ByteOrder = "C";
 }

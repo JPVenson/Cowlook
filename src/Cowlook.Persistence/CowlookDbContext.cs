@@ -18,6 +18,10 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
     public DbSet<FolderEntity> Folders => Set<FolderEntity>();
     public DbSet<SessionEntity> Sessions => Set<SessionEntity>();
 
+    public DbSet<PendingAuthorizationEntity> PendingAuthorizations => Set<PendingAuthorizationEntity>();
+    public DbSet<AppPasswordEntity> AppPasswords => Set<AppPasswordEntity>();
+    public DbSet<AuditEventEntity> AuditEvents => Set<AuditEventEntity>();
+
     // The all-zero id owns nothing, so an unbound scope sees no rows.
     private Guid Owner => scope.PrincipalId.Value;
     private Guid? OnlyAccount => scope.AccountId?.Value;
@@ -36,6 +40,7 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
 
         // Tables of an account reach their owner through the account, whose own filter applies there as well.
         modelBuilder.Entity<ContainerEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<AppPasswordEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<FolderEntity>().HasQueryFilter(row => row.Container!.Account!.PrincipalId == Owner);
     }
 }

@@ -13,5 +13,8 @@ public interface IPrincipalRepository
 
     void Add(PrincipalDto principal);
 
+    /// <summary>Removes a person with everything cowlook keeps for them.</summary>
+    Task DeleteAsync(PrincipalScope scope, CancellationToken cancellationToken);
+
     Task RecordSignInAsync(PrincipalScope scope, DateTimeOffset at, CancellationToken cancellationToken);
 }

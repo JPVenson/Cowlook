@@ -29,8 +29,11 @@ public sealed class StoreTests(CowlookServer server)
     public Task Every_table_has_an_owner_filter() => server.Services.InScopeAsync(null, services =>
     {
         var types = services.GetRequiredService<CowlookDbContext>().Model.GetEntityTypes().ToArray();
-        Assert.Equal(7, types.Length);
-        Assert.All(types, type => Assert.True(type.GetDeclaredQueryFilters().Count != 0, type.Name));
+        Assert.Equal(10, types.Length);
+
+        // Somebody who is signing in is nobody yet, and the audit log outlives the people it tells about.
+        Assert.Equal([typeof(AuditEventEntity), typeof(PendingAuthorizationEntity)], types
+            .Where(type => type.GetDeclaredQueryFilters().Count == 0).Select(type => type.ClrType).OrderBy(type => type.Name));
         return Task.CompletedTask;
     });
 

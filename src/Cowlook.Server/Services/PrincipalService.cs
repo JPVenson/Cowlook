@@ -11,6 +11,7 @@ internal sealed class PrincipalService(
     IChangeScopeRepository changes,
     IUnitOfWork unitOfWork,
     DataScope dataScope,
+    IServiceScopeFactory scopes,
     TimeProvider clock) : IPrincipalService
 {
     public async Task<PrincipalScope> FindOrCreateAsync(SignInIdentity identity, CancellationToken cancellationToken)
@@ -39,6 +40,16 @@ internal sealed class PrincipalService(
         }
 
         var scope = new PrincipalScope(principal.Id);
+        if (identity.MailboxCreatedAt is { } createdAt && principal.MailboxCreatedAt != createdAt)
+        {
+            // Another mailbox under an address that was used before. Its owner must not see what the other one left (D-67).
+            // In a scope of its own, because this one is going to work for the new principal.
+            await using var services = scopes.CreateAsyncScope();
+            services.ServiceProvider.GetRequiredService<DataScope>().Bind(scope);
+            await services.ServiceProvider.GetRequiredService<IPrincipalRepository>().DeleteAsync(scope, cancellationToken);
+            return null;
+        }
+
         dataScope.Bind(scope);
         await principals.RecordSignInAsync(scope, clock.GetUtcNow(), cancellationToken);
         return scope;
@@ -52,7 +63,8 @@ internal sealed class PrincipalService(
             identity.Subject, identity.Address, identity.AccountDisplayName, IsPrimary: true, CreatedAt: now);
 
         await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
-        principals.Add(new(scope.PrincipalId, identity.BackEndId, identity.Subject, identity.DisplayName, CreatedAt: now));
+        principals.Add(new(scope.PrincipalId, identity.BackEndId, identity.Subject, identity.DisplayName, CreatedAt: now,
+            identity.MailboxCreatedAt));
         changes.Add(scope);
         settings.Add(scope, now);
         accounts.Add(account);

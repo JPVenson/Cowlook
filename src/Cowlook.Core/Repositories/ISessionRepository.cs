@@ -1,4 +1,5 @@
 using Cowlook.Core.Identifiers;
+using Cowlook.Core.Sessions;
 
 namespace Cowlook.Core.Repositories;
 
@@ -18,5 +19,9 @@ public interface ISessionRepository
 
     Task EndAsync(PrincipalScope scope, SessionId sessionId, string reason, DateTimeOffset at, CancellationToken cancellationToken);
 
-    Task EndAllAsync(PrincipalScope scope, string reason, DateTimeOffset at, CancellationToken cancellationToken);
+    /// <summary>Ends every session, of whoever, that has passed a time limit. For the sweeper only.</summary>
+    Task<IReadOnlyList<SessionDto>> EndExpiredAsync(SessionPolicy policy, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <returns>How many sessions ended.</returns>
+    Task<int> EndAllAsync(PrincipalScope scope, string reason, DateTimeOffset at, CancellationToken cancellationToken);
 }

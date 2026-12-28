@@ -13,6 +13,8 @@ internal sealed class SessionEntity
     public required DateTimeOffset LastActivityAt { get; set; }
     public required DateTimeOffset AbsoluteExpiresAt { get; init; }
     public required bool IsSharedComputer { get; init; }
+    public string? ClientAddress { get; init; }
+    public string? UserAgent { get; init; }
     public DateTimeOffset? EndedAt { get; set; }
     public string? EndReason { get; set; }
 }

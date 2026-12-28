@@ -6,4 +6,26 @@
   <data name="Unavailable" xml:space="preserve"><value>Anmeldung nicht verfügbar</value></data>
   <data name="Contact" xml:space="preserve"><value>Die Postfachanmeldung ist noch nicht eingerichtet. Bitte wenden Sie sich an Ihre Administration.</value></data>
   <data name="Throttled" xml:space="preserve"><value>Zu viele Anmeldeversuche. Bitte versuchen Sie es in {0} min erneut.</value></data>
+  <data name="SignInTitle" xml:space="preserve"><value>Bei Ihrem Postfach anmelden</value></data>
+  <data name="SignInDescription" xml:space="preserve"><value>Sie melden sich bei mailcow an, mit Ihrer Mailadresse und allem, was mailcow verlangt. Dieses Webmail sieht Ihr Passwort nie.</value></data>
+  <data name="SignIn" xml:space="preserve"><value>Anmelden</value></data>
+  <data name="TryAgain" xml:space="preserve"><value>Erneut versuchen</value></data>
+  <data name="SignInAgain" xml:space="preserve"><value>Wieder anmelden</value></data>
+  <data name="Unfinished" xml:space="preserve"><value>Ihre letzte Anmeldung wurde nicht abgeschlossen. Wenn mailcow Sie aufgefordert hat, sich als Postfachinhaber anzumelden, sind Sie dort als Administrator angemeldet, und ein Administrator hat kein Postfach. Melden Sie sich bei mailcow ab und mit einem Postfach an, oder verwenden Sie zuerst „Login as“ in der Postfachliste von mailcow.</value></data>
+  <data name="LeaveMailcow" xml:space="preserve"><value>Bei mailcow abmelden</value></data>
+  <data name="OpenMailcow" xml:space="preserve"><value>mailcow öffnen</value></data>
+  <data name="SignedOutTitle" xml:space="preserve"><value>Abgemeldet</value></data>
+  <data name="RefusedTitle" xml:space="preserve"><value>Sie sind nicht angemeldet</value></data>
+  <data name="Reason.signed-out" xml:space="preserve"><value>Sie sind bei {0} abgemeldet.</value></data>
+  <data name="Reason.expired" xml:space="preserve"><value>Ihre Sitzung ist abgelaufen. Melden Sie sich wieder an, um fortzufahren.</value></data>
+  <data name="Reason.state-invalid" xml:space="preserve"><value>Die Anmeldung hat zu lange gedauert. Versuchen Sie es erneut.</value></data>
+  <data name="Reason.temporarily-unavailable" xml:space="preserve"><value>Die Anmeldung ist vorübergehend nicht möglich. Versuchen Sie es gleich noch einmal.</value></data>
+  <data name="Reason.not-allowed" xml:space="preserve"><value>Dieses Postfach ist für dieses Webmail nicht freigegeben. Wenden Sie sich an Ihren Administrator.</value></data>
+  <data name="Reason.password-change-required" xml:space="preserve"><value>Ändern Sie zuerst Ihr Passwort in mailcow und melden Sie sich dann wieder an.</value></data>
+  <data name="Reason.no-mailbox" xml:space="preserve"><value>Hinter dieser Anmeldung steht kein Postfach. Ein Administrator von mailcow hat keines. Melden Sie sich bei mailcow ab und mit einem Postfach an, oder verwenden Sie zuerst „Login as“ in der Postfachliste von mailcow.</value></data>
+  <data name="Reason.mailbox-inactive" xml:space="preserve"><value>Dieses Postfach ist nicht verfügbar. Wenden Sie sich an Ihren Administrator.</value></data>
+  <data name="Reason.credential-rejected" xml:space="preserve"><value>Ihr Passwort wurde geändert oder der Zugang für dieses Webmail wurde entfernt. Melden Sie sich wieder an.</value></data>
+  <data name="Reason.configuration-error" xml:space="preserve"><value>Die Anmeldung ist wegen eines Konfigurationsfehlers des Servers nicht möglich. Wenden Sie sich an Ihren Administrator.</value></data>
+  <data name="Reason.access-disabled" xml:space="preserve"><value>Der Zugang für dieses Webmail wurde in mailcow abgeschaltet. Schalten Sie den Eintrag „cowlook webmail“ unter „App-Passwörter“ ein oder löschen Sie ihn.</value></data>
+  <data name="Reason.wrong-credentials" xml:space="preserve"><value>Die E-Mail-Adresse oder das Passwort ist nicht richtig.</value></data>
 </root>

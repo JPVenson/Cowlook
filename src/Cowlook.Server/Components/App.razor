@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@Ui.ProductName</title>
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
-    @if (IsLogin)
+    @if (PublicPage is not null)
     {
         <link rel="stylesheet" href="@Assets["login.css"]" />
     }
@@ -19,9 +19,9 @@
     }
 </head>
 <body>
-    @if (IsLogin)
+    @if (PublicPage is { } page)
     {
-        <Login />
+        <DynamicComponent Type="page" />
     }
     else
     {

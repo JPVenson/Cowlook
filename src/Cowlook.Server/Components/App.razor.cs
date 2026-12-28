@@ -13,9 +13,10 @@ public sealed partial class App
     [Inject] private UiOptions Ui { get; set; } = default!;
     [CascadingParameter] private HttpContext Context { get; set; } = default!;
 
-    private bool IsLogin => ResponseHeadersMiddleware.FindPage(Context) == typeof(Login);
+    /// <summary>The page if it is one that works without a session, otherwise null.</summary>
+    private Type? PublicPage => ResponseHeadersMiddleware.FindPage(Context) is { } page && (page == typeof(Login) || page == typeof(SignedOut)) ? page : null;
 
-    /// <summary>Null on the login page, which nobody has signed in to see.</summary>
+    /// <summary>Null on the pages that nobody has signed in to see.</summary>
     private PageContext? Page => Context.Features.Get<PageContext>();
 
     private string Language => Page?.Language is "de" or "en" ? Page.Language : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;

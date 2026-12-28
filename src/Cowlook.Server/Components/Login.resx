@@ -6,4 +6,26 @@
   <data name="Unavailable" xml:space="preserve"><value>Sign-in is unavailable</value></data>
   <data name="Contact" xml:space="preserve"><value>Mailbox sign-in has not been configured. Contact your administrator.</value></data>
   <data name="Throttled" xml:space="preserve"><value>Too many sign-in attempts. Please try again in {0} min.</value></data>
+  <data name="SignInTitle" xml:space="preserve"><value>Sign in to your mailbox</value></data>
+  <data name="SignInDescription" xml:space="preserve"><value>You sign in at mailcow, with your mail address and everything mailcow asks for. This webmail never sees your password.</value></data>
+  <data name="SignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="TryAgain" xml:space="preserve"><value>Try again</value></data>
+  <data name="SignInAgain" xml:space="preserve"><value>Sign in again</value></data>
+  <data name="Unfinished" xml:space="preserve"><value>Your last sign-in was not completed. If mailcow asked you to log in as mailbox owner, you are signed in there as administrator, and an administrator has no mailbox. Sign out of mailcow and sign in with a mailbox, or use 'Login as' in mailcow's mailbox list first.</value></data>
+  <data name="LeaveMailcow" xml:space="preserve"><value>Sign out of mailcow</value></data>
+  <data name="OpenMailcow" xml:space="preserve"><value>Open mailcow</value></data>
+  <data name="SignedOutTitle" xml:space="preserve"><value>Signed out</value></data>
+  <data name="RefusedTitle" xml:space="preserve"><value>You are not signed in</value></data>
+  <data name="Reason.signed-out" xml:space="preserve"><value>You are signed out of {0}.</value></data>
+  <data name="Reason.expired" xml:space="preserve"><value>Your session has expired. Sign in again to continue.</value></data>
+  <data name="Reason.state-invalid" xml:space="preserve"><value>Sign-in took too long. Try again.</value></data>
+  <data name="Reason.temporarily-unavailable" xml:space="preserve"><value>Sign-in is temporarily unavailable. Try again in a moment.</value></data>
+  <data name="Reason.not-allowed" xml:space="preserve"><value>This mailbox is not enabled for this webmail. Contact your administrator.</value></data>
+  <data name="Reason.password-change-required" xml:space="preserve"><value>Change your password in mailcow first, then sign in again.</value></data>
+  <data name="Reason.no-mailbox" xml:space="preserve"><value>There is no mailbox behind this sign-in. An administrator of mailcow has none. Sign out of mailcow and sign in with a mailbox, or use 'Login as' in mailcow's mailbox list first.</value></data>
+  <data name="Reason.mailbox-inactive" xml:space="preserve"><value>This mailbox is not available. Contact your administrator.</value></data>
+  <data name="Reason.credential-rejected" xml:space="preserve"><value>Your password was changed or access for this webmail was removed. Sign in again.</value></data>
+  <data name="Reason.configuration-error" xml:space="preserve"><value>Sign-in is not available because of a server configuration problem. Contact your administrator.</value></data>
+  <data name="Reason.access-disabled" xml:space="preserve"><value>Access for this webmail was switched off in mailcow. Switch on or delete the entry 'cowlook webmail' under App passwords.</value></data>
+  <data name="Reason.wrong-credentials" xml:space="preserve"><value>The e-mail address or password is not correct.</value></data>
 </root>

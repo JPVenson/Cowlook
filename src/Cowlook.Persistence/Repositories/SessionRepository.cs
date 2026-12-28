@@ -1,6 +1,8 @@
 using System.Linq.Expressions;
 using Cowlook.Core.Identifiers;
+using Cowlook.Contracts;
 using Cowlook.Core.Repositories;
+using Cowlook.Core.Sessions;
 using Cowlook.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +13,7 @@ internal sealed class SessionRepository(CowlookDbContext database) : ISessionRep
 {
     private static readonly Expression<Func<SessionEntity, SessionDto>> ToDto = row => new SessionDto(
         new SessionId(row.Id), new PrincipalId(row.PrincipalId), row.Authenticator, row.CreatedAt, row.LastActivityAt,
-        row.AbsoluteExpiresAt, row.IsSharedComputer, row.EndReason);
+        row.AbsoluteExpiresAt, row.IsSharedComputer, row.EndReason, row.ClientAddress, row.UserAgent);
 
     public Task<SessionDto?> FindBySecretAsync(ReadOnlyMemory<byte> secretHash, CancellationToken cancellationToken)
     {
@@ -34,7 +36,9 @@ internal sealed class SessionRepository(CowlookDbContext database) : ISessionRep
         CreatedAt = session.CreatedAt,
         LastActivityAt = session.LastActivityAt,
         AbsoluteExpiresAt = session.AbsoluteExpiresAt,
-        IsSharedComputer = session.IsSharedComputer
+        IsSharedComputer = session.IsSharedComputer,
+        ClientAddress = session.ClientAddress,
+        UserAgent = session.UserAgent
     });
 
     public Task RecordActivityAsync(
@@ -46,7 +50,22 @@ internal sealed class SessionRepository(CowlookDbContext database) : ISessionRep
         PrincipalScope scope, SessionId sessionId, string reason, DateTimeOffset at, CancellationToken cancellationToken) =>
         EndAsync(Active(scope).Where(row => row.Id == sessionId.Value), reason, at, cancellationToken);
 
-    public Task EndAllAsync(PrincipalScope scope, string reason, DateTimeOffset at, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<SessionDto>> EndExpiredAsync(
+        SessionPolicy policy, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var idleSince = now - policy.IdleTimeout;
+        var sharedIdleSince = now - SessionPolicy.SharedComputerIdleTimeout;
+        var rows = await database.Sessions.FromSql($"""
+            UPDATE auth.session SET ended_at = {now},
+                end_reason = CASE WHEN absolute_expires_at <= {now} THEN {SignInReasons.Absolute} ELSE {SignInReasons.Idle} END
+            WHERE ended_at IS NULL AND (absolute_expires_at <= {now}
+                OR last_activity_at <= CASE WHEN is_shared_computer THEN {sharedIdleSince} ELSE {idleSince} END)
+            RETURNING *
+            """).Unscoped("sessions past a time limit").AsNoTracking().ToArrayAsync(cancellationToken);
+        return [.. rows.Select(ToDto.Compile())];
+    }
+
+    public Task<int> EndAllAsync(PrincipalScope scope, string reason, DateTimeOffset at, CancellationToken cancellationToken) =>
         EndAsync(Active(scope), reason, at, cancellationToken);
 
     private IQueryable<SessionEntity> Active(PrincipalScope scope) =>

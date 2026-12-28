@@ -105,7 +105,7 @@ public sealed class ServiceTests(CowlookServer server)
         Assert.Equal([SignInReasons.Idle, SignInReasons.Idle, SignInReasons.Absolute], reasons);
 
         async Task<string> CreateAsync(bool isSharedComputer) => (await host.Services.InScopeAsync(scope, services =>
-            services.GetRequiredService<ISessionService>().CreateAsync(scope, "test", isSharedComputer, _token))).Secret;
+            services.GetRequiredService<ISessionService>().CreateAsync(scope, new("test", isSharedComputer), _token))).Secret;
 
         Task<SessionValidation> ValidateAsync(string secret) => host.Services.InScopeAsync(null, services =>
             services.GetRequiredService<ISessionService>().ValidateAsync(secret, _token));

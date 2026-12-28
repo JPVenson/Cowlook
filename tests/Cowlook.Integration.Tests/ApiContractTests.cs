@@ -56,7 +56,7 @@ public sealed class ApiContractTests(CowlookServer server)
     [Fact]
     public void Every_route_constant_is_served_and_used_by_the_client()
     {
-        var routes = typeof(Routes).GetFields().Where(field => field.Name is not (nameof(Routes.ApiPrefix) or nameof(Routes.Login)))
+        var routes = typeof(Routes).GetFields().Where(field => field.Name is not (nameof(Routes.ApiPrefix) or nameof(Routes.Login) or nameof(Routes.SignedOut)))
             .ToDictionary(field => field.Name, field => $"/{Routes.ApiPrefix}/{field.GetRawConstantValue()}");
         Assert.Equal(routes.Values.Order(StringComparer.Ordinal),
             ApiDocument.Current.Operations.Select(operation => operation.Path).Distinct().Order(StringComparer.Ordinal));
