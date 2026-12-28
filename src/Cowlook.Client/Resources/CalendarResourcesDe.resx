@@ -84,6 +84,8 @@
   <data name="Calendar.Format.dayOnly" xml:space="preserve"><value>d.</value></data>
   <data name="Calendar.Format.long" xml:space="preserve"><value>dddd, d. MMMM yyyy</value></data>
   <data name="Calendar.Format.month" xml:space="preserve"><value>MMMM yyyy</value></data>
+  <data name="Calendar.Format.shortDay" xml:space="preserve"><value>ddd, d. MMM</value></data>
+  <data name="Calendar.Format.shortYear" xml:space="preserve"><value>d. MMM yyyy</value></data>
   <data name="Calendar.Format.weekdayDay" xml:space="preserve"><value>dddd, d. MMMM</value></data>
   <data name="Calendar.Hours" xml:space="preserve"><value>{0} Stunden</value></data>
   <data name="Calendar.Hours.1" xml:space="preserve"><value>1 Stunde</value></data>
@@ -369,4 +371,15 @@
   <data name="Calendar.Color.other" xml:space="preserve"><value>Andere Farbe…</value></data>
   <data name="Calendar.ColourOf" xml:space="preserve"><value>Farbe von „{0}“</value></data>
   <data name="Calendar.Colour.choose" xml:space="preserve"><value>Farbe wählen</value></data>
+  <data name="Calendar.Search" xml:space="preserve"><value>Termine suchen</value></data>
+  <data name="Calendar.Searching" xml:space="preserve"><value>Es wird gesucht…</value></data>
+  <data name="Calendar.ResultsFor" xml:space="preserve"><value>Ergebnisse für „{0}“</value></data>
+  <data name="Calendar.EndSearch" xml:space="preserve"><value>Zurück zum Kalender</value></data>
+  <data name="Calendar.SearchError" xml:space="preserve"><value>Die Suche hat nicht geklappt.</value></data>
+  <data name="Calendar.ComingUp" xml:space="preserve"><value>Demnächst</value></data>
+  <data name="Calendar.Earlier" xml:space="preserve"><value>Früher</value></data>
+  <data name="Calendar.ShowDay" xml:space="preserve"><value>Diesen Tag zeigen</value></data>
+  <data name="Calendar.ShowDayOf" xml:space="preserve"><value>{0} zeigen</value></data>
+  <data name="Calendar.FoundNothing" xml:space="preserve"><value>Kein Termin enthält alle diese Wörter.</value></data>
+  <data name="Calendar.FoundMany" xml:space="preserve"><value>Das sind die ersten {0}. Ein weiteres Wort hilft, den richtigen zu finden.</value></data>
 </root>

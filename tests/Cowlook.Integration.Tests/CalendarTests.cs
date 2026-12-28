@@ -345,6 +345,46 @@ public sealed class CalendarTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task An_event_is_found_by_everything_somebody_remembers_of_it()
+    {
+        using var client = await OpenAsync(server);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await client.CreateEventAsync(Draft(-400, "Müllers Umzug", "Straße am Hafen"));
+        await client.CreateEventAsync(Draft(40, "Visit", "Harbour", "Bring the müller contract"));
+        var weekly = await client.CreateEventAsync(Draft(-70, "Muller calls", repeats: new(new("daily", Interval: 7))));
+        await client.CreateEventAsync(Draft(-20, "Muller training", repeats: new(new("daily"), Count: 3)));
+        await client.CreateEventAsync(Draft(3, "Something else"));
+
+        // What is to come, the nearest first, and then what is over, the latest first. A series appears once.
+        var found = await SearchAsync("muller");
+        Assert.Equal(["Muller calls", "Visit", "Muller training", "Müllers Umzug"], found.Items.Select(item => item.Title));
+        Assert.Equal((2, false), (found.UpcomingCount, found.IsTruncated));
+        Assert.Equal([In(0), In(40), In(-18), In(-400)], found.Items.Select(item => item.DisplayStart));
+        Assert.NotNull(found.Items[0].OccurrenceKey);
+
+        // One occurrence that has another name is found by it, and the series no longer by that date.
+        await client.ChangeEventAsync(weekly.Summary.EventId, new(new(Title: "Quarterly review"), "Europe/Berlin", "this", found.Items[0].OccurrenceKey));
+        Assert.Equal(In(0), Assert.Single((await SearchAsync("quarterly")).Items).DisplayStart);
+        Assert.Equal(In(7), (await SearchAsync("calls")).Items[0].DisplayStart);
+
+        // All words count, wherever they are, and a hidden calendar is searched as well.
+        await client.SendAsync("PATCH", $"calendars/{client.Calendar.Id}", new(IsVisible: false), Contract.CalendarChangeRequest, Contract.CalendarSummary);
+        Assert.Equal("Müllers Umzug", Assert.Single((await SearchAsync("HAFEN mull strasse")).Items).Title);
+        Assert.Empty((await SearchAsync("muller nobody")).Items);
+        Assert.Empty((await SearchAsync("%")).Items);
+        using var nothing = await client.SendAsync("POST", "events/search", new("  ", "Europe/Berlin"), Contract.EventSearch);
+        await nothing.AssertProblemAsync(400, ProblemCodes.ValidationFailed);
+
+        string In(int days) => $"{today.AddDays(days):yyyy-MM-dd}T00:00:00";
+
+        EventTime On(int days) => new("date", Date: today.AddDays(days));
+
+        EventDraft Draft(int days, string title, string? location = null, string? description = null, Recurrence? repeats = null) => new(On(days), On(days + 1), title, location, description, Recurrence: repeats);
+
+        Task<EventSearchResult> SearchAsync(string text) => client.SendAsync("POST", "events/search", new(text, "Europe/Berlin"), Contract.EventSearch, Contract.EventSearchResult);
+    }
+
+    [Fact]
     public async Task An_event_moves_to_another_calendar_and_hides_with_it()
     {
         using var client = await OpenAsync(server);

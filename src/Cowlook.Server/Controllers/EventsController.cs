@@ -13,6 +13,9 @@ public sealed class EventsController(IEventService events) : ApiControllerBase
     [HttpPost(Routes.EventWindow), RequestSizeLimit(16 * 1024), TakesBody, Problems(ProblemCodes.NotFound)]
     public Task<EventWindow> QueryAsync([FromBody] EventQuery query, CancellationToken cancellationToken) => events.QueryAsync(Scope, query, cancellationToken);
 
+    [HttpPost(Routes.EventSearch), RequestSizeLimit(16 * 1024), TakesBody]
+    public Task<EventSearchResult> SearchAsync([FromBody] EventSearch search, CancellationToken cancellationToken) => events.SearchAsync(Scope, search, cancellationToken);
+
     /// <param name="zone">IANA id of the display zone.</param>
     /// <param name="occurrenceKey">Leave it out for a single event or the whole series.</param>
     [HttpGet(Routes.Events + "/{eventId:guid}"), Problems(ProblemCodes.ValidationFailed, ProblemCodes.NotFound)]

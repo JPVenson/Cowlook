@@ -84,6 +84,8 @@
   <data name="Calendar.Format.dayOnly" xml:space="preserve"><value>%d</value></data>
   <data name="Calendar.Format.long" xml:space="preserve"><value>dddd, d MMMM yyyy</value></data>
   <data name="Calendar.Format.month" xml:space="preserve"><value>MMMM yyyy</value></data>
+  <data name="Calendar.Format.shortDay" xml:space="preserve"><value>ddd, d MMM</value></data>
+  <data name="Calendar.Format.shortYear" xml:space="preserve"><value>d MMM yyyy</value></data>
   <data name="Calendar.Format.weekdayDay" xml:space="preserve"><value>dddd, d MMMM</value></data>
   <data name="Calendar.Hours" xml:space="preserve"><value>{0} hours</value></data>
   <data name="Calendar.Hours.1" xml:space="preserve"><value>1 hour</value></data>
@@ -369,4 +371,15 @@
   <data name="Calendar.Color.other" xml:space="preserve"><value>Another colour…</value></data>
   <data name="Calendar.ColourOf" xml:space="preserve"><value>Colour of “{0}”</value></data>
   <data name="Calendar.Colour.choose" xml:space="preserve"><value>Choose a colour</value></data>
+  <data name="Calendar.Search" xml:space="preserve"><value>Search events</value></data>
+  <data name="Calendar.Searching" xml:space="preserve"><value>Searching…</value></data>
+  <data name="Calendar.ResultsFor" xml:space="preserve"><value>Results for “{0}”</value></data>
+  <data name="Calendar.EndSearch" xml:space="preserve"><value>Back to the calendar</value></data>
+  <data name="Calendar.SearchError" xml:space="preserve"><value>The search did not work.</value></data>
+  <data name="Calendar.ComingUp" xml:space="preserve"><value>Coming up</value></data>
+  <data name="Calendar.Earlier" xml:space="preserve"><value>Earlier</value></data>
+  <data name="Calendar.ShowDay" xml:space="preserve"><value>Show this day</value></data>
+  <data name="Calendar.ShowDayOf" xml:space="preserve"><value>Show {0}</value></data>
+  <data name="Calendar.FoundNothing" xml:space="preserve"><value>No event has all of these words.</value></data>
+  <data name="Calendar.FoundMany" xml:space="preserve"><value>These are the first {0}. One more word helps to find the right one.</value></data>
 </root>

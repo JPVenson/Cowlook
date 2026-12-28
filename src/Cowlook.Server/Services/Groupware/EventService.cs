@@ -1,6 +1,7 @@
 using Cowlook.Contracts;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
+using Cowlook.Core.Mail;
 using Cowlook.Core.Providers;
 using Cowlook.Core.Repositories;
 using NodaTime;
@@ -10,9 +11,12 @@ namespace Cowlook.Server.Services.Groupware;
 
 internal sealed class EventService(
     ICalendarRepository calendars, ICalendarItemRepository items, IGroupwareAccountRepository groupware, IAccountRepository accounts, IGroupwareEngine engine,
-    CalendarObjectWriter writer, ObjectIndexer objects, Model.ICalendarObjectEditor editor, Model.OccurrenceBuilder occurrences) : IEventService
+    CalendarObjectWriter writer, ObjectIndexer objects, Model.ICalendarObjectEditor editor, Model.OccurrenceBuilder occurrences, TimeProvider clock) : IEventService
 {
     private const int MaxRows = 5_000;
+
+    /// <summary>Whoever gets more hits than this types another word.</summary>
+    private const int MaxFound = 100;
     private static readonly TimeSpan MaxWindow = TimeSpan.FromDays(400);
 
     public async Task<EventWindow> QueryAsync(PrincipalScope scope, EventQuery query, CancellationToken cancellationToken)
@@ -36,6 +40,23 @@ internal sealed class EventService(
         return new([.. rows.Where(row => query.IncludeDeclined || !IsDeclined(row.Summary)).Select(row => row.ToSummary(chosen[row.CalendarId], zone))
                 .OrderBy(row => row.DisplayStart, StringComparer.Ordinal).ThenBy(row => row.DisplayEnd, StringComparer.Ordinal).ThenBy(row => row.EventId)],
             isTruncated, [.. chosen.Values.Where(calendar => calendar.ComparedAt is null).Select(calendar => calendar.Id.Value)]);
+    }
+
+    public async Task<EventSearchResult> SearchAsync(PrincipalScope scope, EventSearch search, CancellationToken cancellationToken)
+    {
+        var zone = GroupwareInput.ToZone(search.Zone);
+        if (SearchText.ToWords(search.Text) is not { } words)
+        {
+            throw GroupwareRefusedException.Invalid("/text", "There is nothing to look for.");
+        }
+
+        var chosen = (await calendars.ListAsync(scope, cancellationToken)).Where(calendar => calendar.Listed.Contents.HasFlag(Model.CalendarContents.Events)).ToDictionary(calendar => calendar.Id);
+        var now = Instant.FromDateTimeOffset(clock.GetUtcNow());
+        var localNow = GroupwareInput.ToLocalRange(now, zone);
+        var rows = await items.SearchAsync(scope, chosen.Keys, words, now.ToDateTimeOffset(), localNow, MaxFound + 1, cancellationToken);
+        var found = rows.Take(MaxFound).ToList();
+        return new([.. found.Select(row => row.ToSummary(chosen[row.CalendarId], zone))],
+            found.Count(row => row.End.Coarse > (row.Start.IsLocal ? localNow : now.ToDateTimeOffset())), rows.Count > MaxFound);
     }
 
     /// <summary>Everything that touches a window, in no particular order.</summary>

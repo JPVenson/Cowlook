@@ -17,5 +17,6 @@ internal sealed class CalendarItemEntityConfiguration : IEntityTypeConfiguration
         builder.Property(row => row.ObjectId).HasColumnName("object_id");
         builder.Property(row => row.ItemKey).HasColumnName("item_key").UseCollation(Schemas.ByteOrder);
         builder.Property(row => row.Summary).HasColumnName("summary").HasDocument();
+        builder.Property(row => row.SearchText).HasColumnName("search_text");
     }
 }

@@ -25,6 +25,8 @@ public interface ICalendarRepository
 
     Task<EventWindow> QueryEventsAsync(EventQuery query, CancellationToken cancellationToken);
 
+    Task<EventSearchResult> SearchEventsAsync(EventSearch search, CancellationToken cancellationToken);
+
     Task<EventDetail> GetEventAsync(Guid id, string? occurrenceKey, string zone, CancellationToken cancellationToken);
 
     Task<EventChangeResponse> CreateEventAsync(EventCreateRequest request, CancellationToken cancellationToken);

@@ -33,6 +33,27 @@ internal sealed class CalendarItemRepository(CowlookDbContext database) : ICalen
             .OrderBy(row => row.StartsAt).ThenBy(row => row.EndsAt).ThenBy(row => row.ObjectId).Take(limit), cancellationToken);
     }
 
+    public async Task<IReadOnlyList<OccurrenceDto>> SearchAsync(PrincipalScope scope, IReadOnlyCollection<CalendarId> calendars, IReadOnlyList<string> words,
+        DateTimeOffset now, DateTimeOffset localNow, int limit, CancellationToken cancellationToken)
+    {
+        (now, localNow) = (now.ToUniversalTime(), localNow.ToUniversalTime());
+        var rows = words.Aggregate(OccurrencesOf(scope, calendars), (rows, word) => rows.Where(row => row.Item!.SearchText!.Contains(word)));
+
+        // Without a next start it is over. The database sorts these behind all others, and the latest of them comes first.
+        var found = await rows.GroupBy(row => row.ObjectId).Select(group => new
+        {
+            Id = group.Key,
+            Next = group.Min(row => row.EndsAt > (row.IsLocal ? localNow : now) ? row.StartsAt : (DateTimeOffset?)null),
+            Last = group.Max(row => row.StartsAt)
+        }).OrderBy(item => item.Next).ThenByDescending(item => item.Last).ThenBy(item => item.Id).Take(limit).ToArrayAsync(cancellationToken);
+
+        var starts = found.ToDictionary(item => new CalendarItemId(item.Id), item => item.Next ?? item.Last);
+        var (ids, times) = (found.Select(item => item.Id).ToArray(), starts.Values.Distinct().ToArray());
+        var occurrences = await ListAsync(scope, rows.Where(row => ids.Contains(row.ObjectId) && times.Contains(row.StartsAt)), cancellationToken);
+        var byId = occurrences.Where(row => row.Start.Coarse == starts[row.ItemId]).GroupBy(row => row.ItemId).ToDictionary(group => group.Key, group => group.First());
+        return [.. found.Select(item => byId.GetValueOrDefault(new(item.Id))).OfType<OccurrenceDto>()];
+    }
+
     public async Task<IReadOnlyList<OccurrenceDto>> ListWithReminderAsync(PrincipalScope scope, IReadOnlyCollection<CalendarId> calendars,
         DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken)
     {
@@ -149,7 +170,7 @@ internal sealed class CalendarItemRepository(CowlookDbContext database) : ICalen
             Note(item.IsTask);
             fresh.AddRange(item.Items.Select(part => new CalendarItemEntity
             {
-                AccountId = row.AccountId, ObjectId = row.Id, ItemKey = part.Key, Summary = part.Summary
+                AccountId = row.AccountId, ObjectId = row.Id, ItemKey = part.Key, Summary = part.Summary, SearchText = part.SearchText
             }));
             occurrences.AddRange(item.Occurrences.Select(part => ToEntity(row, part)));
         }

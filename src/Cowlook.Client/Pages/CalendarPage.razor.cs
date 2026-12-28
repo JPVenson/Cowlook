@@ -52,6 +52,7 @@ public sealed partial class CalendarPage : IDisposable
     private EventForm? formView;
     private QuickEventForm? quickView;
     private ElementReference main, drawerButton, drawerClose;
+    private SearchField? searchBox;
     private Func<ValueTask>? focusAfterRender;
 
     public CalendarPage() => actions = new(
@@ -63,6 +64,7 @@ public sealed partial class CalendarPage : IDisposable
         EventCallback.Factory.Create<DateOnly>(this, day => moreOf = day));
 
     [Inject] private ICalendarService Calendar { get; set; } = default!;
+    [Inject] private IEventSearchService Search { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private ISessionService Session { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
@@ -81,7 +83,8 @@ public sealed partial class CalendarPage : IDisposable
 
     private DayOfWeek FirstDay => Settings.Calendar.FirstDay(Text.Culture);
     private string Title => days.Count == 0 ? "" : Text.RangeTitle(view, anchor, days);
-    private CalendarItem? Peeked => peekKey is null ? null : Calendar.Items.FirstOrDefault(item => item.Key == peekKey);
+    private bool IsSearching => Search.Text.Trim().Length > 0;
+    private CalendarItem? Peeked => peekKey is null ? null : (IsSearching ? Search.Upcoming.Concat(Search.Past) : Calendar.Items).FirstOrDefault(item => item.Key == peekKey);
     private string? SelectedKey => peekKey ?? menuOf?.Key ?? moving?.Item.Key;
 
     /// <summary>
@@ -95,7 +98,9 @@ public sealed partial class CalendarPage : IDisposable
     {
         timer?.Dispose();
         Calendar.Changed -= Refresh;
+        Search.Changed -= Refresh;
         Settings.Changed -= FollowSettings;
+        _ = Search.SearchAsync("");
         Navigation.LocationChanged -= FollowLocation;
         Shell.Leave(this);
         Shell.Report(null);
@@ -105,6 +110,7 @@ public sealed partial class CalendarPage : IDisposable
     protected override async Task OnInitializedAsync()
     {
         Calendar.Changed += Refresh;
+        Search.Changed += Refresh;
         Settings.Changed += FollowSettings;
         Navigation.LocationChanged += FollowLocation;
         Shell.Enter(this, ShortcutAsync, SynchroniseAsync);
@@ -249,8 +255,14 @@ public sealed partial class CalendarPage : IDisposable
         await ShowAsync();
     }
 
+    /// <param name="replaces">The person has not chosen these days, they follow from something else. Then a search goes on.</param>
     private void Go(CalendarView shown, DateOnly day, bool replaces = false)
     {
+        if (!replaces)
+        {
+            _ = Search.SearchAsync("");
+        }
+
         if (shown != view || day != anchor)
         {
             agendaDays = CalendarDays.AgendaDays;
@@ -275,6 +287,20 @@ public sealed partial class CalendarPage : IDisposable
     {
         dayCount = count;
         return ShowViewAsync(CalendarView.Day);
+    }
+
+    private Task SearchAsync(string text)
+    {
+        ClosePanels();
+        return Search.SearchAsync(text);
+    }
+
+    private async Task EndSearchAsync()
+    {
+        ClosePanels();
+        hasScrolled = false;
+        await Search.SearchAsync("");
+        focusAfterRender = () => main.FocusAsync(preventScroll: true);
     }
 
     private Task NoteWebNoticeAsync() => Settings.SetCalendarAsync(null, new(WebCalendarNoticeSeen: true));
@@ -917,6 +943,9 @@ public sealed partial class CalendarPage : IDisposable
                 break;
             case { AltKey: false, Key: "n" }:
                 BeginNew();
+                break;
+            case { AltKey: false, Key: "/" }:
+                await searchBox!.FocusAsync();
                 break;
         }
     }

@@ -562,6 +562,23 @@ async function checkCalendar(page, engine, screenshot) {
     await screenshot("calendar-form");
     await command(page, "calendar.event.save").click();
     await page.waitForFunction(title => [...document.querySelectorAll(".cl-surface .cl-event:not(.cl-event-pending)")].filter(card => card.innerText.includes(title)).length === 3, title, {timeout: 25000});
+
+    // Found from anywhere by what somebody remembers. The series is one hit, and Escape leads back to the week.
+    await event.first().focus();
+    await page.keyboard.press("/");
+    await page.waitForFunction(() => document.activeElement.type === "search");
+    await page.keyboard.type(title.split(" ").at(-1), {delay: 20});
+    const found = page.locator(".cl-event-results .cl-event", {hasText: title});
+    await found.waitFor();
+    assert.equal(await found.count(), 1);
+    await found.click();
+    await page.locator(".cl-peek", {hasText: title}).waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator(".cl-peek").waitFor({state: "detached"});
+    await screenshot("calendar-search");
+    await page.locator(".cl-search input").press("Escape");
+    await page.locator(".cl-event-results").waitFor({state: "detached"});
+
     await event.first().focus();
     await page.keyboard.press("Delete");
     await page.locator('.cl-choices input[value="all"]').check();
@@ -820,7 +837,9 @@ async function checkPeople(page, screenshot) {
     await page.locator('.cl-contact-form input[type="email"]').fill("ada@example.org");
     await command(page, "people.save").click();
     await person.waitFor();
-    await page.fill(".cl-search input", family.toLowerCase());
+    await page.locator(".cl-search input").click();
+    await page.keyboard.type(family.toLowerCase());
+    assert.equal(await page.inputValue(".cl-search input"), family.toLowerCase());
     await person.click();
     await command(page, "people.edit").click();
     await page.locator(".cl-contact-form textarea").fill("Met at the harbour");

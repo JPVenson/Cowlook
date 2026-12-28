@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228162725_AddBookSharing";
+    public override string LastMigrationId => "20261228170825_AddEventSearch";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -336,6 +336,10 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("item_key")
                     .UseCollation("C");
+
+                b.Property<string>("SearchText")
+                    .HasColumnType("text")
+                    .HasColumnName("search_text");
 
                 b.Property<string>("Summary")
                     .IsRequired()

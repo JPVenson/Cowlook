@@ -10,6 +10,8 @@ public interface IEventService
 {
     Task<EventWindow> QueryAsync(PrincipalScope scope, EventQuery query, CancellationToken cancellationToken);
 
+    Task<EventSearchResult> SearchAsync(PrincipalScope scope, EventSearch search, CancellationToken cancellationToken);
+
     /// <param name="occurrenceKey">Null for a single event or the whole series.</param>
     Task<EventDetail> GetAsync(PrincipalScope scope, Guid id, string? occurrenceKey, string zone, CancellationToken cancellationToken);
 

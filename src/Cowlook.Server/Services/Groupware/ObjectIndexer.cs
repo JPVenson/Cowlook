@@ -13,7 +13,7 @@ namespace Cowlook.Server.Services.Groupware;
 internal sealed class ObjectIndexer(ICalendarObjectParser parser, OccurrenceBuilder builder, ITimeZoneCatalog zones, TimeProvider clock)
 {
     /// <summary>Raise it with every change of what is stored. All objects are then read again.</summary>
-    private const int Version = 1;
+    private const int Version = 2;
 
     /// <summary>Occurrences of series are stored for this period around today (architecture/09, 8.4). Further ones are worked out when needed.</summary>
     private static readonly Duration Before = Duration.FromDays(366);
@@ -85,7 +85,7 @@ internal sealed class ObjectIndexer(ICalendarObjectParser parser, OccurrenceBuil
         var occurrences = builder.Build(content, content.IsRecurring ? new(Now - Before, until) : Always, ExpansionLimits.Default).Items;
         return new(id, item.Key, item.Version, raw, uid, IsTask: false, content.Status, content.IsRecurring, first, end,
             content.IsRecurring ? until.ToDateTimeOffset() : null, version,
-            [.. content.Items.Select(part => new IndexedItemDto(KeyOf(part), Summarize(part, account.UserAddresses))).DistinctBy(part => part.Key)],
+            [.. content.Items.Select(part => new IndexedItemDto(KeyOf(part), Summarize(part, account.UserAddresses), Describe(part))).DistinctBy(part => part.Key)],
             [.. occurrences.Select(occurrence => new IndexedOccurrenceDto(occurrence.Key ?? "", KeyOf(occurrence.Item), CalendarTimeDto.From(occurrence.Start),
                 CalendarTimeDto.From(occurrence.End), occurrence.Item.Reminders.Any(reminder => reminder.Action == ReminderAction.Display)))
                 .DistinctBy(occurrence => occurrence.Key)]);
@@ -116,6 +116,12 @@ internal sealed class ObjectIndexer(ICalendarObjectParser parser, OccurrenceBuil
                 reminder.Offset is { } offset ? (long)offset.TotalSeconds : null, reminder.At?.ToDateTimeOffset()))]
         };
     }
+
+    /// <summary>What somebody may remember of an event: what it is about, where, and who is there.</summary>
+    private static string Describe(CalendarItem item) => SearchText.Fold(string.Join('\n', new[]
+    {
+        item.Title, (item as CalendarEvent)?.Location, item.Description, item.Organizer?.Name, item.Organizer?.Address
+    }.Concat(item.Categories).Concat(item.Attendees.SelectMany(attendee => new[] { attendee.Name, attendee.Address })).Where(text => !string.IsNullOrWhiteSpace(text))));
 
     /// <summary>The occurrences of an event that are not stored, because they are too far away.</summary>
     public IEnumerable<OccurrenceDto> Expand(CalendarObjectDto item, IReadOnlyList<string> userAddresses, Interval window, DateTimeZone zone)

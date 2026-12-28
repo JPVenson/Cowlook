@@ -17,6 +17,15 @@ public interface ICalendarItemRepository
     Task<IReadOnlyList<OccurrenceDto>> ListOccurrencesAsync(PrincipalScope scope, IReadOnlyCollection<CalendarId> calendars,
         DateTimeOffset from, DateTimeOffset until, DateTimeOffset localFrom, DateTimeOffset localUntil, int limit, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The events that contain all words, those to come first and the nearest in front. Of a series one occurrence stands for all: the next
+    /// one, or the last one if none is to come.
+    /// </summary>
+    /// <param name="words">Folded.</param>
+    /// <param name="localNow">Now as wall-clock time read as UTC, for whole days and floating times.</param>
+    Task<IReadOnlyList<OccurrenceDto>> SearchAsync(PrincipalScope scope, IReadOnlyCollection<CalendarId> calendars, IReadOnlyList<string> words,
+        DateTimeOffset now, DateTimeOffset localNow, int limit, CancellationToken cancellationToken);
+
     /// <summary>Occurrences with a reminder that start in a period.</summary>
     Task<IReadOnlyList<OccurrenceDto>> ListWithReminderAsync(PrincipalScope scope, IReadOnlyCollection<CalendarId> calendars,
         DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken);

@@ -170,6 +170,11 @@
 .cl-agenda-time { flex: 0 0 72px; display: grid; align-content: center; text-align: end; font-size: 12px; line-height: 16px; }
 .cl-agenda-time span + span, .cl-agenda-time small { color: var(--cl-muted); }
 .cl-agenda .cl-agenda-none { padding: 10px 16px; color: var(--cl-muted); }
+.cl-results-head h1 { flex: 1; }
+.cl-event-results h2 { margin: 0; padding: 12px 16px 6px; font-size: 13px; font-weight: 650; }
+.cl-event-results .cl-list-note:empty { display: none; }
+.cl-result-day { flex: 0 0 150px; display: grid; align-content: center; justify-items: end; font-size: 12px; line-height: 16px; color: var(--cl-muted); }
+.cl-workspace .cl-result-day button { min-block-size: 24px; padding: 0 4px; margin-inline-end: -4px; font-size: 13px; color: var(--cl-text); }
 .cl-agenda-pane { flex: 0 0 320px; min-inline-size: 0; display: flex; flex-direction: column; background: var(--cl-pane); border-inline-start: 1px solid var(--cl-stroke); }
 .cl-agenda-pane > header { display: flex; align-items: center; gap: 2px; padding: 9px 8px 9px 16px; }
 .cl-agenda-pane h2 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; }
@@ -322,6 +327,7 @@
     .cl-workspace .cl-surface-head h1 button { padding-inline: 4px; }
     .cl-agenda-row { padding-inline: 8px 10px; }
     .cl-agenda-time { flex-basis: 58px; }
+    .cl-result-day { flex-basis: 104px; }
     .cl-form-fields { padding: 12px 12px 40px; }
     .cl-form-row { gap: 9px; }
     .cl-form-row .cl-times { grid-template-columns: minmax(0, 1fr) 110px; }

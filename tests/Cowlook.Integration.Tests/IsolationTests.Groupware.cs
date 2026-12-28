@@ -53,6 +53,8 @@ public sealed partial class IsolationTests
             await Items(services).FindByUidAsync(new(scope.PrincipalId, victim.Account), VictimUid, _token),
         ["ICalendarItemRepository.ListOccurrencesAsync(PrincipalScope)"] = async (services, scope, victim) =>
             await Items(services).ListOccurrencesAsync(scope, [victim.Groupware.Calendar], Always, Never, Always, Never, 100, _token),
+        ["ICalendarItemRepository.SearchAsync(PrincipalScope)"] = async (services, scope, victim) =>
+            await Items(services).SearchAsync(scope, [victim.Groupware.Calendar], [], Always, Always, 100, _token),
         ["ICalendarItemRepository.ListWithReminderAsync(PrincipalScope)"] = async (services, scope, victim) =>
             await Items(services).ListWithReminderAsync(scope, [victim.Groupware.Calendar], Always, Never, _token),
         ["ICalendarItemRepository.ListSeriesAsync(PrincipalScope)"] = async (services, scope, victim) =>

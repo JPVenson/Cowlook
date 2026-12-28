@@ -105,6 +105,7 @@ internal static partial class ApiRequests
         ["postCalendarImport"] = new("POST calendars/{calendarId}/actions/import?zone=UTC BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n", Ok, IsFile: true),
         ["postCalendarRefresh"] = new("POST calendars/actions/refresh", Ok),
         ["postEventWindow"] = new("""POST events/query {"start":"2027-01-01T00:00:00Z","end":"2027-02-01T00:00:00Z","zone":"Europe/Berlin","calendarIds":["{calendarId}"]}"""),
+        ["postEventSearch"] = new("""POST events/search {"text":"meeting","zone":"Europe/Berlin"}"""),
         ["getEvent"] = new("GET events/{eventId}?zone=UTC"),
         ["postEvents"] = new("""
             POST events {"id":"01a2b409-7ef6-7305-877e-000000000002","calendarId":"{calendarId}","zone":"UTC","event":{"title":"New","start":{"kind":"date","date":"2027-01-05"},"end":{"kind":"date","date":"2027-01-06"}}}

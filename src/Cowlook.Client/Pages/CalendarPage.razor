@@ -1,6 +1,7 @@
 @page "/calendar"
 @page "/calendar/{*Rest}"
 
+<SearchField Label="@Text["Calendar.Search"]" Value="@Search.Text" ValueChanged="SearchAsync" IsDisabled="@(form is not null || reading is not null)" Left="EndSearchAsync" @ref="searchBox" />
 <NavigationLock OnBeforeInternalNavigation="HoldAsync" ConfirmExternalNavigation="@(form?.Edit.HasChanges == true)" />
 <div class="cl-calendar">
     <div class="cl-calendar-main" inert="@(form is not null || reading is not null)">
@@ -15,37 +16,44 @@
                 <aside class="cl-wide" role="region" aria-label="@Text["Calendar.Calendars"]"><CalendarPane Date="anchor" Visible="days" Picked="Jump" Added="AddCalendar" Renamed="Rename" Deleted="DeleteCalendarAsync" Shared="ShareCalendar" SourceChanged="ChangeSource" SourceRemoved="RemoveSourceAsync" /></aside>
             }
             <section class="cl-calendar-surface" role="region" aria-label="@Text["Calendar"]" tabindex="-1" @ref="main">
-                <header class="cl-surface-head">
-                    <button type="button" data-cl-command="calendar.today" @onclick="() => Jump(Calendar.Today)">@Text["Calendar.Today"]</button>
-                    <button type="button" class="cl-icon-button" data-cl-command="calendar.previous" title="@Text["Calendar.Previous"]" aria-label="@Text["Calendar.Previous"]" @onclick="() => Step(-1)"><Icon Name="previous" /></button>
-                    <button type="button" class="cl-icon-button" data-cl-command="calendar.next" title="@Text["Calendar.Next"]" aria-label="@Text["Calendar.Next"]" @onclick="() => Step(1)"><Icon Name="chevron" /></button>
-                    <h1><button type="button" data-cl-command="calendar.jump" data-cl-jump aria-haspopup="dialog" aria-expanded="@(showsJump ? "true" : "false")" @onclick="() => showsJump = !showsJump">@Title <Icon Name="expand" /></button></h1>
-                </header>
-                <div class="cl-progress @(Calendar.IsLoading ? "cl-running" : "")" role="progressbar" aria-hidden="@(Calendar.IsLoading ? "false" : "true")" aria-label="@Text["Calendar.Loading"]"></div>
-                @if (Session.Links.LegacyCalendar is { } sogo && !Settings.Calendar.IsWebNoticeSeen)
+                @if (IsSearching)
                 {
-                    <div class="cl-message-bar" data-cl-notice="web-calendars"><span>@Text["Calendar.WebNotice"]</span>
-                        <a href="@sogo" target="_blank" rel="noopener noreferrer" data-cl-command="calendar.webNotice.open" @onclick="NoteWebNoticeAsync">@Text["Calendar.WebNotice.open"]<span class="cl-sr-only">@Text["OpensInNewTab"]</span></a>
-                        <button type="button" data-cl-command="calendar.webNotice.close" @onclick="NoteWebNoticeAsync">@Text["Calendar.WebNotice.close"]</button></div>
+                    <EventResults Actions="actions" Today="Calendar.Today" SelectedKey="@SelectedKey" Closed="EndSearchAsync" />
                 }
-                @if (Calendar.HasReadError)
+                else
                 {
-                    <div class="cl-message-bar cl-warning" role="alert"><span>@Text[Calendar.Items.Count > 0 ? "Calendar.RefreshError" : "Calendar.LoadError"]</span><button type="button" data-cl-command="calendar.retry" @onclick="Calendar.ReloadAsync">@Text["Retry"]</button></div>
+                    <header class="cl-surface-head">
+                        <button type="button" data-cl-command="calendar.today" @onclick="() => Jump(Calendar.Today)">@Text["Calendar.Today"]</button>
+                        <button type="button" class="cl-icon-button" data-cl-command="calendar.previous" title="@Text["Calendar.Previous"]" aria-label="@Text["Calendar.Previous"]" @onclick="() => Step(-1)"><Icon Name="previous" /></button>
+                        <button type="button" class="cl-icon-button" data-cl-command="calendar.next" title="@Text["Calendar.Next"]" aria-label="@Text["Calendar.Next"]" @onclick="() => Step(1)"><Icon Name="chevron" /></button>
+                        <h1><button type="button" data-cl-command="calendar.jump" data-cl-jump aria-haspopup="dialog" aria-expanded="@(showsJump ? "true" : "false")" @onclick="() => showsJump = !showsJump">@Title <Icon Name="expand" /></button></h1>
+                    </header>
+                    <div class="cl-progress @(Calendar.IsLoading ? "cl-running" : "")" role="progressbar" aria-hidden="@(Calendar.IsLoading ? "false" : "true")" aria-label="@Text["Calendar.Loading"]"></div>
+                    @if (Session.Links.LegacyCalendar is { } sogo && !Settings.Calendar.IsWebNoticeSeen)
+                    {
+                        <div class="cl-message-bar" data-cl-notice="web-calendars"><span>@Text["Calendar.WebNotice"]</span>
+                            <a href="@sogo" target="_blank" rel="noopener noreferrer" data-cl-command="calendar.webNotice.open" @onclick="NoteWebNoticeAsync">@Text["Calendar.WebNotice.open"]<span class="cl-sr-only">@Text["OpensInNewTab"]</span></a>
+                            <button type="button" data-cl-command="calendar.webNotice.close" @onclick="NoteWebNoticeAsync">@Text["Calendar.WebNotice.close"]</button></div>
+                    }
+                    @if (Calendar.HasReadError)
+                    {
+                        <div class="cl-message-bar cl-warning" role="alert"><span>@Text[Calendar.Items.Count > 0 ? "Calendar.RefreshError" : "Calendar.LoadError"]</span><button type="button" data-cl-command="calendar.retry" @onclick="Calendar.ReloadAsync">@Text["Retry"]</button></div>
+                    }
+                    else if (Calendar.HasListError)
+                    {
+                        <div class="cl-message-bar cl-warning" role="alert"><span>@Text["Calendar.ListError"]</span></div>
+                    }
+                    else if (Calendar.HasCalendars && Calendar.Calendars.Count > 0 && !Calendar.Calendars.Any(calendar => calendar.IsVisible))
+                    {
+                        <div class="cl-message-bar"><span>@Text["Calendar.NothingVisible"]</span></div>
+                    }
+                    else if (Calendar.IsTruncated)
+                    {
+                        <div class="cl-message-bar"><span>@Text["Calendar.Truncated"]</span></div>
+                    }
+                    <CalendarSurface View="view" Days="days" Items="Shown" Preferences="Settings.Calendar" Actions="actions" Month="anchor.Month" Now="Calendar.Now" Label="@Title" Selection="selection" SelectedKey="@SelectedKey"
+                                     Capacity="capacity" CapacityChanged="FitAsync" Selected="SelectAsync" Moved="MoveAsync" More="ShowMoreAsync" @ref="surface" />
                 }
-                else if (Calendar.HasListError)
-                {
-                    <div class="cl-message-bar cl-warning" role="alert"><span>@Text["Calendar.ListError"]</span></div>
-                }
-                else if (Calendar.HasCalendars && Calendar.Calendars.Count > 0 && !Calendar.Calendars.Any(calendar => calendar.IsVisible))
-                {
-                    <div class="cl-message-bar"><span>@Text["Calendar.NothingVisible"]</span></div>
-                }
-                else if (Calendar.IsTruncated)
-                {
-                    <div class="cl-message-bar"><span>@Text["Calendar.Truncated"]</span></div>
-                }
-                <CalendarSurface View="view" Days="days" Items="Shown" Preferences="Settings.Calendar" Actions="actions" Month="anchor.Month" Now="Calendar.Now" Label="@Title" Selection="selection" SelectedKey="@SelectedKey"
-                                 Capacity="capacity" CapacityChanged="FitAsync" Selected="SelectAsync" Moved="MoveAsync" More="ShowMoreAsync" @ref="surface" />
             </section>
         </div>
     </div>

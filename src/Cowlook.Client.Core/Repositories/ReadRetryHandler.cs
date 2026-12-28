@@ -40,6 +40,6 @@ public sealed class ReadRetryHandler(TimeProvider clock) : DelegatingHandler
     {
         var path = request.RequestUri?.OriginalString.Split('?')[0] ?? "";
         return request.Method == HttpMethod.Get ? !path.EndsWith("/stream", StringComparison.Ordinal)
-            : request.Method == HttpMethod.Post && (path.EndsWith("/query", StringComparison.Ordinal) || path.EndsWith("/get", StringComparison.Ordinal));
+            : request.Method == HttpMethod.Post && (path.EndsWith("/query", StringComparison.Ordinal) || path.EndsWith("/search", StringComparison.Ordinal) || path.EndsWith("/get", StringComparison.Ordinal));
     }
 }

@@ -1,0 +1,28 @@
+<header class="cl-surface-head cl-results-head">
+    <h1 class="cl-truncate">@Text.Say("ResultsFor", Search.Text.Trim())</h1>
+    <button type="button" class="cl-icon-button" data-cl-command="calendar.search.end" title="@Text["Calendar.EndSearch"]" aria-label="@Text["Calendar.EndSearch"]" @onclick="Closed"><Icon Name="close" /></button>
+</header>
+<div class="cl-progress @(Search.IsSearching ? "cl-running" : "")" role="progressbar" aria-hidden="@(Search.IsSearching ? "false" : "true")" aria-label="@Text["Calendar.Searching"]"></div>
+@if (Search.HasError)
+{
+    <div class="cl-message-bar cl-warning" role="alert"><span>@Text["Calendar.SearchError"]</span><button type="button" data-cl-command="calendar.search.retry" @onclick="() => Search.SearchAsync(Search.Text)">@Text["Retry"]</button></div>
+}
+<div class="cl-agenda cl-event-results">
+    @foreach (var (heading, items) in Groups)
+    {
+        <h2>@Text[heading]</h2>
+        <div role="list" aria-label="@Text[heading]">
+            @foreach (var item in items)
+            {
+                <div class="cl-agenda-row" role="listitem" @key="item.Key">
+                    <span class="cl-result-day">
+                        <button type="button" data-cl-command="calendar.openDay" title="@Text["Calendar.ShowDay"]" aria-label="@Text.Say("ShowDayOf", Text.Date(item.FirstDay, "long"))" @onclick="() => Actions.OpenDay.InvokeAsync(item.FirstDay)">@Text.Date(item.FirstDay, item.FirstDay.Year == Today.Year ? "shortDay" : "shortYear")</button>
+                        <span aria-hidden="true">@(item.Event.IsAllDay ? Text["Calendar.AllDayWord"] : Text.Hours(item.Start, item.End))</span>
+                    </span>
+                    <EventBlock Item="item" Calendar="Service.FindCalendar(item.Event.CalendarId)" Shape="row" Piece="-found" Actions="Actions" IsSelected="item.Key == SelectedKey" />
+                </div>
+            }
+        </div>
+    }
+    <p class="cl-list-note" role="status">@Note</p>
+</div>

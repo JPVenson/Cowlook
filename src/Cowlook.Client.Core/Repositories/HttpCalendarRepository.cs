@@ -35,6 +35,9 @@ public sealed class HttpCalendarRepository(ApiClient api) : ICalendarRepository
     public Task<EventWindow> QueryEventsAsync(EventQuery query, CancellationToken cancellationToken) => api.SendAsync(
         HttpMethod.Post, Routes.EventWindow, query, CowlookJsonContext.Default.EventQuery, CowlookJsonContext.Default.EventWindow, cancellationToken);
 
+    public Task<EventSearchResult> SearchEventsAsync(EventSearch search, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Post, Routes.EventSearch, search, CowlookJsonContext.Default.EventSearch, CowlookJsonContext.Default.EventSearchResult, cancellationToken);
+
     public Task<EventDetail> GetEventAsync(Guid id, string? occurrenceKey, string zone, CancellationToken cancellationToken) => api.GetAsync(
         $"{Routes.Events}/{id}?zone={Uri.EscapeDataString(zone)}{Key(occurrenceKey)}", CowlookJsonContext.Default.EventDetail, cancellationToken);
 

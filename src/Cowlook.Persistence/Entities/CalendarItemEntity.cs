@@ -11,6 +11,9 @@ internal sealed class CalendarItemEntity
     /// <summary>Empty for a single item or a series.</summary>
     public required string ItemKey { get; init; }
     public required ItemSummaryDto Summary { get; init; }
+
+    /// <summary>Folded words of an event. Null for a task.</summary>
+    public string? SearchText { get; init; }
     public AccountEntity? Account { get; init; }
     public CalendarObjectEntity? Object { get; init; }
 }

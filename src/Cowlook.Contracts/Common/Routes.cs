@@ -72,6 +72,7 @@ public static class Routes
     public const string BusyTimes = "busy-times/query";
     public const string Events = "events";
     public const string EventWindow = "events/query";
+    public const string EventSearch = "events/search";
     public const string EventMove = "actions/move-event";
     public const string EventRespond = "actions/respond";
     public const string Invitation = "invitation";
