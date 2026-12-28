@@ -40,6 +40,24 @@ internal sealed class MailText(string language, string fallback)
         _ => folder.Name
     };
 
+    /// <summary>Names of a few people, and how many more there are.</summary>
+    public string People(IReadOnlyList<MailAddress> people, int count)
+    {
+        var names = string.Join(", ", people.Select(person => person.Name ?? person.Address));
+        return people.Count == 0 ? this["NoRecipients"] : count > people.Count ? $"{names} +{count - people.Count}" : names;
+    }
+
+    /// <summary>The time for today, otherwise the date, with the year if it is another one.</summary>
+    public string ShortTime(DateTimeOffset time, DateTimeOffset now)
+    {
+        var local = time.ToLocalTime();
+        return local.ToString(local.Date == now.Date ? "t" : local.Date > now.Date.AddDays(-7) ? "ddd HH:mm" : local.Year == now.Year ? "d MMM" : "d", Culture);
+    }
+
+    public string GroupLabel(string key) => key.StartsWith("month:", StringComparison.Ordinal)
+        ? DateTime.ParseExact(key["month:".Length..], "yyyy-MM", CultureInfo.InvariantCulture).ToString("MMMM yyyy", Culture)
+        : this[$"Group.{key}"];
+
     public string Initials(string name)
     {
         var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);

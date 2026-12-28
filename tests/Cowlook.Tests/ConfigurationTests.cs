@@ -1,3 +1,4 @@
+using Cowlook.Core.Configuration;
 using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -264,7 +265,7 @@ public sealed class ConfigurationTests : IDisposable
             { "Cowlook": { "Hosting": { "PublicUrl": "http://localhost:5000" }, "Security": { "AllowInsecureCookies": true, "Csp": { "ReportOnly": true } } } }
             """;
         Assert.True(_check.Run(out var options, file, "Development", "--strict"), _check.Output);
-        Assert.Null(options.BackEnd);
+        Assert.Equal(("imap", new EndpointOptions("localhost", 1143)), (options.BackEnd?.Type, options.BackEnd?.Imap.Endpoint));
         Assert.Contains("Insecure settings: Security:AllowInsecureCookies, Security:Csp:ReportOnly", _check.Output);
 
         Assert.False(_check.Run(out _, file));

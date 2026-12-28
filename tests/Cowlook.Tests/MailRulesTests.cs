@@ -1,0 +1,62 @@
+using System.Globalization;
+using Cowlook.Contracts;
+using Cowlook.Core.Mail;
+using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Mail;
+using Cowlook.Server.Services.Sync;
+using Xunit;
+
+namespace Cowlook.Tests;
+
+/// <summary>The rules of the mail list that need no mail server.</summary>
+public sealed class MailRulesTests
+{
+    [Theory]
+    [InlineData("2026-12-31", "today"), InlineData("2026-12-30", "yesterday"), InlineData("2026-12-28", "thisWeek"), InlineData("2026-12-27", "lastWeek")]
+    [InlineData("2026-12-21", "lastWeek"), InlineData("2026-12-20", "thisMonth"), InlineData("2026-12-01", "thisMonth"), InlineData("2026-11-30", "lastMonth")]
+    [InlineData("2026-10-31", "month:2026-10"), InlineData("2027-01-02", "today")]
+    public void A_day_belongs_to_one_group(string day, string expected) =>
+        Assert.Equal(expected, DateGroups.KeyOf(DateOnly.Parse(day, CultureInfo.InvariantCulture), new(2026, 12, 31), DayOfWeek.Monday));
+
+    [Fact]
+    public void Groups_cover_the_list_without_gaps_and_follow_the_zone_of_the_reader()
+    {
+        var berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        MessagePlaceDto[] rows =
+        [
+            Place("2026-10-01T10:00:00Z", isPinned: true), Place("2026-12-27T08:00:00Z"), Place("2026-12-26T23:30:00Z"), Place("2026-12-26T22:30:00Z"), Place("2026-11-10T10:00:00Z")
+        ];
+        var groups = DateGroups.Create(rows, pinnedFirst: true, berlin, DayOfWeek.Monday, DateTimeOffset.Parse("2026-12-27T12:00:00Z", CultureInfo.InvariantCulture));
+        Assert.Equal([new("pinned", 0, 1), new("today", 1, 2), new("yesterday", 3, 1), new MessageGroup("lastMonth", 4, 1)], groups);
+    }
+
+    [Theory]
+    [InlineData("Budget", "BUDGET"), InlineData("Re: AW: Fwd:  Budget", "BUDGET"), InlineData("[list] Re: Budget", "BUDGET"), InlineData("RE[2]: Budget", "BUDGET")]
+    [InlineData("Regarding: Budget", "REGARDING: BUDGET"), InlineData("Re:", ""), InlineData(null, "")]
+    public void The_base_subject_drops_what_programs_put_in_front(string? subject, string expected) => Assert.Equal(expected, ThreadKeys.BaseSubject(subject));
+
+    [Fact]
+    public void Folding_finds_words_without_case_and_accents()
+    {
+        Assert.Equal("strasse cafe naive", SearchText.Fold("Straße Café naïve"));
+        Assert.Equal(["uber", "straße".Replace("ß", "ss")], SearchText.ToWords("  Über STRASSE uber "));
+        Assert.Null(SearchText.ToWords("  "));
+    }
+
+    [Fact]
+    public void Roles_go_to_the_folder_that_deserves_them_most()
+    {
+        var resolved = FolderRoleResolver.Resolve(
+        [
+            Folder("Zebra"), Folder("INBOX", FolderRoles.Inbox), Folder("Old/Sent", FolderRoles.Sent, "Old"), Folder("Sent", FolderRoles.Sent), Folder("Papierkorb"),
+            Folder("Shared/bob/Drafts", isShared: true), Folder("Old"), Folder("alpha")
+        ]);
+        Assert.Equal(["INBOX", "Sent", "Papierkorb", "alpha", "Old", "Old/Sent", "Zebra", "Shared/bob/Drafts"], resolved.Select(folder => folder.Path));
+        Assert.Equal(["inbox", "sent", "trash", null, null, null, null, null], resolved.Select(folder => folder.Role));
+    }
+
+    private static MessagePlaceDto Place(string at, bool isPinned = false) => new(new(Guid.NewGuid()), new(Guid.NewGuid()), new(Guid.NewGuid()), DateTimeOffset.Parse(at, CultureInfo.InvariantCulture), isPinned);
+
+    private static RemoteFolder Folder(string path, string? specialUse = null, string? parent = null, bool isShared = false) =>
+        new(path, path.Split('/')[^1], parent, specialUse, IsSelectable: true, isShared, 0, 0, "");
+}

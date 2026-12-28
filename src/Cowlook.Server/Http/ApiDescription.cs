@@ -64,7 +64,7 @@ internal static class ApiDescription
 
         // Named after its route constant. The method belongs to the name, because one path can have several.
         var route = context.Description.RelativePath![(Routes.ApiPrefix.Length + 1)..];
-        operation.OperationId = $"{context.Description.HttpMethod!.ToLowerInvariant()}{RouteNames[route]}";
+        operation.OperationId = $"{context.Description.HttpMethod!.ToLowerInvariant()}{NameOf(route)}";
 
         operation.Parameters ??= [];
         AddHeader(operation, ApiHeaders.Client, isRequired: true, "Build id of the client.");
@@ -92,6 +92,14 @@ internal static class ApiDescription
 
         await DescribeProblemsAsync(operation, context, CodesOf(metadata, use), cancellationToken);
     }
+
+    /// <summary>One item is called like its collection without the s, and what belongs to an item has a constant of its own.</summary>
+    private static string NameOf(string route) => route.LastIndexOf('}') switch
+    {
+        < 0 => RouteNames[route],
+        var end when end == route.Length - 1 => RouteNames[route[..route.IndexOf("/{", StringComparison.Ordinal)]].TrimEnd('s'),
+        var end => RouteNames[route[(end + 2)..]]
+    };
 
     private static IEnumerable<string> CodesOf(IList<object> metadata, SessionUse use)
     {

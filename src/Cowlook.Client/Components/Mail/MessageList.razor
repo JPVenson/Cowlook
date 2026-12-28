@@ -1,0 +1,72 @@
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+
+<section class="cl-list" aria-label="@Text["Messages"]" aria-busy="@(Mail.Total is null && !Mail.HasReadError ? "true" : "false")">
+    <div class="cl-list-header">
+        <label class="cl-select-all" title="@Text["SelectAll"]">
+            <input type="checkbox" checked="@(Selection.RowIds.Count > 0 && Selection.RowIds.Count >= Mail.LoadedRows.Count)"
+                   @onchange="ToggleAll" aria-label="@Text["SelectAll"]" />
+        </label>
+        <h1 class="cl-truncate" tabindex="-1" @ref="title">@(Mail.Folder is null ? "" : Text.FolderName(Mail.Folder))</h1>
+        <Menu Label="@Text["Filter"]" Icon="filter" Command="mail.filterMenu" Items="FilterItems" />
+        <Menu Label="@Text["Sort"]" Icon="sort" Command="mail.sort" Items="SortItems" />
+    </div>
+    <div class="cl-filters">
+        @foreach (var (value, key) in Filters.Take(3))
+        {
+            <button data-cl-command="mail.filter" aria-pressed="@(Mail.View.Filter == value ? "true" : "false")"
+                    @onclick="() => FilterAsync(value)">@Text[key]</button>
+        }
+        @if (Filters.Skip(3).FirstOrDefault(entry => entry.Filter == Mail.View.Filter) is { Key: not null } other)
+        {
+            <button data-cl-command="mail.filter" aria-pressed="true" @onclick="@(() => FilterAsync("all"))">@Text[other.Key] ×</button>
+        }
+    </div>
+    <div class="cl-rows" @key="listKey" data-cl-leading="@Settings.LeadingElement" data-cl-preview="@Settings.PreviewLines"
+         data-cl-selecting="@(Selection.RowIds.Count > 0 ? "true" : null)">
+        @if (Mail.HasReadError)
+        {
+            <div class="cl-empty" role="alert">
+                <p class="cl-error">@Text["ReadError"]</p>
+                <button data-cl-command="mail.retry" @onclick="() => Mail.ShowAsync(Mail.View)">@Text["Retry"]</button>
+            </div>
+        }
+        else if (Mail.Total == 0)
+        {
+            <div class="cl-empty" role="status">
+                @if (Mail.View.IsPlain)
+                {
+                    <Icon Name="inbox" /><p>@Text["Empty"]</p>
+                }
+                else
+                {
+                    <Icon Name="search" /><p>@Text["NoResults"]</p>
+                    <button data-cl-command="mail.clearSearch" @onclick="() => Mail.ShowAsync(new())">@Text["Reset"]</button>
+                }
+            </div>
+        }
+        else
+        {
+            <Virtualize @ref="rows" ItemsProvider="ReadAsync" ItemComparer="ListEntryComparer.Instance" ItemSize="RowHeight" OverscanCount="8" Context="entry">
+                <ItemContent>
+                    @if (entry.GroupKey is { } group)
+                    {
+                        <div @key="group" class="cl-date-group" role="separator">@Text.GroupLabel(group)</div>
+                    }
+                    else if (entry.Row is { } row)
+                    {
+                        <MessageItem @key="row.RowId" Row="row" ShowsRecipients="ShowsRecipients" IsActive="row.RowId == Reading.RowId" IsSelected="Selection.RowIds.Contains(row.RowId)"
+                                     Opened="() => Opened.InvokeAsync(row)" SelectionChanged="isRange => Select(row.RowId, isRange)"
+                                     Act="action => Mail.ApplyAsync([row.RowId], action)" DragStarted="DragStarted" />
+                    }
+                </ItemContent>
+                <Placeholder>
+                    <div class="cl-row cl-placeholder" aria-hidden="true"></div>
+                </Placeholder>
+            </Virtualize>
+            @if (!Mail.IsComplete && Mail.Total is not null)
+            {
+                <p class="cl-list-note" role="status">@Text["FetchingOlder"]</p>
+            }
+        }
+    </div>
+</section>

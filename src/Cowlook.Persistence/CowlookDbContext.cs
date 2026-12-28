@@ -18,6 +18,9 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
     public DbSet<FolderEntity> Folders => Set<FolderEntity>();
     public DbSet<SessionEntity> Sessions => Set<SessionEntity>();
 
+    public DbSet<MessageEntity> Messages => Set<MessageEntity>();
+    public DbSet<MessageDetailEntity> MessageDetails => Set<MessageDetailEntity>();
+    public DbSet<ThreadRefEntity> ThreadRefs => Set<ThreadRefEntity>();
     public DbSet<PendingAuthorizationEntity> PendingAuthorizations => Set<PendingAuthorizationEntity>();
     public DbSet<AppPasswordEntity> AppPasswords => Set<AppPasswordEntity>();
     public DbSet<AuditEventEntity> AuditEvents => Set<AuditEventEntity>();
@@ -40,6 +43,9 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
 
         // Tables of an account reach their owner through the account, whose own filter applies there as well.
         modelBuilder.Entity<ContainerEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<MessageEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<MessageDetailEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<ThreadRefEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<AppPasswordEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<FolderEntity>().HasQueryFilter(row => row.Container!.Account!.PrincipalId == Owner);
     }

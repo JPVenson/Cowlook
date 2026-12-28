@@ -17,7 +17,9 @@ internal sealed class FolderService(IAccountRepository accounts, IFolderReposito
         }
 
         var rows = await folders.ListAsync(scope, accountIds.Count == 0 ? owned : accountIds, cancellationToken);
-        return [.. rows.Select(folder => new FolderSummary(folder.Id.Value, folder.AccountId.Value, folder.Name,
-            folder.ParentId?.Value, folder.Role, folder.Total, folder.Unread, folder.IsSelectable))];
+        return [.. rows.Select(ToSummary)];
     }
+
+    internal static FolderSummary ToSummary(FolderDto folder) => new(folder.Id.Value, folder.AccountId.Value, folder.Name,
+        folder.ParentId?.Value, folder.Role, folder.Total, folder.Unread, folder.IsSelectable);
 }

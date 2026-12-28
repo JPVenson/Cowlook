@@ -167,6 +167,12 @@ internal sealed partial class CowlookOptionsBinder(
             reader.Report("CFG300", section, "this release works with one back end");
         }
 
+        if (ids.Length == 0 && isDevelopment)
+        {
+            // The mail server of scripts/dev-services.sh.
+            return ReadPlainBackEnd($"{section}:development", "development", imapPort: 1143, smtpPort: 3025);
+        }
+
         // All of them are read, so that every mistake is reported.
         return ids.Select(id => ReadBackEnd($"{section}:{id}", id, publicHost)).ToArray().FirstOrDefault();
     }
@@ -179,6 +185,11 @@ internal sealed partial class CowlookOptionsBinder(
         }
 
         var type = reader.Text($"{section}:Type", fallback: null, isRequired: true);
+        if (type == "imap" && isDevelopment)
+        {
+            return ReadPlainBackEnd(section, id, imapPort: 143, smtpPort: 25);
+        }
+
         if (type is not (null or "mailcow"))
         {
             var release = type switch { "imap" => "R2", "graph" => "R3", _ => null };
@@ -215,6 +226,17 @@ internal sealed partial class CowlookOptionsBinder(
                 reader.Boolean($"{section}:Identities:AllowFreeFormFrom", true),
                 reader.Choice($"{section}:Identities:WhenServerDoesNotEnforce", "Refuse", "Refuse", "Allow") == "Allow",
                 reader.Boolean($"{section}:Identities:SenderHeader", false)));
+    }
+
+    /// <summary>A mail server without TLS and without mailcow, for Development only (WP-108).</summary>
+    private BackEndOptions ReadPlainBackEnd(string section, string id, int imapPort, int smtpPort)
+    {
+        var hostname = reader.Host($"{section}:Hostname", "localhost")!;
+        return new(id, "imap", reader.Text($"{section}:DisplayName", id, maxLength: 64)!, hostname, new Uri($"http://{hostname}/"),
+            AllowedUsers: null, TrustAnchorFile: null, new("", new("", ""), new("", ""), id),
+            new(ReadEndpoint($"{section}:Imap", hostname, imapPort), reader.Integer($"{section}:Imap:MaxConnections", 400, 1, 100_000)),
+            ReadEndpoint($"{section}:Smtp", hostname, smtpPort),
+            new(AllowFreeFormFrom: true, AllowUnenforcedSenders: false, AddSenderHeader: false));
     }
 
     private EndpointOptions ReadEndpoint(string section, string hostname, int port) =>

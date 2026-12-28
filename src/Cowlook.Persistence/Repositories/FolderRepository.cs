@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Cowlook.Core.Identifiers;
+using Cowlook.Core.Mail;
 using Cowlook.Core.Repositories;
 using Cowlook.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -9,9 +10,10 @@ namespace Cowlook.Persistence.Repositories;
 internal sealed class FolderRepository(CowlookDbContext database) : IFolderRepository
 {
     private static readonly Expression<Func<FolderEntity, FolderDto>> ToDto = row => new FolderDto(
-        new FolderId(row.Id), new AccountId(row.AccountId), row.Name,
-        row.ParentId == null ? null : new FolderId(row.ParentId.Value),
-        row.Container!.Role, row.Total, row.Unread, row.IsSelectable);
+        new FolderId(row.Id), new AccountId(row.AccountId), row.Name, row.ParentId == null ? null : new FolderId(row.ParentId.Value),
+        row.Container!.Role, row.Total, row.Unread, row.IsSelectable, row.IsShared, row.Container!.RemoteKey,
+        row.UidValidity == null ? null : new FolderCursor(row.UidValidity.Value, row.UidNext!.Value, row.HighestModSeq!.Value, row.CoveredFrom!.Value),
+        row.ContentChange, row.SyncedToken);
 
     public async Task<IReadOnlyList<FolderDto>> ListAsync(
         PrincipalScope scope, IReadOnlyCollection<AccountId> accountIds, CancellationToken cancellationToken)
@@ -26,40 +28,113 @@ internal sealed class FolderRepository(CowlookDbContext database) : IFolderRepos
     public Task<FolderDto?> FindAsync(PrincipalScope scope, FolderId folderId, CancellationToken cancellationToken) =>
         InScope(scope).Where(row => row.Id == folderId.Value).Select(ToDto).SingleOrDefaultAsync(cancellationToken);
 
-    public void Add(AccountScope scope, NewFolderDto folder, long change) => database.Folders.Add(new FolderEntity
+    public async Task ReplaceAllAsync(
+        AccountScope scope, IReadOnlyList<ListedFolderDto> folders, long change, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        AccountId = scope.AccountId.Value,
-        Id = folder.Id.Value,
-        Name = folder.Name,
-        Total = folder.Counts.Total,
-        Unread = folder.Counts.Unread,
-        UpdatedChange = change,
-        Container = new ContainerEntity
-        {
-            AccountId = scope.AccountId.Value,
-            Id = folder.Id.Value,
-            Kind = ContainerEntity.MailFolder,
-            RemoteKey = folder.RemoteKey,
-            Role = folder.Role,
-            SortOrder = folder.SortOrder,
-            CreatedAt = folder.CreatedAt
-        }
-    });
+        var account = scope.AccountId.Value;
+        var containers = await database.Containers
+            .Where(row => row.AccountId == account && row.Account!.PrincipalId == scope.PrincipalId.Value && row.Kind == ContainerEntity.MailFolder)
+            .AsTracking().ToDictionaryAsync(row => row.RemoteKey, StringComparer.Ordinal, cancellationToken);
+        var rows = await Of(scope).AsTracking().ToDictionaryAsync(row => row.Id, cancellationToken);
+        var listed = folders.ToDictionary(folder => folder.Path, StringComparer.Ordinal);
 
-    public async Task UpdateCountsAsync(AccountScope scope, IReadOnlyDictionary<FolderId, FolderCountsDto> counts,
-        long change, CancellationToken cancellationToken)
-    {
-        var ids = counts.Keys.Select(id => id.Value).ToArray();
-        var rows = await InScope(new(scope.PrincipalId))
-            .Where(row => row.AccountId == scope.AccountId.Value && ids.Contains(row.Id))
-            .AsTracking().ToArrayAsync(cancellationToken);
-        foreach (var row in rows)
+        // A role is unique, so whoever loses one gives it up before somebody else gets it.
+        foreach (var container in containers.Values.Where(container => container.Role != listed.GetValueOrDefault(container.RemoteKey)?.Role))
         {
-            (row.Total, row.Unread) = counts[new(row.Id)];
-            row.UpdatedChange = change;
+            container.Role = null;
+        }
+
+        foreach (var container in containers.Values.Where(container => !listed.ContainsKey(container.RemoteKey)))
+        {
+            container.MissingSince ??= now;
+            if (rows.Remove(container.Id, out var gone))
+            {
+                database.Folders.Remove(gone);
+            }
+        }
+
+        await database.SaveChangesAsync(cancellationToken);
+        foreach (var folder in folders)
+        {
+            if (!containers.TryGetValue(folder.Path, out var container))
+            {
+                container = new()
+                {
+                    AccountId = account, Id = FolderId.New().Value, Kind = ContainerEntity.MailFolder, RemoteKey = folder.Path, CreatedAt = now
+                };
+                containers.Add(folder.Path, container);
+                database.Containers.Add(container);
+            }
+
+            (container.Role, container.SortOrder, container.MissingSince) = (folder.Role, folder.SortOrder, null);
+        }
+
+        foreach (var folder in folders)
+        {
+            var id = containers[folder.Path].Id;
+            if (!rows.TryGetValue(id, out var row))
+            {
+                database.Folders.Add(row = new() { AccountId = account, Id = id, Name = folder.Name, Total = folder.Total, Unread = folder.Unread });
+                rows.Add(id, row);
+            }
+
+            // Where everything is known, the messages are counted. Between two listings that is the better number.
+            var isCounted = row.CoveredFrom <= 1;
+            (row.Name, row.IsSelectable, row.IsShared) = (folder.Name, folder.IsSelectable, folder.IsShared);
+            (row.Total, row.Unread) = isCounted ? (row.Total, row.Unread) : (folder.Total, folder.Unread);
+            row.ParentId = folder.ParentPath is not null && containers.TryGetValue(folder.ParentPath, out var parent) && listed.ContainsKey(folder.ParentPath)
+                ? parent.Id : null;
+            if (database.Entry(row).State is EntityState.Modified or EntityState.Added || database.Entry(containers[folder.Path]).State != EntityState.Unchanged)
+            {
+                row.UpdatedChange = change;
+            }
+        }
+
+        await database.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RenameAsync(AccountScope scope, string oldPath, string newPath, char separator, CancellationToken cancellationToken)
+    {
+        var prefix = $"{oldPath}{separator}";
+        var containers = await database.Containers
+            .Where(row => row.AccountId == scope.AccountId.Value && row.Account!.PrincipalId == scope.PrincipalId.Value
+                && row.Kind == ContainerEntity.MailFolder && (row.RemoteKey == oldPath || row.RemoteKey.StartsWith(prefix)))
+            .AsTracking().ToArrayAsync(cancellationToken);
+        foreach (var container in containers)
+        {
+            container.RemoteKey = newPath + container.RemoteKey[oldPath.Length..];
+        }
+    }
+
+    public async Task UpdateCountsAsync(
+        AccountScope scope, FolderId folderId, int? total, int? unread, long change, CancellationToken cancellationToken)
+    {
+        await database.SaveChangesAsync(cancellationToken);
+        var row = await Of(scope).AsTracking().SingleOrDefaultAsync(row => row.Id == folderId.Value, cancellationToken);
+        if (row is null)
+        {
+            return;
+        }
+
+        if (total is null || unread is null)
+        {
+            var known = await database.Messages
+                .Where(message => message.AccountId == scope.AccountId.Value && message.FolderId == folderId.Value && !message.IsDeleted)
+                .GroupBy(_ => 1).Select(group => new { Total = group.Count(), Unread = group.Count(message => !message.IsSeen) })
+                .SingleOrDefaultAsync(cancellationToken);
+            total ??= known?.Total ?? 0;
+            unread ??= known?.Unread ?? 0;
+        }
+
+        if ((row.Total, row.Unread) != (total.Value, unread.Value))
+        {
+            (row.Total, row.Unread, row.UpdatedChange) = (total.Value, unread.Value, change);
         }
     }
 
     private IQueryable<FolderEntity> InScope(PrincipalScope scope) =>
         database.Folders.Where(row => row.Container!.Account!.PrincipalId == scope.PrincipalId.Value);
+
+    private IQueryable<FolderEntity> Of(AccountScope scope) =>
+        InScope(new(scope.PrincipalId)).Where(row => row.AccountId == scope.AccountId.Value);
 }

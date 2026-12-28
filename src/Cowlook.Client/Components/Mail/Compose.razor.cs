@@ -9,8 +9,7 @@ public sealed partial class Compose
 {
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public string Address { get; set; } = string.Empty;
-    [Parameter] public DemoMessage? Original { get; set; }
-    [Parameter, EditorRequired] public string Mode { get; set; } = "New";
+    [Parameter, EditorRequired] public ComposeRequest Request { get; set; } = default!;
     [Parameter] public EventCallback Close { get; set; }
 
     private string from = string.Empty;
@@ -26,16 +25,19 @@ public sealed partial class Compose
     protected override void OnInitialized()
     {
         from = Address;
-        if (Original is null)
+        if (Request.Original is not { } original)
+        {
             return;
+        }
 
-        if (Mode == "Reply")
-            to = Original.Address;
+        if (Request.Kind != "forward")
+        {
+            to = original.From?.Address ?? "";
+        }
 
-        var prefix = Text[Mode == "Reply" ? "ReplyPrefix" : "ForwardPrefix"] + ": ";
-        subject = Original.Subject.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-            ? Original.Subject
-            : prefix + Original.Subject;
+        var prefix = Text[Request.Kind == "forward" ? "ForwardPrefix" : "ReplyPrefix"] + ": ";
+        var old = original.Subject ?? "";
+        subject = old.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? old : prefix + old;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -43,7 +45,7 @@ public sealed partial class Compose
         if (focus)
         {
             focus = false;
-            var target = preview ? toggle : firstRender && Mode != "Reply" ? recipient : editor;
+            var target = preview ? toggle : firstRender && Request.Kind is "new" or "forward" ? recipient : editor;
             await target.FocusAsync();
         }
     }

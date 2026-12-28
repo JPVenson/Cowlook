@@ -1,10 +1,5 @@
 <root>
-  <data name="Title" xml:space="preserve"><value>Demo-Postfach ansehen</value></data>
-  <data name="Description" xml:space="preserve"><value>Diese Entwicklungsvorschau verwendet fiktive E-Mails. Sie können Ansichten ausprobieren und Antworten entwerfen. Es wird nichts versendet.</value></data>
   <data name="Shared" xml:space="preserve"><value>Dies ist ein gemeinsam genutzter Computer</value></data>
-  <data name="Open" xml:space="preserve"><value>Demo-Postfach öffnen</value></data>
-  <data name="Unavailable" xml:space="preserve"><value>Anmeldung nicht verfügbar</value></data>
-  <data name="Contact" xml:space="preserve"><value>Die Postfachanmeldung ist noch nicht eingerichtet. Bitte wenden Sie sich an Ihre Administration.</value></data>
   <data name="Throttled" xml:space="preserve"><value>Zu viele Anmeldeversuche. Bitte versuchen Sie es in {0} min erneut.</value></data>
   <data name="SignInTitle" xml:space="preserve"><value>Bei Ihrem Postfach anmelden</value></data>
   <data name="SignInDescription" xml:space="preserve"><value>Sie melden sich bei mailcow an, mit Ihrer Mailadresse und allem, was mailcow verlangt. Dieses Webmail sieht Ihr Passwort nie.</value></data>
@@ -28,4 +23,7 @@
   <data name="Reason.configuration-error" xml:space="preserve"><value>Die Anmeldung ist wegen eines Konfigurationsfehlers des Servers nicht möglich. Wenden Sie sich an Ihren Administrator.</value></data>
   <data name="Reason.access-disabled" xml:space="preserve"><value>Der Zugang für dieses Webmail wurde in mailcow abgeschaltet. Schalten Sie den Eintrag „cowlook webmail“ unter „App-Passwörter“ ein oder löschen Sie ihn.</value></data>
   <data name="Reason.wrong-credentials" xml:space="preserve"><value>Die E-Mail-Adresse oder das Passwort ist nicht richtig.</value></data>
+  <data name="DevelopmentDescription" xml:space="preserve"><value>Das ist der Mailserver der Entwicklungsumgebung. Melden Sie sich mit Adresse und Passwort an.</value></data>
+  <data name="Address" xml:space="preserve"><value>E-Mail-Adresse</value></data>
+  <data name="Password" xml:space="preserve"><value>Passwort</value></data>
 </root>

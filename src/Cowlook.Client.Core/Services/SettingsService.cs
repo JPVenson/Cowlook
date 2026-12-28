@@ -9,6 +9,8 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     private ViewSettings _values = new(new("system"), new("auto"),
         new(new("cozy", "senderImage", PreviewLines: 1, SenderFirst: true, "auto"), new("right")));
 
+    public event Action? Changed;
+
     public string Theme => _values.Appearance.Theme;
     public string Language => _values.General.Language;
     public string Density => _values.Mail.List.Density;
@@ -16,6 +18,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public int PreviewLines => _values.Mail.List.PreviewLines;
     public bool SenderFirst => _values.Mail.List.SenderFirst;
     public string RowLayout => _values.Mail.List.RowLayout;
+    public bool Conversations => _values.Mail.List.Conversations;
     public string ReadingPosition => _values.Mail.ReadingPane.Position;
     public bool IsSaving { get; private set; }
     public bool HasWriteError { get; private set; }
@@ -30,6 +33,26 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public Task SetPreviewLinesAsync(int value) => SaveListAsync(new(PreviewLines: value));
     public Task SetSenderFirstAsync(bool value) => SaveListAsync(new(SenderFirst: value));
     public Task SetRowLayoutAsync(string value) => SaveListAsync(new(RowLayout: value));
+
+    public Task SetConversationsAsync(bool value) => SaveListAsync(new(Conversations: value));
+
+    public async Task ReloadAsync()
+    {
+        try
+        {
+            var document = await repository.GetAsync(session.Lifetime);
+            if (document.Values != _values)
+            {
+                Show(document);
+                Changed?.Invoke();
+            }
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            // What is on the screen still works. The next change asks again.
+            session.EndIfRefused(exception);
+        }
+    }
 
     private Task SaveListAsync(ListSettingsPatch list) => SaveAsync(new(Mail: new(list)));
 

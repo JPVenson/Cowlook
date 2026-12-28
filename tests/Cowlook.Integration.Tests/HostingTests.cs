@@ -92,7 +92,10 @@ public sealed class HostingTests(CowlookServer server)
     }
 
     private Task<HttpResponseMessage> SignInAsync(HttpClient browser, string token) => browser.PostAsync("auth/dev-sign-in",
-        new FormUrlEncodedContent([KeyValuePair.Create("__RequestVerificationToken", token)]), _token);
+        new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token, ["address"] = $"{Guid.NewGuid():N}@example.test", ["password"] = MailServer.Password
+        }), _token);
 
     /// <summary>Asks for the login page 31 times unless told otherwise. 30 are allowed in ten minutes.</summary>
     private async Task<int> CountAcceptedAsync(WebApplicationFactory<Program> instance, Func<int, string> clientAddress, int attempts = 31)

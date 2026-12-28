@@ -1,3 +1,4 @@
+using Cowlook.Client.Components.Mail;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -6,84 +7,72 @@ using Microsoft.AspNetCore.Components.Web;
 
 namespace Cowlook.Client.Pages;
 
-public sealed partial class MailPage
+public sealed partial class MailPage : IDisposable
 {
     [Inject] private ISessionService Session { get; set; } = default!;
     [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private IReadingService Reading { get; set; } = default!;
+    [Inject] private ISelectionService Selection { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
-    [Inject] private TimeProvider Clock { get; set; } = default!;
+    [Inject] private ILiveService Live { get; set; } = default!;
 
-    private static readonly (string Filter, string Key)[] Filters = [("all", "All"), ("unread", "Unread"), ("flagged", "Flagged")];
     private MailText Text { get; set; } = new("auto", fallback: "en");
 
-    private string search = string.Empty;
-    private string filter = "all";
     private string? panel;
+    private ComposeRequest? request;
     private bool foldersVisible = true;
     private bool reading;
     private string? readingPosition;
-    private bool focusSubject;
-    private bool oldestFirst;
-    private Guid? selectedId;
-    private readonly HashSet<Guid> selectedIds = [];
-    private DemoMessage? original;
-    private ElementReference listTitle, subjectTitle, searchBox, drawerButton, drawerClose;
-    private ElementReference settingsButton, composeButton, replyButton, forwardButton;
-    private ElementReference? focusAfterRender;
-
-    private IEnumerable<DemoMessage> Ordered => oldestFirst
-        ? Mail.Messages.OrderByDescending(m => m.IsPinned).ThenBy(m => m.ReceivedAt)
-        : Mail.Messages.OrderByDescending(m => m.IsPinned).ThenByDescending(m => m.ReceivedAt);
-    private IEnumerable<IReadOnlyList<DemoMessage>> Conversations => Ordered
-        .GroupBy(ConversationKey)
-        .Select(group => (IReadOnlyList<DemoMessage>)group.ToArray());
-    private readonly HashSet<string> expandedConversations = [];
+    private Guid? dragged;
+    private MessageList? list;
+    private ReadingPane? pane;
+    private ElementReference searchBox, drawerButton, drawerClose, settingsButton, composeButton;
+    private Func<ValueTask>? focusAfterRender;
 
     private bool HasWriteError => Mail.HasWriteError || Settings.HasWriteError || Session.HasSignOutError;
 
-    /// <summary>Whether the current message is on screen. Without a reading pane it is only while somebody reads it.</summary>
-    private bool IsShown => reading || !IsFullView;
-
     private bool IsFullView => Settings.ReadingPosition == "hidden";
 
-    private DemoMessage? Current =>
-        Mail.Messages.FirstOrDefault(m => m.Id == selectedId) ?? Ordered.FirstOrDefault();
-
-    private string DateGroupLabel(DateTime date, DateTime today) => date switch
+    public void Dispose()
     {
-        var value when value == today => Text["Today"],
-        var value when value == today.AddDays(-1) => Text["Yesterday"],
-        _ => date.ToString("D", Text.Culture)
-    };
-
-    private static string ConversationKey(DemoMessage message) =>
-        message.ConversationId ?? message.Id.ToString("N");
-
-    private string ConversationSenders(IReadOnlyList<DemoMessage> messages) =>
-        string.Join("; ", messages.Select(message => message.Sender).Distinct(StringComparer.Ordinal));
-
-    private void ToggleConversation(string key)
-    {
-        if (!expandedConversations.Add(key))
-            expandedConversations.Remove(key);
+        Mail.Changed -= Refresh;
+        Settings.Changed -= Refresh;
+        Live.ConnectionChanged -= Refresh;
     }
 
-    private void ToggleConversationSelected(IReadOnlyList<DemoMessage> messages, ChangeEventArgs args)
+    protected override Task OnInitializedAsync()
     {
-        if (args.Value is bool checkedValue && checkedValue)
-            selectedIds.UnionWith(messages.Select(message => message.Id));
-        else
-            foreach (var message in messages)
-                selectedIds.Remove(message.Id);
+        Mail.Changed += Refresh;
+        Settings.Changed += Refresh;
+        Live.ConnectionChanged += Refresh;
+        return LoadAsync();
     }
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusAfterRender is { } focus)
+        {
+            focusAfterRender = null;
+            await focus();
+        }
+    }
 
     private async Task LoadAsync()
     {
         await Session.LoadAsync();
         FollowSettings();
+        if (Session.IsReady)
+        {
+            // For as long as the tab is open. It ends together with the session.
+            _ = Live.RunAsync();
+        }
     }
+
+    private void Refresh() => _ = InvokeAsync(() =>
+    {
+        FollowSettings();
+        StateHasChanged();
+    });
 
     private void FollowSettings()
     {
@@ -96,151 +85,152 @@ public sealed partial class MailPage
         }
     }
 
-    private void Open(Guid id)
+    private async Task OpenAsync(MessageRow row)
     {
-        if (!Mail.Messages.Any(message => message.Id == id))
-            return;
-
-        selectedId = id;
+        Selection.Clear();
         reading = true;
-        focusSubject = true;
+        focusAfterRender = () => pane?.FocusSubjectAsync() ?? ValueTask.CompletedTask;
+        await Reading.OpenAsync(row);
+        if (row.Thread is { } thread ? thread.UnreadCount > 0 : row.Message.IsUnread)
+        {
+            await Mail.ApplyAsync([row.RowId], new("setRead", true));
+        }
     }
-
-    private void OpenOnKeyDown(KeyboardEventArgs args, Guid id)
-    {
-        if (args.Key is "Enter" or " ")
-            Open(id);
-    }
-
-    private void ToggleSelected(Guid id)
-    {
-        if (!selectedIds.Remove(id))
-            selectedIds.Add(id);
-    }
-
-    private async Task ToggleSelectAllAsync(ChangeEventArgs args)
-    {
-        if (args.Value is bool checkedValue && checkedValue)
-            selectedIds.UnionWith(Mail.Messages.Select(message => message.Id));
-        else
-            selectedIds.Clear();
-        await InvokeAsync(StateHasChanged);
-    }
-
-    private void ClearSelection() => selectedIds.Clear();
-
-    private async Task ApplySelectedAsync(string action)
-    {
-        var ids = selectedIds.ToArray();
-        await Mail.ApplyActionAsync(ids, action);
-        selectedIds.Clear();
-    }
-
-    private Task BulkReadAsync() => ApplySelectedAsync("read");
-    private Task BulkUnreadAsync() => ApplySelectedAsync("unread");
-    private Task BulkFlagAsync() => ApplySelectedAsync("flag");
-    private Task BulkPinAsync() => ApplySelectedAsync("pin");
-    private Task BulkArchiveAsync() => ApplySelectedAsync("archive");
-    private Task BulkJunkAsync() => ApplySelectedAsync("junk");
-    private Task BulkTrashAsync() => ApplySelectedAsync("trash");
-    private Task UndoAsync() => Mail.UndoLastActionAsync();
 
     private void Back()
     {
         reading = false;
-        focusAfterRender = listTitle;
+        focusAfterRender = () => list?.FocusTitleAsync() ?? ValueTask.CompletedTask;
     }
 
-    private void NewMail() => panel = "New";
-    private void Reply(DemoMessage selected) => (panel, original) = ("Reply", selected);
-    private void Forward(DemoMessage selected) => (panel, original) = ("Forward", selected);
-    private Task ApplyActionAsync(DemoMessage selected, string action) =>
-        Mail.ApplyActionAsync([selected.Id], action);
-    private Task ToggleReadAsync(DemoMessage selected) =>
-        ApplyActionAsync(selected, selected.IsUnread ? "read" : "unread");
-    private Task ToggleFlagAsync(DemoMessage selected) =>
-        ApplyActionAsync(selected, selected.IsFlagged ? "unflag" : "flag");
-    private Task TogglePinAsync(DemoMessage selected) =>
-        ApplyActionAsync(selected, selected.IsPinned ? "unpin" : "pin");
-    private Task ArchiveAsync(DemoMessage selected) => ApplyActionAsync(selected, "archive");
-    private Task TrashAsync(DemoMessage selected) => ApplyActionAsync(selected, "trash");
+    /// <summary>Applies a command to the ticked rows or to the open one. When the open one leaves the list, its neighbour opens.</summary>
+    private async Task ActAsync(MessageAction action)
+    {
+        Guid[] ids = Selection.RowIds.Count > 0 ? [.. Selection.RowIds] : Reading.RowId is { } open ? [open] : [];
+        var leaves = action.Type is not ("setRead" or "setFlagged" or "setPinned" or "copy") && Reading.RowId is { } current && ids.Contains(current);
+        var next = leaves && ids.Length == 1 ? Mail.FindNeighbour(ids[0], 1) ?? Mail.FindNeighbour(ids[0], -1) : null;
+        Selection.Clear();
+        await Mail.ApplyAsync(ids, action);
+        if (!leaves)
+        {
+            await Reading.RefreshAsync();
+        }
+        else if (next is not null && !IsFullView)
+        {
+            await Reading.OpenAsync(next);
+        }
+        else
+        {
+            Reading.Close();
+            Back();
+        }
+    }
+
+    private Task DropAsync(Guid folderId)
+    {
+        if (dragged is not { } rowId || folderId == Mail.Folder?.Id)
+        {
+            return Task.CompletedTask;
+        }
+
+        dragged = null;
+        if (!Selection.RowIds.Contains(rowId))
+        {
+            Selection.Clear();
+            return Mail.ApplyAsync([rowId], new("move", FolderId: folderId));
+        }
+
+        return ActAsync(new("move", FolderId: folderId));
+    }
+
+    private void Compose(ComposeRequest wanted) => (panel, request) = ("Compose", wanted);
+
     private void OpenSettings() => panel = "Settings";
-    private void OpenFolders() => panel = "Folders";
+
+    private void OpenFolders()
+    {
+        panel = "Folders";
+        focusAfterRender = () => drawerClose.FocusAsync();
+    }
 
     private void Close()
     {
-        focusAfterRender = panel switch
-        {
-            "Folders" => drawerButton,
-            "Settings" => settingsButton,
-            "Reply" when Current is not null => replyButton,
-            "Forward" when Current is not null => forwardButton,
-            _ => composeButton
-        };
-        panel = null;
-        original = null;
+        var opener = panel switch { "Folders" => drawerButton, "Settings" => settingsButton, _ => composeButton };
+        focusAfterRender = () => opener.FocusAsync();
+        (panel, request) = (null, null);
     }
 
     private void CloseOnEscape(KeyboardEventArgs args)
     {
         if (args.Key == "Escape")
+        {
             Close();
+        }
     }
 
     private async Task SelectFolderAsync(Guid id)
     {
         panel = null;
         reading = false;
-        search = string.Empty;
-        filter = "all";
-        selectedId = null;
-        selectedIds.Clear();
-        focusAfterRender = listTitle;
+        Selection.Clear();
+        Reading.Close();
+        focusAfterRender = () => list?.FocusTitleAsync() ?? ValueTask.CompletedTask;
         await Mail.SelectFolderAsync(id);
     }
 
-    private Task FilterAsync(string value)
-    {
-        filter = value;
-        return SearchAsync(search);
-    }
-
-    private Task ResetAsync()
-    {
-        filter = "all";
-        return SearchAsync(string.Empty);
-    }
-
-    private Task SearchAsync(string value)
+    private Task SearchAsync(ChangeEventArgs args)
     {
         reading = false;
-        selectedId = null;
-        selectedIds.Clear();
-        search = value;
-        return Mail.SearchAsync(value, filter);
+        Selection.Clear();
+        return Mail.ShowAsync(Mail.View with { Search = args.Value as string ?? "" });
     }
 
+    /// <summary>The shortcuts of Outlook on the web. Text fields keep their keys to themselves.</summary>
     private async Task ShortcutAsync(KeyboardEventArgs args)
     {
-        if (args.Key == "/" && !args.CtrlKey && !args.MetaKey && !args.AltKey)
-            await searchBox.FocusAsync();
-        else if (args.Key == "Escape" && reading && IsFullView)
-            Back();
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (panel == "Folders")
-            await drawerClose.FocusAsync();
-        else if (focusSubject && Current is not null)
+        if (args.CtrlKey || args.MetaKey || args.AltKey)
         {
-            focusSubject = false;
-            await subjectTitle.FocusAsync();
+            return;
         }
-        else if (focusAfterRender is { } target)
+
+        switch (args.Key)
         {
-            focusAfterRender = null;
-            await target.FocusAsync();
+            case "/":
+                await searchBox.FocusAsync();
+                break;
+            case "Escape" when reading && IsFullView:
+                Back();
+                break;
+            case "Escape":
+                Selection.Clear();
+                break;
+            case "Delete":
+                await ActAsync(new("delete"));
+                break;
+            case "e":
+                await ActAsync(new("archive"));
+                break;
+            case "q":
+                await ActAsync(new("setRead", true));
+                break;
+            case "u":
+                await ActAsync(new("setRead", false));
+                break;
+            case "Insert":
+                await ActAsync(new("setFlagged", true));
+                break;
+            case "n":
+                Compose(new("new"));
+                break;
+            case "r" when Reading.Messages is [var latest, ..]:
+                Compose(new("reply", latest));
+                break;
+            case "f" when Reading.Messages is [var latest, ..]:
+                Compose(new("forward", latest));
+                break;
+            case "ArrowDown" or "ArrowUp" when Reading.RowId is { } open && Mail.FindNeighbour(open, args.Key == "ArrowDown" ? 1 : -1) is { } neighbour:
+                await OpenAsync(neighbour);
+                break;
         }
     }
 }

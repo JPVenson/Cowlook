@@ -22,6 +22,13 @@ internal sealed class FolderEntityConfiguration : IEntityTypeConfiguration<Folde
         builder.Property(row => row.Total).HasColumnName("total");
         builder.Property(row => row.Unread).HasColumnName("unread");
         builder.Property(row => row.IsSelectable).HasColumnName("is_selectable");
+        builder.Property(row => row.IsShared).HasColumnName("is_shared");
         builder.Property(row => row.UpdatedChange).HasColumnName("updated_change");
+        builder.Property(row => row.ContentChange).HasColumnName("content_change");
+        builder.Property(row => row.UidValidity).HasColumnName("uid_validity");
+        builder.Property(row => row.UidNext).HasColumnName("uid_next");
+        builder.Property(row => row.HighestModSeq).HasColumnName("highest_mod_seq");
+        builder.Property(row => row.CoveredFrom).HasColumnName("covered_from");
+        builder.Property(row => row.SyncedToken).HasColumnName("synced_token");
     }
 }

@@ -16,9 +16,9 @@ public sealed class IsolationTests(CowlookServer server)
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
 
-    private sealed record Victim(TestUser User, AccountId Account, FolderId Folder, SessionId Session)
+    private sealed record Victim(TestUser User, AccountId Account, FolderId Folder, SessionId Session, MessageId Message, ThreadId Thread)
     {
-        public IEnumerable<Guid> Ids => [User.Scope.PrincipalId.Value, Account.Value, Folder.Value, Session.Value];
+        public IEnumerable<Guid> Ids => [User.Scope.PrincipalId.Value, Account.Value, Folder.Value, Session.Value, Message.Value, Thread.Value];
     }
 
     /// <summary>One attack per repository method. The first test fails when a method has none.</summary>
@@ -34,7 +34,7 @@ public sealed class IsolationTests(CowlookServer server)
             await services.GetRequiredService<IAppPasswordRepository>().FindAsync(new(scope.PrincipalId, victim.Account), _token),
         ["IAppPasswordRepository.DeleteAsync(AccountScope)"] = async (services, scope, victim) =>
             await services.GetRequiredService<IAppPasswordRepository>().DeleteAsync(
-                new(scope.PrincipalId, victim.Account), $"grant-{victim.Account.Value}", _token),
+                new(scope.PrincipalId, victim.Account), $"development-{victim.User.Address}", _token),
         ["IAppPasswordRepository.WithdrawAsync(PrincipalScope)"] = (services, scope, _) =>
             RunAsync(services.GetRequiredService<IAppPasswordRepository>().WithdrawAsync(scope, _token)),
         ["IAccountRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) =>
@@ -44,8 +44,41 @@ public sealed class IsolationTests(CowlookServer server)
         ["IFolderRepository.FindAsync(PrincipalScope)"] = async (services, scope, victim) =>
             await services.GetRequiredService<IFolderRepository>().FindAsync(scope, victim.Folder, _token),
         ["IFolderRepository.UpdateCountsAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () =>
-            services.GetRequiredService<IFolderRepository>().UpdateCountsAsync(new(scope.PrincipalId, victim.Account),
-                new Dictionary<FolderId, FolderCountsDto> { [victim.Folder] = new(666, 666) }, 666, _token)),
+            services.GetRequiredService<IFolderRepository>().UpdateCountsAsync(new(scope.PrincipalId, victim.Account), victim.Folder, 666, 666, 666, _token)),
+        ["IFolderRepository.RenameAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () =>
+            services.GetRequiredService<IFolderRepository>().RenameAsync(new(scope.PrincipalId, victim.Account), "INBOX", "Stolen", '/', _token)),
+        ["IFolderRepository.ReplaceAllAsync(AccountScope)"] = async (services, scope, victim) =>
+        {
+            // Adding folders to a foreign account breaks at the database, removing them finds none.
+            await CommitAsync(services, () => services.GetRequiredService<IFolderRepository>().ReplaceAllAsync(new(scope.PrincipalId, victim.Account), [], 666, Now, _token));
+            return null;
+        },
+        ["IMessageRepository.ListPlacesAsync(PrincipalScope)"] = async (services, scope, victim) =>
+            await Messages(services).ListPlacesAsync(scope, [victim.Folder], new(), MessageSortKey.ReceivedAt, _token),
+        ["IMessageRepository.ListAsync(PrincipalScope)"] = async (services, scope, victim) => await Messages(services).ListAsync(scope, [victim.Message], _token),
+        ["IMessageRepository.ListThreadMembersAsync(PrincipalScope)"] = async (services, scope, victim) =>
+            await Messages(services).ListThreadMembersAsync(scope, [victim.Thread], _token),
+        ["IMessageRepository.FindDetailAsync(PrincipalScope)"] = async (services, scope, victim) => await Messages(services).FindDetailAsync(scope, victim.Message, _token),
+        ["IMessageRepository.ListTargetsAsync(PrincipalScope)"] = async (services, scope, victim) => await Messages(services).ListTargetsAsync(scope, [victim.Message], _token),
+        ["IMessageRepository.FindByUidAsync(AccountScope)"] = async (services, scope, victim) =>
+            (await Messages(services).FindByUidAsync(new(scope.PrincipalId, victim.Account), victim.Folder, [1], _token)).Values.ToArray(),
+        ["IMessageRepository.ListMarksAsync(AccountScope)"] = async (services, scope, victim) =>
+        {
+            Assert.Empty(await Messages(services).ListMarksAsync(new(scope.PrincipalId, victim.Account), victim.Folder, _token));
+            return null;
+        },
+        ["IMessageRepository.ListWithoutPreviewAsync(AccountScope)"] = async (services, scope, victim) =>
+            await Messages(services).ListWithoutPreviewAsync(new(scope.PrincipalId, victim.Account), victim.Folder, [victim.Message], _token),
+        ["IMessageRepository.ApplyAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Messages(services).ApplyAsync(
+            new(scope.PrincipalId, victim.Account), victim.Folder, new(new(1, 1, 1, 1), IsReset: true, [], [], [1], 0), "", null, 666, _token)),
+        ["IMessageRepository.ChangeMarksAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Messages(services).ChangeMarksAsync(
+            new(scope.PrincipalId, victim.Account), victim.Folder, [1], new(IsFlagged: true), 666, _token)),
+        ["IMessageRepository.RelocateAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Messages(services).RelocateAsync(
+            new(scope.PrincipalId, victim.Account), victim.Folder, victim.Folder, new Dictionary<long, long> { [1] = 666 }, 666, _token)),
+        ["IMessageRepository.RemoveAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Messages(services).RemoveAsync(
+            new(scope.PrincipalId, victim.Account), victim.Folder, [1], 666, _token)),
+        ["IMessageRepository.SetPreviewsAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Messages(services).SetPreviewsAsync(
+            new(scope.PrincipalId, victim.Account), victim.Folder, new Dictionary<long, string> { [1] = "stolen" }, 666, _token)),
         ["ISettingsRepository.GetAsync(PrincipalScope)"] = async (services, scope, _) =>
             await services.GetRequiredService<ISettingsRepository>().GetAsync(scope, _token),
         ["ISettingsRepository.ReplaceAsync(PrincipalScope)"] = (services, scope, _) => CommitAsync(services, () =>
@@ -174,16 +207,14 @@ public sealed class IsolationTests(CowlookServer server)
 
     private async Task<Victim> CreateVictimAsync()
     {
-        var user = await TestUser.SignInAsync(server);
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("Private"));
         return await server.Services.InScopeAsync(user.Scope, async services =>
         {
             var account = Assert.Single(await services.GetRequiredService<IAccountRepository>().ListAsync(user.Scope, _token));
             var folders = await services.GetRequiredService<IFolderRepository>().ListAsync(user.Scope, [account.Id], _token);
             var session = Assert.Single(await services.GetRequiredService<ISessionRepository>().ListActiveAsync(user.Scope, _token));
-            await using var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(_token);
-            services.GetRequiredService<IAppPasswordRepository>().Add(new($"grant-{account.Id.Value}", account.Scope, [1, 2, 3], Now));
-            await transaction.CommitAsync(_token);
-            return new Victim(user, account.Id, folders[0].Id, session.Id);
+            var message = Assert.Single(await services.GetRequiredService<CowlookDbContext>().Messages.ToListAsync(_token));
+            return new Victim(user, account.Id, folders[0].Id, session.Id, new(message.Id), new(message.ThreadId));
         });
     }
 
@@ -193,9 +224,11 @@ public sealed class IsolationTests(CowlookServer server)
         var account = new AccountDto(AccountId.New(), scope.PrincipalId, "other", "imap", "me", "me@other.test", null, IsPrimary: false, Now);
         services.GetRequiredService<IAccountRepository>().Add(account);
         services.GetRequiredService<IChangeScopeRepository>().Add(account.Scope);
-        services.GetRequiredService<IFolderRepository>().Add(
-            account.Scope, new(FolderId.New(), "INBOX", "Inbox", "inbox", SortOrder: 0, new(1, 1), Now), change: 1);
         await transaction.CommitAsync(_token);
+        await using var second = await services.GetRequiredService<IUnitOfWork>().BeginAsync(_token);
+        await services.GetRequiredService<IFolderRepository>().ReplaceAllAsync(
+            account.Scope, [new("INBOX", "Inbox", null, "inbox", IsSelectable: true, IsShared: false, Total: 1, Unread: 1, SortOrder: 0)], change: 1, Now, _token);
+        await second.CommitAsync(_token);
         return account.Scope;
     });
 
@@ -223,9 +256,15 @@ public sealed class IsolationTests(CowlookServer server)
             await database.UserSettings.AsNoTracking().ToListAsync(_token),
             await database.Folders.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
             await database.Sessions.AsNoTracking().ToListAsync(_token),
-            await database.AppPasswords.AsNoTracking().ToListAsync(_token)
+            await database.AppPasswords.AsNoTracking().ToListAsync(_token),
+            await database.Containers.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
+            await database.Messages.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
+            await database.MessageDetails.AsNoTracking().OrderBy(row => row.MessageId).ToListAsync(_token),
+            await database.ThreadRefs.AsNoTracking().OrderBy(row => row.RefKey).ToListAsync(_token)
         });
     });
+
+    private static IMessageRepository Messages(IServiceProvider services) => services.GetRequiredService<IMessageRepository>();
 
     private static async Task<object?> RunAsync(Task command)
     {

@@ -5,6 +5,9 @@ namespace Cowlook.Client.Core.Services;
 /// <summary>The view settings. Shows only what the server confirmed.</summary>
 public interface ISettingsService
 {
+    /// <summary>Raised when another tab or device has changed something.</summary>
+    event Action? Changed;
+
     string Theme { get; }
     string Language { get; }
     string Density { get; }
@@ -17,6 +20,9 @@ public interface ISettingsService
     /// <summary>Stored only. Rows are multi-row until the single-row template exists (after R1).</summary>
     string RowLayout { get; }
 
+    /// <summary>One row for each conversation in the message list.</summary>
+    bool Conversations { get; }
+
     /// <summary><c>right</c>, <c>bottom</c> or <c>hidden</c>, which opens a message in place of the list.</summary>
     string ReadingPosition { get; }
     bool IsSaving { get; }
@@ -25,6 +31,9 @@ public interface ISettingsService
     /// <summary>Takes over a document that another call has loaded.</summary>
     void Show(SettingsDocument document);
 
+    /// <summary>Reads the settings again.</summary>
+    Task ReloadAsync();
+
     Task SetThemeAsync(string value);
     Task SetLanguageAsync(string value);
     Task SetDensityAsync(string value);
@@ -32,5 +41,6 @@ public interface ISettingsService
     Task SetPreviewLinesAsync(int value);
     Task SetSenderFirstAsync(bool value);
     Task SetRowLayoutAsync(string value);
+    Task SetConversationsAsync(bool value);
     Task SetReadingPositionAsync(string value);
 }

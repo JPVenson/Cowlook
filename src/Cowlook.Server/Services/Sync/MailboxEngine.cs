@@ -1,0 +1,143 @@
+using System.Collections.Concurrent;
+using System.Data.Common;
+using Cowlook.Core.Identifiers;
+using Cowlook.Core.Mail;
+using Cowlook.Core.Repositories;
+
+namespace Cowlook.Server.Services.Sync;
+
+internal sealed partial class MailboxEngine(
+    IServiceScopeFactory scopes, IMailStoreFactory stores, TimeProvider clock, ILoggerFactory loggers, ILogger<MailboxEngine> logger)
+    : BackgroundService, IMailboxEngine
+{
+    /// <summary>How long an account stays connected after its owner was here last.</summary>
+    public static readonly TimeSpan Linger = TimeSpan.FromMinutes(12);
+
+    private static readonly TimeSpan Round = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan VisitInterval = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan VisitLength = TimeSpan.FromMinutes(1);
+
+    private readonly ConcurrentDictionary<AccountId, AccountActor> _actors = new();
+    private readonly ConcurrentDictionary<PrincipalId, DateTimeOffset> _presence = new();
+    private readonly ConcurrentDictionary<PrincipalId, Task> _activations = new();
+
+    public void NotePresence(PrincipalScope scope)
+    {
+        var now = clock.GetUtcNow();
+        var isNew = !_presence.TryGetValue(scope.PrincipalId, out var last) || now - last > Linger;
+        _presence[scope.PrincipalId] = now;
+        if (isNew || _actors.Values.All(actor => actor.Scope.PrincipalId != scope.PrincipalId))
+        {
+            _activations.GetOrAdd(scope.PrincipalId, _ => Task.Run(() => ActivateAsync(scope)));
+        }
+    }
+
+    public Task<T> RunAsync<T>(AccountScope scope, JobPriority priority, Func<IMailStore, IServiceProvider, Task<T>> work, CancellationToken cancellationToken) =>
+        GetActor(scope).RunAsync(priority, work, cancellationToken);
+
+    public void RequestSync(AccountScope scope) => GetActor(scope).RequestSync();
+
+    public void RequestOlder(AccountScope scope, FolderId folderId) => GetActor(scope).RequestOlder(folderId);
+
+    public void Drop(AccountScope scope)
+    {
+        if (_actors.TryRemove(scope.AccountId, out var actor))
+        {
+            _ = StopAsync(actor);
+        }
+    }
+
+    public AccountActivity GetActivity(AccountId accountId) => _actors.TryGetValue(accountId, out var actor) ? actor.Activity : AccountActivity.Stopped;
+
+    public override async Task StopAsync(CancellationToken cancellationToken)
+    {
+        await base.StopAsync(cancellationToken);
+        await Task.WhenAll(_actors.Values.Select(StopAsync));
+        _actors.Clear();
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var nextVisit = clock.GetUtcNow() + VisitInterval;
+        using var timer = new PeriodicTimer(Round);
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            var now = clock.GetUtcNow();
+            foreach (var actor in _actors.Values.Where(actor => now >= actor.KeepUntil && !IsPresent(actor.Scope.PrincipalId, now)))
+            {
+                Drop(actor.Scope);
+            }
+
+            if (now >= nextVisit)
+            {
+                nextVisit = now + VisitInterval;
+                await VisitAsync(now, stoppingToken);
+            }
+        }
+    }
+
+    private bool IsPresent(PrincipalId principal, DateTimeOffset now) => _presence.TryGetValue(principal, out var last) && now - last <= Linger;
+
+    private AccountActor GetActor(AccountScope scope) => _actors.GetOrAdd(scope.AccountId, _ => new AccountActor(
+        scope, scopes, stores, clock, loggers.CreateLogger<AccountActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength });
+
+    private async Task ActivateAsync(PrincipalScope scope)
+    {
+        try
+        {
+            await using var services = scopes.CreateAsyncScope();
+            services.ServiceProvider.GetRequiredService<DataScope>().Bind(scope);
+            foreach (var account in await services.ServiceProvider.GetRequiredService<IAccountRepository>().ListAsync(scope, CancellationToken.None))
+            {
+                GetActor(account.Scope).RequestSync();
+            }
+        }
+        catch (DbException exception)
+        {
+            LogFailure(exception.Message);
+        }
+        finally
+        {
+            _activations.TryRemove(scope.PrincipalId, out _);
+        }
+    }
+
+    /// <summary>Looks after the mailboxes of people who are not here, one after the other (Q12, D-124).</summary>
+    private async Task VisitAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var services = scopes.CreateAsyncScope();
+            var held = await services.ServiceProvider.GetRequiredService<IAppPasswordRepository>().ListHeldAsync(cancellationToken);
+            foreach (var password in held.Where(password => !password.IsWithdrawn && !_actors.ContainsKey(password.Account.AccountId)))
+            {
+                var actor = GetActor(password.Account);
+                actor.KeepUntil = now + VisitLength;
+                actor.RequestSync();
+                await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+            }
+        }
+        catch (DbException exception)
+        {
+            LogFailure(exception.Message);
+        }
+    }
+
+    private async Task StopAsync(AccountActor actor)
+    {
+        try
+        {
+            await actor.DisposeAsync();
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            LogStop(exception);
+        }
+    }
+
+    [LoggerMessage(700, LogLevel.Warning, "Accounts could not be read: {Reason}")]
+    private partial void LogFailure(string reason);
+
+    [LoggerMessage(701, LogLevel.Warning, "An account did not stop properly.")]
+    private partial void LogStop(Exception exception);
+}

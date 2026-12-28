@@ -1,28 +1,65 @@
 using Cowlook.Contracts;
 using Cowlook.Core.Identifiers;
+using Cowlook.Core.Repositories;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services;
-using Cowlook.Server.Services.Development;
+using Cowlook.Server.Services.Sync;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using MimeKit;
 
 namespace Cowlook.Integration.Tests;
 
-internal sealed record TestUser(string Name, PrincipalScope Scope, string Secret)
+/// <summary>Somebody with a mailbox of their own on the test server.</summary>
+internal sealed record TestUser(string Name, PrincipalScope Scope, AccountScope Account, string Secret)
 {
-    /// <summary>Signs in somebody nobody else in this run is.</summary>
-    public static async Task<TestUser> SignInAsync(WebApplicationFactory<Program> server)
+    public string Address => $"{Name}@example.test";
+
+    /// <summary>Signs in somebody nobody else in this run is. Their folders are known when this returns.</summary>
+    /// <param name="letters">Mail that waits in the inbox, the oldest first.</param>
+    public static async Task<TestUser> SignInAsync(WebApplicationFactory<Program> server, params MimeMessage[] letters)
     {
         var name = Guid.NewGuid().ToString("N");
-        return await server.Services.InScopeAsync(null, async services =>
+        if (letters.Length != 0)
         {
-            var scope = await services.GetRequiredService<IPrincipalService>()
-                .FindOrCreateAsync(DevelopmentSignInService.IdentityFor(name), CancellationToken.None);
-            await services.GetRequiredService<IDevelopmentMailboxService>().PrepareAsync(scope, CancellationToken.None);
-            var created = await services.GetRequiredService<ISessionService>()
-                .CreateAsync(scope, new("test", IsSharedComputer: false), CancellationToken.None);
-            return new TestUser(name, scope, created.Secret);
+            await MailServer.Current.DeliverAsync($"{name}@example.test", "INBOX", letters);
+        }
+
+        var user = await server.Services.InScopeAsync(null, async services =>
+        {
+            var created = await services.GetRequiredService<IMailboxSignInService>().SignInAsync(
+                new($"{name}@example.test", DisplayName: null, "test", $"development-{name}@example.test", MailServer.Password),
+                new("test", IsSharedComputer: false), CancellationToken.None);
+            var scope = created.Session.Scope;
+            var account = (await services.GetRequiredService<IAccountRepository>().ListAsync(scope, CancellationToken.None)).Single();
+            return new TestUser(name, scope, account.Scope, created.Secret);
         });
+        await user.SynchronizeAsync(server);
+        return user;
+    }
+
+    /// <summary>Reads every folder that has changed at the mail server, as the engine does it by itself a moment later.</summary>
+    public Task SynchronizeAsync(WebApplicationFactory<Program> server) => server.Services.GetRequiredService<IMailboxEngine>()
+        .RunAsync(Account, JobPriority.Interactive, async (store, services) =>
+        {
+            var reader = new FolderReader(Account);
+            foreach (var path in await reader.ListAsync(store, services, CancellationToken.None))
+            {
+                await reader.ReadAsync(store, services, path, CancellationToken.None);
+            }
+
+            while (reader.HasGaps)
+            {
+                await reader.ReadOlderAsync(store, services, folderId: null, CancellationToken.None);
+            }
+
+            return true;
+        }, CancellationToken.None);
+
+    public async Task DeliverAsync(WebApplicationFactory<Program> server, string folder, params MimeMessage[] letters)
+    {
+        await MailServer.Current.DeliverAsync(Address, folder, letters);
+        await SynchronizeAsync(server);
     }
 
     /// <summary>The same person in a second browser.</summary>

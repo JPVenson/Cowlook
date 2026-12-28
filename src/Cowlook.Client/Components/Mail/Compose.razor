@@ -1,7 +1,7 @@
 <section class="cl-compose" role="dialog" aria-modal="true" aria-labelledby="cl-compose-title"
          @onkeydown="CloseOnEscape">
     <header class="cl-dialog-title">
-        <h2 id="cl-compose-title">@Text[Mode]</h2>
+        <h2 id="cl-compose-title">@Text[Request.Kind switch { "reply" => "Reply", "replyAll" => "ReplyAll", "forward" => "Forward", _ => "New" }]</h2>
         <button class="cl-icon-button" data-cl-command="compose.discard" aria-label="@Text["Discard"]"
                 title="@Text["Discard"]" @onclick="Close"><Icon Name="trash" /></button>
     </header>
@@ -22,11 +22,11 @@
         <label class="cl-field">@Text["Subject"]<input @bind="subject" /></label>
         <textarea aria-label="@Text["Message"]" @bind="body" @ref="editor"></textarea>
     }
-    @if (Original is not null)
+    @if (Request.Original is { } original)
     {
         <blockquote>
-            <strong>@Original.Sender</strong> &lt;@Original.Address&gt;
-            <p class="cl-body">@Original.Body</p>
+            <strong>@original.From?.Name</strong> &lt;@original.From?.Address&gt;
+            <p class="cl-body">@original.Preview</p>
         </blockquote>
     }
     <footer>

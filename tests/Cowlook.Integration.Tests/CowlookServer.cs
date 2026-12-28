@@ -23,17 +23,19 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
     private readonly string _root = Path.Combine(AppContext.BaseDirectory, $"installation-{Guid.NewGuid():N}");
     private string _database = "";
 
+    public MailServer Mail { get; } = new();
+
     public CowlookServer()
     {
         // The library starts a helper that removes containers of crashed runs, and waits for its log by wall-clock time.
         // The clock of a WSL machine can step back by seconds, and then it waits in vain. DisposeAsync does the same job.
         TestcontainersSettings.ResourceReaperEnabled = false;
-        _postgres = new PostgreSqlBuilder("postgres:18.7").WithName($"cowlook-integration-{Guid.NewGuid():N}").Build();
+        _postgres = new PostgreSqlBuilder("postgres:18.7").WithCommand("-c", "max_connections=500").WithName($"cowlook-integration-{Guid.NewGuid():N}").Build();
     }
 
     public async ValueTask InitializeAsync()
     {
-        await _postgres.StartAsync();
+        await Task.WhenAll(_postgres.StartAsync(), Mail.StartAsync());
 
         // What a set-up script would create. Every server of this process finds it through the variable.
         Directory.CreateDirectory(Path.Combine(_root, "keys"));
@@ -56,6 +58,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
     {
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
+        await Mail.DisposeAsync();
         Directory.Delete(_root, recursive: true);
     }
 
@@ -111,6 +114,11 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Cowlook:Storage:Database:ConnectionString", ConnectionString(_database));
+
+        // The id is the one of an installation with mailcow, so that a test for production only changes the type.
+        builder.UseSetting("Cowlook:BackEnds:mailcow:Type", "imap");
+        builder.UseSetting("Cowlook:BackEnds:mailcow:Hostname", "localhost");
+        builder.UseSetting("Cowlook:BackEnds:mailcow:Imap:Port", $"{Mail.Imap.Port}");
         builder.ConfigureTestServices(services => services.ConfigureDbContext<CowlookDbContext>(
             options => options.AddInterceptors(new OwnerConditionInterceptor())));
     }

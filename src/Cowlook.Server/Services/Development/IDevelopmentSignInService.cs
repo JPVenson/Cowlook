@@ -2,6 +2,7 @@ namespace Cowlook.Server.Services.Development;
 
 public interface IDevelopmentSignInService
 {
-    /// <summary>Signs in the fictional user of the preview.</summary>
-    Task<CreatedSession> SignInAsync(bool isSharedComputer, CancellationToken cancellationToken);
+    /// <summary>Signs in with address and password at the plain mail server of the development environment (WP-108).</summary>
+    /// <returns>Null if the mail server refuses them.</returns>
+    Task<CreatedSession?> SignInAsync(string address, string password, SessionRequest request, CancellationToken cancellationToken);
 }

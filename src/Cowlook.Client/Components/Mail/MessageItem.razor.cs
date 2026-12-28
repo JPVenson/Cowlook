@@ -1,0 +1,55 @@
+using Cowlook.Client.Core.Services;
+using Cowlook.Client.Services;
+using Cowlook.Contracts;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+
+namespace Cowlook.Client.Components.Mail;
+
+/// <remarks>
+/// The order of the lines is markup, so that a screen reader hears what the eye sees. Leading element and preview
+/// lines are styles of the list around the rows.
+/// </remarks>
+public sealed partial class MessageItem
+{
+    [Inject] private ISettingsService Settings { get; set; } = default!;
+    [Inject] private TimeProvider Clock { get; set; } = default!;
+    [CascadingParameter] private MailText Text { get; set; } = default!;
+    [Parameter, EditorRequired] public MessageRow Row { get; set; } = default!;
+
+    /// <summary>In Sent and Drafts the recipients are the interesting people.</summary>
+    [Parameter] public bool ShowsRecipients { get; set; }
+    [Parameter] public bool IsActive { get; set; }
+    [Parameter] public bool IsSelected { get; set; }
+    [Parameter] public EventCallback Opened { get; set; }
+
+    /// <summary>True if everything up to this row is meant.</summary>
+    [Parameter] public EventCallback<bool> SelectionChanged { get; set; }
+    [Parameter] public EventCallback<MessageAction> Act { get; set; }
+    [Parameter] public EventCallback<Guid> DragStarted { get; set; }
+
+    private MessageSummary Message => Row.Message;
+    private bool IsUnread => Row.Thread is { } thread ? thread.UnreadCount > 0 : Message.IsUnread;
+    private bool IsFlagged => Row.Thread?.IsFlagged ?? Message.IsFlagged;
+    private bool IsPinned => Row.Thread?.IsPinned ?? Message.IsPinned;
+    private bool HasAttachments => Row.Thread?.HasAttachments ?? Message.HasAttachments;
+    private bool HasInvitation => Row.Thread?.HasInvitation ?? Message.HasInvitation;
+    private string Subject => Message.Subject ?? Text["NoSubject"];
+    private string Address => (ShowsRecipients ? Message.To is [var first, ..] ? first : null : Message.From)?.Address ?? "";
+
+    private string Person => ShowsRecipients ? Text.People(Message.To, Message.ToCount)
+        : Row.Thread is { Senders.Count: > 1 } thread ? string.Join(", ", thread.Senders)
+        : Message.From?.Name ?? Message.From?.Address ?? Text["UnknownSender"];
+
+    private (string Class, string Text)[] Lines => Settings.SenderFirst
+        ? [("cl-sender", Person), ("cl-subject", Subject)]
+        : [("cl-subject", Subject), ("cl-sender", Person)];
+
+    private Task Toggle() => SelectionChanged.InvokeAsync(false);
+
+    private Task OpenOnClick(MouseEventArgs args) => args.ShiftKey ? SelectionChanged.InvokeAsync(true)
+        : args.CtrlKey || args.MetaKey ? Toggle()
+        : Opened.InvokeAsync();
+
+    private Task OpenOnKeyDown(KeyboardEventArgs args) => args.Key == "Enter" ? Opened.InvokeAsync() : args.Key == " " ? Toggle() : Task.CompletedTask;
+}

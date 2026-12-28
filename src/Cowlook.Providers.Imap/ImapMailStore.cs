@@ -1,0 +1,500 @@
+using System.Globalization;
+using System.Net.Sockets;
+using Cowlook.Core.Configuration;
+using Cowlook.Core.Credentials;
+using Cowlook.Core.Errors;
+using Cowlook.Core.Mail;
+using MailKit;
+using MailKit.Net.Imap;
+using MailKit.Search;
+using MailKit.Security;
+using MimeKit;
+
+namespace Cowlook.Providers.Imap;
+
+/// <remarks>
+/// A command that was cancelled halfway leaves MailKit without a usable connection, so tokens reach MailKit only while it
+/// connects and while it waits. Every failure of the protocol closes the connection; the caller opens a new one.
+/// </remarks>
+internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions endpoint) : Core.Mail.IMailStore
+{
+    private const MessageSummaryItems ListItems = MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.InternalDate
+        | MessageSummaryItems.Size | MessageSummaryItems.Envelope | MessageSummaryItems.BodyStructure | MessageSummaryItems.References;
+
+    private static readonly string[] ListHeaders = ["Importance", "X-Priority", MessageMapper.DraftHeader];
+
+    private readonly ImapClient _client = new() { Timeout = 60_000 };
+    private IMailFolder? _open;
+
+    public bool IsConnected => _client is { IsConnected: true, IsAuthenticated: true };
+
+    public async Task ConnectAsync(BackEndCredential credential, CancellationToken cancellationToken)
+    {
+        var stream = await connector.OpenAsync(endpoint, cancellationToken);
+        try
+        {
+            await _client.ConnectAsync(stream, endpoint.Host, endpoint.Port, SecureSocketOptions.None, cancellationToken);
+            await _client.AuthenticateAsync(new SaslMechanismPlain(credential.UserName, credential.Password), cancellationToken);
+            if (!_client.Capabilities.Contains(ImapCapability.QuickResync))
+            {
+                throw new BackEndRefusedException("The server does not support QRESYNC, which cowlook needs.");
+            }
+
+            // Once, and before any folder is opened. Otherwise MailKit refuses it.
+            await _client.EnableAsync(ImapFeatures.QuickResync, cancellationToken);
+        }
+        catch (AuthenticationException exception)
+        {
+            await CloseAsync();
+            throw new CredentialRefusedException("The mail server refused the credential.", exception);
+        }
+        catch (Exception exception) when (IsConnectionFailure(exception) && !cancellationToken.IsCancellationRequested)
+        {
+            await CloseAsync();
+            throw new BackEndUnavailableException($"{endpoint.Host}:{endpoint.Port} broke off: {exception.Message}", exception);
+        }
+        catch
+        {
+            await CloseAsync();
+            throw;
+        }
+    }
+
+    public Task<IReadOnlyList<RemoteFolder>> ListFoldersAsync(CancellationToken cancellationToken) => RunAsync("", async () =>
+    {
+        const StatusItems items = StatusItems.Count | StatusItems.Unread | StatusItems.UidNext | StatusItems.UidValidity | StatusItems.HighestModSeq;
+        var result = new List<RemoteFolder>();
+        foreach (var (space, isShared) in _client.PersonalNamespaces.Select(space => (space, false))
+            .Concat(_client.SharedNamespaces.Concat(_client.OtherNamespaces).Select(space => (space, true))))
+        {
+            foreach (var folder in await _client.GetFoldersAsync(space, items, subscribedOnly: false, CancellationToken.None))
+            {
+                if (folder.FullName.Length != 0 && !folder.Attributes.HasFlag(FolderAttributes.NonExistent)
+                    && result.All(known => known.Path != folder.FullName))
+                {
+                    result.Add(ToFolder(folder, isShared));
+                }
+            }
+        }
+
+        return (IReadOnlyList<RemoteFolder>)result;
+    });
+
+    public Task<FolderStep> ReadChangesAsync(string path, FolderCursor? cursor, int limit, CancellationToken cancellationToken) =>
+        RunAsync(path, async () =>
+        {
+            var folder = await FindAsync(path);
+            await CloseFolderAsync();
+            var (removed, marks) = (new List<long>(), new List<RemoteMarks>());
+            void OnVanished(object? sender, MessagesVanishedEventArgs vanished) => removed.AddRange(vanished.UniqueIds.Select(uid => (long)uid.Id));
+            void OnMarked(object? sender, MessageFlagsChangedEventArgs changed)
+            {
+                if (changed.UniqueId is { } uid)
+                {
+                    marks.Add(new(uid.Id, MessageMapper.ToMarks(changed.Flags, changed.Keywords)));
+                }
+            }
+
+            folder.MessagesVanished += OnVanished;
+            folder.MessageFlagsChanged += OnMarked;
+            try
+            {
+                await SelectAsync(folder, () => cursor is null
+                    ? folder.OpenAsync(FolderAccess.ReadWrite, CancellationToken.None)
+                    : folder.OpenAsync(FolderAccess.ReadWrite, (uint)cursor.UidValidity, (ulong)cursor.HighestModSeq, [], CancellationToken.None));
+            }
+            finally
+            {
+                folder.MessagesVanished -= OnVanished;
+                folder.MessageFlagsChanged -= OnMarked;
+            }
+
+            _open = folder;
+
+            // Taken from the answer to the open, so that what arrives from now on is left for the next step.
+            var (validity, next, change, total) = (folder.UidValidity, folder.UidNext?.Id ?? 1, (long)folder.HighestModSeq, folder.Count);
+            var isReset = cursor is not null && cursor.UidValidity != validity;
+            if (cursor is null || isReset)
+            {
+                return await ReadNewestAsync(folder, validity, next, change, total, limit, isReset);
+            }
+
+            var messages = new List<RemoteMessage>();
+            var hasMore = false;
+            var known = cursor.UidNext;
+            if (next > known)
+            {
+                var fresh = await folder.SearchAsync(SearchQuery.Uids(new UniqueIdRange(validity, (uint)known, next - 1)), CancellationToken.None);
+                var chunk = fresh.OrderBy(uid => uid.Id).Take(limit).ToArray();
+                hasMore = fresh.Count > chunk.Length;
+                if (chunk.Length != 0)
+                {
+                    messages.AddRange(await FetchAsync(folder, chunk, withPreview: true));
+                }
+
+                known = hasMore ? chunk[^1].Id + 1 : next;
+            }
+
+            // With more to come, the old number of the last change stays: the marks are then read once more, which does no harm.
+            return new(cursor with { UidNext = known, HighestModSeq = hasMore ? cursor.HighestModSeq : change },
+                IsReset: false, messages, marks, removed, total, hasMore);
+        });
+
+    public Task<FolderStep> ReadOlderAsync(string path, FolderCursor cursor, int limit, CancellationToken cancellationToken) =>
+        RunAsync(path, async () =>
+        {
+            var folder = await OpenAsync(path, cursor.UidValidity);
+            var older = await folder.SearchAsync(
+                SearchQuery.Uids(new UniqueIdRange(folder.UidValidity, 1, (uint)cursor.CoveredFrom - 1)), CancellationToken.None);
+            var chunk = older.OrderByDescending(uid => uid.Id).Take(limit).ToArray();
+            var messages = chunk.Length == 0 ? [] : await FetchAsync(folder, chunk, withPreview: false);
+            return new FolderStep(cursor with { CoveredFrom = older.Count > chunk.Length ? chunk[^1].Id : 1 },
+                IsReset: false, messages, [], [], folder.Count);
+        });
+
+    public Task<IReadOnlyList<RemoteMarks>> ReadMarksAsync(string path, FolderCursor cursor, CancellationToken cancellationToken) =>
+        RunAsync(path, async () =>
+        {
+            var folder = await OpenAsync(path, cursor.UidValidity);
+            if (cursor.UidNext <= 1)
+            {
+                return [];
+            }
+
+            var range = new UniqueIdRange(folder.UidValidity, (uint)cursor.CoveredFrom, (uint)cursor.UidNext - 1);
+            var found = await folder.FetchAsync(range, new FetchRequest(MessageSummaryItems.UniqueId | MessageSummaryItems.Flags), CancellationToken.None);
+            return (IReadOnlyList<RemoteMarks>)[.. found.Where(item => item.Flags is not null)
+                .Select(item => new RemoteMarks(item.UniqueId.Id, MessageMapper.ToMarks(item.Flags!.Value, item.Keywords)))];
+        });
+
+    public Task<IReadOnlyList<RemoteMessage>> ReadMessagesAsync(
+        RemoteLocation location, bool withPreview, CancellationToken cancellationToken) => RunAsync(location.Path, async () =>
+    {
+        var folder = await OpenAsync(location.Path, location.UidValidity);
+        return (IReadOnlyList<RemoteMessage>)await FetchAsync(folder, ToUids(location), withPreview);
+    });
+
+    public Task<IReadOnlyDictionary<long, string>> ReadPreviewsAsync(RemoteLocation location, CancellationToken cancellationToken) =>
+        RunAsync(location.Path, async () =>
+        {
+            var folder = await OpenAsync(location.Path, location.UidValidity);
+            var found = await folder.FetchAsync(ToUids(location), new FetchRequest(MessageSummaryItems.UniqueId | MessageSummaryItems.PreviewText), CancellationToken.None);
+            return (IReadOnlyDictionary<long, string>)found.ToDictionary(item => (long)item.UniqueId.Id, item => MessageMapper.ToPreview(item.PreviewText) ?? "");
+        });
+
+    public Task ReadContentAsync(string path, long uidValidity, long uid, Stream target, CancellationToken cancellationToken) =>
+        RunAsync(path, async () =>
+        {
+            var folder = await OpenAsync(path, uidValidity);
+            await using var content = await folder.GetStreamAsync(new UniqueId((uint)uidValidity, (uint)uid), CancellationToken.None);
+            await content.CopyToAsync(target, CancellationToken.None);
+            return true;
+        });
+
+    public Task<IReadOnlyList<long>> SearchAsync(string path, string text, int limit, CancellationToken cancellationToken) =>
+        RunAsync(path, async () =>
+        {
+            var folder = await OpenAsync(path, uidValidity: null);
+            var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var query = words.Select(word => (SearchQuery)SearchQuery.MessageContains(word)).Aggregate((left, right) => left.And(right));
+            return (IReadOnlyList<long>)[.. (await folder.SearchAsync(query, CancellationToken.None))
+                .Select(uid => (long)uid.Id).OrderDescending().Take(limit)];
+        });
+
+    public Task<IReadOnlyList<long>> ListUidsAsync(string path, bool onlyUnread, CancellationToken cancellationToken) =>
+        RunAsync(path, async () =>
+        {
+            var folder = await OpenAsync(path, uidValidity: null);
+            return (IReadOnlyList<long>)[.. (await folder.SearchAsync(onlyUnread ? SearchQuery.NotSeen : SearchQuery.All, CancellationToken.None))
+                .Select(uid => (long)uid.Id)];
+        });
+
+    public Task ChangeMarksAsync(RemoteLocation location, MarkChange change, CancellationToken cancellationToken) =>
+        RunAsync(location.Path, async () =>
+        {
+            var folder = await OpenAsync(location.Path, location.UidValidity);
+            foreach (var action in new[] { StoreAction.Add, StoreAction.Remove })
+            {
+                var isWanted = action == StoreAction.Add;
+                var flags = (change.IsSeen == isWanted ? MessageFlags.Seen : MessageFlags.None)
+                    | (change.IsFlagged == isWanted ? MessageFlags.Flagged : MessageFlags.None)
+                    | (change.IsAnswered == isWanted ? MessageFlags.Answered : MessageFlags.None);
+                string[] keywords =
+                [
+                    .. change.IsForwarded == isWanted ? new[] { MessageMapper.ForwardedKeyword } : [],
+                    .. change.IsPinned == isWanted ? new[] { MessageMarks.PinKeyword } : []
+                ];
+                if (flags != MessageFlags.None || keywords.Length != 0)
+                {
+                    await folder.StoreAsync(ToUids(location), new StoreFlagsRequest(action, flags, keywords) { Silent = true }, CancellationToken.None);
+                }
+            }
+
+            return true;
+        });
+
+    public Task<RelocationResult> MoveAsync(RemoteLocation location, string targetPath, CancellationToken cancellationToken) =>
+        RunAsync(location.Path, async () =>
+        {
+            var folder = await OpenAsync(location.Path, location.UidValidity);
+            var request = new RecordingMoveRequest(await FindAsync(targetPath));
+            await folder.MoveToAsync(ToUids(location), request, CancellationToken.None);
+            return request.Record.ToResult();
+        });
+
+    public Task<RelocationResult> CopyAsync(RemoteLocation location, string targetPath, CancellationToken cancellationToken) =>
+        RunAsync(location.Path, async () =>
+        {
+            var folder = await OpenAsync(location.Path, location.UidValidity);
+            var request = new RecordingCopyRequest(await FindAsync(targetPath));
+            await folder.CopyToAsync(ToUids(location), request, CancellationToken.None);
+            return request.Record.ToResult();
+        });
+
+    public Task DeleteAsync(RemoteLocation location, CancellationToken cancellationToken) => RunAsync(location.Path, async () =>
+    {
+        var folder = await OpenAsync(location.Path, location.UidValidity);
+        var uids = ToUids(location);
+        await folder.StoreAsync(uids, new StoreFlagsRequest(StoreAction.Add, MessageFlags.Deleted) { Silent = true }, CancellationToken.None);
+        await folder.ExpungeAsync(uids, CancellationToken.None);
+        return true;
+    });
+
+    public Task<AppendedMessage> AppendAsync(
+        string path, Stream message, bool isDraft, DateTimeOffset receivedAt, CancellationToken cancellationToken) => RunAsync(path, async () =>
+    {
+        var folder = await FindAsync(path);
+        using var parsed = await MimeMessage.LoadAsync(message, CancellationToken.None);
+        var flags = MessageFlags.Seen | (isDraft ? MessageFlags.Draft : MessageFlags.None);
+        var uid = await folder.AppendAsync(new AppendRequest(parsed, flags, receivedAt), CancellationToken.None);
+        return new AppendedMessage(uid?.Validity, uid?.Id);
+    });
+
+    public Task<string> CreateFolderAsync(string? parentPath, string name, CancellationToken cancellationToken) => RunAsync(parentPath ?? "", async () =>
+    {
+        var parent = await FindParentAsync(parentPath);
+        try
+        {
+            return (await parent.CreateAsync(name, isMessageFolder: true, CancellationToken.None))?.FullName ?? Combine(parent, name);
+        }
+        catch (ImapCommandException) when (parent.FullName.Length == 0 || _client.IsConnected)
+        {
+            // Repeating a request must not fail because the first one worked.
+            if ((await parent.GetSubfoldersAsync(StatusItems.None, subscribedOnly: false, CancellationToken.None)).FirstOrDefault(folder => folder.Name == name) is { } existing)
+            {
+                return existing.FullName;
+            }
+
+            throw;
+        }
+    });
+
+    public Task<string> MoveFolderAsync(string path, string? newParentPath, string newName, CancellationToken cancellationToken) =>
+        RunAsync(path, async () =>
+        {
+            await CloseFolderAsync();
+            var folder = await FindAsync(path);
+            var parent = await FindParentAsync(newParentPath);
+            await folder.RenameAsync(parent, newName, CancellationToken.None);
+            return folder.FullName;
+        });
+
+    public Task DeleteFolderAsync(string path, CancellationToken cancellationToken) => RunAsync(path, async () =>
+    {
+        await CloseFolderAsync();
+        await DeleteTreeAsync(await FindAsync(path));
+        return true;
+    });
+
+    public Task<bool> WaitForChangeAsync(TimeSpan limit, CancellationToken cancellationToken) => RunAsync("INBOX", async () =>
+    {
+        var folder = _client.Inbox ?? throw new BackEndRefusedException("The server has no inbox.");
+        if (!folder.IsOpen)
+        {
+            await folder.OpenAsync(FolderAccess.ReadOnly, CancellationToken.None);
+        }
+
+        // Ending the wait by its own token keeps the connection usable.
+        using var done = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        done.CancelAfter(limit);
+        var hasChanged = false;
+        void OnChange(object? sender, EventArgs change)
+        {
+            hasChanged = true;
+            done.Cancel();
+        }
+
+        folder.CountChanged += OnChange;
+        folder.MessageFlagsChanged += OnChange;
+        folder.MessagesVanished += OnChange;
+        folder.MessageExpunged += OnChange;
+        try
+        {
+            await _client.IdleAsync(done.Token, CancellationToken.None);
+        }
+        finally
+        {
+            folder.CountChanged -= OnChange;
+            folder.MessageFlagsChanged -= OnChange;
+            folder.MessagesVanished -= OnChange;
+            folder.MessageExpunged -= OnChange;
+        }
+
+        return hasChanged;
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        await CloseAsync();
+        _client.Dispose();
+    }
+
+    private static async Task DeleteTreeAsync(IMailFolder folder)
+    {
+        foreach (var child in await folder.GetSubfoldersAsync(StatusItems.None, subscribedOnly: false, CancellationToken.None))
+        {
+            await DeleteTreeAsync(child);
+        }
+
+        if (!folder.Attributes.HasFlag(FolderAttributes.NonExistent))
+        {
+            await folder.DeleteAsync(CancellationToken.None);
+        }
+    }
+
+    private static async Task<FolderStep> ReadNewestAsync(
+        IMailFolder folder, uint validity, uint next, long change, int total, int limit, bool isReset)
+    {
+        var messages = total == 0
+            ? []
+            : (await folder.FetchAsync(Math.Max(0, total - limit), -1, CreateRequest(withPreview: true), CancellationToken.None))
+                .Where(summary => summary.UniqueId.Id < next).Select(MessageMapper.ToMessage).ToArray();
+        var from = total <= limit || messages.Length == 0 ? 1 : messages.Min(message => message.Uid);
+        return new(new(validity, next, change, from), isReset, messages, [], [], total);
+    }
+
+    private static FetchRequest CreateRequest(bool withPreview) =>
+        new(withPreview ? ListItems | MessageSummaryItems.PreviewText : ListItems, ListHeaders);
+
+    private static async Task<RemoteMessage[]> FetchAsync(IMailFolder folder, IList<UniqueId> uids, bool withPreview) =>
+        [.. (await folder.FetchAsync(uids, CreateRequest(withPreview), CancellationToken.None)).Select(MessageMapper.ToMessage)];
+
+    private static UniqueId[] ToUids(RemoteLocation location) =>
+        [.. location.Uids.Select(uid => new UniqueId((uint)location.UidValidity, (uint)uid))];
+
+    private static RemoteFolder ToFolder(IMailFolder folder, bool isShared)
+    {
+        var attributes = folder.Attributes;
+        var role = folder.FullName.Equals("INBOX", StringComparison.OrdinalIgnoreCase) ? FolderRoles.Inbox
+            : isShared ? null
+            : attributes.HasFlag(FolderAttributes.Drafts) ? FolderRoles.Drafts
+            : attributes.HasFlag(FolderAttributes.Sent) ? FolderRoles.Sent
+            : attributes.HasFlag(FolderAttributes.Archive) ? FolderRoles.Archive
+            : attributes.HasFlag(FolderAttributes.Junk) ? FolderRoles.Junk
+            : attributes.HasFlag(FolderAttributes.Trash) ? FolderRoles.Trash : null;
+        var isSelectable = !attributes.HasFlag(FolderAttributes.NoSelect);
+        return new(folder.FullName, folder.Name, folder.ParentFolder is { FullName.Length: > 0 } parent ? parent.FullName : null, role,
+            isSelectable, isShared, isSelectable ? folder.Count : 0, isSelectable ? folder.Unread : 0,
+            string.Create(CultureInfo.InvariantCulture, $"{folder.UidValidity}.{folder.UidNext?.Id}.{folder.HighestModSeq}.{folder.Count}"));
+    }
+
+    private static string Combine(IMailFolder parent, string name) =>
+        parent.FullName.Length == 0 ? name : $"{parent.FullName}{parent.DirectorySeparator}{name}";
+
+    private static bool IsConnectionFailure(Exception exception) => exception is IOException or SocketException or ProtocolException
+        or ServiceNotConnectedException or ServiceNotAuthenticatedException or OperationCanceledException or TimeoutException;
+
+    private async Task<IMailFolder> FindParentAsync(string? path) =>
+        path is null ? _client.GetFolder(_client.PersonalNamespaces[0]) : await FindAsync(path);
+
+    private async Task<IMailFolder> FindAsync(string path)
+    {
+        try
+        {
+            return await _client.GetFolderAsync(path, CancellationToken.None);
+        }
+        catch (FolderNotFoundException exception)
+        {
+            throw new FolderChangedException(path, exception);
+        }
+    }
+
+    /// <summary>Opens the folder unless it is open, and makes sure that UIDs still mean what the caller thinks.</summary>
+    private async Task<IMailFolder> OpenAsync(string path, long? uidValidity)
+    {
+        var folder = await FindAsync(path);
+        if (!folder.IsOpen || folder.Access != FolderAccess.ReadWrite)
+        {
+            await SelectAsync(folder, () => folder.OpenAsync(FolderAccess.ReadWrite, CancellationToken.None));
+        }
+
+        _open = folder;
+        return uidValidity is null || folder.UidValidity == uidValidity ? folder : throw new FolderChangedException(path);
+    }
+
+    /// <summary>MailKit remembers folders, so only opening one tells that it is gone.</summary>
+    private static async Task SelectAsync(IMailFolder folder, Func<Task> open)
+    {
+        try
+        {
+            await open();
+        }
+        catch (ImapCommandException exception) when (exception.Response == ImapCommandResponse.No)
+        {
+            throw new FolderChangedException(folder.FullName, exception);
+        }
+    }
+
+    private async Task CloseFolderAsync()
+    {
+        if (_open is { IsOpen: true })
+        {
+            await _open.CloseAsync(expunge: false, CancellationToken.None);
+        }
+
+        _open = null;
+    }
+
+    private async Task<T> RunAsync<T>(string path, Func<Task<T>> work)
+    {
+        if (!IsConnected)
+        {
+            throw new BackEndUnavailableException("The connection is closed.");
+        }
+
+        try
+        {
+            return await work();
+        }
+        catch (FolderNotFoundException exception)
+        {
+            throw new FolderChangedException(path, exception);
+        }
+        catch (Exception exception) when (exception is ImapCommandException or CommandException)
+        {
+            throw new BackEndRefusedException(exception.Message, exception);
+        }
+        catch (Exception exception) when (IsConnectionFailure(exception))
+        {
+            await CloseAsync();
+            throw new BackEndUnavailableException($"The connection broke off: {exception.Message}", exception);
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        _open = null;
+        try
+        {
+            if (_client.IsConnected)
+            {
+                using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                await _client.DisconnectAsync(quit: _client.IsAuthenticated, limit.Token);
+            }
+        }
+        catch (Exception exception) when (IsConnectionFailure(exception) || exception is CommandException)
+        {
+            // It is gone either way.
+        }
+    }
+}

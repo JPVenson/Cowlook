@@ -13,5 +13,13 @@ public static class ProblemCodes
     public const string PayloadTooLarge = "payload-too-large";
     public const string UnsupportedMediaType = "unsupported-media-type";
     public const string RateLimited = "rate-limited";
+    public const string AlreadyExists = "already-exists";
+
+    /// <summary>The mail server cannot be reached right now.</summary>
+    public const string ProviderUnreachable = "provider-unreachable";
+
+    /// <summary>The mail server understood the request and refused it.</summary>
+    public const string ProviderRefused = "provider-refused";
+
     public const string InternalError = "internal-error";
 }

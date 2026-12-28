@@ -34,7 +34,7 @@ public sealed class ApiProtectionTests(CowlookServer server)
     {
         using var browser = TestUser.OpenAnonymousBrowser(server);
         browser.DefaultRequestHeaders.Add(ApiHeaders.Client, "tests");
-        using var response = await browser.PostAsync("api/v1/development/messages/query",
+        using var response = await browser.PostAsync("api/v1/messages/query",
             HttpAssertions.Json("""{"filter":"nonsense"}"""), _token);
         await response.AssertProblemAsync(401, ProblemCodes.Unauthenticated);
     }
@@ -127,7 +127,13 @@ public sealed class ApiProtectionTests(CowlookServer server)
         using var refused = await browser.PostAsync("auth/dev-sign-in", new FormUrlEncodedContent([]), _token);
         Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
 
-        var form = new Dictionary<string, string> { ["__RequestVerificationToken"] = await ReadTokenAsync(browser) };
+        var form = new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = await ReadTokenAsync(browser), ["address"] = $"{Guid.NewGuid():N}@example.test", ["password"] = "wrong"
+        };
+        using var wrong = await browser.PostAsync("auth/dev-sign-in", new FormUrlEncodedContent(form), _token);
+        Assert.Equal("/signed-out?reason=wrong-credentials", wrong.Headers.Location?.OriginalString);
+        form["password"] = MailServer.Password;
         if (isSharedComputer)
         {
             form["sharedComputer"] = "on";
@@ -146,14 +152,12 @@ public sealed class ApiProtectionTests(CowlookServer server)
     }
 
     [Fact]
-    public async Task The_preview_does_not_exist_outside_development()
+    public async Task The_password_form_does_not_exist_outside_development()
     {
         await using var production = server.StartAnother(await server.CreateDatabaseAsync(), null, CowlookServer.ProductionSettings);
         using var browser = TestUser.OpenAnonymousBrowser(production);
         using var signIn = await browser.PostAsync("auth/dev-sign-in", new FormUrlEncodedContent([]), _token);
         Assert.Equal(HttpStatusCode.NotFound, signIn.StatusCode);
-        using var messages = await browser.PostAsync("api/v1/development/messages/query", null, _token);
-        await messages.AssertProblemAsync(404, ProblemCodes.NotFound);
         Assert.DoesNotContain("dev-sign-in", await browser.GetStringAsync("login", _token));
     }
 

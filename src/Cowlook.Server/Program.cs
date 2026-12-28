@@ -26,17 +26,9 @@ builder.Services.AddCowlookPersistence(new DbConnectionStringBuilder
     ["Password"] = SecretReader.Read(options.Storage.PasswordFile)
 }.ConnectionString);
 builder.Services.AddCowlookServices(options);
-builder.Services.AddCowlookApi(builder.Environment.IsDevelopment(), hasMailcow: options.BackEnd is not null);
-if (options.BackEnd is { } backEnd)
-{
-    builder.Services.AddMailcowAccess(backEnd, options.Broker);
-}
-
-if (builder.Environment.IsDevelopment())
-{
-    builder.Services.AddDevelopmentPreview();
-}
-
+var backEnd = options.BackEnd!; // The configuration is refused without one.
+builder.Services.AddCowlookApi(backEnd.IsMailcow);
+builder.Services.AddMail(backEnd, options.Broker);
 KeyRing.Add(builder.Services, options.KeyRing);
 builder.Services.AddLocalization();
 builder.Services.AddRazorComponents().AddInteractiveWebAssemblyComponents();

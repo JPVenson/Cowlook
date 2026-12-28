@@ -1,6 +1,6 @@
 namespace Cowlook.Persistence.Entities;
 
-/// <summary>cache.folder: what the back end said about a folder. Rebuildable.</summary>
+/// <summary>cache.folder: what the server says about a folder, and how far it has been read. Rebuildable.</summary>
 internal sealed class FolderEntity
 {
     public required Guid AccountId { get; init; }
@@ -10,6 +10,16 @@ internal sealed class FolderEntity
     public int Total { get; set; }
     public int Unread { get; set; }
     public bool IsSelectable { get; set; } = true;
+    public bool IsShared { get; set; }
     public long UpdatedChange { get; set; }
+
+    /// <summary>Moves with every change of the messages, back-filling included.</summary>
+    public long ContentChange { get; set; }
+
+    public long? UidValidity { get; set; }
+    public long? UidNext { get; set; }
+    public long? HighestModSeq { get; set; }
+    public long? CoveredFrom { get; set; }
+    public string? SyncedToken { get; set; }
     public ContainerEntity? Container { get; init; }
 }

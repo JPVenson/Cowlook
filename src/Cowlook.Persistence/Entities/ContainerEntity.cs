@@ -12,5 +12,8 @@ internal sealed class ContainerEntity
     public string? Role { get; set; }
     public int? SortOrder { get; set; }
     public required DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>Since when the server no longer lists it.</summary>
+    public DateTimeOffset? MissingSince { get; set; }
     public AccountEntity? Account { get; init; }
 }

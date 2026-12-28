@@ -28,8 +28,7 @@ public sealed class ApiTests(CowlookServer server)
         var bootstrap = System.Text.Json.JsonSerializer.Deserialize(json, Contract.BootstrapResponse)!;
         Assert.Equal(user.Scope.PrincipalId.Value, bootstrap.Session.Principal.Id);
         Assert.Equal($"{user.Name}@example.test", Assert.Single(bootstrap.Accounts).Address);
-        Assert.Equal(["inbox", "sent", "drafts", "trash", "archive", "junk"], bootstrap.Folders.Select(folder => folder.Role));
-        Assert.Equal("stopped", Assert.Single(bootstrap.Accounts).Sync.State);
+        Assert.Equal(["inbox", "drafts", "sent", "archive", "junk", "trash"], bootstrap.Folders.Select(folder => folder.Role));
     }
 
     [Fact]
@@ -49,15 +48,10 @@ public sealed class ApiTests(CowlookServer server)
             await mixed.AssertProblemAsync(404, ProblemCodes.NotFound);
         }
 
-        var message = (await QueryAsync(browser, own.Id))[0].Id;
         foreach (var folderId in new[] { foreign.Id, Guid.CreateVersion7() })
         {
-            using var query = await PostAsync(browser, Routes.DevelopmentMessages, new DemoQuery(folderId));
+            using var query = await PostAsync(browser, Routes.MessageWindow, new MessageQuery(new([own.Id, folderId])));
             await query.AssertProblemAsync(404, ProblemCodes.NotFound);
-            using var action = await PostAsync(browser, Routes.DevelopmentMessageActions, new DemoMessageAction(folderId, [message], "archive"));
-            await action.AssertProblemAsync(404, ProblemCodes.NotFound);
-            using var undo = await PostAsync(browser, Routes.DevelopmentUndo, new DemoUndoAction(folderId, "token"));
-            await undo.AssertProblemAsync(404, ProblemCodes.NotFound);
         }
 
         var accounts = await browser.GetStringAsync("api/v1/accounts", _token);
@@ -71,18 +65,19 @@ public sealed class ApiTests(CowlookServer server)
         var user = await TestUser.SignInAsync(server);
         using var browser = user.OpenBrowser(server);
         var id = Guid.CreateVersion7();
-        var tooMany = string.Join(',', Enumerable.Range(0, 101).Select(_ => $"\"{Guid.CreateVersion7()}\""));
+        var tooMany = string.Join(',', Enumerable.Range(0, 1001).Select(_ => $"\"{Guid.CreateVersion7()}\""));
         (string Route, string Body, string[] Pointers)[] cases =
         [
-            (Routes.DevelopmentMessages, $$"""{"folderId":"{{id}}","filter":"starred"}""", ["/filter"]),
-            (Routes.DevelopmentMessages, $$"""{"folderId":"{{id}}","search":"{{new string('x', 513)}}"}""", ["/search"]),
-            (Routes.DevelopmentMessages, "{}", ["/folderId"]),
-            (Routes.DevelopmentMessageActions, $$"""{"folderId":"{{id}}","ids":["{{id}}","{{id}}"],"action":"pin"}""", ["/ids"]),
-            (Routes.DevelopmentMessageActions, $$"""{"folderId":"{{id}}","ids":[],"action":"pin"}""", ["/ids"]),
-            (Routes.DevelopmentMessageActions, $$"""{"folderId":"{{id}}","ids":[{{tooMany}}],"action":"pin"}""", ["/ids"]),
-            (Routes.DevelopmentMessageActions, $$"""{"folderId":"{{id}}","ids":["{{id}}"],"action":"send-to-moon"}""", ["/action"]),
-            (Routes.DevelopmentUndo, $$"""{"folderId":"{{id}}","undoToken":""}""", ["/undoToken"]),
-            (Routes.DevelopmentUndo, $$"""{"folderId":"{{id}}","undoToken":"{{new string('x', 129)}}"}""", ["/undoToken"]),
+            (Routes.MessageWindow, "{}", ["/scope"]),
+            (Routes.MessageWindow, $$$"""{"scope":{"folderIds":["{{{id}}}"]},"limit":0}""", ["/limit"]),
+            (Routes.MessageWindow, $$$"""{"scope":{"folderIds":["{{{id}}}"]},"sort":{"by":"colour"}}""", ["/sort/by"]),
+            (Routes.MessageWindow, $$$"""{"scope":{"folderIds":["{{{id}}}"]},"filter":{"text":"{{{new string('x', 513)}}}"}}""", ["/filter/text"]),
+            (Routes.MessageWindow, $$$"""{"scope":{"folderIds":["{{{id}}}","{{{id}}}"]}}""", ["/scope/folderIds"]),
+            (Routes.MessageList, """{"ids":[]}""", ["/ids"]),
+            (Routes.MessageBatch, $$$"""{"target":{"messageIds":["{{{id}}}"]},"action":{"type":"send-to-moon"}}""", ["/action/type"]),
+            (Routes.MessageBatch, $$$"""{"target":{"messageIds":[{{{tooMany}}}]},"action":{"type":"archive"}}""", ["/target/messageIds"]),
+            (Routes.Folders, $$$"""{"accountId":"{{{id}}}","name":"a/b"}""", ["/name"]),
+            (Routes.Folders, $$$"""{"accountId":"{{{id}}}","name":".."}""", ["/name"]),
             (Routes.ClientErrors, """{"durationMs":-1}""", ["/durationMs"])
         ];
         foreach (var (route, body, pointers) in cases)
@@ -99,13 +94,13 @@ public sealed class ApiTests(CowlookServer server)
     [InlineData("{")]
     [InlineData("null")]
     [InlineData("")]
-    [InlineData("""{"folderId":"not-an-id"}""")]
-    [InlineData("""{"folderId":"01a2b90c-55b1-776f-a079-eca7a107da6b","serach":"typo"}""")]
+    [InlineData("""{"scope":{"folderIds":["not-an-id"]}}""")]
+    [InlineData("""{"scope":{"folderIds":["01a2b90c-55b1-776f-a079-eca7a107da6b"]},"serach":"typo"}""")]
     public async Task Json_that_is_not_the_model_is_a_bad_request(string body)
     {
         var user = await TestUser.SignInAsync(server);
         using var browser = user.OpenBrowser(server);
-        using var response = await browser.PostAsync("api/v1/development/messages/query", HttpAssertions.Json(body), _token);
+        using var response = await browser.PostAsync("api/v1/messages/query", HttpAssertions.Json(body), _token);
         await response.AssertProblemAsync(400, ProblemCodes.BadRequest);
     }
 
@@ -129,7 +124,7 @@ public sealed class ApiTests(CowlookServer server)
             client.DefaultRequestHeaders.TryAddWithoutValidation(header.Key, header.Value);
         }
 
-        foreach (var (route, limit) in new[] { (Routes.ClientErrors, 8), (Routes.DevelopmentMessageActions, 16) })
+        foreach (var (route, limit) in new[] { (Routes.ClientErrors, 8), (Routes.MessageWindow, 32) })
         {
             using var large = await client.PostAsync($"api/v1/{route}",
                 HttpAssertions.Json($$"""{"route":"{{new string('x', limit * 1024)}}"}"""), _token);
@@ -176,40 +171,9 @@ public sealed class ApiTests(CowlookServer server)
     }
 
     [Fact]
-    public async Task An_action_moves_messages_updates_the_stored_counts_and_can_be_undone()
-    {
-        var user = await TestUser.SignInAsync(server);
-        using var browser = user.OpenBrowser(server);
-        var before = await GetFoldersAsync(browser);
-        var (inbox, archive) = (before.Single(folder => folder.Role == "inbox"), before.Single(folder => folder.Role == "archive"));
-        var selected = (await QueryAsync(browser, inbox.Id)).Take(2).Select(message => message.Id).ToArray();
-
-        var result = await ApplyAsync(Routes.DevelopmentMessageActions, new DemoMessageAction(inbox.Id, selected, "archive"));
-        Assert.Equal(2, result.Changed);
-        var moved = await GetFoldersAsync(browser);
-        Assert.Equal(inbox.Total - 2, moved.Single(folder => folder.Id == inbox.Id).Total);
-        Assert.Equal(archive.Total + 2, moved.Single(folder => folder.Id == archive.Id).Total);
-        Assert.DoesNotContain(await QueryAsync(browser, inbox.Id), message => selected.Contains(message.Id));
-
-        Assert.Equal(2, (await ApplyAsync(Routes.DevelopmentUndo, new DemoUndoAction(inbox.Id, result.UndoToken!))).Changed);
-        Assert.Equal(before, await GetFoldersAsync(browser));
-
-        // Somebody else's message id changes nothing and is no error (D-121).
-        var nothing = await ApplyAsync(Routes.DevelopmentMessageActions, new DemoMessageAction(inbox.Id, [Guid.CreateVersion7()], "trash"));
-        Assert.Equal(new DemoMessageActionResult(0), nothing);
-
-        async Task<DemoMessageActionResult> ApplyAsync<T>(string route, T request)
-        {
-            using var response = await PostAsync(browser, route, request);
-            response.EnsureSuccessStatusCode();
-            return (await response.Content.ReadFromJsonAsync(Contract.DemoMessageActionResult, _token))!;
-        }
-    }
-
-    [Fact]
     public async Task The_start_call_carries_a_token_for_everything_that_can_change()
     {
-        var user = await TestUser.SignInAsync(server);
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("One"));
         using var browser = user.OpenBrowser(server);
         var before = await ReadStatesAsync();
         Assert.Equal([StateTypes.Account, StateTypes.Settings], before.Principal.Keys.Order(StringComparer.Ordinal));
@@ -224,8 +188,8 @@ public sealed class ApiTests(CowlookServer server)
         Assert.Equal(account.Value, afterSettings.Accounts[account.Key]);
 
         var inbox = (await GetFoldersAsync(browser)).Single(folder => folder.Role == "inbox");
-        using var action = await PostAsync(browser, Routes.DevelopmentMessageActions,
-            new DemoMessageAction(inbox.Id, [(await QueryAsync(browser, inbox.Id))[0].Id], "archive"));
+        using var action = await PostAsync(browser, Routes.MessageBatch,
+            new MessageBatchRequest(new([(await QueryAsync(browser, inbox.Id))[0].Id], SourceFolderId: inbox.Id), new("archive")));
         action.EnsureSuccessStatusCode();
         var afterAction = await ReadStatesAsync();
         Assert.NotEqual(account.Value[StateTypes.Folder], afterAction.Accounts[account.Key][StateTypes.Folder]);
@@ -252,15 +216,12 @@ public sealed class ApiTests(CowlookServer server)
     {
         var database = await server.CreateDatabaseAsync();
         var first = server.StartAnother(database);
-        var user = await TestUser.SignInAsync(first);
+        var user = await TestUser.SignInAsync(first, MailServer.Letter("One"), MailServer.Letter("Two"));
         using var browser = user.OpenBrowser(first);
         using var saved = await browser.PatchAsync("api/v1/settings", HttpAssertions.Json("""{"general":{"language":"de"}}"""), _token);
         saved.EnsureSuccessStatusCode();
         var before = await GetFoldersAsync(browser);
-        var inbox = before.Single(folder => folder.Role == "inbox");
-        using var action = await PostAsync(browser, Routes.DevelopmentMessageActions,
-            new DemoMessageAction(inbox.Id, [(await QueryAsync(browser, inbox.Id))[0].Id], "trash"));
-        action.EnsureSuccessStatusCode();
+        var messages = await QueryAsync(browser, before[0].Id);
 
         await first.DisposeAsync();
         await using var restarted = server.StartAnother(database);
@@ -268,19 +229,18 @@ public sealed class ApiTests(CowlookServer server)
         var bootstrap = await again.GetFromJsonAsync("api/v1/bootstrap", Contract.BootstrapResponse, _token);
         Assert.Equal("de", bootstrap!.Settings.Values.General.Language);
 
-        // The fictional messages start afresh, and the stored counts follow them.
         Assert.Equal(before, bootstrap.Folders);
-        Assert.Equal(inbox.Total, (await QueryAsync(again, inbox.Id)).Count);
+        Assert.Equal(messages.Select(message => message.Id), (await QueryAsync(again, before[0].Id)).Select(message => message.Id));
     }
 
     private async Task<IReadOnlyList<FolderSummary>> GetFoldersAsync(HttpClient browser) =>
         (await browser.GetFromJsonAsync("api/v1/folders", Contract.FolderListResponse, _token))!.Items;
 
-    private async Task<IReadOnlyList<DemoMessage>> QueryAsync(HttpClient browser, Guid folderId)
+    private async Task<IReadOnlyList<MessageSummary>> QueryAsync(HttpClient browser, Guid folderId)
     {
-        using var response = await PostAsync(browser, Routes.DevelopmentMessages, new DemoQuery(folderId));
+        using var response = await PostAsync(browser, Routes.MessageWindow, new MessageQuery(new([folderId])));
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync(Contract.DemoWindow, _token))!.Items;
+        return [.. (await response.Content.ReadFromJsonAsync(Contract.MessageWindow, _token))!.Items.Select(row => row.Message)];
     }
 
     private Task<HttpResponseMessage> PostAsync<T>(HttpClient browser, string route, T request) =>

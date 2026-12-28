@@ -3,144 +3,384 @@ using Cowlook.Contracts;
 
 namespace Cowlook.Client.Core.Services;
 
-/// <summary>One instance per tab. Only the answer to the latest query may change the list.</summary>
+/// <remarks>
+/// One instance per tab. The list is a window on what the server has: pages are kept by position, and all of them are
+/// dropped when an answer shows that the list has changed (architecture/05, section 3.7).
+/// </remarks>
 public sealed class MailService : IMailService
 {
+    private const int PageSize = 100;
+
     private readonly IMailRepository _repository;
     private readonly ClientSession _session;
-    private CancellationTokenSource? _query;
-    private string _search = "";
-    private string _filter = "all";
-    private DemoUndoAction? _undo;
+    private readonly TimeZoneInfo _zone;
+    private readonly Dictionary<int, MessageRow> _rows = [];
+    private readonly Dictionary<int, Task<bool>> _pages = [];
+    private IReadOnlyList<MessageGroup> _groups = [];
+    private string? _queryState;
+    private int _generation;
+    private MessageBatchRequest[] _undo = [];
 
-    public MailService(IMailRepository repository, ClientSession session)
+    public MailService(IMailRepository repository, ClientSession session, TimeProvider clock)
     {
-        _repository = repository;
-        _session = session;
+        (_repository, _session, _zone) = (repository, session, clock.LocalTimeZone);
         session.Ended += Clear;
     }
 
+    public event Action? Changed;
+    public event Action? ListChanged;
+
     public IReadOnlyList<FolderSummary> Folders { get; private set; } = [];
-    public IReadOnlyList<DemoMessage> Messages { get; private set; } = [];
-    public Guid SelectedFolderId { get; private set; }
-    public bool IsLoading => _query is not null;
+    public FolderSummary? Folder { get; private set; }
+    public ListView View { get; private set; } = new();
+    public bool HasConversations { get; private set; } = true;
+    public int? Total { get; private set; }
+    public bool IsComplete { get; private set; } = true;
     public bool IsApplyingAction { get; private set; }
     public bool HasReadError { get; private set; }
     public bool HasWriteError { get; private set; }
-    public bool CanUndo => _undo is not null;
+    public bool CanUndo => _undo.Length != 0;
+    public IReadOnlyList<MessageRow> LoadedRows => [.. _rows.OrderBy(entry => entry.Key).Select(entry => entry.Value)];
 
     public Task OpenAsync(IReadOnlyList<FolderSummary> folders)
     {
         Folders = folders;
-        HasReadError = false;
-        if (folders.Count == 0)
-        {
-            return Task.CompletedTask;
-        }
-
-        var first = folders.FirstOrDefault(folder => folder.Role == "inbox") ?? folders[0];
-        return SelectFolderAsync(first.Id);
+        Folder = folders.FirstOrDefault(folder => folder.Role == "inbox") ?? folders.FirstOrDefault(folder => folder.IsSelectable);
+        return StartListAsync(new());
     }
 
     public Task SelectFolderAsync(Guid folderId)
     {
-        SelectedFolderId = folderId;
-        return SearchAsync("", "all");
+        Folder = Folders.FirstOrDefault(folder => folder.Id == folderId) ?? Folder;
+        return StartListAsync(new());
     }
 
-    public async Task SearchAsync(string search, string filter)
+    public Task ShowAsync(ListView view) => StartListAsync(view);
+
+    public Task SetConversationsAsync(bool isOn)
     {
-        (_search, _filter) = (search, filter);
-        _query?.Cancel();
-        using var current = CancellationTokenSource.CreateLinkedTokenSource(_session.Lifetime);
-        _query = current;
-        Messages = [];
-        HasReadError = false;
+        HasConversations = isOn;
+        return StartListAsync(View);
+    }
+
+    public async Task<(IReadOnlyList<ListEntry> Entries, int Total)> ReadAsync(int start, int count, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            var generation = _generation;
+            var entries = Lay(start, count);
+            var missing = entries.Where(entry => entry.GroupKey is null && !_rows.ContainsKey(entry.Position)).Select(entry => entry.Position / PageSize).Distinct().ToArray();
+            if (_queryState is not null && missing.Length == 0)
+            {
+                return ([.. entries.Select(entry => entry.GroupKey is null ? entry with { Row = _rows[entry.Position] } : entry)], (Total ?? 0) + _groups.Count);
+            }
+
+            var answers = await Task.WhenAll((missing.Length == 0 ? [0] : missing).Select(page => ReadPageAsync(page * PageSize)));
+            cancellationToken.ThrowIfCancellationRequested();
+            if (answers.Contains(false) && generation == _generation)
+            {
+                return ([], 0);
+            }
+        }
+    }
+
+    public MessageRow? FindRow(Guid rowId) => _rows.Values.FirstOrDefault(row => row.RowId == rowId);
+
+    public MessageRow? FindNeighbour(Guid rowId, int offset)
+    {
+        foreach (var (position, row) in _rows)
+        {
+            if (row.RowId == rowId)
+            {
+                return _rows.GetValueOrDefault(position + offset);
+            }
+        }
+
+        return null;
+    }
+
+    public Task ApplyAsync(IReadOnlyCollection<Guid> rowIds, MessageAction action)
+    {
+        if (rowIds.Count == 0 || Folder is not { } folder)
+        {
+            return Task.CompletedTask;
+        }
+
+        Mark([.. rowIds], action);
+        return ApplyAsync(HasConversations
+            ? new(new(ThreadIds: [.. rowIds], SourceFolderId: folder.Id), action)
+            : new(new(MessageIds: [.. rowIds], SourceFolderId: folder.Id), action));
+    }
+
+    public async Task ApplyToMessagesAsync(IReadOnlyCollection<MessageSummary> messages, MessageAction action)
+    {
+        foreach (var group in messages.GroupBy(message => message.FolderId))
+        {
+            await ApplyAsync(new MessageBatchRequest(new(MessageIds: [.. group.Select(message => message.Id)], SourceFolderId: group.Key), action));
+        }
+    }
+
+    public async Task UndoAsync()
+    {
+        var requests = _undo;
+        _undo = [];
+        foreach (var request in requests)
+        {
+            await ApplyAsync(request);
+        }
+
+        _undo = [];
+        Changed?.Invoke();
+    }
+
+    public async Task RefreshFoldersAsync()
+    {
         try
         {
-            var window = await _repository.QueryAsync(new(SelectedFolderId, search, filter), current.Token);
-            if (!current.IsCancellationRequested)
+            Folders = await _repository.ListFoldersAsync(_session.Lifetime);
+            var isNew = Folder is null;
+            Folder = Folders.FirstOrDefault(folder => folder.Id == Folder?.Id) ?? Folders.FirstOrDefault(folder => folder.Role == "inbox");
+            if (isNew && Folder is not null)
             {
-                Messages = window.Items;
+                await StartListAsync(View);
             }
+
+            Changed?.Invoke();
         }
         catch (Exception exception) when (RequestFailure.Matches(exception))
         {
-            if (!current.IsCancellationRequested)
+            // The old list is still useful. The next change asks again.
+            _session.EndIfRefused(exception);
+        }
+    }
+
+    public void NoteMessagesChanged(IReadOnlyList<Guid>? folderIds)
+    {
+        if (Folder is { } folder && (folderIds is null || folderIds.Contains(folder.Id)))
+        {
+            Reload();
+        }
+    }
+
+    public Task CreateFolderAsync(Guid? parentId, string name) => RunAsync(async cancellationToken =>
+    {
+        var account = Folders.FirstOrDefault(folder => folder.Id == parentId)?.AccountId ?? Folders[0].AccountId;
+        await _repository.CreateFolderAsync(new(account, parentId, name), cancellationToken);
+    });
+
+    public Task ChangeFolderAsync(Guid folderId, FolderChangeRequest change) =>
+        RunAsync(cancellationToken => _repository.ChangeFolderAsync(folderId, change, cancellationToken));
+
+    public Task DeleteFolderAsync(Guid folderId) => RunAsync(cancellationToken => _repository.DeleteFolderAsync(folderId, Folders.FirstOrDefault(folder => folder.Id == folderId)?.ParentId, cancellationToken));
+
+    public Task EmptyFolderAsync(Guid folderId) => RunAsync(cancellationToken => _repository.EmptyFolderAsync(folderId, cancellationToken));
+
+    public Task MarkFolderReadAsync(Guid folderId) => RunAsync(cancellationToken => _repository.MarkFolderReadAsync(folderId, cancellationToken));
+
+    /// <summary>The lines from a start on, rows still empty. A group has one line more than it has rows.</summary>
+    private List<ListEntry> Lay(int start, int count)
+    {
+        var result = new List<ListEntry>(count);
+        var total = Total ?? 0;
+        if (_groups.Count == 0)
+        {
+            for (var position = start; position < Math.Min(total, start + count); position++)
             {
-                HasReadError = true;
+                result.Add(new(position, null));
+            }
+
+            return result;
+        }
+
+        var line = 0;
+        foreach (var group in _groups)
+        {
+            if (line + group.Count + 1 > start)
+            {
+                for (var offset = Math.Max(0, start - line); offset <= group.Count && result.Count < count; offset++)
+                {
+                    result.Add(offset == 0 ? new(group.Position, null, group.Key, group.Count) : new(group.Position + offset - 1, null));
+                }
+            }
+
+            line += group.Count + 1;
+            if (result.Count >= count)
+            {
+                break;
+            }
+        }
+
+        return result;
+    }
+
+    private Task StartListAsync(ListView view)
+    {
+        View = view;
+        Reset();
+        Total = null;
+        IsComplete = true;
+        HasReadError = false;
+        ListChanged?.Invoke();
+        return Folder is null ? Task.CompletedTask : ReadPageAsync(0);
+    }
+
+    /// <summary>Drops the pages but keeps the number of lines, so that the scroll bar does not jump.</summary>
+    private void Reload()
+    {
+        Reset();
+        ListChanged?.Invoke();
+    }
+
+    private void Reset()
+    {
+        _generation++;
+        _pages.Clear();
+        _rows.Clear();
+        _queryState = null;
+    }
+
+    private Task<bool> ReadPageAsync(int position)
+    {
+        if (_pages.TryGetValue(position, out var running))
+        {
+            return running;
+        }
+
+        // Not remembered if it has already failed when it returns.
+        var page = QueryAsync(position);
+        if (!page.IsCompleted || page.Result)
+        {
+            _pages[position] = page;
+        }
+
+        return page;
+    }
+
+    /// <returns>False if the page could not be read.</returns>
+    private async Task<bool> QueryAsync(int position)
+    {
+        var generation = _generation;
+        if (Folder is not { } folder)
+        {
+            return false;
+        }
+
+        try
+        {
+            var window = await _repository.QueryAsync(new(new([folder.Id]), View.ToFilter(), new(View.SortBy, View.IsDescending), HasConversations,
+                View.SortBy == "receivedAt" ? "date" : "none", _zone.Id, Position: position, Limit: PageSize), _session.Lifetime);
+            if (generation != _generation)
+            {
+                return true;
+            }
+
+            if (_queryState is not null && _queryState != window.QueryState)
+            {
+                // The list has changed between two pages. What was read before does not fit any more.
+                Reset();
+            }
+
+            (_queryState, Total, IsComplete, HasReadError) = (window.QueryState, window.Total, window.IsComplete, false);
+            _groups = window.Groups ?? [];
+            foreach (var (index, row) in window.Items.Index())
+            {
+                _rows[window.Position + index] = row;
+            }
+
+            Changed?.Invoke();
+            return true;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            if (generation == _generation)
+            {
+                HasReadError = !_session.Lifetime.IsCancellationRequested;
+                _pages.Remove(position);
                 _session.EndIfRefused(exception);
+                Changed?.Invoke();
             }
-        }
-        finally
-        {
-            if (_query == current)
-            {
-                _query = null;
-            }
+
+            return false;
         }
     }
 
-    public Task ApplyActionAsync(IReadOnlyList<Guid> messageIds, string action)
+    /// <summary>Shows a change of marks before the server has confirmed it.</summary>
+    private void Mark(HashSet<Guid> rowIds, MessageAction action)
     {
-        var folderId = SelectedFolderId;
-        return messageIds.Count == 0 ? Task.CompletedTask : WriteAsync(async () =>
-        {
-            var result = await _repository.ApplyAsync(new(folderId, messageIds, action), _session.Lifetime);
-            _undo = result.UndoToken is { } token ? new(folderId, token) : null;
-        });
-    }
-
-    public Task UndoLastActionAsync()
-    {
-        return _undo is not { } undo ? Task.CompletedTask : WriteAsync(async () =>
-        {
-            await _repository.UndoAsync(undo, _session.Lifetime);
-            _undo = null;
-        });
-    }
-
-    /// <summary>Runs one write at a time and then shows what the server made of it.</summary>
-    private async Task WriteAsync(Func<Task> write)
-    {
-        if (IsApplyingAction || _session.PrincipalId is null)
+        if (action.Type is not ("setRead" or "setFlagged"))
         {
             return;
         }
 
-        IsApplyingAction = true;
-        HasWriteError = false;
+        var value = action.Value ?? true;
+        foreach (var (position, row) in _rows.Where(entry => rowIds.Contains(entry.Value.RowId)).ToArray())
+        {
+            _rows[position] = action.Type == "setRead"
+                ? row with { Message = row.Message with { IsUnread = !value }, Thread = row.Thread is { } thread ? thread with { UnreadCount = value ? 0 : Math.Max(1, thread.UnreadCount) } : null }
+                : row with { Message = row.Message with { IsFlagged = value }, Thread = row.Thread is { } other ? other with { IsFlagged = value } : null };
+        }
+
+        ListChanged?.Invoke();
+    }
+
+    private async Task ApplyAsync(MessageBatchRequest request)
+    {
+        (IsApplyingAction, HasWriteError) = (true, false);
+        Changed?.Invoke();
         try
         {
-            await write();
-
-            // The user may have opened another folder or typed a new search meanwhile, so repeat the latest query.
-            await SearchAsync(_search, _filter);
-            var folders = await _repository.GetFoldersAsync(_session.Lifetime);
-            if (!_session.Lifetime.IsCancellationRequested)
-            {
-                Folders = folders.Items;
-            }
+            var answer = await _repository.ApplyAsync(request, _session.Lifetime);
+            _undo = CreateUndo(request, answer);
+            Reload();
         }
         catch (Exception exception) when (RequestFailure.Matches(exception))
         {
-            if (!_session.Lifetime.IsCancellationRequested)
-            {
-                HasWriteError = true;
-                _session.EndIfRefused(exception);
-            }
+            HasWriteError = !_session.Lifetime.IsCancellationRequested;
+            _session.EndIfRefused(exception);
+            Reload();
         }
         finally
         {
             IsApplyingAction = false;
+            Changed?.Invoke();
+        }
+    }
+
+    private static MessageBatchRequest[] CreateUndo(MessageBatchRequest request, MessageBatchResponse answer) => request.Action.Type switch
+    {
+        "setRead" or "setFlagged" or "setPinned" when answer.Results.Count != 0 =>
+            [new(new(MessageIds: [.. answer.Results.Select(result => result.Id)]), request.Action with { Value = !(request.Action.Value ?? true) })],
+        "copy" => [],
+        _ => [.. answer.Results.Where(result => result.FolderId is not null && result.FolderId != result.PreviousFolderId)
+            .GroupBy(result => (Now: result.FolderId!.Value, result.PreviousFolderId))
+            .Select(group => new MessageBatchRequest(new(MessageIds: [.. group.Select(result => result.Id)], SourceFolderId: group.Key.Now),
+                new("move", FolderId: group.Key.PreviousFolderId)))]
+    };
+
+    private async Task RunAsync(Func<CancellationToken, Task> work)
+    {
+        (IsApplyingAction, HasWriteError) = (true, false);
+        Changed?.Invoke();
+        try
+        {
+            await work(_session.Lifetime);
+            await RefreshFoldersAsync();
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            HasWriteError = !_session.Lifetime.IsCancellationRequested;
+            _session.EndIfRefused(exception);
+        }
+        finally
+        {
+            IsApplyingAction = false;
+            Changed?.Invoke();
         }
     }
 
     private void Clear()
     {
-        Folders = [];
-        Messages = [];
-        SelectedFolderId = Guid.Empty;
-        _undo = null;
+        Reset();
+        (Folders, Folder, Total, _groups, _undo) = ([], null, null, [], []);
     }
 }

@@ -4,7 +4,6 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="Mail" xml:space="preserve"><value>E-Mail</value></data>
-  <data name="Demo" xml:space="preserve"><value>Demo-Postfach</value></data>
   <data name="Loading" xml:space="preserve"><value>Postfach wird geöffnet…</value></data>
   <data name="LoadError" xml:space="preserve"><value>Das Postfach konnte nicht geöffnet werden.</value></data>
   <data name="UpdateError" xml:space="preserve"><value>Das Postfach konnte nicht aktualisiert werden. Bitte Verbindung prüfen und erneut versuchen.</value></data>
@@ -13,7 +12,6 @@
   <data name="SearchHint" xml:space="preserve"><value>Suchen</value></data>
   <data name="ReadError" xml:space="preserve"><value>Nachrichten konnten nicht geladen werden.</value></data>
   <data name="LoadingMessages" xml:space="preserve"><value>Nachrichten werden geladen…</value></data>
-  <data name="Clear" xml:space="preserve"><value>Suche löschen</value></data>
   <data name="Settings" xml:space="preserve"><value>Einstellungen</value></data>
   <data name="Theme" xml:space="preserve"><value>Design</value></data>
   <data name="System" xml:space="preserve"><value>Systemeinstellung</value></data>
@@ -41,13 +39,9 @@
   <data name="Messages" xml:space="preserve"><value>Nachrichtenliste</value></data>
   <data name="ReadingPane" xml:space="preserve"><value>Lesebereich</value></data>
   <data name="Updating" xml:space="preserve"><value>Postfach wird aktualisiert…</value></data>
-  <data name="SelectionActions" xml:space="preserve"><value>Aktionen für Auswahl</value></data>
-  <data name="Selected" xml:space="preserve"><value>ausgewählt</value></data>
   <data name="SelectAll" xml:space="preserve"><value>Alle sichtbaren Nachrichten auswählen</value></data>
   <data name="ClearSelection" xml:space="preserve"><value>Auswahl löschen</value></data>
   <data name="SelectMessage" xml:space="preserve"><value>Nachricht auswählen: {0}</value></data>
-  <data name="SelectConversation" xml:space="preserve"><value>Unterhaltung auswählen: {0}</value></data>
-  <data name="ActionCompleted" xml:space="preserve"><value>Aktion abgeschlossen</value></data>
   <data name="Undo" xml:space="preserve"><value>Rückgängig</value></data>
   <data name="Pinned" xml:space="preserve"><value>Angeheftet</value></data>
   <data name="Pin" xml:space="preserve"><value>Anheften</value></data>
@@ -82,4 +76,56 @@
   <data name="ReplyPrefix" xml:space="preserve"><value>AW</value></data>
   <data name="ForwardPrefix" xml:space="preserve"><value>WG</value></data>
   <data name="Help" xml:space="preserve"><value>Hilfe</value></data>
+  <data name="Offline" xml:space="preserve"><value>Keine Verbindung. Neuer Versuch…</value></data>
+  <data name="Delete" xml:space="preserve"><value>Löschen</value></data>
+  <data name="ReplyAll" xml:space="preserve"><value>Allen antworten</value></data>
+  <data name="NotJunk" xml:space="preserve"><value>Kein Junk</value></data>
+  <data name="MarkJunk" xml:space="preserve"><value>Als Junk markieren</value></data>
+  <data name="MoveTo" xml:space="preserve"><value>Verschieben</value></data>
+  <data name="SelectedCount" xml:space="preserve"><value>{0} ausgewählt</value></data>
+  <data name="Filter" xml:space="preserve"><value>Filter</value></data>
+  <data name="Sort" xml:space="preserve"><value>Sortieren</value></data>
+  <data name="FilterToMe" xml:space="preserve"><value>An mich</value></data>
+  <data name="FilterAttachments" xml:space="preserve"><value>Mit Anlagen</value></data>
+  <data name="FilterInvitations" xml:space="preserve"><value>Mit Einladungen</value></data>
+  <data name="SortDate" xml:space="preserve"><value>Datum</value></data>
+  <data name="SortFrom" xml:space="preserve"><value>Von</value></data>
+  <data name="SortSubject" xml:space="preserve"><value>Betreff</value></data>
+  <data name="SortSize" xml:space="preserve"><value>Größe</value></data>
+  <data name="SortImportance" xml:space="preserve"><value>Wichtigkeit</value></data>
+  <data name="ShowConversations" xml:space="preserve"><value>Als Unterhaltungen gruppieren</value></data>
+  <data name="FetchingOlder" xml:space="preserve"><value>Ältere Nachrichten werden geladen…</value></data>
+  <data name="Important" xml:space="preserve"><value>Hohe Wichtigkeit</value></data>
+  <data name="Invitation" xml:space="preserve"><value>Einladung</value></data>
+  <data name="HasAttachments" xml:space="preserve"><value>Mit Anlagen</value></data>
+  <data name="Answered" xml:space="preserve"><value>Beantwortet</value></data>
+  <data name="Forwarded" xml:space="preserve"><value>Weitergeleitet</value></data>
+  <data name="MessagesInConversation" xml:space="preserve"><value>{0} Nachrichten</value></data>
+  <data name="UnknownSender" xml:space="preserve"><value>(Unbekannter Absender)</value></data>
+  <data name="NoRecipients" xml:space="preserve"><value>(Keine Empfänger)</value></data>
+  <data name="NewFolder" xml:space="preserve"><value>Neuer Ordner</value></data>
+  <data name="NewFolderIn" xml:space="preserve"><value>Neuer Ordner in {0}</value></data>
+  <data name="NewSubfolder" xml:space="preserve"><value>Neuer Unterordner</value></data>
+  <data name="ToggleFolder" xml:space="preserve"><value>{0} auf- oder zuklappen</value></data>
+  <data name="FolderActions" xml:space="preserve"><value>Aktionen für {0}</value></data>
+  <data name="MarkAllRead" xml:space="preserve"><value>Alle als gelesen markieren</value></data>
+  <data name="Rename" xml:space="preserve"><value>Umbenennen</value></data>
+  <data name="Save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="Create" xml:space="preserve"><value>Anlegen</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="MoveToTop" xml:space="preserve"><value>Auf oberste Ebene verschieben</value></data>
+  <data name="EmptyFolder" xml:space="preserve"><value>Ordner leeren</value></data>
+  <data name="EmptyFolderForGood" xml:space="preserve"><value>Alles in „{0}“ wird endgültig gelöscht.</value></data>
+  <data name="EmptyFolderToTrash" xml:space="preserve"><value>Alles in „{0}“ wird in den Papierkorb verschoben.</value></data>
+  <data name="DeleteFolder" xml:space="preserve"><value>Ordner löschen</value></data>
+  <data name="DeleteFolderQuestion" xml:space="preserve"><value>Der Ordner „{0}“ wird mit seinem gesamten Inhalt in den Papierkorb verschoben.</value></data>
+  <data name="Expand" xml:space="preserve"><value>Nachricht öffnen</value></data>
+  <data name="Collapse" xml:space="preserve"><value>Nachricht schließen</value></data>
+  <data name="Group.pinned" xml:space="preserve"><value>Angeheftet</value></data>
+  <data name="Group.today" xml:space="preserve"><value>Heute</value></data>
+  <data name="Group.yesterday" xml:space="preserve"><value>Gestern</value></data>
+  <data name="Group.thisWeek" xml:space="preserve"><value>Diese Woche</value></data>
+  <data name="Group.lastWeek" xml:space="preserve"><value>Letzte Woche</value></data>
+  <data name="Group.thisMonth" xml:space="preserve"><value>Dieser Monat</value></data>
+  <data name="Group.lastMonth" xml:space="preserve"><value>Letzter Monat</value></data>
 </root>

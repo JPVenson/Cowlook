@@ -1,0 +1,41 @@
+<div class="cl-command-bar" role="toolbar" aria-label="@Text["Mail"]">
+    @ChildContent
+    @if (Targets.Count > 0)
+    {
+        @if (Selection.RowIds.Count > 0)
+        {
+            <span class="cl-selection-count">@string.Format(Text["SelectedCount"], Selection.RowIds.Count)</span>
+        }
+        <button data-cl-command="mail.trash" disabled="@Mail.IsApplyingAction" title="@Text["Delete"]" @onclick="@(() => ActAsync(new("delete")))"><Icon Name="trash" /><span>@Text["Delete"]</span></button>
+        @if (Mail.Folder?.Role != "archive")
+        {
+            <button data-cl-command="mail.archive" disabled="@Mail.IsApplyingAction" title="@Text["Archive"]" @onclick="@(() => ActAsync(new("archive")))"><Icon Name="archive" /><span>@Text["Archive"]</span></button>
+        }
+        @if (Mail.Folder?.Role == "junk")
+        {
+            <button data-cl-command="mail.notJunk" disabled="@Mail.IsApplyingAction" title="@Text["NotJunk"]" @onclick="@(() => ActAsync(new("markNotJunk")))"><Icon Name="inbox" /><span>@Text["NotJunk"]</span></button>
+        }
+        else
+        {
+            <button data-cl-command="mail.junk" disabled="@Mail.IsApplyingAction" title="@Text["MarkJunk"]" @onclick="@(() => ActAsync(new("markJunk")))"><Icon Name="junk" /><span>@Text["Junk"]</span></button>
+        }
+        <Menu Label="@Text["MoveTo"]" Icon="move" Command="mail.move" ButtonClass="" ShowsLabel Items="MoveItems" Disabled="Mail.IsApplyingAction" />
+        <button data-cl-command="mail.markRead" disabled="@Mail.IsApplyingAction" title="@Text[HasUnread ? "MarkRead" : "MarkUnread"]" @onclick="@(() => ActAsync(new("setRead", HasUnread)))">
+            <Icon Name="mail" /><span>@Text[HasUnread ? "MarkRead" : "MarkUnread"]</span>
+        </button>
+        <button data-cl-command="mail.flag" disabled="@Mail.IsApplyingAction" title="@Text[AllFlagged ? "Unflag" : "Flag"]" @onclick="@(() => ActAsync(new("setFlagged", !AllFlagged)))">
+            <Icon Name="flag" /><span>@Text[AllFlagged ? "Unflag" : "Flag"]</span>
+        </button>
+        <button data-cl-command="mail.pin" disabled="@Mail.IsApplyingAction" title="@Text[AllPinned ? "Unpin" : "Pin"]" @onclick="@(() => ActAsync(new("setPinned", !AllPinned)))">
+            <Icon Name="pin" /><span>@Text[AllPinned ? "Unpin" : "Pin"]</span>
+        </button>
+        @if (Selection.RowIds.Count > 0)
+        {
+            <button data-cl-command="mail.clearSelection" @onclick="Selection.Clear">@Text["ClearSelection"]</button>
+        }
+    }
+    @if (Mail.CanUndo)
+    {
+        <button class="cl-undo" data-cl-command="mail.undo" disabled="@Mail.IsApplyingAction" @onclick="Mail.UndoAsync"><Icon Name="reply" /><span>@Text["Undo"]</span></button>
+    }
+</div>

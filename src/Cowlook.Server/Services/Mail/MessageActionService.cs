@@ -1,0 +1,158 @@
+using Cowlook.Contracts;
+using Cowlook.Core.Errors;
+using Cowlook.Core.Identifiers;
+using Cowlook.Core.Mail;
+using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Sync;
+
+namespace Cowlook.Server.Services.Mail;
+
+internal sealed class MessageActionService(IMessageRepository messages, IFolderRepository folders, IMailboxEngine engine) : IMessageActionService
+{
+    private const int ChunkSize = 200;
+
+    public async Task<MessageBatchResponse> ApplyAsync(PrincipalScope scope, MessageBatchRequest request, CancellationToken cancellationToken)
+    {
+        var action = request.Action;
+        var isRelocation = action.Type is "move" or "archive" or "delete" or "markJunk" or "markNotJunk";
+        var source = request.Target.SourceFolderId is { } sourceId ? new FolderId(sourceId) : (FolderId?)null;
+        var ids = request.Target.MessageIds?.Select(id => new MessageId(id)).ToArray()
+            ?? [.. (await messages.ListThreadMembersAsync(scope, [.. (request.Target.ThreadIds ?? []).Select(id => new ThreadId(id))], cancellationToken))
+                .Where(member => source is null || member.FolderId == source).Select(member => member.Id)];
+        var targets = await messages.ListTargetsAsync(scope, ids, cancellationToken);
+        var results = new List<MessageResult>();
+
+        // A message that has left the folder in the meantime counts as done (D-121).
+        foreach (var group in targets.Where(target => !isRelocation || target.FolderId == source).GroupBy(target => (target.Account, target.FolderId, target.Path, target.UidValidity)))
+        {
+            foreach (var chunk in group.Chunk(ChunkSize))
+            {
+                results.AddRange(await ApplyAsync(scope, action, chunk, cancellationToken));
+            }
+        }
+
+        return new(ids.Length, results);
+    }
+
+    private async Task<IReadOnlyList<MessageResult>> ApplyAsync(
+        PrincipalScope scope, MessageAction action, MessageTargetDto[] chunk, CancellationToken cancellationToken)
+    {
+        var (account, folderId) = (chunk[0].Account, chunk[0].FolderId);
+        var location = new RemoteLocation(chunk[0].Path, chunk[0].UidValidity, [.. chunk.Select(target => target.Uid)]);
+        MarkChange? marks = action.Type switch
+        {
+            "setRead" => new(IsSeen: action.Value ?? true),
+            "setFlagged" => new(IsFlagged: action.Value ?? true),
+            "setPinned" => new(IsPinned: action.Value ?? true),
+            _ => null
+        };
+        if (marks is not null)
+        {
+            await engine.RunAsync(account, JobPriority.Command, async (store, services) =>
+            {
+                await store.ChangeMarksAsync(location, marks, cancellationToken);
+                await StoreAsync(services, account, [folderId],
+                    change => services.GetRequiredService<IMessageRepository>().ChangeMarksAsync(account, folderId, location.Uids, marks, change, cancellationToken), cancellationToken);
+                return true;
+            }, cancellationToken);
+            return ToResults(chunk, folderId);
+        }
+
+        var known = await folders.ListAsync(scope, [account.AccountId], cancellationToken);
+        var source = known.Single(folder => folder.Id == folderId);
+        if (action.Type == "delete" && (action.IsPermanent || source.Role is FolderRoles.Trash or FolderRoles.Junk))
+        {
+            await engine.RunAsync(account, JobPriority.Command, async (store, services) =>
+            {
+                await store.DeleteAsync(location, cancellationToken);
+                await StoreAsync(services, account, [folderId],
+                    change => services.GetRequiredService<IMessageRepository>().RemoveAsync(account, folderId, location.Uids, change, cancellationToken), cancellationToken);
+                return true;
+            }, cancellationToken);
+            return ToResults(chunk, null);
+        }
+
+        var target = action.Type is "move" or "copy"
+            ? known.FirstOrDefault(folder => folder.Id.Value == action.FolderId && folder.IsSelectable) ?? throw new ResourceNotFoundException("folder")
+            : await RequireRoleAsync(account, known, action.Type switch
+            {
+                "archive" => FolderRoles.Archive, "delete" => FolderRoles.Trash, "markJunk" => FolderRoles.Junk, _ => FolderRoles.Inbox
+            }, cancellationToken);
+        if (target.Id == folderId)
+        {
+            return ToResults(chunk, folderId);
+        }
+
+        var isConfirmed = await engine.RunAsync(account, JobPriority.Command, async (store, services) =>
+        {
+            if (action.Type == "copy")
+            {
+                await store.CopyAsync(location, target.Path, cancellationToken);
+                engine.RequestSync(account);
+                return true;
+            }
+
+            var moved = await store.MoveAsync(location, target.Path, cancellationToken);
+            await StoreAsync(services, account, [folderId, target.Id], async change =>
+            {
+                var repository = services.GetRequiredService<IMessageRepository>();
+
+                // New numbers fit only the numbering the store knows. Otherwise the next reading brings the messages with new ids.
+                if (target.Cursor?.UidValidity == moved.UidValidity)
+                {
+                    await repository.RelocateAsync(account, folderId, target.Id, moved.NewUids, change, cancellationToken);
+                }
+
+                await repository.RemoveAsync(account, folderId, location.Uids, change, cancellationToken);
+            }, cancellationToken);
+            engine.RequestSync(account);
+            return target.Cursor?.UidValidity == moved.UidValidity;
+        }, cancellationToken);
+        return ToResults(chunk, isConfirmed ? target.Id : null);
+    }
+
+    /// <summary>Folders a person has never needed are created when they do.</summary>
+    private async Task<FolderDto> RequireRoleAsync(AccountScope account, IReadOnlyList<FolderDto> known, string role, CancellationToken cancellationToken)
+    {
+        if (known.FirstOrDefault(folder => folder.Role == role) is { } existing)
+        {
+            return existing;
+        }
+
+        await engine.RunAsync(account, JobPriority.Command, (store, _) =>
+            store.CreateFolderAsync(null, char.ToUpperInvariant(role[0]) + role[1..], cancellationToken), cancellationToken);
+        await engine.RunAsync(account, JobPriority.Command, async (store, services) =>
+        {
+            await new FolderReader(account).ListAsync(store, services, cancellationToken);
+            return true;
+        }, cancellationToken);
+        return (await folders.ListAsync(new(account.PrincipalId), [account.AccountId], cancellationToken)).FirstOrDefault(folder => folder.Role == role)
+            ?? throw new BackEndRefusedException($"The mail server has no folder for {role}.");
+    }
+
+    internal static async Task StoreAsync(IServiceProvider services, AccountScope account, IReadOnlyList<FolderId> changed,
+        Func<long, Task> work, CancellationToken cancellationToken)
+    {
+        await using (var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(cancellationToken))
+        {
+            var changes = services.GetRequiredService<IChangeScopeRepository>();
+            await work(await changes.AdvanceAsync(account, StateTypes.Message, cancellationToken));
+            var change = await changes.AdvanceAsync(account, StateTypes.Folder, cancellationToken);
+            var repository = services.GetRequiredService<IFolderRepository>();
+            foreach (var id in changed)
+            {
+                if (await repository.FindAsync(new(account.PrincipalId), id, cancellationToken) is { Cursor.IsComplete: true })
+                {
+                    await repository.UpdateCountsAsync(account, id, null, null, change, cancellationToken);
+                }
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        await services.GetRequiredService<ChangePublisher>().PublishAsync(account, [StateTypes.Message, StateTypes.Folder], changed, null, cancellationToken);
+    }
+
+    private static MessageResult[] ToResults(MessageTargetDto[] chunk, FolderId? now) =>
+        [.. chunk.Select(target => new MessageResult(target.Id.Value, now?.Value, target.FolderId.Value))];
+}

@@ -13,24 +13,88 @@ public sealed class ClientTests(CowlookServer server)
     [Fact]
     public async Task A_tab_reads_mail_acts_on_it_and_undoes_it()
     {
-        using var tab = new Tab((await TestUser.SignInAsync(server)).OpenBrowser(server, withApiHeaders: false));
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("Harbour plan"), MailServer.Letter("Coastal survey"), MailServer.Letter("Minutes"));
+        using var tab = new Tab(user.OpenBrowser(server, withApiHeaders: false));
         await tab.Session.LoadAsync();
         Assert.True(tab.Session.IsReady);
-        Assert.Equal("Development user", tab.Session.DisplayName);
-        Assert.Equal(Inbox().Total, tab.Mail.Messages.Count);
+        Assert.Equal(user.Address, tab.Session.DisplayName);
+        Assert.Equal((3, 3), (tab.Mail.Total, Inbox().Unread));
+        var (entries, total) = await tab.Mail.ReadAsync(0, 50, _token);
+        Assert.Equal((4, 4), (entries.Count, total));
+        Assert.Equal("month:2026-12", entries[0].GroupKey?.Replace("thisMonth", "month:2026-12").Replace("lastMonth", "month:2026-12"));
+        Assert.Equal(["Minutes", "Coastal survey", "Harbour plan"], entries.Skip(1).Select(entry => entry.Row!.Message.Subject));
 
-        await tab.Mail.SearchAsync("COASTAL", "flagged");
-        var message = Assert.Single(tab.Mail.Messages);
-        var before = Inbox();
-        await tab.Mail.ApplyActionAsync([message.Id], "archive");
-        Assert.Empty(tab.Mail.Messages);
-        Assert.Equal(before.Total - 1, Inbox().Total);
-        await tab.Mail.UndoLastActionAsync();
-        Assert.Equal(message, Assert.Single(tab.Mail.Messages));
-        Assert.Equal(before, Inbox());
+        await tab.Mail.ShowAsync(new("COASTAL"));
+        Assert.Equal(1, tab.Mail.Total);
+        var row = Assert.Single(tab.Mail.LoadedRows);
+        await tab.Mail.ApplyAsync([row.RowId], new("archive"));
+        await tab.Mail.RefreshFoldersAsync();
+        Assert.Empty((await tab.Mail.ReadAsync(0, 50, _token)).Entries);
+        Assert.Equal(2, Inbox().Total);
+        Assert.True(tab.Mail.CanUndo);
+        await tab.Mail.UndoAsync();
+        await tab.Mail.RefreshFoldersAsync();
+        await tab.Mail.ReadAsync(0, 50, _token);
+        Assert.Equal(row.Message.Id, Assert.Single(tab.Mail.LoadedRows).Message.Id);
+        Assert.Equal(3, Inbox().Total);
         Assert.False(tab.HasLeft);
 
         Contracts.FolderSummary Inbox() => tab.Mail.Folders.Single(folder => folder.Role == "inbox");
+    }
+
+    [Fact]
+    public async Task A_conversation_opens_with_all_its_messages_and_follows_changes()
+    {
+        var question = MailServer.Letter("Budget");
+        var answer = MailServer.Letter("Re: Budget", from: "Anna <anna@example.org>");
+        answer.InReplyTo = question.MessageId;
+        var user = await TestUser.SignInAsync(server, question, answer);
+        using var tab = new Tab(user.OpenBrowser(server, withApiHeaders: false));
+        await tab.Session.LoadAsync();
+        await tab.Mail.ReadAsync(0, 50, _token);
+        var row = Assert.Single(tab.Mail.LoadedRows);
+        Assert.Equal((2, 2, "Anna, Ben Carter"), (row.Thread!.MessageCount, row.Thread.UnreadCount, string.Join(", ", row.Thread.Senders)));
+
+        await tab.Reading.OpenAsync(row);
+        Assert.Equal(["Re: Budget", "Budget"], tab.Reading.Messages.Select(message => message.Subject));
+        Assert.All(tab.Reading.Messages, message => Assert.True(tab.Reading.IsExpanded(message.Id)));
+        await tab.Mail.ApplyAsync([row.RowId], new("setRead", true));
+        await tab.Reading.RefreshAsync();
+        Assert.All(tab.Reading.Messages, message => Assert.False(message.IsUnread));
+    }
+
+    [Fact]
+    public async Task What_happens_elsewhere_appears_in_an_open_tab()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("First"));
+        using var tab = new Tab(user.OpenBrowser(server, withApiHeaders: false));
+        await tab.Session.LoadAsync();
+        var arrived = new TaskCompletionSource<IReadOnlyList<Guid>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        tab.Live.NewMail += ids => arrived.TrySetResult(ids);
+        var listening = tab.Live.RunAsync();
+        await Task.Delay(500, _token);
+
+        // Nobody tells cowlook about this one: the engine watches the inbox by itself.
+        var letter = MailServer.Letter("Second");
+        letter.Date = DateTimeOffset.UtcNow;
+        await MailServer.Current.DeliverAsync(user.Address, "INBOX", letter);
+        var id = Assert.Single(await arrived.Task.WaitAsync(TimeSpan.FromSeconds(20), _token));
+        await tab.Mail.ReadAsync(0, 50, _token);
+        Assert.Contains(tab.Mail.LoadedRows, row => row.Message.Id == id && row.Message.Subject == "Second");
+
+        using var other = new Tab(user.OpenBrowser(server, withApiHeaders: false));
+        await other.Session.LoadAsync();
+        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        tab.Settings.Changed += () => changed.TrySetResult();
+        await other.Settings.SetThemeAsync("dark");
+        await changed.Task.WaitAsync(TimeSpan.FromSeconds(10), _token);
+        Assert.Equal("dark", tab.Settings.Theme);
+
+        await other.Session.SignOutAsync();
+        Assert.False(tab.HasLeft);
+        await tab.Session.SignOutAsync();
+        await listening.WaitAsync(TimeSpan.FromSeconds(10), _token);
+        Assert.True(tab.HasLeft);
     }
 
     [Fact]
@@ -88,13 +152,17 @@ public sealed class ClientTests(CowlookServer server)
             _http = http;
             _session = new(this);
             var api = new ApiClient(http, _session);
-            Mail = new MailService(new HttpMailRepository(api), _session);
+            Mail = new MailService(new HttpMailRepository(api), _session, TimeProvider.System);
             Settings = new SettingsService(new HttpSettingsRepository(api), _session);
             Session = new SessionService(new HttpSessionRepository(api), Mail, Settings, _session);
+            Reading = new ReadingService(new HttpMailRepository(api), _session);
+            Live = new LiveService(new HttpEventRepository(api), Mail, Reading, Settings, _session, TimeProvider.System);
         }
 
         public MailService Mail { get; }
         public SettingsService Settings { get; }
+        public ReadingService Reading { get; }
+        public LiveService Live { get; }
         public SessionService Session { get; }
         public bool HasLeft { get; private set; }
 

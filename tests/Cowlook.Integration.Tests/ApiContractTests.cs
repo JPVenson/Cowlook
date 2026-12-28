@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text;
-using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Cowlook.Contracts;
 using Cowlook.Server.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -18,7 +17,7 @@ namespace Cowlook.Integration.Tests;
 /// Rules for every endpoint (architecture/05, section 9.3). They walk through the OpenAPI document, so a new
 /// endpoint is covered at once, or fails here until it is.
 /// </summary>
-public sealed class ApiContractTests(CowlookServer server)
+public sealed partial class ApiContractTests(CowlookServer server)
 {
     private const string Snapshot = "src/Cowlook.Contracts/openapi.v1.json";
 
@@ -58,12 +57,14 @@ public sealed class ApiContractTests(CowlookServer server)
     {
         var routes = typeof(Routes).GetFields().Where(field => field.Name is not (nameof(Routes.ApiPrefix) or nameof(Routes.Login) or nameof(Routes.SignedOut)))
             .ToDictionary(field => field.Name, field => $"/{Routes.ApiPrefix}/{field.GetRawConstantValue()}");
-        Assert.Equal(routes.Values.Order(StringComparer.Ordinal),
-            ApiDocument.Current.Operations.Select(operation => operation.Path).Distinct().Order(StringComparer.Ordinal));
+        var served = ApiDocument.Current.Operations.Select(operation => PathParameter().Replace(operation.Path, "")).Distinct().ToArray();
+        Assert.All(served, path => Assert.Contains(routes.Values, route => path == route || path.EndsWith(route[$"/{Routes.ApiPrefix}".Length..], StringComparison.Ordinal)));
+        Assert.All(routes.Values, route => Assert.Contains(served, path => path == route || path.EndsWith(route[$"/{Routes.ApiPrefix}".Length..], StringComparison.Ordinal)));
 
+        // The document names the parameters, the constants do not.
         var client = string.Concat(Directory.EnumerateFiles(
             Path.Combine(RepositoryRoot(), "src/Cowlook.Client.Core/Repositories"), "*.cs").Select(File.ReadAllText));
-        var unused = routes.Keys.Where(name => !client.Contains($"Routes.{name},", StringComparison.Ordinal));
+        var unused = routes.Keys.Where(name => !Regex.IsMatch(client, $@"Routes\.{name}\b"));
         Assert.Equal(UnusedRoutes.Keys.Order(StringComparer.Ordinal), unused.Order(StringComparer.Ordinal));
     }
 
@@ -107,7 +108,7 @@ public sealed class ApiContractTests(CowlookServer server)
 
             async Task<Problem> RefuseAsync(HttpClient caller, int status, string code, Action<HttpRequestMessage> spoil)
             {
-                using var request = new HttpRequestMessage(new(operation.Method), operation.Path);
+                using var request = new HttpRequestMessage(new(operation.Method), ApiRequests.FillPath(operation.Path));
                 foreach (var header in caller.DefaultRequestHeaders)
                 {
                     request.Headers.Add(header.Key, header.Value);
@@ -133,29 +134,41 @@ public sealed class ApiContractTests(CowlookServer server)
     }
 
     [Fact]
-    public async Task Every_id_of_somebody_else_is_treated_like_an_unknown_one()
+    public void Every_operation_has_a_request_and_a_second_answer()
     {
-        var (owner, caller) = (await TestUser.SignInAsync(server), await TestUser.SignInAsync(server));
-        using var ownerBrowser = owner.OpenBrowser(server);
-        using var callerBrowser = caller.OpenBrowser(server);
-        var (foreign, own) = (await ReadIdsAsync(ownerBrowser), await ReadIdsAsync(callerBrowser));
-        var before = await SnapshotAsync(ownerBrowser);
-        var checkedIds = 0;
+        Assert.Equal(ApiDocument.Current.Operations.Select(operation => operation.Id).Order(StringComparer.Ordinal), ApiRequests.All.Keys.Order(StringComparer.Ordinal));
         foreach (var operation in ApiDocument.Current.Operations)
         {
-            var ids = operation.Parameters.Concat(operation.BodyMembers).Where(member => ApiDocument.Operation.IsId(member.Schema));
-            foreach (var (attacked, _) in ids)
+            var ids = operation.Parameters.Concat(operation.BodyMembers).Where(member => ApiDocument.Operation.IsId(member.Schema) && !member.Name.Contains("anchor", StringComparison.Ordinal));
+            Assert.All(ids, id => Assert.True(ApiRequests.All[operation.Id].Text.Contains(id.Name, StringComparison.Ordinal)
+                || operation.Path.Contains($"{{{id.Name}}}", StringComparison.Ordinal), $"The request of {operation.Id} does not use {id.Name}."));
+        }
+    }
+
+    [Fact]
+    public async Task Every_id_of_somebody_else_is_treated_like_an_unknown_one()
+    {
+        var letter = MailServer.Letter("Private");
+        var (owner, caller) = (await TestUser.SignInAsync(server, letter), await TestUser.SignInAsync(server, MailServer.Letter("Mine")));
+        using var ownerBrowser = owner.OpenBrowser(server);
+        using var callerBrowser = caller.OpenBrowser(server);
+        var (foreign, own) = (await ApiRequests.ReadIdsAsync(ownerBrowser), await ApiRequests.ReadIdsAsync(callerBrowser));
+        var before = await SnapshotAsync(ownerBrowser);
+        var checkedIds = 0;
+        foreach (var (operation, request) in ApiRequests.All)
+        {
+            foreach (var attacked in ApiRequests.IdsOf(request))
             {
-                // An id this test does not know fails with its name. Add where to find one in ReadIdsAsync.
-                using var response = await SendAsync(callerBrowser, operation, name => (name == attacked ? foreign : own)[name]);
-                if (attacked == "ids")
+                using var response = await callerBrowser.SendAsync(ApiRequests.Create(request, name => (name == attacked ? foreign : own)[name]), _token);
+                if (request.IgnoresUnknown)
                 {
-                    // Messages of a batch fail one by one: nothing happens, and that is no error (D-121).
-                    Assert.Equal(0, (await response.Content.ReadFromJsonAsync(
-                        CowlookJsonContext.Default.DemoMessageActionResult, _token))!.Changed);
+                    // Nothing happens, and that is no error (D-121).
+                    Assert.True(response.IsSuccessStatusCode, $"{operation}: {response.StatusCode}");
+                    Assert.DoesNotContain("Private", await response.Content.ReadAsStringAsync(_token), StringComparison.Ordinal);
                 }
                 else
                 {
+                    Assert.True(response.StatusCode == HttpStatusCode.NotFound, $"{operation} with a foreign {attacked}: {response.StatusCode}");
                     await response.AssertProblemAsync(404, ProblemCodes.NotFound);
                 }
 
@@ -163,98 +176,57 @@ public sealed class ApiContractTests(CowlookServer server)
             }
         }
 
-        Assert.Equal(5, checkedIds);
+        Assert.True(checkedIds > 10);
+        await owner.SynchronizeAsync(server);
         Assert.Equal(before, await SnapshotAsync(ownerBrowser));
     }
 
     [Fact]
     public async Task Repeating_a_write_after_a_lost_answer_does_no_harm()
     {
-        // The second answer may differ, the state may not. A new write needs an entry.
-        var secondAnswer = new Dictionary<string, HttpStatusCode>
+        await Task.WhenAll(ApiRequests.All.Where(entry => entry.Value.SecondAnswer is not null).Select(async entry =>
         {
-            ["patchSettings"] = HttpStatusCode.OK,
-            ["postSignOut"] = HttpStatusCode.Unauthorized,
-            ["postEndAllSessions"] = HttpStatusCode.Unauthorized,
-            ["postClientErrors"] = HttpStatusCode.NoContent,
-            ["postDevelopmentMessageActions"] = HttpStatusCode.OK,
-            ["postDevelopmentUndo"] = HttpStatusCode.OK
-        };
-        var writes = ApiDocument.Current.Operations.Where(operation => !operation.IsRead).ToArray();
-        Assert.Equal(secondAnswer.Keys.Order(StringComparer.Ordinal), writes.Select(write => write.Id).Order(StringComparer.Ordinal));
-
-        foreach (var write in writes)
-        {
-            var user = await TestUser.SignInAsync(server);
+            var (operation, request) = entry;
+            var user = await TestUser.SignInAsync(server, MailServer.Letter("One"), MailServer.Letter("Two"));
             using var browser = user.OpenBrowser(server);
-            var ids = await ReadIdsAsync(browser);
-            using var first = await SendAsync(browser, write, name => ids[name]);
-            Assert.True(first.IsSuccessStatusCode, $"{write.Id}: {await first.Content.ReadAsStringAsync(_token)}");
+            var ids = await ApiRequests.ReadIdsAsync(browser);
+            using var first = await browser.SendAsync(ApiRequests.Create(request, name => ids[name]), _token);
+            Assert.True(first.IsSuccessStatusCode, $"{operation}: {await first.Content.ReadAsStringAsync(_token)}");
 
             // The state is read by another browser of the same person, because this one may be signed out now.
             var witness = await user.SignInAgainAsync(server);
             using var witnessBrowser = witness.OpenBrowser(server);
-            var once = await SnapshotAsync(witnessBrowser);
-            using var second = await SendAsync(browser, write, name => ids[name]);
-            Assert.Equal((write.Id, secondAnswer[write.Id]), (write.Id, second.StatusCode));
-            Assert.Equal(once, await SnapshotAsync(witnessBrowser));
-        }
-    }
+            var once = request.IsSessionOver ? "" : await ReadAsync();
+            using var second = await browser.SendAsync(ApiRequests.Create(request, name => ids[name]), _token);
+            Assert.Equal((operation, request.SecondAnswer), (operation, second.StatusCode));
+            Assert.Equal((operation, once), (operation, request.IsSessionOver ? "" : await ReadAsync()));
 
-    /// <summary>Ids that belong to the user of a browser, by the name requests give them.</summary>
-    private async Task<Dictionary<string, JsonNode>> ReadIdsAsync(HttpClient browser)
-    {
-        var folders = await browser.GetFromJsonAsync("api/v1/folders", CowlookJsonContext.Default.FolderListResponse, _token);
-        var inbox = folders!.Items.Single(folder => folder.Role == "inbox");
-        using var response = await browser.PostAsJsonAsync($"{Routes.ApiPrefix}/{Routes.DevelopmentMessages}",
-            new DemoQuery(inbox.Id), CowlookJsonContext.Default.DemoQuery, _token);
-        var window = await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.DemoWindow, _token);
-        return new()
-        {
-            ["accountId"] = inbox.AccountId,
-            ["folderId"] = inbox.Id,
-            ["ids"] = new JsonArray(window!.Items[0].Id)
-        };
+            async Task<string> ReadAsync()
+            {
+                await user.SynchronizeAsync(server);
+                return await SnapshotAsync(witnessBrowser);
+            }
+        }));
     }
 
     /// <summary>Everything a person can see of their stored data.</summary>
-    private async Task<string> SnapshotAsync(HttpClient browser) =>
-        await browser.GetStringAsync("api/v1/folders", _token) + await browser.GetStringAsync("api/v1/settings", _token);
-
-    /// <summary>Sends a valid request that is made up from the document alone.</summary>
-    private async Task<HttpResponseMessage> SendAsync(HttpClient browser, ApiDocument.Operation operation, Func<string, JsonNode> idOf)
+    private async Task<string> SnapshotAsync(HttpClient browser)
     {
-        var query = operation.Parameters.Select(parameter =>
-            $"{parameter.Name}={ValueOf(parameter.Name, parameter.Schema, idOf).ToJsonString().Trim('"')}");
-        using var request = new HttpRequestMessage(new(operation.Method), $"{operation.Path}?{string.Join('&', query)}");
-        if (operation.Body is not null)
+        var folders = (await browser.GetFromJsonAsync("api/v1/folders", CowlookJsonContext.Default.FolderListResponse, _token))!.Items;
+        var messages = new List<string>();
+        foreach (var folder in folders)
         {
-            var body = new JsonObject(operation.BodyMembers.Select(member =>
-                KeyValuePair.Create(member.Name, (JsonNode?)ValueOf(member.Name, member.Schema, idOf))));
-            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+            using var response = await browser.PostAsJsonAsync($"{Routes.ApiPrefix}/{Routes.MessageWindow}", new MessageQuery(new([folder.Id])), CowlookJsonContext.Default.MessageQuery, _token);
+            var window = (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.MessageWindow, _token))!;
+            messages.AddRange(window.Items.Select(row => $"{folder.Name}: {row.Message.Subject} {row.Message.IsUnread} {row.Message.IsFlagged}"));
         }
 
-        return await browser.SendAsync(request, _token);
+        return string.Join('\n', folders.Select(folder => $"{folder.Name} {folder.ParentId} {folder.Total} {folder.Unread}").Order(StringComparer.Ordinal).Concat(messages))
+            + await browser.GetStringAsync("api/v1/settings", _token);
     }
 
-    private static JsonNode ValueOf(string name, JsonNode schema, Func<string, JsonNode> idOf)
-    {
-        if (ApiDocument.Operation.IsId(schema))
-        {
-            return idOf(name).DeepClone();
-        }
-
-        // Members of the settings document, whose values the schema does not list.
-        JsonNode? known = name switch
-        {
-            "appearance" => new JsonObject { ["theme"] = "dark" },
-            "general" => new JsonObject { ["language"] = "de" },
-            "mail" => new JsonObject { ["list"] = new JsonObject { ["density"] = "compact" } },
-            _ => null
-        };
-        return known ?? schema["enum"]?[0]?.DeepClone() ?? (schema["type"]!.ToJsonString().Contains("integer", StringComparison.Ordinal)
-            ? JsonValue.Create(1) : JsonValue.Create("a"));
-    }
+    [GeneratedRegex(@"/\{[^}]+\}")]
+    private static partial Regex PathParameter();
 
     private static string RepositoryRoot()
     {

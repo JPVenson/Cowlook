@@ -4,11 +4,15 @@ using Cowlook.Contracts;
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Credentials;
 using Cowlook.Persistence;
+using Cowlook.Core.Broker;
+using Cowlook.Providers.Imap;
 using Cowlook.Providers.Mailcow;
 using Cowlook.Server.Configuration;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services;
 using Cowlook.Server.Services.Development;
+using Cowlook.Server.Services.Mail;
+using Cowlook.Server.Services.Sync;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 
@@ -54,41 +58,46 @@ internal static class ServerServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Sign-in through mailcow and the exchange with the broker.</summary>
-    public static IServiceCollection AddMailcowAccess(this IServiceCollection services, BackEndOptions backEnd, BrokerOptions broker)
+    /// <summary>The mail server, the engine that works with it, and the way people prove whose mailbox it is.</summary>
+    public static IServiceCollection AddMail(this IServiceCollection services, BackEndOptions backEnd, BrokerOptions broker)
     {
         services.AddSingleton(backEnd);
-        services.AddBrokerClient(broker, SecretReader.Read(broker.TokenFile));
-        services.AddScoped<IMailcowSignInService, MailcowSignInService>();
+        services.AddImapProvider(backEnd);
+        services.AddSingleton<ChangeHub>();
+        services.AddScoped<ChangePublisher>();
+        services.AddSingleton<MailboxEngine>();
+        services.AddSingleton<IMailboxEngine>(provider => provider.GetRequiredService<MailboxEngine>());
+        services.AddHostedService(provider => provider.GetRequiredService<MailboxEngine>());
+        services.AddScoped<IMessageListService, MessageListService>();
+        services.AddScoped<IMessageActionService, MessageActionService>();
+        services.AddScoped<IFolderCommandService, FolderCommandService>();
+        services.AddScoped<IEventStreamService, EventStreamService>();
+        services.AddMemoryCache();
+
+        services.AddScoped<IMailboxSignInService, MailboxSignInService>();
         services.AddSingleton<GrantSynchronizer>();
         services.AddHostedService(provider => provider.GetRequiredService<GrantSynchronizer>());
+        if (backEnd.IsMailcow)
+        {
+            services.AddBrokerClient(broker, SecretReader.Read(broker.TokenFile));
+            services.AddScoped<IMailcowSignInService, MailcowSignInService>();
+        }
+        else
+        {
+            services.AddSingleton<IBroker, DevelopmentBroker>();
+            services.AddScoped<IDevelopmentSignInService, DevelopmentSignInService>();
+            services.AddScoped<SignInFormFilter>();
+        }
+
         return services;
     }
 
-    /// <summary>The fictional mailbox and its sign-in. They do not exist outside the development environment.</summary>
-    public static IServiceCollection AddDevelopmentPreview(this IServiceCollection services)
-    {
-        services.AddDevelopmentMailbox();
-        services.AddScoped<IDevelopmentMailboxService, DevelopmentMailboxService>();
-        services.AddScoped<IDevelopmentSignInService, DevelopmentSignInService>();
-        services.AddScoped<SignInFormFilter>();
-        services.AddHostedService<DevelopmentMailboxStartup>();
-        return services;
-    }
-
-    public static IServiceCollection AddCowlookApi(this IServiceCollection services, bool isDevelopment, bool hasMailcow)
+    public static IServiceCollection AddCowlookApi(this IServiceCollection services, bool hasMailcow)
     {
         services.AddControllers(options =>
         {
-            if (!isDevelopment)
-            {
-                options.Conventions.Add(new WithoutDevelopmentControllers());
-            }
-
-            if (!hasMailcow)
-            {
-                options.Conventions.Add(new WithoutMailcowSignIn());
-            }
+            // Each kind of mail server has its own way to sign in, and the other one does not exist.
+            options.Conventions.Add(hasMailcow ? new WithoutDevelopmentControllers() : new WithoutMailcowSignIn());
         }).AddJsonOptions(options =>
         {
             ConfigureJson(options.JsonSerializerOptions);

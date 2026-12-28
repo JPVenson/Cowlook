@@ -25,5 +25,6 @@ internal sealed class ContainerEntityConfiguration : IEntityTypeConfiguration<Co
         builder.Property(row => row.Role).HasColumnName("role");
         builder.Property(row => row.SortOrder).HasColumnName("sort_order");
         builder.Property(row => row.CreatedAt).HasColumnName("created_at");
+        builder.Property(row => row.MissingSince).HasColumnName("missing_since");
     }
 }

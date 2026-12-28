@@ -2,11 +2,13 @@ using Cowlook.Contracts;
 using Cowlook.Core.Broker;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Sync;
 
 namespace Cowlook.Server.Services;
 
 internal sealed class AccessService(
-    ISessionRepository sessions, IAppPasswordRepository passwords, IAuditRepository audit, IUnitOfWork unitOfWork, TimeProvider clock)
+    ISessionRepository sessions, IAppPasswordRepository passwords, IAuditRepository audit, IUnitOfWork unitOfWork,
+    IMailboxEngine engine, ChangeHub hub, TimeProvider clock)
     : IAccessService
 {
     /// <summary>The person has ended all access. No constant of the broker, which only does what it is told here.</summary>
@@ -33,5 +35,7 @@ internal sealed class AccessService(
         }
 
         await transaction.CommitAsync(cancellationToken);
+        engine.Drop(scope);
+        hub.Publish(scope.PrincipalId, new(EndReason: reason));
     }
 }

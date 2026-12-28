@@ -5,7 +5,6 @@ using Cowlook.Core.Sessions;
 using Cowlook.Core.Settings;
 using Cowlook.Persistence;
 using Cowlook.Server.Services;
-using Cowlook.Server.Services.Development;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -16,24 +15,17 @@ public sealed class ServiceTests(CowlookServer server)
 {
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
 
+    private static SignInIdentity IdentityFor(string name) => new("mailcow", "imap", name, $"{name}@example.test", DisplayName: null, AccountDisplayName: null);
+
     [Fact]
     public async Task Simultaneous_first_sign_ins_of_one_person_end_up_with_one_principal()
     {
-        var identity = DevelopmentSignInService.IdentityFor(Guid.NewGuid().ToString("N"));
-        var scopes = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => server.Services.InScopeAsync(null, async services =>
-        {
-            var scope = await services.GetRequiredService<IPrincipalService>().FindOrCreateAsync(identity, _token);
-            await services.GetRequiredService<IDevelopmentMailboxService>().PrepareAsync(scope, _token);
-            return scope;
-        })));
-
+        var identity = IdentityFor(Guid.NewGuid().ToString("N"));
+        var scopes = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => server.Services.InScopeAsync(null,
+            services => services.GetRequiredService<IPrincipalService>().FindOrCreateAsync(identity, _token))));
         var principal = Assert.Single(scopes.Distinct());
         await server.Services.InScopeAsync(principal, async services =>
-        {
-            var account = Assert.Single(await services.GetRequiredService<IAccountRepository>().ListAsync(principal, _token));
-            var folders = await services.GetRequiredService<IFolderRepository>().ListAsync(principal, [account.Id], _token);
-            Assert.Equal(["inbox", "sent", "drafts", "trash", "archive", "junk"], folders.Select(folder => folder.Role));
-        });
+            Assert.Single(await services.GetRequiredService<IAccountRepository>().ListAsync(principal, _token)));
     }
 
     [Fact]
@@ -82,7 +74,7 @@ public sealed class ServiceTests(CowlookServer server)
         await using var host = server.StartAnother(await server.CreateDatabaseAsync(), clock,
             ("Cowlook:Session:IdleTimeout", "02:00:00"), ("Cowlook:Session:AbsoluteTimeout", "05:00:00"));
         var scope = await host.Services.InScopeAsync(null, services => services.GetRequiredService<IPrincipalService>()
-            .FindOrCreateAsync(DevelopmentSignInService.IdentityFor("timed"), _token));
+            .FindOrCreateAsync(IdentityFor("timed"), _token));
         var (active, idle, shared) = (await CreateAsync(false), await CreateAsync(false), await CreateAsync(true));
 
         clock.Advance(TimeSpan.FromMinutes(59));

@@ -46,6 +46,11 @@
         "resolved": "3.11.0",
         "contentHash": "kvQz+mL/fnDw2VaE8zMyQhbMv7FmOYUydIhCVNKxQdrLu9XiMT/07DHwJ5YkRO2uzcxTFvMAKFKKywxoyLKHcA=="
       },
+      "MimeKit.Core": {
+        "type": "Transitive",
+        "resolved": "5.2.0",
+        "contentHash": "70fuALKkNl9z/fpuRfIv7EkCsE27c649E0crdYlRiTBQiI5r/m55gDgoXMzi8XRO88s5D+6LOVsXoPkeODWvaQ=="
+      },
       "Npgsql": {
         "type": "Transitive",
         "resolved": "11.0.0",
@@ -81,10 +86,26 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
         }
       },
+      "cowlook.providers.imap": {
+        "type": "Project",
+        "dependencies": {
+          "Cowlook.Core": "[1.0.0, )",
+          "MailKit": "[5.2.0, )"
+        }
+      },
       "cowlook.providers.mailcow": {
         "type": "Project",
         "dependencies": {
           "Cowlook.Core": "[1.0.0, )"
+        }
+      },
+      "MailKit": {
+        "type": "CentralTransitive",
+        "requested": "[5.2.0, )",
+        "resolved": "5.2.0",
+        "contentHash": "Ppqoq2BKkwwDDQJgsNmNRmr+qkDH6WSG8T3HrjX+qhkIzbohpHak0idVT/aF1L8VFhnMHOGIMAfxh9/2acxteg==",
+        "dependencies": {
+          "MimeKit.Core": "5.2.0"
         }
       },
       "Microsoft.AspNetCore.Components.WebAssembly": {

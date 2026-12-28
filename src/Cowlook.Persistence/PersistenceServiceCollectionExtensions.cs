@@ -1,6 +1,5 @@
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
-using Cowlook.Persistence.Development;
 using Cowlook.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +21,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IPrincipalRepository, PrincipalRepository>();
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IFolderRepository, FolderRepository>();
+        services.AddScoped<IMessageRepository, MessageRepository>();
         services.AddScoped<ISettingsRepository, SettingsRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<IPendingAuthorizationRepository, PendingAuthorizationRepository>();
@@ -29,8 +29,4 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IAuditRepository, AuditRepository>();
         return services;
     }
-
-    /// <summary>Registers the fictional mailbox. For the development environment only.</summary>
-    public static IServiceCollection AddDevelopmentMailbox(this IServiceCollection services) =>
-        services.AddSingleton<IDevelopmentMailboxRepository, DevelopmentMailboxRepository>();
 }

@@ -12,6 +12,8 @@ internal sealed class ApiExceptionFilter : IExceptionFilter
         var code = context.Exception switch
         {
             ResourceNotFoundException => ProblemCodes.NotFound,
+            BackEndUnavailableException or CredentialRefusedException or FolderChangedException => ProblemCodes.ProviderUnreachable,
+            BackEndRefusedException => ProblemCodes.ProviderRefused,
             BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } => ProblemCodes.PayloadTooLarge,
             BadHttpRequestException => ProblemCodes.BadRequest,
             _ => null

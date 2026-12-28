@@ -2,23 +2,71 @@ using Cowlook.Contracts;
 
 namespace Cowlook.Client.Core.Services;
 
-/// <summary>Folders and the open message list.</summary>
+/// <summary>Folders, the list of the open folder, and everything that can be done with its messages.</summary>
 public interface IMailService
 {
+    /// <summary>Raised when something on the screen may look different.</summary>
+    event Action? Changed;
+
+    /// <summary>Raised when the list has to be read again from its first visible row.</summary>
+    event Action? ListChanged;
+
     IReadOnlyList<FolderSummary> Folders { get; }
-    IReadOnlyList<DemoMessage> Messages { get; }
-    Guid SelectedFolderId { get; }
-    bool IsLoading { get; }
+    FolderSummary? Folder { get; }
+    ListView View { get; }
+
+    /// <summary>One row for each conversation.</summary>
+    bool HasConversations { get; }
+
+    /// <summary>Rows of the whole list, or null until the first answer.</summary>
+    int? Total { get; }
+
+    /// <summary>False while the server still fetches older mail.</summary>
+    bool IsComplete { get; }
     bool IsApplyingAction { get; }
     bool HasReadError { get; }
     bool HasWriteError { get; }
     bool CanUndo { get; }
 
-    /// <summary>Shows the given folders and opens the inbox.</summary>
     Task OpenAsync(IReadOnlyList<FolderSummary> folders);
 
     Task SelectFolderAsync(Guid folderId);
-    Task SearchAsync(string search, string filter);
-    Task ApplyActionAsync(IReadOnlyList<Guid> messageIds, string action);
-    Task UndoLastActionAsync();
+
+    Task ShowAsync(ListView view);
+
+    Task SetConversationsAsync(bool isOn);
+
+    /// <summary>Reads lines of the list, headings included.</summary>
+    /// <returns>The lines and how many there are in all.</returns>
+    Task<(IReadOnlyList<ListEntry> Entries, int Total)> ReadAsync(int start, int count, CancellationToken cancellationToken);
+
+    /// <summary>A row that has been read, or null.</summary>
+    MessageRow? FindRow(Guid rowId);
+
+    /// <summary>The row before or after another one, as far as it has been read.</summary>
+    MessageRow? FindNeighbour(Guid rowId, int offset);
+
+    IReadOnlyList<MessageRow> LoadedRows { get; }
+
+    Task ApplyAsync(IReadOnlyCollection<Guid> rowIds, MessageAction action);
+
+    /// <summary>Applies an action to single messages of an open conversation.</summary>
+    Task ApplyToMessagesAsync(IReadOnlyCollection<MessageSummary> messages, MessageAction action);
+
+    Task UndoAsync();
+
+    Task RefreshFoldersAsync();
+
+    /// <param name="folderIds">Folders whose messages have changed, or null for any.</param>
+    void NoteMessagesChanged(IReadOnlyList<Guid>? folderIds);
+
+    Task CreateFolderAsync(Guid? parentId, string name);
+
+    Task ChangeFolderAsync(Guid folderId, FolderChangeRequest change);
+
+    Task DeleteFolderAsync(Guid folderId);
+
+    Task EmptyFolderAsync(Guid folderId);
+
+    Task MarkFolderReadAsync(Guid folderId);
 }

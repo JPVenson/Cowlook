@@ -46,3 +46,8 @@ button.cl-second { margin-block-start: .6rem; background: transparent; color: va
 button.cl-second:hover { background: var(--cl-canvas); }
 a { color: light-dark(#1262b0, #8cc1f5); }
 p:last-child { margin-block-end: 0; }
+.cl-field { display: grid; gap: .3rem; margin-block-end: .9rem; }
+.cl-field input {
+  inline-size: 100%; block-size: 2.6rem; box-sizing: border-box; padding-inline: .7rem; font: inherit;
+  color: var(--cl-text); background: var(--cl-canvas); border: 1px solid var(--cl-line); border-radius: .4rem;
+}

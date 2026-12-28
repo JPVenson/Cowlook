@@ -5,4 +5,5 @@ public sealed record ListSettingsPatch(
     string? LeadingElement = null,
     int? PreviewLines = null,
     bool? SenderFirst = null,
-    string? RowLayout = null);
+    string? RowLayout = null,
+    bool? Conversations = null);

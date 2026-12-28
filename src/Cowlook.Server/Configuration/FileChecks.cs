@@ -13,7 +13,7 @@ internal sealed class FileChecks(
 
     public void Check(CowlookOptions options)
     {
-        if (options.BackEnd is { } backEnd)
+        if (options.BackEnd is { IsMailcow: true } backEnd)
         {
             CheckToken(options.Broker.TokenFile);
             CheckBrokerSecrets(backEnd.Mailcow);

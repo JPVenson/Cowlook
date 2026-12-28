@@ -1,17 +1,28 @@
+using Cowlook.Core.Credentials;
+using Cowlook.Core.Errors;
+using Cowlook.Core.Mail;
+
 namespace Cowlook.Server.Services.Development;
 
-internal sealed class DevelopmentSignInService(
-    IPrincipalService principals, IDevelopmentMailboxService mailbox, ISessionService sessions) : IDevelopmentSignInService
+/// <remarks>
+/// The password takes the place of the app password that the broker creates at mailcow. From there on everything is as in
+/// production.
+/// </remarks>
+internal sealed class DevelopmentSignInService(IMailStoreFactory stores, IMailboxSignInService mailboxes) : IDevelopmentSignInService
 {
-    public const string BackEndId = "development";
-
-    public static SignInIdentity IdentityFor(string name) => new(BackEndId, BackEndType: "demo", Subject: name,
-        Address: $"{name}@example.test", DisplayName: "Development user", AccountDisplayName: "Development mailbox");
-
-    public async Task<CreatedSession> SignInAsync(bool isSharedComputer, CancellationToken cancellationToken)
+    public async Task<CreatedSession?> SignInAsync(string address, string password, SessionRequest request, CancellationToken cancellationToken)
     {
-        var scope = await principals.FindOrCreateAsync(IdentityFor("development"), cancellationToken);
-        await mailbox.PrepareAsync(scope, cancellationToken);
-        return await sessions.CreateAsync(scope, new("development", isSharedComputer), cancellationToken);
+        await using var store = stores.Create();
+        try
+        {
+            await store.ConnectAsync(new BackEndCredential(address, password, GrantId: "check"), cancellationToken);
+        }
+        catch (CredentialRefusedException)
+        {
+            return null;
+        }
+
+        return await mailboxes.SignInAsync(
+            new(address, DisplayName: null, MailboxCreatedAt: "development", $"development-{address}", password), request, cancellationToken);
     }
 }

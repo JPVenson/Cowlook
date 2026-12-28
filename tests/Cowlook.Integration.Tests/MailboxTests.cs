@@ -1,0 +1,266 @@
+using System.Net.Http.Json;
+using Cowlook.Contracts;
+using Cowlook.Core.Mail;
+using Cowlook.Persistence;
+using Cowlook.Persistence.Repositories;
+using MailKit;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using MimeKit;
+using Xunit;
+
+namespace Cowlook.Integration.Tests;
+
+/// <summary>From the mail server through engine and store to the API, and back (architecture/04, sections 8 and 10).</summary>
+public sealed class MailboxTests(CowlookServer server)
+{
+    private static readonly CowlookJsonContext Contract = CowlookJsonContext.Default;
+    private readonly CancellationToken _token = TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task A_long_folder_is_complete_after_a_while_and_every_part_of_the_list_fits_the_others()
+    {
+        var user = await TestUser.SignInAsync(server, [.. Enumerable.Range(1, 620).Select(number => MailServer.Letter($"Letter {number:000}"))]);
+        using var browser = user.OpenBrowser(server);
+        var inbox = await FolderAsync(browser, "inbox");
+        Assert.Equal((620, 620), (inbox.Total, inbox.Unread));
+        var first = await QueryAsync(browser, new(new([inbox.Id]), Limit: 100));
+        Assert.Equal((620, 0, true), (first.Total, first.Position, first.IsComplete));
+        Assert.Equal("Letter 620", first.Items[0].Message.Subject);
+        var last = await QueryAsync(browser, new(new([inbox.Id]), Position: 600, Limit: 100));
+        Assert.Equal((first.QueryState, 20, "Letter 001"), (last.QueryState, last.Items.Count, last.Items[^1].Message.Subject));
+
+        var anchor = await QueryAsync(browser, new(new([inbox.Id]), AnchorId: last.Items[0].RowId, AnchorOffset: -1, Limit: 3));
+        Assert.Equal((true, 599, "Letter 021"), (anchor.AnchorFound, anchor.Position, anchor.Items[0].Message.Subject));
+        var lost = await QueryAsync(browser, new(new([inbox.Id]), AnchorId: Guid.NewGuid(), Position: 5, Limit: 1));
+        Assert.Equal((false, 5), (lost.AnchorFound, lost.Position));
+
+        // Old mail was stored without a preview. Looking at it fetches one.
+        for (var attempt = 0; attempt < 50 && last.Items.Any(row => row.Message.Preview is null); attempt++)
+        {
+            await Task.Delay(100, _token);
+            last = await QueryAsync(browser, new(new([inbox.Id]), Position: 600, Limit: 100));
+        }
+
+        Assert.All(last.Items, row => Assert.Equal("Hello", row.Message.Preview));
+    }
+
+    [Fact]
+    public async Task Conversations_form_whatever_the_order_of_arrival()
+    {
+        var (first, second, third) = (MailServer.Letter("Plan"), MailServer.Letter("AW: Plan"), MailServer.Letter("Re: Plan"));
+        second.InReplyTo = first.MessageId;
+        third.InReplyTo = second.MessageId;
+        third.References.AddRange([second.MessageId!]);
+        var other = MailServer.Letter("Another plan");
+        other.InReplyTo = first.MessageId;
+
+        // The last answer arrives first, and the one in the middle connects the two ends.
+        var user = await TestUser.SignInAsync(server, third);
+        await user.DeliverAsync(server, "INBOX", first);
+        using var browser = user.OpenBrowser(server);
+        var inbox = await FolderAsync(browser, "inbox");
+        Assert.Equal(2, (await QueryAsync(browser, new(new([inbox.Id]), CollapseThreads: true))).Total);
+        await user.DeliverAsync(server, "Archive", second);
+        await user.DeliverAsync(server, "INBOX", other);
+
+        var window = await QueryAsync(browser, new(new([inbox.Id]), CollapseThreads: true));
+        Assert.Equal(2, window.Total);
+        var row = window.Items.Single(row => row.Thread!.TotalCount == 3);
+        Assert.Equal((2, 2), (row.Thread!.MessageCount, row.Thread.UnreadCount));
+        var thread = await browser.GetFromJsonAsync($"api/v1/threads/{row.RowId}", Contract.ThreadResponse, _token);
+        Assert.Equal(3, thread!.Messages.Count);
+        Assert.Contains(window.Items, row => row.Message.Subject == "Another plan" && row.Thread!.TotalCount == 1);
+    }
+
+    [Fact]
+    public async Task Filters_searches_and_orders_work_on_the_whole_folder()
+    {
+        var (big, flagged, mine) = (MailServer.Letter("Zebra", new string('x', 5000), "Älice <a@example.org>"), MailServer.Letter("apple", from: "bob@example.org"), MailServer.Letter("Mango"));
+        var user = await TestUser.SignInAsync(server, big, flagged);
+        mine.To.Clear();
+        mine.To.Add(MailboxAddress.Parse(user.Address));
+        mine.Importance = MessageImportance.High;
+        await user.DeliverAsync(server, "INBOX", mine);
+        using var browser = user.OpenBrowser(server);
+        var inbox = await FolderAsync(browser, "inbox");
+        var rows = (await QueryAsync(browser, new(new([inbox.Id])))).Items.ToDictionary(row => row.Message.Subject!, row => row.RowId);
+        await ApplyAsync(browser, new([rows["apple"]]), new("setFlagged", true));
+        await ApplyAsync(browser, new([rows["apple"], rows["Zebra"]]), new("setRead", true));
+        await ApplyAsync(browser, new([rows["Zebra"]]), new("setPinned", true));
+
+        Assert.Equal<string[]>(["apple"], await SubjectsAsync(new(IsFlagged: true)));
+        Assert.Equal<string[]>(["Mango"], await SubjectsAsync(new(IsUnread: true)));
+        Assert.Equal<string[]>(["Mango"], await SubjectsAsync(new(IsToMe: true)));
+        Assert.Equal<string[]>(["Mango"], await SubjectsAsync(new(IsImportant: true)));
+        Assert.Equal<string[]>(["Zebra"], await SubjectsAsync(new(IsPinned: true)));
+        Assert.Equal<string[]>(["Zebra"], await SubjectsAsync(new(MinSize: 4000)));
+        Assert.Equal<string[]>(["Zebra"], await SubjectsAsync(new(Text: "ALICE zeb")));
+        Assert.Equal<string[]>(["apple"], await SubjectsAsync(new(From: "bob@")));
+        Assert.Empty(await SubjectsAsync(new(Text: "100%")));
+        Assert.Equal<string[]>(["Zebra", "apple", "Mango"], await SubjectsAsync(null));
+        Assert.Equal<string[]>(["apple", "Mango", "Zebra"], await SubjectsAsync(null, new(PinnedFirst: false)));
+        Assert.Equal<string[]>(["apple", "Mango", "Zebra"], await SubjectsAsync(null, new("subject", Descending: false, PinnedFirst: false)));
+        Assert.Equal("Zebra", (await SubjectsAsync(null, new("size", PinnedFirst: false)))[0]);
+        Assert.Equal("Mango", (await SubjectsAsync(null, new("importance", PinnedFirst: false)))[0]);
+
+        async Task<string[]> SubjectsAsync(MessageFilter? filter, MessageSort? sort = null) =>
+            [.. (await QueryAsync(browser, new(new([inbox.Id]), filter, sort))).Items.Select(row => row.Message.Subject!)];
+    }
+
+    [Fact]
+    public async Task Actions_change_the_mail_server_first_and_keep_the_ids()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("one"), MailServer.Letter("two"), MailServer.Letter("three"));
+        using var browser = user.OpenBrowser(server);
+        var inbox = await FolderAsync(browser, "inbox");
+        var ids = (await QueryAsync(browser, new(new([inbox.Id])))).Items.ToDictionary(row => row.Message.Subject!, row => row.RowId);
+
+        var archived = await ApplyAsync(browser, new([ids["one"]], SourceFolderId: inbox.Id), new("archive"));
+        var archive = await FolderAsync(browser, "archive");
+        Assert.Equal([new(ids["one"], archive.Id, inbox.Id)], archived.Results);
+        Assert.Equal(ids["one"], Assert.Single((await QueryAsync(browser, new(new([archive.Id])))).Items).RowId);
+        await user.SynchronizeAsync(server);
+        Assert.Equal(ids["one"], Assert.Single((await QueryAsync(browser, new(new([archive.Id])))).Items).RowId);
+
+        // Once more after a lost answer: the message is not in the inbox any more, so nothing happens to it.
+        Assert.Empty((await ApplyAsync(browser, new([ids["one"]], SourceFolderId: inbox.Id), new("delete"))).Results);
+
+        await ApplyAsync(browser, new([ids["two"]], SourceFolderId: inbox.Id), new("delete"));
+        var trash = await FolderAsync(browser, "trash");
+        Assert.Equal((1, 1), (trash.Total, (await FolderAsync(browser, "inbox")).Total));
+        Assert.Null(Assert.Single((await ApplyAsync(browser, new([ids["two"]], SourceFolderId: trash.Id), new("delete"))).Results).FolderId);
+        await ApplyAsync(browser, new([ids["three"]], SourceFolderId: inbox.Id), new("markJunk"));
+        var junk = await FolderAsync(browser, "junk");
+        await ApplyAsync(browser, new([ids["three"]], SourceFolderId: junk.Id), new("markNotJunk"));
+        await ApplyAsync(browser, new([ids["three"]]), new("copy", FolderId: archive.Id));
+
+        using var client = await MailServer.Current.OpenAsync(user.Address);
+        foreach (var (name, expected) in new[] { ("INBOX", new[] { "three" }), ("Archive", ["one", "three"]), ("Trash", []), ("Junk", []) })
+        {
+            var folder = await client.GetFolderAsync(name, _token);
+            await folder.OpenAsync(FolderAccess.ReadOnly, _token);
+            var subjects = folder.Count == 0 ? [] : (await folder.FetchAsync(0, -1, new FetchRequest(MessageSummaryItems.Envelope), _token)).Select(item => item.Envelope!.Subject!).Order().ToArray();
+            Assert.Equal((name, string.Join(',', expected)), (name, string.Join(',', subjects)));
+        }
+    }
+
+    [Fact]
+    public async Task A_conversation_moves_only_where_the_person_was_looking()
+    {
+        var question = MailServer.Letter("Trip");
+        var answer = MailServer.Letter("Re: Trip");
+        answer.InReplyTo = question.MessageId;
+        var user = await TestUser.SignInAsync(server, question);
+        await user.DeliverAsync(server, "Sent", answer);
+        using var browser = user.OpenBrowser(server);
+        var inbox = await FolderAsync(browser, "inbox");
+        var row = Assert.Single((await QueryAsync(browser, new(new([inbox.Id]), CollapseThreads: true))).Items);
+        var result = await ApplyAsync(browser, new(ThreadIds: [row.RowId], SourceFolderId: inbox.Id), new("archive"));
+        Assert.Equal(row.Message.Id, Assert.Single(result.Results).Id);
+        Assert.Equal(1, (await FolderAsync(browser, "sent")).Total);
+    }
+
+    [Fact]
+    public async Task Folders_are_made_moved_emptied_and_thrown_away()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("one"), MailServer.Letter("two"));
+        using var browser = user.OpenBrowser(server);
+        var inbox = await FolderAsync(browser, "inbox");
+        var projects = await CreateAsync("Projects", null);
+        var child = await CreateAsync("Größe", projects.Id);
+        Assert.Equal(projects.Id, child.ParentId);
+        await ApplyAsync(browser, new((await QueryAsync(browser, new(new([inbox.Id])))).Items.Select(row => row.RowId).ToArray(), SourceFolderId: inbox.Id), new("move", FolderId: child.Id));
+
+        // Renaming the parent keeps ids and messages of everything below.
+        using var renamed = await browser.PatchAsJsonAsync($"api/v1/folders/{projects.Id}", new(Name: "Work"), Contract.FolderChangeRequest, _token);
+        renamed.EnsureSuccessStatusCode();
+        await user.SynchronizeAsync(server);
+        var folders = await FoldersAsync(browser);
+        Assert.Equal(("Work", projects.Id, 2), (folders.Single(folder => folder.Id == projects.Id).Name, folders.Single(folder => folder.Id == child.Id).ParentId, folders.Single(folder => folder.Id == child.Id).Total));
+
+        using var read = await browser.PostAsync($"api/v1/folders/{child.Id}/actions/mark-all-read", null, _token);
+        Assert.Equal(2, (await read.Content.ReadFromJsonAsync(Contract.FolderActionResponse, _token))!.Done);
+        Assert.Equal(0, (await FoldersAsync(browser)).Single(folder => folder.Id == child.Id).Unread);
+        using var emptied = await browser.PostAsync($"api/v1/folders/{child.Id}/actions/empty", null, _token);
+        emptied.EnsureSuccessStatusCode();
+        await user.SynchronizeAsync(server);
+        Assert.Equal((0, 2), ((await FoldersAsync(browser)).Single(folder => folder.Id == child.Id).Total, (await FolderAsync(browser, "trash")).Total));
+
+        using var refused = await browser.DeleteAsync($"api/v1/folders/{inbox.Id}", _token);
+        await refused.AssertProblemAsync(422, ProblemCodes.ProviderRefused);
+        using var deleted = await browser.DeleteAsync($"api/v1/folders/{projects.Id}", _token);
+        deleted.EnsureSuccessStatusCode();
+        folders = await FoldersAsync(browser);
+        Assert.Equal(folders.Single(folder => folder.Role == "trash").Id, folders.Single(folder => folder.Id == projects.Id).ParentId);
+
+        // The same request once more: the folder is not where the person saw it, so it stays. Deleting it in the trash is another wish.
+        using var again = await browser.DeleteAsync($"api/v1/folders/{projects.Id}", _token);
+        Assert.Contains(await FoldersAsync(browser), folder => folder.Id == projects.Id);
+        using var forGood = await browser.DeleteAsync($"api/v1/folders/{projects.Id}?parentId={folders.Single(folder => folder.Role == "trash").Id}", _token);
+        Assert.DoesNotContain(await FoldersAsync(browser), folder => folder.Id == projects.Id || folder.Id == child.Id);
+
+        async Task<FolderSummary> CreateAsync(string name, Guid? parent)
+        {
+            using var response = await browser.PostAsJsonAsync("api/v1/folders", new(inbox.AccountId, parent, name), Contract.FolderCreateRequest, _token);
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync(Contract.FolderSummary, _token))!;
+        }
+    }
+
+    [Fact]
+    public async Task A_store_that_lost_something_is_repaired()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("one"), MailServer.Letter("two"), MailServer.Letter("three"));
+        await server.Services.InScopeAsync(user.Scope, async services =>
+        {
+            var database = services.GetRequiredService<CowlookDbContext>();
+            await database.Messages.Where(row => row.AccountId == user.Account.AccountId.Value && row.Subject == "two").ExecuteDeleteAsync(_token);
+            await database.Messages.Where(row => row.AccountId == user.Account.AccountId.Value && row.Subject == "one").ExecuteUpdateAsync(set => set.SetProperty(row => row.IsSeen, true), _token);
+        });
+        await user.DeliverAsync(server, "INBOX", MailServer.Letter("four"));
+        using var browser = user.OpenBrowser(server);
+        var window = await QueryAsync(browser, new(new([(await FolderAsync(browser, "inbox")).Id])));
+        Assert.Equal(["four", "one", "three", "two"], window.Items.Select(row => row.Message.Subject).Order());
+        Assert.All(window.Items, row => Assert.True(row.Message.IsUnread));
+    }
+
+    [Fact]
+    public async Task Marks_of_other_programs_arrive_and_deleted_messages_disappear_from_lists()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("one"), MailServer.Letter("two"));
+        using (var client = await MailServer.Current.OpenAsync(user.Address))
+        {
+            await client.Inbox!.OpenAsync(FolderAccess.ReadWrite, _token);
+            await client.Inbox.StoreAsync(0, new StoreFlagsRequest(StoreAction.Add, MessageFlags.Seen | MessageFlags.Flagged, ["$label1"]), _token);
+            await client.Inbox.StoreAsync(1, new StoreFlagsRequest(StoreAction.Add, MessageFlags.Deleted), _token);
+        }
+
+        await user.SynchronizeAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var inbox = await FolderAsync(browser, "inbox");
+        var row = Assert.Single((await QueryAsync(browser, new(new([inbox.Id])))).Items);
+        Assert.Equal(("one", false, true, "$label1"), (row.Message.Subject, row.Message.IsUnread, row.Message.IsFlagged, Assert.Single(row.Message.Categories)));
+        var detail = await browser.GetFromJsonAsync($"api/v1/messages/{row.Message.Id}", Contract.MessageDetail, _token);
+        Assert.Equal("me@example.test", Assert.Single(detail!.To).Address);
+    }
+
+    private async Task<IReadOnlyList<FolderSummary>> FoldersAsync(HttpClient browser) =>
+        (await browser.GetFromJsonAsync("api/v1/folders", Contract.FolderListResponse, _token))!.Items;
+
+    private async Task<FolderSummary> FolderAsync(HttpClient browser, string role) => (await FoldersAsync(browser)).Single(folder => folder.Role == role);
+
+    private async Task<MessageWindow> QueryAsync(HttpClient browser, MessageQuery query)
+    {
+        using var response = await browser.PostAsJsonAsync("api/v1/messages/query", query, Contract.MessageQuery, _token);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync(Contract.MessageWindow, _token))!;
+    }
+
+    private async Task<MessageBatchResponse> ApplyAsync(HttpClient browser, MessageTarget target, MessageAction action)
+    {
+        using var response = await browser.PostAsJsonAsync("api/v1/messages/batch", new(target, action), Contract.MessageBatchRequest, _token);
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+        return (await response.Content.ReadFromJsonAsync(Contract.MessageBatchResponse, _token))!;
+    }
+}

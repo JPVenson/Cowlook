@@ -19,8 +19,26 @@ public sealed class ApiClient(HttpClient http, ClientSession session)
         JsonTypeInfo<TRequest> requestType, JsonTypeInfo<TResponse> responseType, CancellationToken cancellationToken) =>
         SendAsync(method, route, JsonContent.Create(body, requestType), responseType, cancellationToken);
 
+    /// <summary>For requests whose answer says nothing but that it worked.</summary>
+    internal async Task SendAsync(HttpMethod method, string route, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(method, route, body: null, HttpCompletionOption.ResponseContentRead, cancellationToken);
+    }
+
+    /// <summary>Opens an answer that goes on for as long as somebody reads it.</summary>
+    internal Task<HttpResponseMessage> OpenAsync(string route, CancellationToken cancellationToken) =>
+        SendAsync(HttpMethod.Get, route, body: null, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+
     internal async Task<TResponse> SendAsync<TResponse>(HttpMethod method, string route, HttpContent? body,
         JsonTypeInfo<TResponse> responseType, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(method, route, body, HttpCompletionOption.ResponseContentRead, cancellationToken);
+        return await response.Content.ReadFromJsonAsync(responseType, cancellationToken)
+            ?? throw new JsonException("The server answered with an empty document.");
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(
+        HttpMethod method, string route, HttpContent? body, HttpCompletionOption completion, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(method, $"{Routes.ApiPrefix}/{route}") { Content = body };
         request.Headers.Add(ApiHeaders.Client, BuildId);
@@ -29,14 +47,16 @@ public sealed class ApiClient(HttpClient http, ClientSession session)
             request.Headers.Add(ApiHeaders.Principal, principalId.ToString("D"));
         }
 
-        using var response = await http.SendAsync(request, cancellationToken);
-        if (!response.IsSuccessStatusCode)
+        var response = await http.SendAsync(request, completion, cancellationToken);
+        if (response.IsSuccessStatusCode)
+        {
+            return response;
+        }
+
+        using (response)
         {
             throw new ApiException(response.StatusCode, await ReadProblemAsync(response, cancellationToken));
         }
-
-        return await response.Content.ReadFromJsonAsync(responseType, cancellationToken)
-            ?? throw new JsonException("The server answered with an empty document.");
     }
 
     private static async Task<Problem?> ReadProblemAsync(HttpResponseMessage response, CancellationToken cancellationToken)

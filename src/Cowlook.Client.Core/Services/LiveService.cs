@@ -1,0 +1,140 @@
+using Cowlook.Client.Core.Repositories;
+using Cowlook.Contracts;
+
+namespace Cowlook.Client.Core.Services;
+
+/// <remarks>
+/// The first event of every connection is the whole state vector, so a connection that broke needs no replay: whatever
+/// differs is read again (architecture/05, section 6.4).
+/// </remarks>
+public sealed class LiveService(
+    IEventRepository events, IMailService mail, IReadingService reading, ISettingsService settings, ClientSession session, TimeProvider clock) : ILiveService
+{
+    private static readonly TimeSpan Silence = TimeSpan.FromSeconds(45);
+    private static readonly TimeSpan LongestPause = TimeSpan.FromSeconds(30);
+
+    private StateVector? _known;
+
+    public event Action<IReadOnlyList<Guid>>? NewMail;
+    public event Action? ConnectionChanged;
+
+    public bool IsConnected { get; private set; } = true;
+
+    public async Task RunAsync()
+    {
+        var pause = TimeSpan.FromSeconds(1);
+        while (!session.Lifetime.IsCancellationRequested)
+        {
+            try
+            {
+                await ListenAsync();
+                pause = TimeSpan.FromSeconds(1);
+            }
+            catch (Exception exception) when (RequestFailure.Matches(exception) || exception is IOException)
+            {
+                session.EndIfRefused(exception);
+                SetConnected(exception is ApiException { Problem: not null });
+                await PollAsync();
+            }
+
+            await Task.Delay(pause, clock, session.Lifetime).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+            pause = TimeSpan.FromTicks(Math.Min(LongestPause.Ticks, pause.Ticks * 2));
+        }
+    }
+
+    private async Task ListenAsync()
+    {
+        // The server gives a sign of life every 20 seconds. Without one the connection is dead, even if nothing says so.
+        using var alive = CancellationTokenSource.CreateLinkedTokenSource(session.Lifetime);
+        alive.CancelAfter(Silence);
+        await foreach (var item in events.ListenAsync(alive.Token))
+        {
+            alive.CancelAfter(Silence);
+            SetConnected(true);
+            if (item.HasEnded)
+            {
+                session.End();
+                return;
+            }
+
+            if (item.States is { } states)
+            {
+                await CompareAsync(states);
+            }
+            else if (item.Change is { } change)
+            {
+                await FollowAsync(change);
+            }
+        }
+    }
+
+    /// <summary>Where a proxy does not let the stream through, the tab asks instead (D-80).</summary>
+    private async Task PollAsync()
+    {
+        try
+        {
+            await CompareAsync(await events.GetStatesAsync(session.Lifetime));
+            SetConnected(true);
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            session.EndIfRefused(exception);
+        }
+    }
+
+    private async Task CompareAsync(StateVector states)
+    {
+        var known = _known;
+        _known = states;
+        if (known is null)
+        {
+            // What the start has read may be a moment older than this.
+            await mail.RefreshFoldersAsync();
+            return;
+        }
+
+        foreach (var (type, state) in states.Principal.Where(entry => known.Principal.GetValueOrDefault(entry.Key) != entry.Value))
+        {
+            await FollowAsync(new(null, type, state));
+        }
+
+        foreach (var (account, types) in states.Accounts)
+        {
+            foreach (var (type, state) in types.Where(entry => known.Accounts.GetValueOrDefault(account)?.GetValueOrDefault(entry.Key) != entry.Value))
+            {
+                await FollowAsync(new(account, type, state));
+            }
+        }
+    }
+
+    private async Task FollowAsync(ChangeEvent change)
+    {
+        switch (change.Type)
+        {
+            case StateTypes.Folder:
+                await mail.RefreshFoldersAsync();
+                break;
+            case StateTypes.Message:
+                mail.NoteMessagesChanged(change.ContainerIds);
+                await reading.RefreshAsync();
+                if (change.NewMailIds is { Count: > 0 } arrived)
+                {
+                    NewMail?.Invoke(arrived);
+                }
+
+                break;
+            case StateTypes.Settings:
+                await settings.ReloadAsync();
+                break;
+        }
+    }
+
+    private void SetConnected(bool isConnected)
+    {
+        if (IsConnected != isConnected)
+        {
+            IsConnected = isConnected;
+            ConnectionChanged?.Invoke();
+        }
+    }
+}

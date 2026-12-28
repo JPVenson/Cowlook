@@ -19,6 +19,9 @@ internal static class ProblemCatalog
             [ProblemCodes.PayloadTooLarge] = (StatusCodes.Status413PayloadTooLarge, false),
             [ProblemCodes.UnsupportedMediaType] = (StatusCodes.Status415UnsupportedMediaType, false),
             [ProblemCodes.RateLimited] = (StatusCodes.Status429TooManyRequests, true),
+            [ProblemCodes.AlreadyExists] = (StatusCodes.Status409Conflict, false),
+            [ProblemCodes.ProviderUnreachable] = (StatusCodes.Status503ServiceUnavailable, true),
+            [ProblemCodes.ProviderRefused] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.InternalError] = (StatusCodes.Status500InternalServerError, false)
         }.ToFrozenDictionary(StringComparer.Ordinal);
 }

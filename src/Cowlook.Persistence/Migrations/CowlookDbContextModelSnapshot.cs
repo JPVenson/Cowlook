@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227222730_InitialStore";
+    public override string LastMigrationId => "20261227230706_InitialStore";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -230,6 +230,10 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("kind");
 
+                b.Property<DateTimeOffset?>("MissingSince")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("missing_since");
+
                 b.Property<string>("RemoteKey")
                     .IsRequired()
                     .HasColumnType("text")
@@ -265,9 +269,25 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<long>("ContentChange")
+                    .HasColumnType("bigint")
+                    .HasColumnName("content_change");
+
+                b.Property<long?>("CoveredFrom")
+                    .HasColumnType("bigint")
+                    .HasColumnName("covered_from");
+
+                b.Property<long?>("HighestModSeq")
+                    .HasColumnType("bigint")
+                    .HasColumnName("highest_mod_seq");
+
                 b.Property<bool>("IsSelectable")
                     .HasColumnType("boolean")
                     .HasColumnName("is_selectable");
+
+                b.Property<bool>("IsShared")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_shared");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -278,9 +298,21 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("parent_id");
 
+                b.Property<string>("SyncedToken")
+                    .HasColumnType("text")
+                    .HasColumnName("synced_token");
+
                 b.Property<int>("Total")
                     .HasColumnType("integer")
                     .HasColumnName("total");
+
+                b.Property<long?>("UidNext")
+                    .HasColumnType("bigint")
+                    .HasColumnName("uid_next");
+
+                b.Property<long?>("UidValidity")
+                    .HasColumnType("bigint")
+                    .HasColumnName("uid_validity");
 
                 b.Property<int>("Unread")
                     .HasColumnType("integer")
@@ -295,6 +327,191 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("AccountId", "ParentId");
 
                 b.ToTable("folder", "cache");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.MessageDetailEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("MessageId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("message_id");
+
+                b.Property<string>("Bcc")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("recipients_bcc");
+
+                b.Property<string>("Cc")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("recipients_cc");
+
+                b.Property<string>("DraftKey")
+                    .HasColumnType("text")
+                    .HasColumnName("draft_key");
+
+                b.Property<string>("InternetMessageId")
+                    .HasColumnType("text")
+                    .HasColumnName("internet_message_id");
+
+                b.Property<string[]>("References")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("reference_ids");
+
+                b.Property<string>("ReplyTo")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("reply_to");
+
+                b.Property<string>("SearchText")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("search_text");
+
+                b.Property<string>("SenderAddress")
+                    .HasColumnType("text")
+                    .HasColumnName("sender_address");
+
+                b.Property<string>("SenderName")
+                    .HasColumnType("text")
+                    .HasColumnName("sender_name");
+
+                b.Property<string>("To")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("recipients_to");
+
+                b.HasKey("AccountId", "MessageId");
+
+                b.ToTable("message_detail", "cache");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.MessageEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("FolderId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("folder_id");
+
+                b.Property<string>("FromAddress")
+                    .HasColumnType("text")
+                    .HasColumnName("from_address");
+
+                b.Property<string>("FromName")
+                    .HasColumnType("text")
+                    .HasColumnName("from_name");
+
+                b.Property<bool>("HasAttachments")
+                    .HasColumnType("boolean")
+                    .HasColumnName("has_attachments");
+
+                b.Property<short>("Importance")
+                    .HasColumnType("smallint")
+                    .HasColumnName("importance");
+
+                b.Property<string>("InvitationMethod")
+                    .HasColumnType("text")
+                    .HasColumnName("invitation_method");
+
+                b.Property<bool>("IsAnswered")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_answered");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_deleted");
+
+                b.Property<bool>("IsDraft")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_draft");
+
+                b.Property<bool>("IsFlagged")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_flagged");
+
+                b.Property<bool>("IsForwarded")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_forwarded");
+
+                b.Property<bool>("IsPinned")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_pinned");
+
+                b.Property<bool>("IsSeen")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_seen");
+
+                b.Property<bool>("IsToMe")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_to_me");
+
+                b.Property<string[]>("Keywords")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("keywords");
+
+                b.Property<string>("Preview")
+                    .HasColumnType("text")
+                    .HasColumnName("preview");
+
+                b.Property<DateTimeOffset>("ReceivedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("received_at");
+
+                b.Property<DateTimeOffset?>("SentAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("sent_at");
+
+                b.Property<long>("Size")
+                    .HasColumnType("bigint")
+                    .HasColumnName("size");
+
+                b.Property<string>("Subject")
+                    .HasColumnType("text")
+                    .HasColumnName("subject");
+
+                b.Property<Guid>("ThreadId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("thread_id");
+
+                b.Property<int>("ToCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("to_count");
+
+                b.Property<string>("ToSummary")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("to_summary");
+
+                b.Property<long>("Uid")
+                    .HasColumnType("bigint")
+                    .HasColumnName("uid");
+
+                b.HasKey("AccountId", "Id");
+
+                b.HasIndex("AccountId", "ThreadId");
+
+                b.HasIndex("AccountId", "FolderId", "Uid")
+                    .IsUnique();
+
+                var index = b.HasIndex("AccountId", "FolderId", "ReceivedAt", "Id")
+                    .IsDescending(false, false, true, true)
+                    .HasFilter("NOT is_deleted");
+
+                NpgsqlIndexBuilderExtensions.IncludeProperties(index, new[] { "ThreadId", "IsPinned" });
+
+                b.ToTable("message", "cache");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.PendingAuthorizationEntity", b =>
@@ -446,6 +663,27 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.ThreadRefEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("RefKey")
+                    .HasColumnType("uuid")
+                    .HasColumnName("ref_key");
+
+                b.Property<Guid>("ThreadId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("thread_id");
+
+                b.HasKey("AccountId", "RefKey");
+
+                b.HasIndex("AccountId", "ThreadId");
+
+                b.ToTable("thread_ref", "cache");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.UserSettingsEntity", b =>
             {
                 b.Property<Guid>("PrincipalId")
@@ -539,6 +777,42 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Container");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.MessageDetailEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Cowlook.Persistence.Entities.MessageEntity", null)
+                    .WithOne("Detail")
+                    .HasForeignKey("Cowlook.Persistence.Entities.MessageDetailEntity", "AccountId", "MessageId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.MessageEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Cowlook.Persistence.Entities.FolderEntity", "Folder")
+                    .WithMany()
+                    .HasForeignKey("AccountId", "FolderId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+
+                b.Navigation("Folder");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.SessionEntity", b =>
             {
                 b.HasOne("Cowlook.Persistence.Entities.PrincipalEntity", null)
@@ -548,6 +822,17 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.ThreadRefEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.UserSettingsEntity", b =>
             {
                 b.HasOne("Cowlook.Persistence.Entities.PrincipalEntity", null)
@@ -555,6 +840,11 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("Cowlook.Persistence.Entities.UserSettingsEntity", "PrincipalId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.MessageEntity", b =>
+            {
+                b.Navigation("Detail");
             });
 #pragma warning restore 612, 618
     }

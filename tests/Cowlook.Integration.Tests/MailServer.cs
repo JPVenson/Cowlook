@@ -1,0 +1,146 @@
+using System.Diagnostics;
+using System.Text.RegularExpressions;
+using Cowlook.Core.Configuration;
+using Cowlook.Core.Credentials;
+using Cowlook.Core.Mail;
+using Cowlook.Providers.Imap;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
+using MailKit;
+using MailKit.Net.Imap;
+using MailKit.Security;
+using MimeKit;
+
+namespace Cowlook.Integration.Tests;
+
+/// <summary>
+/// The Dovecot of the development environment, except that every address exists and has the same password. Each test invents
+/// its own people.
+/// </summary>
+public sealed partial class MailServer : IAsyncDisposable
+{
+    public const string Password = "integration-only";
+    private const int ImapPort = 143;
+    private const string Image = "cowlook-test-dovecot:latest";
+
+    private IContainer? _container;
+
+    /// <summary>The one of the shared server. All servers of a run use it.</summary>
+    public static MailServer Current { get; private set; } = null!;
+
+    public EndpointOptions Imap => new(_container!.Hostname, _container.GetMappedPublicPort(ImapPort));
+
+    public BackEndOptions BackEnd => new("mail", "imap", "Test mail", "localhost", new("https://localhost/"), null, null,
+        new("", new("", ""), new("", ""), "tests"), new(Imap, 100), new("localhost", 25), new(true, true, false));
+
+    public async Task StartAsync()
+    {
+        var directory = Path.Combine(FindRepository(), "deploy", "dev", "dovecot");
+        await BuildAsync(directory);
+        var configuration = PasswordDatabase().Replace(await File.ReadAllTextAsync(Path.Combine(directory, "dovecot.conf")), $$"""
+            passdb {
+              driver = static
+              args = password={{Password}}
+            }
+            userdb {
+              driver = static
+              args = uid=5000 gid=5000 home=/var/mail/%u
+            }
+
+            """);
+        _container = new ContainerBuilder(Image).WithName($"cowlook-integration-mail-{Guid.NewGuid():N}")
+            .WithResourceMapping(System.Text.Encoding.UTF8.GetBytes(configuration), FilePath.Of("/etc/dovecot/dovecot.conf"))
+            .WithPortBinding(ImapPort, assignRandomHostPort: true).Build();
+        await _container.StartAsync();
+
+        // The clock of a WSL machine can step back, so waiting for a line in the log is not reliable.
+        Current = this;
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                using var client = await OpenAsync("ready@example.test");
+                return;
+            }
+            catch (Exception exception) when (attempt < 100 && exception is IOException or System.Net.Sockets.SocketException or ProtocolException)
+            {
+                await Task.Delay(100);
+            }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_container is not null)
+        {
+            await _container.DisposeAsync();
+        }
+    }
+
+    /// <summary>A connection as cowlook makes it.</summary>
+    internal async Task<Core.Mail.IMailStore> ConnectAsync(string address)
+    {
+        var store = new ImapMailStoreFactory(BackEnd).Create();
+        await store.ConnectAsync(new BackEndCredential(address, Password, "test"), CancellationToken.None);
+        return store;
+    }
+
+    /// <summary>Another mail program of the same person.</summary>
+    public async Task<ImapClient> OpenAsync(string address)
+    {
+        var client = new ImapClient();
+        await client.ConnectAsync(Imap.Host, Imap.Port, SecureSocketOptions.None);
+        await client.AuthenticateAsync(address, Password);
+        return client;
+    }
+
+    /// <summary>Puts messages into a folder, oldest first and a minute apart.</summary>
+    public async Task<IReadOnlyList<uint>> DeliverAsync(string address, string folder, params MimeMessage[] messages)
+    {
+        using var client = await OpenAsync(address);
+        var target = await client.GetFolderAsync(folder);
+        var uids = new List<uint>();
+        foreach (var (index, message) in messages.Index())
+        {
+            uids.Add((await target.AppendAsync(new AppendRequest(message, MessageFlags.None, message.Date.AddMinutes(index))))!.Value.Id);
+        }
+
+        return uids;
+    }
+
+    public static MimeMessage Letter(string subject, string text = "Hello", string from = "Ben Carter <ben@example.org>", string to = "me@example.test") => new(
+        InternetAddressList.Parse(from), InternetAddressList.Parse(to), subject, new TextPart("plain") { Text = text })
+    {
+        Date = new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero), MessageId = $"{Guid.NewGuid():N}@example.org"
+    };
+
+    /// <summary>With the command line, because the Dockerfile needs BuildKit, which the library does not use.</summary>
+    private static async Task BuildAsync(string directory)
+    {
+        using var build = Process.Start(new ProcessStartInfo("docker", ["build", "--quiet", "--tag", Image, directory])
+        {
+            RedirectStandardOutput = true, RedirectStandardError = true
+        })!;
+        var error = build.StandardError.ReadToEndAsync();
+        await build.StandardOutput.ReadToEndAsync();
+        await build.WaitForExitAsync();
+        if (build.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"The mail server's image cannot be built: {await error}");
+        }
+    }
+
+    private static string FindRepository()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(directory.FullName, "Cowlook.slnx")))
+        {
+            directory = directory.Parent ?? throw new InvalidOperationException("The repository was not found.");
+        }
+
+        return directory.FullName;
+    }
+
+    [GeneratedRegex(@"passdb \{.*?\}\s*userdb \{.*?\}\s*", RegexOptions.Singleline)]
+    private static partial Regex PasswordDatabase();
+}

@@ -2,7 +2,7 @@
 @attribute [EnableRateLimiting(RateLimits.SignIn)]
 <main>
     <div class="cl-brand"><img src="/mark.svg" width="36" height="36" alt="" />@Ui.ProductName</div>
-    @if (Options.BackEnd is { } backEnd)
+    @if (Options.BackEnd is { IsMailcow: true } backEnd)
     {
         <h1>@Text["SignInTitle"]</h1>
         @if (IsUnfinished)
@@ -30,19 +30,16 @@
             </form>
         }
     }
-    else if (Environment.IsDevelopment())
-    {
-        <h1>@Text["Title"]</h1>
-        <p>@Text["Description"]</p>
-        <form action="/auth/dev-sign-in" method="post">
-            <AntiforgeryToken />
-            <label><input type="checkbox" name="sharedComputer" />@Text["Shared"]</label>
-            <button type="submit">@Text["Open"]</button>
-        </form>
-    }
     else
     {
-        <h1>@Text["Unavailable"]</h1>
-        <p>@Text["Contact"]</p>
+        <h1>@Text["SignInTitle"]</h1>
+        <p>@Text["DevelopmentDescription"]</p>
+        <form action="/auth/dev-sign-in" method="post">
+            <AntiforgeryToken />
+            <label class="cl-field">@Text["Address"]<input type="email" name="address" autocomplete="username" required /></label>
+            <label class="cl-field">@Text["Password"]<input type="password" name="password" autocomplete="current-password" required /></label>
+            <label><input type="checkbox" name="sharedComputer" />@Text["Shared"]</label>
+            <button type="submit">@Text["SignIn"]</button>
+        </form>
     }
 </main>

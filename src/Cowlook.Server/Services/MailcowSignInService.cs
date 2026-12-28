@@ -4,16 +4,13 @@ using System.Text;
 using Cowlook.Contracts;
 using Cowlook.Core.Broker;
 using Cowlook.Core.Configuration;
-using Cowlook.Core.Errors;
-using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
 
 namespace Cowlook.Server.Services;
 
 internal sealed partial class MailcowSignInService(
-    IPendingAuthorizationRepository pending, IAppPasswordRepository passwords, IAccountRepository accounts, ISessionRepository sessions,
-    IAuditRepository audit, IUnitOfWork unitOfWork, IPrincipalService principals, ISessionService sessionService, IBroker broker,
-    AppPasswordProtector protector, BackEndOptions backEnd, HostingOptions hosting, TimeProvider clock,
+    IPendingAuthorizationRepository pending, IAppPasswordRepository passwords, IAuditRepository audit, IUnitOfWork unitOfWork,
+    IMailboxSignInService mailboxes, IBroker broker, BackEndOptions backEnd, HostingOptions hosting, TimeProvider clock,
     ILogger<MailcowSignInService> logger) : IMailcowSignInService
 {
     public static readonly TimeSpan TimeLimit = TimeSpan.FromMinutes(10);
@@ -45,7 +42,7 @@ internal sealed partial class MailcowSignInService(
             }
 
             var accepted = await RedeemAsync(code, cancellationToken);
-            return new(await SignInAsync(accepted, authorization.IsSharedComputer, client, cancellationToken), authorization.ReturnPath);
+            return new(await mailboxes.SignInAsync(accepted, new("mailcowOAuth", authorization.IsSharedComputer, client), cancellationToken), authorization.ReturnPath);
         }
         catch (SignInRefusedException refused)
         {
@@ -83,53 +80,6 @@ internal sealed partial class MailcowSignInService(
             LogBroker(exception);
             throw new SignInRefusedException(SignInReasons.TemporarilyUnavailable);
         }
-    }
-
-    private async Task<CreatedSession> SignInAsync(
-        BrokerSignIn accepted, bool isSharedComputer, ClientInfo client, CancellationToken cancellationToken)
-    {
-        var scope = await principals.FindOrCreateAsync(new(backEnd.Id, backEnd.Type, accepted.Mailbox, accepted.Mailbox,
-            accepted.DisplayName, accepted.DisplayName, accepted.MailboxCreatedAt), cancellationToken);
-        try
-        {
-            return await SignInAsync(scope, accepted, isSharedComputer, client, cancellationToken);
-        }
-        catch (DuplicateKeyException)
-        {
-            // A second browser of the same person stored the same app password a moment earlier.
-            return await SignInAsync(scope, accepted, isSharedComputer, client, cancellationToken);
-        }
-    }
-
-    private async Task<CreatedSession> SignInAsync(
-        PrincipalScope scope, BrokerSignIn accepted, bool isSharedComputer, ClientInfo client, CancellationToken cancellationToken)
-    {
-        var now = clock.GetUtcNow();
-        var account = (await accounts.ListAsync(scope, cancellationToken)).Single(account => account.IsPrimary).Scope;
-        await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
-        var stored = await passwords.FindAsync(account, cancellationToken);
-        if (stored?.GrantId != accepted.GrantId || stored.IsWithdrawn)
-        {
-            if (accepted.Password is null)
-            {
-                // The row disappeared while the broker was asked. The next attempt gets a new app password.
-                throw new SignInRefusedException(SignInReasons.TemporarilyUnavailable);
-            }
-
-            if (stored is not null)
-            {
-                // Whoever holds an older session got it with an access that mailcow has taken away (D-103).
-                await passwords.DeleteAsync(account, stored.GrantId, cancellationToken);
-                await sessions.EndAllAsync(scope, SignInReasons.CredentialRejected, now, cancellationToken);
-            }
-
-            passwords.Add(new(accepted.GrantId, account, protector.Protect(accepted.Password), now));
-            audit.Add(new(now, AuditEvents.AppPasswordCreated, PrincipalId: scope.PrincipalId, AccountId: account.AccountId));
-        }
-
-        var created = await sessionService.CreateAsync(scope, new("mailcowOAuth", isSharedComputer, client), cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return created;
     }
 
     /// <summary>A path of this application, which no browser reads as another host.</summary>

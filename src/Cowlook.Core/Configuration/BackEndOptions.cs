@@ -16,4 +16,8 @@ public sealed record BackEndOptions(
     MailcowOptions Mailcow,
     ImapOptions Imap,
     EndpointOptions Smtp,
-    IdentityOptions Identities);
+    IdentityOptions Identities)
+{
+    /// <summary>False only for the plain mail server of the development environment, which speaks no TLS either.</summary>
+    public bool IsMailcow => Type == "mailcow";
+}

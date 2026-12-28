@@ -3,11 +3,12 @@ using Cowlook.Contracts;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
 using Cowlook.Core.Settings;
+using Cowlook.Server.Services.Sync;
 
 namespace Cowlook.Server.Services;
 
 internal sealed class SettingsService(
-    ISettingsRepository settings, IChangeScopeRepository changes, IUnitOfWork unitOfWork, TimeProvider clock) : ISettingsService
+    ISettingsRepository settings, IChangeScopeRepository changes, IUnitOfWork unitOfWork, ChangePublisher publisher, TimeProvider clock) : ISettingsService
 {
     private const int SchemaVersion = 1;
 
@@ -37,6 +38,7 @@ internal sealed class SettingsService(
         var updated = new SettingsDto(change, values);
         await settings.ReplaceAsync(scope, updated, clock.GetUtcNow(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await publisher.PublishAsync(scope, StateTypes.Settings, cancellationToken);
         return new(IsAccepted: true, ToDocument(updated));
     }
 
@@ -54,7 +56,8 @@ internal sealed class SettingsService(
                     Value(SettingsCatalog.LeadingElement),
                     int.Parse(Value(SettingsCatalog.PreviewLines), CultureInfo.InvariantCulture),
                     bool.Parse(Value(SettingsCatalog.SenderFirst)),
-                    Value(SettingsCatalog.RowLayout)),
+                    Value(SettingsCatalog.RowLayout),
+                    bool.Parse(Value(SettingsCatalog.Conversations))),
                 new ReadingPaneSettings(Value(SettingsCatalog.ReadingPanePosition)))),
             [.. settings.ExplicitValues.Keys.Order(StringComparer.Ordinal)]);
 

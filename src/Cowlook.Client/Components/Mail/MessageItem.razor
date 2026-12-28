@@ -1,0 +1,60 @@
+<div @key="Row.RowId" class="cl-row @(IsUnread ? "cl-unread" : "")"
+     role="button" tabindex="0" draggable="true" aria-current="@(IsActive ? "true" : null)" data-cl-row="@Row.RowId"
+     data-cl-command="mail.open" @onclick="OpenOnClick" @onkeydown="OpenOnKeyDown" @ondragstart="() => DragStarted.InvokeAsync(Row.RowId)">
+    <input class="cl-row-select" type="checkbox" checked="@IsSelected"
+           @onclick:stopPropagation @onkeydown:stopPropagation @onchange="Toggle"
+           aria-label="@string.Format(Text["SelectMessage"], Subject)" />
+    <Avatar Name="@Person" Address="@Address" />
+    <span class="cl-first-line cl-truncate @Lines[0].Class">@Lines[0].Text</span>
+    <span class="cl-time">
+        @if (Message.Importance == "high")
+        {
+            <span class="cl-sr-only">@Text["Important"]</span><Icon Name="important" />
+        }
+        @if (HasInvitation)
+        {
+            <span class="cl-sr-only">@Text["Invitation"]</span><Icon Name="calendar" />
+        }
+        @if (HasAttachments)
+        {
+            <span class="cl-sr-only">@Text["HasAttachments"]</span><Icon Name="attachment" />
+        }
+        @if (Message.IsAnswered || Message.IsForwarded)
+        {
+            <span class="cl-sr-only">@Text[Message.IsAnswered ? "Answered" : "Forwarded"]</span><Icon Name="@(Message.IsAnswered ? "reply" : "forward")" />
+        }
+        @if (IsFlagged)
+        {
+            <span class="cl-sr-only">@Text["Flagged"]</span><span class="cl-mark"><Icon Name="flag" /></span>
+        }
+        @if (IsPinned)
+        {
+            <span class="cl-sr-only">@Text["Pinned"]</span><span class="cl-mark"><Icon Name="pin" /></span>
+        }
+        <time datetime="@Message.ReceivedAt.ToString("O")">@Text.ShortTime(Message.ReceivedAt, Clock.GetLocalNow())</time>
+    </span>
+    @if (IsUnread)
+    {
+        <span class="cl-sr-only">@Text["Unread"]</span>
+    }
+    <span class="cl-other-lines">
+        <span class="cl-truncate @Lines[1].Class">
+            @if (Row.Thread is { MessageCount: > 1 } thread)
+            {
+                <span class="cl-thread-count" title="@string.Format(Text["MessagesInConversation"], thread.MessageCount)">@thread.MessageCount</span>
+            }
+            @Lines[1].Text
+        </span>
+        <span class="cl-preview-line">@Message.Preview</span>
+    </span>
+    <span class="cl-row-actions" @onclick:stopPropagation @onkeydown:stopPropagation>
+        <button class="cl-icon-button" data-cl-command="mail.row.read" title="@Text[IsUnread ? "MarkRead" : "MarkUnread"]" aria-label="@Text[IsUnread ? "MarkRead" : "MarkUnread"]"
+                @onclick="@(() => Act.InvokeAsync(new("setRead", IsUnread)))"><Icon Name="mail" /></button>
+        <button class="cl-icon-button" data-cl-command="mail.row.flag" title="@Text[IsFlagged ? "Unflag" : "Flag"]" aria-label="@Text[IsFlagged ? "Unflag" : "Flag"]"
+                @onclick="@(() => Act.InvokeAsync(new("setFlagged", !IsFlagged)))"><Icon Name="flag" /></button>
+        <button class="cl-icon-button" data-cl-command="mail.row.archive" title="@Text["Archive"]" aria-label="@Text["Archive"]"
+                @onclick="@(() => Act.InvokeAsync(new("archive")))"><Icon Name="archive" /></button>
+        <button class="cl-icon-button" data-cl-command="mail.row.trash" title="@Text["Delete"]" aria-label="@Text["Delete"]"
+                @onclick="@(() => Act.InvokeAsync(new("delete")))"><Icon Name="trash" /></button>
+    </span>
+</div>

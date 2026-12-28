@@ -4,12 +4,13 @@ using Cowlook.Contracts;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
 using Cowlook.Core.Sessions;
+using Cowlook.Server.Services.Sync;
 
 namespace Cowlook.Server.Services;
 
 internal sealed class SessionService(
     ISessionRepository sessions, IAppPasswordRepository passwords, IAuditRepository audit, IUnitOfWork unitOfWork, DataScope dataScope,
-    SessionPolicy policy, TimeProvider clock) : ISessionService
+    SessionPolicy policy, ChangeHub hub, TimeProvider clock) : ISessionService
 {
     public async Task<CreatedSession> CreateAsync(PrincipalScope scope, SessionRequest request, CancellationToken cancellationToken)
     {
@@ -76,6 +77,7 @@ internal sealed class SessionService(
         await sessions.EndAsync(session.Scope, session.Id, SignInReasons.SignedOut, now, cancellationToken);
         audit.Add(new(now, AuditEvents.SessionEnded, SignInReasons.SignedOut, session.PrincipalId, SessionId: session.Id));
         await transaction.CommitAsync(cancellationToken);
+        hub.Publish(session.PrincipalId, new(EndedSession: session.Id.Value, EndReason: SignInReasons.SignedOut));
     }
 
     public async Task SignOutEverywhereAsync(PrincipalScope scope, CancellationToken cancellationToken)
@@ -86,6 +88,7 @@ internal sealed class SessionService(
         await passwords.WithdrawAsync(scope, cancellationToken);
         audit.Add(new(now, AuditEvents.SessionEnded, SignInReasons.SignedOut, scope.PrincipalId));
         await transaction.CommitAsync(cancellationToken);
+        hub.Publish(scope.PrincipalId, new(EndReason: SignInReasons.SignedOut));
     }
 
     private static byte[] Hash(string secret) => SHA256.HashData(Encoding.UTF8.GetBytes(secret));

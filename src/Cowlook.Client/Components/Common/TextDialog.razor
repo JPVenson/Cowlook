@@ -1,0 +1,15 @@
+<section class="cl-text-dialog" role="dialog" aria-modal="true" aria-label="@Title" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <h2>@Title</h2>
+    @if (Message is not null)
+    {
+        <p>@Message</p>
+    }
+    @if (HasInput)
+    {
+        <input maxlength="100" aria-label="@Title" @bind="value" @bind:event="oninput" @ref="input" />
+    }
+    <footer>
+        <button class="cl-primary" data-cl-command="dialog.confirm" disabled="@(HasInput && string.IsNullOrWhiteSpace(value))" @onclick="ConfirmAsync" @ref="confirm">@ConfirmLabel</button>
+        <button data-cl-command="dialog.cancel" @onclick="Cancelled">@Text["Cancel"]</button>
+    </footer>
+</section>

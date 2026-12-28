@@ -11,13 +11,17 @@ public static class Routes
     public const string Bootstrap = "bootstrap";
     public const string Accounts = "accounts";
     public const string Folders = "folders";
+    public const string FolderEmpty = "actions/empty";
+    public const string FolderMarkAllRead = "actions/mark-all-read";
+    public const string Messages = "messages";
+    public const string MessageWindow = "messages/query";
+    public const string MessageList = "messages/get";
+    public const string MessageBatch = "messages/batch";
+    public const string Threads = "threads";
+    public const string Stream = "stream";
+    public const string States = "states";
     public const string Settings = "settings";
     public const string ClientErrors = "diagnostics/client-errors";
-
-    // Exist in the development environment only.
-    public const string DevelopmentMessages = "development/messages/query";
-    public const string DevelopmentMessageActions = "development/messages/actions";
-    public const string DevelopmentUndo = "development/messages/actions/undo";
 
     /// <summary>Page outside the API.</summary>
     public const string Login = "login";

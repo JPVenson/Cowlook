@@ -17,7 +17,7 @@ internal static class BrokerHost
 
     public static async Task<int> RunAsync(WebApplicationBuilder builder, CowlookOptions options)
     {
-        if (options.BackEnd is not { } backEnd)
+        if (options.BackEnd is not { IsMailcow: true } backEnd)
         {
             Console.Error.WriteLine("The broker needs a back end of the type mailcow.");
             return ExitCodes.InvalidConfiguration;

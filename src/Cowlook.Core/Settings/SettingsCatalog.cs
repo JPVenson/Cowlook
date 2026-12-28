@@ -10,6 +10,7 @@ public static class SettingsCatalog
     public const string PreviewLines = "mail.list.previewLines";
     public const string SenderFirst = "mail.list.senderFirst";
     public const string RowLayout = "mail.list.rowLayout";
+    public const string Conversations = "mail.list.conversations";
     public const string ReadingPanePosition = "mail.readingPane.position";
 
     internal static readonly IReadOnlyDictionary<string, SettingDefinition> Definitions = new[]
@@ -21,6 +22,7 @@ public static class SettingsCatalog
         SettingDefinition.Integer(PreviewLines, fallback: 1, minimum: -1, maximum: 2),
         SettingDefinition.Boolean(SenderFirst, fallback: true),
         SettingDefinition.Choice(RowLayout, "auto", "multiRow"),
+        SettingDefinition.Boolean(Conversations, fallback: true),
         SettingDefinition.Choice(ReadingPanePosition, "right", "bottom", "hidden")
     }.ToDictionary(definition => definition.Key, StringComparer.Ordinal);
 

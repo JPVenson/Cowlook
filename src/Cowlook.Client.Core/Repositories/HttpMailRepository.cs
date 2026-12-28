@@ -4,19 +4,36 @@ namespace Cowlook.Client.Core.Repositories;
 
 public sealed class HttpMailRepository(ApiClient api) : IMailRepository
 {
-    private static readonly CowlookJsonContext Json = CowlookJsonContext.Default;
+    public async Task<IReadOnlyList<FolderSummary>> ListFoldersAsync(CancellationToken cancellationToken) =>
+        (await api.GetAsync(Routes.Folders, CowlookJsonContext.Default.FolderListResponse, cancellationToken)).Items;
 
-    public Task<FolderListResponse> GetFoldersAsync(CancellationToken cancellationToken) =>
-        api.GetAsync(Routes.Folders, Json.FolderListResponse, cancellationToken);
+    public Task<FolderSummary> CreateFolderAsync(FolderCreateRequest request, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Post, Routes.Folders, request, CowlookJsonContext.Default.FolderCreateRequest, CowlookJsonContext.Default.FolderSummary, cancellationToken);
 
-    public Task<DemoWindow> QueryAsync(DemoQuery query, CancellationToken cancellationToken) =>
-        api.SendAsync(HttpMethod.Post, Routes.DevelopmentMessages, query, Json.DemoQuery, Json.DemoWindow, cancellationToken);
+    public Task<FolderSummary> ChangeFolderAsync(Guid id, FolderChangeRequest request, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Patch, $"{Routes.Folders}/{id}", request, CowlookJsonContext.Default.FolderChangeRequest, CowlookJsonContext.Default.FolderSummary, cancellationToken);
 
-    public Task<DemoMessageActionResult> ApplyAsync(DemoMessageAction action, CancellationToken cancellationToken) =>
-        api.SendAsync(HttpMethod.Post, Routes.DevelopmentMessageActions, action, Json.DemoMessageAction,
-            Json.DemoMessageActionResult, cancellationToken);
+    public Task DeleteFolderAsync(Guid id, Guid? parentId, CancellationToken cancellationToken) =>
+        api.SendAsync(HttpMethod.Delete, $"{Routes.Folders}/{id}{(parentId is null ? "" : $"?parentId={parentId}")}", cancellationToken);
 
-    public Task<DemoMessageActionResult> UndoAsync(DemoUndoAction action, CancellationToken cancellationToken) =>
-        api.SendAsync(HttpMethod.Post, Routes.DevelopmentUndo, action, Json.DemoUndoAction,
-            Json.DemoMessageActionResult, cancellationToken);
+    public Task EmptyFolderAsync(Guid id, CancellationToken cancellationToken) =>
+        api.SendAsync(HttpMethod.Post, $"{Routes.Folders}/{id}/{Routes.FolderEmpty}", cancellationToken);
+
+    public Task MarkFolderReadAsync(Guid id, CancellationToken cancellationToken) =>
+        api.SendAsync(HttpMethod.Post, $"{Routes.Folders}/{id}/{Routes.FolderMarkAllRead}", cancellationToken);
+
+    public Task<MessageWindow> QueryAsync(MessageQuery query, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Post, Routes.MessageWindow, query, CowlookJsonContext.Default.MessageQuery, CowlookJsonContext.Default.MessageWindow, cancellationToken);
+
+    public async Task<IReadOnlyList<MessageSummary>> ListAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken) => (await api.SendAsync(
+        HttpMethod.Post, Routes.MessageList, new(ids), CowlookJsonContext.Default.MessageIdList, CowlookJsonContext.Default.MessageListResponse, cancellationToken)).Items;
+
+    public Task<MessageDetail> GetAsync(Guid id, CancellationToken cancellationToken) =>
+        api.GetAsync($"{Routes.Messages}/{id}", CowlookJsonContext.Default.MessageDetail, cancellationToken);
+
+    public Task<ThreadResponse> GetThreadAsync(Guid id, CancellationToken cancellationToken) =>
+        api.GetAsync($"{Routes.Threads}/{id}", CowlookJsonContext.Default.ThreadResponse, cancellationToken);
+
+    public Task<MessageBatchResponse> ApplyAsync(MessageBatchRequest request, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Post, Routes.MessageBatch, request, CowlookJsonContext.Default.MessageBatchRequest, CowlookJsonContext.Default.MessageBatchResponse, cancellationToken);
 }

@@ -14,7 +14,11 @@ internal sealed class ApiDocument(JsonNode root)
             select new Operation(root, operation.Key.ToUpperInvariant(), path.Key, operation.Value!)];
 
     public Operation? Find(string method, string path) =>
-        Operations.SingleOrDefault(operation => operation.Method == method && operation.Path == path);
+        Operations.SingleOrDefault(operation => operation.Method == method && Matches(operation.Path.Split('/'), path.Split('/')));
+
+    /// <summary>Whether a real path, or a template with constraints, belongs to a path of the document.</summary>
+    private static bool Matches(string[] template, string[] path) => template.Length == path.Length
+        && template.Zip(path).All(pair => pair.First == pair.Second || (pair.First.StartsWith('{') && !pair.Second.Contains('.', StringComparison.Ordinal)));
 
     internal sealed record Operation(JsonNode Root, string Method, string Path, JsonNode Node)
     {
@@ -23,7 +27,7 @@ internal sealed class ApiDocument(JsonNode root)
         public bool NeedsSession => Node["security"] is not null;
 
         /// <summary>Reads are GET and the queries that need a body.</summary>
-        public bool IsRead => Method == "GET" || Path.EndsWith("/query", StringComparison.Ordinal);
+        public bool IsRead => Method == "GET" || Path.EndsWith("/query", StringComparison.Ordinal) || Path.EndsWith("/get", StringComparison.Ordinal);
 
         public JsonNode? Body => Resolve(Node["requestBody"]?["content"]?["application/json"]?["schema"]);
 

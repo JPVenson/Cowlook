@@ -1,0 +1,44 @@
+<article class="cl-card @(IsExpanded ? "" : "cl-collapsed")" data-cl-message="@Message.Id">
+    <header class="cl-message-header" @onclick="ToggleOnClick">
+        <Avatar Name="@(Message.From?.Name ?? Message.From?.Address ?? "?")" Address="@(Message.From?.Address ?? "")" />
+        <div>
+            <strong>@(Message.From?.Name ?? Message.From?.Address ?? Text["UnknownSender"])</strong>
+            @if (IsExpanded)
+            {
+                <span>@Message.From?.Address</span>
+                <span class="cl-recipients">@Text["To"]: @Text.People(Message.To, Message.ToCount)</span>
+            }
+            else
+            {
+                <span class="cl-truncate">@Message.Preview</span>
+            }
+        </div>
+        <span class="cl-message-side">
+            @if (Message.IsFlagged)
+            {
+                <span class="cl-mark"><Icon Name="flag" /></span>
+            }
+            @if (Message.HasAttachments)
+            {
+                <Icon Name="attachment" />
+            }
+            <time datetime="@Message.ReceivedAt.ToString("O")">@Message.ReceivedAt.ToLocalTime().ToString("g", Text.Culture)</time>
+        </span>
+        @if (CanCollapse)
+        {
+            <button class="cl-icon-button" data-cl-command="mail.toggleMessage" aria-expanded="@(IsExpanded ? "true" : "false")"
+                    aria-label="@Text[IsExpanded ? "Collapse" : "Expand"]" @onclick="Toggled" @onclick:stopPropagation>
+                <Icon Name="@(IsExpanded ? "expand" : "chevron")" />
+            </button>
+        }
+    </header>
+    @if (IsExpanded)
+    {
+        <div class="cl-body">@Message.Preview</div>
+        <footer>
+            <button data-cl-command="mail.reply" @onclick="@(() => Compose.InvokeAsync(new("reply", Message)))"><Icon Name="reply" />@Text["Reply"]</button>
+            <button data-cl-command="mail.replyAll" @onclick="@(() => Compose.InvokeAsync(new("replyAll", Message)))"><Icon Name="replyAll" />@Text["ReplyAll"]</button>
+            <button data-cl-command="mail.forward" @onclick="@(() => Compose.InvokeAsync(new("forward", Message)))"><Icon Name="forward" />@Text["Forward"]</button>
+        </footer>
+    }
+</article>

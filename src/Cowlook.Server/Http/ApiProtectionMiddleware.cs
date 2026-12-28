@@ -1,6 +1,7 @@
 using Cowlook.Contracts;
 using Cowlook.Core.Configuration;
 using Cowlook.Server.Services;
+using Cowlook.Server.Services.Sync;
 using Microsoft.AspNetCore.Http.Features;
 
 namespace Cowlook.Server.Http;
@@ -11,7 +12,7 @@ namespace Cowlook.Server.Http;
 /// </summary>
 internal sealed class ApiProtectionMiddleware(RequestDelegate next, HostingOptions hosting, SecurityOptions security)
 {
-    public async Task InvokeAsync(HttpContext http, ISessionService sessions)
+    public async Task InvokeAsync(HttpContext http, ISessionService sessions, IMailboxEngine engine)
     {
         var endpoint = http.GetEndpoint();
         if (endpoint?.Metadata.GetMetadata<ApiEndpointAttribute>() is not null
@@ -19,6 +20,11 @@ internal sealed class ApiProtectionMiddleware(RequestDelegate next, HostingOptio
         {
             await ApiProblems.WriteAsync(http, problem);
             return;
+        }
+
+        if (SessionCookie.FindSession(http) is { } session)
+        {
+            engine.NotePresence(session.Scope);
         }
 
         await next(http);

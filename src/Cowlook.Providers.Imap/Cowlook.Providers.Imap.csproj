@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- IMAP and SMTP through MailKit. No type of MailKit leaves this assembly (D-15). -->
+  <ItemGroup>
+    <PackageReference Include="MailKit" />
+    <ProjectReference Include="../Cowlook.Core/Cowlook.Core.csproj" />
+    <InternalsVisibleTo Include="Cowlook.Tests" />
+    <InternalsVisibleTo Include="Cowlook.Integration.Tests" />
+  </ItemGroup>
+</Project>

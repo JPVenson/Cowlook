@@ -1,0 +1,43 @@
+<div class="cl-menu" @onkeydown="CloseOnEscape" @onkeydown:stopPropagation="IsOpen">
+    <button type="button" class="@ButtonClass" data-cl-command="@Command" title="@Label" aria-label="@Label" aria-haspopup="menu"
+            aria-expanded="@(IsOpen ? "true" : "false")" disabled="@Disabled" @onclick="Toggle" @onclick:stopPropagation @ref="button">
+        @if (Icon is not null)
+        {
+            <Icon Name="@Icon" />
+        }
+        @if (ShowsLabel)
+        {
+            <span>@Label</span>
+        }
+    </button>
+    @if (IsOpen)
+    {
+        <div class="cl-menu-backdrop" @onclick="Close" @onclick:stopPropagation></div>
+        <div class="cl-menu-list @(OpensUpwards ? "cl-menu-up" : "")" role="menu" aria-label="@Label">
+            @foreach (var item in Items)
+            {
+                @if (item.StartsGroup)
+                {
+                    <hr />
+                }
+                <button type="button" role="@(item.IsChecked is null ? "menuitem" : "menuitemradio")" aria-checked="@Checked(item)" disabled="@item.IsDisabled"
+                        data-cl-command="@item.Command" style="@(item.Depth == 0 ? null : $"padding-inline-start: {12 + item.Depth * 16}px")"
+                        @onclick="() => RunAsync(item)" @onclick:stopPropagation>
+                    @if (item.IsChecked == true)
+                    {
+                        <Icon Name="check" />
+                    }
+                    else if (item.Icon is not null)
+                    {
+                        <Icon Name="@item.Icon" />
+                    }
+                    else
+                    {
+                        <span class="cl-icon-space"></span>
+                    }
+                    <span class="cl-truncate">@item.Label</span>
+                </button>
+            }
+        </div>
+    }
+</div>
