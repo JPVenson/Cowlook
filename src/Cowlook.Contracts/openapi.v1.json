@@ -5942,7 +5942,7 @@
             }
           },
           "403": {
-            "description": "`csrf-rejected`",
+            "description": "`csrf-rejected`, `permission-denied`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5992,7 +5992,7 @@
             }
           },
           "422": {
-            "description": "`provider-refused`",
+            "description": "`provider-refused`, `recurrence-unsupported`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -21618,6 +21618,10 @@
           "isOnlyHere": {
             "type": "boolean",
             "default": false
+          },
+          "hasProposal": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -21787,6 +21791,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "proposal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TimeProposal"
+              }
             ]
           }
         }
@@ -23196,7 +23210,8 @@
               "add",
               "update",
               "reply",
-              "cancel"
+              "cancel",
+              "time"
             ],
             "type": "string"
           },
@@ -23383,6 +23398,18 @@
           "informsOrganizer": {
             "type": "boolean",
             "default": false
+          },
+          "currentStart": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currentEnd": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -28180,6 +28207,47 @@
           "latestAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "TimeProposal": {
+        "required": [
+          "start",
+          "end",
+          "zone"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "$ref": "#/components/schemas/EventTime"
+          },
+          "end": {
+            "$ref": "#/components/schemas/EventTime"
+          },
+          "zone": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "eventId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "occurrenceKey": {
+            "maxLength": 20,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "invitationMessageId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

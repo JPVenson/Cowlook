@@ -26,6 +26,9 @@ public sealed partial class EventPeek
     [Parameter] public EventCallback Opened { get; set; }
     [Parameter] public EventCallback TimeRequested { get; set; }
     [Parameter] public EventCallback<string> Answered { get; set; }
+
+    /// <summary>Somebody wants to ask the organiser for another time.</summary>
+    [Parameter] public EventCallback Proposed { get; set; }
     [Parameter] public EventCallback<KeyboardEventArgs> KeyPressed { get; set; }
 
     private EventDetail? Detail { get; set; }

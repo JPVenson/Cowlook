@@ -179,6 +179,15 @@ internal sealed class MessageComposer(HtmlPipeline pipeline) : IMessageComposer
             body = new MultipartAlternative { body, rich };
         }
 
+        if (message.Calendar is { } calendar)
+        {
+            // The last of the alternatives is the one a program prefers if it can.
+            var part = CreateText("calendar", calendar.Text);
+            part.ContentType.Parameters["method"] = calendar.Method;
+            body = body is MultipartAlternative alternative ? alternative : new MultipartAlternative { body };
+            ((MultipartAlternative)body).Add(part);
+        }
+
         if (parts.Attached.Count == 0)
         {
             return body;

@@ -63,7 +63,7 @@
     }
     else if (reading is not null)
     {
-        <EventView Detail="reading" Closed="CloseFormAsync" Edited="() => EditAsync(CalendarItem.From(reading.Summary), null)" Answered="answer => AnswerAsync(reading.Summary, answer)" @key="reading" />
+        <EventView Detail="reading" Closed="CloseFormAsync" Edited="() => EditAsync(CalendarItem.From(reading.Summary), null)" Answered="answer => AnswerAsync(reading.Summary, answer)" Proposed="() => ProposeAsync(CalendarItem.From(reading.Summary))" @key="reading" />
     }
 </div>
 @if (showsJump)
@@ -83,7 +83,7 @@
 @if (Peeked is { } peeked && peekAnchor is not null)
 {
     <EventPeek Item="peeked" Anchor="@peekAnchor" Closed="ClosePeek" Edited="scope => EditAsync(peeked, scope)" Deleted="scope => DeleteAsync(peeked, scope)" Opened="() => ReadAsync(peeked)"
-               TimeRequested="() => ChangeTimeAsync(peeked)" Answered="answer => AnswerAsync(peeked.Event, answer)" KeyPressed="args => HandleEventKeyAsync(peeked, args)" @key="peekAnchor" />
+               TimeRequested="() => ChangeTimeAsync(peeked)" Answered="answer => AnswerAsync(peeked.Event, answer)" Proposed="() => ProposeAsync(peeked)" KeyPressed="args => HandleEventKeyAsync(peeked, args)" @key="peekAnchor" />
 }
 @if (menuOf is { } target)
 {

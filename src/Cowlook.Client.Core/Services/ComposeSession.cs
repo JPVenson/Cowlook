@@ -23,6 +23,9 @@ public sealed class ComposeSession
     public string Html => Content.Html;
     public string Importance => Content.Importance;
     public bool IsPlainText => Content.IsPlainText;
+
+    /// <summary>The message carries another time for a meeting.</summary>
+    public bool HasProposal => Draft.HasProposal;
     public IReadOnlyList<DraftAttachment> Attachments { get; internal set; } = [];
     public IReadOnlyList<UploadItem> Uploads => _uploads;
 

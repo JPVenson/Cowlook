@@ -263,7 +263,8 @@ body { margin: 0; }
     overflow-wrap: anywhere;
 }
 
-.cl-detail h2 { margin: 0 0 16px; font-size: 21px; }
+/* A dialog that a message opens lies above it but belongs to it, and has a look of its own. */
+.cl-detail h2:not(.cl-text-dialog *) { margin: 0 0 16px; font-size: 21px; }
 .cl-subject-line { display: flex; align-items: flex-start; gap: 10px; }
 .cl-subject-line h2 { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
 .cl-close-message { flex: none; margin-block-start: -4px; }
@@ -280,8 +281,8 @@ body { margin: 0; }
 .cl-message-header time { margin-inline-start: auto; align-self: start; }
 .cl-body { font-size: 15px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cl-detail .cl-body { border-block-start: 1px solid var(--cl-stroke); margin: 0 20px; padding-block: 24px 36px; }
-.cl-detail footer { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 20px 20px; }
-.cl-detail footer button:not([role^="menuitem"]) { color: var(--cl-accent); border: 1px solid var(--cl-stroke); }
+.cl-detail footer:not(.cl-text-dialog *) { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 20px 20px; }
+.cl-detail footer button:not([role^="menuitem"], .cl-text-dialog *) { color: var(--cl-accent); border: 1px solid var(--cl-stroke); }
 .cl-workspace .cl-empty {
     block-size: 100%;
     display: grid;
@@ -438,7 +439,7 @@ body { margin: 0; }
     .cl-message-header > div { flex-basis: calc(100% - 100px); }
     .cl-message-side { flex: 1 1 100%; }
     .cl-detail .cl-body { margin-inline: 14px; }
-    .cl-detail footer { padding-inline: 14px; }
+    .cl-detail footer:not(.cl-text-dialog *) { padding-inline: 14px; }
 }
 
 @media (pointer: coarse) {

@@ -35,6 +35,8 @@ public sealed record OutgoingMessage
 
     public IReadOnlyList<OutgoingAttachment> Attachments { get; init; } = [];
 
+    public OutgoingCalendar? Calendar { get; init; }
+
     /// <summary>The Message-ID of the original. A malformed one is left out, because its sender chose it.</summary>
     public string? InReplyTo { get; init; }
 

@@ -187,6 +187,64 @@ public sealed class InvitationTests(CowlookServer server)
 
     private Task<InvitationCard> GetAsync(GroupwareClient client, Guid id) => client.GetAsync($"messages/{id}/invitation?zone=Europe/Berlin", Contract.InvitationCard);
 
+    [Fact]
+    public async Task Somebody_who_is_invited_writes_to_the_organiser_about_another_time()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var me = client.User.Address;
+        var invitation = await DeliverAsync(client, Invitations.Letter("REQUEST", me, "meeting", "Budget", sequence: 2));
+        var proposal = new TimeProposal(GroupwareClient.At("2027-01-06T14:00:00"), GroupwareClient.At("2027-01-06T15:00:00"), "Europe/Berlin", InvitationMessageId: invitation);
+        var draft = await ComposeCalls.CreateAsync(client.Browser, new("new", Subject: "Another time", Text: "Wednesday would suit me", Proposal: proposal));
+        Assert.Equal((true, me, "ben@example.org"), (draft.HasProposal, draft.From.Address, Assert.Single(draft.To).Address));
+
+        // What the person writes besides changes nothing of the suggestion.
+        draft = await ComposeCalls.SaveAsync(client.Browser, draft, ComposeCalls.ContentOf(draft) with { Html = "<p>Or later</p>" });
+        Assert.True(draft.HasProposal);
+        await ComposeCalls.WaitAsync(client.Browser, (await ComposeCalls.SendAsync(client.Browser, draft)).Id, Cowlook.Core.Repositories.SendStates.Done);
+        var sent = await MimeMessage.LoadAsync(new MemoryStream(System.Text.Encoding.Latin1.GetBytes(Assert.Single(server.Submission.Received, message => message.From == me).Data)), _token);
+        Assert.Equal("Or later", sent.TextBody!.Trim());
+        var part = Assert.IsType<TextPart>(Assert.IsType<MultipartAlternative>(sent.Body)[^1]);
+        Assert.Equal(("text/calendar", "COUNTER"), (part.ContentType.MimeType, part.ContentType.Parameters["method"]));
+        Assert.Contains("SEQUENCE:2\n", part.Text.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("DTSTART;TZID=Europe/Berlin:20270106T140000\n", part.Text.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+
+        // The same from the calendar, once the event is there. Whoever is not invited cannot ask.
+        var card = await AnswerAsync(client, invitation, "tentative");
+        Assert.True((await ComposeCalls.CreateAsync(client.Browser, new("new", Proposal: proposal with { InvitationMessageId = null, EventId = card.EventId }))).HasProposal);
+        var own = await client.CreateEventAsync(new(GroupwareClient.At("2027-01-07T10:00:00"), GroupwareClient.At("2027-01-07T11:00:00"), "Mine"));
+        using var refused = await client.SendAsync("POST", "drafts", new("new", Proposal: proposal with { InvitationMessageId = null, EventId = own.Summary.EventId }), Contract.DraftSeed);
+        await refused.AssertProblemAsync(403, ProblemCodes.PermissionDenied);
+    }
+
+    [Fact]
+    public async Task The_organiser_takes_over_a_time_that_an_attendee_suggests()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var me = client.User.Address;
+        await DavServer.Current.PutAsync(me, $"{await client.FindCalendarPathAsync()}own.ics", CalendarSamples.Event("own", "My meeting",
+            lines: [$"ORGANIZER:mailto:{me}", "ATTENDEE;PARTSTAT=ACCEPTED:mailto:ben@example.org", "ATTENDEE;PARTSTAT=ACCEPTED:mailto:cleo@example.org"]));
+        await client.CreateEventAsync(new(GroupwareClient.At("2027-01-06T13:00:00"), GroupwareClient.At("2027-01-06T14:00:00"), "In the way"));
+        await client.SynchronizeAsync();
+        var before = (await client.QueryAsync("2027-01-01T00:00:00Z", "2027-02-01T00:00:00Z")).Items.Single(item => item.Title == "My meeting");
+        var asked = await DeliverAsync(client, Letter("ben@example.org"));
+        var foreign = await DeliverAsync(client, Letter("eve@example.org"));
+        var card = await GetAsync(client, asked);
+        Assert.Equal(("counter", "updated", "2027-01-06T13:30:00", before.DisplayStart, "ben@example.org", false), (card.Method, card.State, card.DisplayStart, card.CurrentStart, card.Attendee!.Address, card.ApplyOnOpen));
+        Assert.Equal(["take", "show"], card.Actions!);
+        Assert.Equal(["In the way"], card.Conflicts!.Select(row => row.Title));
+        Assert.Equal("foreignSender", (await ApplyAsync(client, foreign, "time")).State);
+
+        // The meeting stays in its own zone, whatever the attendee has written.
+        card = await ApplyAsync(client, asked, "time");
+        Assert.Equal(("current", null), (card.State, card.CurrentStart));
+        Assert.Equal(["show"], card.Actions!);
+        var after = (await client.QueryAsync("2027-01-01T00:00:00Z", "2027-02-01T00:00:00Z")).Items.Single(item => item.Title == "My meeting");
+        Assert.Equal(("2027-01-06T13:30:00", "2027-01-06T14:30:00", before.Start.Kind, before.Start.Zone), (after.DisplayStart, after.DisplayEnd, after.Start.Kind, after.Start.Zone));
+        Assert.Equal("current", (await ApplyAsync(client, asked, "time")).State);
+
+        MimeMessage Letter(string attendee) => Invitations.Letter("COUNTER", attendee, "own", "My meeting", ":20270106T123000Z", ":20270106T133000Z", from: attendee, organizer: me, partstat: "TENTATIVE", stamp: "20261221T080000Z");
+    }
+
     private static Task<InvitationCard> AnswerAsync(GroupwareClient client, Guid id, string response) =>
         client.SendAsync("POST", $"messages/{id}/invitation/actions/respond", new(response, "Europe/Berlin"), Contract.InvitationAnswerRequest, Contract.InvitationCard);
 

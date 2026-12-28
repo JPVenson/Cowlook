@@ -67,6 +67,7 @@ public sealed partial class CalendarPage : IDisposable
     [Inject] private IEventSearchService Search { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private ISessionService Session { get; set; } = default!;
+    [Inject] private IComposeService Compose { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
@@ -453,6 +454,23 @@ public sealed partial class CalendarPage : IDisposable
         {
             LeaveForm(anchor);
         }
+    }
+
+    /// <summary>The form for messages is part of the mail page.</summary>
+    private async Task ProposeAsync(CalendarItem item)
+    {
+        ClosePanels();
+        if (await dialogs.AskProposalAsync(item) is not { } wanted)
+        {
+            focusKey = item.Key;
+            return;
+        }
+
+        var seed = Text.Proposal(item.Event.Title, (item.Start, item.End), (wanted.Start, wanted.End), item.Event.IsAllDay, Session.DisplayName, Calendar.Zone,
+            new(item.Event.Start, item.Event.End, Calendar.Zone, item.Event.EventId, item.Event.OccurrenceKey));
+        Navigation.NavigateTo("mail");
+        await Compose.ParkAsync();
+        await Compose.OpenAsync(seed);
     }
 
     private async Task ChangeTimeAsync(CalendarItem item)

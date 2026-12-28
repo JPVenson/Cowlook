@@ -434,6 +434,30 @@ public sealed class EventEditTests
     public void Text_that_cannot_be_read_is_not_edited(string text) =>
         AssertProblem(CalendarEditProblem.Unreadable, () => Samples.Editor.UpdateEvent(text, new() { Title = "x" }, ExceptionHandling.Fail, Samples.Context));
 
+    [Fact]
+    public void A_suggestion_names_the_meeting_the_new_time_and_only_the_one_who_asks()
+    {
+        var zone = NodaTime.DateTimeZoneProviders.Tzdb[Berlin];
+        var times = (EventTime.Zoned(new(2027, 1, 6, 14, 0), zone), EventTime.Zoned(new(2027, 1, 6, 15, 0), zone));
+        var text = Samples.Event("SEQUENCE:3", "DTSTART:20270104T090000Z", "DTEND:20270104T100000Z", "RRULE:FREQ=DAILY;COUNT=5", "SUMMARY:Budget", "DESCRIPTION:Secret", "X-OTHER:1",
+            "ORGANIZER:mailto:boss@example.org", "ATTENDEE;CN=Me;RSVP=TRUE;PARTSTAT=ACCEPTED:mailto:me@example.org", "ATTENDEE:mailto:other@example.org", "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT5M", "END:VALARM");
+        var one = Samples.Editor.CreateProposal(text, "20270105T090000Z", "ME@example.org", times, Samples.Context);
+        foreach (var line in new[] { "METHOD:COUNTER", "SEQUENCE:3", "RECURRENCE-ID:20270105T090000Z", "DTSTART;TZID=Europe/Berlin:20270106T140000", "SUMMARY:Budget", "ORGANIZER:mailto:boss@example.org",
+            "ATTENDEE;CN=Me;PARTSTAT=TENTATIVE:mailto:me@example.org", "X-MS-OLK-ORIGINALSTART:20270105T090000Z", "DTSTAMP:20270102T030405Z" })
+        {
+            Assert.Contains($"{line}\r\n", one, StringComparison.Ordinal);
+        }
+
+        Assert.All(["RRULE:FREQ=DAILY", "Secret", "other@", "VALARM", "X-OTHER"], word => Assert.DoesNotContain(word, one, StringComparison.Ordinal));
+        Assert.Equal((2, 2), (one.Split("BEGIN:VEVENT").Length, one.Split("BEGIN:VTIMEZONE").Length));
+        var read = Samples.Parser.Parse(one, ParseLimits.Mail);
+        Assert.Equal(("COUNTER", 3), (read.Method, Assert.Single(read.Events).Sequence));
+
+        // For all of it the rule belongs to the suggestion.
+        Assert.Contains("RRULE:FREQ=DAILY;COUNT=5\r\n", Samples.Editor.CreateProposal(text, null, "me@example.org", times, Samples.Context), StringComparison.Ordinal);
+        AssertProblem(CalendarEditProblem.AttendeeNotFound, () => Samples.Editor.CreateProposal(text, null, "x@example.org", times, Samples.Context));
+    }
+
     private static string Update(EventPatch patch) => Samples.Editor.UpdateEvent(Series, patch, ExceptionHandling.Fail, Samples.Context);
 
     private static void AssertUpdate(EventPatch patch, params string[] expected) => Assert.Equal(expected, TextDifference.Between(Series, Update(patch)));

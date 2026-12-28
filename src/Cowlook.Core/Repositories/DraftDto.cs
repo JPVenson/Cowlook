@@ -11,6 +11,7 @@ namespace Cowlook.Core.Repositories;
 /// <param name="LockedBy">The send operation that has it at the moment, or null.</param>
 /// <param name="Copy">The copy in the mailbox's Drafts folder, or null.</param>
 /// <param name="IsPlainText">It leaves as text only.</param>
+/// <param name="Proposal">The calendar part in which another time is suggested, or null.</param>
 public sealed record DraftDto(
     Guid Id,
     AccountId AccountId,
@@ -31,4 +32,5 @@ public sealed record DraftDto(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     IReadOnlyList<DraftAttachmentDto> Attachments,
-    bool IsPlainText = false);
+    bool IsPlainText = false,
+    string? Proposal = null);

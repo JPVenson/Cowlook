@@ -39,6 +39,7 @@ internal sealed class MessageBuilder(
                 TextBody = draft.IsPlainText ? plain.ToText(draft.Html) : null,
                 InReplyTo = draft.InReplyTo,
                 References = draft.References,
+                Calendar = draft.Proposal is { } proposal ? new("COUNTER", proposal) : null,
                 Attachments = [.. DraftService.FilesOf(draft).Where(attachment => attachment.ContentId is null || draft.Html.Contains($"{attachment.Id:N}", StringComparison.Ordinal))
                     .Select(attachment => new OutgoingAttachment(attachment.Name, attachment.MediaType, token => OpenAsync(scope, draft, attachment, token)) { ContentId = attachment.ContentId })]
             }, new OutgoingHtmlOptions { PublicUrl = hosting.PublicUrl.AbsoluteUri }, target, cancellationToken);

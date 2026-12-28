@@ -3,7 +3,7 @@
     <Overlay>
         @if (question.Move is { } move)
         {
-            <ChangeTimeDialog Item="move" Answered="AnswerTime" />
+            <ChangeTimeDialog Subject="@Text.TitleOf(move.Event)" Start="move.Start" End="move.End" IsAllDay="move.Event.IsAllDay" IsProposal="question.IsProposal" Answered="AnswerTime" />
         }
         else
         {

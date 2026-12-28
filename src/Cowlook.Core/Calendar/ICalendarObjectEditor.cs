@@ -47,6 +47,13 @@ public interface ICalendarObjectEditor
     string SetResponse(string raw, string? occurrenceKey, string attendeeAddress, ResponseStatus response, EditContext context);
 
     /// <summary>
+    /// Makes the calendar part of a mail in which an attendee asks the organiser for another time (RFC 5546, COUNTER). It names the event
+    /// and the version it answers, the new time, and nobody but the attendee.
+    /// </summary>
+    /// <param name="occurrenceKey">Null for a single event or a whole series.</param>
+    string CreateProposal(string raw, string? occurrenceKey, string attendeeAddress, (EventTime Start, EventTime End) times, EditContext context);
+
+    /// <summary>
     /// Takes over the occurrences that an organiser sent on their own, in place of what the series says about them. Their lines stay as
     /// they came, so the next message can be compared with them.
     /// </summary>

@@ -158,6 +158,20 @@ internal static class CalendarText
         _ => text["Calendar.Source.Problem.other"]
     };
 
+    /// <summary>The message in which somebody asks the organiser for another time. They can change every word of it.</summary>
+    public static DraftSeed Proposal(this MailText text, string? title, (DateTime Start, DateTime End) now, (DateTime Start, DateTime End) wanted, bool isAllDay, string name, string zone, TimeProposal target)
+    {
+        title = string.IsNullOrWhiteSpace(title) ? text["Calendar.NoTitle"] : title;
+        return new("new", Subject: text.Say("Propose.subject", title),
+            Text: text.Say("Propose.text", title, text.When(now.Start, now.End, isAllDay), text.When(wanted.Start, wanted.End, isAllDay), name),
+            Proposal: target with
+            {
+                Start = isAllDay ? EventTimes.On(DateOnly.FromDateTime(wanted.Start)) : EventTimes.At(wanted.Start, zone),
+                End = isAllDay ? EventTimes.On(DateOnly.FromDateTime(wanted.End)) : EventTimes.At(wanted.End, zone),
+                Zone = zone
+            });
+    }
+
     public static string Number(this MailText text, int value) => value.ToString(text.Culture);
 
     private static string Count(this MailText text, string unit, int count) => text.Say(count == 1 ? $"{unit}.1" : unit, count);

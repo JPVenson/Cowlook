@@ -53,20 +53,23 @@ internal sealed record InvitationMessage(
     public bool IsOlder => Item is { } item && StoredItem is { } stored && (item.Sequence < stored.Sequence
         || (item.Sequence == stored.Sequence && item.StampedAt < stored.StampedAt && Changes.Count != 0));
 
-    /// <summary>For an answer: whose it is.</summary>
-    public Model.Attendee? Replying => Method == "REPLY" && Item?.Attendees is [var attendee, ..] ? attendee : null;
+    /// <summary>For an answer or a suggestion: whose it is. Some programs name everybody in a suggestion, so the sender decides.</summary>
+    public Model.Attendee? Replying => Method switch
+    {
+        "REPLY" => Item?.Attendees is [var attendee, ..] ? attendee : null,
+        "COUNTER" => Item?.Attendees.FirstOrDefault(attendee => IsSender(attendee.Address, attendee.SentBy)),
+        _ => null
+    };
 
     /// <summary>Whether the sender is the attendee who answers, or the organiser who cancels.</summary>
-    public bool ComesFromParticipant
-    {
-        get
-        {
-            bool IsSender(string? address, string? sentBy) => Message.Summary.From?.Address is { } from
-                && (from.Equals(address, StringComparison.OrdinalIgnoreCase) || from.Equals(sentBy, StringComparison.OrdinalIgnoreCase));
-            return Method == "REPLY"
-                ? Replying is { } replying && IsSender(replying.Address, replying.SentBy)
-                    && StoredItem?.Attendees.Any(attendee => attendee.Address.Equals(replying.Address, StringComparison.OrdinalIgnoreCase)) == true
-                : StoredItem?.Organizer is { } organizer && IsSender(organizer.Address, organizer.SentBy);
-        }
-    }
+    public bool ComesFromParticipant => Method is "REPLY" or "COUNTER"
+        ? Replying is { } replying && IsSender(replying.Address, replying.SentBy)
+            && StoredItem?.Attendees.Any(attendee => attendee.Address.Equals(replying.Address, StringComparison.OrdinalIgnoreCase)) == true
+        : StoredItem?.Organizer is { } organizer && IsSender(organizer.Address, organizer.SentBy);
+
+    /// <summary>An attendee asks the reader for a time that the meeting does not have yet.</summary>
+    public bool SuggestsTime => Method == "COUNTER" && IsOrganizer && ComesFromParticipant && Changes.Contains("time") && Item!.Sequence >= StoredItem!.Sequence;
+
+    private bool IsSender(string? address, string? sentBy) => Message.Summary.From?.Address is { } from
+        && (from.Equals(address, StringComparison.OrdinalIgnoreCase) || from.Equals(sentBy, StringComparison.OrdinalIgnoreCase));
 }

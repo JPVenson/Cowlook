@@ -383,4 +383,20 @@
   <data name="Calendar.FoundNothing" xml:space="preserve"><value>No event has all of these words.</value></data>
   <data name="Calendar.FoundMany" xml:space="preserve"><value>These are the first {0}. One more word helps to find the right one.</value></data>
   <data name="Calendar.Export" xml:space="preserve"><value>Save as a file</value></data>
+  <data name="Calendar.Propose" xml:space="preserve"><value>Suggest another time…</value></data>
+  <data name="Calendar.Propose.title" xml:space="preserve"><value>Suggest another time</value></data>
+  <data name="Calendar.Propose.confirm" xml:space="preserve"><value>Write to the organiser</value></data>
+  <data name="Calendar.Propose.subject" xml:space="preserve"><value>Another time for “{0}”?</value></data>
+  <data name="Calendar.Propose.text" xml:space="preserve"><value>Hello,
+
+could “{0}” take place at another time?
+
+My suggestion: {2}
+Planned so far: {1}
+
+{3}</value></data>
+  <data name="Calendar.TakeTime" xml:space="preserve"><value>Take this time</value></data>
+  <data name="Calendar.Invitation.suggested" xml:space="preserve"><value>{0} suggests this time. The meeting is planned for {1}.</value></data>
+  <data name="Calendar.Invitation.suggestedNow" xml:space="preserve"><value>The meeting takes place at this time.</value></data>
+  <data name="Calendar.Invitation.suggestedLate" xml:space="preserve"><value>The meeting has been changed since this suggestion.</value></data>
 </root>

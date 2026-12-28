@@ -60,6 +60,12 @@ internal sealed class InvitationService(
                         ? editor.UpdateEventOccurrence(raw, key, cancelled, context)
                         : editor.UpdateEvent(raw, cancelled, Model.ExceptionHandling.Fail, context), cancellationToken);
                     break;
+                case "time" when message.SuggestsTime:
+                    // As if the person had changed the time in the calendar, so everybody else learns of it in the same way.
+                    var (start, end) = (InZoneOf(item.Start, message.StoredItem!.Start), InZoneOf(item.End, message.StoredItem.Start));
+                    await events.ChangeAsync(scope, message.Stored!.Id.Value, new(new() { Start = CalendarTimeDto.From(start).ToContract(), End = CalendarTimeDto.From(end).ToContract() }, request.Zone,
+                        message.Key is null ? "all" : "this", message.Key, Exceptions: "shift"), null, cancellationToken);
+                    break;
                 default:
                     // It has been done before, or it does not fit. The card shows how things are.
                     break;
@@ -68,6 +74,45 @@ internal sealed class InvitationService(
 
         return await GetAsync(scope, messageId, request.Zone, cancellationToken);
     }
+
+    public async Task<PreparedProposal> ProposeAsync(PrincipalScope scope, TimeProposal proposal, CancellationToken cancellationToken)
+    {
+        GroupwareInput.ToZone(proposal.Zone, "proposal/zone");
+        var times = GroupwareInput.ToTimes(proposal.Start, proposal.End, "/proposal");
+        AccountScope account;
+        GroupwareAccountDto info;
+        string text;
+        string? key;
+        Model.CalendarEvent? item;
+        if (proposal.EventId is { } id)
+        {
+            var stored = await items.FindAsync(scope, new(id), cancellationToken) is { IsTask: false } found ? found : throw new ResourceNotFoundException("event");
+            account = new(scope.PrincipalId, stored.AccountId);
+            info = await groupware.FindAsync(account, cancellationToken) ?? throw new ResourceNotFoundException("account");
+            (text, key, item) = (stored.Raw, proposal.OccurrenceKey, EventService.FindItem(objects.Parse(stored.Raw), proposal.OccurrenceKey));
+        }
+        else if (proposal.InvitationMessageId is { } messageId)
+        {
+            var message = await ReadAsync(scope, messageId, cancellationToken);
+            (account, info, text, key, item) = (message.Account, message.Info, message.Text, message.Key, message is { Method: "REQUEST", IsOlder: false } ? message.Item : null);
+        }
+        else
+        {
+            throw GroupwareRefusedException.Invalid("/proposal", "Which meeting is meant?");
+        }
+
+        if (item is not { Organizer: { } organizer } || Model.MyParticipation.Of(item, info.UserAddresses) is not { Role: Model.ParticipationRole.Attendee, Address: { } address })
+        {
+            throw new GroupwareRefusedException(ProblemCodes.PermissionDenied, "Only somebody who is invited can suggest another time.");
+        }
+
+        return new(account, address, new(organizer.Name, organizer.Address),
+            CalendarObjectWriter.Edit(() => editor.CreateProposal(text, key, address, times, writer.ContextFor(info)), "/proposal"));
+    }
+
+    /// <summary>The suggestion may be written in the zone of the attendee. The meeting stays in its own.</summary>
+    private static Model.EventTime InZoneOf(Model.EventTime time, Model.EventTime stored) => stored is { Kind: Model.TimeKind.Zoned, Zone: { } zone } && time.Kind is Model.TimeKind.Zoned or Model.TimeKind.Utc
+        ? stored.WithLocal(time.CoarseInstant.InZone(zone).LocalDateTime) : time;
 
     /// <summary>The address under which the person takes part, in the message or in the calendar.</summary>
     private static string? AddressIn(InvitationMessage message) => message.IsNewer || message.StoredItem is null
@@ -249,6 +294,13 @@ internal sealed class InvitationService(
             "reply" when message.StoredItem.Attendees.Any(person => person.Address.Equals(message.Replying!.Address, StringComparison.OrdinalIgnoreCase) && person.Response == message.Replying.Response) =>
                 ("current", ["show"], false),
             "reply" => ("updated", ["show"], true),
+            "counter" when message.StoredItem is null => ("new", [], false),
+            "counter" when !message.IsOrganizer || !message.ComesFromParticipant => ("foreignSender", [], false),
+
+            // Whoever has taken it over has made a newer version of the meeting, so the time counts before the number.
+            "counter" when !message.Changes.Contains("time") => ("current", ["show"], false),
+            "counter" when item.Sequence < message.StoredItem.Sequence => ("outdated", ["show"], false),
+            "counter" when message.SuggestsTime => ("updated", ["take", "show"], false),
             _ when message.Method == "PUBLISH" && message.StoredItem is null => ("new", ["add"], false),
             _ => (message.StoredItem is null ? "new" : "current", message.StoredItem is null ? [] : new[] { "show" }, false)
         };
@@ -256,10 +308,15 @@ internal sealed class InvitationService(
         return new(method, state, item.Title, item.Location, item.Description, start.ToContract(), end.ToContract(), start.ToDisplay(zone), end.ToDisplay(zone),
             item.Start.Kind == Model.TimeKind.Date, item.Recurrence.ToContract(), item.Organizer is { } organizer ? new(organizer.Name, organizer.Address) : null,
             [.. item.Attendees.Select(attendee => attendee.ToSummary(message.Info.UserAddresses))], isInvited, response?.ToName(), message.Stored?.Id.Value, message.Key,
-            message.Stored?.CalendarId.Value, state == "updated" ? message.Changes : [], message.Replying?.ToSummary(message.Info.UserAddresses),
-            method == "request" && state is not "outdated" ? await FindConflictsAsync(scope, item, zone, cancellationToken) : [],
-            message.CanAct ? actions : [], message.CanAct && appliesOnOpen, message.Info.Replies == Model.SchedulingMode.Server);
+            message.Stored?.CalendarId.Value, state == "updated" ? message.Changes : [], DescribeAttendee(message),
+            (method == "request" && state is not "outdated") || message.SuggestsTime ? await FindConflictsAsync(scope, item, zone, cancellationToken) : [],
+            message.CanAct ? actions : [], message.CanAct && appliesOnOpen, message.Info.Replies == Model.SchedulingMode.Server,
+            message.SuggestsTime ? CalendarTimeDto.From(message.StoredItem!.Start).ToDisplay(zone) : null, message.SuggestsTime ? CalendarTimeDto.From(message.StoredItem!.End).ToDisplay(zone) : null);
     }
+
+    /// <summary>Many servers leave the names out. The sender of the message has one, if it is the same person.</summary>
+    private static AttendeeSummary? DescribeAttendee(InvitationMessage message) => message.Replying?.ToSummary(message.Info.UserAddresses) is not { } attendee ? null
+        : attendee is { Name: null } && message.ComesFromParticipant ? attendee with { Name = message.Message.Summary.From?.Name } : attendee;
 
     private async Task<IReadOnlyList<EventSummary>> FindConflictsAsync(PrincipalScope scope, Model.CalendarEvent item, DateTimeZone zone, CancellationToken cancellationToken)
     {

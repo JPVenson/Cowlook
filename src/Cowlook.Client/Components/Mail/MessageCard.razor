@@ -73,7 +73,7 @@
     {
         @if (Message.HasInvitation)
         {
-            <InvitationPanel MessageId="Message.Id" Written="@(() => Compose.InvokeAsync(new("reply", Message.Id)))" />
+            <InvitationPanel MessageId="Message.Id" Written="@(() => Compose.InvokeAsync(new("reply", Message.Id)))" Proposed="Compose" />
         }
         @if (taskState is { } state)
         {

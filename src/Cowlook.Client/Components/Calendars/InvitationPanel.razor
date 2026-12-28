@@ -34,7 +34,7 @@
                     }
                 </p>
             }
-            else if (card.Actions?.Contains("respond") == true)
+            else if (Can("respond") || Can("take"))
             {
                 <p class="cl-hint">@Text["Calendar.NoConflicts"]</p>
             }
@@ -45,6 +45,14 @@
                     {
                         <button type="button" data-cl-command="@($"calendar.invitation.{answer}")" aria-pressed="@(card.MyResponse == answer ? "true" : "false")" disabled="@Open.IsBusy" @onclick="() => Invitations.RespondAsync(MessageId, answer)">@Text[$"Calendar.Answer.{answer}"]</button>
                     }
+                }
+                @if (Can("respond") && card.DisplayStart is not null && card.Organizer is not null)
+                {
+                    <button type="button" data-cl-command="calendar.invitation.propose" disabled="@Open.IsBusy" @onclick="() => isProposing = true">@Text["Calendar.Propose"]</button>
+                }
+                @if (Can("take"))
+                {
+                    <button type="button" data-cl-command="calendar.invitation.take" disabled="@Open.IsBusy" @onclick="@(() => Invitations.ApplyAsync(MessageId, "time"))">@Text["Calendar.TakeTime"]</button>
                 }
                 @if (Can("add"))
                 {
@@ -82,3 +90,7 @@
         <p class="cl-skeleton"></p>
     }
 </div>
+@if (isProposing && Open.Card is { DisplayStart: { } from, DisplayEnd: { } until } invited)
+{
+    <div class="cl-overlay"><ChangeTimeDialog Subject="@(invited.Title ?? Text["Calendar.NoTitle"])" Start="CalendarItem.Parse(from)" End="CalendarItem.Parse(until)" IsAllDay="invited.IsAllDay" IsProposal Answered="times => ProposeAsync(invited, times)" /></div>
+}

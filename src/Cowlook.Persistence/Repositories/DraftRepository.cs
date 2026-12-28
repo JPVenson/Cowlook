@@ -29,6 +29,7 @@ internal sealed class DraftRepository(CowlookDbContext database) : IDraftReposit
             Subject = draft.Subject,
             Html = draft.Html,
             IsPlainText = draft.IsPlainText,
+            Proposal = draft.Proposal,
             CreatedAt = draft.CreatedAt,
             UpdatedAt = draft.UpdatedAt
         };
@@ -127,7 +128,7 @@ internal sealed class DraftRepository(CowlookDbContext database) : IDraftReposit
         row.Revision, row.LockedBy,
         ToCopy(row), row.CreatedAt, row.UpdatedAt,
         [.. row.Attachments.OrderBy(attachment => attachment.Id).Select(attachment => new DraftAttachmentDto(attachment.Id, attachment.Name, attachment.MediaType,
-            attachment.Size, attachment.ContentId, attachment.SourceId is { } id ? new MessageId(id) : null, attachment.SourcePart))], row.IsPlainText);
+            attachment.Size, attachment.ContentId, attachment.SourceId is { } id ? new MessageId(id) : null, attachment.SourcePart))], row.IsPlainText, row.Proposal);
 
     private IQueryable<DraftEntity> InScope(PrincipalScope scope) => database.Drafts.Where(row => row.Account!.PrincipalId == scope.PrincipalId.Value);
 

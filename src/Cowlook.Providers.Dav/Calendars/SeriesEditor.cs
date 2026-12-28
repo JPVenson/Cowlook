@@ -11,6 +11,9 @@ internal sealed class SeriesEditor
 {
     private static readonly string[] RecurrenceProperties = ["RRULE", "RDATE", "EXDATE", "EXRULE"];
 
+    /// <summary>What an organiser has to know about the event for which another time is suggested.</summary>
+    private static readonly string[] ProposalProperties = ["UID", "RECURRENCE-ID", "SEQUENCE", "SUMMARY", "LOCATION", "ORGANIZER", "DTSTART", "DTEND", "DURATION"];
+
     // Counting the occurrences of a long series for a division may take more steps than drawing a month.
     private static readonly ExpansionLimits Limits = new(20_000, 1_000, TimeSpan.FromSeconds(1));
 
@@ -270,6 +273,39 @@ internal sealed class SeriesEditor
         {
             throw new CalendarEditException(CalendarEditProblem.AttendeeNotFound);
         }
+    }
+
+    /// <summary>Leaves nothing but the suggestion of an attendee. The number of the version stays, because it says what is answered.</summary>
+    public void Propose(string? key, string address, ItemPatch times)
+    {
+        var target = key is null ? _main ?? _exceptions.FirstOrDefault()?.Component ?? throw new CalendarEditException(CalendarEditProblem.Unreadable)
+            : FindException(key) is { } known ? known.Component : CreateException(FindOccurrence(key)).Component;
+        var before = new[] { ("X-MS-OLK-ORIGINALSTART", target.Find("DTSTART")), ("X-MS-OLK-ORIGINALEND", target.Find("DTEND")) };
+        var me = target.FindAll("ATTENDEE").FirstOrDefault(line => string.Equals(ItemReader.ReadAddress(line.Value), address, StringComparison.OrdinalIgnoreCase))
+            ?? throw new CalendarEditException(CalendarEditProblem.AttendeeNotFound);
+        Writer(target).Apply(times, ItemReader.Read(target, _zones), _context);
+
+        var proposal = new ContentComponent(target.Name);
+        foreach (var line in target.Lines.Where(line => ProposalProperties.Contains(line.Name) || (key is null && RecurrenceProperties.Contains(line.Name))))
+        {
+            proposal.Add(line);
+        }
+
+        proposal.Add(ContentLine.Create("DTSTAMP", CalendarValues.FormatInstant(_context.Now)));
+        proposal.Add(me.WithParameter("PARTSTAT", "TENTATIVE").WithoutParameter("RSVP"));
+        foreach (var (name, line) in before.Where(entry => entry.Item2 is not null))
+        {
+            // Outlook shows the old time beside the new one if it finds it here.
+            proposal.Add(ContentLine.Create(name, line!.Value, line.Parameters));
+        }
+
+        _calendar.Components.Where(CalendarObject.IsItem).ToList().ForEach(_calendar.Remove);
+        _calendar.Lines.Where(line => line.Name != "VERSION").ToList().ForEach(_calendar.Remove);
+        _calendar.Set(ContentLine.Create("PRODID", CalendarObject.ProductId));
+        _calendar.Set(ContentLine.Create("METHOD", "COUNTER"));
+        var used = proposal.Lines.Select(line => line.Parameter("TZID")).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        _calendar.Components.Where(component => component.Name == "VTIMEZONE" && !used.Contains(component.Find("TZID")?.Value.Trim() ?? "")).ToList().ForEach(_calendar.Remove);
+        _calendar.Add(proposal);
     }
 
     /// <summary>Copies the exceptions of another object of the same series, with the definitions of their zones.</summary>

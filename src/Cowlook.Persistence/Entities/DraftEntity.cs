@@ -17,6 +17,9 @@ internal sealed class DraftEntity
     public required string Subject { get; set; }
     public required string Html { get; set; }
     public bool IsPlainText { get; set; }
+
+    /// <summary>The calendar part of a message that suggests another time for a meeting.</summary>
+    public string? Proposal { get; init; }
     public short Importance { get; set; }
     public int Revision { get; set; }
     public Guid? LockedBy { get; set; }

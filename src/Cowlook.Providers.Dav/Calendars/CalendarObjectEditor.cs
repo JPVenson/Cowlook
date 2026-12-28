@@ -54,6 +54,13 @@ internal sealed class CalendarObjectEditor(ITimeZoneCatalog catalog, RecurrenceE
         return editor.Write();
     }
 
+    public string CreateProposal(string raw, string? occurrenceKey, string attendeeAddress, (EventTime Start, EventTime End) times, EditContext context)
+    {
+        var editor = Open(raw, context);
+        editor.Propose(occurrenceKey, attendeeAddress, ItemPatch.From(new EventPatch { Times = times }));
+        return editor.Write();
+    }
+
     public string MergeOccurrences(string raw, string message, EditContext context)
     {
         var editor = Open(raw, context);

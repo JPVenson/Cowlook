@@ -383,4 +383,20 @@
   <data name="Calendar.FoundNothing" xml:space="preserve"><value>Kein Termin enthält alle diese Wörter.</value></data>
   <data name="Calendar.FoundMany" xml:space="preserve"><value>Das sind die ersten {0}. Ein weiteres Wort hilft, den richtigen zu finden.</value></data>
   <data name="Calendar.Export" xml:space="preserve"><value>Als Datei speichern</value></data>
+  <data name="Calendar.Propose" xml:space="preserve"><value>Andere Zeit vorschlagen…</value></data>
+  <data name="Calendar.Propose.title" xml:space="preserve"><value>Andere Zeit vorschlagen</value></data>
+  <data name="Calendar.Propose.confirm" xml:space="preserve"><value>Dem Organisator schreiben</value></data>
+  <data name="Calendar.Propose.subject" xml:space="preserve"><value>Andere Zeit für „{0}“?</value></data>
+  <data name="Calendar.Propose.text" xml:space="preserve"><value>Hallo,
+
+könnte „{0}“ zu einer anderen Zeit stattfinden?
+
+Mein Vorschlag: {2}
+Bisher geplant: {1}
+
+{3}</value></data>
+  <data name="Calendar.TakeTime" xml:space="preserve"><value>Diese Zeit übernehmen</value></data>
+  <data name="Calendar.Invitation.suggested" xml:space="preserve"><value>{0} schlägt diese Zeit vor. Geplant ist die Besprechung für {1}.</value></data>
+  <data name="Calendar.Invitation.suggestedNow" xml:space="preserve"><value>Die Besprechung findet zu dieser Zeit statt.</value></data>
+  <data name="Calendar.Invitation.suggestedLate" xml:space="preserve"><value>Die Besprechung wurde seit diesem Vorschlag geändert.</value></data>
 </root>

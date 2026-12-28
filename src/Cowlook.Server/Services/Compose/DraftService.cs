@@ -8,6 +8,7 @@ using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Rendering;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Groupware;
 using Cowlook.Server.Services.Mail;
 using Cowlook.Server.Services.Operations;
 using Cowlook.Server.Services.Sync;
@@ -18,7 +19,7 @@ namespace Cowlook.Server.Services.Compose;
 internal sealed partial class DraftService(
     IDraftRepository drafts, IMessageRepository messages, IAccountRepository accounts, ISenderService senders, IMessageContentService contents,
     IQuoteRenderer quotes, IOutgoingHtmlSanitizer sanitizer, IPlainTextConverter plain, ComposeFiles files, StorageGuard storage, DraftCopier copier, IUnitOfWork unitOfWork, IChangeScopeRepository changes,
-    ChangePublisher publisher, HostingOptions hosting, IStringLocalizer<QuoteTexts> texts, TimeProvider clock) : IDraftService
+    ChangePublisher publisher, HostingOptions hosting, IStringLocalizer<QuoteTexts> texts, IInvitationService invitations, TimeProvider clock) : IDraftService
 {
     /// <summary>The copy in the mailbox follows much sooner if nothing is wrong.</summary>
     private static readonly TimeSpan UsualDelay = TimeSpan.FromMinutes(2);
@@ -30,12 +31,17 @@ internal sealed partial class DraftService(
         var options = await senders.GetOptionsAsync(scope, cancellationToken);
         if (seed.MessageId is not { } messageId)
         {
-            var account = (await accounts.ListAsync(scope, cancellationToken)).First(account => account.IsPrimary).Scope;
+            var proposal = seed.Proposal is { } wanted ? await invitations.ProposeAsync(scope, wanted, cancellationToken) : null;
+            var account = proposal?.Account ?? (await accounts.ListAsync(scope, cancellationToken)).First(account => account.IsPrimary).Scope;
             var sender = options.Identities.FirstOrDefault(identity => identity.AccountId == account.AccountId.Value && identity.IsDefault) ?? options.Identities[0];
+
+            // The organiser knows the person by the address that was invited.
+            sender = proposal is null || proposal.Attendee.Equals(sender.Address, StringComparison.OrdinalIgnoreCase) ? sender
+                : options.Identities.FirstOrDefault(identity => identity.Address.Equals(proposal.Attendee, StringComparison.OrdinalIgnoreCase)) ?? sender with { Address = proposal.Attendee };
             var signature = options.Signatures.FirstOrDefault(signature => signature.Id == sender.SignatureForNew)?.Html;
             return await AddAsync(account, "new", null, null, [], new(sender.DisplayName, sender.Address),
-                [.. (seed.To ?? []).Select(address => new RemoteAddress(address.Name, address.Address))], [], seed.Subject ?? "",
-                (string.IsNullOrWhiteSpace(seed.Text) ? "" : plain.ToHtml(seed.Text)) + (signature is null ? EmptyLine : $"{EmptyLine}{EmptyLine}{Mark(signature, seed)}"), 0, [], null, null, cancellationToken, isPlainText: seed.IsPlainText);
+                proposal is not null ? [proposal.Organizer] : [.. (seed.To ?? []).Select(address => new RemoteAddress(address.Name, address.Address))], [], seed.Subject ?? "",
+                (string.IsNullOrWhiteSpace(seed.Text) ? "" : plain.ToHtml(seed.Text)) + (signature is null ? EmptyLine : $"{EmptyLine}{EmptyLine}{Mark(signature, seed)}"), 0, [], null, null, cancellationToken, isPlainText: seed.IsPlainText, proposal: proposal?.Text);
         }
 
         var original = await messages.FindDetailAsync(scope, new(messageId), cancellationToken) ?? throw new ResourceNotFoundException("message");
@@ -230,7 +236,7 @@ internal sealed partial class DraftService(
         draft.From.ToAddress(), draft.To.ToAddresses(), draft.Cc.ToAddresses(), draft.Bcc.ToAddresses(), draft.Subject,
         ContentReference().Replace(draft.Html, match => Guid.TryParseExact(match.Groups[1].Value, "N", out var id) ? AddressOf(draft.Id, id) : ""),
         MessageMapping.ToImportance(draft.Importance), [.. FilesOf(draft).Select(attachment => ToContract(draft.Id, attachment))], draft.UpdatedAt, draft.LockedBy, addressToCheck, draft.IsPlainText,
-        IsOnlyHere: draft is { Revision: > 1, LockedBy: null } && draft.Copy?.Revision != draft.Revision && draft.UpdatedAt < clock.GetUtcNow() - UsualDelay);
+        IsOnlyHere: draft is { Revision: > 1, LockedBy: null } && draft.Copy?.Revision != draft.Revision && draft.UpdatedAt < clock.GetUtcNow() - UsualDelay, HasProposal: draft.Proposal is not null);
 
     private async Task<Draft> AnswerAsync(PrincipalScope scope, DraftSeed seed, MessageDetailDto original, SenderOptions options, CancellationToken cancellationToken)
     {
@@ -338,11 +344,11 @@ internal sealed partial class DraftService(
 
     private async Task<Draft> AddAsync(AccountScope account, string mode, MessageId? source, string? inReplyTo, IReadOnlyList<string> references, RemoteAddress from,
         IReadOnlyList<RemoteAddress> to, IReadOnlyList<RemoteAddress> cc, string subject, string html, int importance, IReadOnlyList<DraftAttachmentDto> attachments, Guid? id,
-        string? addressToCheck, CancellationToken cancellationToken, DraftCopyDto? copy = null, IReadOnlyList<RemoteAddress>? bcc = null, bool isPlainText = false)
+        string? addressToCheck, CancellationToken cancellationToken, DraftCopyDto? copy = null, IReadOnlyList<RemoteAddress>? bcc = null, bool isPlainText = false, string? proposal = null)
     {
         var now = clock.GetUtcNow();
         var draft = new DraftDto(id ?? Guid.CreateVersion7(), account.AccountId, mode, source, inReplyTo, references, from, to, cc, bcc ?? [], subject,
-            Clean(html, attachments, isPlainText), importance, Revision: 1, LockedBy: null, copy, CreatedAt: now, UpdatedAt: now, attachments, isPlainText);
+            Clean(html, attachments, isPlainText), importance, Revision: 1, LockedBy: null, copy, CreatedAt: now, UpdatedAt: now, attachments, isPlainText, proposal);
         await StoreAsync(account, change =>
         {
             drafts.Add(account, draft, change);

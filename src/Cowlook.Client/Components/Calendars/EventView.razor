@@ -7,6 +7,10 @@
                 <button type="button" data-cl-command="@($"calendar.event.{answer}")" aria-pressed="@(Event.MyResponse == answer ? "true" : "false")" @onclick="() => Answered.InvokeAsync(answer)">@Text[$"Calendar.Answer.{answer}"]</button>
             }
         }
+        @if (Event is { CanRespond: true, Organizer: not null })
+        {
+            <button type="button" data-cl-command="calendar.event.propose" @onclick="Proposed">@Text["Calendar.Propose"]</button>
+        }
         @if (Event.CanEdit)
         {
             <button type="button" class="cl-primary" data-cl-command="calendar.event.edit" @onclick="Edited"><Icon Name="compose" /> @Text["Calendar.Edit"]</button>

@@ -614,6 +614,20 @@ async function checkCalendar(page, engine, screenshot) {
 
     await page.goto(`${base}mail`);
     await row(page, "Lunch on Friday?").click();
+
+    // Another time is suggested in a message to the organiser, which can be written like any other.
+    await command(page, "calendar.invitation.propose").click();
+    await page.locator('.cl-change-time [data-cl-field="startTime"]').fill("17:45");
+    await page.keyboard.press("Tab");
+    await screenshot("invitation-time");
+    await command(page, "dialog.confirm").click();
+    await page.locator(".cl-compose .cl-chip", {hasText: "Dana Okafor"}).waitFor();
+    await page.frameLocator(".cl-editor-frame").locator("body").getByText(/My suggestion: .*17:45/).waitFor();
+    await screenshot("invitation-letter");
+    await command(page, "compose.discard").click();
+    if (await command(page, "dialog.confirm").isVisible()) await command(page, "dialog.confirm").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+    await row(page, "Lunch on Friday?").click();
     await command(page, "calendar.invitation.accepted").click();
     await page.locator('[data-cl-command="calendar.invitation.accepted"][aria-pressed="true"]').waitFor({timeout: 25000});
     await screenshot("invitation");

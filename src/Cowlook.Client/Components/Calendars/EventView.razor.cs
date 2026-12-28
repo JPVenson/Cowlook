@@ -20,6 +20,9 @@ public sealed partial class EventView
     [Parameter] public EventCallback Edited { get; set; }
     [Parameter] public EventCallback<string> Answered { get; set; }
 
+    /// <summary>Somebody wants to ask the organiser for another time.</summary>
+    [Parameter] public EventCallback Proposed { get; set; }
+
     private EventSummary Event => Detail.Summary;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

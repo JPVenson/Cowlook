@@ -16,4 +16,8 @@ public interface IInvitationService
 
     /// <summary>Takes over what the message says without an answer. Doing it again changes nothing.</summary>
     Task<InvitationCard> ApplyAsync(PrincipalScope scope, Guid messageId, InvitationApplyRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Prepares the calendar part in which the person asks the organiser for another time. Nothing changes in the calendar.</summary>
+    /// <exception cref="GroupwareRefusedException">The person is not invited, or organises the meeting.</exception>
+    Task<PreparedProposal> ProposeAsync(PrincipalScope scope, TimeProposal proposal, CancellationToken cancellationToken);
 }

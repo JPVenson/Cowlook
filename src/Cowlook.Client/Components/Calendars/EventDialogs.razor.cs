@@ -63,6 +63,16 @@ public sealed partial class EventDialogs : IDisposable
         }
     }
 
+    /// <summary>Asks for the time somebody suggests to the organiser.</summary>
+    /// <returns>Null if they changed their mind.</returns>
+    public async Task<EventMove?> AskProposalAsync(CalendarItem item)
+    {
+        var question = new Question(Text["Calendar.Propose.title"], null, [], "", null, item, IsProposal: true);
+        Show(question);
+        await question.Answer.Task;
+        return question.Result is { IsNone: false } move ? move : null;
+    }
+
     /// <returns>Whether the event is where it was put.</returns>
     public async Task<bool> MoveAsync(EventMove move)
     {
@@ -197,17 +207,17 @@ public sealed partial class EventDialogs : IDisposable
         question?.Answer.TrySetResult(value);
     }
 
-    private void AnswerTime(EventMove? move)
+    private void AnswerTime((DateTime Start, DateTime End)? times)
     {
-        if (Current is { } question)
+        if (Current is { Move: { } item } question)
         {
-            question.Result = move;
+            question.Result = times is { } chosen ? new(item, chosen.Start, chosen.End) : null;
         }
 
         Answer(null);
     }
 
-    private sealed record Question(string Title, string? Message, IReadOnlyList<DialogChoice> Choices, string ConfirmLabel, string? CancelLabel, CalendarItem? Move = null)
+    private sealed record Question(string Title, string? Message, IReadOnlyList<DialogChoice> Choices, string ConfirmLabel, string? CancelLabel, CalendarItem? Move = null, bool IsProposal = false)
     {
         public TaskCompletionSource<string?> Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public EventMove? Result { get; set; }

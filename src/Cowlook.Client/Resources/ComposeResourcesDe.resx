@@ -229,4 +229,5 @@
   <data name="TableDeleteRow" xml:space="preserve"><value>Zeile löschen</value></data>
   <data name="TableDeleteColumn" xml:space="preserve"><value>Spalte löschen</value></data>
   <data name="TableDelete" xml:space="preserve"><value>Tabelle löschen</value></data>
+  <data name="ProposalHint" xml:space="preserve"><value>Die vorgeschlagene Zeit lässt sich mit einem Klick übernehmen.</value></data>
 </root>

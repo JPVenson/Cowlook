@@ -13,10 +13,10 @@ public sealed class DraftsController(IDraftService drafts, IOutboxService outbox
     [HttpGet]
     public async Task<DraftList> ListAsync([FromQuery] bool onlyHere, CancellationToken cancellationToken) => new(await drafts.ListAsync(Scope, onlyHere, cancellationToken));
 
-    /// <summary>Starts a message: empty, as an answer, or from one in the Drafts folder.</summary>
+    /// <summary>Starts a message: empty, as an answer, from one in the Drafts folder, or to suggest another time for a meeting.</summary>
     [HttpPost, RequestSizeLimit(64 * 1024), EnableRateLimiting(RateLimits.Write)]
     [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.PayloadTooLarge,
-        ProblemCodes.UnsupportedMediaType, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+        ProblemCodes.UnsupportedMediaType, ProblemCodes.PermissionDenied, ProblemCodes.RecurrenceUnsupported, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
     public Task<Draft> CreateAsync([FromBody] DraftSeed seed, CancellationToken cancellationToken) => drafts.CreateAsync(Scope, seed, cancellationToken);
 
     [HttpGet("{draftId:guid}"), Problems(ProblemCodes.NotFound)]
