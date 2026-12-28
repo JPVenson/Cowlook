@@ -182,7 +182,9 @@ internal static partial class ApiRequests
         var draft = await CreateDraftAsync();
         using var file = new ByteArrayContent([1, 2, 3]);
         var attachment = await ReadAsync(browser.PostAsync($"api/v1/drafts/{draft.Id}/attachments?name=own.bin&inline=false", file, token), CowlookJsonContext.Default.DraftAttachment);
-        var waiting = await SendAsync(await SaveAsync("ann@example.org"), undoSeconds: 60);
+
+        // Later than any run of the tests takes, however busy the machine is.
+        var waiting = await SendAsync(await SaveAsync("ann@example.org"), undoSeconds: 0, DateTimeOffset.UtcNow.AddHours(1));
         var unknown = await SendAsync(await SaveAsync("ann@broken.test"), undoSeconds: 0);
         for (var attempt = 0; attempt < 100 && unknown.State != "unknown"; attempt++)
         {
@@ -217,8 +219,8 @@ internal static partial class ApiRequests
             return await ReadAsync(browser.PutAsJsonAsync($"api/v1/drafts/{created.Id}", new(created.From, [new(null, recipient)], [], [], "Own", ""), CowlookJsonContext.Default.DraftContent, token), CowlookJsonContext.Default.Draft);
         }
 
-        Task<OutboxItem> SendAsync(Draft written, int undoSeconds) => ReadAsync(
-            browser.PostAsJsonAsync($"api/v1/drafts/{written.Id}/actions/send", new(written.Etag, undoSeconds), CowlookJsonContext.Default.SendRequest, token), CowlookJsonContext.Default.OutboxItem);
+        Task<OutboxItem> SendAsync(Draft written, int undoSeconds, DateTimeOffset? sendAt = null) => ReadAsync(
+            browser.PostAsJsonAsync($"api/v1/drafts/{written.Id}/actions/send", new(written.Etag, undoSeconds, sendAt), CowlookJsonContext.Default.SendRequest, token), CowlookJsonContext.Default.OutboxItem);
     }
 
     private static async Task<T> ReadAsync<T>(Task<HttpResponseMessage> request, JsonTypeInfo<T> type)

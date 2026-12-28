@@ -205,7 +205,7 @@ public sealed class RetentionTests(CowlookServer server) : IAsyncLifetime
         for (var attempt = 0; ; attempt++)
         {
             item = (await again.GetFromJsonAsync("api/v1/outbox", CowlookJsonContext.Default.OutboxList, _token))!.Items.Single(item => item.Id == waiting.Id);
-            if (item.State != SendStates.Scheduled || attempt == 100)
+            if (item.State is not (SendStates.Scheduled or SendStates.Running) || attempt == 100)
             {
                 break;
             }
