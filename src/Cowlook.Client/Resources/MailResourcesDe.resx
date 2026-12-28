@@ -60,7 +60,6 @@
   <data name="NoResults" xml:space="preserve"><value>Keine passenden Nachrichten</value></data>
   <data name="Reset" xml:space="preserve"><value>Suche und Filter zurücksetzen</value></data>
   <data name="Empty" xml:space="preserve"><value>Dieser Ordner ist leer</value></data>
-  <data name="Select" xml:space="preserve"><value>Nachricht zum Lesen auswählen</value></data>
   <data name="Reply" xml:space="preserve"><value>Antworten</value></data>
   <data name="Forward" xml:space="preserve"><value>Weiterleiten</value></data>
   <data name="To" xml:space="preserve"><value>An</value></data>

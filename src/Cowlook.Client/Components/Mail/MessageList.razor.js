@@ -6,6 +6,10 @@ export function reveal(list) {
     list.querySelector(".cl-row[aria-current]")?.scrollIntoView({ block: "nearest" });
 }
 
+export function focusRow(list, id) {
+    (list.querySelector(`[data-cl-row="${id}"]`) ?? list.querySelector("h1")).focus({ preventScroll: true });
+}
+
 /** Notes which row is the first in sight, and where exactly. */
 export function remember(list) {
     const box = list.querySelector(".cl-rows");

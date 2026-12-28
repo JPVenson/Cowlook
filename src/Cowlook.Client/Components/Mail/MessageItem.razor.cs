@@ -52,7 +52,8 @@ public sealed partial class MessageItem
         : Row.Thread is { Senders.Count: > 1 } thread ? string.Join(", ", thread.Senders)
         : Message.From?.Name ?? Message.From?.Address ?? Text["UnknownSender"];
 
-    private (string Class, string Text)[] Lines => Settings.SenderFirst
+    /// <summary>On a single line the subject needs the room that is left, so the sender comes first there.</summary>
+    private (string Class, string Text)[] Lines => Settings.SenderFirst || Settings.Density == "compact"
         ? [("cl-sender", Person), ("cl-subject", Subject)]
         : [("cl-subject", Subject), ("cl-sender", Person)];
 

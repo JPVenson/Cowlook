@@ -6,8 +6,12 @@
     <div class="cl-settings-cards" role="radiogroup" aria-label="@Text["SettingsDensity"]">
         <ChoiceCard Name="density" Value="roomy" Label="Roomy" Selected="@Settings.Density" Changed="SetDensityAsync" Diagram="▤" />
         <ChoiceCard Name="density" Value="cozy" Label="Cozy" Selected="@Settings.Density" Changed="SetDensityAsync" Diagram="▤" />
-        <ChoiceCard Name="density" Value="compact" Label="Compact" Selected="@Settings.Density" Changed="SetDensityAsync" Diagram="▤" />
+        <ChoiceCard Name="density" Value="compact" Label="Compact" Selected="@Settings.Density" Changed="SetDensityAsync" Diagram="≡" />
     </div>
+    @if (Settings.Density == "compact")
+    {
+        <p class="cl-hint">@Text["SettingsCompactHint"]</p>
+    }
 
     <h2>@Text["SettingsLeading"]</h2>
     <div class="cl-settings-cards" role="radiogroup" aria-label="@Text["SettingsLeading"]">

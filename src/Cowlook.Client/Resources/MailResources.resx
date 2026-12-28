@@ -60,7 +60,6 @@
   <data name="NoResults" xml:space="preserve"><value>No messages match</value></data>
   <data name="Reset" xml:space="preserve"><value>Clear search and filters</value></data>
   <data name="Empty" xml:space="preserve"><value>This folder is empty</value></data>
-  <data name="Select" xml:space="preserve"><value>Select a message to read it</value></data>
   <data name="Reply" xml:space="preserve"><value>Reply</value></data>
   <data name="Forward" xml:space="preserve"><value>Forward</value></data>
   <data name="To" xml:space="preserve"><value>To</value></data>

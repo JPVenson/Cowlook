@@ -58,4 +58,5 @@
   <data name="StorageMessages" xml:space="preserve"><value>Messages: {0}</value></data>
   <data name="StorageLoading" xml:space="preserve"><value>Asking the mail server…</value></data>
   <data name="StorageHint" xml:space="preserve"><value>The mail server counts everything in the mailbox. The sizes of the folders come from the messages cowlook knows.</value></data>
+  <data name="SettingsCompactHint" xml:space="preserve"><value>Each message has one line: sender, subject and the beginning of the text. Of the settings for the preview only “Off” makes a difference, and the sender always comes first.</value></data>
 </root>

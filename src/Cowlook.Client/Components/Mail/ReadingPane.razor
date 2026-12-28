@@ -10,7 +10,10 @@
         {
             <ComposeForm Session="answer" IsInline Closed="Closed" @key="answer.Id" />
         }
-        <h2 tabindex="-1" @ref="subject">@(latest.Subject ?? Text["NoSubject"])</h2>
+        <div class="cl-subject-line">
+            <h2 tabindex="-1" @ref="subject">@(latest.Subject ?? Text["NoSubject"])</h2>
+            <button type="button" class="cl-icon-button cl-close-message" data-cl-command="mail.close" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="MessageClosed"><Icon Name="close" /></button>
+        </div>
         @if (Reading.HasError)
         {
             <p class="cl-error" role="alert">@Text["ReadError"]</p>
@@ -24,13 +27,5 @@
         {
             <p class="cl-list-note" role="status">@Text["LoadingMessages"]</p>
         }
-    }
-    else if (Selection.RowIds.Count > 0)
-    {
-        <div class="cl-empty"><Icon Name="mail" /><p>@string.Format(Text["SelectedCount"], Selection.RowIds.Count)</p></div>
-    }
-    else
-    {
-        <div class="cl-empty"><Icon Name="mail" /><p>@Text["Select"]</p></div>
     }
 </section>

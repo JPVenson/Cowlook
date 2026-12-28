@@ -47,6 +47,9 @@ public sealed partial class MailPage : IAsyncDisposable
 
     private bool IsFullView => Settings.ReadingPosition == "hidden";
 
+    /// <summary>Without a message or a form there is nothing to show, and the list has all the room.</summary>
+    private bool HasPane => Reading.RowId is not null || Writer.Active is not null;
+
     /// <summary>Where there is no room for both, the message or the form is shown in place of the list.</summary>
     private bool IsReading => reading || Writer.Active is not null;
 
@@ -55,6 +58,7 @@ public sealed partial class MailPage : IAsyncDisposable
         Mail.Changed -= Refresh;
         Settings.Changed -= Refresh;
         Writer.Changed -= Refresh;
+        Reading.Changed -= Refresh;
         Shell.Shortcut = null;
         Shell.Report(null);
         Shell.Cover(false);
@@ -76,11 +80,19 @@ public sealed partial class MailPage : IAsyncDisposable
         _ => new(ListHeight: size)
     });
 
+    /// <summary>
+    /// The first click of a double click has opened the pane, and the second one was not on the row any more, because the list got smaller.
+    /// </summary>
+    [JSInvokable]
+    public Task OpenWindowAsync(Guid rowId) =>
+        Mail.LoadedRows.FirstOrDefault(row => row.RowId == rowId) is { } row && list is not null ? list.OpenWindowAsync(row) : Task.CompletedTask;
+
     protected override void OnInitialized()
     {
         Mail.Changed += Refresh;
         Settings.Changed += Refresh;
         Writer.Changed += Refresh;
+        Reading.Changed += Refresh;
         Shell.Shortcut = ShortcutAsync;
         reading = Reading.RowId is not null;
         readingPosition = Settings.ReadingPosition;
@@ -156,6 +168,15 @@ public sealed partial class MailPage : IAsyncDisposable
     {
         reading = false;
         focusAfterRender = () => list?.FocusTitleAsync() ?? ValueTask.CompletedTask;
+    }
+
+    private async Task CloseMessageAsync()
+    {
+        var row = Reading.RowId;
+        await Writer.ParkAsync();
+        Reading.Close();
+        reading = false;
+        focusAfterRender = () => row is { } id && list is not null ? list.FocusRowAsync(id) : ValueTask.CompletedTask;
     }
 
     /// <summary>Applies a command to the ticked rows or to the open one. When the open one leaves the list, its neighbour opens.</summary>
@@ -332,6 +353,9 @@ public sealed partial class MailPage : IAsyncDisposable
                 break;
             case "Escape" when reading && IsFullView:
                 Back();
+                break;
+            case "Escape" when Selection.RowIds.Count == 0 && Reading.RowId is not null && !IsFullView:
+                await CloseMessageAsync();
                 break;
             case "Escape":
                 Selection.Clear();

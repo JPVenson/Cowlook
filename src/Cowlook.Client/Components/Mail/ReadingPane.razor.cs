@@ -8,10 +8,13 @@ namespace Cowlook.Client.Components.Mail;
 public sealed partial class ReadingPane : IDisposable
 {
     [Inject] private IReadingService Reading { get; set; } = default!;
-    [Inject] private ISelectionService Selection { get; set; } = default!;
     [Inject] private IComposeService Compose { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
+    /// <summary>Back to the list, where the message has taken its place.</summary>
     [Parameter] public EventCallback Back { get; set; }
+
+    /// <summary>Somebody does not want to see the message any more.</summary>
+    [Parameter] public EventCallback MessageClosed { get; set; }
 
     /// <summary>Somebody wants to answer or forward a message.</summary>
     [Parameter] public EventCallback<DraftSeed> Write { get; set; }
@@ -22,24 +25,40 @@ public sealed partial class ReadingPane : IDisposable
     [Parameter] public EventCallback<MessageSummary> CreateRule { get; set; }
 
     private ElementReference subject;
+    private bool focusesSubject;
 
     /// <summary>The form fills the pane, unless it answers a message that is shown here.</summary>
     private bool IsWriting => Compose.Active is { } session && !Reading.Messages.Any(message => message.Id == session.SourceMessageId);
 
-    public ValueTask FocusSubjectAsync() => Reading.RowId is null ? ValueTask.CompletedTask : subject.FocusAsync();
+    private bool IsSubjectShown => !IsWriting && Reading.RowId is not null && Reading.Messages.Count > 0;
+
+    /// <summary>Gives the focus to the subject as soon as it is on the screen. It may be drawn only after somebody has asked for it.</summary>
+    public ValueTask FocusSubjectAsync()
+    {
+        focusesSubject = Reading.RowId is not null;
+        StateHasChanged();
+        return ValueTask.CompletedTask;
+    }
 
     public void Dispose()
     {
         Reading.Changed -= Refresh;
-        Selection.Changed -= Refresh;
         Compose.Changed -= Refresh;
     }
 
     protected override void OnInitialized()
     {
         Reading.Changed += Refresh;
-        Selection.Changed += Refresh;
         Compose.Changed += Refresh;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusesSubject && IsSubjectShown)
+        {
+            focusesSubject = false;
+            await subject.FocusAsync();
+        }
     }
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);

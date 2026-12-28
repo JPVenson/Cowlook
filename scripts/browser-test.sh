@@ -12,7 +12,7 @@ mkdir -p "$output"
 container=$(docker create --init --network host --shm-size=1g --user pwuser \
     --mount "type=bind,src=$repository_root/tests/browser/smoke.cjs,dst=/home/pwuser/smoke.cjs,readonly" \
     --workdir /home/pwuser -e "BROWSERS=${BROWSERS:-chromium}" \
-    -e COWLOOK_URL -e COWLOOK_ADDRESS -e COWLOOK_PASSWORD \
+    -e COWLOOK_URL -e COWLOOK_ADDRESS -e COWLOOK_PASSWORD -e STEPS \
     mcr.microsoft.com/playwright:v1.66.1-noble \
     bash -ec 'mkdir out && npm install --ignore-scripts --no-fund --no-audit playwright-core@1.66.1 axe-core@4.10.3 && node smoke.cjs')
 trap 'docker rm --force "$container" >/dev/null' EXIT

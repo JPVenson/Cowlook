@@ -247,6 +247,9 @@ body { margin: 0; }
 }
 
 .cl-detail h2 { margin: 0 0 16px; font-size: 21px; }
+.cl-subject-line { display: flex; align-items: flex-start; gap: 10px; }
+.cl-subject-line h2 { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.cl-close-message { flex: none; margin-block-start: -4px; }
 .cl-detail article {
     border: 1px solid var(--cl-stroke);
     border-radius: var(--cl-radius);
@@ -323,9 +326,28 @@ body { margin: 0; }
         white-space: normal;
     }
 
-    .cl-rows[data-cl-preview="-1"] .cl-other-lines { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .cl-rows[data-cl-preview="-1"] .cl-other-lines > span { display: inline; }
-    .cl-rows[data-cl-preview="-1"] .cl-preview-line::before { content: "\2002–\2002"; }
+    :is(.cl-rows[data-cl-preview="-1"], [data-cl-density="compact"] .cl-rows) .cl-other-lines { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    :is(.cl-rows[data-cl-preview="-1"], [data-cl-density="compact"] .cl-rows) .cl-other-lines > span { display: inline; }
+    :is(.cl-rows[data-cl-preview="-1"], [data-cl-density="compact"] .cl-rows) .cl-preview-line::before { content: "\2002–\2002"; }
+    [data-cl-density="compact"] .cl-rows[data-cl-preview="0"] .cl-other-lines > .cl-preview-line { display: none; }
+    [data-cl-density="compact"] .cl-rows .cl-other-lines > .cl-preview-line { white-space: nowrap; }
+
+    /* Compact: a message is one line, however wide the list is. */
+    [data-cl-density="compact"] .cl-rows .cl-row {
+        grid-template-columns: auto auto clamp(104px, 24%, 230px) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0 9px;
+        min-block-size: 33px;
+        padding: 3px 14px 3px 7px;
+    }
+
+    [data-cl-density="compact"] .cl-rows .cl-row :is(.cl-row-select, .cl-avatar) { grid-row: 1; align-self: center; margin: 0; }
+    [data-cl-density="compact"] .cl-rows .cl-avatar { inline-size: 24px; block-size: 24px; font-size: 10px; }
+    [data-cl-density="compact"] .cl-rows .cl-other-lines { grid-area: 1 / 4; }
+    [data-cl-density="compact"] .cl-rows .cl-row .cl-time { grid-area: 1 / 5; }
+    [data-cl-density="compact"] .cl-rows .cl-row-actions { inset-block: 2px; align-items: center; }
+    [data-cl-density="compact"] .cl-rows .cl-row-actions button { min-block-size: 26px; }
+    [data-cl-density="compact"] .cl-date-group { padding-block: 5px 3px; }
 
     .cl-rows:is([data-cl-leading="checkbox"], [data-cl-leading="none"]) .cl-row .cl-avatar { display: none; }
 
@@ -350,6 +372,11 @@ body { margin: 0; }
 
 /* Where the message opens. Below this width it always takes the place of the list. */
 @media (min-width: 768px) {
+    /* Nothing is open, so nothing takes room from the list. */
+    .cl-columns.cl-pane-closed > :is(.cl-pane, .cl-list-splitter) { display: none; }
+    .cl-columns.cl-pane-closed > .cl-list { flex: 1; }
+    .cl-columns.cl-pane-closed[data-cl-reading-pane="bottom"] { grid-template-rows: minmax(0, 1fr); }
+    .cl-columns[data-cl-settling] > .cl-pane { pointer-events: none; }
     .cl-columns[data-cl-reading-pane="bottom"] {
         display: grid;
         grid-template: minmax(0, var(--cl-list-height, 1fr)) auto minmax(0, 1fr) / auto auto minmax(0, 1fr);
@@ -366,6 +393,7 @@ body { margin: 0; }
     .cl-columns[data-cl-reading-pane="hidden"]:not(.cl-reading) > .cl-pane,
     .cl-columns[data-cl-reading-pane="hidden"].cl-reading > .cl-list { display: none; }
     .cl-workspace [data-cl-reading-pane="hidden"] .cl-back { display: inline-flex; margin-block-end: 12px; padding-inline-start: 0; }
+    .cl-workspace [data-cl-reading-pane="hidden"] .cl-close-message { display: none; }
 }
 
 @media (max-width: 1023px) {
@@ -376,6 +404,7 @@ body { margin: 0; }
 
 @media (max-width: 767px) {
     .cl-workspace .cl-back { display: inline-flex; margin-block-end: 12px; padding-inline-start: 0; }
+    .cl-workspace .cl-close-message { display: none; }
     .cl-columns:not(.cl-reading) .cl-pane, .cl-reading .cl-list { display: none; }
     .cl-list { flex: 1; border: none; }
     .cl-topbar { padding-inline: 10px; gap: 6px; }

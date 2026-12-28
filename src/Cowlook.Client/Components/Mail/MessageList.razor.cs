@@ -55,7 +55,7 @@ public sealed partial class MessageList : IAsyncDisposable
     /// <summary>Only a first guess. The list measures its rows.</summary>
     private float RowHeight => (Settings.Density, Settings.PreviewLines) switch
     {
-        ("compact", > 0) => 72, ("compact", _) => 54, ("roomy", > 0) => 98, ("roomy", _) => 78, (_, > 0) => 86, _ => 66
+        ("compact", _) => 33, ("roomy", > 0) => 98, ("roomy", _) => 78, (_, > 0) => 86, _ => 66
     };
 
     private IReadOnlyList<MenuItem> FilterItems =>
@@ -72,6 +72,13 @@ public sealed partial class MessageList : IAsyncDisposable
     ];
 
     public ValueTask FocusTitleAsync() => title.FocusAsync();
+
+    /// <summary>The row, or the title if it is not there any more.</summary>
+    public async ValueTask FocusRowAsync(Guid rowId)
+    {
+        module ??= new(Script, "./Components/Mail/MessageList.razor.js");
+        await module.RunAsync("focusRow", host, rowId);
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -174,7 +181,7 @@ public sealed partial class MessageList : IAsyncDisposable
         ]);
     }
 
-    private async Task OpenWindowAsync(MessageRow row)
+    public async Task OpenWindowAsync(MessageRow row)
     {
         if (Mail.Folder?.Role != "drafts")
         {

@@ -58,4 +58,5 @@
   <data name="StorageMessages" xml:space="preserve"><value>Nachrichten: {0}</value></data>
   <data name="StorageLoading" xml:space="preserve"><value>Der Mailserver wird gefragt …</value></data>
   <data name="StorageHint" xml:space="preserve"><value>Der Mailserver zählt alles im Postfach. Die Größen der Ordner stammen von den Nachrichten, die cowlook kennt.</value></data>
+  <data name="SettingsCompactHint" xml:space="preserve"><value>Jede Nachricht hat eine Zeile: Absender, Betreff und der Anfang des Textes. Bei der Vorschau macht dann nur „Aus“ einen Unterschied, und der Absender steht immer vorn.</value></data>
 </root>

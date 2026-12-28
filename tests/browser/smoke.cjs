@@ -91,10 +91,38 @@ async function checkViewSettings(page, screenshot) {
     await page.locator(".cl-first-line.cl-subject").first().waitFor({state: "attached"});
     await page.keyboard.press("Escape");
 
+    // Compact: one line for each message, and the sender is first whatever is chosen.
+    await inList("previewLines", "1", "data-cl-preview");
+    await apply("mail", "list", "density", "compact", page.locator('.cl-workspace[data-cl-density="compact"]'));
+    assert.ok(await height() < 36, `${await height()} px for one line`);
+    assert.match(await row.locator(".cl-first-line").getAttribute("class"), /cl-sender/);
+    const middle = async part => { const box = await row.locator(part).boundingBox(); return box.y + box.height / 2; };
+    assert.ok(Math.abs(await middle(".cl-first-line") - await middle(".cl-subject")) < 4, "sender and subject are on one line");
+    await screenshot("compact");
+    await apply("mail", "list", "density", "cozy", page.locator('.cl-workspace[data-cl-density="cozy"]'));
+
+    // Nothing is open, so the list has the whole width. A message takes its room, and gives it back when it is closed.
+    assert.ok(!await detail.isVisible());
+    const wide = (await list.boundingBox()).width;
+    await row.click();
+    await detail.waitFor();
+    assert.ok((await list.boundingBox()).width < wide / 2);
+    await page.keyboard.press("Escape");
+    await detail.waitFor({state: "hidden"});
+    assert.equal(await page.evaluate(() => document.activeElement.className.split(" ")[0]), "cl-row");
+    await row.click();
+    await command(page, "mail.close").click();
+    await detail.waitFor({state: "hidden"});
+    assert.equal((await list.boundingBox()).width, wide);
+
     await inPane("bottom");
+    await row.click();
+    await detail.waitFor();
     const [top, below] = [await list.boundingBox(), await detail.boundingBox()];
     assert.ok(below.y >= top.y + top.height - 1 && Math.abs(below.x - top.x) < 2, "the pane is below the list");
     await screenshot("pane-bottom");
+    await command(page, "mail.close").click();
+    await detail.waitFor({state: "hidden"});
     await inPane("hidden");
     assert.ok(!await detail.isVisible());
     assert.equal(await page.locator(".cl-row[aria-current]").count(), 0);
@@ -439,7 +467,9 @@ async function checkComfort(page, screenshot) {
     await page.keyboard.press("Escape");
 
     const opened = page.context().waitForEvent("page");
-    await row(page, "This week on the coast").dblclick();
+    // At the end of the row, where the message appears between the two clicks.
+    const wide = await row(page, "This week on the coast").boundingBox();
+    await page.mouse.dblclick(wide.x + wide.width - 260, wide.y + 14);
     const other = await opened;
     await other.locator(".cl-message-page .cl-card iframe").waitFor();
     assert.match(other.url(), /\/mail\/message\//);
@@ -557,7 +587,8 @@ async function run(engine) {
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), appearance: () => checkAppearance(page, screenshot)
         };
-        for (const [name, check] of Object.entries(steps)) {
+        const wanted = process.env.STEPS?.split(",");
+        for (const [name, check] of Object.entries(steps).filter(([name]) => !wanted || wanted.includes(name))) {
             step = name;
             await check();
             await page.setViewportSize({width: 1440, height: 920});
