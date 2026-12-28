@@ -72,6 +72,7 @@ internal sealed partial class DraftService(
             Subject = content.Subject,
             Html = Clean(content.Html, draft.Attachments, content.IsPlainText),
             IsPlainText = content.IsPlainText,
+            RequestsReceipt = content.RequestsReceipt,
             Importance = content.Importance switch { "high" => 1, "low" => -1, _ => 0 },
             Revision = draft.Revision + 1,
             UpdatedAt = clock.GetUtcNow()
@@ -236,7 +237,7 @@ internal sealed partial class DraftService(
         draft.From.ToAddress(), draft.To.ToAddresses(), draft.Cc.ToAddresses(), draft.Bcc.ToAddresses(), draft.Subject,
         ContentReference().Replace(draft.Html, match => Guid.TryParseExact(match.Groups[1].Value, "N", out var id) ? AddressOf(draft.Id, id) : ""),
         MessageMapping.ToImportance(draft.Importance), [.. FilesOf(draft).Select(attachment => ToContract(draft.Id, attachment))], draft.UpdatedAt, draft.LockedBy, addressToCheck, draft.IsPlainText,
-        IsOnlyHere: draft is { Revision: > 1, LockedBy: null } && draft.Copy?.Revision != draft.Revision && draft.UpdatedAt < clock.GetUtcNow() - UsualDelay, HasProposal: draft.Proposal is not null);
+        IsOnlyHere: draft is { Revision: > 1, LockedBy: null } && draft.Copy?.Revision != draft.Revision && draft.UpdatedAt < clock.GetUtcNow() - UsualDelay, HasProposal: draft.Proposal is not null, RequestsReceipt: draft.RequestsReceipt);
 
     private async Task<Draft> AnswerAsync(PrincipalScope scope, DraftSeed seed, MessageDetailDto original, SenderOptions options, CancellationToken cancellationToken)
     {
@@ -381,34 +382,24 @@ internal sealed partial class DraftService(
         static string People(IEnumerable<RemoteAddress> people) => string.Join("; ", people.Select(person => person.Name is null ? person.Address : $"{person.Name} <{person.Address}>"));
         var time = original.Message.SentAt ?? original.Message.ReceivedAt;
         time = seed.TimeZone is { } name && TimeZoneInfo.TryFindSystemTimeZoneById(name, out var zone) ? TimeZoneInfo.ConvertTime(time, zone) : time;
-        var before = CultureInfo.CurrentUICulture;
-        var culture = seed.Language switch { "de" => CultureInfo.GetCultureInfo("de-DE"), "en" => CultureInfo.GetCultureInfo("en-GB"), _ => before };
-        try
-        {
-            CultureInfo.CurrentUICulture = culture;
-            return
-            [
-                .. new[]
-                {
-                    new QuoteHeaderLine(texts["From"], original.Message.From is { } from ? People([from]) : ""),
-                    new(texts["Sent"], time.ToString("f", culture)),
-                    new(texts["To"], People(original.To)),
-                    new(texts["Cc"], People(original.Cc)),
-                    new(texts["Subject"], original.Message.Subject ?? "")
-                }.Where(line => line.Value.Length != 0)
-            ];
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = before;
-        }
+        return PersonLanguage.Use<QuoteHeaderLine[]>(seed.Language, culture =>
+        [
+            .. new[]
+            {
+                new QuoteHeaderLine(texts["From"], original.Message.From is { } from ? People([from]) : ""),
+                new(texts["Sent"], time.ToString("f", culture)),
+                new(texts["To"], People(original.To)),
+                new(texts["Cc"], People(original.Cc)),
+                new(texts["Subject"], original.Message.Subject ?? "")
+            }.Where(line => line.Value.Length != 0)
+        ]);
     }
 
     /// <summary>
     /// The address the message was sent to, if the server's own marks prove that it was delivered to this mailbox and not copied in
     /// from elsewhere (architecture/07, section 7).
     /// </summary>
-    private static string? FindDelivery(IReadOnlyDictionary<string, string> headers, string mailbox)
+    internal static string? FindDelivery(IReadOnlyDictionary<string, string> headers, string mailbox)
     {
         var delivered = headers.GetValueOrDefault("Delivered-To")?.Trim('<', '>');
         var original = headers.GetValueOrDefault("X-Original-To")?.Trim('<', '>');

@@ -9,4 +9,8 @@
   <data name="To" xml:space="preserve"><value>To</value></data>
   <data name="Cc" xml:space="preserve"><value>Cc</value></data>
   <data name="Subject" xml:space="preserve"><value>Subject</value></data>
+  <data name="ReceiptSubject" xml:space="preserve"><value>Read: {0}</value></data>
+  <data name="ReceiptText" xml:space="preserve"><value>Your message to {0} with the subject "{1}" was opened.
+
+This does not say that somebody has read or understood it.</value></data>
 </root>

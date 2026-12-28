@@ -15,7 +15,7 @@ internal sealed class MessageContentService(
     IMessageRepository messages, ITrustedSenderRepository trusted, IMessageListService lists, IMailboxEngine engine, MessageCache cache, RenderPool renderer,
     IMessageReader reader, RemoteImageAddress remoteImages, IFolderRepository folders,
     HostingOptions hosting, ContentOptions content, ComposeFiles files,
-    BackEndOptions backEnd, RemoteImageClient outbound) : IMessageContentService
+    BackEndOptions backEnd, RemoteImageClient outbound, ReceiptFinder receipts) : IMessageContentService
 {
     private const long MaxArchive = 1L << 30;
     private const int MaxText = 1024 * 1024;
@@ -42,7 +42,7 @@ internal sealed class MessageContentService(
                 isShown && body.RemoteContent.References.Count != 0, body.RemoteContent.TrackersRemoved,
                 [.. body.LinkWarnings.Select(warning => new LinkNotice(ToName(warning.Reason), warning.Host))],
                 rendered.Content.IsSigned, rendered.Content.IsEncrypted, isTrusted,
-                ListHeaders.IsForged(headers, backEnd.Hostname), ListHeaders.ReadUnsubscribe(headers)),
+                ListHeaders.IsForged(headers, backEnd.Hostname), ListHeaders.ReadUnsubscribe(headers), await receipts.FindAsync(scope, detail, headers, cancellationToken)),
             body.Html, body.Text,
             [.. rendered.Content.Attachments.Select(attachment => new AttachmentSummary(attachment.PartId, attachment.Name, attachment.MediaType, attachment.Size,
                 attachment.IsInline, attachment.MediaType is "image/png" or "image/jpeg" or "image/gif" or "image/webp", PlainText.IsText(attachment.MediaType, attachment.Name)))]);

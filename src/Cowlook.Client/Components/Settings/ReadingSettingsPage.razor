@@ -25,6 +25,15 @@
         }
     </div>
 
+    <h2>@Text["SettingsReceipts"]</h2>
+    <p class="cl-settings-lede">@Text["SettingsReceiptsLede"]</p>
+    <div class="cl-settings-stacked-radios" role="radiogroup" aria-label="@Text["SettingsReceipts"]">
+        @foreach (var (value, label) in ReceiptChoices)
+        {
+            <label><input type="radio" name="receipts" value="@value" checked="@(Settings.Receipts == value)" @onchange="() => Settings.SetReceiptsAsync(value)" /><span>@Text[label]</span></label>
+        }
+    </div>
+
     <h2>@Text["SettingsTrusted"]</h2>
     <p class="cl-settings-lede">@Text["SettingsTrustedLede"]</p>
     @foreach (var address in trusted)

@@ -28,6 +28,7 @@ public static class Routes
     /// <summary>Below a part of a message.</summary>
     public const string AttachmentText = "text";
     public const string MessageUnsubscribe = "actions/unsubscribe";
+    public const string MessageReceipt = "actions/answer-receipt";
     public const string Drafts = "drafts";
     public const string DraftAttachments = "attachments";
     public const string DraftSend = "actions/send";

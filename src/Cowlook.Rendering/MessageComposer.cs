@@ -36,8 +36,35 @@ internal sealed class MessageComposer(HtmlPipeline pipeline) : IMessageComposer
         var html = message.HtmlBody is null ? null : CleanHtml(message, options, parts);
         await OpenAttachmentsAsync(message, html?.ContentIds ?? [], parts, cancellationToken);
         target.Body = CreateBody(message, html?.Html, parts);
-        target.Prepare(EncodingConstraint.SevenBit);
+        return await WriteAsync(target, bcc, destination, cancellationToken);
+    }
 
+    public async Task<ComposedMessage> ComposeReceiptAsync(OutgoingReceipt receipt, Stream destination, CancellationToken cancellationToken)
+    {
+        using var target = CreateHeaders(new()
+        {
+            From = receipt.From, To = [receipt.To], Subject = receipt.Subject, MessageId = receipt.MessageId, Date = receipt.Date, InReplyTo = receipt.OriginalMessageId,
+            References = receipt.OriginalMessageId is { } original ? [original] : []
+        });
+
+        // No automatic reply answers it (RFC 3834).
+        target.Headers.Add("Auto-Submitted", "auto-replied");
+        var notification = new MessageDispositionNotification();
+        notification.Fields.Add("Reporting-UA", "cowlook");
+        notification.Fields.Add("Final-Recipient", $"rfc822;{target.From.Mailboxes.Single().GetAddress(idnEncode: true)}");
+        if (HeaderValues.MessageId(receipt.OriginalMessageId) is { } id)
+        {
+            notification.Fields.Add("Original-Message-ID", $"<{id}>");
+        }
+
+        notification.Fields.Add("Disposition", receipt.IsAutomatic ? "automatic-action/MDN-sent-automatically; displayed" : "manual-action/MDN-sent-manually; displayed");
+        target.Body = new MultipartReport("disposition-notification") { CreateText("plain", receipt.Text), notification };
+        return await WriteAsync(target, [], destination, cancellationToken);
+    }
+
+    private static async Task<ComposedMessage> WriteAsync(MimeMessage target, MailboxAddress[] bcc, Stream destination, CancellationToken cancellationToken)
+    {
+        target.Prepare(EncodingConstraint.SevenBit);
         await using var output = new HashingStream(destination);
         await target.WriteToAsync(Format, output, cancellationToken);
         await output.FlushAsync(cancellationToken);
@@ -79,6 +106,12 @@ internal sealed class MessageComposer(HtmlPipeline pipeline) : IMessageComposer
             var isHigh = message.Importance == OutgoingImportance.High;
             target.Importance = isHigh ? MessageImportance.High : MessageImportance.Low;
             target.XPriority = isHigh ? XMessagePriority.Highest : XMessagePriority.Lowest;
+        }
+
+        if (message.RequestsReceipt)
+        {
+            // Without the name, which nobody needs for a receipt.
+            target.Headers.Add(HeaderId.DispositionNotificationTo, $"<{from.GetAddress(idnEncode: true)}>");
         }
 
         return target;

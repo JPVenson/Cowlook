@@ -41,6 +41,8 @@ public interface IMailRepository
     /// <summary>Leaves a mailing list whose messages allow it with one request.</summary>
     Task UnsubscribeAsync(Guid id, CancellationToken cancellationToken);
 
+    Task AnswerReceiptAsync(Guid id, ReceiptAnswer answer, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<string>> ListTrustedSendersAsync(CancellationToken cancellationToken);
 
     Task DistrustSenderAsync(string address, CancellationToken cancellationToken);

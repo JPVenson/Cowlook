@@ -179,6 +179,16 @@
   <data name="ReadImmediately" xml:space="preserve"><value>Sobald ich sie öffne</value></data>
   <data name="ReadDelayed" xml:space="preserve"><value>Wenn sie einige Sekunden geöffnet waren</value></data>
   <data name="ReadNever" xml:space="preserve"><value>Nur wenn ich es sage</value></data>
+  <data name="ReceiptWanted" xml:space="preserve"><value>{0} möchte wissen, wann Sie diese Nachricht geöffnet haben.</value></data>
+  <data name="ReceiptElsewhere" xml:space="preserve"><value>Die Bestätigung geht an {0}, nicht an den Absender.</value></data>
+  <data name="ReceiptSend" xml:space="preserve"><value>Bestätigung senden</value></data>
+  <data name="ReceiptDecline" xml:space="preserve"><value>Nicht senden</value></data>
+  <data name="ReceiptFailed" xml:space="preserve"><value>Die Bestätigung konnte nicht gesendet werden. Sie können es noch einmal versuchen.</value></data>
+  <data name="SettingsReceipts" xml:space="preserve"><value>Lesebestätigungen</value></data>
+  <data name="SettingsReceiptsLede" xml:space="preserve"><value>Was geschieht, wenn ein Absender wissen möchte, dass Sie eine Nachricht geöffnet haben.</value></data>
+  <data name="ReceiptsAsk" xml:space="preserve"><value>Jedes Mal fragen</value></data>
+  <data name="ReceiptsAlways" xml:space="preserve"><value>Dem Absender ohne Nachfrage eine Bestätigung senden</value></data>
+  <data name="ReceiptsNever" xml:space="preserve"><value>Nie eine senden und nicht fragen</value></data>
   <data name="SettingsAfterRemoval" xml:space="preserve"><value>Nach dem Löschen oder Verschieben der geöffneten Nachricht</value></data>
   <data name="RemovalNext" xml:space="preserve"><value>Nächste Nachricht öffnen</value></data>
   <data name="RemovalPrevious" xml:space="preserve"><value>Vorige Nachricht öffnen</value></data>

@@ -9,4 +9,8 @@ public interface IMessageComposer
     /// <exception cref="ComposeException">A value of the message is unusable. Nothing was written.</exception>
     Task<ComposedMessage> ComposeAsync(
         OutgoingMessage message, OutgoingHtmlOptions options, Stream destination, CancellationToken cancellationToken);
+
+    /// <summary>Writes a receipt in the same way.</summary>
+    /// <exception cref="ComposeException">A value of the receipt is unusable. Nothing was written.</exception>
+    Task<ComposedMessage> ComposeReceiptAsync(OutgoingReceipt receipt, Stream destination, CancellationToken cancellationToken);
 }

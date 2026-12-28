@@ -11753,6 +11753,183 @@
         ]
       }
     },
+    "/api/v1/messages/{messageId}/actions/answer-receipt": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "postMessageReceipt",
+        "parameters": [
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Cowlook-Client",
+            "in": "header",
+            "description": "Build id of the client.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Cowlook-Principal",
+            "in": "header",
+            "description": "The principal the client works for.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptAnswer"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptAnswer"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "`bad-request`, `validation-failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf-rejected`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not-found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`principal-changed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload-too-large`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported-media-type`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`access-ended`, `message-refused`, `provider-refused`, `recipient-refused`, `sender-denied`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate-limited`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal-error`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`provider-unreachable`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/messages/{messageId}/headers": {
       "get": {
         "tags": [
@@ -16656,6 +16833,12 @@
                               "null",
                               "string"
                             ]
+                          },
+                          "receipts": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
                           }
                         }
                       },
@@ -20002,6 +20185,16 @@
                 "$ref": "#/components/schemas/UnsubscribeOption"
               }
             ]
+          },
+          "receipt": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReceiptRequest"
+              }
+            ]
           }
         }
       },
@@ -21836,6 +22029,10 @@
           "hasProposal": {
             "type": "boolean",
             "default": false
+          },
+          "requestsReceipt": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -21924,6 +22121,10 @@
             "default": "normal"
           },
           "isPlainText": {
+            "type": "boolean",
+            "default": false
+          },
+          "requestsReceipt": {
             "type": "boolean",
             "default": false
           }
@@ -26454,6 +26655,47 @@
           },
           "afterRemoval": {
             "type": "string"
+          },
+          "receipts": {
+            "type": "string",
+            "default": "ask"
+          }
+        }
+      },
+      "ReceiptAnswer": {
+        "required": [
+          "send"
+        ],
+        "type": "object",
+        "properties": {
+          "send": {
+            "type": "boolean"
+          },
+          "isAutomatic": {
+            "type": "boolean",
+            "default": false
+          },
+          "language": {
+            "maxLength": 10,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ReceiptRequest": {
+        "required": [
+          "asker",
+          "isFromSender"
+        ],
+        "type": "object",
+        "properties": {
+          "asker": {
+            "$ref": "#/components/schemas/MailAddress"
+          },
+          "isFromSender": {
+            "type": "boolean"
           }
         }
       },

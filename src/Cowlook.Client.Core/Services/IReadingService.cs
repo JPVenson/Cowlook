@@ -45,6 +45,10 @@ public interface IReadingService
     /// <summary>For a file cowlook does something with. Every other one goes from the server to the disk.</summary>
     LocalFile ToFile(Guid messageId, AttachmentSummary attachment);
 
+    /// <summary>Answers a sender who wants a receipt. The message stops asking at once, and asks again if it did not work.</summary>
+    /// <returns>Whether it worked.</returns>
+    Task<bool> AnswerReceiptAsync(Guid messageId, ReceiptAnswer answer);
+
     /// <returns>Whether the sender's server has taken it.</returns>
     Task<bool> UnsubscribeAsync(Guid messageId);
 

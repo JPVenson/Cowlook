@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228184140_AddTimeProposals";
+    public override string LastMigrationId => "20261228195931_AddReceiptRequests";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -947,6 +947,10 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text[]")
                     .HasColumnName("reference_ids");
+
+                b.Property<bool>("RequestsReceipt")
+                    .HasColumnType("boolean")
+                    .HasColumnName("requests_receipt");
 
                 b.Property<int>("Revision")
                     .HasColumnType("integer")

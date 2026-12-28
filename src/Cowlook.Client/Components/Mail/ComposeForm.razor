@@ -72,6 +72,10 @@
             <RecipientField Name="bcc" Label="@Text["Bcc"]" People="Session.Bcc" Others="@([.. Session.To, .. Session.Cc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { Bcc = people }))" Moved="MoveRecipient" @ref="bcc" />
         }
         <div class="cl-subject-row">
+            @if (Session.RequestsReceipt)
+            {
+                <span class="cl-importance cl-receipt" title="@Text["ReceiptRequested"]" role="img" aria-label="@Text["ReceiptRequested"]"><Icon Name="receipt" /></span>
+            }
             <input id="cl-subject" type="text" maxlength="255" autocomplete="off" placeholder="@Text["AddSubject"]" aria-label="@Text["Subject"]" value="@Session.Subject" @oninput="@(args => Compose.Edit(Session, content => content with { Subject = args.Value as string ?? "" }))" />
             @if (Session.Importance != "normal")
             {

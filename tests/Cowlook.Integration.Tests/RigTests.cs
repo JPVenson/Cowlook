@@ -121,6 +121,82 @@ public sealed class RigTests(CowlookServer server)
 
     /// <summary>The same letters go through mailcow's filter and through cowlook's search of old mail. mailcow searches with a full-text index.</summary>
     [Fact]
+    public async Task A_receipt_goes_from_one_person_to_the_other()
+    {
+        var subject = $"Receipt {Guid.NewGuid():N}";
+        await using var rig = await RigInstallation.StartAsync(server);
+        var contract = CowlookJsonContext.Default;
+        using var asker = await OpenAsync("plain@rig.test");
+        using var reader = await OpenAsync("alias@rig.test");
+        try
+        {
+            var draft = await SendAsync(asker, HttpMethod.Post, "drafts", new("new"), contract.DraftSeed, contract.Draft);
+            draft = await SendAsync(asker, HttpMethod.Put, $"drafts/{draft.Id}", new(draft.From, [new(null, "alias@rig.test")], [], [], subject, "<p>Hello</p>", RequestsReceipt: true), contract.DraftContent, contract.Draft);
+            await SendAsync(asker, HttpMethod.Post, $"drafts/{draft.Id}/actions/send", new(draft.Etag, 0), contract.SendRequest, contract.OutboxItem);
+            var received = await WaitForAsync(reader, subject);
+            Assert.Equal((true, "plain@rig.test"), (received.Info.Receipt?.IsFromSender, received.Info.Receipt?.Asker.Address));
+            using (var answered = await reader.PostAsJsonAsync($"api/v1/messages/{received.Message.Summary.Id}/actions/answer-receipt", new(Send: true, Language: "en"), contract.ReceiptAnswer, _token))
+            {
+                Assert.True(answered.IsSuccessStatusCode, await answered.Content.ReadAsStringAsync(_token));
+            }
+
+            Assert.Null((await WaitForAsync(reader, subject)).Info.Receipt);
+            var receipt = await WaitForAsync(asker, $"Read: {subject}");
+            Assert.Equal(("alias@rig.test", null), (receipt.Message.Summary.From?.Address, receipt.Info.Receipt));
+            Assert.Contains("was opened", receipt.Text, StringComparison.Ordinal);
+        }
+        finally
+        {
+            foreach (var browser in new[] { asker, reader })
+            {
+                foreach (var folder in await ListFoldersAsync(browser))
+                {
+                    var found = await SendAsync(browser, HttpMethod.Post, "messages/query", new(new([folder.Id]), new(Subject: subject)), contract.MessageQuery, contract.MessageWindow);
+                    if (found.Items.Count > 0)
+                    {
+                        await SendAsync(browser, HttpMethod.Post, "messages/batch", new(new(MessageIds: [.. found.Items.Select(item => item.Message.Id)], SourceFolderId: folder.Id), new("delete", IsPermanent: true)), contract.MessageBatchRequest, contract.MessageBatchResponse);
+                    }
+                }
+            }
+        }
+
+        async Task<HttpClient> OpenAsync(string mailbox)
+        {
+            var (browser, principal) = await SignInAsync(rig, mailbox);
+            browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+            return browser;
+        }
+
+        async Task<IReadOnlyList<FolderSummary>> ListFoldersAsync(HttpClient browser) =>
+            [.. (await browser.GetFromJsonAsync("api/v1/folders", contract.FolderListResponse, _token))!.Items.Where(folder => folder.Role is "inbox" or "sent" or "trash" or "drafts" or "junk" && !folder.IsShared)];
+
+        async Task<MessageBody> WaitForAsync(HttpClient browser, string wanted)
+        {
+            var inbox = (await ListFoldersAsync(browser)).Single(folder => folder.Role == "inbox").Id;
+            for (var attempt = 0; attempt < 150; attempt++)
+            {
+                var found = await SendAsync(browser, HttpMethod.Post, "messages/query", new(new([inbox]), new(Subject: wanted)), contract.MessageQuery, contract.MessageWindow);
+                if (found.Items.FirstOrDefault(item => item.Message.Subject == wanted) is { } row)
+                {
+                    return (await browser.GetFromJsonAsync($"api/v1/messages/{row.Message.Id}/body", contract.MessageBody, _token))!;
+                }
+
+                await Task.Delay(400, _token);
+            }
+
+            throw new TimeoutException($"\"{wanted}\" did not arrive.");
+        }
+
+        async Task<TAnswer> SendAsync<TRequest, TAnswer>(HttpClient browser, HttpMethod method, string path, TRequest body, JsonTypeInfo<TRequest> requestType, JsonTypeInfo<TAnswer> answerType)
+        {
+            using var request = new HttpRequestMessage(method, $"api/v1/{path}") { Content = JsonContent.Create(body, requestType) };
+            using var response = await browser.SendAsync(request, _token);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+            return (await response.Content.ReadFromJsonAsync(answerType, _token))!;
+        }
+    }
+
+    [Fact]
     public async Task A_rule_finds_in_old_mail_what_mailcows_filter_finds_in_new_mail()
     {
         const string Mailbox = "alias@rig.test";

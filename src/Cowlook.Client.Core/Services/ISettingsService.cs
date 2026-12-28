@@ -58,6 +58,9 @@ public interface ISettingsService
     /// <summary>What opens after the open message has gone: <c>next</c>, <c>previous</c> or <c>list</c>.</summary>
     string AfterRemoval { get; }
 
+    /// <summary>What happens when a sender asks for a receipt: <c>ask</c>, <c>always</c> or <c>never</c>.</summary>
+    string Receipts { get; }
+
     LayoutSettings Layout { get; }
 
     /// <summary>How long a message can be stopped after Send. 0 to 30.</summary>
@@ -102,6 +105,7 @@ public interface ISettingsService
     Task SetCollapsedFoldersAsync(IReadOnlyList<Guid> value);
     Task SetMarkAsReadAsync(string value);
     Task SetAfterRemovalAsync(string value);
+    Task SetReceiptsAsync(string value);
     Task SetLayoutAsync(LayoutSettingsPatch value);
     Task SetUndoSecondsAsync(int value);
     Task SetAlwaysShowBccAsync(bool value);

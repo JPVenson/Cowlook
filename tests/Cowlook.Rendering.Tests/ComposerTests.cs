@@ -32,6 +32,24 @@ public sealed class ComposerTests
         Assert.Null(result.BccHeader);
     }
 
+    [Theory]
+    [InlineData("1@example.net", true)]
+    [InlineData("a b>\r\nBcc: x@example.net", false)]
+    public async Task A_receipt_names_the_original_and_says_who_decided(string original, bool isNamed)
+    {
+        using var stream = new MemoryStream();
+        var result = await Services.Get<IMessageComposer>().ComposeReceiptAsync(new(new("Anna", "anna@m\u00FCller.example"), new("Bob", "bob@example.net"), "Read: \u00DCbersicht", "r@example.org", Simple.Date,
+            "Opened \u00DC", original, IsAutomatic: true), stream, TestContext.Current.CancellationToken);
+        var message = Parse(Encoding.Latin1.GetString(stream.ToArray()));
+        var report = Assert.IsType<MultipartReport>(message.Body);
+        var fields = Assert.IsType<MessageDispositionNotification>(report[1]).Fields;
+        Assert.Equal(("Read: \u00DCbersicht", "Opened \u00DC", 2), (message.Subject, ((TextPart)report[0]).Text.Trim(), report.Count));
+        Assert.Equal(("rfc822;anna@xn--mller-kva.example", isNamed ? "<1@example.net>" : null, "automatic-action/MDN-sent-automatically; displayed"),
+            (fields["Final-Recipient"], fields["Original-Message-ID"], fields["Disposition"]));
+        Assert.Equal((isNamed ? original : null, 0), (message.InReplyTo, message.Bcc.Count));
+        Assert.Equal(["bob@example.net"], result.Recipients);
+    }
+
     [Fact]
     public async Task Hidden_recipients_are_named_in_the_envelope_only()
     {

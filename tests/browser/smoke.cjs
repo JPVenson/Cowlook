@@ -239,6 +239,33 @@ async function checkOrganising(page, screenshot) {
 
 // Reading: a conversation, pictures from the Internet stay away, a forged link is pointed out, nothing foreign runs.
 async function checkReading(page, screenshot) {
+    // Nobody in this mailbox asks for a receipt, so the answer of the server gets such a request.
+    await page.evaluate(() => {
+        const original = window.fetch;
+        window.receiptAnswers = [];
+        window.endReceipts = () => window.fetch = original;
+        window.fetch = async (address, options) => {
+            const path = new URL(address.url ?? address, location.href).pathname;
+            if (path.endsWith("/actions/answer-receipt")) {
+                window.receiptAnswers.push(JSON.parse(new TextDecoder().decode(await new Response(options.body).arrayBuffer())).send);
+                return new Response(null, {status: 204});
+            }
+
+            const response = await original(address, options);
+            if (!path.endsWith("/body")) return response;
+            const body = await response.json();
+            body.info.receipt = {asker: {name: "Dana Okafor", address: "dana@example.org"}, isFromSender: true};
+            return new Response(JSON.stringify(body), {status: 200, headers: {"Content-Type": "application/json"}});
+        };
+    });
+    await row(page, "Lunch on Friday?").click();
+    await command(page, "mail.receipt.send").waitFor();
+    await screenshot("receipt");
+    await command(page, "mail.receipt.send").click();
+    await command(page, "mail.receipt.send").waitFor({state: "detached"});
+    assert.deepEqual(await page.evaluate(() => window.receiptAnswers), [true]);
+    await page.evaluate(() => window.endReceipts());
+
     await row(page, "Harbour project").click();
     const card = page.locator(".cl-card").first();
     await card.frameLocator(".cl-frame").locator("body").getByText("updated figures").waitFor();
@@ -430,11 +457,16 @@ async function checkWriting(page, engine, screenshot) {
     await another.setFiles([{name: "film.bin", mimeType: "application/octet-stream", buffer: Buffer.alloc(9e6)}]);
     await page.locator(".cl-compose .cl-notice", {hasText: "film.bin"}).waitFor();
     assert.equal(await page.locator(".cl-file").count(), 1);
+    await command(page, "compose.more").click();
+    await command(page, "compose.receipt").click();
+    await page.locator(".cl-compose .cl-receipt").waitFor();
     await page.locator('[data-cl-save-state="Saved"]').waitFor();
     await screenshot("compose");
+    await text.click();
     await page.keyboard.press("ControlOrMeta+Enter");
     await command(page, "compose.undoSend").click();
     assert.equal(await page.inputValue("#cl-subject"), subject);
+    await page.locator(".cl-compose .cl-receipt").waitFor();
     assert.match(await text.innerHTML(), new RegExp(`(<b>|bold)[^]*${engine}`));
 
     // It goes on in a window of its own, which closes when the message is sent. This one tells the rest.

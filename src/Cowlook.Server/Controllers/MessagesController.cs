@@ -1,5 +1,6 @@
 using Cowlook.Contracts;
 using Cowlook.Server.Http;
+using Cowlook.Server.Services.Compose;
 using Cowlook.Server.Services.Mail;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -8,7 +9,7 @@ namespace Cowlook.Server.Controllers;
 
 [Route(Routes.ApiPrefix)]
 public sealed class MessagesController(
-    IMessageListService messages, IMessageActionService actions, IMessageContentService contents) : ApiControllerBase
+    IMessageListService messages, IMessageActionService actions, IMessageContentService contents, IReceiptService receipts) : ApiControllerBase
 {
     [HttpPost(Routes.MessageWindow), RequestSizeLimit(32 * 1024)]
     [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
@@ -37,6 +38,15 @@ public sealed class MessagesController(
     public async Task<IActionResult> UnsubscribeAsync(Guid messageId, CancellationToken cancellationToken)
     {
         await contents.UnsubscribeAsync(Scope, messageId, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Sends the receipt somebody has asked for, or keeps the message from asking again.</summary>
+    [HttpPost(Routes.Messages + "/{messageId:guid}/" + Routes.MessageReceipt), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), TakesBody]
+    [Problems(ProblemCodes.NotFound, ProblemCodes.AccessEnded, ProblemCodes.SenderDenied, ProblemCodes.RecipientRefused, ProblemCodes.MessageRefused, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+    public async Task<IActionResult> AnswerReceiptAsync(Guid messageId, [FromBody] ReceiptAnswer answer, CancellationToken cancellationToken)
+    {
+        await receipts.AnswerAsync(Scope, messageId, answer, cancellationToken);
         return NoContent();
     }
 

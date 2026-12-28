@@ -9,6 +9,8 @@ public sealed partial class ReadingSettingsPage
     private static readonly (string Value, string Label)[] ReadChoices = [("immediately", "ReadImmediately"), ("delayed", "ReadDelayed"), ("never", "ReadNever")];
     private static readonly (string Value, string Label)[] RemovalChoices = [("next", "RemovalNext"), ("previous", "RemovalPrevious"), ("list", "RemovalList")];
 
+    private static readonly (string Value, string Label)[] ReceiptChoices = [("ask", "ReceiptsAsk"), ("always", "ReceiptsAlways"), ("never", "ReceiptsNever")];
+
     private IReadOnlyList<string> trusted = [];
 
     [Inject] private ISettingsService Settings { get; set; } = default!;

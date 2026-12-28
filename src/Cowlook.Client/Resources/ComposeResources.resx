@@ -229,5 +229,7 @@
   <data name="TableDeleteRow" xml:space="preserve"><value>Delete row</value></data>
   <data name="TableDeleteColumn" xml:space="preserve"><value>Delete column</value></data>
   <data name="TableDelete" xml:space="preserve"><value>Delete table</value></data>
+  <data name="RequestReceipt" xml:space="preserve"><value>Ask for a read receipt</value></data>
+  <data name="ReceiptRequested" xml:space="preserve"><value>A read receipt is asked for</value></data>
   <data name="ProposalHint" xml:space="preserve"><value>The organiser can take over the suggested time with one click.</value></data>
 </root>

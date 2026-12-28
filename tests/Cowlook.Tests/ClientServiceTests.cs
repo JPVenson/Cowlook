@@ -67,6 +67,27 @@ public sealed class ClientServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_receipt_is_asked_for_until_it_has_left()
+    {
+        var request = new ReceiptRequest(new("Ben", "ben@example.org"), IsFromSender: true);
+        _repository.Body = _ => new(null!, new("ok", false, false, 0, false, 0, [], false, false, false, Receipt: request), "", "", []);
+        var reading = new ReadingService(_repository, _session);
+        var id = Guid.CreateVersion7();
+        reading.GetBody(id);
+        Assert.Equal(request, reading.GetBody(id).Body!.Info.Receipt);
+        _repository.RefusesReceipts = true;
+        Assert.False(await reading.AnswerReceiptAsync(id, new(Send: true)));
+        Assert.Equal(request, reading.GetBody(id).Body!.Info.Receipt);
+        _repository.RefusesReceipts = false;
+        Assert.True(await reading.AnswerReceiptAsync(id, new(Send: true)));
+        Assert.Null(reading.GetBody(id).Body!.Info.Receipt);
+
+        // A second click finds nobody who asks.
+        Assert.True(await reading.AnswerReceiptAsync(id, new(Send: true)));
+        Assert.Equal([true, true], _repository.Receipts);
+    }
+
+    [Fact]
     public async Task A_search_the_mail_server_could_not_do_is_told_and_can_be_stopped()
     {
         await OpenAsync();
@@ -364,6 +385,17 @@ public sealed class ClientServiceTests : IDisposable
         public Task<MessageHeaders> GetHeadersAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<AttachmentText> GetAttachmentTextAsync(Guid id, string partId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<byte[]> GetAttachmentAsync(Guid id, string partId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        /// <summary>Answers to requests for a receipt, and whether the server takes them.</summary>
+        public List<bool> Receipts { get; } = [];
+        public bool RefusesReceipts { get; set; }
+
+        public Task AnswerReceiptAsync(Guid id, ReceiptAnswer answer, CancellationToken cancellationToken)
+        {
+            Receipts.Add(answer.Send);
+            return RefusesReceipts ? Task.FromException(new HttpRequestException("offline")) : Task.CompletedTask;
+        }
+
         public Task TrustSenderAsync(string address, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<Category>> ListCategoriesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();

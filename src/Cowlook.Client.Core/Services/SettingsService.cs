@@ -38,6 +38,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public IReadOnlyList<Guid> CollapsedFolders => _values.Mail.Folders.Collapsed;
     public string MarkAsRead => _values.Mail.Reading.MarkAsRead;
     public string AfterRemoval => _values.Mail.Reading.AfterRemoval;
+    public string Receipts => _values.Mail.Reading.Receipts;
     public LayoutSettings Layout => _values.Mail.Layout;
     public int UndoSeconds => _values.Mail.Compose.UndoSeconds;
     public bool AlwaysShowBcc => _values.Mail.Compose.AlwaysShowBcc;
@@ -66,6 +67,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public Task SetCollapsedFoldersAsync(IReadOnlyList<Guid> value) => SaveFoldersAsync(new(Collapsed: value));
     public Task SetMarkAsReadAsync(string value) => SaveAsync(new(Mail: new(Reading: new(MarkAsRead: value))));
     public Task SetAfterRemovalAsync(string value) => SaveAsync(new(Mail: new(Reading: new(AfterRemoval: value))));
+    public Task SetReceiptsAsync(string value) => SaveAsync(new(Mail: new(Reading: new(Receipts: value))));
     public Task SetLayoutAsync(LayoutSettingsPatch value) => SaveAsync(new(Mail: new(Layout: value)));
     public Task SetUndoSecondsAsync(int value) => SaveComposeAsync(new(UndoSeconds: value));
     public Task SetAlwaysShowBccAsync(bool value) => SaveComposeAsync(new(AlwaysShowBcc: value));

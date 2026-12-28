@@ -77,7 +77,8 @@ public sealed partial class ComposeForm : IAsyncDisposable
         new("compose.plainText", Text["PlainText"], TogglePlainTextAsync, IsChecked: Session.IsPlainText, StartsGroup: true),
         new("compose.importance.high", Text["ImportanceHigh"], () => SetImportance("high"), IsChecked: Session.Importance == "high", StartsGroup: true),
         new("compose.importance.normal", Text["ImportanceNormal"], () => SetImportance("normal"), IsChecked: Session.Importance == "normal"),
-        new("compose.importance.low", Text["ImportanceLow"], () => SetImportance("low"), IsChecked: Session.Importance == "low")
+        new("compose.importance.low", Text["ImportanceLow"], () => SetImportance("low"), IsChecked: Session.Importance == "low"),
+        new("compose.receipt", Text["RequestReceipt"], ToggleReceipt, IsChecked: Session.RequestsReceipt, StartsGroup: true)
     ];
 
     private IReadOnlyList<MenuItem> SignatureItems =>
@@ -281,6 +282,12 @@ public sealed partial class ComposeForm : IAsyncDisposable
         Compose.Edit(Session, content => content with { To = Place(content.To, "to"), Cc = Place(content.Cc, "cc"), Bcc = Place(content.Bcc, "bcc") });
 
         IReadOnlyList<MailAddress> Place(IReadOnlyList<MailAddress> people, string name) => [.. people.Where(other => other != person), .. field == name ? [person] : Array.Empty<MailAddress>()];
+    }
+
+    private Task ToggleReceipt()
+    {
+        Compose.Edit(Session, content => content with { RequestsReceipt = !content.RequestsReceipt });
+        return Task.CompletedTask;
     }
 
     private Task SetImportance(string importance)

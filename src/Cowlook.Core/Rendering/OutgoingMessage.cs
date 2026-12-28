@@ -37,6 +37,9 @@ public sealed record OutgoingMessage
 
     public OutgoingCalendar? Calendar { get; init; }
 
+    /// <summary>Asks the programs of the recipients for a receipt to <see cref="From"/>.</summary>
+    public bool RequestsReceipt { get; init; }
+
     /// <summary>The Message-ID of the original. A malformed one is left out, because its sender chose it.</summary>
     public string? InReplyTo { get; init; }
 

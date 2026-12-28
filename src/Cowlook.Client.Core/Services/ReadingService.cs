@@ -95,6 +95,31 @@ public sealed class ReadingService : IReadingService
 
     public Task DistrustSenderAsync(string address) => TryAsync(token => _repository.DistrustSenderAsync(address, token));
 
+    public async Task<bool> AnswerReceiptAsync(Guid messageId, ReceiptAnswer answer)
+    {
+        if (_bodies.GetValueOrDefault(messageId)?.Body is not { Info.Receipt: { } request } body)
+        {
+            return true;
+        }
+
+        Show(null);
+        if (await TryAsync(token => _repository.AnswerReceiptAsync(messageId, answer, token)))
+        {
+            return true;
+        }
+
+        Show(request);
+        return false;
+
+        void Show(ReceiptRequest? shown)
+        {
+            // It may have been read again meanwhile, for example with its pictures.
+            var now = _bodies.GetValueOrDefault(messageId)?.Body ?? body;
+            _bodies[messageId] = new(now with { Info = now.Info with { Receipt = shown } });
+            Changed?.Invoke();
+        }
+    }
+
     public Task<bool> UnsubscribeAsync(Guid messageId) => TryAsync(token => _repository.UnsubscribeAsync(messageId, token));
 
     public async Task TrustSenderAsync(MessageSummary message)

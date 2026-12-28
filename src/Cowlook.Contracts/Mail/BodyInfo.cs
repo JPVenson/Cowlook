@@ -22,4 +22,5 @@ public sealed record BodyInfo(
     bool IsEncrypted,
     bool IsTrustedSender,
     bool IsForged = false,
-    UnsubscribeOption? Unsubscribe = null);
+    UnsubscribeOption? Unsubscribe = null,
+    ReceiptRequest? Receipt = null);

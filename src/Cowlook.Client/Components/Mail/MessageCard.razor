@@ -115,6 +115,18 @@
             {
                 <p class="cl-notice"><Icon Name="reply" /><span>@Text.Format("RepliesGoTo", answerTo)</span></p>
             }
+            @if (AskingReceipt is { } receipt)
+            {
+                <p class="cl-notice">
+                    <Icon Name="receipt" /><span>@Text.Format("ReceiptWanted", receipt.Asker.Name ?? receipt.Asker.Address) @(receipt.IsFromSender ? "" : Text.Format("ReceiptElsewhere", receipt.Asker.Address))</span>
+                    <button data-cl-command="mail.receipt.send" @onclick="() => AnswerReceiptAsync(true)">@Text["ReceiptSend"]</button>
+                    <button data-cl-command="mail.receipt.decline" @onclick="() => AnswerReceiptAsync(false)">@Text["ReceiptDecline"]</button>
+                </p>
+            }
+            @if (hasReceiptFailed)
+            {
+                <p class="cl-notice cl-warning" role="alert"><Icon Name="important" /><span>@Text["ReceiptFailed"]</span></p>
+            }
             @if (body.Info.Unsubscribe is { } leaving)
             {
                 <p class="cl-notice">

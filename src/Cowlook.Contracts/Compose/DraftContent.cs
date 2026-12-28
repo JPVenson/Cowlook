@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Cowlook.Contracts;
 
 /// <summary>Everything the person can change, as a whole.</summary>
+/// <param name="RequestsReceipt">Asks the recipients to say when they have opened the message. Many programs ignore it, and people can decline.</param>
 /// <param name="IsPlainText">The message leaves as text only. Whatever formatting is in <paramref name="Html"/> is taken out.</param>
 public sealed record DraftContent(
     [Required] MailAddress From,
@@ -12,4 +13,5 @@ public sealed record DraftContent(
     [Required(AllowEmptyStrings = true), StringLength(998)] string Subject,
     [Required(AllowEmptyStrings = true), StringLength(2 * 1024 * 1024)] string Html,
     [AllowedValues("low", "normal", "high")] string Importance = "normal",
-    bool IsPlainText = false);
+    bool IsPlainText = false,
+    bool RequestsReceipt = false);

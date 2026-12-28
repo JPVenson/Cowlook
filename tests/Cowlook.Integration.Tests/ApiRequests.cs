@@ -72,6 +72,7 @@ internal static partial class ApiRequests
         ["deleteSignature"] = new("DELETE signatures/{signatureId}", Ok, IgnoresUnknown: true),
         ["getPeople"] = new("GET people?q=ben"),
         ["deletePerson"] = new("DELETE people/ben@example.org", HttpStatusCode.NoContent),
+        ["postMessageReceipt"] = new("""POST messages/{messageId}/actions/answer-receipt {"send":false}""", HttpStatusCode.NoContent),
         ["postMessageUnsubscribe"] = new("POST messages/{messageId}/actions/unsubscribe", Refusal: HttpStatusCode.UnprocessableEntity),
         ["getCategories"] = new("GET categories"),
         ["putCategories"] = new("""PUT categories {"items":[{"keyword":"team","name":"Team","color":"#0F6CBD"}]}""", Ok),

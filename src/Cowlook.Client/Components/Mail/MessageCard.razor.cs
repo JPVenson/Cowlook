@@ -42,6 +42,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     private ScriptModule? module;
     private bool showsOriginal;
     private bool? hasUnsubscribed;
+    private bool hasReceiptFailed;
     private AttachmentSummary? viewed, read;
     private bool showsDetails;
     private (LocalFile File, bool IsForPeople)? importing;
@@ -55,6 +56,9 @@ public sealed partial class MessageCard : IAsyncDisposable
     private bool HasError { get; set; }
 
     private IReadOnlyList<AttachmentSummary> Files => [.. Body?.Attachments.Where(attachment => !attachment.IsInline) ?? []];
+
+    /// <summary>A receipt the person has to decide about. One to somebody else than the sender is never sent without a question.</summary>
+    private ReceiptRequest? AskingReceipt => Body?.Info.Receipt is { } request && (Settings.Receipts == "ask" || hasReceiptFailed || (Settings.Receipts == "always" && !request.IsFromSender)) ? request : null;
 
     private bool IsInJunk => Mail.Folders.FirstOrDefault(folder => folder.Id == Message.FolderId)?.Role == "junk";
 
@@ -91,7 +95,18 @@ public sealed partial class MessageCard : IAsyncDisposable
         if (IsExpanded)
         {
             (Body, HasError) = Reading.GetBody(Message.Id) is var open ? (open.Body, open.HasError) : default;
+            if (Body?.Info.Receipt is { IsFromSender: true } && Settings.Receipts == "always" && !hasReceiptFailed)
+            {
+                _ = AnswerReceiptAsync(true, isAutomatic: true);
+            }
         }
+    }
+
+    private async Task AnswerReceiptAsync(bool sends, bool isAutomatic = false)
+    {
+        hasReceiptFailed = false;
+        hasReceiptFailed = !await Reading.AnswerReceiptAsync(Message.Id, new(sends, isAutomatic, Text.Culture.TwoLetterISOLanguageName));
+        StateHasChanged();
     }
 
     private static string People(IReadOnlyList<MailAddress> people) =>

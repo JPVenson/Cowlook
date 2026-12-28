@@ -9,6 +9,7 @@ namespace Cowlook.Contracts;
 /// The original was delivered to this address. If the mailbox may send from it, it is the right sender for the answer (D-106).
 /// </param>
 /// <param name="HasProposal">It suggests another time for a meeting, which the organiser can take over.</param>
+/// <param name="RequestsReceipt">The recipients are asked to say when they have opened it.</param>
 /// <param name="IsOnlyHere">The mailbox has had no copy of this version for some minutes, so other devices do not see it.</param>
 /// <param name="IsPlainText">The message leaves as text only. <paramref name="Html"/> has one block for each line then.</param>
 public sealed record Draft(
@@ -30,4 +31,5 @@ public sealed record Draft(
     string? AddressToCheck = null,
     bool IsPlainText = false,
     bool IsOnlyHere = false,
-    bool HasProposal = false);
+    bool HasProposal = false,
+    bool RequestsReceipt = false);

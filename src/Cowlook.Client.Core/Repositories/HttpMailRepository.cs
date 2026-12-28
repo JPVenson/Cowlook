@@ -47,6 +47,9 @@ public sealed class HttpMailRepository(ApiClient api) : IMailRepository
     public Task UnsubscribeAsync(Guid id, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Post, $"{Routes.Messages}/{id}/{Routes.MessageUnsubscribe}", cancellationToken);
 
+    public Task AnswerReceiptAsync(Guid id, ReceiptAnswer answer, CancellationToken cancellationToken) =>
+        api.PostAsync($"{Routes.Messages}/{id}/{Routes.MessageReceipt}", answer, CowlookJsonContext.Default.ReceiptAnswer, cancellationToken);
+
     public async Task<IReadOnlyList<string>> ListTrustedSendersAsync(CancellationToken cancellationToken) =>
         [.. (await api.GetAsync(Routes.TrustedSenders, CowlookJsonContext.Default.TrustedSenderList, cancellationToken)).Items.Select(sender => sender.Address)];
 

@@ -9,7 +9,7 @@ namespace Cowlook.Integration.Tests;
 /// <summary>What a browser asks for while somebody writes.</summary>
 internal static class ComposeCalls
 {
-    public static DraftContent ContentOf(Draft draft) => new(draft.From, draft.To, draft.Cc, draft.Bcc, draft.Subject, draft.Html, draft.Importance, draft.IsPlainText);
+    public static DraftContent ContentOf(Draft draft) => new(draft.From, draft.To, draft.Cc, draft.Bcc, draft.Subject, draft.Html, draft.Importance, draft.IsPlainText, draft.RequestsReceipt);
 
     public static async Task<Draft> WriteAsync(HttpClient browser, string from, string to)
     {

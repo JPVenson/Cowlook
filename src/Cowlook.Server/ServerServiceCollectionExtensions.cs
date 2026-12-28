@@ -139,6 +139,8 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<ISenderService, SenderService>();
         services.AddScoped<IDraftService, DraftService>();
         services.AddScoped<IOutboxService, OutboxService>();
+        services.AddScoped<IReceiptService, ReceiptService>();
+        services.AddScoped<ReceiptFinder>();
         services.AddScoped<IPeopleService, PeopleService>();
         services.AddScoped<MessageBuilder>();
         services.AddScoped<SendJob>();

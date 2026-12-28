@@ -179,6 +179,16 @@
   <data name="ReadImmediately" xml:space="preserve"><value>As soon as I open them</value></data>
   <data name="ReadDelayed" xml:space="preserve"><value>When they have been open for a few seconds</value></data>
   <data name="ReadNever" xml:space="preserve"><value>Only when I say so</value></data>
+  <data name="ReceiptWanted" xml:space="preserve"><value>{0} would like to know when you have opened this message.</value></data>
+  <data name="ReceiptElsewhere" xml:space="preserve"><value>The receipt goes to {0}, not to the sender.</value></data>
+  <data name="ReceiptSend" xml:space="preserve"><value>Send receipt</value></data>
+  <data name="ReceiptDecline" xml:space="preserve"><value>Do not send</value></data>
+  <data name="ReceiptFailed" xml:space="preserve"><value>The receipt could not be sent. You can try again.</value></data>
+  <data name="SettingsReceipts" xml:space="preserve"><value>Read receipts</value></data>
+  <data name="SettingsReceiptsLede" xml:space="preserve"><value>What happens when a sender wants to know that you have opened a message.</value></data>
+  <data name="ReceiptsAsk" xml:space="preserve"><value>Ask me every time</value></data>
+  <data name="ReceiptsAlways" xml:space="preserve"><value>Send a receipt to the sender without asking</value></data>
+  <data name="ReceiptsNever" xml:space="preserve"><value>Never send one, and do not ask</value></data>
   <data name="SettingsAfterRemoval" xml:space="preserve"><value>After deleting or moving the open message</value></data>
   <data name="RemovalNext" xml:space="preserve"><value>Open the next message</value></data>
   <data name="RemovalPrevious" xml:space="preserve"><value>Open the previous message</value></data>

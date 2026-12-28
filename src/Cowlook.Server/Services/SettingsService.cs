@@ -67,7 +67,7 @@ internal sealed class SettingsService(
                     bool.Parse(Value(SettingsCatalog.RemindOfAttachments)),
                     Value(SettingsCatalog.DefaultFormat)),
                 new FolderSettings(Ids(SettingsCatalog.FavouriteFolders), Ids(SettingsCatalog.CollapsedFolders)),
-                new ReadingSettings(Value(SettingsCatalog.MarkAsRead), Value(SettingsCatalog.AfterRemoval)),
+                new ReadingSettings(Value(SettingsCatalog.MarkAsRead), Value(SettingsCatalog.AfterRemoval), Value(SettingsCatalog.Receipts)),
                 new LayoutSettings(Number(SettingsCatalog.FolderWidth), Number(SettingsCatalog.ListWidth), Number(SettingsCatalog.ListHeight))),
             new CalendarSettings(
                 Value(SettingsCatalog.FirstDayOfWeek),

@@ -24,6 +24,7 @@ public static class SettingsCatalog
     public const string CollapsedFolders = "mail.folders.collapsed";
     public const string MarkAsRead = "mail.reading.markAsRead";
     public const string AfterRemoval = "mail.reading.afterRemoval";
+    public const string Receipts = "mail.reading.receipts";
     public const string FolderWidth = "mail.layout.folderWidth";
     public const string ListWidth = "mail.layout.listWidth";
     public const string ListHeight = "mail.layout.listHeight";
@@ -68,6 +69,7 @@ public static class SettingsCatalog
         SettingDefinition.Ids(CollapsedFolders, maximum: 500),
         SettingDefinition.Choice(MarkAsRead, "immediately", "delayed", "never"),
         SettingDefinition.Choice(AfterRemoval, "next", "previous", "list"),
+        SettingDefinition.Choice(Receipts, "ask", "always", "never"),
         SettingDefinition.Integer(FolderWidth, fallback: 0, minimum: 0, maximum: 600),
         SettingDefinition.Integer(ListWidth, fallback: 0, minimum: 0, maximum: 1200),
         SettingDefinition.Integer(ListHeight, fallback: 0, minimum: 0, maximum: 2000),
