@@ -13,3 +13,8 @@ export function watch(host, callback) {
         }
     });
 }
+
+export async function copy(text) {
+    // Without a permission there is nothing to say: the address stands in the title of the chip.
+    await navigator.clipboard?.writeText(text).catch(() => {});
+}

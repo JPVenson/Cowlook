@@ -44,6 +44,10 @@
         <span class="@(Session.SenderState == SenderState.Denied ? "cl-danger" : "")">@string.Format(Text[note], Session.NotedAddress ?? Session.From.Address)</span>
         @if (Session.SenderState is SenderState.Denied or SenderState.Unverified)
         {
+            @if (note == "SenderPlusDenied")
+            {
+                <button type="button" data-cl-command="compose.useWithoutTag" @onclick="() => TakeAsync(WithoutTag)">@string.Format(Text["UseSender"], WithoutTag.Address)</button>
+            }
             @if (Default is { } other && !other.Address.Equals(Session.From.Address, StringComparison.OrdinalIgnoreCase))
             {
                 <button type="button" data-cl-command="compose.useDefaultSender" @onclick="() => TakeAsync(other)">@string.Format(Text["UseSender"], other.Address)</button>

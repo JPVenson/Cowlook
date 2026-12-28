@@ -1,3 +1,4 @@
+using Cowlook.Client.Components.Common;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -19,6 +20,7 @@ public sealed partial class RecipientField : IAsyncDisposable
     private DotNetObjectReference<RecipientField>? reference;
     private ScriptModule? module;
     private ElementReference host, input;
+    private (MailAddress Person, double Left, double Top)? menu;
 
     [Inject] private ISenderService Senders { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
@@ -33,6 +35,9 @@ public sealed partial class RecipientField : IAsyncDisposable
     /// <summary>Whom the other fields have already.</summary>
     [Parameter] public IReadOnlyList<MailAddress> Others { get; set; } = [];
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Somebody wants a person in another field, whose name comes with it.</summary>
+    [Parameter] public EventCallback<(MailAddress Person, string Field)> Moved { get; set; }
 
     private bool IsFocused { get; set; }
 
@@ -66,11 +71,33 @@ public sealed partial class RecipientField : IAsyncDisposable
         }
     }
 
+    private void OpenMenu(MailAddress person, double left, double top) => menu = (person, left, top);
+
+    /// <summary>Fingers have no other button. Pointers get the menu there, and keys with Shift and F10.</summary>
+    private void TapChip(MailAddress person, PointerEventArgs args)
+    {
+        if (args.PointerType == "touch")
+        {
+            OpenMenu(person, args.ClientX, args.ClientY);
+        }
+    }
+
+    private IReadOnlyList<MenuItem> ItemsOf(MailAddress person) =>
+    [
+        new("compose.recipient.edit", Text["Edit"], () => EditAsync(IndexOf(person)), "compose"),
+        new("compose.recipient.remove", Text["Remove"], () => RemoveAsync(IndexOf(person)), "close"),
+        new("compose.recipient.copy", Text["CopyAddress"], () => module?.RunAsync("copy", person.Address) ?? Task.CompletedTask, "note"),
+        .. new[] { ("to", "MoveToTo"), ("cc", "MoveToCc"), ("bcc", "MoveToBcc") }.Where(field => Moved.HasDelegate && field.Item1 != Name)
+            .Select((field, index) => new MenuItem($"compose.recipient.{field.Item1}", Text[field.Item2], () => Moved.InvokeAsync((person, field.Item1)), "move", StartsGroup: index == 0))
+    ];
+
+    private int IndexOf(MailAddress person) => People.Index().First(entry => entry.Item == person).Index;
+
     private static string TitleOf(MailAddress person) => person.Name is null ? person.Address : $"{person.Name} <{person.Address}>";
 
-    private async Task TypeAsync(ChangeEventArgs args)
+    private async Task TypeAsync(string? text)
     {
-        typed = args.Value as string ?? "";
+        typed = text ?? "";
         if (typed.IndexOfAny([',', ';']) >= 0 && typed.Count(sign => sign == '"') % 2 == 0)
         {
             // The part after the last separator is still being typed.

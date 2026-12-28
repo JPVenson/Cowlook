@@ -24,6 +24,9 @@ public sealed partial class SenderField
 
     private MailAddress? Default => Senders.Options.Identities.FirstOrDefault(identity => identity.IsDefault) is { } identity ? new(identity.DisplayName, identity.Address) : null;
 
+    /// <summary>The same address without the tag behind its plus sign, which some servers refuse.</summary>
+    private MailAddress WithoutTag => new(Session.From.Name, Session.From.Address[..Session.From.Address.IndexOf('+', StringComparison.Ordinal)] + Session.From.Address[Session.From.Address.LastIndexOf('@')..]);
+
     /// <summary>The name of an identity comes from the settings. With any other address recipients see what stands here.</summary>
     private bool HasFreeName => Senders.Find(Session.From.Address) is null or { Origin: "remembered" or "listed" };
 

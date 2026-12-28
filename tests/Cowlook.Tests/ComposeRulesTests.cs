@@ -12,7 +12,7 @@ public sealed class ComposeRulesTests
             new(Guid.NewGuid(), Guid.Empty, "sales-2025@example.com", "Old sales", null, "remembered", IsDefault: false, null, null),
             new(Guid.NewGuid(), Guid.Empty, "support@shop.example.com", "Support", null, "user", IsDefault: false, null, null)
         ],
-        [], ["example.com", "shop.example.com"], CanType: true);
+        [], ["example.com", "shop.example.com"], CanType: true, []);
 
     [Theory]
     [InlineData("a@b.org", "a@b.org")]
@@ -50,4 +50,35 @@ public sealed class ComposeRulesTests
         Assert.Equal(["sales@example.com", "sales@shop.example.com", "sales-2025@example.com"], found.Select(sender => sender.Address));
         Assert.Equal("Anna Schmidt", found[0].Name);
     }
+
+    [Fact]
+    public void A_pattern_gives_its_name_to_typed_addresses_and_is_none_itself()
+    {
+        var options = Options with
+        {
+            Identities = [.. Options.Identities,
+                new(Guid.NewGuid(), Guid.Empty, "*@shop.example.com", "The shop", null, "user", false, null, null), new(Guid.NewGuid(), Guid.Empty, "*", "Somebody", null, "user", false, null, null),
+                new(Guid.NewGuid(), Guid.Empty, "old@example.com", "Old", null, "user", false, null, null, IsHidden: true)]
+        };
+        Assert.Equal(("The shop", "Somebody", "Support"), (NameOf("press@shop.example.com"), NameOf("press@other.org"), NameOf("support@shop.example.com")));
+        Assert.DoesNotContain(SenderSuggestions.Create("", options), sender => sender.Address.StartsWith('*') || sender.Address == "old@example.com");
+        Assert.DoesNotContain(SenderSuggestions.Create("Old", options), sender => sender.Name == "Old" && sender.Address == "sales@example.com");
+
+        // Hidden is not forbidden: whoever types it gets it with its name.
+        Assert.Equal("Old", NameOf("old@example.com"));
+
+        string? NameOf(string typed) => SenderSuggestions.Create(typed, options)[0].Name;
+    }
+
+    [Theory]
+    [InlineData("*", true)]
+    [InlineData("*@example.org", true)]
+    [InlineData("a@example.org", true)]
+    [InlineData("*@", false)]
+    [InlineData("a*@example.org", false)]
+    [InlineData("*a@example.org", false)]
+    [InlineData("**@example.org", false)]
+    [InlineData("example.org", false)]
+    public void Only_whole_addresses_can_be_left_open(string text, bool isValid) =>
+        Assert.Equal((isValid, isValid), (new SenderPatternAttribute().IsValid(text), SenderPatterns.IsSender(text)));
 }

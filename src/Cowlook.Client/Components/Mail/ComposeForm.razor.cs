@@ -240,6 +240,16 @@ public sealed partial class ComposeForm : IDisposable
         await editor!.FocusAsync();
     }
 
+    private void MoveRecipient((MailAddress Person, string Field) wanted)
+    {
+        var (person, field) = wanted;
+        showsCc |= field == "cc";
+        showsBcc |= field == "bcc";
+        Compose.Edit(Session, content => content with { To = Place(content.To, "to"), Cc = Place(content.Cc, "cc"), Bcc = Place(content.Bcc, "bcc") });
+
+        IReadOnlyList<MailAddress> Place(IReadOnlyList<MailAddress> people, string name) => [.. people.Where(other => other != person), .. field == name ? [person] : Array.Empty<MailAddress>()];
+    }
+
     private Task SetImportance(string importance)
     {
         Compose.Edit(Session, content => content with { Importance = importance });

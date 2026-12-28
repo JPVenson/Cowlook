@@ -7,7 +7,7 @@ public sealed class SenderService(ISenderRepository repository, ClientSession se
 {
     public event Action? Changed;
 
-    public SenderOptions Options { get; private set; } = new([], [], [], CanType: false);
+    public SenderOptions Options { get; private set; } = new([], [], [], CanType: false, []);
     public bool IsLoaded { get; private set; }
     public bool HasWriteError { get; private set; }
     public string? Problem { get; private set; }
@@ -33,9 +33,12 @@ public sealed class SenderService(ISenderRepository repository, ClientSession se
 
     public Identity? Find(string address) => Options.Identities.FirstOrDefault(identity => identity.Address.Equals(address, StringComparison.OrdinalIgnoreCase));
 
+    public Identity? FindProfile(string address) => Options.Identities.Where(identity => identity.Origin is "system" or "user" && SenderPatterns.Covers(identity.Address, address))
+        .MinBy(identity => identity.Address == "*" ? 2 : SenderPatterns.IsPattern(identity.Address) ? 1 : 0);
+
     public string? FindSignature(string address, bool isReply)
     {
-        var identity = Find(address) ?? Options.Identities.FirstOrDefault(identity => identity.IsDefault);
+        var identity = FindProfile(address) ?? Options.Identities.FirstOrDefault(identity => identity.IsDefault);
         var id = isReply ? identity?.SignatureForReply : identity?.SignatureForNew;
         return Options.Signatures.FirstOrDefault(signature => signature.Id == id)?.Html;
     }

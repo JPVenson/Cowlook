@@ -268,9 +268,15 @@ async function checkWriting(page, engine, screenshot) {
     await page.locator(".cl-compose").waitFor({state: "detached"});
 
     await command(page, "mail.new").click();
-    await page.fill("#cl-to", address);
-    await page.keyboard.press("Tab");
-    await page.locator(".cl-chip").waitFor();
+    // Pasted in one go. One of them goes to another field with its menu, and is taken away there.
+    await page.fill("#cl-to", `${address}, second@example.org, `);
+    await page.locator(".cl-chip", {hasText: "second@"}).click({button: "right"});
+    await screenshot("recipient-menu");
+    await command(page, "compose.recipient.cc").click();
+    await page.locator(".cl-people:has(#cl-cc) .cl-chip", {hasText: "second@"}).focus();
+    await page.keyboard.press("Delete");
+    await page.waitForFunction(() => document.querySelectorAll(".cl-chip").length === 1);
+    assert.equal(await page.inputValue("#cl-to"), "");
     await page.fill("#cl-subject", subject);
     await text.click();
     await page.keyboard.type("Written in ");

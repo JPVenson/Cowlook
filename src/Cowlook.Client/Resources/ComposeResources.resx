@@ -191,4 +191,26 @@
   <data name="PlainTextSwitch" xml:space="preserve"><value>Switch</value></data>
   <data name="ComposeFormat" xml:space="preserve"><value>Format of new messages</value></data>
   <data name="FormatHtml" xml:space="preserve"><value>Formatted (HTML)</value></data>
+  <data name="SenderNotHosted" xml:space="preserve"><value>Mail from {0} is not signed by this server and may be rejected by recipients.</value></data>
+  <data name="SenderPlusDenied" xml:space="preserve"><value>This mail server does not accept {0} with a plus sign.</value></data>
+  <data name="CopyAddress" xml:space="preserve"><value>Copy address</value></data>
+  <data name="MoveToTo" xml:space="preserve"><value>Move to To</value></data>
+  <data name="MoveToCc" xml:space="preserve"><value>Move to Cc</value></data>
+  <data name="MoveToBcc" xml:space="preserve"><value>Move to Bcc</value></data>
+  <data name="GrantsTitle" xml:space="preserve"><value>Addresses the mail server lists for you</value></data>
+  <data name="GrantsNote" xml:space="preserve"><value>The list can be incomplete. Type any address when you write a message, and the mail server decides.</value></data>
+  <data name="AddPattern" xml:space="preserve"><value>Give them a name and a signature</value></data>
+  <data name="AnyAddress" xml:space="preserve"><value>Any address</value></data>
+  <data name="AnyAddressAt" xml:space="preserve"><value>Any address at {0}</value></data>
+  <data name="PatternNote" xml:space="preserve"><value>This applies to every address of this kind that has no entry of its own.</value></data>
+  <data name="HiddenSender" xml:space="preserve"><value>Hidden</value></data>
+  <data name="ShowsSender" xml:space="preserve"><value>Offer this address in the From field</value></data>
+  <data name="SentFolder" xml:space="preserve"><value>Folder for sent copies</value></data>
+  <data name="UsualSentFolder" xml:space="preserve"><value>The usual one</value></data>
+  <data name="Grant.ownAddress" xml:space="preserve"><value>your mailbox</value></data>
+  <data name="Grant.alias" xml:space="preserve"><value>alias</value></data>
+  <data name="Grant.sharedAlias" xml:space="preserve"><value>shared alias</value></data>
+  <data name="Grant.catchAll" xml:space="preserve"><value>catch-all</value></data>
+  <data name="Grant.aliasDomain" xml:space="preserve"><value>alias domain</value></data>
+  <data name="Grant.acl" xml:space="preserve"><value>granted by the administrator</value></data>
 </root>

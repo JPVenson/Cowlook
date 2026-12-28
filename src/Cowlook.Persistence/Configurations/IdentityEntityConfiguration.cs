@@ -24,5 +24,7 @@ internal sealed class IdentityEntityConfiguration : IEntityTypeConfiguration<Ide
         builder.Property(row => row.SignatureForNew).HasColumnName("signature_for_new");
         builder.Property(row => row.SignatureForReply).HasColumnName("signature_for_reply");
         builder.Property(row => row.LastUsedAt).HasColumnName("last_used_at");
+        builder.Property(row => row.SentFolder).HasColumnName("sent_folder");
+        builder.Property(row => row.IsHidden).HasColumnName("is_hidden");
     }
 }

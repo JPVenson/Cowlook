@@ -191,4 +191,26 @@
   <data name="PlainTextSwitch" xml:space="preserve"><value>Wechseln</value></data>
   <data name="ComposeFormat" xml:space="preserve"><value>Format neuer Nachrichten</value></data>
   <data name="FormatHtml" xml:space="preserve"><value>Formatiert (HTML)</value></data>
+  <data name="SenderNotHosted" xml:space="preserve"><value>Mail von {0} wird von diesem Server nicht signiert und kann von Empfängern abgewiesen werden.</value></data>
+  <data name="SenderPlusDenied" xml:space="preserve"><value>Dieser Mailserver nimmt {0} mit einem Pluszeichen nicht an.</value></data>
+  <data name="CopyAddress" xml:space="preserve"><value>Adresse kopieren</value></data>
+  <data name="MoveToTo" xml:space="preserve"><value>Nach An verschieben</value></data>
+  <data name="MoveToCc" xml:space="preserve"><value>Nach Cc verschieben</value></data>
+  <data name="MoveToBcc" xml:space="preserve"><value>Nach Bcc verschieben</value></data>
+  <data name="GrantsTitle" xml:space="preserve"><value>Adressen, die der Mailserver für Sie nennt</value></data>
+  <data name="GrantsNote" xml:space="preserve"><value>Die Liste kann unvollständig sein. Geben Sie beim Schreiben eine beliebige Adresse ein, der Mailserver entscheidet.</value></data>
+  <data name="AddPattern" xml:space="preserve"><value>Name und Signatur dafür festlegen</value></data>
+  <data name="AnyAddress" xml:space="preserve"><value>Jede Adresse</value></data>
+  <data name="AnyAddressAt" xml:space="preserve"><value>Jede Adresse bei {0}</value></data>
+  <data name="PatternNote" xml:space="preserve"><value>Das gilt für jede solche Adresse, die keinen eigenen Eintrag hat.</value></data>
+  <data name="HiddenSender" xml:space="preserve"><value>Ausgeblendet</value></data>
+  <data name="ShowsSender" xml:space="preserve"><value>Diese Adresse im Feld Von anbieten</value></data>
+  <data name="SentFolder" xml:space="preserve"><value>Ordner für gesendete Kopien</value></data>
+  <data name="UsualSentFolder" xml:space="preserve"><value>Der übliche</value></data>
+  <data name="Grant.ownAddress" xml:space="preserve"><value>Ihr Postfach</value></data>
+  <data name="Grant.alias" xml:space="preserve"><value>Alias</value></data>
+  <data name="Grant.sharedAlias" xml:space="preserve"><value>gemeinsamer Alias</value></data>
+  <data name="Grant.catchAll" xml:space="preserve"><value>Sammeladresse</value></data>
+  <data name="Grant.aliasDomain" xml:space="preserve"><value>Alias-Domain</value></data>
+  <data name="Grant.acl" xml:space="preserve"><value>von der Verwaltung erlaubt</value></data>
 </root>

@@ -239,8 +239,12 @@ internal sealed partial class SendJob(
 
     private async Task StoreSentCopyAsync(IMailStore store, IServiceProvider services, AccountScope account, SendOperationDto item, string path)
     {
-        var sent = (await services.GetRequiredService<IFolderRepository>().ListAsync(new(account.PrincipalId), [account.AccountId], CancellationToken.None))
-            .FirstOrDefault(folder => folder.Role == FolderRoles.Sent)?.Path ?? await store.CreateFolderAsync(null, "Sent", CancellationToken.None);
+        // The folder of the sender if it is still there, otherwise the usual one.
+        var folders = await services.GetRequiredService<IFolderRepository>().ListAsync(new(account.PrincipalId), [account.AccountId], CancellationToken.None);
+        var wanted = AddressPattern.Choose((await services.GetRequiredService<IIdentityRepository>().ListAsync(new(account.PrincipalId), CancellationToken.None)).Where(identity => identity.AccountId == account.AccountId),
+            identity => (identity.Address, identity.Origin), item.FromAddress)?.SentFolder;
+        var sent = folders.FirstOrDefault(folder => folder.Id.Value == wanted && folder.IsSelectable)?.Path
+            ?? folders.FirstOrDefault(folder => folder.Role == FolderRoles.Sent)?.Path ?? await store.CreateFolderAsync(null, "Sent", CancellationToken.None);
         if (await store.FindAsync(sent, item.InternetMessageId, CancellationToken.None) is not null)
         {
             return;

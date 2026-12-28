@@ -28,6 +28,9 @@ public interface ISenderService
     /// <summary>The identity for an address, or null for a typed one.</summary>
     Identity? Find(string address);
 
+    /// <summary>What applies to messages from an address: the sender with this address or the closest pattern, or null.</summary>
+    Identity? FindProfile(string address);
+
     /// <summary>The signature for a message from an address, or null.</summary>
     string? FindSignature(string address, bool isReply);
 

@@ -70,6 +70,12 @@
 .cl-settings-identity summary span { color: var(--cl-muted); }
 .cl-settings-identity summary em { margin-inline-start: auto; font-style: normal; font-size: 12px; color: var(--cl-accent); }
 .cl-settings-identity .cl-settings-field { margin-block-start: 10px; }
+.cl-settings-grants { margin: 4px 0 0; padding: 0; list-style: none; }
+.cl-settings-grants li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-block-size: 34px; }
+.cl-settings-grants small { color: var(--cl-muted); }
+.cl-settings-grants button { margin-inline-start: auto; color: var(--cl-accent); }
+.cl-settings-identity .cl-settings-note { margin-block: 8px 0; }
+.cl-settings-check { display: flex; align-items: center; gap: 9px; min-block-size: 40px; cursor: pointer; }
 .cl-settings-stacked-radios input[type="checkbox"] { flex: none; }
 @media (max-width: 1023px) { .cl-settings-screen { inline-size: calc(100vw - 32px); block-size: calc(100dvh - 32px); } .cl-settings-grid { grid-template-columns: 200px minmax(420px, 1fr); } .cl-settings-categories { grid-column: 1 / -1; display: flex; flex-direction: row; block-size: 52px; padding: 10px; overflow: visible; border-block-end: 1px solid var(--cl-stroke); } .cl-settings-categories .cl-settings-search, .cl-settings-account-summary { display: none; } .cl-settings-nav { display: flex; } .cl-settings-nav button { min-block-size: 32px; } .cl-settings-pages { grid-column: 1; } .cl-settings-content { grid-column: 2; } }
 @media (max-width: 639px) { .cl-settings-screen { inline-size: 100vw; block-size: 100dvh; border-radius: 0; } .cl-settings-grid { display: block; overflow: auto; } .cl-settings-categories, .cl-settings-pages { display: block; border: 0; } .cl-settings-categories { block-size: auto; } .cl-settings-nav { display: grid; } .cl-settings-pages { padding: 12px 10px; } .cl-settings-content { padding: 18px 16px 80px; } .cl-settings-card { inline-size: min(132px, calc(50vw - 28px)); } .cl-settings-field { grid-template-columns: 1fr; gap: 7px; } }

@@ -304,6 +304,12 @@ public sealed class ComposeTests(CowlookServer server)
         Assert.Contains("not owned", denied.Detail, StringComparison.Ordinal);
         Assert.Equal("invalid", (await CheckAsync("not an address")).Reason);
 
+        // Nobody signs for a domain the mail server does not serve, and a plus sign may be the only thing in the way.
+        Assert.Null((await CheckAsync("alias@example.test")).Warning);
+        Assert.Equal("domain-not-hosted", (await CheckAsync("alias@elsewhere.test")).Warning);
+        Assert.Null(denied.Warning);
+        Assert.Equal("plus-address", (await CheckAsync("boss+x@denied.test")).Warning);
+
         // Nothing leaves for a sender the server has already refused.
         var refused = await WriteAsync(browser, "boss@denied.test", "ann@example.org");
         using var response = await browser.PostAsJsonAsync($"api/v1/drafts/{refused.Id}/actions/send", new(refused.Etag, 0), CowlookJsonContext.Default.SendRequest, _token);
@@ -320,6 +326,53 @@ public sealed class ComposeTests(CowlookServer server)
             var account = (await GetAsync(browser, "senders", CowlookJsonContext.Default.SenderOptions)).Identities[0].AccountId;
             using var answer = await browser.PostAsJsonAsync("api/v1/senders/actions/check", new(account, address), CowlookJsonContext.Default.SenderCheck, _token);
             return (await answer.Content.ReadFromJsonAsync(CowlookJsonContext.Default.SenderVerdict, _token))!;
+        }
+    }
+
+    [Fact]
+    public async Task A_pattern_names_every_address_it_covers_and_the_server_decides_whether_it_may_exist()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var account = user.Account.AccountId.Value;
+        var archive = (await GetAsync(browser, "folders", CowlookJsonContext.Default.FolderListResponse)).Items.Single(folder => folder.Role == "archive").Id;
+        var options = await PutAsync(new(null, account, "*@shop.test", "The shop", "team@example.org", IsDefault: true, SentFolder: archive));
+        var pattern = Assert.Single(options.Identities, identity => identity.Address == "*@shop.test");
+        Assert.Equal(("user", false, archive), (pattern.Origin, pattern.IsDefault, pattern.SentFolder));
+        Assert.Contains("shop.test", options.Domains);
+        Assert.Equal([new SenderGrant(account, user.Address, "ownAddress")], options.Grants);
+        foreach (var refused in new[] { "*@denied.test", "*" })
+        {
+            using var response = await browser.PutAsJsonAsync("api/v1/identities", new(null, account, refused), CowlookJsonContext.Default.IdentityRequest, _token);
+            await response.AssertProblemAsync(422, ProblemCodes.SenderNotGranted);
+        }
+
+        using (var response = await browser.PutAsJsonAsync("api/v1/identities", new(null, account, "*@other.test", SentFolder: Guid.NewGuid()), CowlookJsonContext.Default.IdentityRequest, _token))
+        {
+            await response.AssertProblemAsync(404, ProblemCodes.NotFound);
+        }
+
+        // Written twice, because the address is remembered after the first message and must not hide what the pattern says.
+        for (var count = 1; count <= 2; count++)
+        {
+            await WaitAsync(browser, (await SendAsync(browser, await WriteAsync(browser, "sales@shop.test", "ann@example.org"))).Id, SendStates.Done);
+            var sent = await MimeMessage.LoadAsync(new MemoryStream(Encoding.Latin1.GetBytes(server.Submission.Received.Last(message => message.From == "sales@shop.test").Data)), _token);
+            Assert.Equal("team@example.org", Assert.Single(sent.ReplyTo.Mailboxes).Address);
+            using var other = await server.Mail.OpenAsync(user.Address);
+            var folder = await other.GetFolderAsync("Archive", _token);
+            Assert.Equal(count, (await folder.OpenAsync(MailKit.FolderAccess.ReadOnly, _token), folder.Count).Count);
+        }
+
+        options = await GetAsync(browser, "senders", CowlookJsonContext.Default.SenderOptions);
+        Assert.Equal("remembered", options.Identities.Single(identity => identity.Address == "sales@shop.test").Origin);
+        options = await PutAsync(new(null, account, "alias@example.test", IsHidden: true));
+        Assert.True(options.Identities.Single(identity => identity.Address == "alias@example.test").IsHidden);
+
+        async Task<SenderOptions> PutAsync(IdentityRequest request)
+        {
+            using var response = await browser.PutAsJsonAsync("api/v1/identities", request, CowlookJsonContext.Default.IdentityRequest, _token);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+            return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.SenderOptions, _token))!;
         }
     }
 

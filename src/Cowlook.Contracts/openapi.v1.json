@@ -18814,6 +18814,17 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "sentFolder": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "isHidden": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -18871,6 +18882,17 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "sentFolder": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "isHidden": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -22490,12 +22512,33 @@
           }
         }
       },
+      "SenderGrant": {
+        "required": [
+          "accountId",
+          "pattern",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pattern": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
       "SenderOptions": {
         "required": [
           "identities",
           "signatures",
           "domains",
-          "canType"
+          "canType",
+          "grants"
         ],
         "type": "object",
         "properties": {
@@ -22519,6 +22562,12 @@
           },
           "canType": {
             "type": "boolean"
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SenderGrant"
+            }
           }
         }
       },
@@ -22542,6 +22591,12 @@
             ]
           },
           "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "warning": {
             "type": [
               "null",
               "string"

@@ -27,7 +27,7 @@ public sealed class SenderNoticesTests
     [Fact]
     public void Somebody_from_none_of_the_own_domains_is_external()
     {
-        var options = new SenderOptions([], [], ["example.org", "Example.net"], true);
+        var options = new SenderOptions([], [], ["example.org", "Example.net"], true, []);
         Assert.False(SenderNotices.IsExternal(new(null, "ann@EXAMPLE.ORG"), options));
         Assert.False(SenderNotices.IsExternal(new(null, "ann@example.net"), options));
         Assert.True(SenderNotices.IsExternal(new(null, "ann@example.org.evil.example"), options));

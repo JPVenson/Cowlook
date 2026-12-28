@@ -5,7 +5,8 @@
         {
             var isValid = RecipientParser.IsAddress(person.Address);
             <span class="cl-chip @(isValid ? "" : "cl-invalid")" tabindex="0" title="@(isValid ? TitleOf(person) : Text["InvalidAddress"])" @key="person"
-                  @onkeydown="args => HandleChipKeyAsync(args, index)" @ondblclick="() => EditAsync(index)" @onclick:stopPropagation>
+                  @onkeydown="args => HandleChipKeyAsync(args, index)" @ondblclick="() => EditAsync(index)" @onclick:stopPropagation
+                  @oncontextmenu="args => OpenMenu(person, args.ClientX, args.ClientY)" @oncontextmenu:preventDefault @onpointerup="args => TapChip(person, args)">
                 @if (!isValid)
                 {
                     <Icon Name="important" />
@@ -17,7 +18,7 @@
         }
         <input type="text" id="@($"cl-{Name}")" autocomplete="off" spellcheck="false" role="combobox" aria-labelledby="@($"cl-{Name}-label")" aria-autocomplete="list" aria-expanded="@(found.Count > 0 ? "true" : "false")"
                aria-controls="@($"cl-{Name}-list")" aria-activedescendant="@(found.Count > 0 && highlighted >= 0 ? $"cl-{Name}-{highlighted}" : null)"
-               value="@typed" @oninput="TypeAsync" @onkeydown="HandleKeyAsync" @onfocus="() => IsFocused = true" @onblur="LeaveAsync" @ref="input" />
+               @bind:get="typed" @bind:set="TypeAsync" @bind:event="oninput" @onkeydown="HandleKeyAsync" @onfocus="() => IsFocused = true" @onblur="LeaveAsync" @ref="input" />
         @if (found.Count > 0)
         {
             <div class="cl-suggestions" role="listbox" id="@($"cl-{Name}-list")" aria-label="@Text["Suggestions"]">
@@ -45,3 +46,7 @@
     </div>
     @ChildContent
 </div>
+@if (menu is { } open)
+{
+    <ContextMenu Label="@(open.Person.Name ?? open.Person.Address)" Items="ItemsOf(open.Person)" Left="open.Left" Top="open.Top" Closed="() => menu = null" @key="open" />
+}

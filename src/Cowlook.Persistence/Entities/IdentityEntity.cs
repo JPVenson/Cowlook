@@ -13,5 +13,7 @@ internal sealed class IdentityEntity
     public Guid? SignatureForNew { get; set; }
     public Guid? SignatureForReply { get; set; }
     public DateTimeOffset? LastUsedAt { get; set; }
+    public Guid? SentFolder { get; set; }
+    public bool IsHidden { get; set; }
     public AccountEntity? Account { get; init; }
 }

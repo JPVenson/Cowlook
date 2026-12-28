@@ -333,11 +333,13 @@ public sealed class ComposeService : IComposeService
 
         (session.SenderState, session.SenderNote) = verdict.Verdict switch
         {
-            "allowed" => (SenderState.Confirmed, null),
+            "allowed" => (SenderState.Confirmed, verdict.Warning == "domain-not-hosted" ? "SenderNotHosted" : null),
+            "denied" when verdict.Warning == "plus-address" => (SenderState.Denied, "SenderPlusDenied"),
             "denied" => (SenderState.Denied, verdict.Reason switch { "enforcement-missing" => "SenderNoEnforcement", "typing-disabled" => "SenderListOnly", "invalid" => "SenderInvalid", _ => "SenderDenied" }),
             _ => (SenderState.Unverified, "SenderUnverified")
         };
         session.SenderDetail = verdict.Detail;
+        session.NotedAddress = session.SenderNote == "SenderNotHosted" ? SenderPatterns.DomainOf(address) : null;
         Changed?.Invoke();
     }
 
@@ -359,7 +361,7 @@ public sealed class ComposeService : IComposeService
 
         if (verdict.Verdict == "allowed")
         {
-            session.Content = session.Content with { From = new(before.Name, address) };
+            session.Content = session.Content with { From = new(_senders.FindProfile(address)?.DisplayName ?? before.Name, address) };
             session.SenderNote = "SenderFromDelivery";
         }
         else

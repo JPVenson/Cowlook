@@ -13,13 +13,13 @@ internal sealed class DevelopmentBroker : IBroker
 
     public Task<GrantCheck> CheckAsync(string grantId, CancellationToken cancellationToken) => Task.FromResult(new GrantCheck(true, null));
 
-    /// <summary>As in deploy/dev/postfix: everybody may send as themselves, and wildcard@ as everybody in the domain.</summary>
+    /// <summary>As in deploy/dev/postfix: everybody may send as themselves, and wildcard@ as anybody.</summary>
     public Task<MailboxDetails> GetMailboxAsync(string grantId, CancellationToken cancellationToken)
     {
         var address = grantId["development-".Length..];
         var domain = address[(address.LastIndexOf('@') + 1)..];
         return Task.FromResult(new MailboxDetails(null, [domain], address.StartsWith("wildcard@", StringComparison.Ordinal)
-            ? [new(address, "ownAddress"), new($"*@{domain}", "catchAll")]
+            ? [new(address, "ownAddress"), new($"*@{domain}", "catchAll"), new("*", "acl")]
             : [new(address, "ownAddress")]));
     }
 

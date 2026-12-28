@@ -18,6 +18,7 @@ public sealed partial class ComposeSettingsPage : IDisposable
 
     [Inject] private ISenderService Senders { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
+    [Inject] private IMailService Mail { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
     public void Dispose() => Senders.Changed -= Refresh;
@@ -46,18 +47,26 @@ public sealed partial class ComposeSettingsPage : IDisposable
     }
 
     private Task<bool> PutAsync(Identity identity) => Senders.PutIdentityAsync(new(
-        identity.Id == identity.AccountId ? null : identity.Id, identity.AccountId, identity.Address, identity.DisplayName, identity.ReplyTo, identity.IsDefault, identity.SignatureForNew, identity.SignatureForReply));
+        identity.Id == identity.AccountId ? null : identity.Id, identity.AccountId, identity.Address, identity.DisplayName, identity.ReplyTo, identity.IsDefault, identity.SignatureForNew, identity.SignatureForReply,
+        identity.SentFolder, identity.IsHidden));
 
     private async Task AddSenderAsync()
     {
-        isAdding = true;
-        if (await Senders.PutIdentityAsync(new(null, Senders.Options.Identities[0].AccountId, newSender.Trim())))
+        if (await AddAsync(newSender.Trim()))
         {
             newSender = "";
         }
-
-        isAdding = false;
     }
+
+    private async Task<bool> AddAsync(string address)
+    {
+        isAdding = true;
+        var isDone = await Senders.PutIdentityAsync(new(null, Senders.Options.Identities[0].AccountId, address));
+        isAdding = false;
+        return isDone;
+    }
+
+    private string Describe(string pattern) => pattern == "*" ? Text["AnyAddress"] : SenderPatterns.IsPattern(pattern) ? Text.Format("AnyAddressAt", SenderPatterns.DomainOf(pattern)) : pattern;
 
     private Task SetUndoSecondsAsync(ChangeEventArgs args) => Settings.SetUndoSecondsAsync(int.Parse((string)args.Value!, CultureInfo.InvariantCulture));
 

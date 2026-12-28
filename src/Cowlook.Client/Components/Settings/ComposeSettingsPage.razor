@@ -36,10 +36,30 @@
 
         <h2>@Text["SendersTitle"]</h2>
         <p class="cl-settings-lede">@Text["SendersLede"]</p>
+        <details class="cl-settings-identity" data-cl-grants>
+            <summary><strong>@Text["GrantsTitle"]</strong><span>@Senders.Options.Grants.Count.ToString(Text.Culture)</span></summary>
+            <ul class="cl-settings-grants">
+                @foreach (var grant in Senders.Options.Grants)
+                {
+                    <li>
+                        <strong>@Describe(grant.Pattern)</strong> <small>@Text[$"Grant.{grant.Source}"]</small>
+                        @if (SenderPatterns.IsPattern(grant.Pattern) && Senders.Find(grant.Pattern) is null)
+                        {
+                            <button type="button" data-cl-command="settings.sender.pattern" disabled="@isAdding" @onclick="() => AddAsync(grant.Pattern)">@Text["AddPattern"]</button>
+                        }
+                    </li>
+                }
+            </ul>
+            <p class="cl-settings-note">@Text["GrantsNote"]</p>
+        </details>
         @foreach (var identity in Senders.Options.Identities.Where(identity => identity.Origin is "system" or "user"))
         {
             <details class="cl-settings-identity" @key="identity.Address">
-                <summary><strong>@(identity.DisplayName ?? identity.Address)</strong><span>@identity.Address</span>@if (identity.IsDefault) {<em>@Text["DefaultSender"]</em>}</summary>
+                <summary><strong>@(identity.DisplayName ?? Describe(identity.Address))</strong><span>@identity.Address</span>@if (identity.IsDefault) {<em>@Text["DefaultSender"]</em>}@if (identity.IsHidden) {<em>@Text["HiddenSender"]</em>}</summary>
+                @if (SenderPatterns.IsPattern(identity.Address))
+                {
+                    <p class="cl-settings-note">@Text["PatternNote"]</p>
+                }
                 <label class="cl-settings-field"><span>@Text["SenderName"]</span><input type="text" maxlength="200" value="@identity.DisplayName" @onchange="args => PutAsync(identity with { DisplayName = args.Value as string })" /></label>
                 <label class="cl-settings-field"><span>@Text["ReplyTo"]</span><input type="email" maxlength="320" value="@identity.ReplyTo" @onchange="args => PutAsync(identity with { ReplyTo = args.Value is string { Length: > 0 } address ? address : null })" /></label>
                 <label class="cl-settings-field"><span>@Text["SignatureForNew"]</span>
@@ -60,8 +80,21 @@
                         }
                     </select>
                 </label>
+                <label class="cl-settings-field"><span>@Text["SentFolder"]</span>
+                    <select value="@identity.SentFolder" @onchange="args => PutAsync(identity with { SentFolder = Read(args) })" data-cl-field="sentFolder">
+                        <option value="">@Text["UsualSentFolder"]</option>
+                        @foreach (var folder in Mail.Folders.Where(folder => folder.IsSelectable && folder.Role is not ("trash" or "junk" or "drafts" or "sent")))
+                        {
+                            <option value="@folder.Id" selected="@(identity.SentFolder == folder.Id)">@Text.FolderName(folder)</option>
+                        }
+                    </select>
+                </label>
+                @if (!identity.IsDefault && !SenderPatterns.IsPattern(identity.Address))
+                {
+                    <label class="cl-settings-check"><input type="checkbox" checked="@(!identity.IsHidden)" data-cl-field="isShown" @onchange="args => PutAsync(identity with { IsHidden = args.Value is false })" /><span>@Text["ShowsSender"]</span></label>
+                }
                 <p>
-                    @if (!identity.IsDefault)
+                    @if (!identity.IsDefault && !SenderPatterns.IsPattern(identity.Address))
                     {
                         <button type="button" data-cl-command="settings.sender.default" @onclick="() => PutAsync(identity with { IsDefault = true })">@Text["MakeDefault"]</button>
                     }
@@ -73,8 +106,8 @@
             </details>
         }
         <div class="cl-settings-entry">
-            <input type="email" maxlength="320" placeholder="@Text["NewSenderHint"]" aria-label="@Text["NewSender"]" @bind="newSender" @bind:event="oninput" />
-            <button type="button" data-cl-command="settings.sender.new" disabled="@(!RecipientParser.IsAddress(newSender.Trim()) || isAdding)" @onclick="AddSenderAsync">@Text["Add"]</button>
+            <input type="text" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="320" placeholder="@Text["NewSenderHint"]" aria-label="@Text["NewSender"]" @bind="newSender" @bind:event="oninput" />
+            <button type="button" data-cl-command="settings.sender.new" disabled="@(!SenderPatterns.IsSender(newSender.Trim()) || isAdding)" @onclick="AddSenderAsync">@Text["Add"]</button>
         </div>
         @if (Senders.Options.Identities.Any(identity => identity.Origin == "remembered"))
         {

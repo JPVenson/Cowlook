@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228081646_AddPlainText";
+    public override string LastMigrationId => "20261228094154_AddSenderProfiles";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1075,6 +1075,10 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("is_default");
 
+                b.Property<bool>("IsHidden")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_hidden");
+
                 b.Property<DateTimeOffset?>("LastUsedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_used_at");
@@ -1087,6 +1091,10 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ReplyTo")
                     .HasColumnType("text")
                     .HasColumnName("reply_to");
+
+                b.Property<Guid?>("SentFolder")
+                    .HasColumnType("uuid")
+                    .HasColumnName("sent_folder");
 
                 b.Property<Guid?>("SignatureForNew")
                     .HasColumnType("uuid")

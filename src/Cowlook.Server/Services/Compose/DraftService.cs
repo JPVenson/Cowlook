@@ -237,9 +237,10 @@ internal sealed partial class DraftService(
         await using var source = raw.Content;
         var headers = await RawHeaders.ReadAsync(source, cancellationToken);
         var mailbox = (await accounts.ListAsync(scope, cancellationToken)).Single(item => item.Id == account.AccountId).Address;
-        var own = options.Identities.Where(identity => identity.AccountId == account.AccountId.Value).OrderByDescending(identity => identity.IsDefault).ToArray();
+        var own = options.Identities.Where(identity => identity.AccountId == account.AccountId.Value && !identity.IsHidden && !AddressPattern.IsPattern(identity.Address)).OrderByDescending(identity => identity.IsDefault).ToArray();
         var plan = ReplyPlan.Create(mode, original, [.. own.Select(identity => identity.Address)], mailbox, FindDelivery(headers, mailbox));
         var sender = own.FirstOrDefault(identity => identity.Address.Equals(plan.From, StringComparison.OrdinalIgnoreCase)) ?? own[0];
+        var profile = AddressPattern.Choose(options.Identities.Where(identity => identity.AccountId == account.AccountId.Value), identity => (identity.Address, identity.Origin), sender.Address) ?? own[0];
 
         // Pictures of the original become attachments of the answer. Only then can the mail that leaves show them.
         var pictures = new List<DraftAttachmentDto>();
@@ -262,9 +263,9 @@ internal sealed partial class DraftService(
                 new DraftAttachmentDto(Guid.CreateVersion7(), attachment.Name, attachment.MediaType, attachment.Size, null, original.Message.Id, attachment.PartId)));
         }
 
-        var signature = options.Signatures.FirstOrDefault(signature => signature.Id == sender.SignatureForReply)?.Html;
+        var signature = options.Signatures.FirstOrDefault(signature => signature.Id == profile.SignatureForReply)?.Html;
         var references = original.References.Append(original.InternetMessageId).OfType<string>().TakeLast(50).ToArray();
-        return await AddAsync(account, mode, original.Message.Id, original.InternetMessageId, references, new(sender.DisplayName, sender.Address), plan.To, plan.Cc, plan.Subject,
+        return await AddAsync(account, mode, original.Message.Id, original.InternetMessageId, references, new(sender.DisplayName ?? profile.DisplayName, sender.Address), plan.To, plan.Cc, plan.Subject,
             $"{EmptyLine}{(signature is null ? "" : EmptyLine + Mark(signature, seed))}{EmptyLine}{(seed.IsPlainText ? plain.ToHtml(quote.Text) : quote.Html)}", 0, attachments, id, plan.AddressToCheck, cancellationToken, isPlainText: seed.IsPlainText);
     }
 

@@ -55,7 +55,7 @@ internal static partial class ApiRequests
         ["postOutboxResolve"] = new("""POST outbox/{unknownOperationId}/actions/resolve {"decision":"returnToDraft"}""", HttpStatusCode.Conflict),
         ["getSenders"] = new("GET senders"),
         ["postSenderCheck"] = new("""POST senders/actions/check {"accountId":"{accountId}","address":"other@example.test"}""", Ok),
-        ["putIdentities"] = new("""PUT identities {"id":"{identityId}","accountId":"{accountId}","address":"alias@example.test","displayName":"New","signatureForNew":"{signatureId}","signatureForReply":"{signatureId}"}""", Ok, IgnoresUnknown: true),
+        ["putIdentities"] = new("""PUT identities {"id":"{identityId}","accountId":"{accountId}","address":"alias@example.test","displayName":"New","signatureForNew":"{signatureId}","signatureForReply":"{signatureId}","sentFolder":"{folderId}"}""", Ok, IgnoresUnknown: true),
         ["deleteIdentity"] = new("DELETE identities/{identityId}", Ok, IgnoresUnknown: true),
         ["putSignatures"] = new("""PUT signatures {"id":"{signatureId}","accountId":"{accountId}","name":"New","html":"<p>New</p>"}""", Ok, IgnoresUnknown: true),
         ["deleteSignature"] = new("DELETE signatures/{signatureId}", Ok, IgnoresUnknown: true),

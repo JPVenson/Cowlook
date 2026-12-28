@@ -19,8 +19,8 @@ internal sealed class MessageBuilder(
     {
         var scope = new PrincipalScope(account.PrincipalId);
         var mailbox = (await accounts.ListAsync(scope, cancellationToken)).Single(item => item.Id == account.AccountId).Address;
-        var replyTo = (await identities.ListAsync(scope, cancellationToken))
-            .FirstOrDefault(identity => identity.AccountId == account.AccountId && identity.Address.Equals(draft.From.Address, StringComparison.OrdinalIgnoreCase))?.ReplyTo;
+        var replyTo = AddressPattern.Choose((await identities.ListAsync(scope, cancellationToken)).Where(identity => identity.AccountId == account.AccountId),
+            identity => (identity.Address, identity.Origin), draft.From.Address)?.ReplyTo;
         try
         {
             return await composer.ComposeAsync(new OutgoingMessage

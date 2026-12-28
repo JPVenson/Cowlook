@@ -13,7 +13,7 @@ using Microsoft.Extensions.Caching.Memory;
 namespace Cowlook.Server.Services.Compose;
 
 internal sealed class SenderService(
-    IIdentityRepository identities, IAccountRepository accounts, IBackEndCredentialProvider credentials, IBroker broker, IMailTransport transport,
+    IIdentityRepository identities, IAccountRepository accounts, IFolderRepository folders, IBackEndCredentialProvider credentials, IBroker broker, IMailTransport transport,
     IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher, IOutgoingHtmlSanitizer sanitizer, SenderEnforcement enforcement,
     IMemoryCache cache, BackEndOptions backEnd, HostingOptions hosting) : ISenderService
 {
@@ -24,6 +24,7 @@ internal sealed class SenderService(
     {
         var all = new List<Identity>();
         var domains = new List<string>();
+        var grants = new List<SenderGrant>();
         var stored = await identities.ListAsync(scope, cancellationToken);
         foreach (var account in await accounts.ListAsync(scope, cancellationToken))
         {
@@ -38,19 +39,39 @@ internal sealed class SenderService(
             var details = await FindDetailsAsync(account.Scope, cancellationToken);
             all.AddRange((details?.Senders ?? []).Where(sender => !sender.Pattern.StartsWith('*') && !own.Any(identity => identity.Address.Equals(sender.Pattern, StringComparison.OrdinalIgnoreCase)))
                 .Select(sender => new Identity(null, account.Id.Value, sender.Pattern, account.DisplayName, null, "listed", false, null, null)));
-            domains.Add(DomainOf(account.Address));
+            grants.AddRange((details?.Senders ?? []).Select(sender => new SenderGrant(account.Id.Value, sender.Pattern, sender.Source)));
+            domains.Add(AddressPattern.DomainOf(account.Address));
             domains.AddRange(details?.Domains ?? []);
             domains.AddRange((details?.Senders ?? []).Where(sender => sender.Pattern.StartsWith("*@", StringComparison.Ordinal)).Select(sender => sender.Pattern[2..]));
+            domains.AddRange(own.Where(identity => identity.Address.StartsWith("*@", StringComparison.Ordinal)).Select(identity => identity.Address[2..]));
         }
 
         var signatures = (await identities.ListSignaturesAsync(scope, cancellationToken)).Select(signature => new Signature(signature.Id, signature.AccountId.Value, signature.Name, signature.Html, signature.IsTemplate));
-        return new(all, [.. signatures], [.. domains.Distinct(StringComparer.OrdinalIgnoreCase)], backEnd.Identities.AllowFreeFormFrom);
+        return new(all, [.. signatures], [.. domains.Distinct(StringComparer.OrdinalIgnoreCase)], backEnd.Identities.AllowFreeFormFrom, grants);
     }
 
     public async Task<SenderVerdict> CheckAsync(PrincipalScope scope, Guid accountId, string address, bool canAsk, CancellationToken cancellationToken, bool isAgain = false)
     {
         address = address.Trim();
         var account = await FindAccountAsync(scope, accountId, cancellationToken);
+        var details = await FindDetailsAsync(account.Scope, cancellationToken);
+        var verdict = await DecideAsync(account, details, address, canAsk, isAgain, cancellationToken);
+        return verdict with
+        {
+            Warning = verdict is { Verdict: "denied", Reason: "server-refused" } && AddressPattern.HasTag(address) ? "plus-address"
+                : verdict.Verdict != "denied" && details is not null && !IsHosted(details, address) ? "domain-not-hosted" : null
+        };
+    }
+
+    /// <summary>
+    /// Whether the mail server serves the domain and therefore signs for it. mailcow lists every address in its own domains; what it accepts
+    /// beyond that belongs to a domain it does not know. Somebody who may use any address learns nothing from the list.
+    /// </summary>
+    private static bool IsHosted(MailboxDetails details, string address) => details.Domains.Concat(details.Senders.Select(sender => AddressPattern.DomainOf(sender.Pattern)))
+        .Any(domain => domain == "*" || domain.Equals(AddressPattern.DomainOf(address), StringComparison.OrdinalIgnoreCase));
+
+    private async Task<SenderVerdict> DecideAsync(AccountDto account, MailboxDetails? details, string address, bool canAsk, bool isAgain, CancellationToken cancellationToken)
+    {
         if (!AddressPattern.IsAddress(address))
         {
             return new(address, "denied", "invalid");
@@ -61,7 +82,6 @@ internal sealed class SenderService(
             return new(address, "allowed");
         }
 
-        var details = await FindDetailsAsync(account.Scope, cancellationToken);
         if (!AddressPattern.HasTag(address) && (details?.Senders ?? []).Any(sender => sender.Source != "catchAll" && AddressPattern.Covers(sender.Pattern, address)))
         {
             return new(address, "allowed", "listed");
@@ -77,7 +97,7 @@ internal sealed class SenderService(
             return new(address, "denied", "enforcement-missing");
         }
 
-        var key = (nameof(SenderVerdict), accountId, address.ToLowerInvariant());
+        var key = (nameof(SenderVerdict), account.Id, address.ToLowerInvariant());
         if (!isAgain && cache.TryGetValue(key, out SenderVerdict? known))
         {
             return known!;
@@ -122,13 +142,20 @@ internal sealed class SenderService(
             throw new RequestRefusedException(ProblemCodes.AlreadyExists, "The address of an identity cannot change. Add another one.");
         }
 
-        if (!isOwn && await CheckAsync(scope, request.AccountId, request.Address, canAsk: true, cancellationToken) is { Verdict: "denied" } verdict)
+        var isPattern = AddressPattern.IsPattern(request.Address);
+        if (!isOwn && await (isPattern ? CheckPatternAsync(account, request.Address, cancellationToken) : CheckAsync(scope, request.AccountId, request.Address, canAsk: true, cancellationToken)) is { Verdict: "denied" } verdict)
         {
             throw new RequestRefusedException(ProblemCodes.SenderNotGranted, verdict.Detail);
         }
 
+        if (request.SentFolder is { } folderId && (await folders.ListAsync(scope, [account.Id], cancellationToken)).All(folder => folder.Id.Value != folderId || !folder.IsSelectable))
+        {
+            throw new ResourceNotFoundException("folder");
+        }
+
         return await StoreAsync(scope, account.Scope, () => identities.PutAsync(account.Scope, new(existing?.Id ?? Guid.CreateVersion7(), account.Id, request.Address, Clean(request.DisplayName),
-            Clean(request.ReplyTo), isOwn ? "system" : "user", request.IsDefault, request.SignatureForNew, request.SignatureForReply, existing?.LastUsedAt), cancellationToken), cancellationToken);
+            Clean(request.ReplyTo), isOwn ? "system" : "user", request.IsDefault && !isPattern, request.SignatureForNew, request.SignatureForReply, existing?.LastUsedAt,
+            request.SentFolder, request.IsHidden && !request.IsDefault), cancellationToken), cancellationToken);
     }
 
     public async Task<SenderOptions> DeleteIdentityAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
@@ -150,11 +177,17 @@ internal sealed class SenderService(
             : await StoreAsync(scope, new(scope.PrincipalId, existing.AccountId), () => identities.DeleteSignatureAsync(new(scope.PrincipalId, existing.AccountId), id, cancellationToken), cancellationToken);
 
     private static Identity ToContract(IdentityDto identity) => new(identity.Id, identity.AccountId.Value, identity.Address, identity.DisplayName, identity.ReplyTo,
-        identity.Origin, identity.IsDefault, identity.SignatureForNew, identity.SignatureForReply);
+        identity.Origin, identity.IsDefault, identity.SignatureForNew, identity.SignatureForReply, identity.SentFolder, identity.IsHidden);
 
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
-    private static string DomainOf(string address) => address[(address.LastIndexOf('@') + 1)..];
+    /// <summary>The mail server is asked about an address that only somebody with the whole pattern may use.</summary>
+    private async Task<SenderVerdict> CheckPatternAsync(AccountDto account, string pattern, CancellationToken cancellationToken)
+    {
+        var details = await FindDetailsAsync(account.Scope, cancellationToken);
+        return (details?.Senders ?? []).Any(sender => sender.Source != "catchAll" && AddressPattern.IsPattern(sender.Pattern) && AddressPattern.Covers(sender.Pattern, pattern))
+            ? new(pattern, "allowed", "listed") : await DecideAsync(account, details, AddressPattern.CreateExample(pattern), canAsk: true, isAgain: false, cancellationToken);
+    }
 
     private async Task<SenderOptions> StoreAsync(PrincipalScope scope, AccountScope account, Func<Task> work, CancellationToken cancellationToken)
     {

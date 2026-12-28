@@ -37,7 +37,7 @@
     }
     <div class="cl-compose-fields">
         <SenderField Session="Session" SenderChanged="FollowSenderAsync" @ref="sender" />
-        <RecipientField Name="to" Label="@Text["To"]" People="Session.To" Others="@([.. Session.Cc, .. Session.Bcc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { To = people }))" @ref="to">
+        <RecipientField Name="to" Label="@Text["To"]" People="Session.To" Others="@([.. Session.Cc, .. Session.Bcc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { To = people }))" Moved="MoveRecipient" @ref="to">
             @if (!ShowsCc)
             {
                 <button type="button" class="cl-more-people" data-cl-command="compose.showCc" @onclick="() => showsCc = true">@Text["Cc"]</button>
@@ -49,11 +49,11 @@
         </RecipientField>
         @if (ShowsCc)
         {
-            <RecipientField Name="cc" Label="@Text["Cc"]" People="Session.Cc" Others="@([.. Session.To, .. Session.Bcc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { Cc = people }))" @ref="cc" />
+            <RecipientField Name="cc" Label="@Text["Cc"]" People="Session.Cc" Others="@([.. Session.To, .. Session.Bcc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { Cc = people }))" Moved="MoveRecipient" @ref="cc" />
         }
         @if (ShowsBcc)
         {
-            <RecipientField Name="bcc" Label="@Text["Bcc"]" People="Session.Bcc" Others="@([.. Session.To, .. Session.Cc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { Bcc = people }))" @ref="bcc" />
+            <RecipientField Name="bcc" Label="@Text["Bcc"]" People="Session.Bcc" Others="@([.. Session.To, .. Session.Cc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { Bcc = people }))" Moved="MoveRecipient" @ref="bcc" />
         }
         <div class="cl-subject-row">
             <input id="cl-subject" type="text" maxlength="255" autocomplete="off" placeholder="@Text["AddSubject"]" aria-label="@Text["Subject"]" value="@Session.Subject" @oninput="@(args => Compose.Edit(Session, content => content with { Subject = args.Value as string ?? "" }))" />
