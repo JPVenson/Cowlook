@@ -172,11 +172,12 @@ public sealed class RigTests(CowlookServer server)
 
         async Task<MessageBody> WaitForAsync(HttpClient browser, string wanted)
         {
-            var inbox = (await ListFoldersAsync(browser)).Single(folder => folder.Role == "inbox").Id;
             for (var attempt = 0; attempt < 150; attempt++)
             {
-                var found = await SendAsync(browser, HttpMethod.Post, "messages/query", new(new([inbox]), new(Subject: wanted)), contract.MessageQuery, contract.MessageWindow);
-                if (found.Items.FirstOrDefault(item => item.Message.Subject == wanted) is { } row)
+                // Right after the first sign-in the folders are not known yet either.
+                if ((await ListFoldersAsync(browser)).FirstOrDefault(folder => folder.Role == "inbox") is { Id: var inbox }
+                    && (await SendAsync(browser, HttpMethod.Post, "messages/query", new(new([inbox]), new(Subject: wanted)), contract.MessageQuery, contract.MessageWindow))
+                        .Items.FirstOrDefault(item => item.Message.Subject == wanted) is { } row)
                 {
                     return (await browser.GetFromJsonAsync($"api/v1/messages/{row.Message.Id}/body", contract.MessageBody, _token))!;
                 }
