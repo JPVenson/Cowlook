@@ -71,6 +71,9 @@ public interface ICalendarItemRepository
     Task SetTaskPreferenceAsync(AccountScope scope, CalendarId calendarId, string uid, DateOnly? myDay, double? sortOrder, DateTimeOffset now,
         CancellationToken cancellationToken);
 
+    /// <summary>Keeps the places of many tasks at once. My Day stays as it is.</summary>
+    Task SetTaskOrderAsync(AccountScope scope, IReadOnlyCollection<TaskPlacementDto> places, DateTimeOffset now, CancellationToken cancellationToken);
+
     /// <summary>When the newest answer of an attendee that was recorded was written. An older one that is opened later must not win.</summary>
     /// <param name="occurrenceKey">Empty for the event or the whole series.</param>
     Task<DateTimeOffset?> FindReplyTimeAsync(AccountScope scope, string uid, string occurrenceKey, string attendee, CancellationToken cancellationToken);

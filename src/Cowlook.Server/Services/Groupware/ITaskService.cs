@@ -22,6 +22,10 @@ public interface ITaskService
     /// <param name="occurrenceKey">One occurrence of a task that repeats. Null means the task or the whole series.</param>
     Task<TaskDetail> SetCompletedAsync(PrincipalScope scope, Guid id, string? occurrenceKey, bool isCompleted, CancellationToken cancellationToken);
 
+    /// <summary>Sets the places of tasks in the order by hand. The calendar server does not hear of it.</summary>
+    /// <exception cref="ResourceNotFoundException">There is none of these tasks any more.</exception>
+    Task ArrangeAsync(PrincipalScope scope, IReadOnlyList<TaskPlacement> places, CancellationToken cancellationToken);
+
     Task MoveAsync(PrincipalScope scope, Guid id, Guid calendarId, CancellationToken cancellationToken);
 
     Task DeleteAsync(PrincipalScope scope, Guid id, string? ifMatch, CancellationToken cancellationToken);

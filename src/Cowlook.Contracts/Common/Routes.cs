@@ -84,6 +84,7 @@ public static class Routes
     public const string TaskLists = "task-lists";
     public const string Tasks = "tasks";
     public const string TaskWindow = "tasks/query";
+    public const string TaskOrder = "tasks/actions/arrange";
     public const string TaskComplete = "actions/complete";
     public const string TaskReopen = "actions/reopen";
     public const string TaskMove = "actions/move-task";

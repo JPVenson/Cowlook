@@ -84,6 +84,8 @@ public sealed partial class IsolationTests
             RunAsync(Items(services).ForgetSplitAsync(new(scope.PrincipalId, victim.Account), victim.Groupware.Event, _token)),
         ["ICalendarItemRepository.SetTaskPreferenceAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Items(services).SetTaskPreferenceAsync(
             new(scope.PrincipalId, victim.Account), victim.Groupware.Calendar, "private-task", new DateOnly(2000, 1, 1), 666, Now, _token)),
+        ["ICalendarItemRepository.SetTaskOrderAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Items(services).SetTaskOrderAsync(
+            new(scope.PrincipalId, victim.Account), [new(victim.Groupware.Calendar, "private-task", 666)], Now, _token)),
         ["ICalendarItemRepository.FindReplyTimeAsync(AccountScope)"] = async (services, scope, victim) =>
         {
             Assert.Null(await Items(services).FindReplyTimeAsync(new(scope.PrincipalId, victim.Account), VictimUid, "", "ben@example.org", _token));

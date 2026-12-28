@@ -1,3 +1,4 @@
+using System.Net;
 using Cowlook.Contracts;
 using Xunit;
 using static Cowlook.Integration.Tests.GroupwareClient;
@@ -62,6 +63,42 @@ public sealed class TaskTests(CowlookServer server)
         Assert.NotEqual(first.TaskId, second.TaskId);
 
         async Task<string[]> TitlesAsync(TaskQuery query) => [.. (await client.QueryTasksAsync(query)).Items.Select(task => task.Title)];
+    }
+
+    [Fact]
+    public async Task A_whole_list_is_arranged_in_one_step()
+    {
+        using var client = await OpenAsync(server);
+        var list = await client.SendAsync("POST", "calendars", new(Guid.CreateVersion7(), client.Calendar.AccountId, "Errands", HoldsEvents: false), Contract.CalendarCreateRequest, Contract.CalendarSummary);
+        List<TaskSummary> tasks = [];
+        foreach (var title in new[] { "One", "Two", "Three" })
+        {
+            tasks.Add((await client.CreateTaskAsync(new(title, MyDay: title == "Two" ? Today : null))).Summary);
+        }
+
+        using (var moved = await client.SendAsync("POST", $"tasks/{tasks[2].TaskId}/actions/move-task", new(list.Id), Contract.ItemMoveRequest))
+        {
+            Assert.True(moved.IsSuccessStatusCode);
+        }
+
+        // Over two lists, and with one that somebody has deleted meanwhile.
+        Assert.Equal(HttpStatusCode.NoContent, await ArrangeAsync((tasks[1].TaskId, 1), (Guid.CreateVersion7(), 2), (tasks[2].TaskId, 3), (tasks[0].TaskId, 4)));
+        Assert.Equal(["Two", "Three", "One"], await TitlesAsync());
+        Assert.Equal(HttpStatusCode.NoContent, await ArrangeAsync((tasks[0].TaskId, 2)));
+        Assert.Equal(["Two", "One", "Three"], await TitlesAsync());
+
+        var row = Assert.Single((await client.QueryTasksAsync(new(Today, "myDay"))).Items);
+        Assert.Equal(("Two", tasks[1].Etag), (row.Title, row.Etag));
+        Assert.Equal(HttpStatusCode.NotFound, await ArrangeAsync((Guid.CreateVersion7(), 1), (client.Calendar.Id, 1)));
+        Assert.Equal(HttpStatusCode.BadRequest, await ArrangeAsync());
+
+        async Task<string[]> TitlesAsync() => [.. (await client.QueryTasksAsync(new(Today))).Items.Select(task => task.Title)];
+
+        async Task<HttpStatusCode> ArrangeAsync(params (Guid Id, double SortOrder)[] places)
+        {
+            using var response = await client.SendAsync("POST", "tasks/actions/arrange", new([.. places.Select(place => new TaskPlacement(place.Id, place.SortOrder))]), Contract.TaskArrangeRequest);
+            return response.StatusCode;
+        }
     }
 
     [Fact]

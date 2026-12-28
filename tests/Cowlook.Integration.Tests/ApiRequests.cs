@@ -128,6 +128,7 @@ internal static partial class ApiRequests
         ["patchTask"] = new("""PATCH tasks/{taskId} {"title":"Renamed","steps":[{"title":"One"}],"sortOrder":2}""", Ok),
         ["postTaskComplete"] = new("POST tasks/{taskId}/actions/complete {}", Ok),
         ["postTaskReopen"] = new("POST tasks/{taskId}/actions/reopen {}", Ok),
+        ["postTaskOrder"] = new("""POST tasks/actions/arrange {"tasks":[{"taskId":"{taskId}","sortOrder":3}]}""", HttpStatusCode.NoContent),
         ["postTaskMove"] = new("""POST tasks/{taskId}/actions/move-task {"calendarId":"{otherCalendarId}"}""", HttpStatusCode.NoContent),
         ["deleteTask"] = new("DELETE tasks/{taskId}", HttpStatusCode.NotFound),
         ["getAddressBooks"] = new("GET address-books"),

@@ -13,15 +13,6 @@ public sealed class TaskService : ITaskService
     private const int FirstRows = 200;
     private const int LongestPage = 500;
 
-    /// <summary>
-    /// The first arrangement of a list gives every task a number, each with a request of its own. The server takes 300 in a minute,
-    /// and a list that is numbered by half would be in no order at all.
-    /// </summary>
-    private const int LongestArranged = 250;
-
-    /// <summary>So many requests of one arrangement by hand run at the same time.</summary>
-    private const int AtOnce = 6;
-
     /// <summary>The server counts by the minute. Twelve of these pauses are longer than that.</summary>
     private const int MostPauses = 12;
     private static readonly TimeSpan Pause = TimeSpan.FromSeconds(6);
@@ -71,7 +62,7 @@ public sealed class TaskService : ITaskService
     public TaskPlace Place { get; private set; } = TaskPlace.MyDay;
     public string Search { get; private set; } = "";
     public TaskSort Sort => _sorts.GetValueOrDefault(Place) ?? new(Place == TaskPlace.Planned ? "due" : "order");
-    public bool CanArrange => Search.Length == 0 && Sort is { By: "order", IsDescending: false } && !HasMoreOpen && Open.Count <= LongestArranged;
+    public bool CanArrange => Search.Length == 0 && Sort is { By: "order", IsDescending: false } && !HasMoreOpen && Open.Count <= TaskArrangeRequest.Most;
     public IReadOnlyList<TaskListSummary> Lists => _shownLists;
     public TaskListSummary? List => _shownLists.FirstOrDefault(list => list.CalendarId == Place.ListId);
     public TaskListSummary? TargetList => Place.ListId is null ? DefaultList : List is { CanWrite: true } open ? open : null;
@@ -308,16 +299,9 @@ public sealed class TaskService : ITaskService
 
     public Task ArrangeAsync(TaskSummary task, int index)
     {
-        // From the last one up. Whatever has no number stands above all that have one, so the order is right after every step,
-        // also if there is no other step because the connection breaks.
-        var places = TaskOrder.Place(Open, task, index).Reverse().ToList();
-        return WriteAsync([.. places.Select(place => ToPending(place.Task, new(SortOrder: place.SortOrder)))], async token =>
-        {
-            foreach (var some in places.Chunk(AtOnce))
-            {
-                await Task.WhenAll(some.Select(place => PatientlyAsync(() => _repository.ChangeAsync(place.Task.TaskId, new(SortOrder: place.SortOrder), null, token), token)));
-            }
-        });
+        var places = TaskOrder.Place(Open, task, index);
+        return places.Count == 0 ? Task.CompletedTask : WriteAsync([.. places.Select(place => ToPending(place.Task, new(SortOrder: place.SortOrder)))],
+            token => PatientlyAsync(() => _repository.ArrangeAsync(new([.. places.Select(place => new TaskPlacement(place.Task.TaskId, place.SortOrder))]), token), token));
     }
 
     public Task MoveAsync(TaskSummary task, Guid listId) => listId == task.CalendarId ? Task.CompletedTask

@@ -167,6 +167,24 @@ internal sealed class TaskService(
         return await DescribeAsync(calendars, items, scope, stored!, cancellationToken);
     }
 
+    public async Task ArrangeAsync(PrincipalScope scope, IReadOnlyList<TaskPlacement> places, CancellationToken cancellationToken)
+    {
+        var lists = await calendars.ListAsync(scope, cancellationToken);
+        var tasks = (await items.ListTasksAsync(scope, [.. lists.Select(list => list.Id)], cancellationToken)).DistinctBy(task => task.Id).ToDictionary(task => task.Id.Value);
+        var known = places.Where(place => tasks.ContainsKey(place.TaskId)).Select(place => (Task: tasks[place.TaskId], place.SortOrder)).ToList();
+        if (known.Count == 0)
+        {
+            throw new ResourceNotFoundException("task");
+        }
+
+        foreach (var account in known.GroupBy(place => place.Task.AccountId))
+        {
+            var target = new AccountScope(scope.PrincipalId, account.Key);
+            await store.ChangeAsync(target, StateTypes.Task, [.. account.Select(place => place.Task.CalendarId.Value).Distinct()], _ => items.SetTaskOrderAsync(
+                target, [.. account.Select(place => new TaskPlacementDto(place.Task.CalendarId, place.Task.Uid ?? "", place.SortOrder))], clock.GetUtcNow(), cancellationToken), cancellationToken);
+        }
+    }
+
     public async Task MoveAsync(PrincipalScope scope, Guid id, Guid calendarId, CancellationToken cancellationToken)
     {
         var item = await FindAsync(scope, id, cancellationToken);

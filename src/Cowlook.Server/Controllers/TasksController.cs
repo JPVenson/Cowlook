@@ -37,6 +37,13 @@ public sealed class TasksController(ITaskService tasks) : ApiControllerBase
     public Task<TaskDetail> ReopenAsync(Guid taskId, [FromBody] TaskCompleteRequest request, CancellationToken cancellationToken) =>
         tasks.SetCompletedAsync(Scope, taskId, request.OccurrenceKey, isCompleted: false, cancellationToken);
 
+    [HttpPost(Routes.TaskOrder), RequestSizeLimit(128 * 1024), EnableRateLimiting(RateLimits.Write), TakesBody, Problems(ProblemCodes.NotFound)]
+    public async Task<IActionResult> ArrangeAsync([FromBody] TaskArrangeRequest request, CancellationToken cancellationToken)
+    {
+        await tasks.ArrangeAsync(Scope, request.Tasks, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost(Routes.Tasks + "/{taskId:guid}/" + Routes.TaskMove), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), GroupwareProblems, TakesBody]
     public async Task<IActionResult> MoveAsync(Guid taskId, [FromBody] ItemMoveRequest request, CancellationToken cancellationToken)
     {

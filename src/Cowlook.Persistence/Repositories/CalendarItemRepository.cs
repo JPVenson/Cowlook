@@ -232,6 +232,32 @@ internal sealed class CalendarItemRepository(CowlookDbContext database) : ICalen
         await database.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task SetTaskOrderAsync(AccountScope scope, IReadOnlyCollection<TaskPlacementDto> places, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var calendars = places.Select(place => place.CalendarId.Value).Distinct().ToArray();
+        if (await database.Calendars.CountAsync(row => calendars.Contains(row.Id) && row.AccountId == scope.AccountId.Value
+            && row.Account!.PrincipalId == scope.PrincipalId.Value, cancellationToken) != calendars.Length)
+        {
+            throw new ResourceNotFoundException("calendar");
+        }
+
+        var uids = places.Select(place => place.Uid).ToArray();
+        var known = await database.TaskPreferences.AsTracking().Where(row => row.AccountId == scope.AccountId.Value && row.Account!.PrincipalId == scope.PrincipalId.Value
+            && calendars.Contains(row.CalendarId) && uids.Contains(row.Uid)).ToDictionaryAsync(row => (row.CalendarId, row.Uid), cancellationToken);
+        foreach (var place in places)
+        {
+            var key = (place.CalendarId.Value, place.Uid);
+            if (!known.TryGetValue(key, out var row))
+            {
+                database.TaskPreferences.Add(row = known[key] = new() { AccountId = scope.AccountId.Value, CalendarId = place.CalendarId.Value, Uid = place.Uid });
+            }
+
+            (row.SortOrder, row.UpdatedAt) = (place.SortOrder, now.ToUniversalTime());
+        }
+
+        await database.SaveChangesAsync(cancellationToken);
+    }
+
     public Task<DateTimeOffset?> FindReplyTimeAsync(
         AccountScope scope, string uid, string occurrenceKey, string attendee, CancellationToken cancellationToken) =>
         RepliesOf(scope, uid, occurrenceKey, attendee).Select(row => (DateTimeOffset?)row.WrittenAt).SingleOrDefaultAsync(cancellationToken);

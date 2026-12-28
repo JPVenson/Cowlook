@@ -244,7 +244,7 @@ public sealed class TaskServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task An_arrangement_that_is_interrupted_leaves_the_others_in_their_order()
+    public async Task An_arrangement_is_one_step_that_succeeds_or_leaves_everything_as_it_was()
     {
         for (var number = 0; number < 40; number++)
         {
@@ -254,16 +254,16 @@ public sealed class TaskServiceTests : IDisposable
         await _tasks.OpenAsync();
         await _tasks.ShowAsync(TaskPlace.All);
         var before = _tasks.Open.Select(task => task.Title).ToArray();
-        _store.WritesLeft = 18;
+        _store.WritesLeft = 0;
         await _tasks.ArrangeAsync(_tasks.Open[0], 5);
         await _tasks.RefreshAsync();
         Assert.Equal("provider-unreachable", _tasks.Problem);
-        Assert.Equal(18, _tasks.Open.Count(task => task.SortOrder is not null));
+        Assert.All(_tasks.Open, task => Assert.Null(task.SortOrder));
         Assert.Equal(before, _tasks.Open.Select(task => task.Title));
 
-        // The next attempt goes on from there.
-        _store.WritesLeft = null;
+        _store.WritesLeft = 1;
         await _tasks.ArrangeAsync(_tasks.Open[0], 5);
+        await _tasks.RefreshAsync();
         Assert.Null(_tasks.Problem);
         Assert.Equal([.. before[1..6], before[0], .. before[6..]], _tasks.Open.Select(task => task.Title));
     }
@@ -287,7 +287,7 @@ public sealed class TaskServiceTests : IDisposable
     [Fact]
     public async Task Only_a_list_of_a_sensible_length_is_arranged_by_hand()
     {
-        for (var number = 0; number < 251; number++)
+        for (var number = 0; number < 501; number++)
         {
             _store.Put(TaskRulesTests.Task($"{number}"));
         }
@@ -296,7 +296,7 @@ public sealed class TaskServiceTests : IDisposable
         await _tasks.ShowAsync(TaskPlace.All);
         Assert.Equal((200, true, false), (_tasks.Open.Count, _tasks.HasMoreOpen, _tasks.CanArrange));
         await _tasks.ReadMoreAsync();
-        Assert.Equal((251, false, false), (_tasks.Open.Count, _tasks.HasMoreOpen, _tasks.CanArrange));
+        Assert.Equal((501, false, false), (_tasks.Open.Count, _tasks.HasMoreOpen, _tasks.CanArrange));
         await _tasks.DeleteAsync(_tasks.Open[0]);
         Assert.True(_tasks.CanArrange);
     }
@@ -402,6 +402,15 @@ public sealed class TaskServiceTests : IDisposable
         public Task<TaskDetail> ReopenAsync(Guid id, string? occurrenceKey, CancellationToken cancellationToken) => SetCompletedAsync(id, false);
 
         public Task MoveAsync(Guid id, Guid listId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public async Task ArrangeAsync(TaskArrangeRequest request, CancellationToken cancellationToken)
+        {
+            await WriteAsync();
+            foreach (var place in request.Tasks)
+            {
+                Change(place.TaskId, task => TaskEdit.Apply(task, new TaskChangeRequest(SortOrder: place.SortOrder)));
+            }
+        }
 
         public async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
         {

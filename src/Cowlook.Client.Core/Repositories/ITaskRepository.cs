@@ -30,6 +30,8 @@ public interface ITaskRepository
 
     Task<TaskDetail> ReopenAsync(Guid id, string? occurrenceKey, CancellationToken cancellationToken);
 
+    Task ArrangeAsync(TaskArrangeRequest request, CancellationToken cancellationToken);
+
     Task MoveAsync(Guid id, Guid listId, CancellationToken cancellationToken);
 
     Task DeleteAsync(Guid id, CancellationToken cancellationToken);
