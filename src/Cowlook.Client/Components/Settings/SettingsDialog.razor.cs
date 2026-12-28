@@ -30,6 +30,9 @@ public sealed partial class SettingsDialog
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter] public EventCallback Close { get; set; }
 
+    /// <summary>The page to begin with, or null for the first.</summary>
+    [Parameter] public string? Page { get; set; }
+
     /// <summary>Raised after a setting was saved, so that the page behind the dialog follows.</summary>
     [Parameter] public EventCallback Changed { get; set; }
 
@@ -48,6 +51,8 @@ public sealed partial class SettingsDialog
                 .Any(term => term.Contains(text, StringComparison.CurrentCultureIgnoreCase)));
         }
     }
+
+    protected override void OnInitialized() => Current = Catalog.FirstOrDefault(page => page.Name == Page) ?? Catalog[0];
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

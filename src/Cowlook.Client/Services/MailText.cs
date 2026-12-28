@@ -24,6 +24,9 @@ internal sealed class MailText(string language, string fallback)
         _ => language == "de"
     };
 
+    /// <summary>Whether this is what the constructor would make of the same values.</summary>
+    public bool IsFor(string otherLanguage, string otherFallback) => (language, fallback) == (otherLanguage, otherFallback);
+
     public string Language => IsGerman ? "de" : "en";
     public CultureInfo Culture => CultureInfo.GetCultureInfo(IsGerman ? "de-DE" : "en-GB");
 

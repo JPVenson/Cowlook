@@ -1,4 +1,5 @@
 using Cowlook.Client.Components.Mail;
+using Cowlook.Client.Components.Shell;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -9,17 +10,6 @@ namespace Cowlook.Client.Pages;
 
 public sealed partial class MailPage : IDisposable
 {
-    [Inject] private ISessionService Session { get; set; } = default!;
-    [Inject] private IMailService Mail { get; set; } = default!;
-    [Inject] private IReadingService Reading { get; set; } = default!;
-    [Inject] private ISelectionService Selection { get; set; } = default!;
-    [Inject] private ISettingsService Settings { get; set; } = default!;
-    [Inject] private ILiveService Live { get; set; } = default!;
-    [Inject] private IComposeService Writer { get; set; } = default!;
-    [Inject] private IOutboxService Outbox { get; set; } = default!;
-
-    private MailText Text { get; set; } = new("auto", fallback: "en");
-
     private string? panel;
     private bool foldersVisible = true;
     private bool reading;
@@ -27,30 +17,45 @@ public sealed partial class MailPage : IDisposable
     private Guid? dragged;
     private MessageList? list;
     private ReadingPane? pane;
-    private ElementReference searchBox, drawerButton, drawerClose, settingsButton, composeButton;
+    private ElementReference searchBox, drawerButton, drawerClose;
     private Func<ValueTask>? focusAfterRender;
 
-    private bool HasWriteError => Mail.HasWriteError || Settings.HasWriteError || Session.HasSignOutError;
+    [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private IReadingService Reading { get; set; } = default!;
+    [Inject] private ISelectionService Selection { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
+    [Inject] private IComposeService Writer { get; set; } = default!;
+    [CascadingParameter] private MailText Text { get; set; } = default!;
+    [CascadingParameter] private ShellContext Shell { get; set; } = default!;
 
     private bool IsFullView => Settings.ReadingPosition == "hidden";
+
+    /// <summary>Where there is no room for both, the message or the form is shown in place of the list.</summary>
+    private bool IsReading => reading || Writer.Active is not null;
 
     public void Dispose()
     {
         Mail.Changed -= Refresh;
         Settings.Changed -= Refresh;
-        Live.ConnectionChanged -= Refresh;
+        Writer.Changed -= Refresh;
+        Shell.Shortcut = null;
+        Shell.Report(null);
+        Shell.Cover(false);
     }
 
-    protected override Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         Mail.Changed += Refresh;
         Settings.Changed += Refresh;
-        Live.ConnectionChanged += Refresh;
-        return LoadAsync();
+        Writer.Changed += Refresh;
+        Shell.Shortcut = ShortcutAsync;
+        reading = Reading.RowId is not null;
+        readingPosition = Settings.ReadingPosition;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        Shell.Cover(panel is not null);
         if (focusAfterRender is { } focus)
         {
             focusAfterRender = null;
@@ -58,34 +63,18 @@ public sealed partial class MailPage : IDisposable
         }
     }
 
-    private async Task LoadAsync()
-    {
-        await Session.LoadAsync();
-        FollowSettings();
-        if (Session.IsReady)
-        {
-            // For as long as the tab is open. It ends together with the session.
-            _ = Live.RunAsync();
-            await Outbox.LoadAsync();
-        }
-    }
-
     private void Refresh() => _ = InvokeAsync(() =>
     {
-        FollowSettings();
-        StateHasChanged();
-    });
-
-    private void FollowSettings()
-    {
-        Text = new(Settings.Language, Session.Ui.Cultures?[0] ?? "en");
         if (readingPosition != Settings.ReadingPosition)
         {
             // A message opened in the old place would otherwise cover the list in the new one.
             readingPosition = Settings.ReadingPosition;
             reading = false;
         }
-    }
+
+        Shell.Report(Mail.IsApplyingAction ? Text["Updating"] : Mail.HasWriteError ? Text["UpdateError"] : Writer.HasOpenError ? Text["ComposeError"] : null);
+        StateHasChanged();
+    });
 
     private async Task OpenAsync(MessageRow row)
     {
@@ -160,14 +149,12 @@ public sealed partial class MailPage : IDisposable
             Reading.Close();
         }
 
-        reading = true;
         await Writer.OpenAsync(seed);
     }
 
     private async Task ContinueAsync(Guid draftId)
     {
         panel = null;
-        reading = true;
         await Writer.ParkAsync();
         await Writer.OpenAsync(draftId);
     }
@@ -179,7 +166,6 @@ public sealed partial class MailPage : IDisposable
             return;
         }
 
-        reading = true;
         await Writer.ParkAsync();
         Writer.Activate(session);
     }
@@ -193,8 +179,6 @@ public sealed partial class MailPage : IDisposable
 
     private void OpenOutbox() => panel = "Outbox";
 
-    private void OpenSettings() => panel = "Settings";
-
     private void OpenFolders()
     {
         panel = "Folders";
@@ -203,8 +187,7 @@ public sealed partial class MailPage : IDisposable
 
     private void Close()
     {
-        var opener = panel switch { "Folders" => drawerButton, "Settings" => settingsButton, _ => composeButton };
-        focusAfterRender = () => opener.FocusAsync();
+        focusAfterRender = panel == "Folders" ? () => drawerButton.FocusAsync() : () => list?.FocusTitleAsync() ?? ValueTask.CompletedTask;
         panel = null;
     }
 

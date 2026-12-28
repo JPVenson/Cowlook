@@ -1,113 +1,54 @@
 @page "/"
 @page "/mail"
 
-<CascadingValue Value="Text">
-    <div class="cl-workspace" data-cl-theme="@Settings.Theme" data-cl-density="@Settings.Density" lang="@Text.Language">
-        @if (!Session.IsReady)
-        {
-            <main class="cl-empty" role="status">
-                <Icon Name="mail" />
-                @if (Session.HasLoadError)
-                {
-                    <p>@Text["LoadError"]</p>
-                    <button class="cl-primary" data-cl-command="app.retry" @onclick="LoadAsync">@Text["Retry"]</button>
-                }
-                else
-                {
-                    <p>@Text["Loading"]</p>
-                }
-            </main>
-        }
-        else
-        {
-            <div class="cl-shell" inert="@(panel is not null)" @onkeydown="ShortcutAsync">
-                <header class="cl-topbar" role="banner">
-                    <div class="cl-brand">
-                        <img src="mark.svg" alt="" width="34" height="34" />
-                        <strong>@Session.Ui.ProductName</strong>
-                    </div>
-                    <label class="cl-search">
-                        <Icon Name="search" />
-                        <input type="search" maxlength="512" placeholder="@Text["SearchHint"]" aria-label="@Text["Search"]"
-                               autocomplete="off" @ref="searchBox" @onkeydown:stopPropagation
-                               value="@Mail.View.Search" @oninput="SearchAsync" />
-                    </label>
-                    @if (!Live.IsConnected)
-                    {
-                        <span class="cl-offline" role="status">@Text["Offline"]</span>
-                    }
-                    @if (Session.Ui.HelpUrl is { } help)
-                    {
-                        <a class="cl-icon-button" data-cl-command="app.help" href="@help" target="_blank" rel="noopener noreferrer"
-                           title="@Text["Help"]" aria-label="@Text["Help"]"><Icon Name="help" /></a>
-                    }
-                    <button class="cl-icon-button" data-cl-command="settings.open" @onclick="OpenSettings"
-                            title="@Text["Settings"]" aria-label="@Text["Settings"]" @ref="settingsButton">
-                        <Icon Name="settings" />
-                    </button>
-                    <span class="cl-avatar cl-profile" title="@Session.MailboxAddress">@Text.Initials(Session.DisplayName)</span>
-                </header>
-                <CommandBar Act="ActAsync">
-                    <button class="cl-icon-button cl-wide" title="@Text["ToggleFolders"]" aria-label="@Text["ToggleFolders"]"
-                            data-cl-command="view.toggleFolderPane" aria-controls="cl-folders" aria-expanded="@(foldersVisible ? "true" : "false")"
-                            @onclick="() => foldersVisible = !foldersVisible"><Icon Name="menu" /></button>
-                    <button class="cl-icon-button cl-narrow" data-cl-command="view.toggleFolderPane" @onclick="OpenFolders"
-                            title="@Text["Folders"]" aria-label="@Text["Folders"]" @ref="drawerButton"><Icon Name="menu" /></button>
-                    <button class="cl-primary" data-cl-command="mail.new" @onclick="@(() => WriteAsync(new("new")))" @ref="composeButton">
-                        <Icon Name="compose" /> @Text["New"]
-                    </button>
-                </CommandBar>
-                <div class="cl-columns @(reading ? "cl-reading" : "")" data-cl-reading-pane="@Settings.ReadingPosition">
-                    @if (foldersVisible)
-                    {
-                        <aside class="cl-wide" id="cl-folders" role="region" aria-label="@Text["Folders"]"><FolderPane Select="SelectFolderAsync" Dropped="DropAsync" OutboxOpened="OpenOutbox" /></aside>
-                    }
-                    <MessageList Opened="OpenAsync" DragStarted="id => dragged = id" @ref="list" />
-                    <div class="cl-pane">
-                        <ReadingPane Back="Back" Write="WriteAsync" Closed="EndWriting" @ref="pane" />
-                        <ComposeTabs Activated="ContinueAsync" />
-                    </div>
-                </div>
-                <OutboxNotices DraftOpened="ContinueAsync" />
-                <div class="cl-status" role="status" aria-live="polite">
-                    @if (Mail.IsApplyingAction)
-                    {
-                        @Text["Updating"]
-                    }
-                    else if (HasWriteError)
-                    {
-                        @Text["UpdateError"]
-                    }
-                    else if (Writer.HasOpenError)
-                    {
-                        @Text["ComposeError"]
-                    }
-                </div>
-            </div>
-            @if (panel is not null)
-            {
-                <div class="cl-overlay">
-                    @if (panel == "Settings")
-                    {
-                        <SettingsDialog Close="Close" Changed="FollowSettings" />
-                    }
-                    else if (panel == "Folders")
-                    {
-                        <section class="cl-drawer" role="dialog" aria-modal="true" aria-label="@Text["Folders"]"
-                                 @onkeydown="CloseOnEscape">
-                            <button class="cl-icon-button" data-cl-command="view.toggleFolderPane"
-                                    @onclick="Close" @ref="drawerClose" title="@Text["Close"]" aria-label="@Text["Close"]">
-                                <Icon Name="close" />
-                            </button>
-                            <FolderPane Select="SelectFolderAsync" OutboxOpened="OpenOutbox" />
-                        </section>
-                    }
-                    else
-                    {
-                        <OutboxDialog Close="Close" DraftOpened="ContinueAsync" />
-                    }
-                </div>
-            }
-        }
+<SectionContent SectionName="search">
+    <label class="cl-search">
+        <Icon Name="search" />
+        <input type="search" maxlength="512" placeholder="@Text["SearchHint"]" aria-label="@Text["Search"]"
+               autocomplete="off" @ref="searchBox" @onkeydown:stopPropagation
+               value="@Mail.View.Search" @oninput="SearchAsync" />
+    </label>
+</SectionContent>
+<CommandBar Act="ActAsync">
+    <button class="cl-icon-button cl-wide" title="@Text["ToggleFolders"]" aria-label="@Text["ToggleFolders"]"
+            data-cl-command="view.toggleFolderPane" aria-controls="cl-folders" aria-expanded="@(foldersVisible ? "true" : "false")"
+            @onclick="() => foldersVisible = !foldersVisible"><Icon Name="menu" /></button>
+    <button class="cl-icon-button cl-narrow" data-cl-command="view.toggleFolderPane" @onclick="OpenFolders"
+            title="@Text["Folders"]" aria-label="@Text["Folders"]" @ref="drawerButton"><Icon Name="menu" /></button>
+    <button class="cl-primary" data-cl-command="mail.new" @onclick="@(() => WriteAsync(new("new")))">
+        <Icon Name="compose" /> @Text["NewMail"]
+    </button>
+</CommandBar>
+<div class="cl-columns @(IsReading ? "cl-reading" : "")" data-cl-reading-pane="@Settings.ReadingPosition">
+    @if (foldersVisible)
+    {
+        <aside class="cl-wide" id="cl-folders" role="region" aria-label="@Text["Folders"]"><FolderPane Select="SelectFolderAsync" Dropped="DropAsync" OutboxOpened="OpenOutbox" /></aside>
+    }
+    <MessageList Opened="OpenAsync" DragStarted="id => dragged = id" @ref="list" />
+    <div class="cl-pane">
+        <ReadingPane Back="Back" Write="WriteAsync" Closed="EndWriting" @ref="pane" />
+        <ComposeTabs Activated="ContinueAsync" />
     </div>
-</CascadingValue>
+</div>
+@if (panel is not null)
+{
+    <SectionContent SectionName="overlay">
+        <div class="cl-overlay">
+            @if (panel == "Folders")
+            {
+                <section class="cl-drawer" role="dialog" aria-modal="true" aria-label="@Text["Folders"]"
+                         @onkeydown="CloseOnEscape">
+                    <button class="cl-icon-button" data-cl-command="view.toggleFolderPane"
+                            @onclick="Close" @ref="drawerClose" title="@Text["Close"]" aria-label="@Text["Close"]">
+                        <Icon Name="close" />
+                    </button>
+                    <FolderPane Select="SelectFolderAsync" OutboxOpened="OpenOutbox" />
+                </section>
+            }
+            else
+            {
+                <OutboxDialog Close="Close" DraftOpened="ContinueAsync" />
+            }
+        </div>
+    </SectionContent>
+}

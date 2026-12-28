@@ -1,0 +1,37 @@
+using Microsoft.AspNetCore.Components.Web;
+
+namespace Cowlook.Client.Components.Shell;
+
+/// <summary>What a page can ask of the frame around it. Pages get it as a cascading parameter.</summary>
+public sealed class ShellContext(Action<string?> openSettings, Action refresh)
+{
+    /// <summary>Gets every key that no text field has used. The page sets it while it is shown.</summary>
+    public Func<KeyboardEventArgs, Task>? Shortcut { get; set; }
+
+    /// <summary>What to say to screen readers, for example that a change could not be saved. Null for nothing.</summary>
+    public string? Status { get; private set; }
+
+    /// <summary>Whether a dialog of the page covers everything, so that the rest must not be reachable.</summary>
+    public bool IsCovered { get; private set; }
+
+    /// <param name="page">Name of a page of the settings, or null for the first.</param>
+    public void OpenSettings(string? page = null) => openSettings(page);
+
+    public void Report(string? status)
+    {
+        if (Status != status)
+        {
+            Status = status;
+            refresh();
+        }
+    }
+
+    public void Cover(bool isCovered)
+    {
+        if (IsCovered != isCovered)
+        {
+            IsCovered = isCovered;
+            refresh();
+        }
+    }
+}

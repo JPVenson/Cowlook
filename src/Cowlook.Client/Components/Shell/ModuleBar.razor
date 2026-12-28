@@ -1,0 +1,8 @@
+<nav class="cl-module-bar" aria-label="@Text["Modules"]">
+    @foreach (var (path, label, icon) in Modules)
+    {
+        <a href="@path" data-cl-command="@($"module.{path}")" title="@Text[label]" aria-current="@(IsOpen(path) ? "page" : null)">
+            <Icon Name="@icon" /><span>@Text[label]</span>
+        </a>
+    }
+</nav>

@@ -67,6 +67,8 @@ public sealed partial class Icon
         "clock" => "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Zm-9-5v5l4 2",
         "signature" => "M3 17c4-1 7-13 9-13s-4 13-1 13 3-5 5-5-1 5 1 5 2-1 4-2M3 21h18",
         "low" => "M12 4v15m-6-6 6 6 6-6",
+        "people" => "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9c.6-4 3-5.500 7-5.500s6.400 1.500 7 5.500M16 3.500a4 4 0 0 1 0 7.300M18.500 15c2.100.7 3.200 2.300 3.500 5",
+        "tasks" => "m3 6 2 2 3-4M3 14l2 2 3-4M12 6h9M12 14h9M12 20h9",
         "outbox" => "M12 15V3m-4 4 4-4 4 4M3 13v6q0 2 2 2h14q2 0 2-2v-6h-5l-2 3h-4l-2-3Z",
         "sort" => "M7 21V3L3 7m4-4 4 4m6-4v18l4-4m-4 4-4-4",
         _ => throw new InvalidOperationException(Name)
