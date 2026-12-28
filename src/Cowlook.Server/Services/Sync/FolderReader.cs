@@ -42,6 +42,11 @@ internal sealed class FolderReader(AccountScope scope)
         {
             await using var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(cancellationToken);
             var change = await services.GetRequiredService<IChangeScopeRepository>().AdvanceAsync(scope, StateTypes.Folder, cancellationToken);
+            foreach (var (old, renamed) in FindRenamed(listed))
+            {
+                await services.GetRequiredService<IFolderRepository>().RenameAsync(scope, old, renamed.Path, renamed.Separator, cancellationToken);
+            }
+
             await services.GetRequiredService<IFolderRepository>().ReplaceAllAsync(
                 scope, resolved, change, services.GetRequiredService<TimeProvider>().GetUtcNow(), cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -155,6 +160,35 @@ internal sealed class FolderReader(AccountScope scope)
     }
 
     /// <summary>Whether the store has the folders exactly like this. Then no counter moves, and nobody reads anything again.</summary>
+    /// <summary>
+    /// Folders another program has renamed or moved. They keep their id, and with it favourites, rules and everything that was read.
+    /// Only a clear case counts: one folder is gone, one is new, and both have the number nobody else has.
+    /// </summary>
+    private List<(string Old, RemoteFolder New)> FindRenamed(IReadOnlyList<RemoteFolder> listed)
+    {
+        var paths = listed.Select(folder => folder.Path).ToHashSet(StringComparer.Ordinal);
+        var known = _folders.Select(folder => folder.Path).ToHashSet(StringComparer.Ordinal);
+        var fresh = listed.Where(folder => folder is { UidValidity: not null, IsShared: false } && !known.Contains(folder.Path)).ToLookup(folder => folder.UidValidity);
+        var renamed = new List<(string Old, RemoteFolder New)>();
+        foreach (var gone in _folders.Where(folder => folder is { Cursor: not null, IsShared: false } && !paths.Contains(folder.Path)).OrderBy(folder => folder.Path.Length))
+        {
+            var isUnique = listed.Count(folder => folder.UidValidity == gone.Cursor!.UidValidity) == 1 && _folders.Count(folder => folder.Cursor?.UidValidity == gone.Cursor!.UidValidity) == 1;
+            if (!isUnique || fresh[gone.Cursor!.UidValidity].ToArray() is not [var candidate])
+            {
+                continue;
+            }
+
+            // The folders below a renamed one move along with it.
+            var path = renamed.Where(entry => gone.Path.StartsWith(entry.Old + entry.New.Separator, StringComparison.Ordinal)).Select(entry => entry.New.Path + gone.Path[entry.Old.Length..]).FirstOrDefault();
+            if (path != candidate.Path)
+            {
+                renamed.Add((path ?? gone.Path, candidate));
+            }
+        }
+
+        return renamed;
+    }
+
     private bool IsKnown(IReadOnlyList<ListedFolderDto> resolved)
     {
         var known = _folders.ToDictionary(folder => folder.Path, StringComparer.Ordinal);

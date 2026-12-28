@@ -26,6 +26,9 @@ public sealed partial class MessageList : IDisposable
     /// <summary>Applies to the ticked rows if the row under the pointer is one of them. The page decides which row comes next.</summary>
     [Parameter] public EventCallback<MessageAction> Act { get; set; }
 
+    /// <summary>Applies to one row, whatever is ticked or open.</summary>
+    [Parameter] public EventCallback<(Guid RowId, MessageAction Action)> ActOn { get; set; }
+
     /// <summary>Somebody wants to answer or forward a message.</summary>
     [Parameter] public EventCallback<DraftSeed> Write { get; set; }
 
@@ -144,7 +147,7 @@ public sealed partial class MessageList : IDisposable
     }
 
     private Task ActAsync(MessageRow row, MessageAction action) =>
-        Selection.RowIds.Contains(row.RowId) || row.RowId == Reading.RowId ? Act.InvokeAsync(action) : Mail.ApplyAsync([row.RowId], action);
+        Selection.RowIds.Contains(row.RowId) || row.RowId == Reading.RowId ? Act.InvokeAsync(action) : ActOn.InvokeAsync((row.RowId, action));
 
     private Task FilterAsync(string value) => Mail.ShowAsync(Mail.View with { Filter = value });
 

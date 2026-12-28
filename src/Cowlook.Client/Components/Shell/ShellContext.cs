@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Components.Web;
 namespace Cowlook.Client.Components.Shell;
 
 /// <summary>What a page can ask of the frame around it. Pages get it as a cascading parameter.</summary>
-public sealed class ShellContext(Action<string?, RuleEntry?> openSettings, Action refresh)
+public sealed class ShellContext(Action<string?, RuleEntry?> openSettings, Func<string, string?, string, Task<bool>> confirm, Action refresh)
 {
     /// <summary>Gets every key that no text field has used. The page sets it while it is shown.</summary>
     public Func<KeyboardEventArgs, Task>? Shortcut { get; set; }
@@ -18,6 +18,12 @@ public sealed class ShellContext(Action<string?, RuleEntry?> openSettings, Actio
     /// <param name="page">Name of a page of the settings, or null for the first.</param>
     /// <param name="newRule">A rule to begin with, on the page <c>rules</c>.</param>
     public void OpenSettings(string? page = null, RuleEntry? newRule = null) => openSettings(page, newRule);
+
+    /// <summary>Asks before something that cannot be taken back.</summary>
+    /// <param name="title">The question.</param>
+    /// <param name="confirmLabel">What the button does, in the words of the question.</param>
+    /// <returns>Whether the person wants it.</returns>
+    public Task<bool> ConfirmAsync(string title, string? message, string confirmLabel) => confirm(title, message, confirmLabel);
 
     public void Report(string? status)
     {

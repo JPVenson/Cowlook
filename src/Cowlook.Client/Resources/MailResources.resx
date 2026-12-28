@@ -150,4 +150,7 @@
   <data name="SearchIn" xml:space="preserve"><value>Search in</value></data>
   <data name="AllFolders" xml:space="preserve"><value>All folders</value></data>
   <data name="SearchingBodies" xml:space="preserve"><value>Searching in messages…</value></data>
+  <data name="DeleteForGood" xml:space="preserve"><value>Delete this message for good?</value></data>
+  <data name="DeleteManyForGood" xml:space="preserve"><value>Delete {0} messages for good?</value></data>
+  <data name="DeleteForGoodHint" xml:space="preserve"><value>Nobody can bring it back.</value></data>
 </root>

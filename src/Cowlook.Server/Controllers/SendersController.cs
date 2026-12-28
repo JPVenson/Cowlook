@@ -17,7 +17,7 @@ public sealed class SendersController(ISenderService senders) : ApiControllerBas
     [HttpPost(Routes.SenderCheck), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write)]
     [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
     public Task<SenderVerdict> CheckAsync([FromBody] SenderCheck check, CancellationToken cancellationToken) =>
-        senders.CheckAsync(Scope, check.AccountId, check.Address, canAsk: true, cancellationToken);
+        senders.CheckAsync(Scope, check.AccountId, check.Address, canAsk: true, cancellationToken, check.IsAgain);
 
     [HttpPut(Routes.Identities), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write)]
     [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.AlreadyExists, ProblemCodes.SenderNotGranted, ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]

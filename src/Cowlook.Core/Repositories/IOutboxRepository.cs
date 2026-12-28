@@ -18,6 +18,9 @@ public interface IOutboxRepository
     /// <summary>What has to be worked on by the time given, for everybody. For the worker only.</summary>
     Task<IReadOnlyList<(AccountScope Account, Guid Id)>> ListDueAsync(DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>Accounts with a message that has not left and is due before the time given. For the exchange with the broker only.</summary>
+    Task<IReadOnlySet<AccountId>> ListAccountsWithPendingAsync(DateTimeOffset dueBefore, CancellationToken cancellationToken);
+
     /// <summary>When the next one is due, or null.</summary>
     Task<DateTimeOffset?> FindNextDueAsync(CancellationToken cancellationToken);
 

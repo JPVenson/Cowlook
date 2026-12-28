@@ -309,7 +309,7 @@ public sealed class ComposeService : IComposeService
 
         session.SenderState = SenderState.Checking;
         Changed?.Invoke();
-        var verdict = await _senders.CheckAsync(session.Draft.AccountId, address);
+        var verdict = await _senders.CheckAsync(session.Draft.AccountId, address, checksAgain);
         if (session.From.Address != address)
         {
             return;

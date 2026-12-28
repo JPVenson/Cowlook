@@ -2,6 +2,9 @@
 set -Eeuo pipefail
 
 repository_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+# The journey reads the letters of the development mailbox. Those that are there already are left out.
+"$repository_root/scripts/dev-services.sh" seed "${COWLOOK_ADDRESS:-alice@example.test}"
+
 output="${COWLOOK_BROWSER_OUTPUT:-/home/vscode/cowlook/testdata/browser}"
 mkdir -p "$output"
 
@@ -9,6 +12,7 @@ mkdir -p "$output"
 container=$(docker create --init --network host --shm-size=1g --user pwuser \
     --mount "type=bind,src=$repository_root/tests/browser/smoke.cjs,dst=/home/pwuser/smoke.cjs,readonly" \
     --workdir /home/pwuser -e "BROWSERS=${BROWSERS:-chromium}" \
+    -e COWLOOK_URL -e COWLOOK_ADDRESS -e COWLOOK_PASSWORD \
     mcr.microsoft.com/playwright:v1.66.1-noble \
     bash -ec 'mkdir out && npm install --ignore-scripts --no-fund --no-audit playwright-core@1.66.1 && node smoke.cjs')
 trap 'docker rm --force "$container" >/dev/null' EXIT

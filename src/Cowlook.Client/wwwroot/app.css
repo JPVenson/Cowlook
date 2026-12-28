@@ -588,3 +588,4 @@ body { margin: 0; }
 .cl-shortcuts dd { margin: 0; }
 .cl-shortcuts dt { display: flex; gap: 4px; }
 .cl-shortcuts kbd { padding: 1px 7px; font: 600 12px/1.7 var(--cl-font); border: 1px solid var(--cl-border); border-block-end-width: 2px; border-radius: 4px; background: var(--cl-alt); }
+.cl-overlay.cl-question { z-index: 40; }

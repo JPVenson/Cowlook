@@ -7,7 +7,7 @@ public interface ISenderRepository
 {
     Task<SenderOptions> GetAsync(CancellationToken cancellationToken);
 
-    Task<SenderVerdict> CheckAsync(Guid accountId, string address, CancellationToken cancellationToken);
+    Task<SenderVerdict> CheckAsync(Guid accountId, string address, bool isAgain, CancellationToken cancellationToken);
 
     Task<SenderOptions> PutIdentityAsync(IdentityRequest identity, CancellationToken cancellationToken);
 

@@ -62,6 +62,10 @@ internal sealed class OutboxRepository(CowlookDbContext database) : IOutboxRepos
             .Select(row => new { row.Id, row.AccountId, row.Account!.PrincipalId }).ToArrayAsync(cancellationToken))
             .Select(row => (new AccountScope(new(row.PrincipalId), new(row.AccountId)), row.Id))];
 
+    public async Task<IReadOnlySet<AccountId>> ListAccountsWithPendingAsync(DateTimeOffset dueBefore, CancellationToken cancellationToken) =>
+        (await database.SendOperations.Unscoped("whose messages have not left").Where(row => row.FinishedAt == null && row.State != SendStates.Unknown && row.NotBefore < dueBefore)
+            .Select(row => row.AccountId).Distinct().ToArrayAsync(cancellationToken)).Select(id => new AccountId(id)).ToHashSet();
+
     public Task<DateTimeOffset?> FindNextDueAsync(CancellationToken cancellationToken) => Due().MinAsync(row => row.NextAttemptAt, cancellationToken);
 
     public async Task RecoverAsync(DateTimeOffset now, CancellationToken cancellationToken)

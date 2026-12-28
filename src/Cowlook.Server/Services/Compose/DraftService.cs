@@ -93,6 +93,11 @@ internal sealed partial class DraftService(
         var draft = await RequireAsync(scope, id, cancellationToken);
         var account = new AccountScope(scope.PrincipalId, draft.AccountId);
         RefuseIfLocked(draft);
+        if (draft.Attachments.Count >= DraftLimits.MaxAttachments)
+        {
+            throw new RequestRefusedException(ProblemCodes.LimitExceeded);
+        }
+
         var attachmentId = Guid.CreateVersion7();
         var path = files.PathOfAttachment(draft.AccountId, attachmentId);
         try

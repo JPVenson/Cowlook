@@ -109,6 +109,11 @@ public sealed partial class MailPage : IDisposable
     private async Task ActAsync(MessageAction action)
     {
         Guid[] ids = Selection.RowIds.Count > 0 ? [.. Selection.RowIds] : Reading.RowId is { } open ? [open] : [];
+        if (ids.Length == 0 || !await MayApplyAsync(action, ids.Length))
+        {
+            return;
+        }
+
         var leaves = action.Type is not ("setRead" or "setFlagged" or "setPinned" or "copy") && Reading.RowId is { } current && ids.Contains(current);
         var next = leaves && ids.Length == 1 ? Mail.FindNeighbour(ids[0], 1) ?? Mail.FindNeighbour(ids[0], -1) : null;
         Selection.Clear();
@@ -127,6 +132,19 @@ public sealed partial class MailPage : IDisposable
             Back();
         }
     }
+
+    private async Task ActOnAsync((Guid RowId, MessageAction Action) wanted)
+    {
+        if (await MayApplyAsync(wanted.Action, count: 1))
+        {
+            await Mail.ApplyAsync([wanted.RowId], wanted.Action);
+        }
+    }
+
+    /// <summary>What is deleted from Trash or Junk is gone for good, so that is asked first.</summary>
+    private async Task<bool> MayApplyAsync(MessageAction action, int count) =>
+        action.Type != "delete" || Mail.IsAcrossFolders || Mail.Folder?.Role is not ("trash" or "junk")
+        || await Shell.ConfirmAsync(count == 1 ? Text["DeleteForGood"] : Text.Format("DeleteManyForGood", count), Text["DeleteForGoodHint"], Text["Delete"]);
 
     private Task DropAsync(Guid folderId)
     {

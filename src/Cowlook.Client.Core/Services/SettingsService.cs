@@ -7,7 +7,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
 {
     // Shown until the bootstrap call has answered.
     private ViewSettings _values = new(new("system"), new("auto"),
-        new(new("cozy", "senderImage", PreviewLines: 1, SenderFirst: true, "auto"), new("right"), new(10, AlwaysShowBcc: false, RemindOfAttachments: true), new([], [])));
+        new(new("cozy", "senderImage", PreviewLines: 1, SenderFirst: true, "auto"), new("right"), new(5, AlwaysShowBcc: false, RemindOfAttachments: true), new([], [])));
 
     public event Action? Changed;
 

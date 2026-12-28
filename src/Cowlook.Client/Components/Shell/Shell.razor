@@ -20,7 +20,7 @@
         else
         {
             <CascadingValue Value="context" IsFixed>
-                <div class="cl-shell" inert="@(showsSettings || showsHelp || context.IsCovered)" @onkeydown="HandleKeyAsync">
+                <div class="cl-shell" inert="@(showsSettings || question is not null || showsHelp || context.IsCovered)" @onkeydown="HandleKeyAsync">
                     <header class="cl-topbar" role="banner">
                         <div class="cl-brand">
                             <img src="mark.svg" alt="" width="34" height="34" />
@@ -55,6 +55,10 @@
                 @if (showsHelp)
                 {
                     <div class="cl-overlay"><ShortcutHelp Closed="() => showsHelp = false" /></div>
+                }
+                @if (question is { } asked)
+                {
+                    <div class="cl-overlay cl-question"><TextDialog Title="@asked.Title" Message="@asked.Message" ConfirmLabel="@asked.ConfirmLabel" Confirmed="@(_ => Answer(true))" Cancelled="() => Answer(false)" /></div>
                 }
                 @if (showsSettings)
                 {

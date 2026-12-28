@@ -32,7 +32,8 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         // The library starts a helper that removes containers of crashed runs, and waits for its log by wall-clock time.
         // The clock of a WSL machine can step back by seconds, and then it waits in vain. DisposeAsync does the same job.
         TestcontainersSettings.ResourceReaperEnabled = false;
-        _postgres = new PostgreSqlBuilder("postgres:18.7").WithCommand("-c", "max_connections=500").WithName($"cowlook-integration-{Guid.NewGuid():N}").Build();
+        _postgres = new PostgreSqlBuilder("postgres:18.7").WithCommand(
+            "-c", "max_connections=500", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off").WithName($"cowlook-integration-{Guid.NewGuid():N}").Build();
     }
 
     public async ValueTask InitializeAsync()

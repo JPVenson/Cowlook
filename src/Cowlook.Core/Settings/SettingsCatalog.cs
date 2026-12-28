@@ -33,7 +33,7 @@ public static class SettingsCatalog
         SettingDefinition.Ids(FavouriteFolders, maximum: 30),
         SettingDefinition.Ids(CollapsedFolders, maximum: 500),
         SettingDefinition.Boolean(DesktopNotifications, fallback: false),
-        SettingDefinition.Integer(UndoSeconds, fallback: 10, minimum: 0, maximum: 30),
+        SettingDefinition.Integer(UndoSeconds, fallback: 5, minimum: 0, maximum: 30),
         SettingDefinition.Boolean(AlwaysShowBcc, fallback: false),
         SettingDefinition.Boolean(RemindOfAttachments, fallback: true)
     }.ToDictionary(definition => definition.Key, StringComparer.Ordinal);

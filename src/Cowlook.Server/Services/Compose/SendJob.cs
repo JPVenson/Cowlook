@@ -14,7 +14,7 @@ namespace Cowlook.Server.Services.Compose;
 /// that matters is the first byte of the message: before it a repetition is harmless, after it nothing is repeated without somebody deciding it.
 /// </summary>
 internal sealed partial class SendJob(
-    IOutboxRepository outbox, IDraftRepository drafts, IIdentityRepository identities, IAccountRepository accounts, IPeopleRepository people, IBackEndCredentialProvider credentials, IMailTransport transport, IMailboxEngine engine, MessageBuilder builder, DraftCopier copier, ComposeFiles files,
+    IOutboxRepository outbox, IDraftRepository drafts, IIdentityRepository identities, IAccountRepository accounts, IPeopleRepository people, IBackEndCredentialProvider credentials, IMailTransport transport, RefusedCredentials refusals, IMailboxEngine engine, MessageBuilder builder, DraftCopier copier, ComposeFiles files,
     IAuditRepository audit, IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher, TimeProvider clock, ILogger<SendJob> logger)
 {
     private static readonly TimeSpan[] Pauses =
@@ -43,6 +43,14 @@ internal sealed partial class SendJob(
         if (clock.GetUtcNow() >= item.Deadline)
         {
             await FailAsync(account, item, item.Problem ?? ProblemCodes.ProviderUnreachable, item.Detail);
+            return;
+        }
+
+        if (!await refusals.MayTryAsync(account, credential.GrantId, CancellationToken.None))
+        {
+            // Either the access has just ended, and the next attempt finds no credential, or nobody can tell yet.
+            await StoreAsync(account, item with { State = SendStates.Waiting, Attempts = item.Attempts + 1, NextAttemptAt = clock.GetUtcNow() + PauseAfter(item.Attempts + 1), Problem = ProblemCodes.ProviderUnreachable },
+                SendStates.Scheduled, SendStates.Waiting);
             return;
         }
 
@@ -88,16 +96,29 @@ internal sealed partial class SendJob(
         {
             case SubmissionOutcome.Accepted:
                 item = item with { Stage = SendStages.Submitted, Detail = result.Reply, Problem = null };
-                audit.Add(new(clock.GetUtcNow(), "message.sent", item.FromAddress, account.PrincipalId, account.AccountId));
+                if (!await IsOwnAddressAsync(account, item.FromAddress))
+                {
+                    audit.Add(new(clock.GetUtcNow(), AuditEvents.SendAccepted, item.FromAddress, account.PrincipalId, account.AccountId, Detail: $"{item.Recipients.Count} recipients, {item.InternetMessageId}, {result.Reply}"));
+                }
+
                 await StoreAsync(account, item, SendStates.Running);
                 await CompleteAsync(account, item);
                 break;
             case SubmissionOutcome.Refused:
+                if (result.Problem == SubmissionProblem.SenderRefused)
+                {
+                    audit.Add(new(clock.GetUtcNow(), AuditEvents.SendDenied, item.FromAddress, account.PrincipalId, account.AccountId, Detail: result.Reply));
+                }
+
                 await FailAsync(account, item, ToCode(result.Problem), result.RefusedRecipients is { Count: > 0 } refused ? $"{string.Join(", ", refused)}: {result.Reply}" : result.Reply);
                 break;
             case SubmissionOutcome.Unknown:
-                audit.Add(new(clock.GetUtcNow(), "message.outcome-unknown", result.Reply, account.PrincipalId, account.AccountId));
+                audit.Add(new(clock.GetUtcNow(), AuditEvents.SendUnknown, item.FromAddress, account.PrincipalId, account.AccountId, Detail: $"{item.InternetMessageId}, {result.Reply}"));
                 await StoreAsync(account, item with { State = SendStates.Unknown, NextAttemptAt = null, Detail = result.Reply }, SendStates.Running);
+                break;
+            case SubmissionOutcome.CredentialRefused:
+                refusals.Note(credential.GrantId);
+                await PostponeAsync(account, item with { DataStartedAt = null }, ProblemCodes.ProviderUnreachable, result.Reply);
                 break;
             default:
                 await PostponeAsync(account, item with { DataStartedAt = null }, ProblemCodes.ProviderUnreachable, result.Reply);
@@ -227,7 +248,7 @@ internal sealed partial class SendJob(
     {
         var now = clock.GetUtcNow();
         await people.NoteUsedAsync(scope, [.. draft.To.Concat(draft.Cc).Concat(draft.Bcc)], now, CancellationToken.None);
-        if ((await accounts.ListAsync(scope, CancellationToken.None)).Any(own => own.Id == account.AccountId && own.Address.Equals(draft.From.Address, StringComparison.OrdinalIgnoreCase)))
+        if (await IsOwnAddressAsync(account, draft.From.Address))
         {
             // The own address needs no memory. It is always there.
             return;
@@ -239,6 +260,9 @@ internal sealed partial class SendJob(
             ? new(Guid.CreateVersion7(), account.AccountId, draft.From.Address, draft.From.Name, null, "remembered", IsDefault: false, null, null, now)
             : existing with { LastUsedAt = now, DisplayName = existing.Origin == "remembered" ? draft.From.Name ?? existing.DisplayName : existing.DisplayName }, CancellationToken.None);
     }
+
+    private async Task<bool> IsOwnAddressAsync(AccountScope account, string address) => (await accounts.ListAsync(new(account.PrincipalId), CancellationToken.None))
+        .Any(own => own.Id == account.AccountId && own.Address.Equals(address, StringComparison.OrdinalIgnoreCase));
 
     private static TimeSpan PauseAfter(int attempts) => Pauses[Math.Clamp(attempts - 1, 0, Pauses.Length - 1)];
 
@@ -261,6 +285,8 @@ internal sealed partial class SendJob(
 
             await transaction.CommitAsync(CancellationToken.None);
         }
+
+        ComposeFiles.Delete(files.PathOfMessage(item.Id));
 
         ComposeFiles.Delete(files.PathOfMessage(item.Id));
         await publisher.PublishAsync(account, [StateTypes.Outbox, StateTypes.Draft], null, null, CancellationToken.None);

@@ -8081,6 +8081,16 @@
               }
             }
           },
+          "422": {
+            "description": "`limit-exceeded`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`rate-limited`",
             "content": {
@@ -10712,6 +10722,10 @@
           "address": {
             "maxLength": 320,
             "type": "string"
+          },
+          "isAgain": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -10787,7 +10801,7 @@
             "minimum": 0,
             "type": "integer",
             "format": "int32",
-            "default": 10
+            "default": 5
           },
           "sendAt": {
             "type": [

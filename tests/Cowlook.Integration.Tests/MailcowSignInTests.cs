@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Cowlook.Contracts;
 using Cowlook.Core.Broker;
 using Cowlook.Core.Credentials;
+using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
 using Cowlook.Persistence;
 using Cowlook.Persistence.Repositories;
@@ -207,10 +208,32 @@ public sealed class MailcowSignInTests(CowlookServer server) : IAsyncLifetime
         Assert.Single(_mailcow.AppPasswords[Alice]);
         Assert.NotNull(await FindCredentialAsync());
 
+        // A message on its way keeps the access until it has left. Nothing else does.
+        var account = (await ReadAsync(database => database.Accounts.Unscoped("a test looks at everything").ToListAsync(_token))).Single();
+        var scope = new AccountScope(new(account.PrincipalId), new(account.Id));
+        var pending = new SendOperationDto(Guid.CreateVersion7(), scope.AccountId, Guid.CreateVersion7(), SendStates.Scheduled, null, Alice, "Waiting", ["ben@example.org"], "waiting@example.org",
+            _clock.GetUtcNow().AddHours(2), _clock.GetUtcNow().AddHours(26), _clock.GetUtcNow().AddHours(2), 0, null, null, null, null, [], _clock.GetUtcNow(), null);
+        await ChangeOutboxAsync(outbox =>
+        {
+            outbox.Add(scope, pending);
+            return Task.CompletedTask;
+        });
         await second.PostAsync("/api/v1/sessions/actions/end-all");
-        Assert.Null(await FindCredentialAsync());
         await SynchronizeAsync();
+        Assert.Single(_mailcow.AppPasswords[Alice]);
+        Assert.NotNull(await FindCredentialAsync());
+
+        await ChangeOutboxAsync(outbox => outbox.UpdateAsync(scope, pending with { State = SendStates.Done, FinishedAt = _clock.GetUtcNow() }, [SendStates.Scheduled], _token));
+        await SynchronizeAsync();
+        Assert.Null(await FindCredentialAsync());
         Assert.Empty(_mailcow.AppPasswords[Alice]);
+
+        Task ChangeOutboxAsync(Func<IOutboxRepository, Task> change) => _host.Services.InScopeAsync(new PrincipalScope(scope.PrincipalId), async services =>
+        {
+            await using var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(_token);
+            await change(services.GetRequiredService<IOutboxRepository>());
+            await transaction.CommitAsync(_token);
+        });
         Assert.Empty(await ReadAsync(database => database.AppPasswords.Unscoped("a test looks at everything").ToListAsync(_token)));
         Assert.Contains(await AuditAsync(), line => line.Name == "app-password.released");
     }

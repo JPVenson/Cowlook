@@ -54,6 +54,9 @@ public sealed partial class MailServer : IAsyncDisposable
               args = uid=5000 gid=5000 home=/var/mail/%u
             }
 
+            # Nothing here outlives the tests, so nothing has to wait for the disk.
+            mail_fsync = never
+
             """);
 
         // The kernel tells one user about changes of at most 128 mailboxes at a time, for all containers of the machine together.

@@ -40,11 +40,11 @@ public sealed class SenderService(ISenderRepository repository, ClientSession se
         return Options.Signatures.FirstOrDefault(signature => signature.Id == id)?.Html;
     }
 
-    public async Task<SenderVerdict> CheckAsync(Guid accountId, string address)
+    public async Task<SenderVerdict> CheckAsync(Guid accountId, string address, bool isAgain = false)
     {
         try
         {
-            return await repository.CheckAsync(accountId, address, session.Lifetime);
+            return await repository.CheckAsync(accountId, address, isAgain, session.Lifetime);
         }
         catch (Exception exception) when (RequestFailure.Matches(exception))
         {

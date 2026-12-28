@@ -96,6 +96,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<MessageBuilder>();
         services.AddScoped<SendJob>();
         services.AddSingleton<ComposeFiles>();
+        services.AddSingleton<RefusedCredentials>();
         services.AddSingleton<DraftCopier>();
         services.AddSingleton<SenderEnforcement>();
         services.AddSingleton<OutboxWorker>();

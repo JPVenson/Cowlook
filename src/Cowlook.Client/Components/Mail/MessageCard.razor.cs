@@ -1,4 +1,5 @@
 using Cowlook.Client.Components.Common;
+using Cowlook.Client.Components.Shell;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -17,6 +18,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
+    [CascadingParameter] private ShellContext Shell { get; set; } = default!;
     [Parameter, EditorRequired] public MessageSummary Message { get; set; } = default!;
     [Parameter] public bool IsExpanded { get; set; }
     [Parameter] public bool CanCollapse { get; set; }
@@ -36,7 +38,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     private IReadOnlyList<MenuItem> MoreItems =>
     [
         new("mail.message.unread", Text[Message.IsUnread ? "MarkRead" : "MarkUnread"], () => Mail.ApplyToMessagesAsync([Message], new("setRead", Message.IsUnread)), "mail"),
-        new("mail.message.trash", Text["DeleteMessage"], () => Mail.ApplyToMessagesAsync([Message], new("delete")), "trash"),
+        new("mail.message.trash", Text["DeleteMessage"], DeleteAsync, "trash"),
         new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(Message), "filter", IsDisabled: Message.From is null, StartsGroup: true),
         new("mail.message.print", Text["Print"], PrintAsync, "print", IsDisabled: Body is null, StartsGroup: true),
         new("mail.message.text", Text["ShowAsText"], () => Reading.ReloadBodyAsync(Message.Id, asText: true)),
@@ -58,6 +60,14 @@ public sealed partial class MessageCard : IAsyncDisposable
         string.Join("; ", people.Select(person => person.Name is null ? person.Address : $"{person.Name} <{person.Address}>"));
 
     private string AddressOf(AttachmentSummary file) => $"{Root}/{Message.Id}/parts/{Uri.EscapeDataString(file.PartId)}";
+
+    private async Task DeleteAsync()
+    {
+        if (Mail.Folders.FirstOrDefault(folder => folder.Id == Message.FolderId)?.Role is not ("trash" or "junk") || await Shell.ConfirmAsync(Text["DeleteForGood"], Text["DeleteForGoodHint"], Text["Delete"]))
+        {
+            await Mail.ApplyToMessagesAsync([Message], new("delete"));
+        }
+    }
 
     private Task<bool> PrintAsync()
     {

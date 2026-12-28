@@ -406,7 +406,8 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
         var isSelectable = !attributes.HasFlag(FolderAttributes.NoSelect);
         return new(folder.FullName, folder.Name, folder.ParentFolder is { FullName.Length: > 0 } parent ? parent.FullName : null, role,
             isSelectable, isShared, isSelectable ? folder.Count : 0, isSelectable ? folder.Unread : 0,
-            string.Create(CultureInfo.InvariantCulture, $"{folder.UidValidity}.{folder.UidNext?.Id}.{folder.HighestModSeq}.{folder.Count}"));
+            string.Create(CultureInfo.InvariantCulture, $"{folder.UidValidity}.{folder.UidNext?.Id}.{folder.HighestModSeq}.{folder.Count}"),
+            isSelectable && folder.UidValidity != 0 ? folder.UidValidity : null, folder.DirectorySeparator);
     }
 
     private static string Combine(IMailFolder parent, string name) =>

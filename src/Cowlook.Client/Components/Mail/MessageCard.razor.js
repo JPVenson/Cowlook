@@ -1,6 +1,8 @@
 // A page of its own for the printer: the header of the message and its cleaned document. Scripts cannot run in it because of the content policy.
 export function print(html, title, lines) {
     const frame = document.createElement("iframe");
+    // No scripts, whatever the content policy says. Printing counts as a dialog.
+    frame.setAttribute("sandbox", "allow-same-origin allow-modals");
     frame.style.cssText = "position:fixed;inline-size:0;block-size:0;border:0";
     frame.addEventListener("load", () => {
         const page = frame.contentDocument;

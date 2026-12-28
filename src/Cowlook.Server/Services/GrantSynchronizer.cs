@@ -15,25 +15,30 @@ internal sealed partial class GrantSynchronizer(
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
 
+    /// <summary>What is due within a day still leaves after the person has signed out everywhere (D-105).</summary>
+    private static readonly TimeSpan PendingGrace = TimeSpan.FromDays(1);
+
     /// <summary>One of <c>ok</c>, <c>unreachable</c>, <c>keyRefused</c>, or <c>brokerUnavailable</c>.</summary>
     public string State { get; private set; } = "ok";
 
     public async Task SynchronizeAsync(CancellationToken cancellationToken)
     {
         IReadOnlyList<AppPasswordDto> held;
+        IReadOnlySet<AccountId> pending;
         await using (var services = scopes.CreateAsyncScope())
         {
             held = await services.ServiceProvider.GetRequiredService<IAppPasswordRepository>().ListHeldAsync(cancellationToken);
+            pending = await services.ServiceProvider.GetRequiredService<IOutboxRepository>().ListAccountsWithPendingAsync(clock.GetUtcNow() + PendingGrace, cancellationToken);
         }
 
-        foreach (var password in held.Where(password => password.IsWithdrawn))
+        foreach (var password in held.Where(password => password.IsWithdrawn && !pending.Contains(password.Account.AccountId)))
         {
             await broker.ReleaseAsync(password.GrantId, cancellationToken);
             await runner.RunAsync<IAccessService>(new SystemScope(password.Account),
                 access => access.EndAsync(password.Account, password.GrantId, AccessService.Released, cancellationToken));
         }
 
-        var current = held.Where(password => !password.IsWithdrawn).ToDictionary(password => password.GrantId, StringComparer.Ordinal);
+        var current = held.Where(password => !password.IsWithdrawn || pending.Contains(password.Account.AccountId)).ToDictionary(password => password.GrantId, StringComparer.Ordinal);
         var result = await broker.SyncAsync([.. current.Keys], cancellationToken);
         foreach (var ended in result.Ended)
         {

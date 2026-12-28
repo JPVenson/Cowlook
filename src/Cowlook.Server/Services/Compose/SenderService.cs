@@ -47,7 +47,7 @@ internal sealed class SenderService(
         return new(all, [.. signatures], [.. domains.Distinct(StringComparer.OrdinalIgnoreCase)], backEnd.Identities.AllowFreeFormFrom);
     }
 
-    public async Task<SenderVerdict> CheckAsync(PrincipalScope scope, Guid accountId, string address, bool canAsk, CancellationToken cancellationToken)
+    public async Task<SenderVerdict> CheckAsync(PrincipalScope scope, Guid accountId, string address, bool canAsk, CancellationToken cancellationToken, bool isAgain = false)
     {
         address = address.Trim();
         var account = await FindAccountAsync(scope, accountId, cancellationToken);
@@ -78,7 +78,7 @@ internal sealed class SenderService(
         }
 
         var key = (nameof(SenderVerdict), accountId, address.ToLowerInvariant());
-        if (cache.TryGetValue(key, out SenderVerdict? known))
+        if (!isAgain && cache.TryGetValue(key, out SenderVerdict? known))
         {
             return known!;
         }

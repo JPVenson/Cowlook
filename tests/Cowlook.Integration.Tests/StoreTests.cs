@@ -21,6 +21,9 @@ public sealed class StoreTests(CowlookServer server)
         var database = services.GetRequiredService<CowlookDbContext>().Database;
         Assert.Empty(await database.GetPendingMigrationsAsync(_token));
         Assert.False(database.HasPendingModelChanges());
+
+        // Not part of the model, so nothing else would notice if the migration were made anew without it.
+        Assert.Single(await database.SqlQuery<string>($"SELECT indexname::text AS \"Value\" FROM pg_indexes WHERE indexname = 'IX_container_account_id_kind_remote_key'").ToListAsync(_token));
         Assert.Equal([false], await database.SqlQuery<bool>(
             $"SELECT rolsuper AS \"Value\" FROM pg_roles WHERE rolname = current_user").ToListAsync(_token));
     });

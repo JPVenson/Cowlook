@@ -7,7 +7,7 @@ using Cowlook.Core.Repositories;
 namespace Cowlook.Server.Services.Sync;
 
 internal sealed partial class MailboxEngine(
-    IServiceScopeFactory scopes, IMailStoreFactory stores, TimeProvider clock, ILoggerFactory loggers, ILogger<MailboxEngine> logger)
+    IServiceScopeFactory scopes, IMailStoreFactory stores, RefusedCredentials refusals, TimeProvider clock, ILoggerFactory loggers, ILogger<MailboxEngine> logger)
     : BackgroundService, IMailboxEngine
 {
     /// <summary>How long an account stays connected after its owner was here last.</summary>
@@ -86,7 +86,7 @@ internal sealed partial class MailboxEngine(
     private bool IsPresent(PrincipalId principal, DateTimeOffset now) => _presence.TryGetValue(principal, out var last) && now - last <= Linger;
 
     private AccountActor GetActor(AccountScope scope) => _actors.GetOrAdd(scope.AccountId, _ => new AccountActor(
-        scope, scopes, stores, clock, loggers.CreateLogger<AccountActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength });
+        scope, scopes, stores, refusals, clock, loggers.CreateLogger<AccountActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength });
 
     private async Task ActivateAsync(PrincipalScope scope)
     {

@@ -9,7 +9,7 @@ namespace Cowlook.Server.Services.Compose;
 
 internal sealed class OutboxService(
     IDraftRepository drafts, IOutboxRepository outbox, ISenderService senders, IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher,
-    OutboxWorker worker, TimeProvider clock) : IOutboxService
+    OutboxWorker worker, ComposeFiles files, IAuditRepository audit, TimeProvider clock) : IOutboxService
 {
     private const int MaxRecipients = 500;
     private static readonly TimeSpan Patience = TimeSpan.FromHours(24);
@@ -44,6 +44,12 @@ internal sealed class OutboxService(
 
         if (await senders.CheckAsync(scope, draft.AccountId.Value, draft.From.Address, canAsk: false, cancellationToken) is { Verdict: "denied" } verdict)
         {
+            await using (var refusal = await unitOfWork.BeginAsync(cancellationToken))
+            {
+                audit.Add(new(clock.GetUtcNow(), AuditEvents.SendBlocked, draft.From.Address, scope.PrincipalId, draft.AccountId, Detail: verdict.Reason));
+                await refusal.CommitAsync(cancellationToken);
+            }
+
             throw new RequestRefusedException(ProblemCodes.SenderNotGranted, verdict.Detail);
         }
 
@@ -99,7 +105,11 @@ internal sealed class OutboxService(
             Deadline = now + Patience
         };
         var account = new AccountScope(scope.PrincipalId, item.AccountId);
-        await StoreAsync(account, async () => await outbox.UpdateAsync(account, changed, [SendStates.Unknown], cancellationToken) ? true : throw new RequestRefusedException(ProblemCodes.TooLate), cancellationToken);
+        await StoreAsync(account, async () =>
+        {
+            audit.Add(new(now, AuditEvents.SendResolved, decision, scope.PrincipalId, item.AccountId, Detail: item.InternetMessageId));
+            return await outbox.UpdateAsync(account, changed, [SendStates.Unknown], cancellationToken) ? true : throw new RequestRefusedException(ProblemCodes.TooLate);
+        }, cancellationToken);
         worker.Wake();
         return ToItem(changed);
     }
@@ -128,6 +138,7 @@ internal sealed class OutboxService(
 
             return true;
         }, cancellationToken);
+        ComposeFiles.Delete(files.PathOfMessage(item.Id));
         return ToItem(ended);
     }
 

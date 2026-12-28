@@ -74,6 +74,29 @@ public sealed class MailboxTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_folder_renamed_by_another_program_keeps_its_id_and_its_messages()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        using var other = await MailServer.Current.OpenAsync(user.Address);
+        var root = other.GetFolder(other.PersonalNamespaces[0]);
+        var plans = (await root.CreateAsync("Plans", isMessageFolder: true, _token))!;
+        await plans.CreateAsync("Harbour", isMessageFolder: true, _token);
+        await user.DeliverAsync(server, $"Plans{plans.DirectorySeparator}Harbour", MailServer.Letter("Quay"));
+        var before = await browser.GetFromJsonAsync("api/v1/folders", Contract.FolderListResponse, _token);
+        var harbour = before!.Items.Single(folder => folder.Name == "Harbour");
+        var message = (await QueryAsync(browser, new(new([harbour.Id])))).Items[0].Message.Id;
+
+        await plans.RenameAsync(root, "Projects", _token);
+        await user.SynchronizeAsync(server);
+        var after = (await browser.GetFromJsonAsync("api/v1/folders", Contract.FolderListResponse, _token))!.Items;
+        Assert.Equal("Projects", after.Single(folder => folder.Id == harbour.ParentId).Name);
+        Assert.Equal(harbour.ParentId, after.Single(folder => folder.Id == harbour.Id).ParentId);
+        Assert.DoesNotContain(after, folder => folder.Name == "Plans");
+        Assert.Equal(message, (await QueryAsync(browser, new(new([harbour.Id])))).Items[0].Message.Id);
+    }
+
+    [Fact]
     public async Task Filters_searches_and_orders_work_on_the_whole_folder()
     {
         var (big, flagged, mine) = (MailServer.Letter("Zebra", new string('x', 5000), "Älice <a@example.org>"), MailServer.Letter("apple", from: "bob@example.org"), MailServer.Letter("Mango"));

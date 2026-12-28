@@ -47,7 +47,7 @@ public sealed partial class ArchitectureTests
             .Where(path => Path.GetFileName(path) != "UnscopedQuery.cs").Select(File.ReadAllText).ToArray();
         Assert.All(sources, source => Assert.DoesNotContain("IgnoreQueryFilters", source, StringComparison.Ordinal));
         Assert.Equal(["accounts of a back end at start-up", "drafts nobody has written in", "drafts whose copy is out of date", "operations that ended long ago",
-            "sessions past a time limit", "what is due to be sent", "which grants the server holds", "who is signing in", "whose cookie is this"],
+            "sessions past a time limit", "what is due to be sent", "which grants the server holds", "who is signing in", "whose cookie is this", "whose messages have not left"],
             sources.SelectMany(source => UnscopedReason().Matches(source)).Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal));
     }
 

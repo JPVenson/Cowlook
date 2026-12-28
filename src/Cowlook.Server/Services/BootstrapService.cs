@@ -1,6 +1,7 @@
 using Cowlook.Contracts;
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Compose;
 
 namespace Cowlook.Server.Services;
 
@@ -11,15 +12,14 @@ internal sealed class BootstrapService(
 {
     private const int RevalidateSeconds = 300;
 
-    private static readonly SessionFeatures Features = new(DesktopNotifications: false, ExternalSenderTag: false,
-        InlinePreviews: false, QuoteEditing: false, RemoteContent: false, SenderAllowList: false);
+    private static readonly SessionFeatures Features = new(ExternalSenderTag: false, InlinePreviews: false);
 
     public async Task<SessionResponse> GetSessionAsync(SessionDto session, CancellationToken cancellationToken)
     {
         var principal = await principals.GetAsync(session.Scope, cancellationToken);
         return new(session.Id.Value, new(principal.Id.Value, principal.Subject, principal.DisplayName), session.Authenticator,
             session.CreatedAt, session.AbsoluteExpiresAt, RevalidateSeconds, new(BuildInfo.Id, clock.GetUtcNow()), Features,
-            new SessionLimits(MaxUploadBytes: hosting.MaxUploadSize), new UiInfo(ui.ProductName, HelpUrl: ui.HelpUrl?.AbsoluteUri,
+            new SessionLimits(MaxAttachmentsPerDraft: DraftLimits.MaxAttachments, MaxUploadBytes: hosting.MaxUploadSize), new UiInfo(ui.ProductName, HelpUrl: ui.HelpUrl?.AbsoluteUri,
                 Cultures: [ui.DefaultCulture, .. UiOptions.ShippedCultures.Where(culture => culture != ui.DefaultCulture)]));
     }
 

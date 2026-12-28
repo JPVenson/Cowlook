@@ -10,7 +10,7 @@ public interface ISenderService
 
     /// <summary>Finds out whether the mailbox may send as an address, by asking the mail server if nothing else tells.</summary>
     /// <param name="canAsk">False where nobody can wait for the mail server.</param>
-    Task<SenderVerdict> CheckAsync(PrincipalScope scope, Guid accountId, string address, bool canAsk, CancellationToken cancellationToken);
+    Task<SenderVerdict> CheckAsync(PrincipalScope scope, Guid accountId, string address, bool canAsk, CancellationToken cancellationToken, bool isAgain = false);
 
     Task<SenderOptions> PutIdentityAsync(PrincipalScope scope, IdentityRequest request, CancellationToken cancellationToken);
 

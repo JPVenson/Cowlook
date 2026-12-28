@@ -1,5 +1,4 @@
 using System.Data.Common;
-using Cowlook.Core.Broker;
 using Cowlook.Core.Credentials;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
@@ -21,6 +20,7 @@ internal sealed partial class AccountActor : IAsyncDisposable
 
     private readonly IServiceScopeFactory _scopes;
     private readonly IMailStoreFactory _stores;
+    private readonly RefusedCredentials _refusals;
     private readonly TimeProvider _clock;
     private readonly ILogger<AccountActor> _logger;
     private readonly PriorityQueue<Job, (JobPriority, long)> _jobs = new();
@@ -38,9 +38,9 @@ internal sealed partial class AccountActor : IAsyncDisposable
     private DateTimeOffset _nextAttempt;
     private Exception? _lastFailure;
 
-    public AccountActor(AccountScope scope, IServiceScopeFactory scopes, IMailStoreFactory stores, TimeProvider clock, ILogger<AccountActor> logger)
+    public AccountActor(AccountScope scope, IServiceScopeFactory scopes, IMailStoreFactory stores, RefusedCredentials refusals, TimeProvider clock, ILogger<AccountActor> logger)
     {
-        (Scope, _scopes, _stores, _clock, _logger) = (scope, scopes, stores, clock, logger);
+        (Scope, _scopes, _stores, _refusals, _clock, _logger) = (scope, scopes, stores, refusals, clock, logger);
         _reader = new(scope);
         _work = Task.Run(WorkAsync);
         _watch = Task.Run(WatchAsync);
@@ -243,6 +243,11 @@ internal sealed partial class AccountActor : IAsyncDisposable
         services.GetRequiredService<DataScope>().Bind(new SystemScope(Scope));
         var credential = await services.GetRequiredService<IBackEndCredentialProvider>().FindAsync(Scope, _stop.Token)
             ?? throw new CredentialRefusedException("There is no app password for this account any more.");
+        if (!await _refusals.MayTryAsync(Scope, credential.GrantId, _stop.Token))
+        {
+            throw new CredentialRefusedException("The mail server has refused the app password, and nobody has confirmed it since.");
+        }
+
         var store = _stores.Create();
         try
         {
@@ -253,20 +258,9 @@ internal sealed partial class AccountActor : IAsyncDisposable
         {
             await store.DisposeAsync();
 
-            // The broker can tell whether mailcow took the access away, or whether this is a disturbance.
-            try
-            {
-                var check = await services.GetRequiredService<IBroker>().CheckAsync(credential.GrantId, _stop.Token);
-                if (check is { IsInOrder: false, EndReason: { } reason })
-                {
-                    await services.GetRequiredService<IAccessService>().EndAsync(Scope, credential.GrantId, reason, _stop.Token);
-                }
-            }
-            catch (BrokerUnavailableException exception)
-            {
-                LogConnection(Scope.AccountId.Value, exception.Message);
-            }
-
+            // Asked at once, so that the sessions of somebody whose access has ended do not go on for minutes.
+            _refusals.Note(credential.GrantId);
+            await _refusals.MayTryAsync(Scope, credential.GrantId, _stop.Token);
             throw;
         }
         catch

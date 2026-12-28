@@ -6,6 +6,7 @@ using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Rendering;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Compose;
 using Cowlook.Server.Services.Sync;
 
 namespace Cowlook.Server.Services.Mail;
@@ -13,7 +14,7 @@ namespace Cowlook.Server.Services.Mail;
 internal sealed class MessageContentService(
     IMessageRepository messages, ITrustedSenderRepository trusted, IMessageListService lists, IMailboxEngine engine, MessageCache cache, RenderPool renderer,
     IMessageReader reader, RemoteImageAddress remoteImages, IFolderRepository folders,
-    HostingOptions hosting, ContentOptions content) : IMessageContentService
+    HostingOptions hosting, ContentOptions content, ComposeFiles files) : IMessageContentService
 {
     private const long MaxArchive = 1L << 30;
 
@@ -69,7 +70,7 @@ internal sealed class MessageContentService(
     {
         var detail = await lists.FindAsync(scope, id, cancellationToken) ?? throw new ResourceNotFoundException("message");
         await using var raw = await OpenAsync(scope, id, cancellationToken);
-        var target = new FileStream(Path.GetTempFileName(), FileMode.Create, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
+        var target = files.CreateTemporary();
         try
         {
             await using (var archive = await ZipArchive.CreateAsync(target, ZipArchiveMode.Create, leaveOpen: true, entryNameEncoding: null, cancellationToken))

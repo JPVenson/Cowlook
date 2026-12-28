@@ -15,6 +15,7 @@ public sealed partial class Shell : IAsyncDisposable
 {
     private readonly ShellContext context;
     private bool showsSettings, showsHelp;
+    private Question? question;
     private int? shownUnread;
     private DotNetObjectReference<Shell>? reference;
     private ScriptModule? module;
@@ -23,7 +24,7 @@ public sealed partial class Shell : IAsyncDisposable
     private bool focusesSettingsButton;
     private ElementReference settingsButton;
 
-    public Shell() => context = new(OpenSettings, Refresh);
+    public Shell() => context = new(OpenSettings, ConfirmAsync, Refresh);
 
     [Inject] private ISessionService Session { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
@@ -147,6 +148,21 @@ public sealed partial class Shell : IAsyncDisposable
         }
     });
 
+    private Task<bool> ConfirmAsync(string title, string? message, string confirmLabel)
+    {
+        question?.Answer.TrySetResult(false);
+        question = new(title, message, confirmLabel, new());
+        Refresh();
+        return question.Answer.Task;
+    }
+
+    private void Answer(bool isYes)
+    {
+        var answered = question;
+        question = null;
+        answered?.Answer.TrySetResult(isYes);
+    }
+
     private void OpenSettings(string? page, RuleEntry? rule)
     {
         (showsSettings, settingsPage, newRule) = (true, page, rule);
@@ -165,4 +181,6 @@ public sealed partial class Shell : IAsyncDisposable
         await Compose.ParkAsync();
         await Compose.OpenAsync(draftId);
     }
+
+    private sealed record Question(string Title, string? Message, string ConfirmLabel, TaskCompletionSource<bool> Answer);
 }

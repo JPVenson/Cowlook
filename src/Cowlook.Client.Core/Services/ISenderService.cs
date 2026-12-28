@@ -31,7 +31,7 @@ public interface ISenderService
     /// <summary>The signature for a message from an address, or null.</summary>
     string? FindSignature(string address, bool isReply);
 
-    Task<SenderVerdict> CheckAsync(Guid accountId, string address);
+    Task<SenderVerdict> CheckAsync(Guid accountId, string address, bool isAgain = false);
 
     Task<IReadOnlyList<MailAddress>> FindPeopleAsync(string text, CancellationToken cancellationToken);
 
