@@ -43,6 +43,12 @@ export function open(frame, html, callback) {
             }
         });
         page.body.setAttribute("aria-label", frame.title);
+        // A click into the toolbar takes the focus from this page. It has to be back before the next key.
+        frame.parentElement.querySelector(".cl-editor-tools")?.addEventListener("click", event => {
+            if (event.target.closest("button:not([aria-haspopup])")) {
+                enter(frame);
+            }
+        }, { signal: editor.stop.signal });
         put(editor, html);
         follow(editor);
         if (editor.wantsFocus) {
@@ -79,8 +85,7 @@ export function focus(frame) {
         return;
     }
 
-    frame.focus();
-    body.focus();
+    enter(frame);
     if (editor?.range === null && !editor.wasFocused) {
         editor.wasFocused = true;
         const range = frame.contentDocument.createRange();
@@ -92,6 +97,11 @@ export function focus(frame) {
 
 export function read(frame) {
     const editor = editors.get(frame);
+    if (!frame.contentDocument?.body?.isContentEditable) {
+        // Not there yet, so nobody has written anything. The caller keeps what it has.
+        throw new Error("The page of the editor is not ready.");
+    }
+
     clearTimeout(editor.timer);
     tidy(editor);
     return frame.contentDocument.body.innerHTML;
@@ -106,7 +116,7 @@ export function readOwnText(frame) {
 export function execute(frame, command, value) {
     const page = frame.contentDocument;
     const editor = editors.get(frame);
-    frame.focus();
+    enter(frame);
     if (editor.range && (command === "link" || !frame.contentWindow.getSelection().rangeCount)) {
         select(frame, editor.range);
         editor.range = null;
@@ -139,7 +149,7 @@ export function insertPicture(frame, address, name) {
     const image = frame.contentDocument.createElement("img");
     image.src = address;
     image.alt = name;
-    frame.focus();
+    enter(frame);
     frame.contentDocument.execCommand("insertHTML", false, image.outerHTML);
     noteChange(editors.get(frame));
 }
@@ -243,6 +253,12 @@ export function guard(isNeeded) {
         isGuarded = isNeeded;
         (isNeeded ? addEventListener : removeEventListener)("beforeunload", ask);
     }
+}
+
+/** Into the text, where the caret was. The frame alone would take the keys and do nothing with them. */
+function enter(frame) {
+    frame.focus();
+    frame.contentDocument.body.focus({ preventScroll: true });
 }
 
 function ask(event) {

@@ -27,11 +27,12 @@ internal sealed class SenderService(
         var stored = await identities.ListAsync(scope, cancellationToken);
         foreach (var account in await accounts.ListAsync(scope, cancellationToken))
         {
+            // The mailbox's own address is always there, stored or not, and is the default unless the person has named another.
             var own = stored.Where(identity => identity.AccountId == account.Id).ToList();
-            if (own.All(identity => !identity.Address.Equals(account.Address, StringComparison.OrdinalIgnoreCase)))
-            {
-                own.Insert(0, new(account.Id.Value, account.Id, account.Address, account.DisplayName, null, "system", own.All(identity => !identity.IsDefault), null, null, null));
-            }
+            var index = own.FindIndex(identity => identity.Address.Equals(account.Address, StringComparison.OrdinalIgnoreCase));
+            var mailbox = index < 0 ? new(account.Id.Value, account.Id, account.Address, account.DisplayName, null, "system", false, null, null, null) : own[index];
+            own.RemoveAll(identity => identity == mailbox);
+            own.Insert(0, mailbox with { Origin = "system", IsDefault = own.All(identity => !identity.IsDefault) });
 
             all.AddRange(own.Select(ToContract));
             var details = await FindDetailsAsync(account.Scope, cancellationToken);

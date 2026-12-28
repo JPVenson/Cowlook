@@ -43,6 +43,9 @@ public sealed partial class Editor : IAsyncDisposable
     private readonly HashSet<string> active = [];
     private DotNetObjectReference<Editor>? reference;
     private ScriptModule? module;
+
+    /// <summary>Done when the page of the editor exists. A parent calls before that, because it is told first that it was rendered.</summary>
+    private readonly TaskCompletionSource<ScriptModule?> opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private ElementReference frame, tools;
     private int? shownVersion;
     private string? link;
@@ -80,6 +83,7 @@ public sealed partial class Editor : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        opened.TrySetResult(null);
         if (module is not null)
         {
             await module.RunAsync("close", frame);
@@ -89,31 +93,31 @@ public sealed partial class Editor : IAsyncDisposable
         reference?.Dispose();
     }
 
-    public Task FocusAsync() => module?.RunAsync("focus", frame) ?? Task.CompletedTask;
+    public Task FocusAsync() => RunAsync("focus", frame);
 
     /// <summary>The text as it stands now, including what was typed a moment ago.</summary>
-    public Task<string> ReadAsync() => module?.GetAsync("read", Html, frame) ?? Task.FromResult(Html);
+    public Task<string> ReadAsync() => module is { } ready && opened.Task.IsCompleted ? ready.GetAsync("read", Html, frame) : Task.FromResult(Html);
 
     /// <summary>What the person has written, without signature and quote.</summary>
-    public Task<string> ReadOwnTextAsync() => module?.GetAsync("readOwnText", "", frame) ?? Task.FromResult("");
+    public Task<string> ReadOwnTextAsync() => module is { } ready && opened.Task.IsCompleted ? ready.GetAsync("readOwnText", "", frame) : Task.FromResult("");
 
-    public Task PickFilesAsync(bool isInline) => module?.RunAsync("pick", frame, isInline) ?? Task.CompletedTask;
+    public Task PickFilesAsync(bool isInline) => RunAsync("pick", frame, isInline);
 
     /// <summary>Files dropped anywhere on the element are added, and the keys of <see cref="Command"/> work in all of it.</summary>
-    public Task WatchAsync(ElementReference host) => module?.RunAsync("watch", frame, host) ?? Task.CompletedTask;
+    public Task WatchAsync(ElementReference host) => RunAsync("watch", frame, host);
 
-    public Task UploadAsync(int key, UploadTarget target) => module?.RunAsync("upload", frame, key, target.Address, target.Headers) ?? Task.CompletedTask;
+    public Task UploadAsync(int key, UploadTarget target) => RunAsync("upload", frame, key, target.Address, target.Headers);
 
-    public Task ForgetFileAsync(int key) => module?.RunAsync("forget", key) ?? Task.CompletedTask;
+    public Task ForgetFileAsync(int key) => RunAsync("forget", key);
 
-    public Task InsertPictureAsync(string address, string name) => module?.RunAsync("insertPicture", frame, address, name) ?? Task.CompletedTask;
+    public Task InsertPictureAsync(string address, string name) => RunAsync("insertPicture", frame, address, name);
 
     /// <summary>Puts another signature in the place of the old one, unless somebody has changed that.</summary>
     /// <param name="isForced">The person has chosen it, so it replaces whatever is there.</param>
-    public Task SetSignatureAsync(string? html, bool isForced) => module?.RunAsync("setSignature", frame, html ?? "", isForced) ?? Task.CompletedTask;
+    public Task SetSignatureAsync(string? html, bool isForced) => RunAsync("setSignature", frame, html ?? "", isForced);
 
     /// <summary>Asks before the page is left while something is not stored.</summary>
-    public Task GuardAsync(bool isNeeded) => module?.RunAsync("guard", isNeeded) ?? Task.CompletedTask;
+    public Task GuardAsync(bool isNeeded) => RunAsync("guard", isNeeded);
 
     [JSInvokable]
     public Task ChangeAsync(string html) => HtmlChanged.InvokeAsync(html);
@@ -186,10 +190,19 @@ public sealed partial class Editor : IAsyncDisposable
             shownVersion = Version;
             reference ??= DotNetObjectReference.Create(this);
             await module.RunAsync(isFirst ? "open" : "load", frame, Html, reference);
+            opened.TrySetResult(module);
         }
     }
 
-    private Task ExecuteAsync(string command, string? value) => module?.RunAsync("execute", frame, command, value) ?? Task.CompletedTask;
+    private Task ExecuteAsync(string command, string? value) => RunAsync("execute", frame, command, value);
+
+    private async Task RunAsync(string function, params object?[] arguments)
+    {
+        if (await opened.Task is { } ready)
+        {
+            await ready.RunAsync(function, arguments);
+        }
+    }
 
     private async Task AskForLinkAsync() => link = module is null ? "https://" : await module.GetAsync("beginLink", "https://", frame);
 

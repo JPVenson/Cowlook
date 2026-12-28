@@ -14,7 +14,7 @@ namespace Cowlook.Server.Services.Compose;
 /// that matters is the first byte of the message: before it a repetition is harmless, after it nothing is repeated without somebody deciding it.
 /// </summary>
 internal sealed partial class SendJob(
-    IOutboxRepository outbox, IDraftRepository drafts, IIdentityRepository identities, IPeopleRepository people, IBackEndCredentialProvider credentials, IMailTransport transport, IMailboxEngine engine, MessageBuilder builder, DraftCopier copier, ComposeFiles files,
+    IOutboxRepository outbox, IDraftRepository drafts, IIdentityRepository identities, IAccountRepository accounts, IPeopleRepository people, IBackEndCredentialProvider credentials, IMailTransport transport, IMailboxEngine engine, MessageBuilder builder, DraftCopier copier, ComposeFiles files,
     IAuditRepository audit, IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher, TimeProvider clock, ILogger<SendJob> logger)
 {
     private static readonly TimeSpan[] Pauses =
@@ -227,6 +227,12 @@ internal sealed partial class SendJob(
     {
         var now = clock.GetUtcNow();
         await people.NoteUsedAsync(scope, [.. draft.To.Concat(draft.Cc).Concat(draft.Bcc)], now, CancellationToken.None);
+        if ((await accounts.ListAsync(scope, CancellationToken.None)).Any(own => own.Id == account.AccountId && own.Address.Equals(draft.From.Address, StringComparison.OrdinalIgnoreCase)))
+        {
+            // The own address needs no memory. It is always there.
+            return;
+        }
+
         var known = await identities.ListAsync(scope, CancellationToken.None);
         var existing = known.FirstOrDefault(identity => identity.AccountId == account.AccountId && identity.Address.Equals(draft.From.Address, StringComparison.OrdinalIgnoreCase));
         await identities.PutAsync(account, existing is null

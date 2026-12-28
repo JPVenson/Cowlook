@@ -90,6 +90,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
         try
         {
             Show(await repository.SaveAsync(patch, session.Lifetime));
+            Changed?.Invoke();
         }
         catch (Exception exception) when (RequestFailure.Matches(exception))
         {

@@ -142,6 +142,16 @@ public sealed partial class ArchitectureTests
         }
     }
 
+    [Fact]
+    public void Style_sheets_close_every_block()
+    {
+        // A browser says nothing about it, and everything after the mistake silently belongs to a rule for phones.
+        var sheets = Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "src"), "*.css", SearchOption.AllDirectories)
+            .Where(path => !path.Contains("/bin/", StringComparison.Ordinal) && !path.Contains("/obj/", StringComparison.Ordinal)).ToArray();
+        Assert.NotEmpty(sheets);
+        Assert.All(sheets, path => Assert.Equal((path, 0), (path, File.ReadAllText(path).Sum(sign => sign == '{' ? 1 : sign == '}' ? -1 : 0))));
+    }
+
     [GeneratedRegex("""\.Unscoped\("([^"]+)"\)""")]
     private static partial Regex UnscopedReason();
 

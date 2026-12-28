@@ -560,6 +560,8 @@ body { margin: 0; }
     .cl-module-bar { flex: none; flex-direction: row; justify-content: space-around; padding: 3px 6px calc(3px + env(safe-area-inset-bottom)); border-inline-end: 0; border-block-start: 1px solid var(--cl-stroke); }
     .cl-module-bar a { flex: 1; padding-block: 5px; }
     .cl-notices { inset-block-end: 72px; }
+}
+
 /* The button is at the start of the line on a phone, so its menu follows the message and not the button. */
 @media (max-width: 767px) {
     .cl-card footer { position: relative; }

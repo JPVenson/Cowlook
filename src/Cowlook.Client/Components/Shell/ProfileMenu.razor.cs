@@ -12,7 +12,6 @@ public sealed partial class ProfileMenu
     [Inject] private ISessionService Session { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
-    [CascadingParameter] private ShellContext Shell { get; set; } = default!;
     [Parameter] public EventCallback SettingsWanted { get; set; }
     [Parameter] public EventCallback HelpWanted { get; set; }
 
@@ -26,6 +25,5 @@ public sealed partial class ProfileMenu
     {
         isOpen = false;
         await Settings.SetThemeAsync(Settings.Theme == "dark" ? "light" : "dark");
-        Shell.Refresh();
     }
 }

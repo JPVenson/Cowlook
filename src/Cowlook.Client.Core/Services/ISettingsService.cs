@@ -5,7 +5,7 @@ namespace Cowlook.Client.Core.Services;
 /// <summary>The view settings. Shows only what the server confirmed.</summary>
 public interface ISettingsService
 {
-    /// <summary>Raised when another tab or device has changed something.</summary>
+    /// <summary>Raised when a setting has changed, here or in another tab or device.</summary>
     event Action? Changed;
 
     string Theme { get; }

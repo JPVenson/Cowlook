@@ -176,6 +176,15 @@ public sealed class ApiTests(CowlookServer server)
         var user = await TestUser.SignInAsync(server, MailServer.Letter("One"));
         using var browser = user.OpenBrowser(server);
         var before = await ReadStatesAsync();
+
+        // The engine looks at the new mailbox by itself, next to what the test has done. Wait until it has nothing more to tell.
+        for (StateVector? earlier = null; earlier is null || !earlier.Accounts.Values.Single().SequenceEqual(before.Accounts.Values.Single());)
+        {
+            earlier = before;
+            await Task.Delay(700, _token);
+            before = await ReadStatesAsync();
+        }
+
         Assert.Equal([StateTypes.Account, StateTypes.Settings], before.Principal.Keys.Order(StringComparer.Ordinal));
         var account = Assert.Single(before.Accounts);
         Assert.Equal([StateTypes.Draft, StateTypes.Folder, StateTypes.Identity, StateTypes.MailboxSettings, StateTypes.Message, StateTypes.Outbox, StateTypes.Rules],

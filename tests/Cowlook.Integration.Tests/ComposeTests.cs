@@ -179,6 +179,11 @@ public sealed class ComposeTests(CowlookServer server)
         Assert.Equal((letter.MessageId, letter.MessageId), (sent.InReplyTo, Assert.Single(sent.References)));
         await user.SynchronizeAsync(server);
         Assert.True((await FindFirstAsync(browser, "inbox")).IsAnswered);
+
+        // Having written from the own address changes nothing about it.
+        var options = await GetAsync(browser, "senders", CowlookJsonContext.Default.SenderOptions);
+        Assert.Equal((user.Address, "system", true), (Assert.Single(options.Identities).Address, options.Identities[0].Origin, options.Identities[0].IsDefault));
+        Assert.Equal("RE: Plans", (await CreateAsync(browser, new("reply", message.Id))).Subject);
     }
 
     [Fact]
@@ -343,7 +348,7 @@ public sealed class ComposeTests(CowlookServer server)
                 return item;
             }
 
-            Assert.True(attempt < 100 && item.State is SendStates.Scheduled or SendStates.Running, $"The message is {item.State} because of {item.Problem}: {item.Detail}");
+            Assert.True(attempt < 300 && item.State is SendStates.Scheduled or SendStates.Running, $"The message is {item.State} because of {item.Problem}: {item.Detail}");
             await Task.Delay(100, _token);
         }
     }

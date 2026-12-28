@@ -10,8 +10,9 @@ namespace Cowlook.Server.Services.Compose;
 /// Sends what is due, one message at a time for each account, and keeps the copies of drafts up to date. It works from the
 /// store alone, so a restart loses nothing.
 /// </summary>
-internal sealed partial class OutboxWorker(IServiceScopeFactory scopes, TimeProvider clock, ILogger<OutboxWorker> logger) : BackgroundService
+internal sealed partial class OutboxWorker(IServiceScopeFactory scopes, DraftCopier copier, TimeProvider clock, ILogger<OutboxWorker> logger) : BackgroundService
 {
+    private const int MaxCopies = 4;
     private static readonly TimeSpan Round = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan KeepEnded = TimeSpan.FromDays(7);
 
@@ -31,7 +32,10 @@ internal sealed partial class OutboxWorker(IServiceScopeFactory scopes, TimeProv
         base.Dispose();
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    /// <summary>Two loops, because a mailbox that answers slowly must not hold up the mail of everybody else.</summary>
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.WhenAll(SendAsync(stoppingToken), CopyAsync(stoppingToken));
+
+    private async Task SendAsync(CancellationToken stoppingToken)
     {
         await RunAsync((services, now) => services.GetRequiredService<IOutboxRepository>().RecoverAsync(now, stoppingToken));
         var nextCleanUp = DateTimeOffset.MinValue;
@@ -51,7 +55,6 @@ internal sealed partial class OutboxWorker(IServiceScopeFactory scopes, TimeProv
                     pause = next - now;
                 }
 
-                await CopyDraftsAsync(services.GetRequiredService<IDraftRepository>(), services.GetRequiredService<DraftCopier>(), now, stoppingToken);
                 if (now >= nextCleanUp)
                 {
                     nextCleanUp = now.AddHours(1);
@@ -69,6 +72,25 @@ internal sealed partial class OutboxWorker(IServiceScopeFactory scopes, TimeProv
         }
 
         await Task.WhenAll(_busy.Values).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+    }
+
+    private async Task CopyAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(Round, clock);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stoppingToken))
+            {
+                IReadOnlyList<(AccountScope Account, Guid Id)> drafts = [];
+                await RunAsync(async (services, now) => drafts = await services.GetRequiredService<IDraftRepository>().ListWithoutCopyAsync(now - QuietPeriod, stoppingToken));
+                await Parallel.ForEachAsync(drafts.GroupBy(draft => draft.Account), new ParallelOptions { MaxDegreeOfParallelism = MaxCopies, CancellationToken = stoppingToken },
+                    async (group, token) => await CopyDraftsAsync(group.Key, [.. group.Select(draft => draft.Id)], token));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The server stops. The drafts are safe in the store.
+        }
     }
 
     private void Start(AccountScope account, Guid[] operations, CancellationToken stoppingToken)
@@ -96,24 +118,27 @@ internal sealed partial class OutboxWorker(IServiceScopeFactory scopes, TimeProv
             finally
             {
                 _busy.TryRemove(account.AccountId, out _);
+
+                // Whatever came meanwhile was passed over, because this account was busy.
+                Wake();
             }
         }, CancellationToken.None);
     }
 
-    private async Task CopyDraftsAsync(IDraftRepository drafts, DraftCopier copier, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task CopyDraftsAsync(AccountScope account, IReadOnlyList<Guid> drafts, CancellationToken cancellationToken)
     {
-        foreach (var (account, id) in await drafts.ListWithoutCopyAsync(now - QuietPeriod, cancellationToken))
+        try
         {
-            try
+            foreach (var draft in drafts)
             {
-                await copier.StoreAsync(account, id, cancellationToken);
+                await copier.StoreAsync(account, draft, cancellationToken);
             }
-            catch (Exception exception) when (exception is BackEndUnavailableException or BackEndRefusedException or CredentialRefusedException or RequestRefusedException
-                or FolderChangedException or ResourceNotFoundException)
-            {
-                // The draft is safe in the store. The next round tries again.
-                LogCopy(exception.Message);
-            }
+        }
+        catch (Exception exception) when (exception is BackEndUnavailableException or BackEndRefusedException or CredentialRefusedException or RequestRefusedException
+            or FolderChangedException or ResourceNotFoundException)
+        {
+            // The draft is safe in the store. The next round tries again.
+            LogCopy(exception.Message);
         }
     }
 

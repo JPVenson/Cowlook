@@ -1,7 +1,12 @@
+// The journey of one person through mail, in every browser engine. It needs the development server and a mailbox filled by
+// scripts/dev-services.sh seed, and leaves both as they were: what it sends it deletes, what it changes it takes back.
 const playwright = require("playwright-core");
 const assert = require("node:assert/strict");
 
+const base = process.env.COWLOOK_URL || "http://localhost:5000/";
+const address = process.env.COWLOOK_ADDRESS || "alice@example.test";
 const command = (page, name) => page.locator(`[data-cl-command="${name}"]:visible`).first();
+const row = (page, text) => page.locator(".cl-row:not(.cl-placeholder)", {hasText: text}).first();
 
 const openSettings = async (page, category, name) => {
     await command(page, "settings.open").click();
@@ -10,9 +15,19 @@ const openSettings = async (page, category, name) => {
 };
 const card = (page, name, value) => page.locator(`label.cl-settings-card:has(input[name="${name}"][value="${value}"])`).click();
 
+// Calls the API as the page does, for setting up and cleaning up.
+const call = (page, method, path, body) => page.evaluate(async ([method, path, body]) => {
+    const headers = {"Cowlook-Client": "smoke"};
+    const {session} = await (await fetch("/api/v1/bootstrap", {headers})).json();
+    const response = await fetch(`/api/v1/${path}`, {method, body: body && JSON.stringify(body),
+        headers: {...headers, "Cowlook-Principal": session.principal.id, ...(body ? {"Content-Type": "application/json"} : {})}});
+    if (!response.ok) throw new Error(`${method} ${path} failed with ${response.status}`);
+    return response.status === 204 ? null : response.json();
+}, [method, path, body]);
+
 // Every setting of the message list and the reading pane has to change what is on the screen.
 async function checkViewSettings(page, screenshot) {
-    const row = page.locator(".cl-row").first();
+    const row = page.locator(".cl-row:not(.cl-placeholder)").first();
     const avatar = row.locator(".cl-avatar"), box = row.locator(".cl-row-select"), preview = row.locator(".cl-preview-line");
     const opacity = () => box.evaluate(element => getComputedStyle(element).opacity);
     const height = async () => Math.round((await row.boundingBox()).height);
@@ -84,162 +99,181 @@ async function checkViewSettings(page, screenshot) {
     await rows.waitFor();
 }
 
+// Ticking, a command for many, undo, the menu of the right button, favourites.
+async function checkOrganising(page) {
+    const rows = page.locator(".cl-row:not(.cl-placeholder)");
+    await rows.nth(0).locator("input[type=checkbox]").check();
+    await rows.nth(1).locator("input[type=checkbox]").check();
+    assert.equal(await page.locator(".cl-selection-count").innerText(), "2 selected");
+    const names = await rows.locator(".cl-subject").allInnerTexts();
+    await command(page, "mail.archive").click();
+    await page.waitForFunction(name => document.querySelector(".cl-row .cl-subject")?.innerText !== name, names[0]);
+    await command(page, "mail.undo").click();
+    await page.waitForFunction(name => document.querySelector(".cl-row .cl-subject")?.innerText === name, names[0]);
+
+    await row(page, "This week on the coast").click({button: "right"});
+    await page.locator('.cl-context-menu [data-cl-command="mail.flag"]').click();
+    await row(page, "This week on the coast").locator(".cl-mark").first().waitFor();
+    await command(page, "mail.undo").click();
+    await row(page, "This week on the coast").locator(".cl-mark").first().waitFor({state: "detached"});
+}
+
+// Reading: a conversation, pictures from the Internet stay away, a forged link is pointed out, nothing foreign runs.
+async function checkReading(page, screenshot) {
+    await row(page, "Harbour project").click();
+    const card = page.locator(".cl-card").first();
+    await card.frameLocator(".cl-frame").locator("body").getByText("updated figures").waitFor();
+    assert.equal(await page.locator(".cl-card").count(), 3);
+    assert.ok(await card.locator(".cl-attachments li").count() >= 2);
+    await screenshot("conversation");
+    await row(page, "This week on the coast").click();
+    await command(page, "mail.showImages").waitFor();
+    await row(page, "Your account needs attention").click();
+    await page.locator(".cl-notice.cl-warning").waitFor();
+}
+
+// First what cowlook knows, then what the mail server finds in the texts. A broken answer can be repeated.
+async function checkSearch(page) {
+    const search = page.locator("input[type=search]").first();
+    await page.route("**/api/v1/messages/query", route => route.fulfill({contentType: "application/json", body: "{"}), {times: 1});
+    await search.fill("coast");
+    await command(page, "mail.retry").click();
+    await row(page, "This week on the coast").waitFor();
+    await search.fill("finished subject:minutes");
+    await row(page, "Minutes of the December meeting").locator(".cl-place").waitFor();
+    await search.fill("");
+    await row(page, "Harbour project").waitFor();
+    await page.locator(".cl-filters button").nth(1).click();
+    await page.waitForFunction(() => [...document.querySelectorAll(".cl-row:not(.cl-placeholder)")].every(row => row.classList.contains("cl-unread")));
+    await page.locator(".cl-filters button").nth(0).click();
+    await row(page, "Harbour project").waitFor();
+}
+
+// Writing: a reply is opened and dropped, a message with a file is sent, undone, sent again and arrives.
+async function checkWriting(page, engine, screenshot) {
+    const subject = `Smoke ${engine} ${Date.now()}`;
+    const text = page.frameLocator(".cl-editor-frame").locator("body");
+    await row(page, "Lunch on Friday?").click();
+    await command(page, "mail.reply").click();
+    await page.locator(".cl-compose.cl-inline .cl-chip").first().waitFor();
+    assert.match(await page.inputValue("#cl-subject"), /^RE: Lunch on Friday/);
+    await text.getByText("harbour cafe").waitFor();
+    await screenshot("reply");
+    await command(page, "compose.close").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+
+    await command(page, "mail.new").click();
+    await page.fill("#cl-to", address);
+    await page.keyboard.press("Tab");
+    await page.locator(".cl-chip").waitFor();
+    await page.fill("#cl-subject", subject);
+    await text.click();
+    await page.keyboard.type("Written in ");
+    await command(page, "compose.format.bold").click();
+    await page.keyboard.type(engine);
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), command(page, "compose.attachFile").click()]);
+    await chooser.setFiles([{name: "Größe.txt", mimeType: "text/plain", buffer: Buffer.from("hello")}]);
+    await page.locator(".cl-file progress").waitFor({state: "detached"});
+    await page.locator('[data-cl-save-state="Saved"]').waitFor();
+    await screenshot("compose");
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await command(page, "compose.undoSend").click();
+    assert.equal(await page.inputValue("#cl-subject"), subject);
+    assert.match(await text.innerHTML(), new RegExp(`(<b>|bold)[^]*${engine}`));
+    await command(page, "compose.send").click();
+    await page.locator('[data-cl-send-state="done"]').waitFor({timeout: 25000});
+    await row(page, subject).waitFor({timeout: 25000});
+    await row(page, subject).click();
+    await page.locator(".cl-attachments", {hasText: "Größe.txt"}).waitFor();
+
+    // Nothing may be open that is deleted behind the back of the page. It would ask for it once more and be told 404.
+    await page.reload();
+    await row(page, subject).waitFor();
+    const folders = (await call(page, "GET", "folders")).items;
+    for (const role of ["inbox", "sent"]) {
+        const {id} = folders.find(folder => folder.role === role);
+        const found = await call(page, "POST", "messages/query", {scope: {folderIds: [id]}, filter: {subject}});
+        await call(page, "POST", "messages/batch", {target: {messageIds: found.items.map(item => item.message.id), sourceFolderId: id}, action: {type: "delete", isPermanent: true}});
+    }
+    await row(page, subject).waitFor({state: "detached"});
+}
+
+// Dark, German, compact, and on a phone. No page is wider than the screen.
+async function checkAppearance(page, screenshot) {
+    await call(page, "PATCH", "settings", {appearance: {theme: "dark"}, general: {language: "de"}, mail: {list: {density: "compact"}}});
+    await page.reload();
+    await page.locator('.cl-workspace[lang="de"][data-cl-theme="dark"][data-cl-density="compact"] .cl-row').first().waitFor();
+    await screenshot("dark");
+    await page.setViewportSize({width: 360, height: 780});
+    const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+    assert.equal(await width(), 360);
+    await screenshot("phone");
+    await row(page, "Harbour project").click();
+    await command(page, "mail.back").waitFor();
+    assert.equal(await width(), 360);
+    await screenshot("phone-read");
+    await command(page, "mail.back").click();
+    await command(page, "view.toggleFolderPane").click();
+    await page.locator('.cl-drawer [data-cl-role="archive"]').click();
+    await row(page, "Minutes of the December meeting").waitFor();
+    await command(page, "mail.new").click();
+    await page.locator(".cl-compose").waitFor();
+    assert.equal(await width(), 360);
+    await screenshot("phone-write");
+    await command(page, "compose.close").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+}
+
 async function run(engine) {
     const browser = await playwright[engine].launch();
     const page = await browser.newPage({viewport: {width: 1440, height: 920}, locale: "en-GB"});
     page.setDefaultTimeout(12000);
     const errors = [];
-    await page.addInitScript(() => document.addEventListener("securitypolicyviolation", event => {
-        console.error(JSON.stringify({document: location.pathname, directive: event.effectiveDirective,
-            blocked: event.blockedURI, line: event.lineNumber, sample: event.sample, source: event.sourceFile,
-            styles: Array.from(document.querySelectorAll("style"), el => el.textContent.slice(0, 100))}));
-    }));
+    await page.addInitScript(() => document.addEventListener("securitypolicyviolation", event =>
+        console.error(JSON.stringify({page: location.pathname, directive: event.effectiveDirective, blocked: event.blockedURI, source: event.sourceFile, line: event.lineNumber}))));
     page.on("pageerror", error => errors.push(error.message));
-    page.on("console", msg => {
-        if (msg.type() === "error") errors.push(msg.text());
-    });
-    page.on("response", response => {
-        if (!response.ok() && response.status() >= 400)
-            errors.push(`${response.status()} ${response.url()}`);
-    });
+    page.on("console", message => message.type() === "error" && errors.push(message.text()));
+    page.on("response", response => response.status() >= 400 && errors.push(`${response.status()} ${response.url()}`));
     const screenshot = name => page.screenshot({path: `out/${engine}-${name}.png`, caret: "initial"});
-    const choose = async (index, value) => {
-        const field = page.locator("select").nth(index);
-        await field.selectOption(value);
-        await page.waitForFunction(([i, v]) => {
-            const input = document.querySelectorAll("select")[i];
-            return input && input.value === v && !input.disabled;
-        }, [index, value]);
-    };
+    let step = "sign in";
     try {
-        await page.goto("http://localhost:5000/");
+        await page.goto(base);
         await page.waitForURL("**/login");
-        if (engine !== "webkit") await screenshot("login");
-        await page.locator("form button").focus();
+        await page.fill("[name=address]", address);
+        await page.fill("[name=password]", process.env.COWLOOK_PASSWORD || "cowlook-dev-only");
         const started = Date.now();
         await page.keyboard.press("Enter");
-        await page.locator(".cl-row").first().waitFor();
-        console.log(engine, "mail loaded in", Date.now()-started, "ms");
-        // Settings are stored. Start from the defaults, whatever an earlier run has left.
-        const reset = () => page.evaluate(async () => {
-            const headers = {"Cowlook-Client": "smoke"};
-            const {session} = await (await fetch("/api/v1/bootstrap", {headers})).json();
-            const response = await fetch("/api/v1/settings", {
-                method: "PATCH", body: '{"appearance":null,"general":null,"mail":null}',
-                headers: {...headers, "Cowlook-Principal": session.principal.id, "Content-Type": "application/json"}});
-            if (!response.ok) throw new Error(`Reset failed with ${response.status}`);
-        });
+        await row(page, "Harbour project").waitFor({timeout: 30000});
+        console.log(engine, "mail loaded in", Date.now() - started, "ms");
+        const reset = async () => {
+            await call(page, "PATCH", "settings", {appearance: null, general: null, mail: null});
+            await page.reload();
+            await row(page, "Harbour project").waitFor();
+        };
         await reset();
-        await page.reload();
-        await page.locator(".cl-row").first().waitFor();
-        const count = await page.locator(".cl-row").count();
-        assert.ok(count >= 8);
-        await page.locator(".cl-row").nth(0).locator("input[type=checkbox]").check();
-        await page.locator(".cl-row").nth(1).locator("input[type=checkbox]").check();
-        await page.locator('[data-cl-command="mail.bulkArchive"]').waitFor();
-        assert.equal(await page.locator(".cl-selection-count").innerText(), "2 selected");
-        await page.locator('[data-cl-command="mail.clearSelection"]').click();
-        await page.locator('[data-cl-command="mail.bulkArchive"]').waitFor({state: "detached"});
-        await page.locator(".cl-row").first().locator("input[type=checkbox]").check();
-        assert.equal(await page.locator(".cl-row").first().locator("input[type=checkbox]").isChecked(), true);
-        await page.locator('[data-cl-command="mail.clearSelection"]').click();
-        await page.locator(".cl-row").first().click();
-        await command(page, "mail.pin").click();
-        await command(page, "mail.undo").waitFor();
-        await command(page, "mail.undo").click();
-        await command(page, "mail.undo").waitFor({state: "detached"});
         await screenshot("desktop");
-        await checkViewSettings(page, screenshot);
-        await reset();
-        await page.reload();
-        await page.locator(".cl-row").first().waitFor();
-        // Hold a request, then return a malformed body to exercise the recoverable error path.
-        let release;
-        const pending = new Promise(resolve => { release = resolve; });
-        await page.route("**/api/v1/development/messages/query", async route => {
-            await pending;
-            await route.fulfill({contentType: "application/json", body: "{"});
-        }, {times: 1});
-        const search = page.locator("input[type=search]");
-        await search.fill("coastal");
-        await page.locator('.cl-list[aria-busy="true"] .cl-rows [role=status]').waitFor();
-        assert.equal(await page.locator(".cl-row").count(), 0);
-        release();
-        await command(page, "mail.retry").click();
-        await page.waitForFunction(() => document.querySelectorAll(".cl-row").length === 1);
-        assert.equal(await search.inputValue(), "coastal");
-        await search.fill("");
-        await page.waitForFunction(n => document.querySelectorAll(".cl-row").length === n, count);
-        const unreadCount = await page.locator(".cl-row.cl-unread").count();
-        await page.locator(".cl-filters button").nth(1).click();
-        await page.waitForFunction(n => document.querySelectorAll(".cl-row").length === n, unreadCount);
-        await search.fill("coastal");
-        await page.waitForFunction(() => document.querySelectorAll(".cl-row").length === 1);
-        await page.locator(".cl-row").first().click();
-        await command(page, "mail.reply").click();
-        assert.equal(await page.locator("input[type=email]").nth(1).inputValue(), "nora@atelier.example");
-        await page.locator("textarea").fill("A fictional reply.");
-        await command(page, "compose.preview").click();
-        await page.locator("article.cl-preview").waitFor();
-        await screenshot("reply");
-        await page.keyboard.press("Escape");
-        await command(page, "mail.markRead").click();
-        await page.waitForFunction(() => document.querySelectorAll(".cl-row").length === 0);
-        // Restore the fictional fixture so each browser engine starts with the same unread state.
-        await page.locator(".cl-filters button").nth(0).click();
-        await page.waitForFunction(() => document.querySelectorAll(".cl-row").length === 1);
-        await page.locator(".cl-row").first().click();
-        await command(page, "mail.markRead").click();
-        await page.waitForFunction(() => document.querySelector(".cl-row[aria-current]")?.classList.contains("cl-unread"));
-        await command(page, "settings.open").click();
-        await page.locator('[data-cl-category="general"]').click();
-        await page.locator('[data-cl-page="appearance"]').click();
-        await page.locator('label.cl-settings-card:has(input[name="theme"][value="dark"])').click();
-        await page.locator('[data-cl-category="mail"]').click();
-        await page.locator('[data-cl-page="list"]').click();
-        await page.locator('label.cl-settings-card:has(input[name="density"][value="compact"])').click();
-        await page.locator('[data-cl-category="general"]').click();
-        await page.locator('[data-cl-page="language"]').click();
-        await choose(0, "de");
-        await page.locator('[lang="de"].cl-workspace[data-cl-theme="dark"][data-cl-density="compact"]').waitFor();
-        await page.reload();
-        await page.locator('.cl-workspace[lang="de"][data-cl-theme="dark"][data-cl-density="compact"] .cl-row').first().waitFor();
-        await screenshot("dark");
-        await page.setViewportSize({width:360, height:780});
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
-        await screenshot("phone");
-        await page.locator(".cl-row").nth(1).click();
-        await command(page, "mail.back").waitFor();
-        await screenshot("phone-read");
-        await command(page, "mail.back").click();
-        await command(page, "view.toggleFolderPane").click();
-        await page.locator(".cl-drawer .cl-folders button").nth(2).click();
-        await page.locator(".cl-rows .cl-empty").waitFor();
-        await command(page, "mail.new").click();
-        await page.locator(".cl-compose").waitFor();
-        await screenshot("phone-write");
-        await page.keyboard.press("Escape");
-        await command(page, "settings.open").click();
-        await page.locator('[data-cl-category="general"]').click();
-        await page.locator('[data-cl-page="language"]').click();
-        await choose(0, "auto");
-        await page.locator('[data-cl-category="mail"]').click();
-        await page.locator('[data-cl-page="list"]').click();
-        await page.locator('label.cl-settings-card:has(input[name="density"][value="cozy"])').click();
-        await page.locator('[data-cl-category="general"]').click();
-        await page.locator('[data-cl-page="appearance"]').click();
-        await page.locator('label.cl-settings-card:has(input[name="theme"][value="system"])').click();
-        await page.locator('[data-cl-category="account"]').click();
-        await page.locator('[data-cl-page="account"]').click();
+        const steps = {
+            organising: () => checkOrganising(page), reading: () => checkReading(page, screenshot), search: () => checkSearch(page),
+            writing: () => checkWriting(page, engine, screenshot), "view settings": () => checkViewSettings(page, screenshot), appearance: () => checkAppearance(page, screenshot)
+        };
+        for (const [name, check] of Object.entries(steps)) {
+            step = name;
+            await check();
+            await page.setViewportSize({width: 1440, height: 920});
+            await reset();
+        }
+
+        step = "sign out";
+        await command(page, "profile.open").click();
         await command(page, "session.signOut").click();
-        await page.waitForURL("**/login");
-        await page.goto("http://localhost:5000/mail");
-        await page.waitForURL("**/login");
+        await page.waitForURL("**/signed-out*");
+        await page.goto(`${base}mail`);
+        await page.waitForURL("**/login?returnPath=*");
         assert.deepEqual(errors, []);
-        console.log(engine, "passed");
+        console.log(engine, "passed in", Math.round((Date.now() - started) / 1000), "s");
     } catch (error) {
-        await screenshot("failed");
-        console.error(await page.locator("body").innerText().then(s => s.slice(0, 240)), errors.slice(0, 10));
+        await screenshot("failed").catch(() => {});
+        console.error(engine, "failed at", step, errors.slice(0, 10));
         throw error;
     } finally {
         await browser.close();
@@ -247,5 +281,9 @@ async function run(engine) {
 }
 
 (async () => {
-    for (const engine of process.env.BROWSERS.split(",")) await run(engine);
-})().catch(error => {console.error(error); process.exitCode = 1;});
+    // One after the other, because they share the mailbox.
+    for (const engine of (process.env.BROWSERS || "chromium").split(",")) await run(engine);
+})().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+});
