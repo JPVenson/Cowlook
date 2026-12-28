@@ -61,6 +61,10 @@ public interface IMailService
     /// <returns>The lines and how many there are in all.</returns>
     Task<(IReadOnlyList<ListEntry> Entries, int Total)> ReadAsync(int start, int count, CancellationToken cancellationToken);
 
+    /// <summary>How many lines of this list have come since a moment. Zero if nobody can say it.</summary>
+    /// <param name="known">What had come in that very second, because mail servers count in seconds.</param>
+    Task<int> CountSinceAsync(DateTimeOffset time, IReadOnlySet<Guid> known);
+
     /// <summary>Single messages by their ids, wherever they are.</summary>
     Task<IReadOnlyList<MessageSummary>> FindMessagesAsync(IReadOnlyList<Guid> ids);
 

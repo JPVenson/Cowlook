@@ -55,6 +55,10 @@
     {
         <UncopiedDrafts Opened="DraftOpened" />
     }
+    @if (newer > 0)
+    {
+        <div class="cl-new-mail"><button type="button" class="cl-primary" data-cl-command="mail.showNew" @onclick="ShowNewAsync"><Icon Name="up" />@(newer == 1 ? Text["NewAboveOne"] : Text.Format("NewAbove", newer))</button></div>
+    }
     <div class="cl-rows" role="@(Mail.Total > 0 ? "list" : null)" aria-label="@(Mail.Total > 0 ? Text["Messages"] : null)" @key="listKey" data-cl-leading="@Settings.LeadingElement" data-cl-preview="@Settings.PreviewLines"
          data-cl-selecting="@(Selection.Count > 0 ? "true" : null)">
         @if (Mail.HasReadError)

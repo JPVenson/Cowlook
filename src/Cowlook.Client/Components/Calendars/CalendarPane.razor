@@ -59,3 +59,7 @@
         }
     </section>
 </div>
+@if (colouring is { } chosen)
+{
+    <div class="cl-overlay"><ColourDialog Calendar="chosen" Chosen="colour => TakeColourAsync(chosen.Id, colour)" Closed="() => ChooseColour(null)" /></div>
+}

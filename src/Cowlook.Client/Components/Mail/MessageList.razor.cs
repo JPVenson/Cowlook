@@ -51,6 +51,14 @@ public sealed partial class MessageList : IAsyncDisposable
     private Guid? shownRow;
     private DotNetObjectReference<MessageList>? reference;
     private OpenMenuState? menu;
+
+    /// <summary>
+    /// When the youngest message had come that was there when somebody last saw the top of the list, and which ones had come in that second. Then
+    /// how many have come since.
+    /// </summary>
+    private (DateTimeOffset Time, IReadOnlySet<Guid> Messages)? seenUntil;
+    private int newer;
+    private bool isReadingAgain, isOutdated;
     private (Guid?, ListView, bool) listKey;
 
     /// <summary>More hits of the same search are no other list.</summary>
@@ -85,6 +93,14 @@ public sealed partial class MessageList : IAsyncDisposable
     /// <summary>Ctrl and A inside of the list. Elsewhere it means the text, as everywhere.</summary>
     [JSInvokable]
     public void SelectAll() => Selection.SelectAll();
+
+    /// <summary>Whoever has scrolled to the top has seen what is new.</summary>
+    [JSInvokable]
+    public void ReachTop()
+    {
+        (newer, seenUntil) = (0, YoungestOf(Mail.LoadedRows));
+        StateHasChanged();
+    }
 
     /// <summary>The row, or the title if it is not there any more.</summary>
     public async ValueTask FocusRowAsync(Guid rowId)
@@ -141,28 +157,63 @@ public sealed partial class MessageList : IAsyncDisposable
     {
         // Another folder or another order starts at the top, with a list of its own.
         var key = KeyOfList;
-        if (key != listKey)
+        if (key != listKey || rows is null)
         {
-            listKey = key;
-        }
-        else if (rows is not null)
-        {
-            // Mail that arrives above must not push away what somebody is reading.
-            module ??= new(Script, "./Components/Mail/MessageList.razor.js");
-            await module.RunAsync("remember", host);
-            await rows.RefreshDataAsync();
+            (listKey, newer, seenUntil) = (key, 0, null);
             StateHasChanged();
-            await module.RunAsync("restore", host);
             return;
         }
 
-        StateHasChanged();
+        // One after the other. While the list is read it is empty for a moment, and a second reading would take that for its place.
+        isOutdated = true;
+        if (isReadingAgain)
+        {
+            return;
+        }
+
+        isReadingAgain = true;
+        try
+        {
+            while (isOutdated && rows is { } list)
+            {
+                isOutdated = false;
+                await ReadAgainAsync(list);
+            }
+        }
+        finally
+        {
+            isReadingAgain = false;
+        }
     });
+
+    /// <summary>Mail that arrives above must not push away what somebody is reading.</summary>
+    private async Task ReadAgainAsync(Virtualize<ListEntry> list)
+    {
+        module ??= new(Script, "./Components/Mail/MessageList.razor.js");
+        var isScrolled = await module.GetAsync("remember", false, host);
+        seenUntil = isScrolled ? seenUntil : null;
+        await list.RefreshDataAsync();
+        newer = isScrolled && seenUntil is { } last && Mail.View is { IsSearch: false, SortBy: "receivedAt", IsDescending: true }
+            ? await Mail.CountSinceAsync(last.Time, last.Messages) : 0;
+        StateHasChanged();
+        await module.RunAsync("restore", host);
+    }
 
     private async ValueTask<ItemsProviderResult<ListEntry>> ReadAsync(ItemsProviderRequest request)
     {
         var (entries, total) = await Mail.ReadAsync(request.StartIndex, Math.Max(1, request.Count), request.CancellationToken);
+        seenUntil ??= request.StartIndex == 0 ? YoungestOf(entries.Select(entry => entry.Row).OfType<MessageRow>()) : null;
         return new(entries, total);
+    }
+
+    /// <summary>Pinned messages stand above younger ones.</summary>
+    private static (DateTimeOffset Time, IReadOnlySet<Guid> Messages)? YoungestOf(IEnumerable<MessageRow> rows) =>
+        rows.GroupBy(row => row.Message.ReceivedAt).MaxBy(group => group.Key) is { } youngest ? (youngest.Key, youngest.Select(row => row.Message.Id).ToHashSet()) : null;
+
+    private async Task ShowNewAsync()
+    {
+        ReachTop();
+        await module!.RunAsync("showTop", host);
     }
 
     /// <summary>In which folder a hit lies, if that is not clear anyway.</summary>

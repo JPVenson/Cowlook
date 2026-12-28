@@ -122,6 +122,27 @@ public sealed class MailService : IMailService
         }
     }
 
+    public async Task<int> CountSinceAsync(DateTimeOffset time, IReadOnlySet<Guid> known)
+    {
+        if (Folder is not { } folder || View.IsSearch)
+        {
+            return 0;
+        }
+
+        try
+        {
+            // The oldest first, so that those of the same second are on the page.
+            var window = await _repository.QueryAsync(new(new([folder.Id]), (View.ToFilter() ?? new()) with { After = time }, new("receivedAt", false), HasConversations, Limit: PageSize),
+                _session.Lifetime);
+            return window.Total - window.Items.Count(row => known.Contains(row.Message.Id));
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return 0;
+        }
+    }
+
     public async Task<IReadOnlyList<MessageSummary>> FindMessagesAsync(IReadOnlyList<Guid> ids)
     {
         try

@@ -260,6 +260,55 @@ async function checkRules(page, screenshot) {
     await call(page, "POST", "messages/batch", {target: {messageIds: added, sourceFolderId: inbox.id}, action: {type: "setFlagged", value: false}});
 }
 
+// Mail that arrives above what somebody is reading does not move it, and a button leads there.
+async function checkArriving(page, screenshot) {
+    const button = command(page, "mail.showNew"), list = page.locator(".cl-rows");
+    const first = () => list.evaluate(box => [...box.querySelectorAll("[data-cl-row]")].find(row => row.getBoundingClientRect().bottom > box.getBoundingClientRect().top).dataset.clRow);
+    await page.setViewportSize({width: 1440, height: 420});
+    await list.evaluate(box => box.scrollTop = 220);
+    await page.waitForTimeout(300);
+    const before = await first();
+    await sendToMyself(page, "Above the others", "<p>New</p>");
+    await button.waitFor({timeout: 30000});
+    assert.match(await button.innerText(), /^1 new message$/);
+    assert.equal(await first(), before);
+    await screenshot("new-mail-above");
+    await button.click();
+    await button.waitFor({state: "detached"});
+    await page.locator("[data-cl-row]:focus", {hasText: "Above the others"}).waitFor();
+    assert.ok(await list.evaluate(box => box.scrollTop) < 5);
+
+    // Whoever scrolls up needs no button.
+    await list.evaluate(box => box.scrollTop = 220);
+    await page.waitForTimeout(300);
+    await sendToMyself(page, "Above once more", "<p>New</p>");
+    await button.waitFor({timeout: 30000});
+    await list.hover();
+    await page.mouse.wheel(0, -900);
+    await button.waitFor({state: "detached"});
+    await page.setViewportSize({width: 1440, height: 920});
+    for (const subject of ["Above the others", "Above once more"]) await deleteForGood(page, subject);
+}
+
+// A calendar gets a colour that is not in the menu.
+async function checkColour(page, screenshot) {
+    await command(page, "module.calendar").click();
+    const entry = page.locator(".cl-calendar-entry").first();
+    await entry.waitFor();
+    const {id, color} = (await call(page, "GET", "calendars")).items[0];
+    await entry.locator('[data-cl-command="calendar.calendar.more"]').click();
+    await command(page, "calendar.calendar.color.other").click();
+    await page.locator('[data-cl-field="colour"]').fill("#12ab9f");
+    await screenshot("calendar-colour");
+    const saved = page.waitForResponse(response => response.request().method() === "PATCH" && response.url().endsWith(id));
+    await command(page, "dialog.confirm").click();
+    assert.equal((await saved).status(), 200);
+    await page.locator('.cl-calendar-entry[style*="--cl-swatch-accent:light-dark(#12ab9f"]').waitFor();
+    assert.equal((await call(page, "GET", "calendars")).items.find(calendar => calendar.id === id).color.toLowerCase(), "#12ab9f");
+    await call(page, "PATCH", `calendars/${id}`, {color});
+    await command(page, "module.mail").click();
+}
+
 // First what cowlook knows, then what the mail server finds in the texts. A broken answer can be repeated.
 async function checkSearch(page, screenshot) {
     const search = page.locator("input[type=search]").first();
@@ -933,7 +982,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), search: () => checkSearch(page, screenshot),
+            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot),
             flagged: () => checkFlagged(page, screenshot),

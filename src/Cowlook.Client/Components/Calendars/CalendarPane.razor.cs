@@ -27,6 +27,8 @@ public sealed partial class CalendarPane
     [Parameter] public EventCallback<CalendarSourceSummary> SourceChanged { get; set; }
     [Parameter] public EventCallback<CalendarSourceSummary> SourceRemoved { get; set; }
 
+    private CalendarSummary? colouring;
+
     private CalendarSourceSummary? SourceOf(CalendarSummary calendar) => calendar.SourceId is { } id ? Service.Sources.FirstOrDefault(source => source.Id == id) : null;
 
     /// <summary>Two servers can have calendars of the same name. One from the web already has the name the person gave it.</summary>
@@ -69,7 +71,21 @@ public sealed partial class CalendarPane
 
         items.AddRange(Swatch.Keys.Select((key, position) => new MenuItem($"calendar.calendar.color.{key}", Text[$"Calendar.Color.{key}"],
             () => Service.ChangeCalendarAsync(calendar.Id, new(Color: Swatch.ColorOf(key))), IsChecked: key == swatch ? true : null, StartsGroup: position == 0, Colour: Swatch.ColorOf(key))));
+        items.Add(new("calendar.calendar.color.other", Text["Calendar.Color.other"], () => ChooseColour(calendar), IsChecked: swatch is null ? true : null, Colour: swatch is null ? calendar.Color : null));
         return items;
+    }
+
+    private Task ChooseColour(CalendarSummary? calendar)
+    {
+        colouring = calendar;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task TakeColourAsync(Guid calendarId, string colour)
+    {
+        colouring = null;
+        await Service.ChangeCalendarAsync(calendarId, new(Color: colour));
     }
 
     private List<MenuItem> ItemsOf(CalendarSourceSummary source) =>

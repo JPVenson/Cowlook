@@ -285,4 +285,6 @@
   <data name="RiskyFileQuestion" xml:space="preserve"><value>„{0}“ herunterladen?</value></data>
   <data name="RiskyFileHint" xml:space="preserve"><value>Diese Datei kann auf Ihrem Computer ein Programm ausführen. Öffnen Sie sie nur, wenn Sie sie erwartet haben und wissen, von wem sie kommt.</value></data>
   <data name="FolderRefused" xml:space="preserve"><value>Wer diesen Ordner freigegeben hat, hat das nicht erlaubt.</value></data>
+  <data name="NewAboveOne" xml:space="preserve"><value>1 neue Nachricht</value></data>
+  <data name="NewAbove" xml:space="preserve"><value>{0:N0} neue Nachrichten</value></data>
 </root>

@@ -251,6 +251,9 @@
 .cl-form-row > .cl-icon { margin-block-start: 7px; color: var(--cl-muted); }
 .cl-form-row > :not(.cl-icon) { flex: 1; min-inline-size: 0; }
 .cl-form-row .cl-times { grid-template-columns: 170px 120px; margin-block: 0 6px; }
+.cl-colour-field { display: flex; align-items: center; gap: 12px; }
+.cl-text-dialog .cl-colour-field input { inline-size: 64px; block-size: 36px; padding: 3px; cursor: pointer; }
+.cl-event.cl-colour-sample { position: relative; inset: auto; min-block-size: 26px; }
 .cl-busy h3 { margin: 6px 0; font-size: 14px; }
 .cl-busy h3 > span { color: var(--cl-muted); font-weight: 400; }
 .cl-busy ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }

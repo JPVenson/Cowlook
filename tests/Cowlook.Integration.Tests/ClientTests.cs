@@ -45,6 +45,24 @@ public sealed class ClientTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task What_came_since_somebody_looked_is_counted_without_what_they_saw()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("One"), MailServer.Letter("Two"), MailServer.Letter("Three"));
+        using var tab = new Tab(user.OpenBrowser(server, withApiHeaders: false));
+        await tab.Session.LoadAsync();
+        await tab.Mail.ReadAsync(0, 50, _token);
+        var oldest = tab.Mail.LoadedRows.Min(row => row.Message.ReceivedAt);
+        var seen = tab.Mail.LoadedRows.First(row => row.Message.ReceivedAt == oldest).Message.Id;
+        Assert.Equal(2, await tab.Mail.CountSinceAsync(oldest, new HashSet<Guid> { seen }));
+
+        // One that is gone meanwhile was seen, but is not among them any more.
+        Assert.Equal(3, await tab.Mail.CountSinceAsync(oldest, new HashSet<Guid> { Guid.NewGuid() }));
+        Assert.Equal(0, await tab.Mail.CountSinceAsync(DateTimeOffset.UtcNow.AddYears(5), new HashSet<Guid>()));
+        await tab.Mail.ShowAsync(new("One"));
+        Assert.Equal(0, await tab.Mail.CountSinceAsync(oldest, new HashSet<Guid>()));
+    }
+
+    [Fact]
     public async Task A_search_goes_through_all_folders_and_into_the_messages()
     {
         var hidden = MailServer.Letter("Minutes", $"{new string('x', 3000)}\r\nThe herring arrives on Friday.");

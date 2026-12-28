@@ -366,4 +366,7 @@
   <data name="Calendar.Busy.take" xml:space="preserve"><value>Take the next free time: {0}</value></data>
   <data name="Calendar.Busy.at" xml:space="preserve"><value>Busy {0}</value></data>
   <data name="Calendar.Busy.free" xml:space="preserve"><value>Free all day</value></data>
+  <data name="Calendar.Color.other" xml:space="preserve"><value>Another colour…</value></data>
+  <data name="Calendar.ColourOf" xml:space="preserve"><value>Colour of “{0}”</value></data>
+  <data name="Calendar.Colour.choose" xml:space="preserve"><value>Choose a colour</value></data>
 </root>
