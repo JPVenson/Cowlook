@@ -569,7 +569,9 @@ public sealed class TaskService : ITaskService
 
         var id = changes[0].Seed.TaskId;
         var before = _queues.GetValueOrDefault(id, Task.CompletedTask);
-        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // The next change goes on inside of SetResult, on the one thread that everything here relies on.
+        var done = new TaskCompletionSource();
         _queues[id] = done.Task;
         _pending.AddRange(changes);
         Problem = null;

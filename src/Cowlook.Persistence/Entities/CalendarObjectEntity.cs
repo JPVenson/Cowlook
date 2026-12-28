@@ -26,5 +26,11 @@ internal sealed class CalendarObjectEntity
     /// <summary>Which version of the code and of the time zones made the items and occurrences.</summary>
     public required string IndexedWith { get; set; }
     public long Change { get; set; }
+
+    /// <summary>The series is being divided at this occurrence. Null almost always.</summary>
+    public string? SplitKey { get; set; }
+
+    /// <summary>The id of the new series.</summary>
+    public Guid? SplitInto { get; set; }
     public AccountEntity? Account { get; init; }
 }

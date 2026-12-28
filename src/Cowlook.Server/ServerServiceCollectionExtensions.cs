@@ -187,6 +187,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddHostedService(provider => provider.GetRequiredService<GroupwareEngine>());
         services.AddScoped<GroupwareStore>();
         services.AddSingleton<CalendarObjectWriter>();
+        services.AddSingleton<SplitRepair>();
         services.AddScoped<ICalendarService, CalendarService>();
         services.AddScoped<ICalendarSourceService, CalendarSourceService>();
         services.AddScoped<ICalendarImportService, CalendarImportService>();

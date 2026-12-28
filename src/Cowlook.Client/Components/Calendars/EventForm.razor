@@ -47,7 +47,11 @@
         <div class="cl-form-row">
             <Icon Name="clock" />
             <div>
-                <TimeFields IsAllDay="Edit.IsAllDay" Start="Start" End="End" Changed="TakeTimes" />
+                <TimeFields IsAllDay="Edit.IsAllDay" Start="Start" End="End" Zone="@Edit.Zone" Changed="TakeTimes" />
+                @if (Edit is { IsAllDay: false, Original.Start.Kind: "floating" })
+                {
+                    <p class="cl-hint" role="status">@Text.Say("FloatingNote", Edit.Zone.Replace('_', ' '))</p>
+                }
                 <label class="cl-check"><input type="checkbox" data-cl-field="allDay" checked="@Edit.IsAllDay" @onchange="args => Edit.SetAllDay(args.Value is true)" />@Text["Calendar.AllDay"]</label>
                 @if (!Edit.IsAllDay)
                 {

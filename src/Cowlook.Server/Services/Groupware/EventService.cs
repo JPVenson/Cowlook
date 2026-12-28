@@ -277,17 +277,32 @@ internal sealed class EventService(
 
                 var raw = calendar.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.FloatingTimes) ? fresh.Raw : editor.ResolveFloatingTimes(fresh.Raw, zone);
                 var split = CalendarObjectWriter.Edit(() => editor.SplitEventSeries(raw, key, newId.ToString("D"), patch, handling, writer.ContextFor(info)), "/set");
-                var following = await writer.StoreNewAsync(providers, services, calendar, new(newId), newId.ToString("D"), split.Following, info);
+                var notes = services.GetRequiredService<ICalendarItemRepository>();
+                await notes.NoteSplitAsync(account, new(item.Id, key, newId), CancellationToken.None);
+                CalendarObjectDto following;
+                try
+                {
+                    following = await writer.StoreNewAsync(providers, services, calendar, new(newId), newId.ToString("D"), split.Following, info);
+                }
+                catch (GroupwareRefusedException)
+                {
+                    // The id belongs to something else, which must not end this series later.
+                    await notes.ForgetSplitAsync(account, item.Id, CancellationToken.None);
+                    throw;
+                }
+
                 try
                 {
                     await writer.UpdateAsync(providers, services, account, item.Id, null, zone, (text, context) => text == fresh.Raw ? split.Original : editor.TruncateSeries(text, key, context),
                         (_, _) => true, (inner, current) => DescribeCurrentAsync(inner, scope, current, null, zone));
+                    await notes.ForgetSplitAsync(account, item.Id, CancellationToken.None);
                 }
                 catch (Exception exception) when (exception is ProviderException or GroupwareRefusedException or ResourceNotFoundException)
                 {
                     // Without its other half the new series would be a second one. If this fails as well, the person sees both.
                     await providers.Calendars.DeleteAsync(following.RemoteKey, following.RemoteVersion!, CancellationToken.None);
                     await services.GetRequiredService<GroupwareStore>().RemoveAsync(account, following, CancellationToken.None);
+                    await notes.ForgetSplitAsync(account, item.Id, CancellationToken.None);
                     throw;
                 }
 
@@ -314,6 +329,7 @@ internal sealed class EventService(
                 return EventComparison.IsSameEvent(objects.Parse(split.Following), objects.Parse(existing.Raw)) ? split.Original
                     : throw new GroupwareRefusedException(ProblemCodes.AlreadyExists, "The id of the new series belongs to something else.");
             }, (_, _) => true, (services, current) => DescribeCurrentAsync(services, scope, current, null, zone), cancellationToken);
+            await items.ForgetSplitAsync(account, item.Id, cancellationToken);
         }
 
         return new(await GetAsync(scope, item.Id.Value, null, zone.Id, cancellationToken), await GetAsync(scope, newId, null, zone.Id, cancellationToken));

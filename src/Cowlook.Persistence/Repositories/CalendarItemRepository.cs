@@ -175,6 +175,15 @@ internal sealed class CalendarItemRepository(CowlookDbContext database) : ICalen
     public Task RemoveAsync(AccountScope scope, CalendarItemId id, CancellationToken cancellationToken) =>
         Of(scope).Where(row => row.Id == id.Value).ExecuteDeleteAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<SplitNote>> ListSplitsAsync(AccountScope scope, CancellationToken cancellationToken) =>
+        await Of(scope).Where(row => row.SplitKey != null && row.SplitInto != null).Select(row => new SplitNote(new CalendarItemId(row.Id), row.SplitKey!, row.SplitInto!.Value)).ToArrayAsync(cancellationToken);
+
+    public Task NoteSplitAsync(AccountScope scope, SplitNote note, CancellationToken cancellationToken) => Of(scope).Where(row => row.Id == note.Id.Value)
+        .ExecuteUpdateAsync(set => set.SetProperty(row => row.SplitKey, note.OccurrenceKey).SetProperty(row => row.SplitInto, note.Following), cancellationToken);
+
+    public Task ForgetSplitAsync(AccountScope scope, CalendarItemId id, CancellationToken cancellationToken) => Of(scope).Where(row => row.Id == id.Value)
+        .ExecuteUpdateAsync(set => set.SetProperty(row => row.SplitKey, (string?)null).SetProperty(row => row.SplitInto, (Guid?)null), cancellationToken);
+
     public async Task SetTaskPreferenceAsync(AccountScope scope, CalendarId calendarId, string uid, DateOnly? myDay, double? sortOrder, DateTimeOffset now,
         CancellationToken cancellationToken)
     {

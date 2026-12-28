@@ -30,5 +30,8 @@ internal sealed class CalendarObjectEntityConfiguration : IEntityTypeConfigurati
         builder.Property(row => row.ExpandedUntil).HasColumnName("expanded_until");
         builder.Property(row => row.IndexedWith).HasColumnName("indexed_with");
         builder.Property(row => row.Change).HasColumnName("change");
+        builder.Property(row => row.SplitKey).HasColumnName("split_key");
+        builder.Property(row => row.SplitInto).HasColumnName("split_into");
+        builder.HasIndex(row => row.AccountId, "IX_calendar_object_split").HasFilter("split_key IS NOT NULL");
     }
 }

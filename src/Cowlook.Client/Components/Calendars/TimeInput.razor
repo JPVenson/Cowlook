@@ -1,0 +1,19 @@
+<span class="cl-time-input" @ref="host">
+    <input type="text" role="combobox" autocomplete="off" spellcheck="false" maxlength="12" data-cl-field="@Field" aria-label="@Label" aria-autocomplete="list" aria-expanded="@(isOpen ? "true" : "false")"
+           aria-controls="@listId" aria-activedescendant="@(isOpen ? $"{listId}-{highlighted}" : null)" aria-invalid="@(isWrong ? "true" : null)" aria-describedby="@(isWrong ? $"{listId}-error" : null)"
+           value="@(typed ?? Text.Time(Value))" @oninput="args => typed = args.Value as string" @onclick="Open" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation="keepsKey" @onblur="LeaveAsync" />
+    @if (isOpen)
+    {
+        <span class="cl-suggestions cl-time-list" role="listbox" id="@listId" aria-label="@Label">
+            @foreach (var (index, time) in Times.Index())
+            {
+                <span role="option" id="@($"{listId}-{index}")" class="cl-suggestion @(index == highlighted ? "cl-highlighted" : "")" aria-selected="@(index == highlighted ? "true" : "false")"
+                      @onmousedown:preventDefault @onclick="() => TakeAsync(time)">@Text.Time(time)@if (From is { } start) {<small>@Text.Length((int)(time - start).TotalMinutes)</small>}</span>
+            }
+        </span>
+    }
+</span>
+@if (isWrong)
+{
+    <small class="cl-error cl-time-error" id="@($"{listId}-error")" role="alert">@Text.Say("TimeUnclear", Text.Time(new DateTime(2000, 1, 1, 9, 30, 0)))</small>
+}

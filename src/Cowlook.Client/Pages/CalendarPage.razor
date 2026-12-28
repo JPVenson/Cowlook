@@ -22,6 +22,12 @@
                     <h1><button type="button" data-cl-command="calendar.jump" data-cl-jump aria-haspopup="dialog" aria-expanded="@(showsJump ? "true" : "false")" @onclick="() => showsJump = !showsJump">@Title <Icon Name="expand" /></button></h1>
                 </header>
                 <div class="cl-progress @(Calendar.IsLoading ? "cl-running" : "")" role="progressbar" aria-hidden="@(Calendar.IsLoading ? "false" : "true")" aria-label="@Text["Calendar.Loading"]"></div>
+                @if (Session.Links.LegacyCalendar is { } sogo && !Settings.Calendar.IsWebNoticeSeen)
+                {
+                    <div class="cl-message-bar" data-cl-notice="web-calendars"><span>@Text["Calendar.WebNotice"]</span>
+                        <a href="@sogo" target="_blank" rel="noopener noreferrer" data-cl-command="calendar.webNotice.open" @onclick="NoteWebNoticeAsync">@Text["Calendar.WebNotice.open"]<span class="cl-sr-only">@Text["OpensInNewTab"]</span></a>
+                        <button type="button" data-cl-command="calendar.webNotice.close" @onclick="NoteWebNoticeAsync">@Text["Calendar.WebNotice.close"]</button></div>
+                }
                 @if (Calendar.HasReadError)
                 {
                     <div class="cl-message-bar cl-warning" role="alert"><span>@Text[Calendar.Items.Count > 0 ? "Calendar.RefreshError" : "Calendar.LoadError"]</span><button type="button" data-cl-command="calendar.retry" @onclick="Calendar.ReloadAsync">@Text["Retry"]</button></div>

@@ -319,9 +319,10 @@ public sealed class CalendarService : ICalendarService
             // One event gets exactly the place it was put to. A series keeps its own zone, because its other days follow that one.
             var isSeries = target.IsRecurring && scope != "this";
             var based = isSeries && scope == "all" ? (await _repository.GetEventAsync(target.EventId, null, Zone, _session.Lifetime)).Summary : target;
+            var settled = ClockChanges.Settle(move.Start, move.End, Zone);
             var patch = isSeries || target.IsAllDay
                 ? new EventPatch(EventTimes.Shift(based.Start, startBy, move.Start, Zone), EventTimes.Shift(based.End, endBy, move.End, Zone))
-                : new EventPatch(EventTimes.At(move.Start, Zone), EventTimes.At(move.End, Zone));
+                : new EventPatch(EventTimes.At(settled.Start, Zone), EventTimes.At(settled.End, Zone));
             var request = new EventChangeRequest(patch, Zone, scope, scope == "all" ? null : target.OccurrenceKey, newEventId, exceptions);
             try
             {

@@ -1,7 +1,7 @@
 <Popover Label="@Text["Calendar.NewEvent"]" Anchor="[data-cl-selection]" Class="cl-quick" Closed="Closed" Left="LeaveAsync" KeyPressed="HandleKeyAsync">
     <input class="cl-quick-title" maxlength="255" placeholder="@Text["Calendar.TitleHint"]" aria-label="@Text["Calendar.Title"]" data-cl-autofocus data-cl-field="title"
            @bind="Edit.Title" @bind:event="oninput" @onkeydown="SaveOnEnterAsync" @ref="title" />
-    <TimeFields IsAllDay="Edit.IsAllDay" Start="Start" End="End" Changed="TakeTimes" />
+    <TimeFields IsAllDay="Edit.IsAllDay" Start="Start" End="End" Zone="@Edit.Zone" Changed="TakeTimes" />
     <label class="cl-check"><input type="checkbox" data-cl-field="allDay" checked="@Edit.IsAllDay" @onchange="args => Edit.SetAllDay(args.Value is true)" />@Text["Calendar.AllDay"]</label>
     @if (Writable.Count > 1)
     {

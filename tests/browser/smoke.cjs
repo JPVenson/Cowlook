@@ -439,6 +439,19 @@ async function checkCalendar(page, engine, screenshot) {
     await screenshot("calendar");
 
     await event.dblclick();
+    // A time as somebody types it. The end follows, and Escape takes the list away but not the form.
+    const [start, end] = ["startTime", "endTime"].map(field => page.locator(`.cl-event-form [data-cl-field="${field}"]`));
+    await start.click();
+    await start.fill("1345");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.querySelector('.cl-event-form [data-cl-field="startTime"]').value === "13:45");
+    assert.equal(await end.inputValue(), "14:15");
+    await end.click();
+    await page.keyboard.press("ArrowDown");
+    await screenshot("calendar-times");
+    await page.keyboard.press("Escape");
+    await page.locator(".cl-time-list").waitFor({state: "detached"});
+    assert.equal(await end.inputValue(), "14:15");
     await page.locator('.cl-event-form [data-cl-field="repeat"]').selectOption("daily");
     await page.locator('.cl-event-form [data-cl-field="repeatEnd"]').selectOption("count");
     await page.locator('.cl-event-form [data-cl-field="count"]').fill("3");

@@ -128,6 +128,7 @@ internal sealed partial class GroupwareActor : IAsyncDisposable
             await _reader.RunAsync(await OpenAsync(), withBooks, () => Activity = Activity with { State = "loading" }, _stopped);
             _nextBooks = withBooks ? _clock.GetUtcNow() + BookInterval : _nextBooks;
             Activity = new("current", _clock.GetUtcNow());
+            await RepairAsync();
         }
         catch (Exception exception) when (exception is not (OutOfMemoryException or OperationCanceledException))
         {
@@ -138,6 +139,25 @@ internal sealed partial class GroupwareActor : IAsyncDisposable
         {
             _passes.Release();
         }
+    }
+
+    private async Task RepairAsync()
+    {
+        await using (var scope = _scopes.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<DataScope>().Bind(new SystemScope(Scope));
+            if (await scope.ServiceProvider.GetRequiredService<ICalendarItemRepository>().ListSplitsAsync(Scope, _stopped) is [])
+            {
+                return;
+            }
+        }
+
+        // With the turn of the account. A series that is being divided right now is in order when the turn comes.
+        await RunAsync(async (providers, services) =>
+        {
+            await services.GetRequiredService<SplitRepair>().RunAsync(providers, services, Scope);
+            return true;
+        }, _stopped);
     }
 
     /// <summary>The same one every time: it knows where the calendars are and which password was refused.</summary>

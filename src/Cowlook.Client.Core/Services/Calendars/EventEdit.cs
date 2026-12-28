@@ -224,9 +224,12 @@ public sealed class EventEdit
 
     private bool IsShown(ReminderSummary reminder) => reminder == _original?.Reminders.FirstOrDefault(CanOffer);
 
-    private EventTime StartTimeOf() => IsAllDay ? EventTimes.On(StartDate) : EventTimes.At(StartDate.ToDateTime(StartTime), Zone);
+    // The zone may have changed since the times were typed, and a drag knows nothing of clocks.
+    private (DateTime Start, DateTime End) Settled => ClockChanges.Settle(StartDate.ToDateTime(StartTime), EndDate.ToDateTime(EndTime), Zone);
 
-    private EventTime EndTimeOf() => IsAllDay ? EventTimes.On(EndDate.AddDays(1)) : EventTimes.At(EndDate.ToDateTime(EndTime), Zone);
+    private EventTime StartTimeOf() => IsAllDay ? EventTimes.On(StartDate) : EventTimes.At(Settled.Start, Zone);
+
+    private EventTime EndTimeOf() => IsAllDay ? EventTimes.On(EndDate.AddDays(1)) : EventTimes.At(Settled.End, Zone);
 
     private IReadOnlyList<MailAddress> People(string role) =>
         [.. _original?.Attendees.Where(attendee => !attendee.IsMe && attendee.Role == "required" == (role == "required"))

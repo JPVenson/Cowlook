@@ -8,9 +8,10 @@ namespace Cowlook.Client.Core.Services.Calendars;
 /// <param name="SlotMinutes">How far the lines of a day are apart: 60, 30 or 15.</param>
 /// <param name="DefaultReminder">Minutes before a new event with a time, or null for none.</param>
 /// <param name="DayCount">How many days the day view shows.</param>
+/// <param name="IsWebNoticeSeen">Somebody has read the notice about calendars from the web in SOGo.</param>
 public sealed record CalendarPreferences(
     DayOfWeek? FirstDayOfWeek, IReadOnlyList<DayOfWeek> WorkDays, TimeOnly WorkStart, TimeOnly WorkEnd, int SlotMinutes, int? DefaultReminder,
-    bool ShowDeclined, bool ShowWeekNumbers, CalendarView View, int DayCount)
+    bool ShowDeclined, bool ShowWeekNumbers, CalendarView View, int DayCount, bool IsWebNoticeSeen = false)
 {
     /// <summary>Shown until the settings have been read.</summary>
     public static readonly CalendarPreferences Default = new(
@@ -30,7 +31,8 @@ public sealed record CalendarPreferences(
         settings.ShowDeclined,
         settings.ShowWeekNumbers,
         Enum.TryParse<CalendarView>(state?.View, ignoreCase: true, out var view) ? view : CalendarView.Week,
-        Math.Clamp(state?.DayCount ?? 1, 1, 7));
+        Math.Clamp(state?.DayCount ?? 1, 1, 7),
+        state?.WebCalendarNoticeSeen == true);
 
     public static DayOfWeek ParseDay(string name) => Enum.Parse<DayOfWeek>(name, ignoreCase: true);
 

@@ -78,7 +78,8 @@ internal sealed class SettingsService(
                 bool.Parse(Value(SettingsCatalog.ShowDeclined)),
                 bool.Parse(Value(SettingsCatalog.ShowWeekNumbers))),
             new ViewState(new CalendarViewState(
-                Value(SettingsCatalog.CalendarView), int.Parse(Value(SettingsCatalog.CalendarDayCount), CultureInfo.InvariantCulture)),
+                Value(SettingsCatalog.CalendarView), int.Parse(Value(SettingsCatalog.CalendarDayCount), CultureInfo.InvariantCulture),
+                bool.Parse(Value(SettingsCatalog.WebCalendarNoticeSeen))),
                 new MailViewState(bool.Parse(Value(SettingsCatalog.ShowsAgenda))))),
             [.. settings.ExplicitValues.Keys.Order(StringComparer.Ordinal)]);
 

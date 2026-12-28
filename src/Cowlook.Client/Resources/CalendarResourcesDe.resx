@@ -345,4 +345,11 @@
   <data name="Calendar.Import.failed.1" xml:space="preserve"><value>{0} konnte nicht gespeichert werden.</value></data>
   <data name="Calendar.Import.stopped" xml:space="preserve"><value>Der Import wurde unterbrochen. Starten Sie ihn noch einmal, um fortzufahren. Nichts wird doppelt angelegt.</value></data>
   <data name="Calendar.Import.noFile" xml:space="preserve"><value>Das ist keine Kalenderdatei.</value></data>
+  <data name="Calendar.TimeUnclear" xml:space="preserve"><value>Das ist keine Uhrzeit. Schreiben Sie sie wie {0}.</value></data>
+  <data name="Calendar.TimeSkipped" xml:space="preserve"><value>An diesem Tag wird die Uhr umgestellt, und {0} gibt es nicht. Stattdessen gilt {1}.</value></data>
+  <data name="Calendar.TimeTwice" xml:space="preserve"><value>An diesem Tag wird die Uhr umgestellt, und {0} kommt zweimal vor. Es gilt das erste Mal.</value></data>
+  <data name="Calendar.FloatingNote" xml:space="preserve"><value>Dieser Termin hat keine Zeitzone und gilt überall zu dieser Uhrzeit. Wenn Sie die Zeit speichern, gehört er zu {0}.</value></data>
+  <data name="Calendar.WebNotice" xml:space="preserve"><value>Haben Sie in SOGo Kalender aus dem Web abonniert, zum Beispiel Feiertage? Hier erscheinen sie so, wie SOGo sie zuletzt geladen hat. Aktualisiert werden sie nur, wenn Sie den Kalender von SOGo öffnen.</value></data>
+  <data name="Calendar.WebNotice.open" xml:space="preserve"><value>Kalender von SOGo öffnen</value></data>
+  <data name="Calendar.WebNotice.close" xml:space="preserve"><value>Verstanden</value></data>
 </root>

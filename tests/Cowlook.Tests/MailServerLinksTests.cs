@@ -14,6 +14,7 @@ public sealed class MailServerLinksTests
         Assert.Equal("https://mail.example.org:8443/user#Spamfilter", links.SpamFilter);
         Assert.Equal("https://mail.example.org:8443/quarantine", links.Quarantine);
         Assert.Equal("https://mail.example.org:8443/SOGo/so/anna%2Bx%40example.org/Mail/view", links.LegacyWebmail);
+        Assert.Equal("https://mail.example.org:8443/SOGo/so/anna%2Bx%40example.org/Calendar/view", links.LegacyCalendar);
         Assert.Equal("cowlook webmail webmail.example.org", links.AppPasswordName);
     }
 

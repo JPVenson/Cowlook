@@ -64,6 +64,7 @@ public sealed partial class CalendarPage : IDisposable
 
     [Inject] private ICalendarService Calendar { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
+    [Inject] private ISessionService Session { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
@@ -266,6 +267,8 @@ public sealed partial class CalendarPage : IDisposable
         dayCount = count;
         return ShowViewAsync(CalendarView.Day);
     }
+
+    private Task NoteWebNoticeAsync() => Settings.SetCalendarAsync(null, new(WebCalendarNoticeSeen: true));
 
     private void Step(int direction) => Go(view, CalendarDays.Step(view, anchor, direction, days.Count));
 

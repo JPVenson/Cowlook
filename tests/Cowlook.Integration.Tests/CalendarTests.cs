@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Cowlook.Contracts;
+using Cowlook.Core.Repositories;
 using Cowlook.Persistence;
 using Cowlook.Server.Services.Groupware;
 using Cowlook.Server.Services.Sync;
@@ -234,6 +235,44 @@ public sealed class CalendarTests(CowlookServer server)
         Assert.Equal("New name", Assert.Single(await QueryAsync()).Title);
 
         async Task<IReadOnlyList<EventSummary>> QueryAsync() => (await client.QueryAsync("2027-02-01T00:00:00Z", "2027-06-01T00:00:00Z")).Items;
+    }
+
+    [Fact]
+    public async Task A_series_that_was_divided_by_half_is_put_in_order_by_itself()
+    {
+        using var client = await OpenAsync(server);
+        var id = (await client.CreateEventAsync(new(At("2027-03-01T09:00:00"), At("2027-03-01T10:00:00"), "Weekly", Recurrence: new(new("weekly", DaysOfWeek: ["monday"], FirstDayOfWeek: "monday"), Count: 8)))).Summary.EventId;
+        var (key, newId) = ((await QueryAsync())[5].OccurrenceKey!, Guid.CreateVersion7());
+
+        // The server stopped before the first write: there is no new series, and the old one keeps all its appointments.
+        await NoteAsync();
+        await client.SynchronizeAsync();
+        Assert.Equal((8, 0), ((await QueryAsync()).Count, await CountNotesAsync()));
+
+        await client.ChangeEventAsync(id, new(new(Title: "New name"), "Europe/Berlin", "following", key, newId));
+        Assert.Equal((8, 0), ((await QueryAsync()).Count, await CountNotesAsync()));
+
+        // It stopped before the second write: the old series has its old length beside the new one.
+        var path = $"{await client.FindCalendarPathAsync()}{id}.ics";
+        await DavServer.Current.PutAsync(client.User.Address, path, (await DavServer.Current.GetAsync(client.User.Address, path))!.Replace("COUNT=5", "COUNT=8", StringComparison.Ordinal));
+        await client.SynchronizeAsync();
+        Assert.Equal(11, (await QueryAsync()).Count);
+        for (var count = 0; count < 2; count++)
+        {
+            // The second time only the note was left behind.
+            await NoteAsync();
+            await client.SynchronizeAsync();
+            Assert.Equal(["Weekly", "Weekly", "Weekly", "Weekly", "Weekly", "New name", "New name", "New name"], (await QueryAsync()).Select(row => row.Title));
+            Assert.Equal(0, await CountNotesAsync());
+        }
+
+        async Task<IReadOnlyList<EventSummary>> QueryAsync() => (await client.QueryAsync("2027-02-01T00:00:00Z", "2027-06-01T00:00:00Z")).Items;
+
+        Task NoteAsync() => server.Services.InScopeAsync(client.User.Scope, services =>
+            services.GetRequiredService<ICalendarItemRepository>().NoteSplitAsync(client.User.Account, new(new(id), key, newId), _token));
+
+        Task<int> CountNotesAsync() => server.Services.InScopeAsync(client.User.Scope, async services =>
+            (await services.GetRequiredService<ICalendarItemRepository>().ListSplitsAsync(client.User.Account, _token)).Count);
     }
 
     [Fact]

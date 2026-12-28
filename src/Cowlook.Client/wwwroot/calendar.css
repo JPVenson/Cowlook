@@ -211,6 +211,12 @@
 .cl-times label span, .cl-field > span { color: var(--cl-muted); font-size: 12px; }
 .cl-length { grid-column: 1 / -1; color: var(--cl-muted); font-size: 12px; }
 .cl-times .cl-error { grid-column: 1 / -1; padding: 0; }
+.cl-times .cl-hint { grid-column: 1 / -1; margin: 0; }
+.cl-time-input { position: relative; display: block; }
+.cl-time-input input { inline-size: 100%; }
+.cl-time-input .cl-time-list { inset-inline: 0 auto; min-inline-size: 100%; inline-size: max-content; max-block-size: 220px; overflow: auto; }
+.cl-time-list .cl-suggestion { display: flex; justify-content: space-between; gap: 14px; min-block-size: 32px; padding: 5px 10px; }
+.cl-time-list small { color: var(--cl-muted); }
 .cl-check { display: flex; align-items: center; gap: 8px; min-block-size: 30px; cursor: pointer; }
 .cl-check input { inline-size: 17px; block-size: 17px; accent-color: var(--cl-accent); }
 .cl-field { display: grid; gap: 3px; margin-block-start: 8px; }

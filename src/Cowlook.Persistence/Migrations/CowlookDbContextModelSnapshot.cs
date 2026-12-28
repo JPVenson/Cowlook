@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228094154_AddSenderProfiles";
+    public override string LastMigrationId => "20261228101534_AddSplitNotes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -396,6 +396,14 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("series_end");
 
+                b.Property<Guid?>("SplitInto")
+                    .HasColumnType("uuid")
+                    .HasColumnName("split_into");
+
+                b.Property<string>("SplitKey")
+                    .HasColumnType("text")
+                    .HasColumnName("split_key");
+
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasColumnType("text")
@@ -411,6 +419,9 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("AccountId", "CalendarId");
 
                 b.HasIndex("AccountId", "Uid");
+
+                b.HasIndex(new[] { "AccountId" }, "IX_calendar_object_split")
+                    .HasFilter("split_key IS NOT NULL");
 
                 b.ToTable("calendar_object", "cache");
             });

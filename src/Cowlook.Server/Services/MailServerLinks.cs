@@ -14,7 +14,8 @@ internal static class MailServerLinks
         }
 
         // Short addresses of SOGo lead back to cowlook where the operator has set up the redirect (architecture/02, section 4.4).
-        return new(At("user"), At("user#tab-user-auth"), At("user#AppPasswds"), backEnd.Mailcow.AppPasswordName, At("user#Spamfilter"), At("quarantine"), At($"SOGo/so/{Uri.EscapeDataString(address)}/Mail/view"));
+        return new(At("user"), At("user#tab-user-auth"), At("user#AppPasswds"), backEnd.Mailcow.AppPasswordName, At("user#Spamfilter"), At("quarantine"), At($"SOGo/so/{Uri.EscapeDataString(address)}/Mail/view"),
+            At($"SOGo/so/{Uri.EscapeDataString(address)}/Calendar/view"));
 
         string At(string path) => new Uri(backEnd.WebUrl, path).AbsoluteUri;
     }

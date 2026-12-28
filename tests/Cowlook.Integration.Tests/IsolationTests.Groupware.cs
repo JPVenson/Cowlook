@@ -69,6 +69,15 @@ public sealed partial class IsolationTests
             victim.Groupware.Calendar, [new(victim.Groupware.Event, "/stolen", null, "stolen", "stolen", false, ParseStatus.Ok, false, null, null, null, "", [], [])],
             [$"/{victim.User.Address}/private/event.ics"], 666, null, _token)),
         ["ICalendarItemRepository.RemoveAsync(AccountScope)"] = (services, scope, victim) => RunAsync(Items(services).RemoveAsync(new(scope.PrincipalId, victim.Account), victim.Groupware.Event, _token)),
+        ["ICalendarItemRepository.ListSplitsAsync(AccountScope)"] = async (services, scope, victim) =>
+        {
+            Assert.Empty(await Items(services).ListSplitsAsync(new(scope.PrincipalId, victim.Account), _token));
+            return null;
+        },
+        ["ICalendarItemRepository.NoteSplitAsync(AccountScope)"] = (services, scope, victim) =>
+            RunAsync(Items(services).NoteSplitAsync(new(scope.PrincipalId, victim.Account), new(victim.Groupware.Event, "stolen", Guid.NewGuid()), _token)),
+        ["ICalendarItemRepository.ForgetSplitAsync(AccountScope)"] = (services, scope, victim) =>
+            RunAsync(Items(services).ForgetSplitAsync(new(scope.PrincipalId, victim.Account), victim.Groupware.Event, _token)),
         ["ICalendarItemRepository.SetTaskPreferenceAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Items(services).SetTaskPreferenceAsync(
             new(scope.PrincipalId, victim.Account), victim.Groupware.Calendar, "private-task", new DateOnly(2000, 1, 1), 666, Now, _token)),
         ["ICalendarItemRepository.FindReplyTimeAsync(AccountScope)"] = async (services, scope, victim) =>

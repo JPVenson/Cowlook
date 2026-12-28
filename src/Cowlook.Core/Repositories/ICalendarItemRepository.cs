@@ -46,6 +46,14 @@ public interface ICalendarItemRepository
     /// <summary>Forgets one object that the server does not have any more.</summary>
     Task RemoveAsync(AccountScope scope, CalendarItemId id, CancellationToken cancellationToken);
 
+    /// <summary>Series somebody has begun to divide.</summary>
+    Task<IReadOnlyList<SplitNote>> ListSplitsAsync(AccountScope scope, CancellationToken cancellationToken);
+
+    Task NoteSplitAsync(AccountScope scope, SplitNote note, CancellationToken cancellationToken);
+
+    /// <summary>Both writes are done, or none is wanted any more.</summary>
+    Task ForgetSplitAsync(AccountScope scope, CalendarItemId id, CancellationToken cancellationToken);
+
     /// <summary>Keeps what exists only in cowlook. It belongs to the UID, so it survives a purge of the cache.</summary>
     Task SetTaskPreferenceAsync(AccountScope scope, CalendarId calendarId, string uid, DateOnly? myDay, double? sortOrder, DateTimeOffset now,
         CancellationToken cancellationToken);

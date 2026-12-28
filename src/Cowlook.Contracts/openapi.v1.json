@@ -13422,6 +13422,12 @@
                               "integer"
                             ],
                             "format": "int32"
+                          },
+                          "webCalendarNoticeSeen": {
+                            "type": [
+                              "null",
+                              "boolean"
+                            ]
                           }
                         }
                       },
@@ -15881,6 +15887,12 @@
               "null",
               "string"
             ]
+          },
+          "legacyCalendar": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -16906,6 +16918,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "webCalendarNoticeSeen": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

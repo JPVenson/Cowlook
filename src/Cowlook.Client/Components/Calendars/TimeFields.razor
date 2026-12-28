@@ -3,17 +3,21 @@
         <input type="date" data-cl-field="startDate" value="@EventTimes.Print(DateOnly.FromDateTime(Start))" min="1900-01-01" max="2999-12-31" @onchange="args => TakeDateAsync(args, true)" @ref="first" /></label>
     @if (!IsAllDay)
     {
-        <input type="time" data-cl-field="startTime" aria-label="@Text["Calendar.StartTime"]" value="@Start.ToString("HH:mm", CultureInfo.InvariantCulture)" @onchange="args => TakeTimeAsync(args, true)" />
+        <TimeInput Field="startTime" Label="@Text["Calendar.StartTime"]" Value="Start" Changed="time => TakeAsync(time, true)" />
     }
     <label><span>@Text["Calendar.End"]</span>
         <input type="date" data-cl-field="endDate" value="@EventTimes.Print(DateOnly.FromDateTime(End))" min="1900-01-01" max="2999-12-31" @onchange="args => TakeDateAsync(args, false)" /></label>
     @if (!IsAllDay)
     {
-        <input type="time" data-cl-field="endTime" aria-label="@Text["Calendar.EndTime"]" value="@End.ToString("HH:mm", CultureInfo.InvariantCulture)" @onchange="args => TakeTimeAsync(args, false)" />
+        <TimeInput Field="endTime" Label="@Text["Calendar.EndTime"]" Value="End" From="Start" Changed="time => TakeAsync(time, false)" />
         <span class="cl-length">@(End > Start ? Text.Length((int)(End - Start).TotalMinutes) : "")</span>
     }
     @if (!IsValid)
     {
         <p class="cl-error" role="alert">@Text["Calendar.EndBeforeStart"]</p>
+    }
+    @foreach (var note in Notes)
+    {
+        <p class="cl-hint" role="status">@note</p>
     }
 </div>
