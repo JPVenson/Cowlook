@@ -119,6 +119,127 @@ public sealed class RigTests(CowlookServer server)
         }
     }
 
+    /// <summary>The same letters go through mailcow's filter and through cowlook's search of old mail. mailcow searches with a full-text index.</summary>
+    [Fact]
+    public async Task A_rule_finds_in_old_mail_what_mailcows_filter_finds_in_new_mail()
+    {
+        const string Mailbox = "alias@rig.test";
+        await using var rig = await RigInstallation.StartAsync(server);
+        var contract = CowlookJsonContext.Default;
+        var (browser, principal) = await SignInAsync(rig, Mailbox);
+        using var _ = browser;
+        browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+        await WaitAsync(async () => (await ListFoldersAsync()).Any(folder => folder.Role == "inbox"));
+        var inbox = (await ListFoldersAsync()).Single(folder => folder.Role == "inbox");
+        var mark = $"{Guid.NewGuid():N}"[..8];
+        (string Name, RuleCondition Condition, string[] Expected)[] conditions =
+        [
+            ("word", new(RuleConditionTypes.Body, Values: ["harbour"]), ["one", "two"]),
+            ("part", new(RuleConditionTypes.Body, Values: ["arbou"]), ["one", "two"]),
+            ("phrase", new(RuleConditionTypes.Body, Values: ["rane is rea"]), ["one"]),
+            ("either", new(RuleConditionTypes.SubjectOrBody, Values: ["größe"]), ["two", "three"]),
+            ("header", new(RuleConditionTypes.Header, Values: ["ultipar"], Name: "Content-Type"), ["one", "two", "three"]),
+            ("file", new(RuleConditionTypes.HasAttachment), ["three"])
+        ];
+        var before = (await browser.GetFromJsonAsync($"api/v1/accounts/{inbox.AccountId}/rules", contract.RuleSetDocument, _token))!;
+        var targets = new Dictionary<string, FolderSummary>();
+        try
+        {
+            foreach (var (name, _, _) in conditions)
+            {
+                targets.Add(name, await SendAsync(HttpMethod.Post, "folders", new(inbox.AccountId, null, $"{mark}-{name}"), contract.FolderCreateRequest, contract.FolderSummary));
+            }
+
+            // Every rule leaves the letter in the inbox and puts a copy into a folder of its own.
+            var rules = await SaveRulesAsync([.. before.Items, .. conditions.Select(item => new RuleEntry($"{mark} {item.Name}", true, "all",
+                [item.Condition, new(RuleConditionTypes.Subject, Values: [mark])], [], [new(RuleActionTypes.CopyToFolder, targets[item.Name].Id)], StopProcessing: false))]);
+            await WriteAsync("one", "<p>The harbour <b>crane is ready</b>.</p>");
+            await WriteAsync("two", "<p>Harbour: die Größe stimmt.</p>");
+            await WriteAsync("three Größe", "<p>See the file.</p>", withFile: true);
+            await WaitAsync(async () => (await ListAsync(inbox.Id)).Count == 3);
+
+            foreach (var (name, _, expected) in conditions)
+            {
+                await WaitAsync(async () => (await ListAsync(targets[name].Id)).Count >= expected.Length);
+                var filtered = (await ListAsync(targets[name].Id)).Select(ShortOf).Order().ToList();
+                Assert.Equal((name, string.Join(' ', expected.Order())), (name, string.Join(' ', filtered)));
+                var matches = await SendAsync(HttpMethod.Post, $"accounts/{inbox.AccountId}/rules/actions/match", new(rules.Items.Single(rule => rule.Name == $"{mark} {name}").Id!.Value, inbox.Id),
+                    contract.RuleMatchRequest, contract.RuleMatches);
+                var letters = await ListAsync(inbox.Id);
+                Assert.Equal((name, string.Join(' ', filtered)), (name, string.Join(' ', letters.Where(letter => matches.MessageIds.Contains(letter.Id)).Select(ShortOf).Order())));
+                Assert.Equal(filtered.Count, matches.Matched);
+            }
+        }
+        finally
+        {
+            await SaveRulesAsync(before.Items);
+            foreach (var folder in targets.Values)
+            {
+                // Into the trash first, and then for good.
+                using var moved = await browser.DeleteAsync($"api/v1/folders/{folder.Id}?parentId={folder.ParentId}", _token);
+            }
+
+            foreach (var folder in (await ListFoldersAsync()).Where(folder => folder.Role is "inbox" or "sent" or "trash" or "drafts" || folder.Name.StartsWith(mark, StringComparison.Ordinal)))
+            {
+                if (await ListAsync(folder.Id) is { Count: > 0 } letters)
+                {
+                    using var deleted = await browser.PostAsJsonAsync("api/v1/messages/batch", new(new(MessageIds: [.. letters.Select(letter => letter.Id)], SourceFolderId: folder.Id), new("delete", IsPermanent: true)),
+                        contract.MessageBatchRequest, _token);
+                }
+
+                if (folder.Name.StartsWith(mark, StringComparison.Ordinal))
+                {
+                    using var gone = await browser.DeleteAsync($"api/v1/folders/{folder.Id}?parentId={folder.ParentId}", _token);
+                }
+            }
+        }
+
+        string ShortOf(MessageSummary letter) => letter.Subject!.Split(' ')[1];
+
+        async Task<IReadOnlyList<FolderSummary>> ListFoldersAsync() => (await browser.GetFromJsonAsync("api/v1/folders", contract.FolderListResponse, _token))!.Items;
+
+        async Task<IReadOnlyList<MessageSummary>> ListAsync(Guid folder) =>
+            [.. (await SendAsync(HttpMethod.Post, "messages/query", new(new([folder]), new(Subject: mark)), contract.MessageQuery, contract.MessageWindow)).Items.Select(row => row.Message)];
+
+        async Task WriteAsync(string subject, string html, bool withFile = false)
+        {
+            var draft = await ComposeCalls.CreateAsync(browser, new("new"));
+            if (withFile)
+            {
+                await ComposeCalls.UploadAsync(browser, draft.Id, "plan.pdf", "application/pdf", new byte[2000]);
+            }
+
+            draft = await ComposeCalls.SaveAsync(browser, draft, new(new(null, Mailbox), [new(null, Mailbox)], [], [], $"{mark} {subject}", html));
+            await ComposeCalls.WaitAsync(browser, (await ComposeCalls.SendAsync(browser, draft)).Id, SendStates.Done);
+        }
+
+        async Task<RuleSetDocument> SaveRulesAsync(IReadOnlyList<RuleEntry> items)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, $"api/v1/accounts/{inbox.AccountId}/rules") { Content = JsonContent.Create(new(items), contract.RuleSetUpdate) };
+            request.Headers.TryAddWithoutValidation("If-Match", "*");
+            using var response = await browser.SendAsync(request, _token);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+            return (await response.Content.ReadFromJsonAsync(contract.RuleSetDocument, _token))!;
+        }
+
+        async Task<TAnswer> SendAsync<TRequest, TAnswer>(HttpMethod method, string path, TRequest body, JsonTypeInfo<TRequest> requestType, JsonTypeInfo<TAnswer> answerType)
+        {
+            using var request = new HttpRequestMessage(method, $"api/v1/{path}") { Content = JsonContent.Create(body, requestType) };
+            using var response = await browser.SendAsync(request, _token);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+            return (await response.Content.ReadFromJsonAsync(answerType, _token))!;
+        }
+
+        async Task WaitAsync(Func<Task<bool>> condition)
+        {
+            for (var attempt = 0; !await condition(); attempt++)
+            {
+                Assert.True(attempt < 120, "It has not happened in time.");
+                await Task.Delay(500, _token);
+            }
+        }
+    }
+
     [Fact]
     public async Task A_calendar_and_its_tasks_are_shared_with_a_colleague_who_adds_and_leaves_them()
     {
