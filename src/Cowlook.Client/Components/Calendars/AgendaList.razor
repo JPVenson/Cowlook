@@ -1,4 +1,5 @@
-<div class="cl-agenda" data-cl-scroller data-cl-agenda role="list" aria-label="@Label">
+<div class="cl-agenda" data-cl-scroller data-cl-agenda>
+    <div role="@(Items.Count == 0 ? null : "list")" aria-label="@(Items.Count == 0 ? null : Label)">
     @foreach (var (day, items) in Entries)
     {
         <section role="listitem" @key="day">
@@ -33,6 +34,7 @@
             }
         </section>
     }
+    </div>
     @if (Items.Count == 0 && !Service.IsLoading)
     {
         <p class="cl-list-note">@Text["Calendar.AgendaEmpty"]</p>

@@ -16,6 +16,8 @@ public interface IMailRepository
 
     Task MarkFolderReadAsync(Guid id, CancellationToken cancellationToken);
 
+    Task<MailboxStorage> GetStorageAsync(Guid accountId, CancellationToken cancellationToken);
+
     Task<MessageWindow> QueryAsync(MessageQuery query, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<MessageSummary>> ListAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken);

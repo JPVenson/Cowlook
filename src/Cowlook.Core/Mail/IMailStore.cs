@@ -37,6 +37,9 @@ public interface IMailStore : IAsyncDisposable
     /// <summary>Copies the message as it is stored. The read mark does not change.</summary>
     Task ReadContentAsync(string path, long uidValidity, long uid, Stream target, CancellationToken cancellationToken);
 
+    /// <summary>How much of the mailbox is used and how much there may be, in bytes. Null for what the server does not tell.</summary>
+    Task<(long? Used, long? Limit)> ReadQuotaAsync(CancellationToken cancellationToken);
+
     /// <summary>Messages whose text contains all of the words, newest first.</summary>
     Task<IReadOnlyList<long>> SearchAsync(string path, string text, int limit, CancellationToken cancellationToken);
 

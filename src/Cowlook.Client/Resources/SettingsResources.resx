@@ -51,4 +51,11 @@
   <data name="Accent.graphite" xml:space="preserve"><value>Graphite</value></data>
   <data name="SettingsTimeFormat" xml:space="preserve"><value>Time</value></data>
   <data name="TimeFormatAuto" xml:space="preserve"><value>As usual in this language</value></data>
+  <data name="SettingsStorage" xml:space="preserve"><value>Storage</value></data>
+  <data name="StorageUsedOf" xml:space="preserve"><value>{0} of {1} are used.</value></data>
+  <data name="StorageUsed" xml:space="preserve"><value>{0} are used.</value></data>
+  <data name="StorageAlmostFull" xml:space="preserve"><value>Your mailbox is almost full. When it is, nobody can write to you any more.</value></data>
+  <data name="StorageMessages" xml:space="preserve"><value>Messages: {0}</value></data>
+  <data name="StorageLoading" xml:space="preserve"><value>Asking the mail server…</value></data>
+  <data name="StorageHint" xml:space="preserve"><value>The mail server counts everything in the mailbox. The sizes of the folders come from the messages cowlook knows.</value></data>
 </root>

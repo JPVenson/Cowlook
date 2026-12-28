@@ -14,7 +14,7 @@ container=$(docker create --init --network host --shm-size=1g --user pwuser \
     --workdir /home/pwuser -e "BROWSERS=${BROWSERS:-chromium}" \
     -e COWLOOK_URL -e COWLOOK_ADDRESS -e COWLOOK_PASSWORD \
     mcr.microsoft.com/playwright:v1.66.1-noble \
-    bash -ec 'mkdir out && npm install --ignore-scripts --no-fund --no-audit playwright-core@1.66.1 && node smoke.cjs')
+    bash -ec 'mkdir out && npm install --ignore-scripts --no-fund --no-audit playwright-core@1.66.1 axe-core@4.10.3 && node smoke.cjs')
 trap 'docker rm --force "$container" >/dev/null' EXIT
 status=0
 docker start --attach "$container" || status=$?

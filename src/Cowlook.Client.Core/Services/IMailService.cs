@@ -88,5 +88,8 @@ public interface IMailService
 
     Task EmptyFolderAsync(Guid folderId);
 
+    /// <summary>How full the own mailbox is. Null if nobody can tell now.</summary>
+    Task<MailboxStorage?> GetStorageAsync();
+
     Task MarkFolderReadAsync(Guid folderId);
 }

@@ -27,6 +27,7 @@ public sealed partial class SettingsDialog
         new("notifications", "SettingsNotifications", General, ["notification", "benachrichtigung", "desktop"]),
         new("language", "Language", General, ["language", "culture", "date"]),
         new("account", "SettingsAccount", Account, ["account", "profile"]),
+        new("storage", "SettingsStorage", Account, ["storage", "quota", "size", "full", "speicher", "groesse", "voll"]),
         new("replies", "Replies", Account, ["automatic", "reply", "out of office", "vacation", "away", "Abwesenheit"])
     ];
 

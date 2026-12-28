@@ -33,6 +33,9 @@ public interface IMessageRepository
 
     Task<IReadOnlyList<RemoteMarks>> ListMarksAsync(AccountScope scope, FolderId folderId, CancellationToken cancellationToken);
 
+    /// <summary>Number and size of the messages of each folder that has some.</summary>
+    Task<IReadOnlyList<(FolderId Folder, int Messages, long Bytes)>> ListSizesAsync(AccountScope scope, CancellationToken cancellationToken);
+
     /// <summary>Repeats in the store what the server has confirmed.</summary>
     Task ChangeMarksAsync(AccountScope scope, FolderId folderId, IReadOnlyCollection<long> uids, MarkChange marks, long change,
         CancellationToken cancellationToken);

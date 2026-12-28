@@ -1,6 +1,6 @@
 @page "/mail/message/{Id:guid}"
 
-<main class="cl-detail cl-message-page" role="main" aria-label="@Text["Message"]">
+<section class="cl-detail cl-message-page" role="region" aria-label="@Text["Message"]">
     @if (Compose.Active is { } session)
     {
         <ComposeForm Session="session" IsInline Closed="Refresh" @key="session.Id" />
@@ -14,4 +14,4 @@
     {
         <div class="cl-empty" role="status"><Icon Name="mail" /><p>@Text[isGone ? "MessageGone" : "LoadingMessages"]</p><a class="cl-text-link" href="mail" data-cl-command="mail.back">@Text["Back"]</a></div>
     }
-</main>
+</section>

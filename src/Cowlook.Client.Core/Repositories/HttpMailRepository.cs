@@ -22,6 +22,9 @@ public sealed class HttpMailRepository(ApiClient api) : IMailRepository
     public Task MarkFolderReadAsync(Guid id, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Post, $"{Routes.Folders}/{id}/{Routes.FolderMarkAllRead}", cancellationToken);
 
+    public Task<MailboxStorage> GetStorageAsync(Guid accountId, CancellationToken cancellationToken) =>
+        api.GetAsync($"{Routes.Accounts}/{accountId}/{Routes.AccountStorage}", CowlookJsonContext.Default.MailboxStorage, cancellationToken);
+
     public Task<MessageWindow> QueryAsync(MessageQuery query, CancellationToken cancellationToken) => api.SendAsync(
         HttpMethod.Post, Routes.MessageWindow, query, CowlookJsonContext.Default.MessageQuery, CowlookJsonContext.Default.MessageWindow, cancellationToken);
 

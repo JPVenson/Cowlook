@@ -255,6 +255,19 @@ public sealed class MailService : IMailService
 
     public Task DeleteFolderAsync(Guid folderId) => RunAsync(cancellationToken => _repository.DeleteFolderAsync(folderId, Folders.FirstOrDefault(folder => folder.Id == folderId)?.ParentId, cancellationToken));
 
+    public async Task<MailboxStorage?> GetStorageAsync()
+    {
+        try
+        {
+            return Folders.FirstOrDefault(folder => !folder.IsShared) is { } own ? await _repository.GetStorageAsync(own.AccountId, _session.Lifetime) : null;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return null;
+        }
+    }
+
     public Task EmptyFolderAsync(Guid folderId) => RunAsync(cancellationToken => _repository.EmptyFolderAsync(folderId, cancellationToken));
 
     public Task MarkFolderReadAsync(Guid folderId) => RunAsync(cancellationToken => _repository.MarkFolderReadAsync(folderId, cancellationToken));

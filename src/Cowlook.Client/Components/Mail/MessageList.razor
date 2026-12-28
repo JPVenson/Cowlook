@@ -36,7 +36,7 @@
             }
         </div>
     }
-    <div class="cl-rows" @key="listKey" data-cl-leading="@Settings.LeadingElement" data-cl-preview="@Settings.PreviewLines"
+    <div class="cl-rows" role="@(Mail.Total > 0 ? "list" : null)" aria-label="@(Mail.Total > 0 ? Text["Messages"] : null)" @key="listKey" data-cl-leading="@Settings.LeadingElement" data-cl-preview="@Settings.PreviewLines"
          data-cl-selecting="@(Selection.RowIds.Count > 0 ? "true" : null)">
         @if (Mail.HasReadError)
         {
@@ -65,7 +65,7 @@
                 <ItemContent>
                     @if (entry.GroupKey is { } group)
                     {
-                        <div @key="group" class="cl-date-group" role="separator">@Text.GroupLabel(group)</div>
+                        <div @key="group" class="cl-date-group" role="listitem">@Text.GroupLabel(group)</div>
                     }
                     else if (entry.Row is { } row)
                     {

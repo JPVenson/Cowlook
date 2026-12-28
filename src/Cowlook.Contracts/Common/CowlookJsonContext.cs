@@ -7,6 +7,7 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(BootstrapResponse))]
 [JsonSerializable(typeof(SignOutResponse))]
 [JsonSerializable(typeof(AccountListResponse))]
+[JsonSerializable(typeof(MailboxStorage))]
 [JsonSerializable(typeof(FolderListResponse))]
 [JsonSerializable(typeof(FolderSummary))]
 [JsonSerializable(typeof(FolderCreateRequest))]

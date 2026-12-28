@@ -6,11 +6,13 @@
     </header>
     <div class="cl-settings-grid">
         <aside class="cl-settings-categories" aria-label="@Text["SettingsCategories"]">
-            <label class="cl-settings-search" role="search">
+            <div role="search">
+            <label class="cl-settings-search">
                 <Icon Name="search" />
                 <input type="search" placeholder="@Text["SettingsSearch"]" aria-label="@Text["SettingsSearch"]"
                        @bind="query" @bind:event="oninput" />
             </label>
+            </div>
             @if (string.IsNullOrWhiteSpace(query))
             {
                 <nav class="cl-settings-nav" aria-label="@Text["SettingsCategories"]">
@@ -48,7 +50,7 @@
                         aria-current="@(Current == entry ? "page" : null)" @onclick="() => SelectPageAsync(entry)">@Text[entry.Label]</button>
             }
         </nav>
-        <main class="cl-settings-content" tabindex="-1" @ref="content">
+        <section class="cl-settings-content" tabindex="-1" @ref="content">
             @if (leaving is not null)
             {
                 <div class="cl-bar cl-bar-warning" role="alert"><Icon Name="important" /><div>
@@ -63,6 +65,10 @@
             @if (Current.Name == "account")
             {
                 <AccountSettingsPage />
+            }
+            else if (Current.Name == "storage")
+            {
+                <StorageSettingsPage />
             }
             else if (Current.Name == "language")
             {
@@ -109,6 +115,6 @@
                 <MessageListSettingsPage Changed="Changed" />
             }
             </CascadingValue>
-        </main>
+        </section>
     </div>
 </section>

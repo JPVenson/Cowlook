@@ -20,6 +20,7 @@ internal static partial class ApiRequests
         ["getBootstrap"] = new("GET bootstrap"),
         ["getSession"] = new("GET session"),
         ["getAccounts"] = new("GET accounts"),
+        ["getAccountStorage"] = new("GET accounts/{accountId}/storage"),
         ["getStates"] = new("GET states"),
         ["getStream"] = new("GET stream"),
         ["getSettings"] = new("GET settings"),

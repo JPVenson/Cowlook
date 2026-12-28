@@ -10,6 +10,7 @@ public static class Routes
     public const string EndAllSessions = "sessions/actions/end-all";
     public const string Bootstrap = "bootstrap";
     public const string Accounts = "accounts";
+    public const string AccountStorage = "storage";
     public const string Folders = "folders";
     public const string FolderEmpty = "actions/empty";
     public const string FolderMarkAllRead = "actions/mark-all-read";

@@ -199,6 +199,18 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
             return true;
         });
 
+    public Task<(long? Used, long? Limit)> ReadQuotaAsync(CancellationToken cancellationToken) => RunAsync("INBOX", async () =>
+    {
+        if (!_client.Capabilities.Contains(ImapCapability.Quota))
+        {
+            return ((long?)null, (long?)null);
+        }
+
+        // Counted in units of 1024 bytes (RFC 2087).
+        var quota = await _client.Inbox!.GetQuotaAsync(CancellationToken.None);
+        return (quota.CurrentStorageSize * 1024L, quota.StorageLimit is { } limit and not 0 ? limit * 1024L : null);
+    });
+
     public Task<IReadOnlyList<long>> SearchAsync(string path, string text, int limit, CancellationToken cancellationToken) =>
         RunAsync(path, async () =>
         {

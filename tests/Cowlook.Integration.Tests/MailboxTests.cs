@@ -328,6 +328,22 @@ public sealed class MailboxTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task Somebody_sees_how_full_the_mailbox_is_and_what_fills_it()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("small"));
+        await user.DeliverAsync(server, "Archive", MailServer.Letter("large", new string('x', 200_000)), MailServer.Letter("large too", new string('y', 200_000)));
+        using var browser = user.OpenBrowser(server);
+        var storage = (await browser.GetFromJsonAsync($"api/v1/accounts/{user.Account.AccountId.Value}/storage", Contract.MailboxStorage, _token))!;
+        Assert.Equal(1L << 30, storage.LimitBytes);
+        Assert.InRange(storage.UsedBytes!.Value, 400_000, 1_000_000);
+        var folders = await FoldersAsync(browser);
+        Assert.Equal([("archive", 2), ("inbox", 1)], storage.Folders.Select(size => (folders.Single(folder => folder.Id == size.FolderId).Role, size.Messages)));
+        Assert.InRange(storage.Folders[0].Bytes, 400_000, 420_000);
+        using var foreign = await browser.GetAsync($"api/v1/accounts/{Guid.CreateVersion7()}/storage", _token);
+        await foreign.AssertProblemAsync(404, ProblemCodes.NotFound);
+    }
+
+    [Fact]
     public async Task A_store_that_lost_something_is_repaired()
     {
         var user = await TestUser.SignInAsync(server, MailServer.Letter("one"), MailServer.Letter("two"), MailServer.Letter("three"));

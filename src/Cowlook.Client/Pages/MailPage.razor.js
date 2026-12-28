@@ -21,6 +21,17 @@ function attach(host, line, callback) {
         host.style.setProperty(Properties[name], `${value}px`);
         return value;
     };
+
+    // For people who cannot see how wide a pane is.
+    const describe = () => {
+        const name = nameOf(), [least, most] = Limits[name];
+        line.setAttribute("aria-orientation", name === "listHeight" ? "horizontal" : "vertical");
+        line.setAttribute("aria-valuemin", least);
+        line.setAttribute("aria-valuemax", most);
+        line.setAttribute("aria-valuenow", Math.round(Math.min(Math.max(sizeOf(name), least), most)));
+    };
+    new ResizeObserver(describe).observe(pane());
+    describe();
     const store = (name, size) => callback.invokeMethodAsync("ResizeAsync", name, size);
     line.addEventListener("pointerdown", event => {
         const name = nameOf();

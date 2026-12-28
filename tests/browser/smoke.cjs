@@ -2,6 +2,7 @@
 // scripts/dev-services.sh seed, and leaves both as they were: what it sends it deletes, what it changes it takes back.
 const playwright = require("playwright-core");
 const assert = require("node:assert/strict");
+const axe = require("node:fs").readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
 const base = process.env.COWLOOK_URL || "http://localhost:5000/";
 const address = process.env.COWLOOK_ADDRESS || "alice@example.test";
@@ -24,6 +25,16 @@ const call = (page, method, path, body) => page.evaluate(async ([method, path, b
     if (!response.ok) throw new Error(`${method} ${path} failed with ${response.status}`);
     return response.status === 204 ? null : response.json();
 }, [method, path, body]);
+
+// Whatever is worth a picture is also looked at with the rules of WCAG 2.2 AA that a program can check.
+async function checkAccessibility(page, name) {
+    await page.evaluate(axe);
+    const {violations} = await page.evaluate(() => window.axe.run(document, {iframes: false,
+        runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"],
+        // The list has the heading of the page. It is not there while a message fills everything.
+        rules: {"page-has-heading-one": {enabled: false}}}));
+    assert.deepEqual(violations.flatMap(rule => rule.nodes.map(node => `${name}: ${rule.id}: ${node.html.slice(0, 200)}`)), []);
+}
 
 // Every setting of the message list and the reading pane has to change what is on the screen.
 async function checkViewSettings(page, screenshot) {
@@ -491,7 +502,10 @@ async function run(engine) {
     page.on("pageerror", error => report(error.stack || error.message));
     page.on("console", message => message.type() === "error" && report(message.text()));
     page.on("response", response => response.status() >= 400 && report(`${response.status()} ${response.url()}`));
-    const screenshot = name => page.screenshot({path: `out/${engine}-${name}.png`, caret: "initial"});
+    const screenshot = async name => {
+        await page.screenshot({path: `out/${engine}-${name}.png`, caret: "initial"});
+        if (name !== "failed") await checkAccessibility(page, name);
+    };
     try {
         await page.goto(base);
         await page.waitForURL("**/login");

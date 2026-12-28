@@ -125,6 +125,11 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
             }).ToArrayAsync(cancellationToken))
             .Select(row => new RemoteMarks(row.Uid, new(row.IsSeen, row.IsFlagged, row.IsAnswered, row.IsForwarded, row.IsDraft, row.IsDeleted, row.Keywords)))];
 
+    public async Task<IReadOnlyList<(FolderId Folder, int Messages, long Bytes)>> ListSizesAsync(AccountScope scope, CancellationToken cancellationToken) =>
+        [.. (await database.Messages.Where(row => row.AccountId == scope.AccountId.Value && row.Account!.PrincipalId == scope.PrincipalId.Value)
+            .GroupBy(row => row.FolderId).Select(group => new { group.Key, Messages = group.Count(), Bytes = group.Sum(row => row.Size) }).ToArrayAsync(cancellationToken))
+            .Select(row => (new FolderId(row.Key), row.Messages, row.Bytes))];
+
     public async Task ChangeMarksAsync(AccountScope scope, FolderId folderId, IReadOnlyCollection<long> uids, MarkChange marks, long change,
         CancellationToken cancellationToken)
     {

@@ -1,0 +1,42 @@
+<section class="cl-settings-page">
+    <h1>@Text["SettingsStorage"]</h1>
+    @if (storage is { } known)
+    {
+        @if (known.UsedBytes is { } used)
+        {
+            <p class="cl-settings-lede">@(known.LimitBytes is { } most ? Text.Format("StorageUsedOf", Text.Size(used), Text.Size(most)) : Text.Format("StorageUsed", Text.Size(used)))</p>
+            @if (known.LimitBytes is { } limit)
+            {
+                <meter class="cl-storage-bar" min="0" max="@limit" high="@(limit * 8 / 10)" optimum="0" value="@Math.Min(used, limit)" aria-label="@Text["SettingsStorage"]"></meter>
+                @if (used >= limit * 9 / 10)
+                {
+                    <p class="cl-notice cl-warning" role="status"><Icon Name="important" /><span>@Text["StorageAlmostFull"]</span></p>
+                }
+            }
+        }
+        <h2>@Text["Folders"]</h2>
+        <ul class="cl-storage-list">
+            @foreach (var (folder, size) in Rows)
+            {
+                <li>
+                    <Icon Name="@(folder.Role is "trash" or "junk" ? folder.Role : "folder")" />
+                    <span class="cl-truncate">@Text.FolderName(folder)<small>@Text.Format("StorageMessages", size.Messages)</small></span>
+                    <strong>@Text.Size(size.Bytes)</strong>
+                    @if (folder.Role is "trash" or "junk")
+                    {
+                        <button data-cl-command="settings.storage.empty" @onclick="() => EmptyAsync(folder)">@Text["EmptyFolder"]</button>
+                    }
+                    else
+                    {
+                        <span></span>
+                    }
+                </li>
+            }
+        </ul>
+        <p class="cl-hint">@Text["StorageHint"]</p>
+    }
+    else
+    {
+        <p class="cl-settings-lede" role="status">@Text[isLoading ? "StorageLoading" : "ReadError"]</p>
+    }
+</section>

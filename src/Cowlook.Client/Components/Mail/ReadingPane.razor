@@ -1,4 +1,4 @@
-<main class="cl-detail @(IsWriting ? "cl-writing" : "")" role="main" aria-label="@Text["ReadingPane"]" @key="Reading.RowId">
+<section class="cl-detail @(IsWriting ? "cl-writing" : "")" role="region" aria-label="@Text["ReadingPane"]" @key="Reading.RowId">
     @if (IsWriting)
     {
         <ComposeForm Session="Compose.Active!" Closed="Closed" @key="Compose.Active!.Id" />
@@ -33,4 +33,4 @@
     {
         <div class="cl-empty"><Icon Name="mail" /><p>@Text["Select"]</p></div>
     }
-</main>
+</section>
