@@ -29,6 +29,7 @@ public sealed partial class CalendarCommands
     [Parameter] public EventCallback Created { get; set; }
     [Parameter] public EventCallback Synchronised { get; set; }
     [Parameter] public EventCallback<EventFilter> Filtered { get; set; }
+    [Parameter] public EventCallback Printed { get; set; }
 
     /// <summary>A setting of the calendar was changed here.</summary>
     [Parameter] public EventCallback<CalendarSettingsPatch> Changed { get; set; }
@@ -49,6 +50,7 @@ public sealed partial class CalendarCommands
     private IReadOnlyList<MenuItem> OptionItems =>
     [
         new("calendar.sync", Text["Calendar.Synchronise"], () => Synchronised.InvokeAsync(), "refresh"),
+        new("calendar.print", $"{Text["Print"]}…", () => Printed.InvokeAsync(), "print"),
         .. DayCounts.Select(count => new MenuItem($"calendar.days.{count}", Text.Say(count == 1 ? "DaysShown.1" : "DaysShown", count),
             () => DayCountChanged.InvokeAsync(count), IsChecked: View == CalendarView.Day && DayCount == count, StartsGroup: count == 1)),
         .. Scales.Select(minutes => new MenuItem($"calendar.scale.{minutes}", Text.Say("Scale", minutes),

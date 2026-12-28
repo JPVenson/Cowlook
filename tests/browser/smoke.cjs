@@ -674,6 +674,21 @@ async function checkCalendar(page, engine, screenshot) {
     await page.waitForFunction(title => document.querySelector(".cl-surface .cl-event:not(.cl-event-pending) strong")?.innerText === title, title);
     await settled("2027-06-16", 690);
 
+    // On paper there is a list of days. The dialog of the browser is kept away.
+    await page.evaluate(() => new MutationObserver((changes, observer) => {
+        const frame = changes.flatMap(change => [...change.addedNodes]).find(node => node.tagName === "IFRAME");
+        if (frame) {
+            window.printed = frame.srcdoc;
+            frame.remove();
+            observer.disconnect();
+        }
+    }).observe(document.body, {childList: true}));
+    await command(page, "calendar.options").click();
+    await command(page, "calendar.print").click();
+    await page.waitForFunction(() => window.printed);
+    const paper = await page.evaluate(() => new DOMParser().parseFromString(window.printed, "text/html").body.innerText);
+    assert.ok(paper.includes("Wednesday, 16 June 2027") && paper.includes("11:30 – 12:00") && paper.includes(title), paper);
+
     // A filter hides it and says so. It is free, so "Only busy" leaves it out.
     await command(page, "calendar.filter").click();
     await screenshot("calendar-filter");

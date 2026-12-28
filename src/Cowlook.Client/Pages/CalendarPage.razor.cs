@@ -8,6 +8,7 @@ using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace Cowlook.Client.Pages;
 
@@ -70,6 +71,7 @@ public sealed partial class CalendarPage : IDisposable
     [Inject] private IComposeService Compose { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
+    [Inject] private IJSRuntime Script { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
 
@@ -511,6 +513,16 @@ public sealed partial class CalendarPage : IDisposable
         moving = move;
         await dialogs.MoveAsync(move);
         (moving, focusKey) = (null, move.Item.Key);
+    }
+
+    /// <summary>Prints what is on the screen, with the same filter.</summary>
+    private async Task PrintAsync()
+    {
+        ClosePanels();
+        var hasSeveral = Calendar.Calendars.Count(calendar => calendar.IsVisible) > 1;
+        var html = CalendarPrint.Create(Text, days, Visible, view == CalendarView.Month ? anchor.Month : null, item => hasSeveral ? Calendar.FindCalendar(item.Event.CalendarId)?.Name : null);
+        await using var printer = new ScriptModule(Script, "./Components/Mail/MessageCard.razor.js");
+        await printer.RunAsync("print", html, Title, Array.Empty<string[]>());
     }
 
     private void SetFilter(EventFilter filter)
