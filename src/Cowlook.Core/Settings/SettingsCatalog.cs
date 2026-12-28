@@ -14,6 +14,11 @@ public static class SettingsCatalog
     public const string ReadingPanePosition = "mail.readingPane.position";
     public const string FavouriteFolders = "mail.folders.favourites";
     public const string CollapsedFolders = "mail.folders.collapsed";
+    public const string MarkAsRead = "mail.reading.markAsRead";
+    public const string AfterRemoval = "mail.reading.afterRemoval";
+    public const string FolderWidth = "mail.layout.folderWidth";
+    public const string ListWidth = "mail.layout.listWidth";
+    public const string ListHeight = "mail.layout.listHeight";
     public const string DesktopNotifications = "general.desktopNotifications";
     public const string UndoSeconds = "mail.compose.undoSeconds";
     public const string AlwaysShowBcc = "mail.compose.alwaysShowBcc";
@@ -32,6 +37,11 @@ public static class SettingsCatalog
         SettingDefinition.Choice(ReadingPanePosition, "right", "bottom", "hidden"),
         SettingDefinition.Ids(FavouriteFolders, maximum: 30),
         SettingDefinition.Ids(CollapsedFolders, maximum: 500),
+        SettingDefinition.Choice(MarkAsRead, "immediately", "delayed", "never"),
+        SettingDefinition.Choice(AfterRemoval, "next", "previous", "list"),
+        SettingDefinition.Integer(FolderWidth, fallback: 0, minimum: 0, maximum: 600),
+        SettingDefinition.Integer(ListWidth, fallback: 0, minimum: 0, maximum: 1200),
+        SettingDefinition.Integer(ListHeight, fallback: 0, minimum: 0, maximum: 2000),
         SettingDefinition.Boolean(DesktopNotifications, fallback: false),
         SettingDefinition.Integer(UndoSeconds, fallback: 5, minimum: 0, maximum: 30),
         SettingDefinition.Boolean(AlwaysShowBcc, fallback: false),

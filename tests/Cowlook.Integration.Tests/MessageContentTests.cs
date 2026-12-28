@@ -158,6 +158,31 @@ public sealed class MessageContentTests(CowlookServer server)
         Assert.Empty((await removed.Content.ReadFromJsonAsync(Contract.TrustedSenderList, _token))!.Items);
     }
 
+    [Fact]
+    public async Task A_message_says_how_to_leave_the_list_and_whether_its_sender_is_genuine()
+    {
+        var letter = MailServer.Letter("Offers");
+        letter.Headers.Insert(0, "Authentication-Results", "localhost; dkim=none; dmarc=fail (p=reject) header.from=example.org");
+        letter.Headers.Add("List-Unsubscribe", "<mailto:leave@example.org?subject=leave%20me>, <https://example.org/leave>");
+        var user = await TestUser.SignInAsync(server, letter);
+        using var browser = user.OpenBrowser(server);
+        var info = (await browser.GetFromJsonAsync($"api/v1/messages/{await FindIdAsync(browser)}/body", Contract.MessageBody, _token))!.Info;
+        Assert.Equal((true, new("mail", "leave@example.org", "leave me")), (info.IsForged, info.Unsubscribe));
+    }
+
+    [Fact]
+    public async Task Leaving_a_list_is_one_request_to_exactly_the_address_in_the_message()
+    {
+        await using var internet = await StartInternetAsync();
+        var address = internet.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First().Replace("127.0.0.1", "localhost");
+        using var client = new RemoteImageClient(["denied.example"], [], IPAddress.IsLoopback);
+        Assert.True(await client.UnsubscribeAsync(new($"{address}/leave"), _token));
+        Assert.False(await client.UnsubscribeAsync(new($"{address}/leave-elsewhere"), _token));
+        Assert.False(await client.UnsubscribeAsync(new("https://denied.example/leave"), _token));
+        using var strict = new RemoteImageClient([], []);
+        Assert.False(await strict.UnsubscribeAsync(new($"{address}/leave"), _token));
+    }
+
     [Theory]
     [InlineData("8.8.8.8", true), InlineData("2606:4700::1111", true), InlineData("127.0.0.1", false), InlineData("10.1.2.3", false), InlineData("172.31.0.1", false)]
     [InlineData("192.168.1.1", false), InlineData("169.254.169.254", false), InlineData("100.64.0.1", false), InlineData("0.0.0.0", false), InlineData("255.255.255.255", false)]
@@ -178,6 +203,8 @@ public sealed class MessageContentTests(CowlookServer server)
         internet.MapGet("/a.png", (HttpRequest request) => request.Headers.Cookie.Count == 0 && request.Headers.Referer.Count == 0 ? Results.Bytes(Png, "text/html") : Results.BadRequest());
         internet.MapGet("/page", () => Results.Content("<html>", "image/png"));
         internet.MapGet("/loop", () => Results.Redirect("/loop"));
+        internet.MapPost("/leave", async (HttpRequest request) => (await request.ReadFormAsync())["List-Unsubscribe"] == "One-Click" ? Results.Ok() : Results.BadRequest());
+        internet.MapPost("/leave-elsewhere", () => Results.Redirect("/leave", preserveMethod: true));
         internet.MapGet("/moved", () => Results.Redirect("/a.png"));
         await internet.StartAsync();
         return internet;

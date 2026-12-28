@@ -55,6 +55,23 @@ public sealed class ReadingService : IReadingService
         Changed?.Invoke();
     }
 
+    public async Task<IReadOnlyList<string>> ListTrustedSendersAsync()
+    {
+        try
+        {
+            return await _repository.ListTrustedSendersAsync(_session.Lifetime);
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return [];
+        }
+    }
+
+    public Task DistrustSenderAsync(string address) => TryAsync(token => _repository.DistrustSenderAsync(address, token));
+
+    public Task<bool> UnsubscribeAsync(Guid messageId) => TryAsync(token => _repository.UnsubscribeAsync(messageId, token));
+
     public async Task TrustSenderAsync(MessageSummary message)
     {
         if (message.From is not { } sender)
@@ -114,6 +131,20 @@ public sealed class ReadingService : IReadingService
         (_row, Messages, HasError) = (null, [], false);
         _expanded.Clear();
         Changed?.Invoke();
+    }
+
+    private async Task<bool> TryAsync(Func<CancellationToken, Task> work)
+    {
+        try
+        {
+            await work(_session.Lifetime);
+            return true;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return false;
+        }
     }
 
     private async Task LoadAsync(bool isFirst)

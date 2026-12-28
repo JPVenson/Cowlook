@@ -67,6 +67,31 @@
             {
                 <p class="cl-notice cl-warning" role="alert"><Icon Name="important" />@string.Format(Text["SuspiciousLinks"], string.Join(", ", body.Info.Links.Select(link => link.Host).Distinct().Take(5)))</p>
             }
+            @if (body.Info.IsForged)
+            {
+                <p class="cl-notice cl-warning" role="alert"><Icon Name="important" />@Text["ForgedSender"]</p>
+            }
+            @if (body.Info.Unsubscribe is { } leaving)
+            {
+                <p class="cl-notice">
+                    @if (hasUnsubscribed is { } worked)
+                    {
+                        <span role="status">@Text[worked ? "Unsubscribed" : "UnsubscribeFailed"]</span>
+                    }
+                    else
+                    {
+                        <span>@Text["IsNewsletter"]</span>
+                        @if (leaving is { Kind: "page", Target: { } address })
+                        {
+                            <a href="@address" target="_blank" rel="noopener noreferrer" data-cl-command="mail.unsubscribePage">@Text["UnsubscribePage"]</a>
+                        }
+                        else
+                        {
+                            <button data-cl-command="mail.unsubscribe" @onclick="() => UnsubscribeAsync(leaving)">@Text["Unsubscribe"]</button>
+                        }
+                    }
+                </p>
+            }
             @if (body.Info is { RemoteImages: > 0, AreRemoteImagesShown: false })
             {
                 <p class="cl-notice">
@@ -84,7 +109,7 @@
                     @foreach (var file in Files)
                     {
                         <li>
-                            <a href="@AddressOf(file)" download="@file.Name" data-cl-command="mail.attachment">
+                            <a href="@AddressOf(file)" download="@file.Name" data-cl-command="@(file.IsImage ? "mail.attachment.view" : "mail.attachment")" @onclick="() => View(file)" @onclick:preventDefault="file.IsImage">
                                 @if (file.IsImage)
                                 {
                                     <img src="@($"{AddressOf(file)}?inline=true")" alt="" loading="lazy" />
@@ -109,7 +134,7 @@
             }
             else
             {
-                <MessageFrame Html="@body.Html" HasOwnColours="body.Info.HasOwnColours" />
+                <MessageFrame Html="@body.Html" HasOwnColours="body.Info.HasOwnColours || showsOriginal" />
             }
         }
         else if (HasError)
@@ -128,3 +153,7 @@
         </footer>
     }
 </article>
+@if (viewed is { } picture)
+{
+    <PictureViewer Pictures="Pictures" Current="picture" AddressOf="AddressOf" Closed="() => viewed = null" />
+}

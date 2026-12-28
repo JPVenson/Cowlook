@@ -5,13 +5,17 @@ using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace Cowlook.Client.Pages;
 
-public sealed partial class MailPage : IDisposable
+public sealed partial class MailPage : IAsyncDisposable
 {
     private static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan ThinkingPause = TimeSpan.FromMilliseconds(600);
+
+    /// <summary>How long a message has to stay open to count as read, if the person wants that.</summary>
+    private static readonly TimeSpan ReadingTime = TimeSpan.FromSeconds(4);
 
     private int searchNumber;
     private string? panel;
@@ -21,23 +25,31 @@ public sealed partial class MailPage : IDisposable
     private Guid? dragged;
     private MessageList? list;
     private ReadingPane? pane;
-    private ElementReference searchBox, drawerButton, drawerClose;
+    private ElementReference searchBox, drawerButton, drawerClose, columns;
+    private DotNetObjectReference<MailPage>? reference;
+    private ScriptModule? module;
     private Func<ValueTask>? focusAfterRender;
 
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private ISelectionService Selection { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
+    [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private IComposeService Writer { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
+
+    private string Sizes => string.Concat(
+        Settings.Layout.FolderWidth > 0 ? $"--cl-folder-width: {Settings.Layout.FolderWidth}px;" : "",
+        Settings.Layout.ListWidth > 0 ? $"--cl-list-width: {Settings.Layout.ListWidth}px;" : "",
+        Settings.Layout.ListHeight > 0 ? $"--cl-list-height: {Settings.Layout.ListHeight}px;" : "");
 
     private bool IsFullView => Settings.ReadingPosition == "hidden";
 
     /// <summary>Where there is no room for both, the message or the form is shown in place of the list.</summary>
     private bool IsReading => reading || Writer.Active is not null;
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         Mail.Changed -= Refresh;
         Settings.Changed -= Refresh;
@@ -45,7 +57,23 @@ public sealed partial class MailPage : IDisposable
         Shell.Shortcut = null;
         Shell.Report(null);
         Shell.Cover(false);
+        reference?.Dispose();
+        if (module is not null)
+        {
+            await module.DisposeAsync();
+        }
     }
+
+    /// <summary>Somebody has let go of the line between two panes.</summary>
+    /// <param name="name">One of <c>folderWidth</c>, <c>listWidth</c>, <c>listHeight</c>.</param>
+    /// <param name="size">In pixels, or 0 to leave it to cowlook again.</param>
+    [JSInvokable]
+    public Task ResizeAsync(string name, int size) => Settings.SetLayoutAsync(name switch
+    {
+        "folderWidth" => new(FolderWidth: size),
+        "listWidth" => new(ListWidth: size),
+        _ => new(ListHeight: size)
+    });
 
     protected override void OnInitialized()
     {
@@ -60,6 +88,13 @@ public sealed partial class MailPage : IDisposable
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         Shell.Cover(panel is not null);
+        if (firstRender)
+        {
+            reference = DotNetObjectReference.Create(this);
+            module = new(Script, "./Pages/MailPage.razor.js");
+            await module.RunAsync("watch", columns, reference);
+        }
+
         if (focusAfterRender is { } focus)
         {
             focusAfterRender = null;
@@ -93,10 +128,27 @@ public sealed partial class MailPage : IDisposable
         reading = true;
         focusAfterRender = () => pane?.FocusSubjectAsync() ?? ValueTask.CompletedTask;
         await Reading.OpenAsync(row);
-        if (row.Thread is { } thread ? thread.UnreadCount > 0 : row.Message.IsUnread)
+        await MarkReadAsync(row);
+    }
+
+    private async Task MarkReadAsync(MessageRow row)
+    {
+        if (!(row.Thread is { } thread ? thread.UnreadCount > 0 : row.Message.IsUnread) || Settings.MarkAsRead == "never")
         {
-            await Mail.ApplyAsync([row.RowId], new("setRead", true), isByItself: true);
+            return;
         }
+
+        if (Settings.MarkAsRead == "delayed")
+        {
+            await Task.Delay(ReadingTime);
+            if (Reading.RowId != row.RowId)
+            {
+                // Only passed by.
+                return;
+            }
+        }
+
+        await Mail.ApplyAsync([row.RowId], new("setRead", true), isByItself: true);
     }
 
     private void Back()
@@ -115,7 +167,8 @@ public sealed partial class MailPage : IDisposable
         }
 
         var leaves = action.Type is not ("setRead" or "setFlagged" or "setPinned" or "copy") && Reading.RowId is { } current && ids.Contains(current);
-        var next = leaves && ids.Length == 1 ? Mail.FindNeighbour(ids[0], 1) ?? Mail.FindNeighbour(ids[0], -1) : null;
+        var direction = Settings.AfterRemoval == "previous" ? -1 : 1;
+        var next = leaves && ids.Length == 1 && Settings.AfterRemoval != "list" ? Mail.FindNeighbour(ids[0], direction) ?? Mail.FindNeighbour(ids[0], -direction) : null;
         Selection.Clear();
         await Mail.ApplyAsync(ids, action);
         if (!leaves)
@@ -125,6 +178,7 @@ public sealed partial class MailPage : IDisposable
         else if (next is not null && !IsFullView)
         {
             await Reading.OpenAsync(next);
+            await MarkReadAsync(next);
         }
         else
         {
@@ -308,6 +362,9 @@ public sealed partial class MailPage : IDisposable
                 break;
             case "f" when Reading.Messages is [var latest, ..]:
                 await WriteAsync(new("forward", latest.Id));
+                break;
+            case "ArrowDown" when Writer.Active is null && Reading.RowId is null && !IsFullView && Mail.LoadedRows is [var first, ..]:
+                await OpenAsync(first);
                 break;
             case "ArrowDown" or "ArrowUp" when Writer.Active is null && Reading.RowId is { } open && Mail.FindNeighbour(open, args.Key == "ArrowDown" ? 1 : -1) is { } neighbour:
                 await OpenAsync(neighbour);

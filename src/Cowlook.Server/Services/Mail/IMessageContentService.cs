@@ -12,6 +12,11 @@ public interface IMessageContentService
     /// <param name="asText">Show the text only, whatever the sender chose.</param>
     Task<MessageBody> GetBodyAsync(PrincipalScope scope, Guid id, bool showRemote, bool asText, CancellationToken cancellationToken);
 
+    /// <summary>Tells the sender of a newsletter that the person does not want it any more.</summary>
+    /// <exception cref="RequestRefusedException">The message does not offer it.</exception>
+    /// <exception cref="BackEndRefusedException">The sender's server did not take it.</exception>
+    Task UnsubscribeAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+
     /// <summary>The message as it is stored. The caller closes the stream.</summary>
     Task<MessageFile> OpenRawAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 

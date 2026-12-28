@@ -1,4 +1,5 @@
 using Cowlook.Client.Components.Common;
+using Cowlook.Client.Components.Shell;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -14,6 +15,7 @@ public sealed partial class FolderPane : IDisposable
     [Inject] private IFilterService Filters { get; set; } = default!;
 
     [CascadingParameter] private MailText Text { get; set; } = default!;
+    [CascadingParameter] private ShellContext Shell { get; set; } = default!;
     [Parameter] public EventCallback<Guid> Select { get; set; }
 
     /// <summary>Messages were dropped on this folder.</summary>
@@ -22,6 +24,7 @@ public sealed partial class FolderPane : IDisposable
 
     private Question? asking;
     private Guid? dropTarget;
+    private Guid? draggedFolder;
 
     private sealed record Question(string Title, string? Message, string Confirm, bool HasInput, string Value, Func<string, Task> Answer);
 
@@ -32,7 +35,7 @@ public sealed partial class FolderPane : IDisposable
         {
             var children = Mail.Folders.ToLookup(folder => folder.ParentId);
             var known = Mail.Folders.Select(folder => folder.Id).ToHashSet();
-            return Below(Mail.Folders.Where(folder => folder.ParentId is not { } parent || !known.Contains(parent)), 0);
+            return Below(Mail.Folders.Where(folder => folder.ParentId is not { } parent || !known.Contains(parent)).OrderBy(folder => folder.IsShared), 0);
 
             IEnumerable<(FolderSummary, int, bool)> Below(IEnumerable<FolderSummary> folders, int depth) => folders.SelectMany(folder =>
             {
@@ -57,6 +60,10 @@ public sealed partial class FolderPane : IDisposable
         Outbox.Changed += Refresh;
         Settings.Changed += Refresh;
     }
+
+    private Guid? FirstShared => Visible.Select(line => line.Folder).FirstOrDefault(folder => folder.IsShared)?.Id;
+
+    private static string IconOf(FolderSummary folder) => folder.Role ?? (folder is { IsShared: true, Name: "INBOX" } ? "inbox" : folder is { IsShared: true, ParentId: null } ? "person" : "folder");
 
     private static int CountOf(FolderSummary folder) => folder.Role switch
     {
@@ -95,21 +102,31 @@ public sealed partial class FolderPane : IDisposable
 
     private IReadOnlyList<MenuItem> ItemsOf(FolderSummary folder)
     {
-        var isOwn = folder.Role is null;
+        var isOwn = folder is { Role: null, IsShared: false };
         var isBin = folder.Role is "trash" or "junk";
         return
         [
             new("folder.markRead", Text["MarkAllRead"], () => Mail.MarkFolderReadAsync(folder.Id), "mail", IsDisabled: folder.Unread == 0),
             new("folder.favourite", Text[Settings.FavouriteFolders.Contains(folder.Id) ? "RemoveFavourite" : "AddFavourite"], () => ToggleFavouriteAsync(folder.Id), "star", IsDisabled: !folder.IsSelectable),
-            new("folder.new", Text["NewSubfolder"], () => AskName(folder), "folder"),
+            new("folder.new", Text["NewSubfolder"], () => AskName(folder), "folder", IsDisabled: folder.IsShared),
             new("folder.rename", Text["Rename"], () => Ask(new(Text["Rename"], null, Text["Save"], true, folder.Name, name => Mail.ChangeFolderAsync(folder.Id, new(Name: name)))),
                 "compose", IsDisabled: !isOwn, StartsGroup: true),
-            new("folder.toTop", Text["MoveToTop"], () => Mail.ChangeFolderAsync(folder.Id, new(ToTopLevel: true)), "move", IsDisabled: !isOwn || folder.ParentId is null),
+            new("folder.move", $"{Text["MoveTo"]}…", () => AskPlaceAsync(folder), "move", IsDisabled: !isOwn),
             new("folder.empty", Text["EmptyFolder"], () => Ask(new(Text["EmptyFolder"], string.Format(Text.Culture, Text[isBin ? "EmptyFolderForGood" : "EmptyFolderToTrash"], Text.FolderName(folder)),
-                Text["EmptyFolder"], false, "", _ => Mail.EmptyFolderAsync(folder.Id))), "trash", IsDisabled: folder.Total == 0, StartsGroup: true),
+                Text["EmptyFolder"], false, "", _ => Mail.EmptyFolderAsync(folder.Id))), "trash", IsDisabled: folder.Total == 0 || folder.IsShared, StartsGroup: true),
             new("folder.delete", Text["DeleteFolder"], () => AskDeleteAsync(folder), "trash", IsDisabled: !isOwn)
         ];
     }
+
+    private async Task AskPlaceAsync(FolderSummary folder)
+    {
+        if (await Shell.ChooseFolderAsync(new(string.Format(Text.Culture, Text["MoveFolder"], folder.Name), Text["Move"], [folder.Id], AllowsTopLevel: folder.ParentId is not null)) is { } place)
+        {
+            await MoveAsync(folder.Id, place.FolderId);
+        }
+    }
+
+    private Task MoveAsync(Guid id, Guid? parentId) => Mail.ChangeFolderAsync(id, parentId is null ? new(ToTopLevel: true) : new(ParentId: parentId));
 
     private async Task AskDeleteAsync(FolderSummary folder)
     {
@@ -147,6 +164,25 @@ public sealed partial class FolderPane : IDisposable
     private Task DropAsync(FolderSummary folder)
     {
         dropTarget = null;
+        if (draggedFolder is { } moved)
+        {
+            draggedFolder = null;
+            return moved == folder.Id || folder.IsShared || IsBelow(folder, moved) ? Task.CompletedTask : MoveAsync(moved, folder.Id);
+        }
+
         return folder.IsSelectable ? Dropped.InvokeAsync(folder.Id) : Task.CompletedTask;
+    }
+
+    private bool IsBelow(FolderSummary folder, Guid other)
+    {
+        for (var parent = folder.ParentId; parent is not null; parent = Mail.Folders.FirstOrDefault(candidate => candidate.Id == parent)?.ParentId)
+        {
+            if (parent == other)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

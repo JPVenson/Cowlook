@@ -153,4 +153,39 @@
   <data name="DeleteForGood" xml:space="preserve"><value>Delete this message for good?</value></data>
   <data name="DeleteManyForGood" xml:space="preserve"><value>Delete {0} messages for good?</value></data>
   <data name="DeleteForGoodHint" xml:space="preserve"><value>Nobody can bring it back.</value></data>
+  <data name="SharedWithMe" xml:space="preserve"><value>Shared with me</value></data>
+  <data name="MoveFolder" xml:space="preserve"><value>Move “{0}” to</value></data>
+  <data name="Move" xml:space="preserve"><value>Move</value></data>
+  <data name="Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="CopyTo" xml:space="preserve"><value>Copy to</value></data>
+  <data name="FindFolder" xml:space="preserve"><value>Find a folder</value></data>
+  <data name="TopLevel" xml:space="preserve"><value>Top level</value></data>
+  <data name="FolderPaneSize" xml:space="preserve"><value>Width of the folder pane</value></data>
+  <data name="ListSize" xml:space="preserve"><value>Size of the message list</value></data>
+  <data name="ForgedSender" xml:space="preserve"><value>This message does not come from the domain it names as its sender. Be careful with links and files.</value></data>
+  <data name="IsNewsletter" xml:space="preserve"><value>This message is from a mailing list.</value></data>
+  <data name="Unsubscribe" xml:space="preserve"><value>Unsubscribe</value></data>
+  <data name="UnsubscribePage" xml:space="preserve"><value>Unsubscribe on the sender’s page</value></data>
+  <data name="UnsubscribeQuestion" xml:space="preserve"><value>Unsubscribe from {0}?</value></data>
+  <data name="UnsubscribeHint" xml:space="preserve"><value>cowlook tells the sender’s server that you do not want these messages any more.</value></data>
+  <data name="Unsubscribed" xml:space="preserve"><value>The sender has been told that you do not want these messages any more.</value></data>
+  <data name="UnsubscribeFailed" xml:space="preserve"><value>The sender’s server did not accept the request. You can create a rule instead.</value></data>
+  <data name="ShowOriginalColours" xml:space="preserve"><value>Show on white</value></data>
+  <data name="Download" xml:space="preserve"><value>Download</value></data>
+  <data name="PreviousPicture" xml:space="preserve"><value>Previous picture</value></data>
+  <data name="NextPicture" xml:space="preserve"><value>Next picture</value></data>
+  <data name="SettingsMarkAsRead" xml:space="preserve"><value>Mark messages as read</value></data>
+  <data name="ReadImmediately" xml:space="preserve"><value>As soon as I open them</value></data>
+  <data name="ReadDelayed" xml:space="preserve"><value>When they have been open for a few seconds</value></data>
+  <data name="ReadNever" xml:space="preserve"><value>Only when I say so</value></data>
+  <data name="SettingsAfterRemoval" xml:space="preserve"><value>After deleting or moving the open message</value></data>
+  <data name="RemovalNext" xml:space="preserve"><value>Open the next message</value></data>
+  <data name="RemovalPrevious" xml:space="preserve"><value>Open the previous message</value></data>
+  <data name="RemovalList" xml:space="preserve"><value>Return to the list</value></data>
+  <data name="SettingsTrusted" xml:space="preserve"><value>Pictures from the Internet</value></data>
+  <data name="SettingsTrustedLede" xml:space="preserve"><value>Pictures in messages from these senders are always shown.</value></data>
+  <data name="SettingsTrustedNone" xml:space="preserve"><value>No sender yet. You can add one in a message that contains pictures.</value></data>
+  <data name="RememberedSenders" xml:space="preserve"><value>Recently used addresses</value></data>
+  <data name="RememberedSendersLede" xml:space="preserve"><value>Addresses you have typed into the From field and sent from.</value></data>
+  <data name="KeepSender" xml:space="preserve"><value>Keep as sender</value></data>
 </root>

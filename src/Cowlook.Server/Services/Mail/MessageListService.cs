@@ -174,7 +174,7 @@ internal sealed class MessageListService(
         foreach (var folder in scoped)
         {
             var account = new AccountScope(scope.PrincipalId, folder.AccountId);
-            if (isAtEnd && folder.Cursor is { IsComplete: false })
+            if (folder is { IsShared: true, Cursor: null, IsSelectable: true } || (isAtEnd && folder.Cursor is { IsComplete: false }))
             {
                 engine.RequestOlder(account, folder.Id);
             }

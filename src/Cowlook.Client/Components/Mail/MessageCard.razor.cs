@@ -29,11 +29,16 @@ public sealed partial class MessageCard : IAsyncDisposable
     [Parameter] public EventCallback<MessageSummary> CreateRule { get; set; }
 
     private ScriptModule? module;
+    private bool showsOriginal;
+    private bool? hasUnsubscribed;
+    private AttachmentSummary? viewed;
 
     private MessageBody? Body { get; set; }
     private bool HasError { get; set; }
 
     private IReadOnlyList<AttachmentSummary> Files => [.. Body?.Attachments.Where(attachment => !attachment.IsInline) ?? []];
+
+    private IReadOnlyList<AttachmentSummary> Pictures => [.. Files.Where(file => file.IsImage)];
 
     private IReadOnlyList<MenuItem> MoreItems =>
     [
@@ -42,6 +47,7 @@ public sealed partial class MessageCard : IAsyncDisposable
         new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(Message), "filter", IsDisabled: Message.From is null, StartsGroup: true),
         new("mail.message.print", Text["Print"], PrintAsync, "print", IsDisabled: Body is null, StartsGroup: true),
         new("mail.message.text", Text["ShowAsText"], () => Reading.ReloadBodyAsync(Message.Id, asText: true)),
+        new("mail.message.original", Text["ShowOriginalColours"], ShowOriginal, IsChecked: showsOriginal || Body?.Info.HasOwnColours == true, IsDisabled: Body?.Info.HasOwnColours != false),
         new("mail.message.source", Text["ShowSource"], () => Open($"{Root}/{Message.Id}/raw?inline=true"), "drafts"),
         new("mail.message.save", Text["SaveMessage"], () => Open($"{Root}/{Message.Id}/raw"), "download")
     ];
@@ -60,6 +66,28 @@ public sealed partial class MessageCard : IAsyncDisposable
         string.Join("; ", people.Select(person => person.Name is null ? person.Address : $"{person.Name} <{person.Address}>"));
 
     private string AddressOf(AttachmentSummary file) => $"{Root}/{Message.Id}/parts/{Uri.EscapeDataString(file.PartId)}";
+
+    private Task ShowOriginal()
+    {
+        showsOriginal = !showsOriginal;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private void View(AttachmentSummary file) => viewed = file.IsImage ? file : null;
+
+    private async Task UnsubscribeAsync(UnsubscribeOption option)
+    {
+        if (option is { Kind: "mail", Target: { } address })
+        {
+            // The person sees what is sent and sends it.
+            await Compose.InvokeAsync(new("new", To: [new(null, address)], Subject: option.Subject));
+        }
+        else if (await Shell.ConfirmAsync(Text.Format("UnsubscribeQuestion", Message.From?.Name ?? Message.From?.Address), Text["UnsubscribeHint"], Text["Unsubscribe"]))
+        {
+            hasUnsubscribed = await Reading.UnsubscribeAsync(Message.Id);
+        }
+    }
 
     private async Task DeleteAsync()
     {

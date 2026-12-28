@@ -33,6 +33,14 @@ public interface ISettingsService
     IReadOnlyList<Guid> FavouriteFolders { get; }
     IReadOnlyList<Guid> CollapsedFolders { get; }
 
+    /// <summary>When an opened message counts as read: <c>immediately</c>, <c>delayed</c> or <c>never</c>.</summary>
+    string MarkAsRead { get; }
+
+    /// <summary>What opens after the open message has gone: <c>next</c>, <c>previous</c> or <c>list</c>.</summary>
+    string AfterRemoval { get; }
+
+    LayoutSettings Layout { get; }
+
     /// <summary>How long a message can be stopped after Send. 0 to 30.</summary>
     int UndoSeconds { get; }
     bool AlwaysShowBcc { get; }
@@ -60,6 +68,9 @@ public interface ISettingsService
     Task SetDesktopNotificationsAsync(bool value);
     Task SetFavouriteFoldersAsync(IReadOnlyList<Guid> value);
     Task SetCollapsedFoldersAsync(IReadOnlyList<Guid> value);
+    Task SetMarkAsReadAsync(string value);
+    Task SetAfterRemovalAsync(string value);
+    Task SetLayoutAsync(LayoutSettingsPatch value);
     Task SetUndoSecondsAsync(int value);
     Task SetAlwaysShowBccAsync(bool value);
     Task SetRemindOfAttachmentsAsync(bool value);

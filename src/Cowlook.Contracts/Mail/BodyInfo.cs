@@ -8,6 +8,8 @@ namespace Cowlook.Contracts;
 /// <param name="AreRemoteImagesShown">Whether they are in the document, through cowlook's proxy.</param>
 /// <param name="Trackers">Number of invisible pictures that were removed.</param>
 /// <param name="Links">Links that lead somewhere else than they say.</param>
+/// <param name="IsForged">The mail server found that the message does not come from the domain it names.</param>
+/// <param name="Unsubscribe">Null if the message does not say.</param>
 public sealed record BodyInfo(
     string State,
     bool HasOwnColours,
@@ -18,4 +20,6 @@ public sealed record BodyInfo(
     IReadOnlyList<LinkNotice> Links,
     bool IsSigned,
     bool IsEncrypted,
-    bool IsTrustedSender);
+    bool IsTrustedSender,
+    bool IsForged = false,
+    UnsubscribeOption? Unsubscribe = null);

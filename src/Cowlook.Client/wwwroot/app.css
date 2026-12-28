@@ -351,12 +351,15 @@ body { margin: 0; }
 @media (min-width: 768px) {
     .cl-columns[data-cl-reading-pane="bottom"] {
         display: grid;
-        grid-template: minmax(0, 1fr) minmax(0, 1fr) / auto minmax(0, 1fr);
+        grid-template: minmax(0, var(--cl-list-height, 1fr)) auto minmax(0, 1fr) / auto auto minmax(0, 1fr);
     }
 
-    .cl-columns[data-cl-reading-pane="bottom"] > aside { grid-area: 1 / 1 / 3 / 2; inline-size: var(--cl-folder-width); }
-    .cl-columns[data-cl-reading-pane="bottom"] > .cl-list { grid-area: 1 / 2; border-block-end: 1px solid var(--cl-stroke); }
-    .cl-columns[data-cl-reading-pane="bottom"] > .cl-pane { grid-area: 2 / 2; }
+    .cl-columns[data-cl-reading-pane="bottom"] > aside { grid-area: 1 / 1 / 4 / 2; inline-size: var(--cl-folder-width); }
+    .cl-columns[data-cl-reading-pane="bottom"] > .cl-list { grid-area: 1 / 3; border-block-end: 1px solid var(--cl-stroke); }
+    .cl-columns[data-cl-reading-pane="bottom"] > .cl-pane { grid-area: 3 / 3; }
+    .cl-columns[data-cl-reading-pane="bottom"] > .cl-splitter { grid-area: 1 / 2 / 4 / 3; }
+    .cl-columns[data-cl-reading-pane="bottom"] > .cl-list-splitter { grid-area: 2 / 3; inline-size: auto; block-size: 5px; margin: -2px 0; cursor: row-resize; }
+    .cl-columns[data-cl-reading-pane="hidden"] > .cl-list-splitter { display: none; }
 
     .cl-columns[data-cl-reading-pane="hidden"] > .cl-list { flex: 1; }
     .cl-columns[data-cl-reading-pane="hidden"]:not(.cl-reading) > .cl-pane,
@@ -575,7 +578,7 @@ body { margin: 0; }
 .cl-place { padding: 0 6px; margin-inline-end: 4px; font-size: 11.500px; border-radius: 3px; background: var(--cl-hover); }
 .cl-context-menu { position: fixed; inset: auto; inset-inline-start: min(var(--x), calc(100vw - 250px)); inset-block-start: min(var(--y), max(8px, calc(100dvh - 460px))); outline: 0; }
 .cl-favourites-title { margin-block: 0 8px; }
-.cl-favourites-title ~ .cl-folders-title { margin-block-start: 18px; }
+.cl-folders .cl-favourites-title ~ .cl-folders-title { margin-block-start: 18px; }
 .cl-workspace .cl-topbar button.cl-profile-button { padding: 0; border-radius: 50%; min-inline-size: 34px; }
 .cl-profile-menu .cl-menu-list { min-inline-size: 250px; }
 .cl-profile-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
@@ -589,3 +592,21 @@ body { margin: 0; }
 .cl-shortcuts dt { display: flex; gap: 4px; }
 .cl-shortcuts kbd { padding: 1px 7px; font: 600 12px/1.7 var(--cl-font); border: 1px solid var(--cl-border); border-block-end-width: 2px; border-radius: 4px; background: var(--cl-alt); }
 .cl-overlay.cl-question { z-index: 40; }
+.cl-splitter { flex: none; position: relative; z-index: 5; inline-size: 5px; margin-inline: -2px; cursor: col-resize; touch-action: none; }
+.cl-splitter:is(:hover, :focus-visible, :active) { background: var(--cl-accent); opacity: .5; outline: 0; }
+.cl-folders h2.cl-shared-title { margin-block: 18px 8px; }
+.cl-overlay > section.cl-folder-dialog { inline-size: 420px; }
+.cl-folder-choices { display: grid; align-content: start; block-size: min(46dvh, 380px); overflow: auto; border: 1px solid var(--cl-stroke); border-radius: var(--cl-small); padding: 4px; }
+.cl-folder-choices button { justify-content: flex-start; font-weight: 400; }
+.cl-folder-choices button[aria-selected="true"] { background: var(--cl-selected); font-weight: 600; }
+.cl-notice a { color: var(--cl-accent); }
+.cl-overlay.cl-viewer { z-index: 35; background: #000000e8; outline: 0; }
+.cl-viewer header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 16px; color: #fff; }
+.cl-viewer header strong { flex: 1; }
+.cl-workspace .cl-viewer button, .cl-workspace .cl-viewer a.cl-icon-button { color: #fff; }
+.cl-workspace .cl-viewer button:hover, .cl-workspace .cl-viewer a.cl-icon-button:hover { background: #fff3; }
+.cl-viewer img { max-inline-size: calc(100vw - 120px); max-block-size: calc(100dvh - 110px); object-fit: contain; }
+.cl-viewer-previous, .cl-viewer-next { position: absolute; inset-block-start: 50%; }
+.cl-viewer-previous { inset-inline-start: 10px; }
+.cl-viewer-next { inset-inline-end: 10px; rotate: 180deg; }
+@media (max-width: 767px) { .cl-workspace .cl-splitter { display: none; } }

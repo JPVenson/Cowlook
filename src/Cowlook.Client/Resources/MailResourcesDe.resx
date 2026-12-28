@@ -153,4 +153,39 @@
   <data name="DeleteForGood" xml:space="preserve"><value>Diese Nachricht endgültig löschen?</value></data>
   <data name="DeleteManyForGood" xml:space="preserve"><value>{0} Nachrichten endgültig löschen?</value></data>
   <data name="DeleteForGoodHint" xml:space="preserve"><value>Das lässt sich nicht rückgängig machen.</value></data>
+  <data name="SharedWithMe" xml:space="preserve"><value>Für mich freigegeben</value></data>
+  <data name="MoveFolder" xml:space="preserve"><value>„{0}“ verschieben nach</value></data>
+  <data name="Move" xml:space="preserve"><value>Verschieben</value></data>
+  <data name="Copy" xml:space="preserve"><value>Kopieren</value></data>
+  <data name="CopyTo" xml:space="preserve"><value>Kopieren nach</value></data>
+  <data name="FindFolder" xml:space="preserve"><value>Ordner suchen</value></data>
+  <data name="TopLevel" xml:space="preserve"><value>Oberste Ebene</value></data>
+  <data name="FolderPaneSize" xml:space="preserve"><value>Breite des Ordnerbereichs</value></data>
+  <data name="ListSize" xml:space="preserve"><value>Größe der Nachrichtenliste</value></data>
+  <data name="ForgedSender" xml:space="preserve"><value>Diese Nachricht kommt nicht von der Domäne, die sie als Absender nennt. Vorsicht mit Links und Dateien.</value></data>
+  <data name="IsNewsletter" xml:space="preserve"><value>Diese Nachricht stammt von einem Verteiler.</value></data>
+  <data name="Unsubscribe" xml:space="preserve"><value>Abbestellen</value></data>
+  <data name="UnsubscribePage" xml:space="preserve"><value>Auf der Seite des Absenders abbestellen</value></data>
+  <data name="UnsubscribeQuestion" xml:space="preserve"><value>Nachrichten von {0} abbestellen?</value></data>
+  <data name="UnsubscribeHint" xml:space="preserve"><value>cowlook teilt dem Server des Absenders mit, dass Sie diese Nachrichten nicht mehr wünschen.</value></data>
+  <data name="Unsubscribed" xml:space="preserve"><value>Dem Absender wurde mitgeteilt, dass Sie diese Nachrichten nicht mehr wünschen.</value></data>
+  <data name="UnsubscribeFailed" xml:space="preserve"><value>Der Server des Absenders hat die Anfrage nicht angenommen. Sie können stattdessen eine Regel erstellen.</value></data>
+  <data name="ShowOriginalColours" xml:space="preserve"><value>Auf Weiß anzeigen</value></data>
+  <data name="Download" xml:space="preserve"><value>Herunterladen</value></data>
+  <data name="PreviousPicture" xml:space="preserve"><value>Voriges Bild</value></data>
+  <data name="NextPicture" xml:space="preserve"><value>Nächstes Bild</value></data>
+  <data name="SettingsMarkAsRead" xml:space="preserve"><value>Nachrichten als gelesen markieren</value></data>
+  <data name="ReadImmediately" xml:space="preserve"><value>Sobald ich sie öffne</value></data>
+  <data name="ReadDelayed" xml:space="preserve"><value>Wenn sie einige Sekunden geöffnet waren</value></data>
+  <data name="ReadNever" xml:space="preserve"><value>Nur wenn ich es sage</value></data>
+  <data name="SettingsAfterRemoval" xml:space="preserve"><value>Nach dem Löschen oder Verschieben der geöffneten Nachricht</value></data>
+  <data name="RemovalNext" xml:space="preserve"><value>Nächste Nachricht öffnen</value></data>
+  <data name="RemovalPrevious" xml:space="preserve"><value>Vorige Nachricht öffnen</value></data>
+  <data name="RemovalList" xml:space="preserve"><value>Zur Liste zurückkehren</value></data>
+  <data name="SettingsTrusted" xml:space="preserve"><value>Bilder aus dem Internet</value></data>
+  <data name="SettingsTrustedLede" xml:space="preserve"><value>Bilder in Nachrichten dieser Absender werden immer angezeigt.</value></data>
+  <data name="SettingsTrustedNone" xml:space="preserve"><value>Noch kein Absender. Sie können einen in einer Nachricht mit Bildern hinzufügen.</value></data>
+  <data name="RememberedSenders" xml:space="preserve"><value>Zuletzt verwendete Adressen</value></data>
+  <data name="RememberedSendersLede" xml:space="preserve"><value>Adressen, die Sie in das Von-Feld eingegeben und zum Senden verwendet haben.</value></data>
+  <data name="KeepSender" xml:space="preserve"><value>Als Absender behalten</value></data>
 </root>

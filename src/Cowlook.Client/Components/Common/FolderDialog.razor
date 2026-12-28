@@ -1,0 +1,21 @@
+<section class="cl-text-dialog cl-folder-dialog" role="dialog" aria-modal="true" aria-label="@Title" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <h2>@Title</h2>
+    <input type="search" maxlength="100" placeholder="@Text["FindFolder"]" aria-label="@Text["FindFolder"]" autocomplete="off" value="@query" @oninput="Search" @ref="input" />
+    <div class="cl-folder-choices" role="listbox" aria-label="@Title">
+        @if (AllowsTopLevel && query.Length == 0)
+        {
+            <button type="button" role="option" aria-selected="@(isTop ? "true" : "false")" data-cl-command="folder.choose.top" @onclick="() => (isTop, chosen) = (true, null)"><Icon Name="move" /><span>@Text["TopLevel"]</span></button>
+        }
+        @foreach (var (folder, depth) in Lines)
+        {
+            <button type="button" role="option" aria-selected="@(chosen == folder.Id ? "true" : "false")" disabled="@(!folder.IsSelectable)" data-cl-command="folder.choose" @key="folder.Id"
+                    style="padding-inline-start: @(12 + depth * 16)px" @onclick="() => (isTop, chosen) = (false, folder.Id)" @ondblclick="ConfirmAsync">
+                <Icon Name="@(folder.Role ?? "folder")" /><span class="cl-truncate">@Text.FolderName(folder)</span>
+            </button>
+        }
+    </div>
+    <footer>
+        <button type="button" class="cl-primary" data-cl-command="dialog.confirm" disabled="@(chosen is null && !isTop)" @onclick="ConfirmAsync">@ConfirmLabel</button>
+        <button type="button" data-cl-command="dialog.cancel" @onclick="Cancelled">@Text["Cancel"]</button>
+    </footer>
+</section>

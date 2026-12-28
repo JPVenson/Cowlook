@@ -1,14 +1,16 @@
 using Cowlook.Client.Components.Common;
+using Cowlook.Client.Components.Shell;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.Web.Virtualization;
+using Microsoft.JSInterop;
 
 namespace Cowlook.Client.Components.Mail;
 
-public sealed partial class MessageList : IDisposable
+public sealed partial class MessageList : IAsyncDisposable
 {
     private static readonly (string Filter, string Key)[] Filters =
         [("all", "All"), ("unread", "Unread"), ("flagged", "Flagged"), ("toMe", "FilterToMe"), ("attachments", "FilterAttachments"), ("invitations", "FilterInvitations")];
@@ -18,8 +20,10 @@ public sealed partial class MessageList : IDisposable
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private ISelectionService Selection { get; set; } = default!;
+    [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
+    [CascadingParameter] private ShellContext Shell { get; set; } = default!;
     [Parameter] public EventCallback<MessageRow> Opened { get; set; }
     [Parameter] public EventCallback<Guid> DragStarted { get; set; }
 
@@ -35,7 +39,9 @@ public sealed partial class MessageList : IDisposable
     [Parameter] public EventCallback<MessageSummary> CreateRule { get; set; }
 
     private Virtualize<ListEntry>? rows;
-    private ElementReference title;
+    private ElementReference title, host;
+    private ScriptModule? module;
+    private Guid? shownRow;
     private OpenMenuState? menu;
     private (Guid?, ListView, bool) listKey;
 
@@ -63,12 +69,16 @@ public sealed partial class MessageList : IDisposable
 
     public ValueTask FocusTitleAsync() => title.FocusAsync();
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         Mail.Changed -= Refresh;
         Mail.ListChanged -= ReadAgain;
         Reading.Changed -= Refresh;
         Selection.Changed -= Refresh;
+        if (module is not null)
+        {
+            await module.DisposeAsync();
+        }
     }
 
     protected override void OnInitialized()
@@ -78,6 +88,17 @@ public sealed partial class MessageList : IDisposable
         Reading.Changed += Refresh;
         Selection.Changed += Refresh;
         listKey = KeyOfList;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (shownRow != Reading.RowId)
+        {
+            // Whoever goes through the list by keyboard sees where they are.
+            shownRow = Reading.RowId;
+            module ??= new(Script, "./Components/Mail/MessageList.razor.js");
+            await module.RunAsync("reveal", host);
+        }
     }
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
@@ -133,17 +154,19 @@ public sealed partial class MessageList : IDisposable
             new("mail.pin", Text[isPinned ? "Unpin" : "Pin"], () => ActAsync(row, new("setPinned", !isPinned)), "pin"),
             new("mail.archive", Text["Archive"], () => ActAsync(row, new("archive")), "archive", StartsGroup: true),
             new("mail.trash", Text["Delete"], () => ActAsync(row, new("delete")), "trash"),
-            new("mail.move", $"{Text["MoveTo"]}…", () => ChooseFolder(row, args), "move"),
+            new("mail.move", $"{Text["MoveTo"]}…", () => ChooseFolderAsync(row, "move", "MoveTo", "Move"), "move"),
+            new("mail.copy", $"{Text["CopyTo"]}…", () => ChooseFolderAsync(row, "copy", "CopyTo", "Copy")),
             Mail.Folder?.Role == "junk" ? new("mail.notJunk", Text["NotJunk"], () => ActAsync(row, new("markNotJunk")), "inbox") : new("mail.junk", Text["MarkJunk"], () => ActAsync(row, new("markJunk")), "junk"),
             .. isMany ? Array.Empty<MenuItem>() : [new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(message), "filter", IsDisabled: message.From is null, StartsGroup: true)]
         ]);
     }
 
-    private Task ChooseFolder(MessageRow row, MouseEventArgs args)
+    private async Task ChooseFolderAsync(MessageRow row, string action, string title, string confirm)
     {
-        menu = new(args.ClientX, args.ClientY, [.. Mail.Folders.Where(folder => folder.IsSelectable && folder.Id != row.Message.FolderId)
-            .Select(folder => new MenuItem("mail.move.to", Text.FolderName(folder), () => ActAsync(row, new("move", FolderId: folder.Id)), folder.Role ?? "folder"))]);
-        return Task.CompletedTask;
+        if (await Shell.ChooseFolderAsync(new(Text[title], Text[confirm], [])) is { FolderId: { } folder })
+        {
+            await ActAsync(row, new(action, FolderId: folder));
+        }
     }
 
     private Task ActAsync(MessageRow row, MessageAction action) =>

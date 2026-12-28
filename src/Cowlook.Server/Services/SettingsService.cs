@@ -54,19 +54,23 @@ internal sealed class SettingsService(
                 new ListSettings(
                     Value(SettingsCatalog.Density),
                     Value(SettingsCatalog.LeadingElement),
-                    int.Parse(Value(SettingsCatalog.PreviewLines), CultureInfo.InvariantCulture),
+                    Number(SettingsCatalog.PreviewLines),
                     bool.Parse(Value(SettingsCatalog.SenderFirst)),
                     Value(SettingsCatalog.RowLayout),
                     bool.Parse(Value(SettingsCatalog.Conversations))),
                 new ReadingPaneSettings(Value(SettingsCatalog.ReadingPanePosition)),
                 new ComposeSettings(
-                    int.Parse(Value(SettingsCatalog.UndoSeconds), CultureInfo.InvariantCulture),
+                    Number(SettingsCatalog.UndoSeconds),
                     bool.Parse(Value(SettingsCatalog.AlwaysShowBcc)),
                     bool.Parse(Value(SettingsCatalog.RemindOfAttachments))),
-                new FolderSettings(Ids(SettingsCatalog.FavouriteFolders), Ids(SettingsCatalog.CollapsedFolders)))),
+                new FolderSettings(Ids(SettingsCatalog.FavouriteFolders), Ids(SettingsCatalog.CollapsedFolders)),
+                new ReadingSettings(Value(SettingsCatalog.MarkAsRead), Value(SettingsCatalog.AfterRemoval)),
+                new LayoutSettings(Number(SettingsCatalog.FolderWidth), Number(SettingsCatalog.ListWidth), Number(SettingsCatalog.ListHeight)))),
             [.. settings.ExplicitValues.Keys.Order(StringComparer.Ordinal)]);
 
         Guid[] Ids(string key) => [.. Value(key).Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Guid.Parse)];
+
+        int Number(string key) => int.Parse(Value(key), CultureInfo.InvariantCulture);
 
         string Value(string key) => SettingsCatalog.Effective(settings.ExplicitValues, key);
     }

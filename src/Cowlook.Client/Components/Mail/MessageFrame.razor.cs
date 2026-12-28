@@ -19,16 +19,16 @@ public sealed partial class MessageFrame : IAsyncDisposable
 
     private ElementReference frame;
     private ScriptModule? module;
-    private string? shown;
+    private (string, bool)? shown;
 
     public ValueTask DisposeAsync() => module?.DisposeAsync() ?? ValueTask.CompletedTask;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         module ??= new(Script, "./Components/Mail/MessageFrame.razor.js");
-        if (shown != Html)
+        if (shown != (Html, HasOwnColours))
         {
-            shown = Html;
+            shown = (Html, HasOwnColours);
             await module.RunAsync("show", frame, Html, HasOwnColours);
         }
     }

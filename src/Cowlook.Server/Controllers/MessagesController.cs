@@ -31,6 +31,15 @@ public sealed class MessagesController(
     public Task<MessageBody> GetBodyAsync(Guid messageId, [FromQuery] bool remote, [FromQuery] bool text, CancellationToken cancellationToken) =>
         contents.GetBodyAsync(Scope, messageId, remote, text, cancellationToken);
 
+    /// <summary>Leaves a mailing list whose messages promise that one request is enough.</summary>
+    [HttpPost(Routes.Messages + "/{messageId:guid}/" + Routes.MessageUnsubscribe), EnableRateLimiting(RateLimits.Write)]
+    [Problems(ProblemCodes.NotFound, ProblemCodes.UnsupportedByAccount, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+    public async Task<IActionResult> UnsubscribeAsync(Guid messageId, CancellationToken cancellationToken)
+    {
+        await contents.UnsubscribeAsync(Scope, messageId, cancellationToken);
+        return NoContent();
+    }
+
     [HttpGet(Routes.Threads + "/{threadId:guid}"), Problems(ProblemCodes.NotFound)]
     public async Task<ActionResult<ThreadResponse>> GetThreadAsync(Guid threadId, CancellationToken cancellationToken) =>
         await messages.FindThreadAsync(Scope, threadId, cancellationToken) is { } thread ? thread : CreateProblem(ProblemCodes.NotFound).ToResult();

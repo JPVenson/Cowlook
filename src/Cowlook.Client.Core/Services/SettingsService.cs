@@ -7,7 +7,8 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
 {
     // Shown until the bootstrap call has answered.
     private ViewSettings _values = new(new("system"), new("auto"),
-        new(new("cozy", "senderImage", PreviewLines: 1, SenderFirst: true, "auto"), new("right"), new(5, AlwaysShowBcc: false, RemindOfAttachments: true), new([], [])));
+        new(new("cozy", "senderImage", PreviewLines: 1, SenderFirst: true, "auto"), new("right"), new(5, AlwaysShowBcc: false, RemindOfAttachments: true), new([], []),
+            new("immediately", "next"), new(0, 0, 0)));
 
     public event Action? Changed;
 
@@ -23,6 +24,9 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public bool DesktopNotifications => _values.General.DesktopNotifications;
     public IReadOnlyList<Guid> FavouriteFolders => _values.Mail.Folders.Favourites;
     public IReadOnlyList<Guid> CollapsedFolders => _values.Mail.Folders.Collapsed;
+    public string MarkAsRead => _values.Mail.Reading.MarkAsRead;
+    public string AfterRemoval => _values.Mail.Reading.AfterRemoval;
+    public LayoutSettings Layout => _values.Mail.Layout;
     public int UndoSeconds => _values.Mail.Compose.UndoSeconds;
     public bool AlwaysShowBcc => _values.Mail.Compose.AlwaysShowBcc;
     public bool RemindOfAttachments => _values.Mail.Compose.RemindOfAttachments;
@@ -37,6 +41,9 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public Task SetDesktopNotificationsAsync(bool value) => SaveAsync(new(General: new(DesktopNotifications: value)));
     public Task SetFavouriteFoldersAsync(IReadOnlyList<Guid> value) => SaveFoldersAsync(new(Favourites: value));
     public Task SetCollapsedFoldersAsync(IReadOnlyList<Guid> value) => SaveFoldersAsync(new(Collapsed: value));
+    public Task SetMarkAsReadAsync(string value) => SaveAsync(new(Mail: new(Reading: new(MarkAsRead: value))));
+    public Task SetAfterRemovalAsync(string value) => SaveAsync(new(Mail: new(Reading: new(AfterRemoval: value))));
+    public Task SetLayoutAsync(LayoutSettingsPatch value) => SaveAsync(new(Mail: new(Layout: value)));
     public Task SetUndoSecondsAsync(int value) => SaveComposeAsync(new(UndoSeconds: value));
     public Task SetAlwaysShowBccAsync(bool value) => SaveComposeAsync(new(AlwaysShowBcc: value));
     public Task SetRemindOfAttachmentsAsync(bool value) => SaveComposeAsync(new(RemindOfAttachments: value));

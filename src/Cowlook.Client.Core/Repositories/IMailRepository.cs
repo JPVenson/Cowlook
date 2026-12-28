@@ -24,6 +24,13 @@ public interface IMailRepository
 
     Task<MessageBody> GetBodyAsync(Guid id, bool showRemote, bool asText, CancellationToken cancellationToken);
 
+    /// <summary>Leaves a mailing list whose messages allow it with one request.</summary>
+    Task UnsubscribeAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<string>> ListTrustedSendersAsync(CancellationToken cancellationToken);
+
+    Task DistrustSenderAsync(string address, CancellationToken cancellationToken);
+
     Task TrustSenderAsync(string address, CancellationToken cancellationToken);
 
     Task<ThreadResponse> GetThreadAsync(Guid id, CancellationToken cancellationToken);

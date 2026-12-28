@@ -1,0 +1,13 @@
+<div class="cl-overlay cl-viewer" role="dialog" aria-modal="true" aria-label="@Shown.Name" tabindex="-1" @ref="host" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation @onclick="Closed">
+    <header @onclick:stopPropagation>
+        <strong class="cl-truncate">@Shown.Name</strong>
+        <a class="cl-icon-button" href="@AddressOf(Shown)" download="@Shown.Name" title="@Text["Download"]" aria-label="@Text["Download"]" data-cl-command="viewer.download"><Icon Name="download" /></a>
+        <button type="button" class="cl-icon-button" title="@Text["Close"]" aria-label="@Text["Close"]" data-cl-command="viewer.close" @onclick="Closed"><Icon Name="close" /></button>
+    </header>
+    @if (Pictures.Count > 1)
+    {
+        <button type="button" class="cl-viewer-previous" title="@Text["PreviousPicture"]" aria-label="@Text["PreviousPicture"]" data-cl-command="viewer.previous" @onclick="() => Move(-1)" @onclick:stopPropagation><Icon Name="back" /></button>
+        <button type="button" class="cl-viewer-next" title="@Text["NextPicture"]" aria-label="@Text["NextPicture"]" data-cl-command="viewer.next" @onclick="() => Move(1)" @onclick:stopPropagation><Icon Name="back" /></button>
+    }
+    <img src="@($"{AddressOf(Shown)}?inline=true")" alt="@Shown.Name" @onclick:stopPropagation @key="Shown.PartId" />
+</div>

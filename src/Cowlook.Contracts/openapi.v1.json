@@ -7111,6 +7111,133 @@
         ]
       }
     },
+    "/api/v1/messages/{messageId}/actions/unsubscribe": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "postMessageUnsubscribe",
+        "parameters": [
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Cowlook-Client",
+            "in": "header",
+            "description": "Build id of the client.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Cowlook-Principal",
+            "in": "header",
+            "description": "The principal the client works for.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "`unauthenticated`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`csrf-rejected`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not-found`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`principal-changed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`provider-refused`, `unsupported-by-account`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate-limited`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal-error`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`provider-unreachable`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/threads/{threadId}": {
       "get": {
         "tags": [
@@ -11127,6 +11254,49 @@
                             }
                           }
                         }
+                      },
+                      "reading": {
+                        "type": "object",
+                        "properties": {
+                          "markAsRead": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "afterRemoval": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          }
+                        }
+                      },
+                      "layout": {
+                        "type": "object",
+                        "properties": {
+                          "folderWidth": {
+                            "type": [
+                              "null",
+                              "integer"
+                            ],
+                            "format": "int32"
+                          },
+                          "listWidth": {
+                            "type": [
+                              "null",
+                              "integer"
+                            ],
+                            "format": "int32"
+                          },
+                          "listHeight": {
+                            "type": [
+                              "null",
+                              "integer"
+                            ],
+                            "format": "int32"
+                          }
+                        }
                       }
                     }
                   }
@@ -13947,6 +14117,20 @@
           },
           "isTrustedSender": {
             "type": "boolean"
+          },
+          "isForged": {
+            "type": "boolean",
+            "default": false
+          },
+          "unsubscribe": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UnsubscribeOption"
+              }
+            ]
           }
         }
       },
@@ -16122,6 +16306,10 @@
           "isSelectable": {
             "type": "boolean",
             "default": true
+          },
+          "isShared": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -16577,6 +16765,28 @@
           }
         }
       },
+      "LayoutSettings": {
+        "required": [
+          "folderWidth",
+          "listWidth",
+          "listHeight"
+        ],
+        "type": "object",
+        "properties": {
+          "folderWidth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "listWidth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "listHeight": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "LinkNotice": {
         "required": [
           "reason",
@@ -16647,7 +16857,9 @@
           "list",
           "readingPane",
           "compose",
-          "folders"
+          "folders",
+          "reading",
+          "layout"
         ],
         "type": "object",
         "properties": {
@@ -16662,6 +16874,12 @@
           },
           "folders": {
             "$ref": "#/components/schemas/FolderSettings"
+          },
+          "reading": {
+            "$ref": "#/components/schemas/ReadingSettings"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/LayoutSettings"
           }
         }
       },
@@ -18983,6 +19201,21 @@
           }
         }
       },
+      "ReadingSettings": {
+        "required": [
+          "markAsRead",
+          "afterRemoval"
+        ],
+        "type": "object",
+        "properties": {
+          "markAsRead": {
+            "type": "string"
+          },
+          "afterRemoval": {
+            "type": "string"
+          }
+        }
+      },
       "Recurrence": {
         "type": "object",
         "properties": {
@@ -20819,6 +21052,29 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "UnsubscribeOption": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "target": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subject": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

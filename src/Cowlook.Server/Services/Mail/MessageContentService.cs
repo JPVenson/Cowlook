@@ -14,7 +14,8 @@ namespace Cowlook.Server.Services.Mail;
 internal sealed class MessageContentService(
     IMessageRepository messages, ITrustedSenderRepository trusted, IMessageListService lists, IMailboxEngine engine, MessageCache cache, RenderPool renderer,
     IMessageReader reader, RemoteImageAddress remoteImages, IFolderRepository folders,
-    HostingOptions hosting, ContentOptions content, ComposeFiles files) : IMessageContentService
+    HostingOptions hosting, ContentOptions content, ComposeFiles files,
+    BackEndOptions backEnd, RemoteImageClient outbound) : IMessageContentService
 {
     private const long MaxArchive = 1L << 30;
 
@@ -34,14 +35,27 @@ internal sealed class MessageContentService(
             TextOnly = asText || content.TextOnly
         }, cancellationToken);
         var body = rendered.Body;
+        raw.Position = 0;
+        var headers = await RawHeaders.ReadAsync(raw, cancellationToken);
         return new(detail,
             new(ToName(body.State), body.HasOwnColours, body.IsTruncated || rendered.Content.IsTruncated, body.RemoteContent.References.Count,
                 isShown && body.RemoteContent.References.Count != 0, body.RemoteContent.TrackersRemoved,
                 [.. body.LinkWarnings.Select(warning => new LinkNotice(ToName(warning.Reason), warning.Host))],
-                rendered.Content.IsSigned, rendered.Content.IsEncrypted, isTrusted),
+                rendered.Content.IsSigned, rendered.Content.IsEncrypted, isTrusted,
+                ListHeaders.IsForged(headers, backEnd.Hostname), ListHeaders.ReadUnsubscribe(headers)),
             body.Html, body.Text,
             [.. rendered.Content.Attachments.Select(attachment => new AttachmentSummary(attachment.PartId, attachment.Name, attachment.MediaType, attachment.Size,
                 attachment.IsInline, attachment.MediaType is "image/png" or "image/jpeg" or "image/gif" or "image/webp"))]);
+    }
+
+    public async Task UnsubscribeAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
+    {
+        await using var raw = await OpenAsync(scope, id, cancellationToken);
+        var target = ListHeaders.FindOneClick(await RawHeaders.ReadAsync(raw, cancellationToken)) ?? throw new RequestRefusedException(ProblemCodes.UnsupportedByAccount);
+        if (!await outbound.UnsubscribeAsync(target, cancellationToken))
+        {
+            throw new BackEndRefusedException("The sender's server did not accept the request.");
+        }
     }
 
     public async Task<MessageFile> OpenRawAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)

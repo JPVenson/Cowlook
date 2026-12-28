@@ -71,6 +71,19 @@
             <input type="email" maxlength="320" placeholder="@Text["NewSenderHint"]" aria-label="@Text["NewSender"]" @bind="newSender" @bind:event="oninput" />
             <button type="button" data-cl-command="settings.sender.new" disabled="@(!RecipientParser.IsAddress(newSender.Trim()) || isAdding)" @onclick="AddSenderAsync">@Text["Add"]</button>
         </div>
+        @if (Senders.Options.Identities.Any(identity => identity.Origin == "remembered"))
+        {
+            <h2>@Text["RememberedSenders"]</h2>
+            <p class="cl-settings-lede">@Text["RememberedSendersLede"]</p>
+            @foreach (var identity in Senders.Options.Identities.Where(identity => identity.Origin == "remembered"))
+            {
+                <div class="cl-settings-entry" @key="identity.Address">
+                    <strong>@identity.Address</strong>
+                    <button type="button" data-cl-command="settings.remembered.keep" @onclick="() => PutAsync(identity)">@Text["KeepSender"]</button>
+                    <button type="button" data-cl-command="settings.remembered.remove" @onclick="() => Senders.DeleteIdentityAsync(identity.Id!.Value)">@Text["Remove"]</button>
+                </div>
+            }
+        }
         @if (Senders.HasWriteError)
         {
             <p role="alert">@Text[Senders.Problem == "sender-not-granted" ? "SenderNotGranted" : "UpdateError"]</p>

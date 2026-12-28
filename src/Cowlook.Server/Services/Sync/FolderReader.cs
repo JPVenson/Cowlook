@@ -56,9 +56,12 @@ internal sealed class FolderReader(AccountScope scope)
         _listed = listed;
         await RefreshAsync(services, cancellationToken);
         var tokens = listed.ToDictionary(folder => folder.Path, folder => folder.ChangeToken, StringComparer.Ordinal);
-        return [.. _folders.Where(folder => folder.IsSelectable && !folder.IsShared && tokens.TryGetValue(folder.Path, out var token) && token != folder.SyncedToken)
+        return [.. _folders.Where(folder => folder.IsSelectable && IsFollowed(folder) && tokens.TryGetValue(folder.Path, out var token) && token != folder.SyncedToken)
             .Select(folder => folder.Path)];
     }
+
+    /// <summary>Folders of others can be many and large, so they are read only from the moment somebody opens them.</summary>
+    private static bool IsFollowed(FolderDto folder) => !folder.IsShared || folder.Cursor is not null;
 
     /// <summary>Reads what is new in a folder, step by step.</summary>
     public async Task ReadAsync(IMailStore store, IServiceProvider services, string path, CancellationToken cancellationToken)
@@ -85,6 +88,12 @@ internal sealed class FolderReader(AccountScope scope)
     public async Task ReadOlderAsync(IMailStore store, IServiceProvider services, FolderId? folderId, CancellationToken cancellationToken)
     {
         var folder = _folders.FirstOrDefault(folder => folderId is null ? _incomplete.Contains(folder.Path) : folder.Id == folderId);
+        if (folder is { Cursor: null, IsSelectable: true } && folderId is not null)
+        {
+            await ReadAsync(store, services, folder.Path, cancellationToken);
+            return;
+        }
+
         if (folder is not { Cursor: { IsComplete: false } cursor })
         {
             if (folderId is null)

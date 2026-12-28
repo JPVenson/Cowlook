@@ -19,12 +19,14 @@
         <Icon Name="compose" /> @Text["NewMail"]
     </button>
 </CommandBar>
-<div class="cl-columns @(IsReading ? "cl-reading" : "")" data-cl-reading-pane="@Settings.ReadingPosition">
+<div class="cl-columns @(IsReading ? "cl-reading" : "")" data-cl-reading-pane="@Settings.ReadingPosition" style="@Sizes" @ref="columns">
     @if (foldersVisible)
     {
         <aside class="cl-wide" id="cl-folders" role="region" aria-label="@Text["Folders"]"><FolderPane Select="SelectFolderAsync" Dropped="DropAsync" OutboxOpened="OpenOutbox" /></aside>
+        <div class="cl-splitter cl-wide" data-cl-size="folderWidth" role="separator" aria-orientation="vertical" aria-label="@Text["FolderPaneSize"]" tabindex="0"></div>
     }
     <MessageList Opened="OpenAsync" DragStarted="id => dragged = id" Act="ActAsync" ActOn="ActOnAsync" Write="WriteAsync" CreateRule="CreateRule" @ref="list" />
+    <div class="cl-splitter cl-list-splitter" data-cl-size="list" role="separator" aria-label="@Text["ListSize"]" tabindex="0"></div>
     <div class="cl-pane">
         <ReadingPane Back="Back" Write="WriteAsync" Closed="EndWriting" CreateRule="CreateRule" @ref="pane" />
         <ComposeTabs Activated="ContinueAsync" />

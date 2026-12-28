@@ -21,5 +21,5 @@ internal sealed class FolderService(IAccountRepository accounts, IFolderReposito
     }
 
     internal static FolderSummary ToSummary(FolderDto folder) => new(folder.Id.Value, folder.AccountId.Value, folder.Name,
-        folder.ParentId?.Value, folder.Role, folder.Total, folder.Unread, folder.IsSelectable);
+        folder.ParentId?.Value, folder.Role, folder.Total, folder.Unread, folder.IsSelectable, folder.IsShared);
 }

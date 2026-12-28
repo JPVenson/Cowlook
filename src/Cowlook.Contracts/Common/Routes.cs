@@ -18,6 +18,7 @@ public static class Routes
     public const string MessageList = "messages/get";
     public const string MessageBatch = "messages/batch";
     public const string MessageBody = "body";
+    public const string MessageUnsubscribe = "actions/unsubscribe";
     public const string Drafts = "drafts";
     public const string DraftAttachments = "attachments";
     public const string DraftSend = "actions/send";

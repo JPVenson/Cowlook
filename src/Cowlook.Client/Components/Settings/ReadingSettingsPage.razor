@@ -8,4 +8,34 @@
         <ChoiceCard Name="readingPosition" Value="hidden" Label="SettingsFill" Selected="@Settings.ReadingPosition" Changed="SetReadingPositionAsync" Diagram="▯" />
     </div>
     <p class="cl-settings-note">@Text["SettingsNarrow"]</p>
+
+    <h2>@Text["SettingsMarkAsRead"]</h2>
+    <div class="cl-settings-stacked-radios" role="radiogroup" aria-label="@Text["SettingsMarkAsRead"]">
+        @foreach (var (value, label) in ReadChoices)
+        {
+            <label><input type="radio" name="markAsRead" value="@value" checked="@(Settings.MarkAsRead == value)" @onchange="() => Settings.SetMarkAsReadAsync(value)" /><span>@Text[label]</span></label>
+        }
+    </div>
+
+    <h2>@Text["SettingsAfterRemoval"]</h2>
+    <div class="cl-settings-stacked-radios" role="radiogroup" aria-label="@Text["SettingsAfterRemoval"]">
+        @foreach (var (value, label) in RemovalChoices)
+        {
+            <label><input type="radio" name="afterRemoval" value="@value" checked="@(Settings.AfterRemoval == value)" @onchange="() => Settings.SetAfterRemovalAsync(value)" /><span>@Text[label]</span></label>
+        }
+    </div>
+
+    <h2>@Text["SettingsTrusted"]</h2>
+    <p class="cl-settings-lede">@Text["SettingsTrustedLede"]</p>
+    @foreach (var address in trusted)
+    {
+        <div class="cl-settings-entry" @key="address">
+            <strong>@address</strong>
+            <button type="button" data-cl-command="settings.trusted.remove" @onclick="() => DistrustAsync(address)">@Text["Remove"]</button>
+        </div>
+    }
+    @if (trusted.Count == 0)
+    {
+        <p class="cl-settings-note">@Text["SettingsTrustedNone"]</p>
+    }
 </section>

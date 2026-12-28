@@ -1,6 +1,6 @@
 @using Microsoft.AspNetCore.Components.Web.Virtualization
 
-<section class="cl-list" aria-label="@Text["Messages"]" aria-busy="@(Mail.Total is null && !Mail.HasReadError ? "true" : "false")">
+<section class="cl-list" @ref="host" aria-label="@Text["Messages"]" aria-busy="@(Mail.Total is null && !Mail.HasReadError ? "true" : "false")">
     <div class="cl-list-header">
         <label class="cl-select-all" title="@Text["SelectAll"]">
             <input type="checkbox" checked="@(Selection.RowIds.Count > 0 && Selection.RowIds.Count >= Mail.LoadedRows.Count)"

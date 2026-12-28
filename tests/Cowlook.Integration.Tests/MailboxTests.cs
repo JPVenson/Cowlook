@@ -3,6 +3,7 @@ using Cowlook.Contracts;
 using Cowlook.Core.Mail;
 using Cowlook.Persistence;
 using Cowlook.Persistence.Repositories;
+using Cowlook.Server.Services.Sync;
 using MailKit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -94,6 +95,42 @@ public sealed class MailboxTests(CowlookServer server)
         Assert.Equal(harbour.ParentId, after.Single(folder => folder.Id == harbour.Id).ParentId);
         Assert.DoesNotContain(after, folder => folder.Name == "Plans");
         Assert.Equal(message, (await QueryAsync(browser, new(new([harbour.Id])))).Items[0].Message.Id);
+    }
+
+    [Fact]
+    public async Task A_folder_somebody_shares_is_read_as_soon_as_it_is_opened()
+    {
+        var (owner, guest) = (await TestUser.SignInAsync(server), await TestUser.SignInAsync(server));
+        using (var program = await MailServer.Current.OpenAsync(owner.Address))
+        {
+            var folder = (await program.GetFolder(program.PersonalNamespaces[0]).CreateAsync("Team", isMessageFolder: true, _token))!;
+            await folder.AddAccessRightsAsync(guest.Address, new MailKit.AccessRights("lrswite"), _token);
+        }
+
+        await owner.DeliverAsync(server, "Team", MailServer.Letter("For everybody"));
+
+        // Dovecot looks for what others share when somebody connects, so a new share appears with the next connection.
+        server.Services.GetRequiredService<IMailboxEngine>().Drop(guest.Account);
+        await guest.SynchronizeAsync(server);
+        using var browser = guest.OpenBrowser(server);
+        var shared = Assert.Single(await FoldersAsync(browser), folder => folder is { Name: "Team", IsShared: true });
+        Assert.Equal(1, shared.Total);
+
+        // Nothing is read ahead. The first look into the folder fetches it.
+        var window = await QueryAsync(browser, new(new([shared.Id])));
+        Assert.Equal((0, false), (window.Total, window.IsComplete));
+        for (var attempt = 0; attempt < 100 && window.Total == 0; attempt++)
+        {
+            await Task.Delay(100, _token);
+            window = await QueryAsync(browser, new(new([shared.Id])));
+        }
+
+        Assert.Equal("For everybody", Assert.Single(window.Items).Message.Subject);
+
+        // From then on it is followed like the others.
+        await owner.DeliverAsync(server, "Team", MailServer.Letter("One more"));
+        await guest.SynchronizeAsync(server);
+        Assert.Equal(2, (await QueryAsync(browser, new(new([shared.Id])))).Total);
     }
 
     [Fact]

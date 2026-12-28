@@ -20,7 +20,7 @@
         else
         {
             <CascadingValue Value="context" IsFixed>
-                <div class="cl-shell" inert="@(showsSettings || question is not null || showsHelp || context.IsCovered)" @onkeydown="HandleKeyAsync">
+                <div class="cl-shell" inert="@(showsSettings || question is not null || folderQuestion is not null || showsHelp || context.IsCovered)" @onkeydown="HandleKeyAsync">
                     <header class="cl-topbar" role="banner">
                         <div class="cl-brand">
                             <img src="mark.svg" alt="" width="34" height="34" />
@@ -59,6 +59,10 @@
                 @if (question is { } asked)
                 {
                     <div class="cl-overlay cl-question"><TextDialog Title="@asked.Title" Message="@asked.Message" ConfirmLabel="@asked.ConfirmLabel" Confirmed="@(_ => Answer(true))" Cancelled="() => Answer(false)" /></div>
+                }
+                @if (folderQuestion is { } choice)
+                {
+                    <div class="cl-overlay cl-question"><FolderDialog Title="@choice.Asked.Title" ConfirmLabel="@choice.Asked.ConfirmLabel" Folders="FoldersFor(choice.Asked)" AllowsTopLevel="choice.Asked.AllowsTopLevel" Confirmed="id => AnswerFolder(new(id))" Cancelled="() => AnswerFolder(null)" /></div>
                 }
                 @if (showsSettings)
                 {

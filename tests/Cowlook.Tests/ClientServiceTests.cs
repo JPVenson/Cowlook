@@ -234,6 +234,12 @@ public sealed class ClientServiceTests : IDisposable
         public Task<MessageDetail> GetAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<MessageBody> GetBodyAsync(Guid id, bool showRemote, bool asText, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task TrustSenderAsync(string address, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task UnsubscribeAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<string>> ListTrustedSendersAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task DistrustSenderAsync(string address, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<ThreadResponse> GetThreadAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         private static MessageSummary Message(string subject) => new(Guid.CreateVersion7(), Guid.Empty, Guid.Empty, Guid.Empty, "mail", subject, null, [], 0,

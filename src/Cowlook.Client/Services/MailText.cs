@@ -53,7 +53,7 @@ internal sealed class MailText(string language, string fallback)
         "archive" => this["Archive"],
         "trash" => this["Trash"],
         "junk" => this["Junk"],
-        _ => folder.Name
+        _ => folder is { IsShared: true, Name: "INBOX" } ? this["Inbox"] : folder.Name
     };
 
     /// <summary>Names of a few people, and how many more there are.</summary>

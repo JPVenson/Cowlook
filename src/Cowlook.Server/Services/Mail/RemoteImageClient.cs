@@ -5,7 +5,7 @@ using Cowlook.Core.Rendering;
 namespace Cowlook.Server.Services.Mail;
 
 /// <summary>
-/// Fetches pictures from addresses that strangers wrote into their mail (D-47). It speaks only to the public Internet: the
+/// Speaks to addresses that strangers wrote into their mail (D-47): fetches pictures, and leaves mailing lists. It speaks only to the public Internet: the
 /// address is checked after the name was resolved and before the connection is made, also for every redirect.
 /// </summary>
 internal sealed class RemoteImageClient : IDisposable
@@ -103,6 +103,30 @@ internal sealed class RemoteImageClient : IDisposable
             || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Asks a stranger's server to end a subscription (RFC 8058). It learns nothing it has not written into the message itself,
+    /// and a redirect is not followed, because the request belongs to exactly this address.
+    /// </summary>
+    public async Task<bool> UnsubscribeAsync(Uri target, CancellationToken cancellationToken)
+    {
+        if (target.Scheme != Uri.UriSchemeHttps && !_allowsAnyPort || !(target.IsDefaultPort || _allowsAnyPort) || target.UserInfo.Length != 0 || _deniedHosts.Contains(target.IdnHost))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var body = new FormUrlEncodedContent([new("List-Unsubscribe", "One-Click")]);
+            using var response = await _http.PostAsync(target, body, cancellationToken);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or SocketException or IOException
+            || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            return false;
         }
     }
 

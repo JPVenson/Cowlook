@@ -66,13 +66,16 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
         await CloseFolderAsync();
         const StatusItems items = StatusItems.Count | StatusItems.Unread | StatusItems.UidNext | StatusItems.UidValidity | StatusItems.HighestModSeq;
         var result = new List<RemoteFolder>();
-        foreach (var (space, isShared) in _client.PersonalNamespaces.Select(space => (space, false))
-            .Concat(_client.SharedNamespaces.Concat(_client.OtherNamespaces).Select(space => (space, true))))
+        var foreign = _client.SharedNamespaces.Concat(_client.OtherNamespaces).ToArray();
+        foreach (var space in _client.PersonalNamespaces.Concat(foreign))
         {
             foreach (var folder in await _client.GetFoldersAsync(space, items, subscribedOnly: false, CancellationToken.None))
             {
+                // Dovecot lists the folders of others among the own ones as well, so only the name tells whose they are.
+                var isShared = foreign.Any(other => other.Path.Length == 0 ? space == other
+                    : folder.FullName == other.Path || folder.FullName.StartsWith(other.Path + other.DirectorySeparator, StringComparison.Ordinal));
                 if (folder.FullName.Length != 0 && !folder.Attributes.HasFlag(FolderAttributes.NonExistent)
-                    && result.All(known => known.Path != folder.FullName))
+                    && foreign.All(other => other.Path != folder.FullName) && result.All(known => known.Path != folder.FullName))
                 {
                     result.Add(ToFolder(folder, isShared));
                 }

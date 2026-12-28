@@ -16,6 +16,7 @@ public sealed partial class Shell : IAsyncDisposable
     private readonly ShellContext context;
     private bool showsSettings, showsHelp;
     private Question? question;
+    private (FolderQuestion Asked, TaskCompletionSource<FolderAnswer?> Answer)? folderQuestion;
     private int? shownUnread;
     private DotNetObjectReference<Shell>? reference;
     private ScriptModule? module;
@@ -24,7 +25,7 @@ public sealed partial class Shell : IAsyncDisposable
     private bool focusesSettingsButton;
     private ElementReference settingsButton;
 
-    public Shell() => context = new(OpenSettings, ConfirmAsync, Refresh);
+    public Shell() => context = new(OpenSettings, ConfirmAsync, ChooseFolderAsync, Refresh);
 
     [Inject] private ISessionService Session { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
@@ -154,6 +155,33 @@ public sealed partial class Shell : IAsyncDisposable
         question = new(title, message, confirmLabel, new());
         Refresh();
         return question.Answer.Task;
+    }
+
+    private Task<FolderAnswer?> ChooseFolderAsync(FolderQuestion asked)
+    {
+        folderQuestion?.Answer.TrySetResult(null);
+        folderQuestion = (asked, new());
+        Refresh();
+        return folderQuestion.Value.Answer.Task;
+    }
+
+    private void AnswerFolder(FolderAnswer? answer)
+    {
+        var answered = folderQuestion;
+        folderQuestion = null;
+        answered?.Answer.TrySetResult(answer);
+    }
+
+    private IReadOnlyList<FolderSummary> FoldersFor(FolderQuestion asked)
+    {
+        var excluded = asked.Excluded.ToHashSet();
+        for (var count = -1; count != excluded.Count;)
+        {
+            count = excluded.Count;
+            excluded.UnionWith(Mail.Folders.Where(folder => folder.ParentId is { } parent && excluded.Contains(parent)).Select(folder => folder.Id));
+        }
+
+        return [.. Mail.Folders.Where(folder => !excluded.Contains(folder.Id))];
     }
 
     private void Answer(bool isYes)

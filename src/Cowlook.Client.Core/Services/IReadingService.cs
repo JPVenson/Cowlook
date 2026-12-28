@@ -25,6 +25,14 @@ public interface IReadingService
     Task ReloadBodyAsync(Guid messageId, bool showRemote = false, bool asText = false);
 
     /// <summary>Shows pictures of this sender from now on.</summary>
+    /// <summary>Senders whose pictures are always shown.</summary>
+    Task<IReadOnlyList<string>> ListTrustedSendersAsync();
+
+    Task DistrustSenderAsync(string address);
+
+    /// <returns>Whether the sender's server has taken it.</returns>
+    Task<bool> UnsubscribeAsync(Guid messageId);
+
     Task TrustSenderAsync(MessageSummary message);
 
     Task OpenAsync(MessageRow row);
