@@ -38,7 +38,7 @@ wanted=$(sed -n 's/.*"schema": "\([^"]*\)".*/\1/p' "$set_directory/manifest.json
 present=$(query "SELECT \"MigrationId\" FROM \"__EFMigrationsHistory\" ORDER BY \"MigrationId\" DESC LIMIT 1") || fail 'The database has no tables yet. Run "Cowlook.Server migrate" first.'
 [[ $present == "$wanted" ]] || fail "The set needs the schema $wanted, and the database has $present. Use the version of cowlook that made the set."
 [[ $(query 'SELECT count(*) FROM core.principal') == 0 ]] || fail 'The database is not empty. A restore never mixes two states.'
-for directory in files spool; do
+for directory in data/files data/spool; do
     [[ -z $(find "$root/$directory" -type f -print -quit 2>/dev/null) ]] || fail "$root/$directory is not empty. A restore never mixes two states."
 done
 

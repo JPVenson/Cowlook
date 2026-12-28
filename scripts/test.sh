@@ -15,7 +15,7 @@ dotnet test --solution Cowlook.slnx --configuration Release --no-build --no-rest
     cd src/Cowlook.Server
     export ASPNETCORE_ENVIRONMENT=Production COWLOOK_ROOT_DIRECTORY="$repository_root/artifacts/check-config"
     trap 'rm -rf "$repository_root/artifacts/check-config"' EXIT
-    mkdir -p "$COWLOOK_ROOT_DIRECTORY"/{config,keys,secrets}
+    mkdir -p "$COWLOOK_ROOT_DIRECTORY"/{config,data,keys,secrets}
     echo 'not-a-real-password' > "$COWLOOK_ROOT_DIRECTORY/secrets/db.password"
     echo 'not-a-real-token-but-long-enough-for-one' > "$COWLOOK_ROOT_DIRECTORY/secrets/broker.token"
     file="$COWLOOK_ROOT_DIRECTORY/config/cowlook.json"

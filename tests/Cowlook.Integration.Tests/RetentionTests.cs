@@ -26,7 +26,7 @@ public sealed class RetentionTests(CowlookServer server) : IAsyncLifetime
     private WebApplicationFactory<Program> _host = null!;
     private string _database = "";
 
-    private string Root => server.DirectoryOf(_database);
+    private string Root => Path.Combine(server.DirectoryOf(_database), "data");
 
     public async ValueTask InitializeAsync()
     {

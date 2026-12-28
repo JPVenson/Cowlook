@@ -41,7 +41,7 @@ public sealed class BackupTests(CowlookServer server)
             var root = server.DirectoryOf(first);
             Directory.CreateDirectory(Path.Combine(root, "keys"));
             await File.WriteAllTextAsync(Path.Combine(root, "keys", "key-1.xml"), "<key/>", _token);
-            await File.WriteAllTextAsync(Path.Combine(Directory.CreateDirectory(Path.Combine(root, "spool")).FullName, "half.tmp"), "half", _token);
+            await File.WriteAllTextAsync(Path.Combine(Directory.CreateDirectory(Path.Combine(root, "data", "spool")).FullName, "half.tmp"), "half", _token);
             await UploadDirectoryAsync(root, $"{tools}/old");
 
             // The server is still running.
@@ -84,7 +84,7 @@ public sealed class BackupTests(CowlookServer server)
         Assert.Equal("de", (await later.GetFromJsonAsync("api/v1/settings", CowlookJsonContext.Default.SettingsDocument, _token))!.Values.General.Language);
         var kept = (await later.GetFromJsonAsync($"api/v1/drafts/{draft.Id}", CowlookJsonContext.Default.Draft, _token))!;
         Assert.Equal((draft.Html, draft.Subject), (kept.Html, kept.Subject));
-        var file = Path.Combine(server.DirectoryOf(second), "files", $"{user.Account.AccountId.Value:N}", $"{Assert.Single(kept.Attachments).Id:N}");
+        var file = Path.Combine(server.DirectoryOf(second), "data", "files", $"{user.Account.AccountId.Value:N}", $"{Assert.Single(kept.Attachments).Id:N}");
         Assert.Equal([1, 2, 3], await File.ReadAllBytesAsync(file, _token));
         var held = (await later.GetFromJsonAsync("api/v1/outbox", CowlookJsonContext.Default.OutboxList, _token))!.Items.Single(item => item.Id == waiting.Id);
         Assert.Equal(SendStates.Unknown, held.State);
@@ -166,7 +166,7 @@ public sealed class BackupTests(CowlookServer server)
 
     private async Task DownloadFilesAsync(string source, string target)
     {
-        foreach (var file in (await ExecuteAsync("find", $"{source}/files", $"{source}/spool", "-type", "f")).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var file in (await ExecuteAsync("find", $"{source}/data/files", $"{source}/data/spool", "-type", "f")).Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             var path = Path.Combine(target, Path.GetRelativePath(source, file));
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);

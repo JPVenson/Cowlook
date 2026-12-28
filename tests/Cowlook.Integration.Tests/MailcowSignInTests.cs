@@ -195,7 +195,7 @@ public sealed class MailcowSignInTests(CowlookServer server) : IAsyncLifetime
         var account = Assert.Single(await _host.Services.InScopeAsync(null, services => services.GetRequiredService<IAccountRepository>().ListScopesByBackEndAsync("mailcow", _token)));
         var operation = await AddOperationAsync(account);
         var root = server.DirectoryOf(_database);
-        string[] left = [$"cache/messages/{account.AccountId.Value:N}/{Guid.NewGuid():N}.eml", $"files/{account.AccountId.Value:N}/{Guid.NewGuid():N}", $"spool/{operation:N}.eml"];
+        string[] left = [$"data/cache/messages/{account.AccountId.Value:N}/{Guid.NewGuid():N}.eml", $"data/files/{account.AccountId.Value:N}/{Guid.NewGuid():N}", $"data/spool/{operation:N}.eml"];
         foreach (var path in left.Select(path => Path.Combine(root, path)))
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -219,7 +219,7 @@ public sealed class MailcowSignInTests(CowlookServer server) : IAsyncLifetime
         using var browser = await SignInAsync();
         await SynchronizeAsync();
         var account = Assert.Single(await _host.Services.InScopeAsync(null, services => services.GetRequiredService<IAccountRepository>().ListScopesByBackEndAsync("mailcow", _token)));
-        var file = Path.Combine(server.DirectoryOf(_database), "cache", "messages", $"{account.AccountId.Value:N}", $"{Guid.NewGuid():N}.eml");
+        var file = Path.Combine(server.DirectoryOf(_database), "data", "cache", "messages", $"{account.AccountId.Value:N}", $"{Guid.NewGuid():N}.eml");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         await File.WriteAllTextAsync(file, "Private", _token);
         _mailcow.Mailboxes.Remove(Alice);

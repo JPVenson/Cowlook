@@ -15,7 +15,7 @@ internal sealed partial class MessageCache(
     private static readonly TimeSpan Interval = TimeSpan.FromHours(1);
 
     /// <summary>One directory for each account, one file for each message.</summary>
-    public string DirectoryPath { get; } = Path.Combine(storage.RootDirectory, "cache", "messages");
+    public string DirectoryPath { get; } = Path.Combine(storage.DataDirectory, "cache", "messages");
 
     /// <summary>Opens the message, fetching it first if it is not here. On a full disk it is fetched each time and not kept.</summary>
     /// <param name="fetch">Writes the message into the stream it gets.</param>

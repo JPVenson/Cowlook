@@ -51,7 +51,7 @@ backup() (
     schema=$(query 'SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 1')
     pg_dump --format=custom --data-only --strict-names --schema=core --schema=audit --file="$staging/database.dump"
     present=()
-    for directory in files spool; do [[ ! -d "$root/$directory" ]] || present+=("$directory"); done
+    for directory in data/files data/spool; do [[ ! -d "$root/$directory" ]] || present+=("$directory"); done
 
     # A file that disappears while it is read was sent or removed. That is no reason to have no backup (exit code 1).
     status=0

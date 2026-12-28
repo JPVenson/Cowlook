@@ -11,7 +11,7 @@ internal sealed partial class StorageGuard(StorageOptions storage, IDiskSpace di
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
 
     // The root file system of a container shows the disk that also holds the volume of the database.
-    private readonly string[] _directories = [storage.RootDirectory, "/"];
+    private readonly string[] _directories = [storage.DataDirectory, "/"];
     private readonly Lock _gate = new();
     private bool _isUnreadable;
 

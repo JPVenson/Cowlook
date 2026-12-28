@@ -28,6 +28,7 @@ internal sealed class FileChecks(
         {
             CheckSecret(options.Storage.PasswordFile);
             CheckKeyRing(options.KeyRing);
+            CheckDirectory(options.Storage.DataDirectory);
             CheckFreeSpace(options.Storage);
         }
     }
@@ -135,7 +136,7 @@ internal sealed class FileChecks(
     {
         try
         {
-            var free = new DriveInfo(storage.RootDirectory).AvailableFreeSpace;
+            var free = new DriveInfo(storage.DataDirectory).AvailableFreeSpace;
             if (free < storage.MinFreeSpace)
             {
                 reader.Warn("CFG435", "Cowlook:Storage:MinFreeSpace", $"only {free >> 30} GiB are free, so nothing will be cached");

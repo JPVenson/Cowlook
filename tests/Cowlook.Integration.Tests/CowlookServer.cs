@@ -167,6 +167,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         {
             services.ConfigureDbContext<CowlookDbContext>(options => options.AddInterceptors(new OwnerConditionInterceptor()));
             services.AddSingleton<IDiskSpace, FakeDisk>();
+            services.AddSingleton<TimeProvider>(new SteadyClock());
 
             // All servers of a run have one root directory, so they would fight for the socket. Processes of their own test it.
             services.Remove(services.Single(service => service.ImplementationType == typeof(ManagementListener)));

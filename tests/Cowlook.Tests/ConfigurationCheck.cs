@@ -39,7 +39,7 @@ internal sealed class ConfigurationCheck : IDisposable
     public ConfigurationCheck()
     {
         Root = Path.Combine(AppContext.BaseDirectory, $"installation-{Guid.NewGuid():N}");
-        foreach (var directory in new[] { "config", "keys", "secrets" })
+        foreach (var directory in new[] { "config", "data", "keys", "secrets" })
         {
             Directory.CreateDirectory(Path.Combine(Root, directory));
         }

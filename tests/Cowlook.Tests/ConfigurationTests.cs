@@ -250,6 +250,12 @@ public sealed class ConfigurationTests : IDisposable
         Assert.False(_check.Run(out _));
         Assert.Equal("CFG420", Assert.Single(_check.Errors).Code);
 
+        // Without it nobody could attach a file or send a message, and that would show only then.
+        Directory.CreateDirectory(Path.Combine(_check.Root, "keys"));
+        Directory.Delete(Path.Combine(_check.Root, "data"));
+        Assert.False(_check.Run(out _));
+        Assert.Equal(("CFG420", $"{_check.Root}/data"), (Assert.Single(_check.Errors).Code, _check.Errors.Single().Key));
+
         void WriteCertificate(int days, string password)
         {
             using var key = RSA.Create(2048);

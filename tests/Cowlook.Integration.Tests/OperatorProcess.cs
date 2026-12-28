@@ -16,7 +16,7 @@ internal sealed class OperatorProcess : IDisposable
     public OperatorProcess(CowlookServer server, string database, string root, string environment = "Development")
     {
         var (connectionString, password) = server.GetAccess(database);
-        foreach (var directory in new[] { "secrets", "keys" })
+        foreach (var directory in new[] { "secrets", "keys", "data" })
         {
             Directory.CreateDirectory(Path.Combine(root, directory));
         }

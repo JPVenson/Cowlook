@@ -7,10 +7,10 @@ namespace Cowlook.Server.Services.Compose;
 internal sealed class ComposeFiles(StorageOptions storage)
 {
     /// <summary>One directory for each account, one file for each upload.</summary>
-    public string FilesPath { get; } = Path.Combine(storage.RootDirectory, "files");
+    public string FilesPath { get; } = Path.Combine(storage.DataDirectory, "files");
 
     /// <summary>Messages on their way out, named after their operation.</summary>
-    public string SpoolPath { get; } = Path.Combine(storage.RootDirectory, "spool");
+    public string SpoolPath { get; } = Path.Combine(storage.DataDirectory, "spool");
 
     public string PathOfAttachment(AccountId account, Guid id) => Path.Combine(FilesPath, account.Value.ToString("N"), id.ToString("N"));
 

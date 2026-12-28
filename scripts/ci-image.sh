@@ -48,7 +48,7 @@ check_image() (
         --env Cowlook__BackEnds__mailcow__Type=mailcow --env Cowlook__BackEnds__mailcow__Hostname=mail.invalid \
         --env Cowlook__BackEnds__mailcow__OAuth2__ClientId=image-check \
         --network "$network" --volume "$secrets:/opt/cowlook/secrets:ro" \
-        --tmpfs /opt/cowlook/keys:uid=1654,gid=1654,mode=700 \
+        --tmpfs /opt/cowlook/keys:uid=1654,gid=1654,mode=700 --tmpfs /opt/cowlook/data:uid=1654,gid=1654,mode=700 \
         --publish 127.0.0.1::8080 "cowlook:$tag")
     trap 'docker rm --force "$container" >/dev/null' EXIT
     [[ $(docker inspect --format '{{.Config.User}}' "$container") == 1654:1654 ]]
