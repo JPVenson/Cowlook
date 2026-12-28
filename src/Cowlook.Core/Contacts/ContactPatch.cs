@@ -1,0 +1,26 @@
+using Cowlook.Core.Calendar;
+
+namespace Cowlook.Core.Contacts;
+
+/// <summary>The fields of a contact that change. A member that is null leaves its field alone.</summary>
+public sealed record ContactPatch
+{
+    public string? DisplayName { get; init; }
+
+    public Change<ContactName?>? Name { get; init; }
+
+    /// <summary>The whole list. Entries that did not change keep their line.</summary>
+    public IReadOnlyList<ContactEmail>? Emails { get; init; }
+
+    /// <summary>The whole list. Entries that did not change keep their line.</summary>
+    public IReadOnlyList<ContactPhone>? Phones { get; init; }
+
+    public Change<ContactOrganization?>? Organization { get; init; }
+
+    public Change<string?>? JobTitle { get; init; }
+
+    public Change<string?>? Note { get; init; }
+
+    /// <summary>Removes the picture.</summary>
+    public bool RemovePhoto { get; init; }
+}

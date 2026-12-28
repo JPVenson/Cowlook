@@ -1,0 +1,53 @@
+using NodaTime;
+
+namespace Cowlook.Core.Calendar;
+
+/// <summary>
+/// Changes the text of a calendar resource. Only the lines an edit touches change, apart from the time stamps and the
+/// sequence number of the changed components. All methods are pure and throw <see cref="CalendarEditException"/> if the
+/// content does not allow the edit. An edit that changes nothing returns the text it was given.
+/// </summary>
+public interface ICalendarObjectEditor
+{
+    string CreateEvent(EventDraft draft, EditContext context);
+
+    /// <summary>Changes a single event or a whole series.</summary>
+    string UpdateEvent(string raw, EventPatch patch, ExceptionHandling exceptions, EditContext context);
+
+    /// <summary>Changes one occurrence. It becomes an exception of the series.</summary>
+    string UpdateEventOccurrence(string raw, string occurrenceKey, EventPatch patch, EditContext context);
+
+    /// <summary>
+    /// "This and all following": ends the series before the occurrence and starts a new one with it. The exception of the
+    /// chosen occurrence, if there is one, is given up in favour of the new series.
+    /// </summary>
+    SplitSeriesResult SplitEventSeries(
+        string raw, string occurrenceKey, string newUid, EventPatch patch, ExceptionHandling exceptions, EditContext context);
+
+    string CreateTask(TaskDraft draft, EditContext context);
+
+    /// <summary>Changes a single task or a whole series.</summary>
+    string UpdateTask(string raw, TaskPatch patch, ExceptionHandling exceptions, EditContext context);
+
+    /// <summary>Changes one occurrence of a recurring task, for example when it is done.</summary>
+    string UpdateTaskOccurrence(string raw, string occurrenceKey, TaskPatch patch, EditContext context);
+
+    /// <returns>The new text, or null if nothing is left and the resource has to be deleted.</returns>
+    string? DeleteOccurrence(string raw, string occurrenceKey, EditContext context);
+
+    /// <summary>Deletes an occurrence and all following ones.</summary>
+    /// <returns>The new text, or null if nothing is left and the resource has to be deleted.</returns>
+    string? TruncateSeries(string raw, string occurrenceKey, EditContext context);
+
+    /// <summary>
+    /// Sets the answer of one attendee, of the user as well as of somebody who replied by mail. Every other line stays as
+    /// the organiser wrote it.
+    /// </summary>
+    /// <param name="occurrenceKey">Null for a single event or the whole series with all its exceptions.</param>
+    string SetResponse(string raw, string? occurrenceKey, string attendeeAddress, ResponseStatus response, EditContext context);
+
+    /// <summary>
+    /// Turns floating times into times of the given zone. SOGo needs this, because it would store them as UTC.
+    /// </summary>
+    string ResolveFloatingTimes(string raw, DateTimeZone zone);
+}

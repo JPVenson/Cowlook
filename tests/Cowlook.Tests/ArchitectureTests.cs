@@ -55,7 +55,7 @@ public sealed partial class ArchitectureTests
     public void Core_knows_neither_the_web_nor_the_database()
     {
         Assert.All(typeof(IUnitOfWork).Assembly.GetReferencedAssemblies(), reference => Assert.True(
-            reference.Name is "Cowlook.Contracts" || reference.Name!.StartsWith("System", StringComparison.Ordinal), reference.Name));
+            reference.Name is "Cowlook.Contracts" or "NodaTime" || reference.Name!.StartsWith("System", StringComparison.Ordinal), reference.Name));
     }
 
     [Fact]

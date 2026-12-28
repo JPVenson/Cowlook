@@ -1,0 +1,39 @@
+namespace Cowlook.Core.Calendar;
+
+/// <summary>What can be done with one calendar (architecture/09, 3.3). The user interface hides the rest.</summary>
+[Flags]
+public enum CalendarCapabilities : long
+{
+    None = 0,
+
+    /// <summary>Create, change and delete events and tasks.</summary>
+    WriteEvents = 1 << 0,
+
+    /// <summary>Rename and delete the calendar.</summary>
+    ManageCalendar = 1 << 1,
+
+    /// <summary>The server stores a free colour.</summary>
+    ServerColor = 1 << 2,
+
+    FloatingTimes = 1 << 3,
+
+    /// <summary>Any rule. Without it only the six patterns of the editor.</summary>
+    FreeFormRecurrence = 1 << 4,
+
+    ExtraDates = 1 << 5,
+    EmailReminders = 1 << 6,
+    ShowAsExtended = 1 << 7,
+    Classification = 1 << 8,
+    Categories = 1 << 9,
+
+    /// <summary>Off if nobody would send the invitations, and in calendars of other users (D-96).</summary>
+    Attendees = 1 << 10,
+
+    FreeBusyLookup = 1 << 11,
+    Attachments = 1 << 12,
+    ProposeNewTime = 1 << 13,
+    HtmlDescription = 1 << 14,
+    ServerReminderState = 1 << 15,
+    SchedulingMessage = 1 << 16,
+    Sharing = 1 << 17
+}

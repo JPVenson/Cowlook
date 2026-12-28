@@ -260,6 +260,9 @@ public sealed class ImapMailStoreTests(CowlookServer server)
     public async Task Waiting_ends_with_the_next_message_or_with_its_limit()
     {
         await using var store = await Mail.ConnectAsync(_me);
+
+        // The first call only begins to watch. What came before it was not seen, so it counts as a change.
+        Assert.True(await store.WaitForChangeAsync(TimeSpan.FromSeconds(20), _token));
         Assert.False(await store.WaitForChangeAsync(TimeSpan.FromMilliseconds(200), _token));
         var wait = store.WaitForChangeAsync(TimeSpan.FromSeconds(20), _token);
         await Mail.DeliverAsync(_me, "INBOX", MailServer.Letter("one"));

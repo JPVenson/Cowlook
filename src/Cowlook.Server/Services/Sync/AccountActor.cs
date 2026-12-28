@@ -285,10 +285,10 @@ internal sealed partial class AccountActor : IAsyncDisposable
             try
             {
                 await using var store = await OpenAsync();
-                RequestSync();
                 pause = ShortestPause;
                 while (true)
                 {
+                    // The first call returns at once, after the connection has begun to see changes.
                     await store.WaitForChangeAsync(WatchInterval, _stop.Token);
                     _stop.Token.ThrowIfCancellationRequested();
                     RequestSync();

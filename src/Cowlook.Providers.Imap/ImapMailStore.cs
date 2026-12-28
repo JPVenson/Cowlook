@@ -320,7 +320,9 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
         var folder = _client.Inbox ?? throw new BackEndRefusedException("The server has no inbox.");
         if (!folder.IsOpen)
         {
+            // What came before this moment was not seen here, so the caller has to look.
             await folder.OpenAsync(FolderAccess.ReadOnly, CancellationToken.None);
+            return true;
         }
 
         // Ending the wait by its own token keeps the connection usable.

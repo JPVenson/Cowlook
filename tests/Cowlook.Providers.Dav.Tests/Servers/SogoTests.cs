@@ -1,0 +1,136 @@
+using Cowlook.Core.Calendar;
+using Cowlook.Core.Contacts;
+using Cowlook.Core.Providers;
+using Cowlook.Providers.Dav.Contacts;
+using Cowlook.Providers.Dav.Protocol;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace Cowlook.Providers.Dav.Tests.Servers;
+
+/// <summary>The SOGo dialect against mailcow (part of spike G4).</summary>
+[Trait("Category", "Server")]
+[Collection(SogoServer.Name)]
+public sealed class SogoTests : IDisposable
+{
+    private const string User = "any@rig.test";
+
+    private readonly TestServer _server = TestServer.Sogo();
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private ServerContract Contract => new(_server, User, TestServer.RigPassword);
+
+    public void Dispose() => _server.Dispose();
+
+    [Fact]
+    public Task Calendars_are_created_renamed_and_deleted() => Contract.CalendarsAreManagedAsync();
+
+    [Fact]
+    public Task Events_are_written_although_SOGo_ignores_preconditions() => Contract.EventsAreWrittenWithPreconditionsAsync();
+
+    [Fact]
+    public Task Changes_are_found_with_tags_and_versions() => Contract.ChangesAreFoundAsync();
+
+    [Fact]
+    public Task Ranges_are_queried() => Contract.RangesAreQueriedAsync();
+
+    [Fact]
+    public Task Tasks_are_written() => Contract.TasksAreWrittenAsync();
+
+    [Fact]
+    public Task Series_survive_the_server() => Contract.SeriesSurviveTheServerAsync();
+
+    [Fact]
+    public Task Contacts_are_written() => Contract.ContactsAreWrittenAsync();
+
+    [Fact]
+    public async Task The_default_calendar_takes_invitations_and_cannot_be_deleted()
+    {
+        var calendars = _server.Open(User, TestServer.RigPassword).Calendars;
+        var info = await calendars.GetInfoAsync(Token);
+        Assert.Equal(new(SchedulingMode.Server, SchedulingMode.Server), info.Scheduling);
+        Assert.Equal([User], info.OrganizerAddresses);
+        var personal = Assert.Single(await calendars.ListCalendarsAsync(Token), item => item.Key.EndsWith("/personal/", StringComparison.Ordinal));
+        Assert.Equal((CalendarAccess.Owner, CalendarKind.Own, User), (personal.Access, personal.Kind, personal.OwnerAddress));
+        Assert.True(personal.Capabilities.HasFlag(CalendarCapabilities.Attendees | CalendarCapabilities.WriteEvents));
+        Assert.False(personal.Capabilities.HasFlag(CalendarCapabilities.ManageCalendar));
+        Assert.False(personal.Capabilities.HasFlag(CalendarCapabilities.FloatingTimes));
+    }
+
+    [Fact]
+    public async Task The_directory_of_the_domain_can_be_copied()
+    {
+        var contacts = _server.Open(User, TestServer.RigPassword).Contacts;
+        var directory = Assert.Single(await contacts.ListAddressBooksAsync(Token), book => book.Kind == AddressBookKind.Directory);
+        Assert.False(directory.IsWritable);
+        var cache = new MemoryCache();
+        await cache.SyncAsync(contacts, directory.Key);
+        var people = cache.Objects.Values.Select(item => new ContactCardParser().Parse(item.Raw, ParseLimits.Stored).Contact!).ToList();
+        Assert.Contains(people, person => person.DisplayName == "Andy Any" && person.Emails[0].Address == User);
+
+        // It has no tag, but its versions are stable.
+        var again = await cache.SyncAsync(contacts, directory.Key);
+        Assert.Equal((0, 0), (again.Upserts.Count, again.Removed.Count));
+    }
+
+    [Fact]
+    public Task A_second_object_with_the_same_uid_is_found_and_not_written() => Contract.InCalendarAsync(async calendar =>
+    {
+        var calendars = _server.Open(User, TestServer.RigPassword).Calendars;
+        var uid = Guid.NewGuid().ToString("D");
+        var raw = Samples.Editor.CreateEvent(new() { Uid = uid, Start = Samples.Day(2027, 1, 4), End = Samples.Day(2027, 1, 5) }, Samples.Context);
+        var first = await calendars.CreateAsync(new(calendar.Key, uid, PayloadFormat.ICalendar, raw), Token);
+        var second = await calendars.CreateAsync(new(calendar.Key, "other", PayloadFormat.ICalendar, raw), Token);
+        Assert.Equal((WriteOutcome.AlreadyExists, first.Current), (second.Outcome, second.Current));
+    });
+
+    [Fact]
+    public Task Nothing_is_sent_that_SOGo_would_damage() => Contract.InCalendarAsync(async calendar =>
+    {
+        var calendars = _server.Open(User, TestServer.RigPassword).Calendars;
+        var floating = Samples.Event("DTSTART:20270104T090000");
+        var refusal = await Assert.ThrowsAsync<ProviderException>(() => calendars.CreateAsync(new(calendar.Key, "f", PayloadFormat.ICalendar, floating), Token));
+        Assert.Equal(ProviderErrorKind.Rejected, refusal.Kind);
+        Assert.Empty((await calendars.FetchAsync(calendar.Key, [calendar.Key + "f.ics"], Token)).Objects);
+        var stored = await calendars.CreateAsync(new(calendar.Key, "f", PayloadFormat.ICalendar,
+            Samples.Editor.ResolveFloatingTimes(floating, NodaTime.DateTimeZoneProviders.Tzdb["Europe/Berlin"])), Token);
+        Assert.Equal("2027-01-04T09:00+01:00", Samples.Format(Samples.ReadEvent(stored.Current!.Raw).Start));
+    });
+
+    [Fact]
+    public Task Only_the_expected_lines_differ_after_SOGo_stored_an_object() => Contract.InCalendarAsync(async calendar =>
+    {
+        var calendars = _server.Open(User, TestServer.RigPassword).Calendars;
+        var uid = Guid.NewGuid().ToString("D");
+        var raw = Samples.Editor.CreateEvent(new()
+        {
+            Uid = uid,
+            Title = "Büro, lang genug, dass die Zeile gefaltet werden muss, weil sie mehr als 75 Oktette hat",
+            Start = Samples.In("Europe/Berlin", "2027-03-22T09:00"),
+            End = Samples.In("Europe/Berlin", "2027-03-22T10:00"),
+            Reminders = [new(null, NodaTime.Duration.FromMinutes(-15))]
+        }, Samples.Context);
+        var stored = await calendars.CreateAsync(new(calendar.Key, uid, PayloadFormat.ICalendar, raw), Token);
+        static string[] Lines(string text) => [.. text.Replace("\r\n ", "", StringComparison.Ordinal).Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal)];
+        Assert.Equal(["CLASS:PUBLIC"], Lines(stored.Current!.Raw).Except(Lines(raw)));
+        Assert.Empty(Lines(raw).Except(Lines(stored.Current.Raw)));
+    });
+
+    [Fact]
+    public async Task A_certificate_of_an_unknown_authority_is_refused()
+    {
+        using var client = new DavClient(new DavOptions { BaseUrl = _server.Options.BaseUrl }.Validate(), NullLogger<DavClient>.Instance);
+        var failure = await Assert.ThrowsAsync<ProviderException>(() => client.SendAsync(new("OPTIONS", "/SOGo/dav/"), new(User, "never sent"), Token));
+        Assert.Equal(ProviderErrorKind.TlsFailure, failure.Kind);
+    }
+
+    [Fact]
+    public async Task Another_account_cannot_be_named_in_a_key()
+    {
+        var calendars = _server.Open(User, TestServer.RigPassword).Calendars;
+        var refusal = await Assert.ThrowsAsync<ProviderException>(() =>
+            calendars.FetchAsync("/SOGo/dav/large@rig.test/Calendar/personal/", ["/SOGo/dav/large@rig.test/Calendar/personal/x.ics"], Token));
+        Assert.Equal(ProviderErrorKind.NotFound, refusal.Kind);
+    }
+}

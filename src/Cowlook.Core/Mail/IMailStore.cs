@@ -67,7 +67,10 @@ public interface IMailStore : IAsyncDisposable
     /// <summary>Deletes the folder with everything below it.</summary>
     Task DeleteFolderAsync(string path, CancellationToken cancellationToken);
 
-    /// <summary>Waits until something happens in the inbox, but not longer than the time given.</summary>
+    /// <summary>
+    /// Waits until something happens in the inbox, but not longer than the time given. The first call on a connection returns
+    /// true at once: it begins to watch, and what came before that is for the caller to find.
+    /// </summary>
     /// <returns>Whether something has happened.</returns>
     Task<bool> WaitForChangeAsync(TimeSpan limit, CancellationToken cancellationToken);
 }

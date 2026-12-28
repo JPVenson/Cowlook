@@ -1,0 +1,169 @@
+using Cowlook.Core.Calendar;
+using Cowlook.Core.Contacts;
+using Cowlook.Providers.Dav.Contacts;
+using Cowlook.Providers.Dav.Tests.Calendars;
+using NodaTime;
+using Xunit;
+
+namespace Cowlook.Providers.Dav.Tests.Contacts;
+
+public sealed class ContactCardTests
+{
+    private static readonly ContactCardParser Parser = new();
+    private static readonly ContactCardEditor Editor = new();
+
+    /// <summary>Version 3 as Apple's programs write it.</summary>
+    private static readonly string Version3 = Card("VERSION:3.0", "PRODID:-//Apple Inc.//macOS//EN", "N:Müller;Jörg;Karl,Heinz;Dr.;", "FN:Dr. Jörg Müller",
+        "NICKNAME:Jö", "ORG:ACME\\, Inc.;Development;Tools", "TITLE:Engineer", "item1.EMAIL;type=INTERNET;type=pref:joerg@example.org",
+        "item1.X-ABLabel:_$!<School>!$_", "EMAIL;TYPE=INTERNET,WORK:work@example.org", "TEL;TYPE=CELL,VOICE:+49 170 1", "TEL;FAX;WORK:+49 30 2",
+        "NOTE:Line 1\\nLine 2\\, end", "PHOTO;ENCODING=b;TYPE=JPEG:QUJDREVG", "X-SOCIALPROFILE;type=x:https://example.org/j", "item2.ADR;type=HOME:;;Street 1;Town;;1;",
+        "item2.X-ABADR:de", "CATEGORIES:Friends,Work", "UID:c1", "REV:2026-12-01T10:00:00Z");
+
+    private static readonly string Version4 = Card("VERSION:4.0", "UID:urn:uuid:4", "KIND:individual", "FN;PID=1.1:Ann Lee", "N:Lee;Ann;;;",
+        "EMAIL;PREF=1;TYPE=home:ann@example.org", "TEL;VALUE=uri;TYPE=\"cell,home\":tel:+1-555;ext=1", "PHOTO:data:image/png;base64,QUJDREVG", "REV:20261201T100000Z");
+
+    [Fact]
+    public void Version_3_is_read()
+    {
+        var contact = Read(Version3);
+        Assert.Equal(("c1", ContactKind.Person, "Dr. Jörg Müller", "Jö", "Engineer", "Line 1\nLine 2, end"),
+            (contact.Uid, contact.Kind, contact.DisplayName, contact.Nickname, contact.JobTitle, contact.Note));
+        Assert.Equal(new ContactName("Müller", "Jörg", "Karl, Heinz", "Dr.", null), contact.Name);
+        Assert.Equal([new("joerg@example.org", ContactValueUse.Other, true, "School"), new ContactEmail("work@example.org", ContactValueUse.Work)], contact.Emails);
+        Assert.Equal([new("+49 170 1", PhoneKind.Mobile), new ContactPhone("+49 30 2", PhoneKind.Fax, ContactValueUse.Work)], contact.Phones);
+        Assert.Equal("ACME, Inc.", contact.Organization!.Name);
+        Assert.Equal(["Development", "Tools"], contact.Organization.Units);
+        Assert.Equal(new ContactPhoto(null, "image/jpeg", 6), contact.Photo);
+        Assert.Equal("ABCDEF"u8.ToArray(), Parser.ReadPhoto(Version3, ParseLimits.Stored));
+        Assert.Equal(["Friends", "Work"], contact.Categories);
+        Assert.Equal(Instant.FromUtc(2026, 12, 1, 10, 0), contact.LastModifiedAt);
+    }
+
+    [Fact]
+    public void Version_4_is_read()
+    {
+        var contact = Read(Version4);
+        Assert.Equal(("Ann Lee", new ContactName("Lee", "Ann", null, null, null)), (contact.DisplayName, contact.Name));
+        Assert.Equal([new ContactEmail("ann@example.org", ContactValueUse.Home, true)], contact.Emails);
+        Assert.Equal([new ContactPhone("+1-555", PhoneKind.Mobile, ContactValueUse.Home)], contact.Phones);
+        Assert.Equal(new ContactPhoto(null, "image/png", 6), contact.Photo);
+        Assert.Equal("ABCDEF"u8.ToArray(), Parser.ReadPhoto(Version4, ParseLimits.Stored));
+        Assert.Equal(Instant.FromUtc(2026, 12, 1, 10, 0), contact.LastModifiedAt);
+    }
+
+    [Theory]
+    [InlineData("PHOTO;VALUE=uri:https://example.org/p.jpg", "https://example.org/p.jpg")]
+    [InlineData("PHOTO:file:///etc/passwd", null)]
+    [InlineData("PHOTO;ENCODING=b:!!!", null)]
+    [InlineData("PHOTO:data:nonsense", null)]
+    public void A_photo_is_a_web_link_or_nothing(string line, string? uri)
+    {
+        var text = Card("VERSION:3.0", "FN:X", line);
+        Assert.Equal(uri, Read(text).Photo!.Uri);
+        Assert.Null(Parser.ReadPhoto(text, ParseLimits.Stored));
+    }
+
+    [Fact]
+    public void Distribution_lists_have_members()
+    {
+        var sogo = Read("BEGIN:VLIST\r\nUID:l1\r\nVERSION:1.0\r\nFN:Team\r\nCARD;EMAIL=joerg@example.org;FN=Joerg:c1.vcf\r\nEND:VLIST");
+        Assert.Equal((ContactKind.List, "Team"), (sogo.Kind, sogo.DisplayName));
+        Assert.Equal([new ContactMember("joerg@example.org", "Joerg", "c1.vcf")], sogo.Members);
+        var standard = Read(Card("VERSION:4.0", "KIND:group", "FN:All", "MEMBER:urn:uuid:4", "MEMBER:mailto:x@example.org"));
+        Assert.Equal([new ContactMember(null, null, "4"), new ContactMember("x@example.org", null, null)], standard.Members);
+        Assert.Equal(ContactKind.List, Read(Card("VERSION:3.0", "X-ADDRESSBOOKSERVER-KIND:group", "FN:Old")).Kind);
+        Assert.Throws<FormatException>(() => Editor.Update("BEGIN:VLIST\r\nEND:VLIST", new() { DisplayName = "x" }, Samples.Now));
+    }
+
+    [Theory]
+    [InlineData("N:Lee;Ann;;;", "Ann Lee")]
+    [InlineData("ORG:ACME", "ACME")]
+    [InlineData("EMAIL:x@example.org", "x@example.org")]
+    [InlineData("TEL:123", "123")]
+    [InlineData("X-A:1", "")]
+    public void A_name_is_found_somewhere(string line, string expected) => Assert.Equal(expected, Read(Card("VERSION:3.0", line)).DisplayName);
+
+    [Fact]
+    public void Unreadable_text_is_reported()
+    {
+        Assert.Equal(new(ParseStatus.Failed, null), Parser.Parse("nonsense", ParseLimits.Stored));
+        Assert.Equal(new(ParseStatus.Failed, null), Parser.Parse(Samples.Event("DTSTART:20270104"), ParseLimits.Stored));
+        Assert.Equal(new(ParseStatus.TooLarge, null), Parser.Parse(Version3, new(10, 10, 10, 10, 10)));
+    }
+
+    [Fact]
+    public void An_edit_without_a_difference_returns_the_same_text()
+    {
+        foreach (var text in new[] { Version3, Version4 })
+        {
+            var contact = Read(text);
+            Assert.Same(text, Editor.Update(text, new()
+            {
+                DisplayName = contact.DisplayName,
+                Name = contact.Name,
+                Emails = contact.Emails,
+                Phones = contact.Phones,
+                Organization = contact.Organization,
+                JobTitle = contact.JobTitle,
+                Note = contact.Note
+            }, Samples.Now));
+        }
+    }
+
+    [Fact]
+    public void Edits_change_their_own_lines()
+    {
+        AssertUpdate(Version3, new() { DisplayName = "Jörg", Note = new(null), JobTitle = "Head, Tools" },
+            "-FN:Dr. Jörg Müller", "+FN:Jörg", "-TITLE:Engineer", "+TITLE:Head\\, Tools", "-NOTE:Line 1\\nLine 2\\, end");
+        AssertUpdate(Version3, new() { Name = new(new ContactName("Müller-Lüdenscheidt", "Jörg", null, null, null)), Organization = new(null), RemovePhoto = true },
+            "-N:Müller;Jörg;Karl,Heinz;Dr.;", "+N:Müller-Lüdenscheidt;Jörg;;;", "-ORG:ACME\\, Inc.;Development;Tools", "-PHOTO;ENCODING=b;TYPE=JPEG:QUJDREVG");
+        AssertUpdate(Version3, new() { Emails = [new("work@example.org", ContactValueUse.Home), new("new@example.org", ContactValueUse.Work, true, "Club")] },
+            "-item1.EMAIL;type=INTERNET;type=pref:joerg@example.org", "-item1.X-ABLabel:_$!<School>!$_", "-EMAIL;TYPE=INTERNET,WORK:work@example.org",
+            "+EMAIL;TYPE=INTERNET,HOME:work@example.org", "+item1.EMAIL;TYPE=INTERNET,WORK,PREF:new@example.org", "+item1.X-ABLabel:Club");
+        AssertUpdate(Version4, new() { Emails = [new("ann@example.org", ContactValueUse.Work)], Phones = [new("+1-555", PhoneKind.Voice), new("7", PhoneKind.Mobile)] },
+            "-EMAIL;PREF=1;TYPE=home:ann@example.org", "-TEL;VALUE=uri;TYPE=\"cell,home\":tel:+1-555;ext=1", "+EMAIL;TYPE=work:ann@example.org",
+            "+TEL;VALUE=uri;TYPE=voice:tel:+1-555;ext=1", "+TEL;TYPE=cell:7");
+    }
+
+    [Theory]
+    [InlineData(ContactCardVersion.V3)]
+    [InlineData(ContactCardVersion.V4)]
+    public void A_new_contact_can_be_read_back(ContactCardVersion version)
+    {
+        var draft = new ContactDraft
+        {
+            Uid = "new",
+            DisplayName = "Lee, Ann",
+            Name = new("Lee", "Ann", null, null, "Jr."),
+            Emails = [new("ann@example.org", ContactValueUse.Work, true), new("a@example.org", Label: "Club")],
+            Phones = [new("+1 555", PhoneKind.Mobile, ContactValueUse.Home)],
+            Organization = new("ACME; Ltd.", ["Tools"]),
+            JobTitle = "Engineer",
+            Note = "a\nb"
+        };
+        var text = Editor.Create(draft, version, Samples.Now);
+        Assert.StartsWith($"BEGIN:VCARD\r\nVERSION:{(version == ContactCardVersion.V3 ? "3.0" : "4.0")}\r\n", text, StringComparison.Ordinal);
+        var contact = Read(text);
+        Assert.Equal((draft.Uid, draft.DisplayName, draft.Name, draft.JobTitle, draft.Note), (contact.Uid, contact.DisplayName, contact.Name, contact.JobTitle, contact.Note));
+        Assert.Equal(draft.Emails, contact.Emails);
+        Assert.Equal(draft.Phones, contact.Phones);
+        Assert.Equal(("ACME; Ltd.", "Tools"), (contact.Organization!.Name, contact.Organization.Units.Single()));
+        Assert.Equal(Samples.Now, contact.LastModifiedAt);
+    }
+
+    [Fact]
+    public void Version_3_always_has_a_name()
+    {
+        var draft = new ContactDraft { Uid = "x", DisplayName = "ACME" };
+        Assert.Contains("\r\nN:;;;;\r\n", Editor.Create(draft, ContactCardVersion.V3, Samples.Now), StringComparison.Ordinal);
+        Assert.DoesNotContain("\r\nN:", Editor.Create(draft, ContactCardVersion.V4, Samples.Now), StringComparison.Ordinal);
+    }
+
+    private static string Card(params string[] lines) => string.Join("\r\n", ["BEGIN:VCARD", .. lines, "END:VCARD", ""]);
+
+    private static Contact Read(string text) => Parser.Parse(text, ParseLimits.Stored).Contact!;
+
+    private static void AssertUpdate(string text, ContactPatch patch, params string[] expected) =>
+        Assert.Equal(expected.Order(StringComparer.Ordinal), TextDifference.Between(text, Editor.Update(text, patch, Samples.Now))
+            .Where(line => !line[1..].StartsWith("REV:", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+}
