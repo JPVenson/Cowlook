@@ -10,7 +10,10 @@
         }
         @if (Contacts.TargetBook is not null)
         {
-            <button class="cl-primary" data-cl-command="people.new" title="@Text["Person.New"]" @onclick="Created"><Icon Name="plus" /><span>@Text["Person.New"]</span></button>
+            <span class="cl-split">
+                <button class="cl-primary" data-cl-command="people.new" title="@Text["Person.New"]" @onclick="Created"><Icon Name="plus" /><span>@Text["Person.New"]</span></button>
+                <Menu Label="@Text["Person.NewMore"]" Icon="expand" Command="people.newMore" ButtonClass="cl-primary cl-split-more" Items="NewItems" />
+            </span>
         }
     </div>
     <div class="cl-contact-body">

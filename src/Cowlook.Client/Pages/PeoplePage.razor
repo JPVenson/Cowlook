@@ -4,7 +4,7 @@
 <NavigationLock ConfirmExternalNavigation="IsDirty" OnBeforeInternalNavigation="HoldAsync" />
 <div class="cl-columns @(IsDetailOpen ? "cl-reading" : "")">
     <aside class="cl-wide"><ContactBooks Select="id => GuardAsync(() => ShowAsync(id))" Shared="Share" SharedWanted="() => OpenShared(null)" /></aside>
-    <ContactList Opened="contact => GuardAsync(() => OpenAsync(contact))" Created="() => GuardAsync(Create)" @ref="list">
+    <ContactList Opened="contact => GuardAsync(() => OpenAsync(contact))" Created="() => GuardAsync(Create)" ListCreated="() => GuardAsync(CreateList)" @ref="list">
         <LeadingContent>
             <button class="cl-icon-button cl-narrow" data-cl-command="people.books" title="@Text["Person.ShowBooks"]" aria-label="@Text["Person.ShowBooks"]" @onclick="OpenBooks" @ref="booksButton"><Icon Name="menu" /></button>
         </LeadingContent>

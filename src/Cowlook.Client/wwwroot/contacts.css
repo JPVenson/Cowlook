@@ -40,6 +40,13 @@
 .cl-contact-form :is(input, select, textarea) { min-inline-size: 0; inline-size: 100%; padding: 8px 9px; color: var(--cl-text); font-size: 14px; background: var(--cl-alt); border: 1px solid var(--cl-border); border-radius: var(--cl-small); }
 .cl-contact-form input[aria-invalid] { border-color: var(--cl-danger); }
 .cl-contact-form textarea { resize: vertical; }
+/* One frame around everybody and the field, like the ones of the other fields. */
+.cl-contact-form .cl-people { flex-direction: column; align-items: stretch; gap: 4px; padding: 0; border: 0; }
+.cl-contact-form .cl-people-label { flex: none; padding: 0; font-size: 13px; }
+.cl-contact-form .cl-chips { padding: 3px 5px; background: var(--cl-alt); border: 1px solid var(--cl-border); border-radius: var(--cl-small); max-block-size: 260px; overflow: auto; }
+.cl-contact-form .cl-people.cl-focused .cl-chips { outline: 2px solid var(--cl-accent); }
+.cl-contact-form .cl-chips > input { inline-size: auto; padding: 5px 4px; border: 0; background: transparent; }
+.cl-contact-form > .cl-hint { margin: -10px 0 0; padding: 0; }
 .cl-form-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 14px; }
 .cl-contact-form fieldset { display: grid; justify-items: start; gap: 8px; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
 .cl-contact-form legend { padding: 0; margin-block-end: 6px; font-weight: 600; }

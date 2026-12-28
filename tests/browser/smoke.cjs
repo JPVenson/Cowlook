@@ -860,6 +860,33 @@ async function checkPeople(page, screenshot) {
     await command(page, "dialog.confirm").click();
     await person.waitFor({state: "detached"});
 
+    // A distribution list. Its members become contacts, and it gives a message everybody at once.
+    const list = page.locator(".cl-contact-row", {hasText: `Crew ${family}`});
+    await command(page, "people.newMore").click();
+    await command(page, "people.newList").click();
+    await page.locator(".cl-contact-form input").first().fill(`Crew ${family}`);
+    await page.locator("#cl-members").fill(`Ben ${family} <ben@example.org>, cleo.${family.toLowerCase()}@example.org, `);
+    await page.locator(".cl-contact-form .cl-chip").nth(1).waitFor();
+    await screenshot("people-list");
+    await command(page, "people.save").click();
+    await list.waitFor();
+    await page.locator('.cl-contact[aria-busy="false"] .cl-contact-members li').nth(1).waitFor();
+    await command(page, "people.edit").click();
+    await page.locator(".cl-contact-form .cl-chip", {hasText: "cleo."}).locator("button").click();
+    await command(page, "people.save").click();
+    await page.waitForFunction(() => document.querySelectorAll(".cl-contact-members li").length === 1);
+    await page.fill(".cl-search input", family.toLowerCase());
+    for (const name of [`Crew ${family}`, `Ben ${family}`, `cleo.${family.toLowerCase()}`]) {
+        const one = page.locator(".cl-contact-row", {hasText: name}).first();
+        await one.click();
+        await page.locator('.cl-contact[aria-busy="false"]', {hasText: name}).waitFor();
+        await command(page, "people.delete").click();
+        await command(page, "dialog.confirm").click();
+        await one.waitFor({state: "detached"});
+    }
+
+    await page.fill(".cl-search input", "");
+
     // An address book of one's own: made, renamed and deleted.
     const book = page.locator(".cl-folder", {hasText: `Club ${family}`});
     await command(page, "people.book.new").click();

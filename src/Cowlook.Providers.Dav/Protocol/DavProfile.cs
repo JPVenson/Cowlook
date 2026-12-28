@@ -48,6 +48,8 @@ internal sealed record DavProfile
     /// <summary>People share calendars by the requests of SOGo.</summary>
     public required bool HasSogoSharing { get; init; }
 
+    public required ContactListFormat ListFormat { get; init; }
+
     /// <summary>The version contacts are written in.</summary>
     public required ContactCardVersion CardVersion { get; init; }
 
@@ -70,6 +72,7 @@ internal sealed record DavProfile
         SendsMeetingMail = true,
         HasColorsWithAlpha = true,
         HasSogoSharing = true,
+        ListFormat = ContactListFormat.SogoList,
         CardVersion = ContactCardVersion.V3,
         RefusesOtherCardVersions = true
     };
@@ -87,6 +90,7 @@ internal sealed record DavProfile
         SendsMeetingMail = false,
         HasColorsWithAlpha = false,
         HasSogoSharing = false,
+        ListFormat = ContactListFormat.Card,
         CardVersion = ContactCardVersion.V3,
         RefusesOtherCardVersions = false
     };

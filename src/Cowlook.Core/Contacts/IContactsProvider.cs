@@ -8,6 +8,8 @@ public interface IContactsProvider : ICollectionProvider
     /// <summary>Null if the server lets nobody share.</summary>
     IContactsSharing? Sharing => null;
 
+    ContactListFormat ListFormat { get; }
+
     Task<IReadOnlyList<RemoteAddressBook>> ListAddressBooksAsync(CancellationToken cancellationToken);
 
     /// <summary>Makes an address book. A repeated request finds what the first one made.</summary>

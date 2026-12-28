@@ -392,10 +392,23 @@ public sealed class RigTests(CowlookServer server)
                 Assert.Equal(["Ropes Ltd", "Sails Ltd"], both.Items.Select(contact => contact.DisplayName));
             }
 
+            // A distribution list in the form of SOGo, which drops everybody without a contact in the same book.
+            var list = await SendAsync(mine, HttpMethod.Post, "contacts", new(Guid.CreateVersion7(), id, new(DisplayName: "Crew; all", Notes: "On deck",
+                Members: [new("Größe, Ann", "ann@example.org"), new(null, "ben@example.org")])), contract.ContactCreateRequest, contract.ContactDetail);
+            Assert.Equal(["Größe, Ann ann@example.org", "ben@example.org ben@example.org"], list.Members.Select(member => $"{member.Name} {member.Address}"));
+            Assert.All(list.Members, member => Assert.NotNull(member.ContactId));
+            list = await SendAsync(mine, HttpMethod.Patch, $"contacts/{list.Summary.ContactId}", new(DisplayName: "Crew", Members: [new(null, "ben@example.org"), new("Cleo", "cleo@example.org")]), contract.ContactChangeRequest, contract.ContactDetail);
+            Assert.Equal(("Crew", "On deck", 2), (list.Summary.DisplayName, list.Notes, list.Members.Count));
+            using (var refreshed = await theirs.PostAsync("api/v1/calendars/actions/refresh", null, _token))
+            {
+                var seen = Assert.Single((await SendAsync(theirs, HttpMethod.Post, "contacts/query", new([added.Id], Kind: "list"), contract.ContactQuery, contract.ContactWindow)).Items);
+                Assert.Equal(["ben@example.org", "cleo@example.org"], (await theirs.GetFromJsonAsync($"api/v1/contacts/{seen.ContactId}", contract.ContactDetail, _token))!.Members.Select(member => member.Address!));
+            }
+
             // Leaving takes it out of the list, and the book is still there.
             Assert.Equal(HttpStatusCode.NoContent, (await theirs.DeleteAsync($"api/v1/address-books/{added.Id}", _token)).StatusCode);
             Assert.DoesNotContain(await ListBooksAsync(theirs), book => book.Kind == "shared");
-            Assert.Equal(2, (await ListBooksAsync(mine)).Single(book => book.Id == id).ContactCount);
+            Assert.Equal(6, (await ListBooksAsync(mine)).Single(book => book.Id == id).ContactCount);
             using var removed = await mine.DeleteAsync($"api/v1/address-books/{id}/access?person={Uri.EscapeDataString(Colleague)}", _token);
             Assert.Equal("everybody", Assert.Single((await removed.Content.ReadFromJsonAsync(contract.AddressBookShareList, _token))!.Items).Kind);
         }

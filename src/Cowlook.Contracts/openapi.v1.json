@@ -20658,6 +20658,15 @@
           "removeBirthday": {
             "type": "boolean",
             "default": false
+          },
+          "members": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ContactMemberDraft"
+            }
           }
         }
       },
@@ -20880,6 +20889,15 @@
                 "$ref": "#/components/schemas/ContactBirthday"
               }
             ]
+          },
+          "members": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ContactMemberDraft"
+            }
           }
         }
       },
@@ -20942,6 +20960,25 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "ContactMemberDraft": {
+        "required": [
+          "name",
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "maxLength": 320,
+            "type": "string"
           }
         }
       },

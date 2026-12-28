@@ -1,3 +1,4 @@
+using Cowlook.Client.Components.Common;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -25,6 +26,9 @@ public sealed partial class ContactList : IAsyncDisposable
     [Parameter] public RenderFragment? LeadingContent { get; set; }
     [Parameter] public EventCallback<ContactSummary> Opened { get; set; }
     [Parameter] public EventCallback Created { get; set; }
+    [Parameter] public EventCallback ListCreated { get; set; }
+
+    private IReadOnlyList<MenuItem> NewItems => [new("people.newList", Text["Person.NewList"], () => ListCreated.InvokeAsync(), "people")];
 
     /// <summary>The same person stays the same row, wherever it stands.</summary>
     private static readonly IEqualityComparer<Entry> SamePerson =

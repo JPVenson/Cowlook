@@ -35,13 +35,50 @@ internal sealed class ContactCardEditor : IContactCardEditor
         return ContentDocument.Create(card).Write();
     }
 
+    public string CreateList(ContactListDraft draft, ContactListFormat format, ContactCardVersion version, Instant now)
+    {
+        var isSogo = format == ContactListFormat.SogoList;
+        var list = new ContentComponent(isSogo ? "VLIST" : "VCARD");
+        if (isSogo)
+        {
+            list.Add(ContentLine.CreateText("UID", draft.Uid));
+            list.Add(ContentLine.Create("VERSION", "1.0"));
+        }
+        else
+        {
+            list.Add(ContentLine.Create("VERSION", version == ContactCardVersion.V4 ? "4.0" : "3.0"));
+            list.Add(ContentLine.Create("PRODID", CalendarObject.ProductId));
+            list.Add(ContentLine.CreateText("UID", draft.Uid));
+
+            // Version 3 has no groups. This is what Apple writes, and most programs read it.
+            list.Add(ContentLine.Create(version == ContactCardVersion.V4 ? "KIND" : "X-ADDRESSBOOKSERVER-KIND", "group"));
+        }
+
+        Apply(list, new() { DisplayName = draft.DisplayName, Name = isSogo ? null : new(new ContactName(draft.DisplayName, null, null, null, null)), Note = new(draft.Note), Members = draft.Members });
+        if (!isSogo)
+        {
+            Stamp(list, now);
+        }
+
+        return ContentDocument.Create(list).Write();
+    }
+
     public string Update(string raw, ContactPatch patch, Instant now)
     {
         var document = ContentDocument.Read(raw, ParseLimits.Stored, out _);
-        var card = document?.Root.Components.FirstOrDefault(component => component.Name == "VCARD")
-            ?? throw new FormatException("The text is no contact.");
+        var card = document?.Root.Components.FirstOrDefault(ContactCardReader.IsCard) ?? throw new FormatException("The text is no contact.");
+        if (ContactCardReader.ReadKind(card) == ContactKind.List)
+        {
+            // A list is called the same in both properties of a card.
+            patch = new() { DisplayName = patch.DisplayName, Note = patch.Note, Members = patch.Members };
+            if (patch.DisplayName is { } called && card.Name == "VCARD")
+            {
+                patch = patch with { Name = new(new ContactName(called, null, null, null, null)) };
+            }
+        }
+
         Apply(card, patch);
-        if (card.HasChanges())
+        if (card.HasChanges() && card.Name == "VCARD")
         {
             Stamp(card, now);
         }
@@ -125,12 +162,42 @@ internal sealed class ContactCardEditor : IContactCardEditor
 
         if (patch.Note is { } note)
         {
-            SetText(card, "NOTE", note.Value);
+            SetText(card, ContactCardReader.NoteOf(card), note.Value);
+        }
+
+        if (patch.Members is { } members)
+        {
+            UpdateMembers(card, members, isVersion4);
         }
 
         if (patch.RemovePhoto)
         {
             card.RemoveAll("PHOTO");
+        }
+    }
+
+    private static void UpdateMembers(ContentComponent list, IReadOnlyList<ContactMember> wanted, bool isVersion4)
+    {
+        var open = wanted.ToList();
+        foreach (var line in list.Lines.Where(ContactCardReader.IsMember).ToList())
+        {
+            var index = open.IndexOf(ContactCardReader.ReadMember(line));
+            if (index < 0)
+            {
+                list.Remove(line);
+            }
+            else
+            {
+                open.RemoveAt(index);
+            }
+        }
+
+        foreach (var member in open)
+        {
+            var line = list.Name != "VLIST" ? ContentLine.Create(isVersion4 ? "MEMBER" : "X-ADDRESSBOOKSERVER-MEMBER", member.Reference is { } uid ? $"urn:uuid:{uid}" : $"mailto:{member.Address}")
+                : ContentLine.Create("CARD", member.Reference!, [.. new[] { ("EMAIL", member.Address), ("FN", member.Name) }
+                    .Where(part => !string.IsNullOrEmpty(part.Item2)).Select(part => ContentParameter.Create(part.Item1, part.Item2!))]);
+            list.InsertAfter(list.Lines.LastOrDefault(ContactCardReader.IsMember) ?? list.Lines.LastOrDefault(), line);
         }
     }
 

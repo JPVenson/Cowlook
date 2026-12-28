@@ -37,7 +37,6 @@
   <data name="Person.ChangedAt" xml:space="preserve"><value>Last changed</value></data>
   <data name="Person.Members" xml:space="preserve"><value>Members</value></data>
   <data name="Person.MemberCount" xml:space="preserve"><value>{0} members</value></data>
-  <data name="Person.IsList" xml:space="preserve"><value>Distribution list. It can be read and deleted here, not changed.</value></data>
   <data name="Person.ReadOnly" xml:space="preserve"><value>This entry is read-only.</value></data>
   <data name="Person.Use.home" xml:space="preserve"><value>Private</value></data>
   <data name="Person.Use.work" xml:space="preserve"><value>Work</value></data>
@@ -98,4 +97,10 @@
   <data name="Person.RenameBook" xml:space="preserve"><value>Rename address book</value></data>
   <data name="Person.DeleteBook" xml:space="preserve"><value>Delete address book</value></data>
   <data name="Person.DeleteBookQuestion" xml:space="preserve"><value>“{0}” and everything in it (contacts: {1:N0}) will be deleted for good, on your other devices too.</value></data>
+  <data name="Person.NewMore" xml:space="preserve"><value>More to create</value></data>
+  <data name="Person.NewList" xml:space="preserve"><value>New distribution list</value></data>
+  <data name="Person.EditList" xml:space="preserve"><value>Edit distribution list</value></data>
+  <data name="Person.ListName" xml:space="preserve"><value>Name of the list</value></data>
+  <data name="Person.MembersHint" xml:space="preserve"><value>Whoever is not in this address book yet is added to it.</value></data>
+  <data name="Person.ListNeedsName" xml:space="preserve"><value>A list needs a name.</value></data>
 </root>

@@ -103,7 +103,27 @@ internal sealed class ContactService(
         }
 
         CheckWritable(book);
+        var account = new AccountScope(scope.PrincipalId, book.AccountId);
         var draft = request.Contact;
+        if (draft.Members is { } wantedMembers)
+        {
+            CheckMembers(wantedMembers, "/contact/members");
+            var title = Clean(draft.DisplayName) ?? throw GroupwareRefusedException.Invalid("/contact/displayName", "A list needs a name.");
+            if (draft with { DisplayName = null, Notes = null, Members = null } != new ContactDraft())
+            {
+                throw GroupwareRefusedException.Invalid("/contact", "A list has only a name, notes and members.");
+            }
+
+            await engine.RunAsync(account, async (providers, services) =>
+            {
+                var members = await FindMembersAsync(providers.Contacts, services, scope, account, book, wantedMembers, []);
+                await CreateAsync(providers.Contacts, services, account, book, request.Id,
+                    editor.CreateList(new(request.Id.ToString("D"), title, Clean(draft.Notes), members), providers.Contacts.ListFormat, book.Listed.CardVersion, Now()));
+                return true;
+            }, cancellationToken);
+            return await GetAsync(scope, request.Id, cancellationToken);
+        }
+
         var name = ToName(draft.Name);
         var displayName = Clean(draft.DisplayName) ?? MakeDisplayName(name, Clean(draft.Company), Clean(draft.Emails is [var first, ..] ? first.Address : null))
             ?? throw GroupwareRefusedException.Invalid("/contact/name", "A name, a company or an address is needed.");
@@ -120,16 +140,9 @@ internal sealed class ContactService(
             JobTitle = Clean(draft.JobTitle),
             Note = Clean(draft.Notes)
         }, book.Listed.CardVersion, Now());
-        var account = new AccountScope(scope.PrincipalId, book.AccountId);
         await engine.RunAsync(account, async (providers, services) =>
         {
-            var result = await providers.Contacts.CreateAsync(new(book.Listed.RemoteKey, request.Id.ToString("D"), PayloadFormat.VCard, raw), CancellationToken.None);
-            if (result.Current is not { } stored || (result.Outcome == WriteOutcome.AlreadyExists && indexer.Parse(stored.Raw)?.Uid != request.Id.ToString("D")))
-            {
-                throw new GroupwareRefusedException(ProblemCodes.AlreadyExists);
-            }
-
-            await StoreAsync(services, account, book.Id, new(request.Id), stored);
+            await CreateAsync(providers.Contacts, services, account, book, request.Id, raw);
             return true;
         }, cancellationToken);
         return await GetAsync(scope, request.Id, cancellationToken);
@@ -137,12 +150,15 @@ internal sealed class ContactService(
 
     public async Task<ContactDetail> ChangeAsync(PrincipalScope scope, Guid id, ContactChangeRequest request, string? ifMatch, CancellationToken cancellationToken)
     {
+        var members = request.Members is { } wantedMembers ? await FindMembersAsync(scope, new(id), wantedMembers, cancellationToken) : null;
         await WriteAsync(scope, new(id), ifMatch, raw =>
         {
             var old = indexer.Parse(raw) ?? throw new GroupwareRefusedException(ProblemCodes.ProviderRefused, "The stored contact is damaged.");
             if (old.Kind == Model.ContactKind.List)
             {
-                throw new GroupwareRefusedException(ProblemCodes.UnsupportedByAccount, "A distribution list cannot be changed here.");
+                return request with { DisplayName = null, Notes = null, Members = null } == new ContactChangeRequest()
+                    ? editor.Update(raw, new() { DisplayName = Clean(request.DisplayName), Note = GroupwareInput.ToChange(request.Notes), Members = members }, Now())
+                    : throw GroupwareRefusedException.Invalid("", "A list has only a name, notes and members.");
             }
 
             var name = request.Name is null ? null : ToName(request.Name);
@@ -220,9 +236,11 @@ internal sealed class ContactService(
         Clean(company) is null && Clean(department) is null ? null : new(Clean(company), Clean(department) is { } unit ? [unit] : []);
 
     private static IReadOnlyList<Model.ContactEmail> ToEmails(IReadOnlyList<ContactEmail> emails, string pointer) => [.. emails.Select((email, index) =>
-        email.Address.Trim() is var address && address.Contains('@', StringComparison.Ordinal) && !address.Any(sign => char.IsWhiteSpace(sign) || char.IsControl(sign))
+        email.Address.Trim() is var address && IsAddress(address)
             ? new Model.ContactEmail(address, GroupwareInput.ToValue<Model.ContactValueUse>(email.Use), email.IsPreferred, Clean(email.Label))
             : throw GroupwareRefusedException.Invalid($"{pointer}/{index}/address", "This is no mail address."))];
+
+    private static bool IsAddress(string text) => text.Contains('@', StringComparison.Ordinal) && !text.Any(sign => char.IsWhiteSpace(sign) || char.IsControl(sign));
 
     private static IReadOnlyList<Model.ContactPhone> ToPhones(IReadOnlyList<ContactPhone> phones) => [.. phones.Select(phone => new Model.ContactPhone(phone.Number.Trim(),
         GroupwareInput.ToValue<Model.PhoneKind>(phone.Kind), GroupwareInput.ToValue<Model.ContactValueUse>(phone.Use), phone.IsPreferred, Clean(phone.Label)))];
@@ -241,7 +259,7 @@ internal sealed class ContactService(
         var summary = contact.Summary;
         return new(contact.Id.Value, contact.AddressBookId.Value, contact.AccountId.Value, summary.Kind.ToName(), summary.DisplayName, summary.SortName,
             summary.Emails is [var email, ..] ? email : null, summary.Phone, summary.Company, summary.JobTitle, summary.Kind == Model.ContactKind.List ? summary.MemberCount : null,
-            summary.HasPhoto, book.Listed.IsWritable && summary.Kind != Model.ContactKind.List, GroupwareMapping.ToEtag(contact.Change));
+            summary.HasPhoto, book.Listed.IsWritable, GroupwareMapping.ToEtag(contact.Change));
     }
 
     private static async Task<ContactDto> FindAsync(IContactRepository repository, PrincipalScope scope, ContactId id, CancellationToken cancellationToken) =>
@@ -253,6 +271,83 @@ internal sealed class ContactService(
     {
         await services.GetRequiredService<GroupwareStore>().ChangeAsync(account, StateTypes.Contact, [book.Value], change => services.GetRequiredService<IContactRepository>()
             .ApplyAsync(account, book, [indexer.Index(stored, id)], [], change, null, CancellationToken.None), CancellationToken.None);
+    }
+
+    private async Task CreateAsync(Model.IContactsProvider provider, IServiceProvider services, AccountScope account, AddressBookDto book, Guid id, string raw)
+    {
+        var result = await provider.CreateAsync(new(book.Listed.RemoteKey, id.ToString("D"), PayloadFormat.VCard, raw), CancellationToken.None);
+        if (result.Current is not { } stored || (result.Outcome == WriteOutcome.AlreadyExists && indexer.Parse(stored.Raw)?.Uid != id.ToString("D")))
+        {
+            throw new GroupwareRefusedException(ProblemCodes.AlreadyExists);
+        }
+
+        await StoreAsync(services, account, book.Id, new(id), stored);
+    }
+
+    private async Task<IReadOnlyList<Model.ContactMember>> FindMembersAsync(PrincipalScope scope, ContactId id, IReadOnlyList<ContactMemberDraft> wanted, CancellationToken cancellationToken)
+    {
+        CheckMembers(wanted, "/members");
+        var list = await FindAsync(contacts, scope, id, cancellationToken);
+        if (indexer.Parse(list.Raw!) is not { Kind: Model.ContactKind.List } content)
+        {
+            throw GroupwareRefusedException.Invalid("/members", "Only a list has members.");
+        }
+
+        var book = await FindBookAsync(scope, list.AddressBookId.Value, cancellationToken);
+        CheckWritable(book);
+        var account = new AccountScope(scope.PrincipalId, list.AccountId);
+        return await engine.RunAsync(account, (providers, services) => FindMembersAsync(providers.Contacts, services, scope, account, book, wanted, content.Members), cancellationToken);
+    }
+
+    /// <summary>
+    /// The contacts of the book behind the addresses. SOGo keeps only members that are contacts of the same book, and a card names nobody else
+    /// either, so whoever is missing there is added.
+    /// </summary>
+    /// <param name="existing">Who is in the list. Members without an address cannot be named in the request and stay.</param>
+    private async Task<IReadOnlyList<Model.ContactMember>> FindMembersAsync(Model.IContactsProvider provider, IServiceProvider services, PrincipalScope scope, AccountScope account,
+        AddressBookDto book, IReadOnlyList<ContactMemberDraft> wanted, IReadOnlyList<Model.ContactMember> existing)
+    {
+        var repository = services.GetRequiredService<IContactRepository>();
+        var behind = await repository.FindMembersAsync(account, [.. existing.Select(ReferenceOf).OfType<string>()], CancellationToken.None);
+        var known = existing.Select(member => (Member: member, Address: member.Address ?? (ReferenceOf(member) is { } reference && behind.GetValueOrDefault(reference)?.Summary.Emails is [var first, ..] ? first : null))).ToList();
+        var members = known.Where(item => item.Address is null).Select(item => item.Member).ToList();
+        foreach (var person in wanted.DistinctBy(person => person.Address.Trim(), StringComparer.OrdinalIgnoreCase))
+        {
+            var address = person.Address.Trim();
+            if (known.Find(item => address.Equals(item.Address, StringComparison.OrdinalIgnoreCase)).Member is { } member)
+            {
+                members.Add(member);
+                continue;
+            }
+
+            var id = (await repository.ListAsync(scope, [book.Id], [SearchText.Fold(address)], null, 0, 20, CancellationToken.None))
+                .FirstOrDefault(contact => contact.Summary.Kind != Model.ContactKind.List && contact.Summary.Emails.Contains(address, StringComparer.OrdinalIgnoreCase))?.Id
+                ?? await AddPersonAsync(provider, services, account, book, Clean(person.Name), address);
+            var contact = await FindAsync(repository, scope, id, CancellationToken.None);
+            members.Add(provider.ListFormat == Model.ContactListFormat.SogoList
+                ? new(address, contact.Summary.DisplayName, Uri.UnescapeDataString(contact.RemoteKey[(contact.RemoteKey.LastIndexOf('/') + 1)..]))
+                : indexer.Parse(contact.Raw!)?.Uid is { } uid ? new(null, null, uid) : new(address, null, null));
+        }
+
+        return members;
+    }
+
+    private async Task<ContactId> AddPersonAsync(Model.IContactsProvider provider, IServiceProvider services, AccountScope account, AddressBookDto book, string? name, string address)
+    {
+        var id = Guid.CreateVersion7();
+        await CreateAsync(provider, services, account, book, id, editor.Create(new()
+        {
+            Uid = id.ToString("D"), DisplayName = name ?? address, Name = ToName(ContactName.Guess(name)), Emails = [new(address, Model.ContactValueUse.Other, IsPreferred: false, null)]
+        }, book.Listed.CardVersion, Now()));
+        return new(id);
+    }
+
+    private static void CheckMembers(IReadOnlyList<ContactMemberDraft> members, string pointer)
+    {
+        if (members.Index().FirstOrDefault(entry => !IsAddress(entry.Item.Address.Trim())) is { Item: not null } wrong)
+        {
+            throw GroupwareRefusedException.Invalid($"{pointer}/{wrong.Index}/address", "This is no mail address.");
+        }
     }
 
     /// <param name="edit">Makes the new text. Null deletes the contact.</param>

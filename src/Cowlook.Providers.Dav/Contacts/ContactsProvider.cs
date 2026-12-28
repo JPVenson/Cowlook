@@ -15,9 +15,14 @@ internal sealed class ContactsProvider(DavSession session, DavOptions options) :
 
     public IContactsSharing? Sharing => Session.Profile.HasSogoSharing ? new SogoBookSharing(Session, BookProperties, ReadAddressBook) : null;
 
+    public ContactListFormat ListFormat => Session.Profile.ListFormat;
+
     protected override PayloadFormat Format => PayloadFormat.VCard;
 
     protected override string Extension => ".vcf";
+
+    /// <summary>SOGo names its lists so.</summary>
+    protected override string ExtensionOf(string raw) => raw.StartsWith("BEGIN:VLIST", StringComparison.OrdinalIgnoreCase) ? ".vlf" : Extension;
 
     protected override string ContentType => "text/vcard; charset=utf-8";
 
@@ -96,13 +101,13 @@ internal sealed class ContactsProvider(DavSession session, DavOptions options) :
     {
         CheckSize(raw);
         var card = ContentDocument.Read(raw, ParseLimits.Stored, out var status)?.Root.Components.ToList();
-        if (status != ParseStatus.Ok || card is not [{ Name: "VCARD" }] || string.IsNullOrWhiteSpace(card[0].Find("UID")?.Value))
+        if (status != ParseStatus.Ok || card is not [{ Name: "VCARD" or "VLIST" }] || string.IsNullOrWhiteSpace(card[0].Find("UID")?.Value))
         {
             throw new ProviderException(ProviderErrorKind.Rejected, "The contact is damaged or has no UID.");
         }
 
         // SOGo would only change the number of the version and leave the rest as it is.
-        if (Session.Profile.RefusesOtherCardVersions && card[0].Find("VERSION")?.Value.Trim() != "3.0")
+        if (Session.Profile.RefusesOtherCardVersions && card[0].Name == "VCARD" && card[0].Find("VERSION")?.Value.Trim() != "3.0")
         {
             throw new ProviderException(ProviderErrorKind.Rejected, "The server takes only contacts of version 3.0.");
         }

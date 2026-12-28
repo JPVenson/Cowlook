@@ -74,7 +74,43 @@ public sealed class ContactCardTests
         var standard = Read(Card("VERSION:4.0", "KIND:group", "FN:All", "MEMBER:urn:uuid:4", "MEMBER:mailto:x@example.org"));
         Assert.Equal([new ContactMember(null, null, "4"), new ContactMember("x@example.org", null, null)], standard.Members);
         Assert.Equal(ContactKind.List, Read(Card("VERSION:3.0", "X-ADDRESSBOOKSERVER-KIND:group", "FN:Old")).Kind);
-        Assert.Throws<FormatException>(() => Editor.Update("BEGIN:VLIST\r\nEND:VLIST", new() { DisplayName = "x" }, Samples.Now));
+    }
+
+    [Fact]
+    public void A_list_of_SOGo_is_written_in_its_form_and_keeps_what_is_not_touched()
+    {
+        ContactMember ann = new("ann@example.org", "Pier, Ann; Dr.", "a 1.vcf"), ben = new("ben@example.org", "Größe", "b.vcf"), cleo = new("cleo@example.org", null, "c.vcf");
+        var raw = Editor.CreateList(new("l1", "Harbour; all", "Two\nlines", [ann, ben]), ContactListFormat.SogoList, ContactCardVersion.V3, Samples.Now);
+        Assert.StartsWith("BEGIN:VLIST\r\nUID:l1\r\nVERSION:1.0\r\n", raw, StringComparison.Ordinal);
+        Assert.Contains("CARD;EMAIL=ann@example.org;FN=\"Pier, Ann; Dr.\":a 1.vcf\r\n", raw, StringComparison.Ordinal);
+        Assert.DoesNotContain("REV", raw, StringComparison.Ordinal);
+        var list = Read(raw);
+        Assert.Equal((ContactKind.List, "Harbour; all", "Two\nlines"), (list.Kind, list.DisplayName, list.Note));
+        Assert.Equal([ann, ben], list.Members);
+
+        // What another program wrote stays as it is, also the line of a member that stays.
+        var foreign = raw.Replace("CARD;EMAIL=ben", "NICKNAME:harb\r\nCARD;X-OLD=1;EMAIL=ben", StringComparison.Ordinal);
+        Assert.Equal(foreign, Editor.Update(foreign, new() { Members = [ben, ann], DisplayName = "Harbour; all" }, Samples.Now));
+        var changed = Editor.Update(foreign, new() { Members = [ben, cleo], DisplayName = "Harbour", Note = new(null) }, Samples.Now);
+        Assert.Equal([ben, cleo], Read(changed).Members);
+        Assert.Contains("NICKNAME:harb\r\nCARD;X-OLD=1;EMAIL=ben", changed, StringComparison.Ordinal);
+        Assert.Contains("FN:Harbour\r\n", changed, StringComparison.Ordinal);
+        Assert.DoesNotContain("DESCRIPTION", changed, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(ContactCardVersion.V3, "X-ADDRESSBOOKSERVER-KIND:group", "X-ADDRESSBOOKSERVER-MEMBER:urn:uuid:4")]
+    [InlineData(ContactCardVersion.V4, "KIND:group", "MEMBER:urn:uuid:4")]
+    public void Elsewhere_a_list_is_a_card(ContactCardVersion version, string kind, string member)
+    {
+        ContactMember four = new(null, null, "4"), nobody = new("x@example.org", null, null);
+        var raw = Editor.CreateList(new("l1", "Harbour", "Notes", [four]), ContactListFormat.Card, version, Samples.Now);
+        Assert.Contains($"{kind}\r\n", raw, StringComparison.Ordinal);
+        Assert.Contains($"{member}\r\n", raw, StringComparison.Ordinal);
+        Assert.Contains("REV:", raw, StringComparison.Ordinal);
+        var changed = Read(Editor.Update(raw, new() { DisplayName = "Quay", Members = [four, nobody] }, Samples.Now));
+        Assert.Equal((ContactKind.List, "Quay", "Quay", "Notes"), (changed.Kind, changed.DisplayName, changed.Name!.Family, changed.Note));
+        Assert.Equal([four, nobody], changed.Members);
     }
 
     [Theory]

@@ -11,6 +11,12 @@ public sealed class ContactForm
     public string Family { get; set; } = "";
     public string Suffix { get; set; } = "";
 
+    /// <summary>A distribution list has only a display name, members and notes.</summary>
+    public bool IsList { get; init; }
+
+    /// <summary>Who is in the list. Whoever has no address does not appear here and stays in it.</summary>
+    public IReadOnlyList<MailAddress> Members { get; set; } = [];
+
     /// <summary>Only used for somebody without any other name, such as a company.</summary>
     public string DisplayName { get; set; } = "";
     public string Company { get; set; } = "";
@@ -35,21 +41,20 @@ public sealed class ContactForm
     };
 
     /// <summary>The server needs one of these to have something to show.</summary>
-    public bool HasName => new[] { Prefix, Given, Additional, Family, Suffix, DisplayName, Company }.Any(text => !string.IsNullOrWhiteSpace(text)) || ToEmails().Count > 0;
+    public bool HasName => IsList ? !string.IsNullOrWhiteSpace(DisplayName) : new[] { Prefix, Given, Additional, Family, Suffix, DisplayName, Company }.Any(text => !string.IsNullOrWhiteSpace(text)) || ToEmails().Count > 0;
 
     /// <summary>Begins with what a mail tells about its sender.</summary>
     public static ContactForm From(MailAddress person)
     {
-        var name = person.Name?.Trim().Trim('"') is { Length: > 0 } text && !text.Contains('@', StringComparison.Ordinal) ? text : "";
-
-        // "Carter, Ben" as well as "Ben Carter". Whoever is called otherwise corrects it in the form.
-        var (family, given) = name.Split(',', 2, StringSplitOptions.TrimEntries) is [var last, var first] ? (last, first)
-            : name.LastIndexOf(' ') is var space and > 0 ? (name[(space + 1)..], name[..space].Trim()) : (name, "");
-        return new() { Given = given, Family = family, Emails = [new() { Text = person.Address, Use = "other" }] };
+        // Whoever is called otherwise corrects it in the form.
+        var name = ContactName.Guess(person.Name);
+        return new() { Given = name?.Given ?? "", Family = name?.Family ?? "", Emails = [new() { Text = person.Address, Use = "other" }] };
     }
 
     public static ContactForm From(ContactDetail contact) => new()
     {
+        IsList = contact.Summary.Kind == "list",
+        Members = [.. contact.Members.Where(member => member.Address is not null).Select(member => new MailAddress(member.Name, member.Address!))],
         Prefix = contact.Name?.Prefix ?? "",
         Given = contact.Name?.Given ?? "",
         Additional = contact.Name?.Additional ?? "",
@@ -68,12 +73,19 @@ public sealed class ContactForm
         BirthYear = contact.Birthday?.Year
     };
 
-    public ContactDraft ToDraft() => new(ToName(), Clean(DisplayName), ToEmails(), ToPhones(), Clean(Company), Clean(Department), Clean(JobTitle), Clean(Notes), ToAddresses(), ToBirthday());
+    public ContactDraft ToDraft() => IsList ? new(DisplayName: Clean(DisplayName), Notes: Clean(Notes), Members: ToMembers()) : new(ToName(), Clean(DisplayName), ToEmails(), ToPhones(), Clean(Company), Clean(Department), Clean(JobTitle), Clean(Notes), ToAddresses(), ToBirthday());
 
     /// <summary>Only what is different from before, so that a change made elsewhere stays. Null if nothing is.</summary>
     public ContactChangeRequest? ToChange(ContactDetail before)
     {
         var old = From(before);
+        if (IsList)
+        {
+            var isSame = Members.Select(member => member.Address).ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(old.Members.Select(member => member.Address));
+            var list = new ContactChangeRequest(DisplayName: Changed(DisplayName, old.DisplayName), Notes: Changed(Notes, old.Notes), Members: isSame ? null : ToMembers());
+            return list == new ContactChangeRequest() ? null : list;
+        }
+
         var (name, emails, phones, addresses, birthday) = (ToName() ?? new(), ToEmails(), ToPhones(), ToAddresses(), ToBirthday());
         var change = new ContactChangeRequest(
             name == (old.ToName() ?? new()) ? null : name,
@@ -85,6 +97,8 @@ public sealed class ContactForm
             RemoveBirthday: birthday is null && before.Birthday is not null);
         return change == new ContactChangeRequest() ? null : change;
     }
+
+    private IReadOnlyList<ContactMemberDraft> ToMembers() => [.. Members.Select(member => new ContactMemberDraft(Clean(member.Name ?? ""), member.Address))];
 
     private static string? Changed(string now, string before) => now.Trim() == before.Trim() ? null : now.Trim();
 

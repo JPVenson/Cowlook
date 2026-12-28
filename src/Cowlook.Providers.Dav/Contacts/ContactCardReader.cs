@@ -39,10 +39,10 @@ internal static class ContactCardReader
             Birthday = ReadBirthday(card),
             Organization = organization,
             JobTitle = ReadText(card, "TITLE"),
-            Note = ReadText(card, "NOTE"),
+            Note = ReadText(card, NoteOf(card)),
             Photo = card.Find("PHOTO") is { } photo ? ReadPhoto(photo) : null,
             Categories = ItemReader.ReadCategories(card),
-            Members = kind == ContactKind.List ? ReadMembers(card) : [],
+            Members = kind == ContactKind.List ? [.. card.Lines.Where(IsMember).Select(ReadMember)] : [],
             LastModifiedAt = ReadRevision(card.Find("REV")?.Value.Trim())
         };
     }
@@ -163,7 +163,10 @@ internal static class ContactCardReader
                 ?? (emails.Count != 0 ? emails[0].Address : card.Find("TEL")?.Text.Trim()) ?? "";
     }
 
-    private static ContactKind ReadKind(ContentComponent card)
+    /// <summary>The property of the note. SOGo gives it another name in a list.</summary>
+    public static string NoteOf(ContentComponent card) => card.Name == "VLIST" ? "DESCRIPTION" : "NOTE";
+
+    public static ContactKind ReadKind(ContentComponent card)
     {
         if (card.Name == "VLIST")
         {
@@ -177,17 +180,14 @@ internal static class ContactCardReader
             : ContactKind.Person;
     }
 
-    private static List<ContactMember> ReadMembers(ContentComponent card)
-    {
-        if (card.Name == "VLIST")
-        {
-            return [.. card.FindAll("CARD").Select(line => new ContactMember(line.Parameter("EMAIL"), line.Parameter("FN"), line.Value.Trim()))];
-        }
+    public static bool IsMember(ContentLine line) => line.Name is "CARD" or "MEMBER" or "X-ADDRESSBOOKSERVER-MEMBER";
 
-        return [.. card.Lines.Where(line => line.Name is "MEMBER" or "X-ADDRESSBOOKSERVER-MEMBER").Select(line => line.Value.Trim())
-            .Select(value => value.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)
-                ? new ContactMember(ItemReader.ReadAddress(value), null, null)
-                : new ContactMember(null, null, value.StartsWith("urn:uuid:", StringComparison.OrdinalIgnoreCase) ? value[9..] : value))];
+    public static ContactMember ReadMember(ContentLine line)
+    {
+        var value = line.Value.Trim();
+        return line.Name == "CARD" ? new(line.Parameter("EMAIL"), line.Parameter("FN"), value)
+            : value.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) ? new(ItemReader.ReadAddress(value), null, null)
+            : new(null, null, value.StartsWith("urn:uuid:", StringComparison.OrdinalIgnoreCase) ? value[9..] : value);
     }
 
     private static ContactPhoto ReadPhoto(ContentLine line)

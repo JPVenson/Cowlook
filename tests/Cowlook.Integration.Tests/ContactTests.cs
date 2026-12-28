@@ -162,6 +162,55 @@ public sealed class ContactTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_distribution_list_is_made_changed_and_leaves_its_people_alone()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var ann = await client.SendAsync("POST", "contacts", new(Guid.CreateVersion7(), null, new(new("Ann", "Pier"), Emails: [new("ann@example.org")])), Contract.ContactCreateRequest, Contract.ContactDetail);
+
+        // Somebody who is known already is not added again, whatever the case of the address. Whoever is missing gets a contact.
+        var request = new ContactCreateRequest(Guid.CreateVersion7(), null, new(DisplayName: "Harbour crew", Notes: "Everybody", Members: [new("Ann", "ANN@example.org"), new("Carter, Ben", "ben@example.org")]));
+        var list = await client.SendAsync("POST", "contacts", request, Contract.ContactCreateRequest, Contract.ContactDetail);
+        Assert.Equal(("list", "Harbour crew", 2, true, "Everybody"), (list.Summary.Kind, list.Summary.DisplayName, list.Summary.MemberCount, list.Summary.CanEdit, list.Notes));
+        Assert.Equal(["Ann Pier ann@example.org", "Carter, Ben ben@example.org"], list.Members.Select(member => $"{member.Name} {member.Address}"));
+        Assert.Equal(ann.Summary.ContactId, list.Members[0].ContactId);
+        Assert.Equal(3, (await QueryAsync()).Total);
+        Assert.Equal("Carter, Ben", (await client.GetAsync($"contacts/{list.Members[1].ContactId}", Contract.ContactDetail)).Summary.SortName);
+
+        // Once more after a lost answer nothing is made twice.
+        Assert.Equal(list.Summary.ContactId, (await client.SendAsync("POST", "contacts", request, Contract.ContactCreateRequest, Contract.ContactDetail)).Summary.ContactId);
+        Assert.Equal(3, (await QueryAsync()).Total);
+
+        var changed = await ChangeAsync(new(DisplayName: "Crew", Members: [new(null, "ben@example.org"), new("Cleo", "cleo@example.org")]), list.Summary.Etag);
+        Assert.Equal(("Crew", "Everybody"), (changed.Summary.DisplayName, changed.Notes));
+        Assert.Equal(["ben@example.org", "cleo@example.org"], changed.Members.Select(member => member.Address!));
+        await client.SynchronizeAsync();
+        Assert.Equal(["ben@example.org", "cleo@example.org"], (await client.GetAsync($"contacts/{list.Summary.ContactId}", Contract.ContactDetail)).Members.Select(member => member.Address!));
+        Assert.Equal(["ben@example.org", "cleo@example.org"], Assert.Single((await client.GetAsync("people?q=crew", Contract.PeopleList)).Groups).Members.Select(member => member.Address));
+        Assert.Empty((await ChangeAsync(new(Members: []))).Members);
+
+        // A list has nothing else, and a person has no members.
+        foreach (var (id, wrong) in new (Guid, ContactChangeRequest)[] { (list.Summary.ContactId, new(Company: "Pier Ltd")), (ann.Summary.ContactId, new(Members: [])), (list.Summary.ContactId, new(Members: [new(null, "nobody")])) })
+        {
+            using var refused = await client.SendAsync("PATCH", $"contacts/{id}", wrong, Contract.ContactChangeRequest);
+            await refused.AssertProblemAsync(400, ProblemCodes.ValidationFailed);
+        }
+
+        using (var nameless = await client.SendAsync("POST", "contacts", new(Guid.CreateVersion7(), null, new(Members: [])), Contract.ContactCreateRequest))
+        {
+            await nameless.AssertProblemAsync(400, ProblemCodes.ValidationFailed);
+        }
+
+        // Without the list everybody is still there.
+        await client.DeleteAsync($"contacts/{list.Summary.ContactId}");
+        Assert.Equal(3, (await QueryAsync()).Total);
+
+        Task<ContactWindow> QueryAsync() => client.SendAsync("POST", "contacts/query", new(), Contract.ContactQuery, Contract.ContactWindow);
+
+        Task<ContactDetail> ChangeAsync(ContactChangeRequest change, string? etag = null) =>
+            client.SendAsync("PATCH", $"contacts/{list.Summary.ContactId}", change, Contract.ContactChangeRequest, Contract.ContactDetail, etag);
+    }
+
+    [Fact]
     public async Task The_list_is_searched_and_read_in_pages_with_letters_to_jump_to()
     {
         using var client = await GroupwareClient.OpenAsync(server);

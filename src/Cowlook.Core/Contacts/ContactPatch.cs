@@ -26,6 +26,9 @@ public sealed record ContactPatch
 
     public Change<string?>? Note { get; init; }
 
+    /// <summary>Everybody in a distribution list. Members that stay keep their line.</summary>
+    public IReadOnlyList<ContactMember>? Members { get; init; }
+
     /// <summary>Removes the picture.</summary>
     public bool RemovePhoto { get; init; }
 }

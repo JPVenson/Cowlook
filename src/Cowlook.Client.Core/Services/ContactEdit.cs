@@ -8,8 +8,8 @@ public static class ContactEdit
     public static ContactDetail Create(Guid id, AddressBookSummary book, ContactDraft draft)
     {
         var name = draft.DisplayName ?? Join(draft.Name) ?? draft.Company ?? Preferred(draft.Emails) ?? "";
-        var summary = new ContactSummary(id, book.Id, book.AccountId, "person", name, name, Preferred(draft.Emails), Preferred(draft.Phones), draft.Company, draft.JobTitle, null, HasPhoto: false, CanEdit: true, "");
-        return new(summary, draft.Name, null, draft.Emails ?? [], draft.Phones ?? [], draft.Company, draft.Department, draft.JobTitle, draft.Notes, [], [], null, draft.Addresses ?? [], draft.Birthday);
+        var summary = new ContactSummary(id, book.Id, book.AccountId, draft.Members is null ? "person" : "list", name, name, Preferred(draft.Emails), Preferred(draft.Phones), draft.Company, draft.JobTitle, draft.Members?.Count, HasPhoto: false, CanEdit: true, "");
+        return new(summary, draft.Name, null, draft.Emails ?? [], draft.Phones ?? [], draft.Company, draft.Department, draft.JobTitle, draft.Notes, [], ToMembers(draft.Members, []), null, draft.Addresses ?? [], draft.Birthday);
     }
 
     public static ContactDetail Apply(ContactDetail contact, ContactChangeRequest change)
@@ -20,7 +20,7 @@ public static class ContactEdit
         var display = change.DisplayName ?? (change.Name is not null && Join(contact.Name) == contact.Summary.DisplayName ? Join(change.Name) : null) ?? contact.Summary.DisplayName;
         return contact with
         {
-            Summary = contact.Summary with { DisplayName = display, Email = Preferred(emails), Phone = Preferred(phones), Company = company, JobTitle = title, HasPhoto = contact.Summary.HasPhoto && !change.RemovePhoto },
+            Summary = contact.Summary with { DisplayName = display, Email = Preferred(emails), Phone = Preferred(phones), Company = company, JobTitle = title, MemberCount = change.Members?.Count ?? contact.Summary.MemberCount, HasPhoto = contact.Summary.HasPhoto && !change.RemovePhoto },
             Name = change.Name ?? contact.Name,
             Emails = emails,
             Phones = phones,
@@ -28,6 +28,7 @@ public static class ContactEdit
             Department = Text(change.Department, contact.Department),
             JobTitle = title,
             Notes = Text(change.Notes, contact.Notes),
+            Members = change.Members is null ? contact.Members : ToMembers(change.Members, contact.Members),
             Addresses = change.Addresses ?? contact.Addresses,
             Birthday = change.RemoveBirthday ? null : change.Birthday ?? contact.Birthday
         };
@@ -43,8 +44,16 @@ public static class ContactEdit
         && (change.Department is null || seen.Department == now.Department)
         && (change.JobTitle is null || seen.JobTitle == now.JobTitle)
         && (change.Notes is null || seen.Notes == now.Notes)
+        && (change.Members is null || seen.Members.SequenceEqual(now.Members))
         && (change.Addresses is null || (seen.Addresses ?? []).SequenceEqual(now.Addresses ?? []))
         && ((change.Birthday is null && !change.RemoveBirthday) || seen.Birthday == now.Birthday);
+
+    /// <summary>Whoever was in the list before keeps the link to their contact, and stays if they have no address.</summary>
+    private static IReadOnlyList<ContactMember> ToMembers(IReadOnlyList<ContactMemberDraft>? members, IReadOnlyList<ContactMember> before) =>
+    [
+        .. before.Where(member => member.Address is null),
+        .. (members ?? []).Select(member => before.FirstOrDefault(known => member.Address.Equals(known.Address, StringComparison.OrdinalIgnoreCase)) ?? new ContactMember(member.Name, member.Address, null))
+    ];
 
     private static string? Text(string? change, string? before) => change is null ? before : change.Length == 0 ? null : change;
 

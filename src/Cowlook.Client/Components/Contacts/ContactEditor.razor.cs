@@ -1,3 +1,4 @@
+using Cowlook.Client.Components.Mail;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -17,6 +18,7 @@ public sealed partial class ContactEditor
 
     private bool showsNames, isRefused;
     private ElementReference first;
+    private RecipientField? members;
 
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public ContactForm Form { get; set; } = default!;
@@ -38,12 +40,21 @@ public sealed partial class ContactEditor
     /// <summary>Or gives way to the other one.</summary>
     [Parameter] public EventCallback OtherTaken { get; set; }
 
+    private string Title => Form.IsList ? IsNew ? "Person.NewList" : "Person.EditList" : IsNew ? "Person.New" : "Person.EditTitle";
+
+    private bool HasWrongMember => Form.Members.Any(member => !RecipientParser.IsAddress(member.Address));
+
     private bool IsConflict => Problem == ProblemCodes.StateMismatch;
 
     protected override void OnInitialized()
     {
         // Whoever has only a display name, a company for example, has to find it.
         showsNames = Form is { Prefix.Length: > 0 } or { Additional.Length: > 0 } or { Suffix.Length: > 0 } || (!IsNew && Form is { Given.Length: 0, Family.Length: 0 });
+        if (Form.IsList)
+        {
+            return;
+        }
+
         if (IsNew && Form.Emails.Count == 0)
         {
             Form.Emails.Add(new());
@@ -101,10 +112,15 @@ public sealed partial class ContactEditor
         }
     };
 
-    private Task SaveAsync()
+    private async Task SaveAsync()
     {
-        isRefused = !Form.HasName || !Form.IsBirthdayValid;
-        return isRefused || Form.Emails.Any(IsInvalid) ? Task.CompletedTask : Saved.InvokeAsync();
+        // The last address may still be typed and not be a chip yet.
+        await (members?.CommitAsync() ?? Task.CompletedTask);
+        isRefused = !Form.HasName || !Form.IsBirthdayValid || HasWrongMember;
+        if (!isRefused && !Form.Emails.Any(IsInvalid))
+        {
+            await Saved.InvokeAsync();
+        }
     }
 
     private Task HandleKeyAsync(KeyboardEventArgs args) => args.Key == "Escape" ? Closed.InvokeAsync() : Task.CompletedTask;

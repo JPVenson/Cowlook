@@ -90,7 +90,7 @@ internal abstract class CollectionProvider(DavSession session, DavOptions option
         }
 
         CheckContent(item.Raw);
-        var path = collection + DavPath.Encode(item.Name + Extension);
+        var path = collection + DavPath.Encode(item.Name + ExtensionOf(item.Raw));
         if (!session.Profile.HonoursCreateCondition && await FindAsync(path, cancellationToken) is { } existing)
         {
             return new(WriteOutcome.AlreadyExists, existing);
@@ -230,6 +230,8 @@ internal abstract class CollectionProvider(DavSession session, DavOptions option
     /// <summary>Refuses text that the server would misunderstand or that would do harm there.</summary>
     /// <exception cref="ProviderException">Kind Rejected or LimitExceeded.</exception>
     protected abstract void CheckContent(string raw);
+
+    protected virtual string ExtensionOf(string raw) => Extension;
 
     protected abstract string? ReadUid(string raw);
 

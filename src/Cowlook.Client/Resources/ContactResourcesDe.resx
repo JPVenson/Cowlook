@@ -37,7 +37,6 @@
   <data name="Person.ChangedAt" xml:space="preserve"><value>Zuletzt geändert</value></data>
   <data name="Person.Members" xml:space="preserve"><value>Mitglieder</value></data>
   <data name="Person.MemberCount" xml:space="preserve"><value>{0} Mitglieder</value></data>
-  <data name="Person.IsList" xml:space="preserve"><value>Verteilerliste. Sie kann hier gelesen und gelöscht, aber nicht geändert werden.</value></data>
   <data name="Person.ReadOnly" xml:space="preserve"><value>Dieser Eintrag kann nur gelesen werden.</value></data>
   <data name="Person.Use.home" xml:space="preserve"><value>Privat</value></data>
   <data name="Person.Use.work" xml:space="preserve"><value>Geschäftlich</value></data>
@@ -98,4 +97,10 @@
   <data name="Person.RenameBook" xml:space="preserve"><value>Adressbuch umbenennen</value></data>
   <data name="Person.DeleteBook" xml:space="preserve"><value>Adressbuch löschen</value></data>
   <data name="Person.DeleteBookQuestion" xml:space="preserve"><value>„{0}“ wird mit allem Inhalt (Kontakte: {1:N0}) endgültig gelöscht, auch auf Ihren anderen Geräten.</value></data>
+  <data name="Person.NewMore" xml:space="preserve"><value>Weiteres anlegen</value></data>
+  <data name="Person.NewList" xml:space="preserve"><value>Neue Verteilerliste</value></data>
+  <data name="Person.EditList" xml:space="preserve"><value>Verteilerliste bearbeiten</value></data>
+  <data name="Person.ListName" xml:space="preserve"><value>Name der Liste</value></data>
+  <data name="Person.MembersHint" xml:space="preserve"><value>Wer noch nicht in diesem Adressbuch steht, wird darin angelegt.</value></data>
+  <data name="Person.ListNeedsName" xml:space="preserve"><value>Eine Liste braucht einen Namen.</value></data>
 </root>

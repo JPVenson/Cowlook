@@ -18,18 +18,18 @@
         {
             <button class="cl-primary" data-cl-command="people.write" @onclick="() => Write.InvokeAsync(People)"><Icon Name="mail" />@Text[IsList ? "Person.WriteAll" : "Person.Write"]</button>
         }
-        @if (Summary.CanEdit && !IsList)
+        @if (Summary.CanEdit)
         {
             <button data-cl-command="people.edit" disabled="@(Contacts.IsSaving || !Contacts.IsSelectedLoaded)" @onclick="Edited"><Icon Name="compose" />@Text["Person.Edit"]</button>
         }
-        @if (Summary.CanEdit || (IsList && Book?.CanWrite == true))
+        @if (Summary.CanEdit)
         {
             <button data-cl-command="people.delete" disabled="@Contacts.IsSaving" @onclick="Deleted"><Icon Name="trash" />@Text["Person.Delete"]</button>
         }
     </div>
-    @if (IsList || !Summary.CanEdit)
+    @if (!Summary.CanEdit)
     {
-        <p class="cl-task-notice">@Text[IsList ? "Person.IsList" : "Person.ReadOnly"]</p>
+        <p class="cl-task-notice">@Text["Person.ReadOnly"]</p>
     }
     <dl>
         @foreach (var email in Contact.Emails)
@@ -76,7 +76,7 @@
                     {
                         <span>@(member.Name ?? member.Address)</span>
                     }
-                    @if (member.Name is not null)
+                    @if (member.Name is not null && member.Name != member.Address)
                     {
                         <small>@member.Address</small>
                     }
