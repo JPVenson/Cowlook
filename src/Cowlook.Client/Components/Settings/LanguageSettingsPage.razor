@@ -9,4 +9,12 @@
             <option value="de">@Text["German"]</option>
         </select>
     </label>
+    <label class="cl-settings-field">
+        <span>@Text["SettingsTimeFormat"]</span>
+        <select name="timeFormat" disabled="@Settings.IsSaving" @bind:get="Settings.TimeFormat" @bind:set="Settings.SetTimeFormatAsync">
+            <option value="auto">@Text["TimeFormatAuto"]</option>
+            <option value="24h">17:30</option>
+            <option value="12h">5:30 PM</option>
+        </select>
+    </label>
 </section>

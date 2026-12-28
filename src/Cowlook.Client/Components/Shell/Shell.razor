@@ -1,7 +1,7 @@
 @inherits LayoutComponentBase
 
 <CascadingValue Value="Text">
-    <div class="cl-workspace" data-cl-theme="@Settings.Theme" data-cl-density="@Settings.Density" lang="@Text.Language">
+    <div class="cl-workspace" data-cl-theme="@Settings.Theme" data-cl-accent="@Settings.Accent" data-cl-density="@Settings.Density" lang="@Text.Language">
         @if (!Session.IsReady)
         {
             <main class="cl-empty" role="status">

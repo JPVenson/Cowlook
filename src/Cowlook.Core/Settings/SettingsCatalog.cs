@@ -4,7 +4,9 @@ namespace Cowlook.Core.Settings;
 public static class SettingsCatalog
 {
     public const string Theme = "appearance.theme";
+    public const string Accent = "appearance.accent";
     public const string Language = "general.language";
+    public const string TimeFormat = "general.timeFormat";
     public const string Density = "mail.list.density";
     public const string LeadingElement = "mail.list.leadingElement";
     public const string PreviewLines = "mail.list.previewLines";
@@ -37,6 +39,8 @@ public static class SettingsCatalog
     internal static readonly IReadOnlyDictionary<string, SettingDefinition> Definitions = new[]
     {
         SettingDefinition.Choice(Theme, "system", "light", "dark"),
+        SettingDefinition.Choice(Accent, "blue", "teal", "green", "purple", "red", "orange", "graphite"),
+        SettingDefinition.Choice(TimeFormat, "auto", "24h", "12h"),
         SettingDefinition.Choice(Language, "auto", "en", "de"),
         SettingDefinition.Choice(Density, "cozy", "roomy", "compact"),
         SettingDefinition.Choice(LeadingElement, "senderImage", "checkbox", "none"),

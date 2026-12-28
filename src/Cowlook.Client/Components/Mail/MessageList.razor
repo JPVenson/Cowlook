@@ -71,7 +71,7 @@
                     {
                         <MessageItem @key="row.RowId" Row="row" ShowsRecipients="ShowsRecipients" Place="@PlaceOf(row)" IsActive="row.RowId == Reading.RowId" IsSelected="Selection.RowIds.Contains(row.RowId)"
                                      Opened="() => Opened.InvokeAsync(row)" SelectionChanged="isRange => Select(row.RowId, isRange)"
-                                     Act="action => ActOn.InvokeAsync((row.RowId, action))" DragStarted="DragStarted" MenuWanted="args => OpenMenu(row, args)" />
+                                     Act="action => ActOn.InvokeAsync((row.RowId, action))" DragStarted="DragStarted" MenuWanted="args => OpenMenu(row, args)" WindowWanted="() => OpenWindowAsync(row)" />
                     }
                 </ItemContent>
                 <Placeholder>

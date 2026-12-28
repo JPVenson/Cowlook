@@ -1,6 +1,6 @@
 <div class="cl-menu" @onkeydown="CloseOnEscape" @onkeydown:stopPropagation="IsOpen">
     <button type="button" class="@ButtonClass" data-cl-command="@Command" title="@Label" aria-label="@Label" aria-haspopup="menu"
-            aria-expanded="@(IsOpen ? "true" : "false")" disabled="@Disabled" @onclick="Toggle" @onclick:stopPropagation @ref="button">
+            aria-expanded="@(IsOpen ? "true" : "false")" disabled="@Disabled" @onclick="ToggleAsync" @onclick:stopPropagation @ref="button">
         @if (Icon is not null)
         {
             <Icon Name="@Icon" />
@@ -12,8 +12,8 @@
     </button>
     @if (IsOpen)
     {
-        <div class="cl-menu-backdrop" @onclick="Close" @onclick:stopPropagation></div>
-        <div class="cl-menu-list @(OpensUpwards ? "cl-menu-up" : "")" role="menu" aria-label="@Label">
+        <div class="cl-menu-backdrop" @onclick="CloseAsync" @onclick:stopPropagation></div>
+        <div class="cl-menu-list" role="menu" aria-label="@Label" tabindex="-1" @ref="list">
             @foreach (var item in Items)
             {
                 @if (item.StartsGroup)

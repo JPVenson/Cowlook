@@ -25,7 +25,8 @@ public sealed partial class MailPage : IAsyncDisposable
     private Guid? dragged;
     private MessageList? list;
     private ReadingPane? pane;
-    private ElementReference searchBox, drawerButton, drawerClose, columns;
+    private SearchBox? searchBox;
+    private ElementReference drawerButton, drawerClose, columns;
     private DotNetObjectReference<MailPage>? reference;
     private ScriptModule? module;
     private Func<ValueTask>? focusAfterRender;
@@ -297,10 +298,9 @@ public sealed partial class MailPage : IAsyncDisposable
     }
 
     /// <summary>First what cowlook knows, at once. When somebody stops typing, the mail server looks into the messages.</summary>
-    private async Task SearchAsync(ChangeEventArgs args)
+    private async Task SearchAsync(string text)
     {
         var number = ++searchNumber;
-        var text = args.Value as string ?? "";
         await Task.Delay(TypingPause);
         if (number != searchNumber)
         {
@@ -328,7 +328,7 @@ public sealed partial class MailPage : IAsyncDisposable
         switch (args.Key)
         {
             case "/":
-                await searchBox.FocusAsync();
+                await (searchBox?.FocusAsync() ?? ValueTask.CompletedTask);
                 break;
             case "Escape" when reading && IsFullView:
                 Back();

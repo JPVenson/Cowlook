@@ -629,7 +629,12 @@ public sealed partial class CalendarPage : IDisposable
         {
             var start = address.Start ?? Calendar.Now.Date.AddHours(Calendar.Now.Hour + 1);
             var edit = continued ?? NewEdit(start, address.End is { } end && end > start ? end : start.AddMinutes(30), isAllDay: false);
-            (form, reading, continued) = (edit is null ? null : new(edit, Failure: failure), null, null);
+            if (edit is not null && Calendar.Seed is { } seed)
+            {
+                (edit.Title, edit.Description, edit.Required) = (seed.Title, seed.Description, Calendar.FindCalendar(edit.CalendarId)?.CanInvite == true ? seed.People : []);
+            }
+
+            (form, reading, continued, Calendar.Seed) = (edit is null ? null : new(edit, Failure: failure), null, null, null);
             failure = null;
             return;
         }

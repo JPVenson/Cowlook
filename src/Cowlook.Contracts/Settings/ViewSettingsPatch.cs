@@ -2,5 +2,5 @@ namespace Cowlook.Contracts;
 
 /// <summary>Null members are not written, so a patch names only what changes. False and zero are explicit choices.</summary>
 public sealed record ViewSettingsPatch(
-    AppearanceSettings? Appearance = null, GeneralSettingsPatch? General = null, MailSettingsPatch? Mail = null, CalendarSettingsPatch? Calendar = null,
+    AppearanceSettingsPatch? Appearance = null, GeneralSettingsPatch? General = null, MailSettingsPatch? Mail = null, CalendarSettingsPatch? Calendar = null,
     ViewState? ViewState = null);

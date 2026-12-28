@@ -15,7 +15,7 @@
   <data name="SettingsAppearance" xml:space="preserve"><value>Appearance</value></data>
   <data name="SettingsListLede" xml:space="preserve"><value>Choose how your message list is arranged.</value></data>
   <data name="SettingsReadingLede" xml:space="preserve"><value>Choose where an opened message appears.</value></data>
-  <data name="SettingsAppearanceLede" xml:space="preserve"><value>Choose the colors that feel comfortable to you.</value></data>
+  <data name="SettingsAppearanceLede" xml:space="preserve"><value>Choose the colours that feel comfortable to you.</value></data>
   <data name="SettingsLanguageLede" xml:space="preserve"><value>Choose the language used by cowlook.</value></data>
   <data name="SettingsDensity" xml:space="preserve"><value>Message spacing</value></data>
   <data name="SettingsLeading" xml:space="preserve"><value>Start of each message</value></data>
@@ -41,4 +41,14 @@
   <data name="SettingsSaved" xml:space="preserve"><value>Settings saved</value></data>
   <data name="SettingsSaving" xml:space="preserve"><value>Saving…</value></data>
   <data name="SettingsSearchCount" xml:space="preserve"><value>Matching settings</value></data>
+  <data name="SettingsAccent" xml:space="preserve"><value>Colour</value></data>
+  <data name="Accent.blue" xml:space="preserve"><value>Blue</value></data>
+  <data name="Accent.teal" xml:space="preserve"><value>Teal</value></data>
+  <data name="Accent.green" xml:space="preserve"><value>Green</value></data>
+  <data name="Accent.purple" xml:space="preserve"><value>Purple</value></data>
+  <data name="Accent.red" xml:space="preserve"><value>Red</value></data>
+  <data name="Accent.orange" xml:space="preserve"><value>Orange</value></data>
+  <data name="Accent.graphite" xml:space="preserve"><value>Graphite</value></data>
+  <data name="SettingsTimeFormat" xml:space="preserve"><value>Time</value></data>
+  <data name="TimeFormatAuto" xml:space="preserve"><value>As usual in this language</value></data>
 </root>

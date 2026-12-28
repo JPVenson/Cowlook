@@ -44,6 +44,9 @@ public interface ICalendarService
     /// <summary>There is more than cowlook shows.</summary>
     bool IsTruncated { get; }
 
+    /// <summary>What the next form for a new event begins with. Whoever opens the form takes it away.</summary>
+    EventSeed? Seed { get; set; }
+
     /// <summary>Reads the list of calendars, unless it is there.</summary>
     Task OpenAsync();
 

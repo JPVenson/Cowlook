@@ -33,6 +33,9 @@ public sealed partial class MessageItem
     [Parameter] public EventCallback<Guid> DragStarted { get; set; }
     [Parameter] public EventCallback<MouseEventArgs> MenuWanted { get; set; }
 
+    /// <summary>A double click opens the message in a window of its own.</summary>
+    [Parameter] public EventCallback WindowWanted { get; set; }
+
     private MessageSummary Message => Row.Message;
 
     /// <summary>Only labels the person knows. Programs leave other keywords that mean nothing to people.</summary>

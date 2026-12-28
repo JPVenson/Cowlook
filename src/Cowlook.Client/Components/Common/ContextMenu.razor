@@ -1,5 +1,5 @@
 <div class="cl-menu-backdrop" @onclick="Closed" @oncontextmenu="Closed" @oncontextmenu:preventDefault></div>
-<div class="cl-menu-list cl-context-menu" role="menu" aria-label="@Label" style="--x: @(X)px; --y: @(Y)px" tabindex="-1" @ref="list" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+<div class="cl-menu-list cl-context-menu" role="menu" aria-label="@Label" tabindex="-1" @ref="list" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
     @foreach (var item in Items)
     {
         @if (item.StartsGroup)

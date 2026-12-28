@@ -110,7 +110,7 @@ public sealed partial class Shell : IAsyncDisposable
     {
         // The same object as long as nothing changes, because everything below renders anew for another one.
         var fallback = Session.Ui.Cultures?[0] ?? "en";
-        Text = Text.IsFor(Settings.Language, fallback) ? Text : new(Settings.Language, fallback);
+        Text = Text.IsFor(Settings.Language, fallback, Settings.TimeFormat) ? Text : new(Settings.Language, fallback, Settings.TimeFormat);
     }
 
     private ScriptModule Module => module ??= new(Script, "./Components/Shell/Shell.razor.js");

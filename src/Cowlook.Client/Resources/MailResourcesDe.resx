@@ -222,4 +222,6 @@
   <data name="NewCategoryColour" xml:space="preserve"><value>Farbe der neuen Kategorie</value></data>
   <data name="DeleteCategoryQuestion" xml:space="preserve"><value>Kategorie {0} löschen?</value></data>
   <data name="DeleteCategoryHint" xml:space="preserve"><value>Ihre Nachrichten bleiben unverändert. Andere Programme zeigen die Kategorie möglicherweise weiter an.</value></data>
+  <data name="OpenInWindow" xml:space="preserve"><value>In neuem Fenster öffnen</value></data>
+  <data name="MessageGone" xml:space="preserve"><value>Diese Nachricht ist nicht mehr vorhanden.</value></data>
 </root>

@@ -28,6 +28,10 @@ export function open(host, anchor, callback) {
         if ((event.ctrlKey || event.metaKey) && event.key === "s") {
             event.preventDefault();
         }
+        if (event.defaultPrevented) {
+            // A menu inside the panel has used the key.
+            return;
+        }
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             const items = [...host.querySelectorAll("[role^=menuitem]:not(:disabled)")];
             const index = items.indexOf(document.activeElement);

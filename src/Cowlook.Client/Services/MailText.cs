@@ -6,7 +6,8 @@ namespace Cowlook.Client.Services;
 
 /// <param name="language">What the user chose, or <c>auto</c> for the language of the browser.</param>
 /// <param name="fallback">Used if the browser asks for a language cowlook does not have.</param>
-internal sealed class MailText(string language, string fallback)
+/// <param name="timeFormat"><c>auto</c>, <c>24h</c> or <c>12h</c>.</param>
+internal sealed class MailText(string language, string fallback, string timeFormat = "auto")
 {
     // Both catalogues travel with the client so switching languages doesn't require a reload.
     private static readonly ResourceManager English = new("Cowlook.Client.Resources.MailResources", typeof(MailText).Assembly);
@@ -34,10 +35,33 @@ internal sealed class MailText(string language, string fallback)
     };
 
     /// <summary>Whether this is what the constructor would make of the same values.</summary>
-    public bool IsFor(string otherLanguage, string otherFallback) => (language, fallback) == (otherLanguage, otherFallback);
+    public bool IsFor(string otherLanguage, string otherFallback, string otherTimeFormat) => (language, fallback, timeFormat) == (otherLanguage, otherFallback, otherTimeFormat);
 
     public string Language => IsGerman ? "de" : "en";
-    public CultureInfo Culture => CultureInfo.GetCultureInfo(IsGerman ? "de-DE" : "en-GB");
+
+    /// <summary>For every date and time on the screen.</summary>
+    public CultureInfo Culture => _culture ??= CreateCulture();
+
+    private CultureInfo? _culture;
+
+    private CultureInfo CreateCulture()
+    {
+        var culture = CultureInfo.GetCultureInfo(IsGerman ? "de-DE" : "en-GB");
+        if (timeFormat == "auto")
+        {
+            return culture;
+        }
+
+        var changed = (CultureInfo)culture.Clone();
+        var format = changed.DateTimeFormat;
+        (format.ShortTimePattern, format.LongTimePattern) = timeFormat == "12h" ? ("h:mm tt", "h:mm:ss tt") : ("HH:mm", "HH:mm:ss");
+        if (timeFormat == "12h" && format.AMDesignator.Length == 0)
+        {
+            (format.AMDesignator, format.PMDesignator) = ("AM", "PM");
+        }
+
+        return CultureInfo.ReadOnly(changed);
+    }
 
     public string this[string key] =>
         (IsGerman ? German : English).GetString(key, CultureInfo.InvariantCulture)
@@ -85,7 +109,7 @@ internal sealed class MailText(string language, string fallback)
     public string ShortTime(DateTimeOffset time, DateTimeOffset now)
     {
         var local = time.ToLocalTime();
-        return local.ToString(local.Date == now.Date ? "t" : local.Date > now.Date.AddDays(-7) ? "ddd HH:mm" : local.Year == now.Year ? "d MMM" : "d", Culture);
+        return local.ToString(local.Date == now.Date ? "t" : local.Date > now.Date.AddDays(-7) ? $"ddd {Culture.DateTimeFormat.ShortTimePattern}" : local.Year == now.Year ? "d MMM" : "d", Culture);
     }
 
     public string GroupLabel(string key) => key.StartsWith("month:", StringComparison.Ordinal)

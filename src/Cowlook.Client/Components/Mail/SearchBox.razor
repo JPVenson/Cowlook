@@ -1,0 +1,18 @@
+<div class="cl-search-box" @onfocusin="() => isOpen = true" @onfocusout="CloseSoonAsync">
+    <label class="cl-search">
+        <Icon Name="search" />
+        <input type="search" maxlength="512" placeholder="@Text["SearchHint"]" aria-label="@Text["Search"]" autocomplete="off" role="combobox" aria-expanded="@(IsShown ? "true" : "false")" aria-controls="cl-search-list" aria-autocomplete="list"
+               @ref="input" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation value="@Value" @oninput="TypeAsync" />
+    </label>
+    @if (IsShown)
+    {
+        <div class="cl-suggestions" role="listbox" id="cl-search-list" aria-label="@Text["Suggestions"]">
+            @foreach (var (index, choice) in Choices.Index())
+            {
+                <div role="option" class="cl-suggestion @(index == highlighted ? "cl-highlighted" : "")" aria-selected="@(index == highlighted ? "true" : "false")" data-cl-command="mail.search.suggestion" @onmousedown:preventDefault @onclick="() => TakeAsync(choice)">
+                    <Icon Name="@choice.Icon" /><span><strong class="cl-truncate">@choice.Label</strong>@if (choice.Hint is not null) {<small class="cl-truncate">@choice.Hint</small>}</span>
+                </div>
+            }
+        </div>
+    }
+</div>

@@ -1,6 +1,7 @@
 using Cowlook.Client.Components.Common;
 using Cowlook.Client.Components.Shell;
 using Cowlook.Client.Core.Services;
+using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
@@ -13,12 +14,17 @@ public sealed partial class MessageCard : IAsyncDisposable
 {
     private const string Root = $"/{Contracts.Routes.ApiPrefix}/{Contracts.Routes.Messages}";
 
+    private const int MaxDescription = 4000;
+    private const int MaxPeople = 50;
+
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;
     [Inject] private IFilterService Filters { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private ITaskService Tasks { get; set; } = default!;
+    [Inject] private ICalendarService Calendar { get; set; } = default!;
+    [Inject] private ISenderService Senders { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
@@ -48,14 +54,18 @@ public sealed partial class MessageCard : IAsyncDisposable
 
     private IReadOnlyList<AttachmentSummary> Pictures => [.. Files.Where(file => file.IsImage)];
 
+    private string WindowAddress => $"{Navigation.BaseUri}mail/message/{Message.Id}";
+
     private IReadOnlyList<MenuItem> MoreItems =>
     [
         new("mail.message.unread", Text[Message.IsUnread ? "MarkRead" : "MarkUnread"], () => Mail.ApplyToMessagesAsync([Message], new("setRead", Message.IsUnread)), "mail"),
         new("mail.message.trash", Text["DeleteMessage"], DeleteAsync, "trash"),
         new("mail.message.task", Text["Todo.FromMail"], CreateTaskAsync, "tasks", IsDisabled: taskState == "Working"),
+        new("mail.message.event", Text["Calendar.FromMail"], CreateEventAsync, "calendar"),
         new("mail.message.block", Text["BlockSender"], BlockAsync, "block", IsDisabled: Message.From is null, StartsGroup: true),
         new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(Message), "filter", IsDisabled: Message.From is null),
-        new("mail.message.print", Text["Print"], PrintAsync, "print", IsDisabled: Body is null, StartsGroup: true),
+        new("mail.message.window", Text["OpenInWindow"], OpenWindowAsync, "window", StartsGroup: true),
+        new("mail.message.print", Text["Print"], PrintAsync, "print", IsDisabled: Body is null),
         new("mail.message.text", Text["ShowAsText"], () => Reading.ReloadBodyAsync(Message.Id, asText: true)),
         new("mail.message.original", Text["ShowOriginalColours"], ShowOriginal, IsChecked: showsOriginal || Body?.Info.HasOwnColours == true, IsDisabled: Body?.Info.HasOwnColours != false),
         new("mail.message.source", Text["ShowSource"], () => Open($"{Root}/{Message.Id}/raw?inline=true"), "drafts"),
@@ -76,6 +86,12 @@ public sealed partial class MessageCard : IAsyncDisposable
         string.Join("; ", people.Select(person => person.Name is null ? person.Address : $"{person.Name} <{person.Address}>"));
 
     private string AddressOf(AttachmentSummary file) => $"{Root}/{Message.Id}/parts/{Uri.EscapeDataString(file.PartId)}";
+
+    private async Task OpenWindowAsync()
+    {
+        module ??= new(Script, "./Components/Mail/MessageCard.razor.js");
+        await module.RunAsync("openWindow", WindowAddress);
+    }
 
     private Task LabelAsync(Category category, bool isOn) => Mail.ApplyToMessagesAsync([Message], new("categorize", isOn, Category: category.Keyword));
 
@@ -138,7 +154,18 @@ public sealed partial class MessageCard : IAsyncDisposable
         return module.RunAsync("print", Body.Html, Message.Subject ?? Text["NoSubject"], lines);
     }
 
-    /// <summary>The subject becomes the title. A message has no address of its own yet, so the notes say how to find it again.</summary>
+    /// <summary>Everybody of the message is asked to come, except the person who makes the event.</summary>
+    private async Task CreateEventAsync()
+    {
+        await Senders.LoadAsync();
+        var people = new[] { Message.From }.Concat(Body?.Message.To ?? []).Concat(Body?.Message.Cc ?? []).OfType<MailAddress>()
+            .Where(person => Senders.Find(person.Address) is null).DistinctBy(person => person.Address, StringComparer.OrdinalIgnoreCase);
+        Calendar.Seed = new(Message.Subject ?? "", Body?.Text.Trim() is { Length: > MaxDescription } text ? $"{text[..MaxDescription]}…" : Body?.Text.Trim() ?? "", [.. people.Take(MaxPeople)]);
+        var start = Calendar.Now.Date.AddHours(Calendar.Now.Hour + 1);
+        Navigation.NavigateTo(CalendarAddress.ForNewEvent(start, start.AddMinutes(30)));
+    }
+
+    /// <summary>The subject becomes the title. The link finds the message as long as it is in the mailbox, the rest says how to find it anywhere.</summary>
     private async Task CreateTaskAsync()
     {
         // Called from an entry of the menu, which renders only itself.
@@ -146,7 +173,7 @@ public sealed partial class MessageCard : IAsyncDisposable
         StateHasChanged();
         var sender = Message.From is { } from ? People([from]) : Text["UnknownSender"];
         var notes = string.Join('\n', string.Format(Text.Culture, Text["Todo.FromMail.From"], sender), string.Format(Text.Culture, Text["Todo.FromMail.Date"], Message.ReceivedAt.ToLocalTime().ToString("f", Text.Culture)),
-            string.Format(Text.Culture, Text["Todo.FromMail.Subject"], Message.Subject ?? Text["NoSubject"]));
+            string.Format(Text.Culture, Text["Todo.FromMail.Subject"], Message.Subject ?? Text["NoSubject"]), WindowAddress);
         var title = TaskEdit.CleanTitle(Message.Subject ?? "") is { Length: > 0 } subject ? subject : Text["NoSubject"];
         taskState = await Tasks.AddAsync(new(title, Notes: notes, IsForPlace: false)) ? "Done" : Tasks.Problem ?? "offline";
         StateHasChanged();

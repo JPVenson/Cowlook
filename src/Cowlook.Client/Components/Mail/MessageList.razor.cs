@@ -22,6 +22,7 @@ public sealed partial class MessageList : IAsyncDisposable
     [Inject] private ISelectionService Selection { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
@@ -171,6 +172,15 @@ public sealed partial class MessageList : IAsyncDisposable
             Mail.Folder?.Role == "junk" ? new("mail.notJunk", Text["NotJunk"], () => ActAsync(row, new("markNotJunk")), "inbox") : new("mail.junk", Text["MarkJunk"], () => ActAsync(row, new("markJunk")), "junk"),
             .. isMany ? Array.Empty<MenuItem>() : [new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(message), "filter", IsDisabled: message.From is null, StartsGroup: true)]
         ]);
+    }
+
+    private async Task OpenWindowAsync(MessageRow row)
+    {
+        if (Mail.Folder?.Role != "drafts")
+        {
+            module ??= new(Script, "./Components/Mail/MessageList.razor.js");
+            await module.RunAsync("openWindow", $"{Navigation.BaseUri}mail/message/{row.Message.Id}");
+        }
     }
 
     private Task ChooseCategory(MessageRow row, MouseEventArgs args)

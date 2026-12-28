@@ -6,6 +6,8 @@ namespace Cowlook.Client.Components.Settings;
 
 public sealed partial class AppearanceSettingsPage
 {
+    private static readonly string[] Accents = ["blue", "teal", "green", "purple", "red", "orange", "graphite"];
+
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter] public EventCallback Changed { get; set; }

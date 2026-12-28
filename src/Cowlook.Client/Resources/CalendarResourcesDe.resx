@@ -290,4 +290,5 @@
   <data name="Calendar.WorkHours" xml:space="preserve"><value>Arbeitszeit</value></data>
   <data name="Calendar.WriteToOrganiser" xml:space="preserve"><value>Dem Organisator schreiben</value></data>
   <data name="Calendar.Zone" xml:space="preserve"><value>Zeitzone</value></data>
+  <data name="Calendar.FromMail" xml:space="preserve"><value>Termin erstellen</value></data>
 </root>

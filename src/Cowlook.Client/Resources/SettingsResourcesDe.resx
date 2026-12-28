@@ -41,4 +41,14 @@
   <data name="SettingsSaved" xml:space="preserve"><value>Einstellungen gespeichert</value></data>
   <data name="SettingsSaving" xml:space="preserve"><value>Speichern…</value></data>
   <data name="SettingsSearchCount" xml:space="preserve"><value>Passende Einstellungen</value></data>
+  <data name="SettingsAccent" xml:space="preserve"><value>Farbe</value></data>
+  <data name="Accent.blue" xml:space="preserve"><value>Blau</value></data>
+  <data name="Accent.teal" xml:space="preserve"><value>Petrol</value></data>
+  <data name="Accent.green" xml:space="preserve"><value>Grün</value></data>
+  <data name="Accent.purple" xml:space="preserve"><value>Violett</value></data>
+  <data name="Accent.red" xml:space="preserve"><value>Rot</value></data>
+  <data name="Accent.orange" xml:space="preserve"><value>Orange</value></data>
+  <data name="Accent.graphite" xml:space="preserve"><value>Graphit</value></data>
+  <data name="SettingsTimeFormat" xml:space="preserve"><value>Uhrzeit</value></data>
+  <data name="TimeFormatAuto" xml:space="preserve"><value>Wie in dieser Sprache üblich</value></data>
 </root>

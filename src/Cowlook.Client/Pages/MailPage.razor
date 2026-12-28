@@ -2,12 +2,7 @@
 @page "/mail"
 
 <SectionContent SectionName="search">
-    <label class="cl-search">
-        <Icon Name="search" />
-        <input type="search" maxlength="512" placeholder="@Text["SearchHint"]" aria-label="@Text["Search"]"
-               autocomplete="off" @ref="searchBox" @onkeydown:stopPropagation
-               value="@Mail.View.Search" @oninput="SearchAsync" />
-    </label>
+    <SearchBox Value="@Mail.View.Search" ValueChanged="SearchAsync" @ref="searchBox" />
 </SectionContent>
 <CommandBar Act="ActAsync">
     <button class="cl-icon-button cl-wide" title="@Text["ToggleFolders"]" aria-label="@Text["ToggleFolders"]"

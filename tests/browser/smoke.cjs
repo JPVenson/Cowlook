@@ -143,6 +143,7 @@ async function checkSearch(page) {
     await row(page, "Minutes of the December meeting").locator(".cl-place").waitFor();
     await search.fill("");
     await row(page, "Harbour project").waitFor();
+    await search.press("Escape");
     await page.locator(".cl-filters button").nth(1).click();
     await page.waitForFunction(() => [...document.querySelectorAll(".cl-row:not(.cl-placeholder)")].every(row => row.classList.contains("cl-unread")));
     await page.locator(".cl-filters button").nth(0).click();
@@ -261,6 +262,7 @@ async function checkCalendar(page, engine, screenshot) {
     await command(page, "dialog.confirm").click();
     await page.locator(".cl-surface .cl-event", {hasText: "Lunch"}).waitFor({state: "detached", timeout: 25000});
     await page.goto(`${base}mail`);
+    await row(page, "Harbour project").waitFor();
 }
 
 // A list of its own with tasks that are arranged, repeated, done and taken back, and a task made from a message.
@@ -367,6 +369,59 @@ async function checkPeople(page, screenshot) {
     await command(page, "module.mail").click();
 }
 
+// Small things: a colour, times with am and pm, a search from the list below the field, a message in its own window, an event from a mail.
+async function checkComfort(page, screenshot) {
+    const focused = name => page.waitForFunction(name => document.activeElement.dataset.clCommand === name, name);
+    await openSettings(page, "general", "appearance");
+    const colour = () => command(page, "mail.new").evaluate(element => getComputedStyle(element).backgroundColor);
+    const before = await colour();
+    await page.locator('.cl-accents [data-cl-accent="purple"]').click();
+    await page.locator('.cl-workspace[data-cl-accent="purple"]').waitFor();
+    assert.notEqual(await colour(), before);
+    await page.keyboard.press("Escape");
+    await openSettings(page, "general", "language");
+    await page.selectOption("select[name=timeFormat]", "12h");
+    await page.locator(".cl-row time", {hasText: /\d [ap]m$/i}).first().waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator(".cl-settings-screen").waitFor({state: "detached"});
+
+    const field = page.locator(".cl-search input");
+    await field.click();
+    await page.locator(".cl-search-box .cl-suggestion", {hasText: "has:attachment"}).click();
+    await page.waitForFunction(() => document.querySelector(".cl-search input").value === "has:attachment");
+    await row(page, "This week on the coast").waitFor({state: "detached"});
+    await field.fill("");
+    await row(page, "This week on the coast").waitFor();
+    assert.match(await page.locator(".cl-search-box .cl-suggestion").first().innerText(), /has:attachment/);
+    await screenshot("search");
+    await page.keyboard.press("Escape");
+
+    const opened = page.context().waitForEvent("page");
+    await row(page, "This week on the coast").dblclick();
+    const other = await opened;
+    await other.locator(".cl-message-page .cl-card iframe").waitFor();
+    assert.match(other.url(), /\/mail\/message\//);
+    await other.close();
+
+    // A menu gets the focus, is used with keys and gives the focus back.
+    await command(page, "mail.message.more").click();
+    await focused("mail.message.unread");
+    await page.keyboard.press("End");
+    await focused("mail.message.save");
+    await page.keyboard.press("Escape");
+    await focused("mail.message.more");
+    await command(page, "mail.message.more").click();
+    await command(page, "mail.message.event").click();
+    await page.locator(".cl-event-form").waitFor();
+    assert.equal(await page.locator(".cl-form-title").inputValue(), "This week on the coast");
+    await screenshot("event-from-mail");
+    await command(page, "calendar.event.closeForm").click();
+    await command(page, "dialog.confirm").click();
+    await page.locator(".cl-event-form").waitFor({state: "detached"});
+    await page.goto(`${base}mail`);
+    await row(page, "Harbour project").waitFor();
+}
+
 // Dark, German, compact, and on a phone. No page is wider than the screen.
 async function checkAppearance(page, screenshot) {
     await call(page, "PATCH", "settings", {appearance: {theme: "dark"}, general: {language: "de"}, mail: {list: {density: "compact"}}});
@@ -400,11 +455,12 @@ async function run(engine) {
     const errors = [];
     await page.addInitScript(() => document.addEventListener("securitypolicyviolation", event =>
         console.error(JSON.stringify({page: location.pathname, directive: event.effectiveDirective, blocked: event.blockedURI, source: event.sourceFile, line: event.lineNumber}))));
-    page.on("pageerror", error => errors.push(error.message));
-    page.on("console", message => message.type() === "error" && errors.push(message.text()));
-    page.on("response", response => response.status() >= 400 && errors.push(`${response.status()} ${response.url()}`));
-    const screenshot = name => page.screenshot({path: `out/${engine}-${name}.png`, caret: "initial"});
     let step = "sign in";
+    const report = text => errors.push(`${step}: ${text}`);
+    page.on("pageerror", error => report(error.stack || error.message));
+    page.on("console", message => message.type() === "error" && report(message.text()));
+    page.on("response", response => response.status() >= 400 && report(`${response.status()} ${response.url()}`));
+    const screenshot = name => page.screenshot({path: `out/${engine}-${name}.png`, caret: "initial"});
     try {
         await page.goto(base);
         await page.waitForURL("**/login");
@@ -424,7 +480,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page), reading: () => checkReading(page, screenshot), search: () => checkSearch(page),
             writing: () => checkWriting(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot), tasks: () => checkTasks(page, screenshot),
-            people: () => checkPeople(page, screenshot), "view settings": () => checkViewSettings(page, screenshot), appearance: () => checkAppearance(page, screenshot)
+            people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot), "view settings": () => checkViewSettings(page, screenshot), appearance: () => checkAppearance(page, screenshot)
         };
         for (const [name, check] of Object.entries(steps)) {
             step = name;

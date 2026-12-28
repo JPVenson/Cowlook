@@ -261,7 +261,7 @@ body { margin: 0; }
 .cl-body { font-size: 15px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cl-detail .cl-body { border-block-start: 1px solid var(--cl-stroke); margin: 0 20px; padding-block: 24px 36px; }
 .cl-detail footer { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 20px 20px; }
-.cl-detail footer button { color: var(--cl-accent); border: 1px solid var(--cl-stroke); }
+.cl-detail footer button:not([role^="menuitem"]) { color: var(--cl-accent); border: 1px solid var(--cl-stroke); }
 .cl-workspace .cl-empty {
     block-size: 100%;
     display: grid;
@@ -415,6 +415,7 @@ body { margin: 0; }
     z-index: 21;
     inset-block-start: calc(100% + 4px);
     inset-inline-end: 0;
+    margin: 0;
     min-inline-size: 210px;
     max-inline-size: 320px;
     max-block-size: min(60dvh, 480px);
@@ -427,7 +428,8 @@ body { margin: 0; }
     box-shadow: var(--cl-shadow-overlay);
 }
 
-.cl-menu-list.cl-menu-up { inset-block: auto calc(100% + 4px); }
+/* The script has put it there, above everything else. */
+.cl-menu-list:popover-open { position: fixed; outline: 0; }
 .cl-command-bar .cl-menu-list { inset-inline: 0 auto; }
 .cl-menu-list button { inline-size: 100%; justify-content: flex-start; font-weight: 400; color: var(--cl-text); }
 .cl-menu-list button:disabled { opacity: .45; cursor: default; }
@@ -566,18 +568,11 @@ body { margin: 0; }
     .cl-notices { inset-block-end: 72px; }
 }
 
-/* The button is at the start of the line on a phone, so its menu follows the message and not the button. */
-@media (max-width: 767px) {
-    .cl-card footer { position: relative; }
-    .cl-card footer .cl-menu { position: static; }
-    .cl-card footer .cl-menu-list { inset-inline: 14px auto; max-inline-size: calc(100% - 28px); }
-}
 .cl-search-scope { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 16px; font-size: 13px; border-block-end: 1px solid var(--cl-stroke); }
 .cl-search-scope label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .cl-search-scope input { accent-color: var(--cl-accent); }
 .cl-search-scope span { color: var(--cl-muted); }
 .cl-place { padding: 0 6px; margin-inline-end: 4px; font-size: 11.500px; border-radius: 3px; background: var(--cl-hover); }
-.cl-context-menu { position: fixed; inset: auto; inset-inline-start: min(var(--x), calc(100vw - 250px)); inset-block-start: min(var(--y), max(8px, calc(100dvh - 460px))); outline: 0; }
 .cl-favourites-title { margin-block: 0 8px; }
 .cl-folders .cl-favourites-title ~ .cl-folders-title { margin-block-start: 18px; }
 .cl-workspace .cl-topbar button.cl-profile-button { padding: 0; border-radius: 50%; min-inline-size: 34px; }
@@ -618,3 +613,32 @@ body { margin: 0; }
 .cl-card-labels { padding: 0 20px 10px; }
 .cl-patch { display: grid; place-items: center; color: #fff; }
 .cl-patch .cl-icon { inline-size: 13px; block-size: 13px; stroke-width: 3; }
+/* Colours a person can choose. White text stands on each of them with enough contrast. */
+[data-cl-accent="teal"] { --cl-brand: #00696f; }
+[data-cl-accent="green"] { --cl-brand: #1f6e3a; }
+[data-cl-accent="purple"] { --cl-brand: #6b3fa0; }
+[data-cl-accent="red"] { --cl-brand: #a4262c; }
+[data-cl-accent="orange"] { --cl-brand: #a3450b; }
+[data-cl-accent="graphite"] { --cl-brand: #49525e; }
+.cl-workspace:not([data-cl-accent="blue"]) {
+    --cl-brand-hover: color-mix(in srgb, var(--cl-brand) 84%, #000);
+    --cl-accent: light-dark(var(--cl-brand), color-mix(in srgb, var(--cl-brand) 42%, #fff));
+    --cl-accent-strong: light-dark(color-mix(in srgb, var(--cl-brand) 80%, #000), color-mix(in srgb, var(--cl-brand) 26%, #fff));
+    --cl-selected: light-dark(color-mix(in srgb, var(--cl-brand) 13%, #fff), color-mix(in srgb, var(--cl-brand) 46%, #15171a));
+}
+.cl-accents { display: flex; flex-wrap: wrap; gap: 14px; }
+.cl-accents label { --cl-brand: #1262b0; inline-size: 44px; block-size: 44px; border-radius: 50%; background: var(--cl-brand); cursor: pointer; }
+.cl-accents label[data-cl-accent="teal"] { --cl-brand: #00696f; }
+.cl-accents label[data-cl-accent="green"] { --cl-brand: #1f6e3a; }
+.cl-accents label[data-cl-accent="purple"] { --cl-brand: #6b3fa0; }
+.cl-accents label[data-cl-accent="red"] { --cl-brand: #a4262c; }
+.cl-accents label[data-cl-accent="orange"] { --cl-brand: #a3450b; }
+.cl-accents label[data-cl-accent="graphite"] { --cl-brand: #49525e; }
+.cl-accents label:has(input:checked) { outline: 3px solid var(--cl-text); outline-offset: 3px; }
+.cl-accents label:has(input:focus-visible) { outline: 3px dashed currentColor; outline-offset: 3px; }
+.cl-accents input { position: absolute; opacity: 0; pointer-events: none; }
+.cl-search-box { position: relative; flex: 1; min-inline-size: 0; max-inline-size: 560px; color: var(--cl-text); }
+.cl-search-box .cl-suggestions { inset-block-start: calc(100% + 4px); inline-size: 100%; }
+.cl-search-box .cl-suggestion > .cl-icon { inline-size: 17px; block-size: 17px; color: var(--cl-muted); }
+.cl-message-page { max-inline-size: 1100px; inline-size: 100%; margin-inline: auto; }
+.cl-text-link { color: var(--cl-accent); }

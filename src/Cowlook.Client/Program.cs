@@ -30,6 +30,7 @@ builder.Services.AddScoped<ClientSession>();
 builder.Services.AddScoped<IMailService, MailService>();
 builder.Services.AddScoped<IReadingService, ReadingService>();
 builder.Services.AddScoped<ISelectionService, SelectionService>();
+builder.Services.AddScoped<ISearchHistory, SearchHistory>();
 builder.Services.AddScoped<ISenderService, SenderService>();
 builder.Services.AddScoped<IOutboxService, OutboxService>();
 builder.Services.AddScoped<IComposeService, ComposeService>();

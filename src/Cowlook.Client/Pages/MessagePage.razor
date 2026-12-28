@@ -1,0 +1,17 @@
+@page "/mail/message/{Id:guid}"
+
+<main class="cl-detail cl-message-page" role="main" aria-label="@Text["Message"]">
+    @if (Compose.Active is { } session)
+    {
+        <ComposeForm Session="session" IsInline Closed="Refresh" @key="session.Id" />
+    }
+    @if (message is not null)
+    {
+        <h2 tabindex="-1">@(message.Subject ?? Text["NoSubject"])</h2>
+        <MessageCard Message="message" IsExpanded Compose="WriteAsync" CreateRule="CreateRule" />
+    }
+    else
+    {
+        <div class="cl-empty" role="status"><Icon Name="mail" /><p>@Text[isGone ? "MessageGone" : "LoadingMessages"]</p><a class="cl-text-link" href="mail" data-cl-command="mail.back">@Text["Back"]</a></div>
+    }
+</main>

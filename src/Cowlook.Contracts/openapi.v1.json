@@ -11564,13 +11564,19 @@
                 "type": "object",
                 "properties": {
                   "appearance": {
-                    "required": [
-                      "theme"
-                    ],
                     "type": "object",
                     "properties": {
                       "theme": {
-                        "type": "string"
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "accent": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
                       }
                     }
                   },
@@ -11587,6 +11593,12 @@
                         "type": [
                           "null",
                           "boolean"
+                        ]
+                      },
+                      "timeFormat": {
+                        "type": [
+                          "null",
+                          "string"
                         ]
                       }
                     }
@@ -14376,6 +14388,10 @@
         "properties": {
           "theme": {
             "type": "string"
+          },
+          "accent": {
+            "type": "string",
+            "default": "blue"
           }
         }
       },
@@ -17216,6 +17232,10 @@
           "desktopNotifications": {
             "type": "boolean",
             "default": false
+          },
+          "timeFormat": {
+            "type": "string",
+            "default": "auto"
           }
         }
       },

@@ -1,3 +1,5 @@
+export { openWindow } from "./MessageCard.razor.js";
+
 const places = new WeakMap();
 
 export function reveal(list) {

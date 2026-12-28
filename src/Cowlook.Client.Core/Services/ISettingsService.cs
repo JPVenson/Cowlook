@@ -10,6 +10,12 @@ public interface ISettingsService
     event Action? Changed;
 
     string Theme { get; }
+
+    /// <summary>Name of the colour of the frame.</summary>
+    string Accent { get; }
+
+    /// <summary><c>auto</c>, <c>24h</c> or <c>12h</c>.</summary>
+    string TimeFormat { get; }
     string Language { get; }
     string Density { get; }
     string LeadingElement { get; }
@@ -61,6 +67,8 @@ public interface ISettingsService
     Task ReloadAsync();
 
     Task SetThemeAsync(string value);
+    Task SetAccentAsync(string value);
+    Task SetTimeFormatAsync(string value);
     Task SetLanguageAsync(string value);
     Task SetDensityAsync(string value);
     Task SetLeadingElementAsync(string value);

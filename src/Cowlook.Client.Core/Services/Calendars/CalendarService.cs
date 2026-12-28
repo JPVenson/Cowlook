@@ -51,6 +51,8 @@ public sealed class CalendarService : ICalendarService
     public bool HasReadError => ShownMonths().Any(month => _months.GetValueOrDefault(month) is { HasFailed: true });
     public bool IsTruncated => ShownMonths().Any(month => _months.GetValueOrDefault(month) is { IsTruncated: true });
 
+    public EventSeed? Seed { get; set; }
+
     public Task OpenAsync() => HasCalendars ? Task.CompletedTask : LoadCalendarsAsync();
 
     public async Task ShowAsync(DateOnly start, DateOnly before)
@@ -567,6 +569,7 @@ public sealed class CalendarService : ICalendarService
 
     private void Clear()
     {
+        Seed = null;
         (Calendars, Accounts, HasCalendars, _shown) = ([], [], false, default);
         _months.Clear();
         _pending.Clear();

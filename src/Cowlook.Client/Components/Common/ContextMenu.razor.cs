@@ -1,13 +1,17 @@
-using System.Globalization;
+using Cowlook.Client.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace Cowlook.Client.Components.Common;
 
 /// <summary>Commands at the pointer. Everything in it exists elsewhere as well, so nobody needs it.</summary>
-public sealed partial class ContextMenu
+public sealed partial class ContextMenu : IAsyncDisposable
 {
     private ElementReference list;
+    private ScriptModule? module;
+
+    [Inject] private IJSRuntime Script { get; set; } = default!;
 
     [Parameter, EditorRequired] public string Label { get; set; } = "";
     [Parameter, EditorRequired] public IReadOnlyList<MenuItem> Items { get; set; } = [];
@@ -17,24 +21,33 @@ public sealed partial class ContextMenu
     [Parameter] public double Top { get; set; }
     [Parameter] public EventCallback Closed { get; set; }
 
-    private string X => Left.ToString("0", CultureInfo.InvariantCulture);
-
-    private string Y => Top.ToString("0", CultureInfo.InvariantCulture);
+    public ValueTask DisposeAsync() => module?.DisposeAsync() ?? ValueTask.CompletedTask;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
-            await list.FocusAsync();
+            module = new(Script, "./Components/Common/Menu.razor.js");
+            await module.RunAsync("openAtPoint", list, Left, Top);
         }
     }
 
-    private Task HandleKeyAsync(KeyboardEventArgs args) => args.Key == "Escape" ? Closed.InvokeAsync() : Task.CompletedTask;
+    private Task HandleKeyAsync(KeyboardEventArgs args) => args.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+    private async Task CloseAsync()
+    {
+        if (module is not null)
+        {
+            await module.RunAsync("close", list);
+        }
+
+        await Closed.InvokeAsync();
+    }
 
     private async Task RunAsync(MenuItem item)
     {
         // Closed first, because the command may open another menu in its place.
-        await Closed.InvokeAsync();
+        await CloseAsync();
         await item.Run();
     }
 }
