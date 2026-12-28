@@ -1,17 +1,15 @@
 @if (Current is { } question)
 {
-    <SectionContent SectionName="overlay">
-        <div class="cl-overlay">
-            @if (question.Move is { } move)
-            {
-                <ChangeTimeDialog Item="move" Answered="AnswerTime" />
-            }
-            else
-            {
-                <ChoiceDialog Title="@question.Title" Message="@question.Message" Choices="question.Choices" ConfirmLabel="@question.ConfirmLabel" CancelLabel="@question.CancelLabel" Answered="Answer" />
-            }
-        </div>
-    </SectionContent>
+    <Overlay>
+        @if (question.Move is { } move)
+        {
+            <ChangeTimeDialog Item="move" Answered="AnswerTime" />
+        }
+        else
+        {
+            <ChoiceDialog Title="@question.Title" Message="@question.Message" Choices="question.Choices" ConfirmLabel="@question.ConfirmLabel" CancelLabel="@question.CancelLabel" Answered="Answer" />
+        }
+    </Overlay>
 }
 @if (Notices.Count > 0)
 {

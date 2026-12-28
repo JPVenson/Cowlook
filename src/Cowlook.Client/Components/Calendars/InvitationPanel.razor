@@ -1,4 +1,4 @@
-<section class="cl-invitation" aria-label="@Text["Calendar.Invitation"]" aria-busy="@(Open.IsBusy ? "true" : null)">
+<div class="cl-invitation" role="group" aria-label="@Text["Calendar.Invitation"]" aria-busy="@(Open.IsBusy ? "true" : null)">
     @if (Open.Card is { Method: "unreadable" })
     {
         <p><Icon Name="calendar" />@Text["Calendar.Invitation.unreadable"]</p>
@@ -81,4 +81,4 @@
     {
         <p class="cl-skeleton"></p>
     }
-</section>
+</div>

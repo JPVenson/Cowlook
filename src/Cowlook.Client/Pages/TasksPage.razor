@@ -40,12 +40,10 @@
 </div>
 @if (showsPlaces)
 {
-    <SectionContent SectionName="overlay">
-        <div class="cl-overlay">
-            <section class="cl-drawer" role="dialog" aria-modal="true" aria-label="@Text["Todo.Lists"]" @onkeydown="ClosePlacesOnEscape">
-                <button class="cl-icon-button" data-cl-command="tasks.lists" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="ClosePlaces" @ref="placesClose"><Icon Name="close" /></button>
-                <TaskPlaces Select="ShowAsync" FlaggedSelected="ShowFlagged" />
-            </section>
-        </div>
-    </SectionContent>
+    <Overlay>
+        <section class="cl-drawer" role="dialog" aria-modal="true" aria-label="@Text["Todo.Lists"]" @onkeydown="ClosePlacesOnEscape">
+            <button class="cl-icon-button" data-cl-command="tasks.lists" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="ClosePlaces" @ref="placesClose"><Icon Name="close" /></button>
+            <TaskPlaces Select="ShowAsync" FlaggedSelected="ShowFlagged" />
+        </section>
+    </Overlay>
 }

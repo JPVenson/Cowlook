@@ -29,23 +29,21 @@
 <ComposeTabs Activated="ContinueAsync" />
 @if (panel is not null)
 {
-    <SectionContent SectionName="overlay">
-        <div class="cl-overlay">
-            @if (panel == "Folders")
-            {
-                <section class="cl-drawer" role="dialog" aria-modal="true" aria-label="@Text["Folders"]"
-                         @onkeydown="CloseOnEscape">
-                    <button class="cl-icon-button" data-cl-command="view.toggleFolderPane"
-                            @onclick="Close" @ref="drawerClose" title="@Text["Close"]" aria-label="@Text["Close"]">
-                        <Icon Name="close" />
-                    </button>
-                    <FolderPane Select="SelectFolderAsync" OutboxOpened="OpenOutbox" />
-                </section>
-            }
-            else
-            {
-                <OutboxDialog Close="Close" DraftOpened="ContinueAsync" />
-            }
-        </div>
-    </SectionContent>
+    <Overlay>
+        @if (panel == "Folders")
+        {
+            <section class="cl-drawer" role="dialog" aria-modal="true" aria-label="@Text["Folders"]"
+                     @onkeydown="CloseOnEscape">
+                <button class="cl-icon-button" data-cl-command="view.toggleFolderPane"
+                        @onclick="Close" @ref="drawerClose" title="@Text["Close"]" aria-label="@Text["Close"]">
+                    <Icon Name="close" />
+                </button>
+                <FolderPane Select="SelectFolderAsync" OutboxOpened="OpenOutbox" />
+            </section>
+        }
+        else
+        {
+            <OutboxDialog Close="Close" DraftOpened="ContinueAsync" />
+        }
+    </Overlay>
 }
