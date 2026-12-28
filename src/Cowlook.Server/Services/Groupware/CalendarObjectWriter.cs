@@ -92,13 +92,14 @@ internal sealed class CalendarObjectWriter(
                 throw new ResourceNotFoundException("calendar item");
             }
 
-            var before = objects.Parse(current.Raw);
+            var (previous, before) = (current.Raw, objects.Parse(current.Raw));
             current = await StoreAsync(services, account, current.CalendarId, id, stored, info);
             var hasWorked = result.Outcome == WriteOutcome.Applied
                 || (result.Outcome == WriteOutcome.Unconfirmed && text is not null && Edit(() => edit(stored.Raw, ContextFor(info)), "/set") == stored.Raw);
             if (hasWorked)
             {
-                return current;
+                return info.OrganizerMail == SchedulingMode.Server && editor.RepeatSeries(previous, current.Raw, ContextFor(info)) is { } again
+                    ? await RepeatAsync(current, again) : current;
             }
 
             if (attempt != 0 || ifMatch is not null && text is null || concernsSame(before, objects.Parse(stored.Raw)))
@@ -109,6 +110,20 @@ internal sealed class CalendarObjectWriter(
 
         // The server would store floating times as UTC, so they get the zone in which the person sees them.
         string Prepare(string raw) => calendar.Listed.Capabilities.HasFlag(CalendarCapabilities.FloatingTimes) ? raw : editor.ResolveFloatingTimes(raw, zone);
+
+        // The change itself is stored by now. If this fails, only the copies of the attendees are behind until the next change.
+        async Task<CalendarObjectDto> RepeatAsync(CalendarObjectDto now, string again)
+        {
+            try
+            {
+                var result = await providers.Calendars.UpdateAsync(new(now.RemoteKey, now.RemoteVersion, PayloadFormat.ICalendar, again), CancellationToken.None);
+                return result is { Outcome: WriteOutcome.Applied, Current: { } stored } ? await StoreAsync(services, account, now.CalendarId, id, stored, info) : now;
+            }
+            catch (ProviderException exception) when (exception.Kind != ProviderErrorKind.Bug)
+            {
+                return now;
+            }
+        }
 
         async Task<GroupwareRefusedException> CollideAsync(CalendarObjectDto now) =>
             new(ProblemCodes.StateMismatch) { CurrentEtag = GroupwareMapping.ToEtag(now.Change), Current = await describe(services, now) };

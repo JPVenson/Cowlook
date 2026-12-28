@@ -10,6 +10,8 @@ namespace Cowlook.Client.Components.Calendars;
 public sealed partial class EventBlock
 {
     private string? swatch;
+    private bool isChanged = true;
+    private (CalendarItem, CalendarSummary?, string, string, string, bool, bool, bool, bool, MailText) drawn;
 
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public CalendarItem Item { get; set; } = default!;
@@ -46,8 +48,19 @@ public sealed partial class EventBlock
     private string? SecondLine => Shape == "row" ? string.Join(" · ", new[] { Item.Event.Location, Calendar?.Name }.Where(part => !string.IsNullOrEmpty(part))) : Item.Event.Location;
     private string Tooltip => string.Join("\n", new[] { Text.TitleOf(Item.Event), Text.When(Item), Item.Event.Location }.Where(line => !string.IsNullOrEmpty(line)));
 
+    /// <summary>Most of the time the calendar is drawn anew for one event among many.</summary>
+    protected override bool ShouldRender() => isChanged;
+
     protected override void OnParametersSet()
     {
+        var now = (Item, Calendar, Shape, Place, Piece, IsSelected, IsCutBefore, IsCutAfter, HasEnd, Text);
+        isChanged = now != drawn;
+        if (!isChanged)
+        {
+            return;
+        }
+
+        drawn = now;
         var color = Calendar?.Color ?? "#69797e";
         swatch = Swatch.Match(color);
         Style = swatch is null ? Place + Swatch.Style(color) : Place;

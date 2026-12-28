@@ -12,6 +12,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
             new("immediately", "next"), new(0, 0, 0)),
         new("auto", ["monday", "tuesday", "wednesday", "thursday", "friday"], new("08:00", "17:00"), 30, 15, ShowDeclined: false, ShowWeekNumbers: false), new());
     private string? _etag;
+    private Task _saving = Task.CompletedTask;
 
     public event Action? Changed;
 
@@ -100,13 +101,12 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
 
     private Task SaveListAsync(ListSettingsPatch list) => SaveAsync(new(Mail: new(list)));
 
-    private async Task SaveAsync(ViewSettingsPatch patch)
-    {
-        if (IsSaving)
-        {
-            return;
-        }
+    /// <summary>One after the other. A change that came during another one would otherwise be on the screen and nowhere else.</summary>
+    private Task SaveAsync(ViewSettingsPatch patch) => _saving = SaveAsync(patch, _saving);
 
+    private async Task SaveAsync(ViewSettingsPatch patch, Task previous)
+    {
+        await previous;
         IsSaving = true;
         HasWriteError = false;
         try

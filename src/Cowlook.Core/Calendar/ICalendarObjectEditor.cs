@@ -63,6 +63,18 @@ public interface ICalendarObjectEditor
     string TakeFromMessage(string raw, bool keepsPeople);
 
     /// <summary>
+    /// For a server that tells attendees itself, but only of one change per write: SOGo passes on the last occurrence that differs and
+    /// forgets a new time of the series. A second write in which the series alone differs makes it hand over everything.
+    /// </summary>
+    /// <param name="before">The text before the first write.</param>
+    /// <param name="stored">The text the server has now.</param>
+    /// <returns>
+    /// The same with a priority of 0, which means "none", or without it. Null if the first write was enough, or if the user does not
+    /// organise a meeting there.
+    /// </returns>
+    string? RepeatSeries(string before, string stored, EditContext context);
+
+    /// <summary>
     /// Turns floating times into times of the given zone. SOGo needs this, because it would store them as UTC.
     /// </summary>
     string ResolveFloatingTimes(string raw, DateTimeZone zone);

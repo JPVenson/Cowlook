@@ -156,12 +156,15 @@ public sealed class ClientCalendarTests(CowlookServer server)
         using var open = tab;
         Assert.Equal((CalendarView.Week, 30, 15, false), (tab.Settings.Calendar.View, tab.Settings.Calendar.SlotMinutes, tab.Settings.Calendar.DefaultReminder, tab.Settings.Calendar.ShowWeekNumbers));
         await tab.Settings.SetCalendarAsync(new(FirstDayOfWeek: "sunday", WorkDays: ["wednesday", "monday"], WorkingHours: new("07:30"), TimeScaleMinutes: 15, DefaultReminderMinutes: -1, ShowWeekNumbers: true));
-        await tab.Settings.SetCalendarAsync(null, new("day", 3));
+
+        // Two clicks in quick succession are two changes.
+        await Task.WhenAll(tab.Settings.SetCalendarAsync(null, new("day", 3)), tab.Settings.SetCalendarAsync(new(ShowDeclined: true)));
 
         using var other = new Tab(user.OpenBrowser(server, withApiHeaders: false));
         await other.Session.LoadAsync();
         var calendar = other.Settings.Calendar;
         Assert.Equal((CalendarView.Day, 3, DayOfWeek.Sunday, 15, null, true), (calendar.View, calendar.DayCount, calendar.FirstDayOfWeek!.Value, calendar.SlotMinutes, calendar.DefaultReminder, calendar.ShowWeekNumbers));
+        Assert.True(calendar.ShowDeclined);
         Assert.Equal([DayOfWeek.Monday, DayOfWeek.Wednesday], calendar.WorkDays);
         Assert.Equal((new TimeOnly(7, 30), new TimeOnly(17, 0)), (calendar.WorkStart, calendar.WorkEnd));
 

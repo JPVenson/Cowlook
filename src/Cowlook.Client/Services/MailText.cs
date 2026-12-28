@@ -27,6 +27,9 @@ internal sealed class MailText(string language, string fallback, string timeForm
     private static readonly ResourceManager ContactsEnglish = new("Cowlook.Client.Resources.ContactResources", typeof(MailText).Assembly);
     private static readonly ResourceManager ContactsGerman = new("Cowlook.Client.Resources.ContactResourcesDe", typeof(MailText).Assembly);
 
+    private readonly Dictionary<string, string> found = new(StringComparer.Ordinal);
+    private CultureInfo? _culture;
+
     public bool IsGerman { get; } = (language, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) switch
     {
         ("auto", var browser and ("en" or "de")) => browser == "de",
@@ -41,8 +44,6 @@ internal sealed class MailText(string language, string fallback, string timeForm
 
     /// <summary>For every date and time on the screen.</summary>
     public CultureInfo Culture => _culture ??= CreateCulture();
-
-    private CultureInfo? _culture;
 
     private CultureInfo CreateCulture()
     {
@@ -63,7 +64,12 @@ internal sealed class MailText(string language, string fallback, string timeForm
         return CultureInfo.ReadOnly(changed);
     }
 
-    public string this[string key] =>
+    /// <summary>
+    /// Kept once it was found. Most texts are not in the first catalogue, a search in vain is slow, and a list asks for hundreds of them.
+    /// </summary>
+    public string this[string key] => found.TryGetValue(key, out var text) ? text : found[key] = Find(key);
+
+    private string Find(string key) =>
         (IsGerman ? German : English).GetString(key, CultureInfo.InvariantCulture)
         ?? (IsGerman ? SettingsGerman : SettingsEnglish).GetString(key, CultureInfo.InvariantCulture)
         ?? (IsGerman ? ComposeGerman : ComposeEnglish).GetString(key, CultureInfo.InvariantCulture)

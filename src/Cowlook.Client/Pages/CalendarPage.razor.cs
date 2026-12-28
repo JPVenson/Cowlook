@@ -30,6 +30,7 @@ public sealed partial class CalendarPage : IDisposable
     private IReadOnlyList<DateOnly> days = [];
     private CalendarAddress address = new();
     private double? wantedHour;
+    private bool isRefreshing;
     private bool showsPane = true, showsJump, hasScrolled, keepsPanels, isLeaving;
     private SlotRange? selection;
     private EventEdit? quick, continued;
@@ -136,7 +137,19 @@ public sealed partial class CalendarPage : IDisposable
         }
     }
 
-    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    /// <summary>One change is often told several times in a row. Drawing the calendar once is enough.</summary>
+    private void Refresh() => _ = InvokeAsync(async () =>
+    {
+        if (isRefreshing)
+        {
+            return;
+        }
+
+        isRefreshing = true;
+        await Task.Yield();
+        isRefreshing = false;
+        StateHasChanged();
+    });
 
     /// <remarks>
     /// Parameters of a route arrive later than the address changes, and the frame can render in between. So the address is what counts.
@@ -202,8 +215,9 @@ public sealed partial class CalendarPage : IDisposable
         days = view == CalendarView.Agenda
             ? [.. Enumerable.Range(0, agendaDays).Select(anchor.AddDays)]
             : CalendarDays.Of(view, anchor, FirstDay, Settings.Calendar.WorkDays, dayCount, capacity == 0 ? 7 : capacity);
-        StateHasChanged();
-        await Calendar.ShowAsync(days[0], days[^1].AddDays(1));
+        var reading = Calendar.ShowAsync(days[0], days[^1].AddDays(1));
+        Refresh();
+        await reading;
         Shell.Report(Text.Say("Announcement", Title, Calendar.Items.Count));
     }
 

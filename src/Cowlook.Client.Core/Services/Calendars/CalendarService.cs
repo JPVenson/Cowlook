@@ -23,10 +23,17 @@ public sealed class CalendarService : ICalendarService
     private readonly TimeProvider _clock;
     private readonly Dictionary<DateOnly, Month> _months = [];
     private readonly List<PendingChange> _pending = [];
+
+    /// <summary>The last change of each event that is on its way. The next one of the same event waits for it.</summary>
+    private readonly Dictionary<Guid, Task> _writing = [];
+
+    /// <summary>Which version followed on another through a change made here, so that nobody collides with themselves.</summary>
+    private readonly Dictionary<(Guid EventId, string Etag), string> _renewed = [];
     private (DateOnly Start, DateOnly End) _shown;
     private IReadOnlyList<CalendarItem>? _items;
     private bool _showsDeclined;
     private bool _isSettling;
+    private bool _isSynchronising;
     private int _visits;
 
     public CalendarService(ICalendarRepository repository, ISettingsService settings, ILiveService live, ClientSession session, TimeProvider clock)
@@ -47,7 +54,7 @@ public sealed class CalendarService : ICalendarService
     public bool HasListError { get; private set; }
     public CalendarSummary? DefaultCalendar => Calendars.FirstOrDefault(calendar => calendar is { IsDefault: true, CanWrite: true }) ?? Calendars.FirstOrDefault(calendar => calendar.CanWrite);
     public IReadOnlyList<CalendarItem> Items => _items ??= Project();
-    public bool IsLoading => ShownMonths().Any(month => _months.GetValueOrDefault(month) is { Running: > 0 });
+    public bool IsLoading => _isSynchronising || ShownMonths().Any(month => _months.GetValueOrDefault(month) is { Running: > 0 });
     public bool HasReadError => ShownMonths().Any(month => _months.GetValueOrDefault(month) is { HasFailed: true });
     public bool IsTruncated => ShownMonths().Any(month => _months.GetValueOrDefault(month) is { IsTruncated: true });
 
@@ -57,7 +64,7 @@ public sealed class CalendarService : ICalendarService
 
     public async Task ShowAsync(DateOnly start, DateOnly before)
     {
-        _shown = (start, before);
+        (_shown, _items) = ((start, before), null);
         if (_showsDeclined != _settings.Calendar.ShowDeclined)
         {
             _showsDeclined = _settings.Calendar.ShowDeclined;
@@ -77,6 +84,8 @@ public sealed class CalendarService : ICalendarService
 
     public async Task<bool> SynchroniseAsync()
     {
+        _isSynchronising = true;
+        Notify();
         try
         {
             var answer = await _repository.RefreshAsync(_session.Lifetime);
@@ -89,6 +98,11 @@ public sealed class CalendarService : ICalendarService
         {
             _session.EndIfRefused(exception);
             return false;
+        }
+        finally
+        {
+            _isSynchronising = false;
+            Notify();
         }
     }
 
@@ -212,7 +226,7 @@ public sealed class CalendarService : ICalendarService
     {
         // In another zone than the one on the screen only the server knows where the card belongs.
         var guess = Guess(eventId, calendarId, draft);
-        return WriteAsync(new(eventId, summary => summary, guess), async _ =>
+        return WriteAsync(new(eventId, summary => summary, guess), null, async (_, _) =>
             (await _repository.CreateEventAsync(new(eventId, calendarId, draft, Zone), _session.Lifetime)).Event);
     }
 
@@ -231,8 +245,18 @@ public sealed class CalendarService : ICalendarService
         var request = new EventChangeRequest(patch, Zone, edit.Scope, edit.Scope == "all" ? null : edit.OccurrenceKey,
             edit.Scope == "following" ? Guid.CreateVersion7() : null, exceptions, edit.StopsRepeating);
         var shown = original with { OccurrenceKey = edit.OccurrenceKey };
-        return WriteAsync(new(edit.EventId, summary => IsInScope(summary, shown, edit.Scope) ? Preview(summary, patch, startBy, endBy) : summary),
-            attempt => ChangeAsync(edit.EventId, request, overwrites ? null : edit.Etag, attempt));
+        return WriteAsync(new(edit.EventId, summary => IsInScope(summary, shown, edit.Scope) ? Preview(summary, patch, startBy, endBy) : summary), edit.Etag,
+            async (attempt, etag) =>
+            {
+                try
+                {
+                    return await ChangeAsync(edit.EventId, request, overwrites ? null : etag, attempt);
+                }
+                catch (ApiException exception) when (exception.Problem is { Code: ProblemCodes.StateMismatch, Current.Event: { } now } && !edit.CollidesWith(now))
+                {
+                    return await ChangeAsync(edit.EventId, request, now.Summary.Etag, attempt);
+                }
+            });
     }
 
     public Task<EventResult> MoveAsync(EventMove move, string scope, string exceptions = "fail", bool overwrites = false)
@@ -242,7 +266,7 @@ public sealed class CalendarService : ICalendarService
 
         // One id for every attempt: that is how the server recognises a repeated split.
         Guid? newEventId = scope == "following" ? Guid.CreateVersion7() : null;
-        return WriteAsync(new(target.EventId, summary => IsInScope(summary, target, scope) ? Preview(summary, new(), startBy, endBy) : summary), async attempt =>
+        return WriteAsync(new(target.EventId, summary => IsInScope(summary, target, scope) ? Preview(summary, new(), startBy, endBy) : summary), target.Etag, async (attempt, etag) =>
         {
             // One event gets exactly the place it was put to. A series keeps its own zone, because its other days follow that one.
             var isSeries = target.IsRecurring && scope != "this";
@@ -250,28 +274,49 @@ public sealed class CalendarService : ICalendarService
             var patch = isSeries || target.IsAllDay
                 ? new EventPatch(EventTimes.Shift(based.Start, startBy, move.Start, Zone), EventTimes.Shift(based.End, endBy, move.End, Zone))
                 : new EventPatch(EventTimes.At(move.Start, Zone), EventTimes.At(move.End, Zone));
-            return await ChangeAsync(target.EventId, new(patch, Zone, scope, scope == "all" ? null : target.OccurrenceKey,
-                newEventId, exceptions), overwrites ? null : target.Etag, attempt);
+            var request = new EventChangeRequest(patch, Zone, scope, scope == "all" ? null : target.OccurrenceKey, newEventId, exceptions);
+            try
+            {
+                return await ChangeAsync(target.EventId, request, overwrites ? null : etag, attempt);
+            }
+            catch (ApiException exception) when (exception.Problem?.Code == ProblemCodes.StateMismatch)
+            {
+                if (await FindUnchangedAsync(target, etag) is not { } newer)
+                {
+                    throw;
+                }
+
+                return await ChangeAsync(target.EventId, request, newer, attempt);
+            }
         });
     }
 
     public Task<EventResult> MoveToAsync(EventSummary target, Guid calendarId) =>
-        WriteAsync(new(target.EventId, summary => summary with { CalendarId = calendarId }), async _ =>
+        WriteAsync(new(target.EventId, summary => summary with { CalendarId = calendarId }), target.Etag, async (_, _) =>
         {
             await _repository.MoveEventAsync(target.EventId, calendarId, _session.Lifetime);
             return null;
         });
 
     public Task<EventResult> DeleteAsync(EventSummary target, string scope) =>
-        WriteAsync(new(target.EventId, summary => IsInScope(summary, target, scope) ? null : summary), async attempt =>
+        WriteAsync(new(target.EventId, summary => IsInScope(summary, target, scope) ? null : summary), target.Etag, async (attempt, etag) =>
         {
             try
             {
-                await _repository.DeleteEventAsync(target.EventId, scope, scope == "all" ? null : target.OccurrenceKey, target.Etag, _session.Lifetime);
+                await _repository.DeleteEventAsync(target.EventId, scope, scope == "all" ? null : target.OccurrenceKey, etag, _session.Lifetime);
             }
             catch (ApiException exception) when (attempt > 1 && exception.Problem?.Code == ProblemCodes.NotFound)
             {
                 // The first attempt has worked, only its answer was lost.
+            }
+            catch (ApiException exception) when (exception.Problem?.Code == ProblemCodes.StateMismatch)
+            {
+                if (await FindUnchangedAsync(target, etag) is not { } newer)
+                {
+                    throw;
+                }
+
+                await _repository.DeleteEventAsync(target.EventId, scope, scope == "all" ? null : target.OccurrenceKey, newer, _session.Lifetime);
             }
 
             return null;
@@ -280,8 +325,8 @@ public sealed class CalendarService : ICalendarService
     public Task<EventResult> RespondAsync(EventSummary target, string response, bool isSeries) =>
         WriteAsync(new(target.EventId, summary => IsInScope(summary, target, isSeries ? "all" : "this")
                 ? response == "declined" && !_showsDeclined ? null : summary with { MyResponse = response }
-                : summary),
-            async _ => (await _repository.RespondAsync(target.EventId, new(response, Zone, isSeries ? null : target.OccurrenceKey), _session.Lifetime)).Event);
+                : summary), target.Etag,
+            async (_, _) => (await _repository.RespondAsync(target.EventId, new(response, Zone, isSeries ? null : target.OccurrenceKey), _session.Lifetime)).Event);
 
     /// <summary>The answer to a change that is repeated after a lost answer: whether the event already looks as wanted.</summary>
     private static bool Shows(EventDetail current, EventPatch patch) =>
@@ -343,14 +388,30 @@ public sealed class CalendarService : ICalendarService
         }
     }
 
-    private async Task<EventResult> WriteAsync(PendingChange change, Func<int, Task<EventDetail?>> send)
+    /// <param name="seen">The version the person was looking at. Null for a new event.</param>
+    /// <param name="send">Gets the number of the attempt and the version to name.</param>
+    private async Task<EventResult> WriteAsync(PendingChange change, string? seen, Func<int, string?, Task<EventDetail?>> send)
     {
+        var previous = _writing.GetValueOrDefault(change.EventId, Task.CompletedTask);
+        var done = new TaskCompletionSource();
+        _writing[change.EventId] = done.Task;
         _pending.Add(change);
         Notify();
         try
         {
-            var stored = await RepeatAsync(send);
+            await previous;
+            while (seen is not null && _renewed.TryGetValue((change.EventId, seen), out var newer))
+            {
+                seen = newer;
+            }
+
+            var stored = await RepeatAsync(attempt => send(attempt, seen));
             await ReloadAsync();
+            if (seen is not null && VersionOf(change.EventId, stored) is { } now && now != seen)
+            {
+                _renewed[(change.EventId, seen)] = now;
+            }
+
             return new(stored);
         }
         catch (ApiException exception)
@@ -371,9 +432,35 @@ public sealed class CalendarService : ICalendarService
         finally
         {
             _pending.Remove(change);
+            if (_writing.GetValueOrDefault(change.EventId) == done.Task)
+            {
+                _writing.Remove(change.EventId);
+            }
+
             Notify();
+
+            // Last, because whatever waits for this goes on right here.
+            done.SetResult();
         }
     }
+
+    /// <summary>
+    /// After a refusal because of a newer version: that version, if the event still looks as the person saw it. The calendar server makes
+    /// new versions of a meeting by itself, for example when somebody answers.
+    /// </summary>
+    private async Task<string?> FindUnchangedAsync(EventSummary seen, string? etag)
+    {
+        await ReloadAsync();
+        return _months.Values.SelectMany(month => month.Items).Select(item => item.Event).FirstOrDefault(now => now.EventId == seen.EventId && now.OccurrenceKey == seen.OccurrenceKey) is { } found
+            && found.Etag != etag && Look(found) == Look(seen) ? found.Etag : null;
+
+        static (string, string, string, string?, string, string) Look(EventSummary item) =>
+            (item.DisplayStart, item.DisplayEnd, item.Title, item.Location, item.ShowAs, item.Status);
+    }
+
+    /// <summary>The version after a change: as it was answered, or as it was read again where the answer says nothing.</summary>
+    private string? VersionOf(Guid eventId, EventDetail? stored) => stored?.Summary is { } summary && summary.EventId == eventId ? summary.Etag
+        : _months.Values.SelectMany(month => month.Items).FirstOrDefault(item => item.Event.EventId == eventId)?.Event.Etag;
 
     /// <summary>Without an answer nobody knows whether the change was stored. All of these requests can be repeated.</summary>
     private async Task<EventDetail?> RepeatAsync(Func<int, Task<EventDetail?>> send)
@@ -415,8 +502,11 @@ public sealed class CalendarService : ICalendarService
     private async Task ReadAsync(IEnumerable<DateOnly> months)
     {
         Task[] reads = [.. months.Where(month => _months.GetValueOrDefault(month) is null or { IsStale: true }).ToArray().Select(ReadAsync)];
-        Notify();
-        await Task.WhenAll(reads);
+        if (reads.Length > 0)
+        {
+            Notify();
+            await Task.WhenAll(reads);
+        }
     }
 
     private async Task ReadAsync(DateOnly start)
@@ -573,6 +663,7 @@ public sealed class CalendarService : ICalendarService
         (Calendars, Accounts, HasCalendars, _shown) = ([], [], false, default);
         _months.Clear();
         _pending.Clear();
+        _renewed.Clear();
         _items = null;
     }
 

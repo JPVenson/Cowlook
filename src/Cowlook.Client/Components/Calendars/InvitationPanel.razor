@@ -56,7 +56,7 @@
                 }
                 @if (Can("remove"))
                 {
-                    <button type="button" data-cl-command="calendar.invitation.remove" disabled="@Open.IsBusy" @onclick="() => Invitations.RemoveAsync(MessageId)">@Text["Calendar.RemoveFromCalendar"]</button>
+                    <button type="button" data-cl-command="calendar.invitation.remove" disabled="@Open.IsBusy" @onclick="() => RemoveAsync(card)">@Text["Calendar.RemoveFromCalendar"]</button>
                 }
                 @if (Can("show") && card.EventId is { } eventId)
                 {

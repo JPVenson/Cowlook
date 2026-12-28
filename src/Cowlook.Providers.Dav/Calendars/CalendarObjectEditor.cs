@@ -1,5 +1,6 @@
 using Cowlook.Core.Calendar;
 using Cowlook.Providers.Dav.Recurrence;
+using Cowlook.Providers.Dav.Text;
 using NodaTime;
 
 namespace Cowlook.Providers.Dav.Calendars;
@@ -67,12 +68,56 @@ internal sealed class CalendarObjectEditor(ITimeZoneCatalog catalog, RecurrenceE
         return editor.Write();
     }
 
+    public string? RepeatSeries(string before, string stored, EditContext context)
+    {
+        if (ContentDocument.Read(before, ParseLimits.Stored, out _) is not { } old || ContentDocument.Read(stored, ParseLimits.Stored, out _) is not { } now)
+        {
+            return null;
+        }
+
+        var (oldParts, parts) = (ReadParts(old), ReadParts(now));
+        if (!parts.TryGetValue("", out var series) || !series.Item.FindAll("ATTENDEE").Any() || !IsOrganizer(series.Item, context)
+            || oldParts.Keys.Union(parts.Keys).Count(key => oldParts.GetValueOrDefault(key).Text != parts.GetValueOrDefault(key).Text) < 2)
+        {
+            return null;
+        }
+
+        switch (series.Item.Find("PRIORITY")?.Value)
+        {
+            case null:
+                series.Item.Set(ContentLine.Create("PRIORITY", "0"));
+                return now.Write();
+            case "0":
+                series.Item.RemoveAll("PRIORITY");
+                return now.Write();
+            default:
+                // Somebody has given it a priority, which is not ours to change.
+                return null;
+        }
+    }
+
     public string ResolveFloatingTimes(string raw, DateTimeZone zone)
     {
         var editor = Open(raw, new(Instant.MinValue, []));
         editor.ResolveFloatingTimes(zone);
         return editor.Write();
     }
+
+    /// <summary>The series under an empty key and its exceptions under the occurrence they stand for, each without the marks every write leaves.</summary>
+    private static Dictionary<string, (ContentComponent Item, string Text)> ReadParts(ContentDocument document)
+    {
+        var parts = new Dictionary<string, (ContentComponent, string)>(StringComparer.Ordinal);
+        foreach (var item in document.Root.Components.Where(component => component.Name == "VCALENDAR").SelectMany(calendar => calendar.Components).Where(CalendarObject.IsItem))
+        {
+            parts.TryAdd(item.Find("RECURRENCE-ID")?.Value ?? "",
+                (item, string.Join('\n', item.Lines.Where(line => line.Name is not ("DTSTAMP" or "LAST-MODIFIED" or "SEQUENCE")).Select(line => line.Raw).Order(StringComparer.Ordinal))));
+        }
+
+        return parts;
+    }
+
+    private static bool IsOrganizer(ContentComponent item, EditContext context) => item.Find("ORGANIZER")?.Value is { } organizer
+        && context.UserAddresses.Any(address => organizer.Equals($"mailto:{address}", StringComparison.OrdinalIgnoreCase));
 
     private SeriesEditor Open(string raw, EditContext context) => SeriesEditor.Open(raw, catalog, expander, context);
 

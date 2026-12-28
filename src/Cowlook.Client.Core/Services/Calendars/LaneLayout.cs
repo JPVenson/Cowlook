@@ -22,13 +22,23 @@ public sealed class LaneLayout
         var placed = new List<PlacedBar>();
         foreach (var item in items.Where(item => item.FirstDay <= days[^1] && item.LastDay >= days[0]).Order(Comparer<CalendarItem>.Create(Compare)))
         {
-            int[] covered = [.. Enumerable.Range(0, days.Count).Where(index => item.IsOn(days[index]))];
-            if (covered.Length == 0)
+            var (first, last) = (0, days.Count - 1);
+            while (first <= last && days[first] < item.FirstDay)
             {
+                first++;
+            }
+
+            while (last >= first && days[last] > item.LastDay)
+            {
+                last--;
+            }
+
+            if (first > last)
+            {
+                // It lies on days this row leaves out, such as the weekend of a work week.
                 continue;
             }
 
-            var (first, last) = (covered[0], covered[^1]);
             var lane = lanes.FindIndex(taken => !taken.AsSpan(first, last - first + 1).Contains(true));
             if (lane < 0)
             {
@@ -51,29 +61,45 @@ public sealed class LaneLayout
     {
         var limits = new int[dayCount];
         Array.Fill(limits, capacity);
-        var hidden = new HashSet<PlacedBar>();
+        var hidden = new int[dayCount];
+
+        // By place in the list, because comparing events by their content would cost more than everything else here.
+        var isHidden = new bool[placed.Count];
         bool hasChanged;
         do
         {
             hasChanged = false;
-            foreach (var bar in placed.Where(bar => !hidden.Contains(bar) && Range(bar).Any(day => bar.Lane >= limits[day])))
+            foreach (var (index, bar) in placed.Index())
             {
-                hidden.Add(bar);
-                foreach (var day in Range(bar))
+                if (isHidden[index] || bar.Lane < Smallest(limits.AsSpan(bar.FirstDay, bar.DayCount)))
                 {
-                    limits[day] = capacity - 1;
+                    continue;
                 }
 
-                hasChanged = true;
+                isHidden[index] = hasChanged = true;
+                for (var day = bar.FirstDay; day < bar.FirstDay + bar.DayCount; day++)
+                {
+                    limits[day] = capacity - 1;
+                    hidden[day]++;
+                }
             }
         }
         while (hasChanged);
 
-        PlacedBar[] drawn = [.. placed.Where(bar => !hidden.Contains(bar)).OrderBy(bar => bar.FirstDay).ThenBy(bar => bar.Lane)];
-        return new(drawn, [.. Enumerable.Range(0, dayCount).Select(day => hidden.Count(bar => Range(bar).Contains(day)))], Math.Min(laneCount, capacity));
+        PlacedBar[] drawn = [.. placed.Where((_, index) => !isHidden[index]).OrderBy(bar => bar.FirstDay).ThenBy(bar => bar.Lane)];
+        return new(drawn, hidden, Math.Min(laneCount, capacity));
     }
 
-    private static IEnumerable<int> Range(PlacedBar bar) => Enumerable.Range(bar.FirstDay, bar.DayCount);
+    private static int Smallest(ReadOnlySpan<int> numbers)
+    {
+        var smallest = numbers[0];
+        foreach (var number in numbers)
+        {
+            smallest = Math.Min(smallest, number);
+        }
+
+        return smallest;
+    }
 
     /// <summary>Bars come first, so that they lie on top of each other without gaps.</summary>
     private static int Compare(CalendarItem left, CalendarItem right)

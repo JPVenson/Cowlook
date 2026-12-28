@@ -94,6 +94,27 @@ public sealed class EventEditTests
     }
 
     [Fact]
+    public void A_series_is_repeated_only_if_a_write_changed_it_together_with_its_exceptions()
+    {
+        var plain = Samples.Event("DTSTART;TZID=Europe/Berlin:20270104T090000", "DURATION:PT1H", "RRULE:FREQ=DAILY;COUNT=5", "ORGANIZER:mailto:ME@example.org", "ATTENDEE:mailto:anna@example.org");
+        var one = Samples.Editor.UpdateEventOccurrence(plain, "20270105T080000Z", new() { Title = "Other" }, Samples.Context);
+        var later = new EventPatch { Times = (Samples.In(Berlin, "2027-01-04T10:00"), Samples.In(Berlin, "2027-01-04T11:00")) };
+        var both = Samples.Editor.UpdateEvent(one, later, ExceptionHandling.Shift, Samples.Context);
+        Assert.Null(Samples.Editor.RepeatSeries(plain, one, Samples.Context));
+        Assert.Null(Samples.Editor.RepeatSeries(plain, Samples.Editor.UpdateEvent(plain, later, ExceptionHandling.Fail, Samples.Context), Samples.Context));
+
+        // The second write differs in a single line of the series, and the next one takes it away again.
+        var again = Samples.Editor.RepeatSeries(one, both, Samples.Context)!;
+        Assert.Equal(["PRIORITY:0"], again.Split("\r\n").Except(both.Split("\r\n")));
+        Assert.Equal(both, Samples.Editor.RepeatSeries(one, again, Samples.Context));
+        Assert.NotNull(Samples.Editor.RepeatSeries(one, Samples.Editor.UpdateEvent(one, later, ExceptionHandling.Drop, Samples.Context), Samples.Context));
+
+        // Neither the copy of an attendee nor a priority somebody has set is touched.
+        Assert.Null(Samples.Editor.RepeatSeries(one, both, Samples.Context with { UserAddresses = ["anna@example.org"] }));
+        Assert.Null(Samples.Editor.RepeatSeries(one, both.Replace("RRULE:", "PRIORITY:5\r\nRRULE:", StringComparison.Ordinal), Samples.Context));
+    }
+
+    [Fact]
     public void Occurrences_move_along_only_with_the_time_of_day()
     {
         var nextDay = new EventPatch

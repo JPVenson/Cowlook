@@ -12,6 +12,8 @@ public sealed partial class EventPeek
 {
     private static readonly string[] Answers = ["accepted", "tentative", "declined"];
 
+    private string? loaded;
+
     [Inject] private ICalendarService Service { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public CalendarItem Item { get; set; } = default!;
@@ -72,7 +74,8 @@ public sealed partial class EventPeek
     private IReadOnlyList<MenuItem> DeleteItems => [.. EventDialogs.ScopesOf(Event).Select(scope =>
         new MenuItem($"calendar.event.delete.{scope}", Text[$"Calendar.Scope.{scope}"], () => Deleted.InvokeAsync(scope)))];
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    /// <summary>The card stays open while others change the event: somebody answers, or the organiser moves it.</summary>
+    protected override Task OnParametersSetAsync() => Event.Etag == loaded ? Task.CompletedTask : LoadAsync();
 
     /// <summary>Only addresses of the web become links, whatever somebody has written there.</summary>
     private static string? Address(string text) =>
@@ -81,6 +84,7 @@ public sealed partial class EventPeek
     private async Task LoadAsync()
     {
         HasError = false;
+        loaded = Event.Etag;
         Detail = await Service.GetAsync(Event.EventId, Event.OccurrenceKey);
         HasError = Detail is null;
     }

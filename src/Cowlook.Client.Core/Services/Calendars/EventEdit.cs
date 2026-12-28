@@ -186,6 +186,24 @@ public sealed class EventEdit
             Attendees: hasOtherPeople ? Attendees() : null);
     }
 
+    /// <summary>
+    /// Whether somebody else has meanwhile changed one of the fields that are changed here. An attendee who has answered, for example,
+    /// makes a new version of the event as well, but is nothing to ask about.
+    /// </summary>
+    public bool CollidesWith(EventDetail now)
+    {
+        var (patch, old) = (ToPatch(), _original!);
+        return (patch.Start is not null && (old.Summary.Start, old.Summary.End) != (now.Summary.Start, now.Summary.End))
+            || (patch.Title is not null && old.Summary.Title != now.Summary.Title)
+            || (patch.Location is not null && old.Summary.Location != now.Summary.Location)
+            || (patch.Description is not null && old.Description != now.Description)
+            || (patch.ShowAs is not null && old.Summary.ShowAs != now.Summary.ShowAs)
+            || (patch.Classification is not null && old.Summary.Classification != now.Summary.Classification)
+            || (patch.Reminders is not null && !old.Reminders.SequenceEqual(now.Reminders))
+            || (patch.Attendees is not null && !old.Attendees.Select(person => (person.Address, person.Role)).SequenceEqual(now.Attendees.Select(person => (person.Address, person.Role))))
+            || ((patch.Recurrence is not null || StopsRepeating) && (old.Recurrence is null ? now.Recurrence is not null : !IsSame(old.Recurrence, now.Recurrence)));
+    }
+
     private static bool CanOffer(ReminderSummary reminder) => reminder is { Action: "display", MinutesBefore: not null, FromEnd: false };
 
     private static string? TextOrNull(string text) => text.Trim() is { Length: > 0 } trimmed ? trimmed : null;

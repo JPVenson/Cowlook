@@ -35,7 +35,7 @@ public interface ICalendarService
     /// <summary>What happens on the days that are shown, in the calendars that are visible, in the order of time.</summary>
     IReadOnlyList<CalendarItem> Items { get; }
 
-    /// <summary>Some of the days are being read.</summary>
+    /// <summary>Some of the days are being read, or the calendar server is asked for news.</summary>
     bool IsLoading { get; }
 
     /// <summary>Some of the days could not be read. What is known of them stays.</summary>

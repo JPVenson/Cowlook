@@ -148,6 +148,54 @@ public sealed class CalendarServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_new_version_that_looks_the_same_is_no_reason_to_ask()
+    {
+        var series = Event("2026-12-15T09:00", "2026-12-15T10:00");
+        _repository.Stored = [series];
+        await OpenAsync();
+        var item = _service.Items[0];
+
+        // An attendee has answered: another version, and nothing anybody could see.
+        _repository.Stored = [series with { Etag = "\"2\"" }];
+        _repository.Failures.Enqueue(Refusal(412, ProblemCodes.StateMismatch));
+        Assert.True((await _service.MoveAsync(new(item, item.Start.AddHours(1), item.End.AddHours(1)), "all")).IsDone);
+        Assert.Equal("\"2\"", _repository.LastEtag);
+
+        // Somebody has moved it: that is one.
+        _repository.Stored = [Event("2026-12-15T14:00", "2026-12-15T15:00", id: series.EventId, etag: "\"3\"")];
+        _repository.Failures.Enqueue(Refusal(412, ProblemCodes.StateMismatch));
+        Assert.Equal(ProblemCodes.StateMismatch, (await _service.MoveAsync(new(item, item.Start.AddHours(1), item.End.AddHours(1)), "all")).Code);
+
+        // In the form only the fields that are changed there count.
+        var form = EventEdit.Open(Detail(series), "all", _service.Zone, null);
+        form.Title = "Mine";
+        Assert.False(form.CollidesWith(Detail(series with { Location = "Room 2", Etag = "\"2\"" })));
+        Assert.True(form.CollidesWith(Detail(series with { Title = "Theirs" })));
+        form.MoveStart(form.StartDate, new(11, 0), DayOfWeek.Monday);
+        Assert.True(form.CollidesWith(Detail(_repository.Stored[0])));
+    }
+
+    [Fact]
+    public async Task Two_quick_changes_of_one_event_follow_each_other_and_do_not_collide()
+    {
+        _repository.Stored = [Event("2026-12-15T09:00", "2026-12-15T10:00")];
+        await OpenAsync();
+        var item = _service.Items[0];
+        _repository.Gate = new();
+        var first = _service.MoveAsync(new(item, item.Start.AddHours(1), item.End.AddHours(1)), "all");
+        var second = _service.DeleteAsync(item.Event, "all");
+        Assert.Empty(_service.Items);
+        Assert.Null(_repository.LastDeletedEtag);
+
+        // The deletion was asked for while the event still had its old version.
+        _repository.Stored = [Event("2026-12-15T10:00", "2026-12-15T11:00", id: item.Event.EventId, etag: "\"2\"")];
+        _repository.Gate.SetResult();
+        Assert.True((await first).IsDone);
+        Assert.True((await second).IsDone);
+        Assert.Equal(("\"1\"", "\"2\""), (_repository.LastEtag, _repository.LastDeletedEtag));
+    }
+
+    [Fact]
     public async Task Changes_elsewhere_are_read_once_and_a_failure_keeps_what_is_known()
     {
         _repository.Stored = [Event("2026-12-15T09:00", "2026-12-15T10:00")];
@@ -307,7 +355,13 @@ public sealed class CalendarServiceTests : IDisposable
             return new(Detail(Stored[0]));
         }
 
-        public Task DeleteEventAsync(Guid id, string scope, string? occurrenceKey, string? etag, CancellationToken cancellationToken) => PassAsync();
+        public string? LastDeletedEtag { get; private set; }
+
+        public Task DeleteEventAsync(Guid id, string scope, string? occurrenceKey, string? etag, CancellationToken cancellationToken)
+        {
+            LastDeletedEtag = etag;
+            return PassAsync();
+        }
 
         public Task<EventDetail> GetEventAsync(Guid id, string? occurrenceKey, string zone, CancellationToken cancellationToken) => Task.FromResult(Detail(Stored[0]));
 
