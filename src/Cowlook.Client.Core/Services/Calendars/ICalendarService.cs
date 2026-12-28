@@ -38,6 +38,9 @@ public interface ICalendarService
     /// <summary>Where new events belong. Null if no calendar can be written.</summary>
     CalendarSummary? DefaultCalendar { get; }
 
+    /// <summary>What the page of the calendar shows of <see cref="Items"/>. It stays while somebody goes somewhere else.</summary>
+    EventFilter Filter { get; set; }
+
     /// <summary>What happens on the days that are shown, in the calendars that are visible, in the order of time.</summary>
     IReadOnlyList<CalendarItem> Items { get; }
 

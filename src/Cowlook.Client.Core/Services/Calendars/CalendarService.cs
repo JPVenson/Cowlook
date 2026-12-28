@@ -61,6 +61,8 @@ public sealed class CalendarService : ICalendarService
 
     public EventSeed? Seed { get; set; }
 
+    public EventFilter Filter { get; set; } = new();
+
     public Task OpenAsync() => HasCalendars ? Task.CompletedTask : LoadCalendarsAsync();
 
     public async Task ShowAsync(DateOnly start, DateOnly before)
@@ -723,7 +725,7 @@ public sealed class CalendarService : ICalendarService
 
     private void Clear()
     {
-        Seed = null;
+        (Seed, Filter) = (null, new());
         (Calendars, Accounts, Sources, HasCalendars, _shown) = ([], [], [], false, default);
         _months.Clear();
         _pending.Clear();

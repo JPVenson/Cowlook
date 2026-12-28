@@ -674,6 +674,16 @@ async function checkCalendar(page, engine, screenshot) {
     await page.waitForFunction(title => document.querySelector(".cl-surface .cl-event:not(.cl-event-pending) strong")?.innerText === title, title);
     await settled("2027-06-16", 690);
 
+    // A filter hides it and says so. It is free, so "Only busy" leaves it out.
+    await command(page, "calendar.filter").click();
+    await screenshot("calendar-filter");
+    await command(page, "calendar.filter.ShowAs.busy").click();
+    await event.waitFor({state: "detached"});
+    await page.locator('[data-cl-notice="filter"]', {hasText: "hides"}).waitFor();
+    await command(page, "calendar.filter.clear").click();
+    await settled("2027-06-16", 690);
+    await page.locator('[data-cl-notice="filter"]').waitFor({state: "detached"});
+
     // With the control key it stays and gets a copy, which can be the pattern of another one.
     const stays = await event.boundingBox();
     const copy = page.locator('[data-cl-day="2027-06-18"] .cl-event:not(.cl-event-pending)', {hasText: title});

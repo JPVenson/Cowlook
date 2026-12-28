@@ -99,8 +99,10 @@ public sealed partial class CalendarPage : IDisposable
     /// What the server knows, with the event at its new place that somebody is moving right now. As soon as the change is on its way
     /// the service shows it there by itself.
     /// </summary>
-    private IReadOnlyList<CalendarItem> Shown => moving is null || Calendar.Items.Any(item => item.IsPending && item.Key == moving.Item.Key) ? Calendar.Items
-        : [.. Calendar.Items.Where(item => item.Key != moving.Item.Key), moving.Item with { Start = moving.Start, End = moving.End }];
+    private IReadOnlyList<CalendarItem> Shown => moving is null || Calendar.Items.Any(item => item.IsPending && item.Key == moving.Item.Key) ? Visible
+        : [.. Visible.Where(item => item.Key != moving.Item.Key), moving.Item with { Start = moving.Start, End = moving.End }];
+
+    private IReadOnlyList<CalendarItem> Visible => Calendar.Filter is { IsOn: true } filter ? [.. Calendar.Items.Where(item => filter.Matches(item.Event))] : Calendar.Items;
 
     public void Dispose()
     {
@@ -243,7 +245,7 @@ public sealed partial class CalendarPage : IDisposable
         var reading = Calendar.ShowAsync(days[0], days[^1].AddDays(1));
         Refresh();
         await reading;
-        Shell.Report(Text.Say("Announcement", Title, Calendar.Items.Count));
+        Shell.Report(Text.Say("Announcement", Title, Visible.Count));
     }
 
     private async Task FitAsync(int columns)
@@ -509,6 +511,12 @@ public sealed partial class CalendarPage : IDisposable
         moving = move;
         await dialogs.MoveAsync(move);
         (moving, focusKey) = (null, move.Item.Key);
+    }
+
+    private void SetFilter(EventFilter filter)
+    {
+        ClosePanels();
+        Calendar.Filter = filter;
     }
 
     private async Task ChangeAsync(CalendarItem item, EventPatch patch)

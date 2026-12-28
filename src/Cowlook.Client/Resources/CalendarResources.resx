@@ -65,6 +65,22 @@
   <data name="Calendar.DismissAll" xml:space="preserve"><value>Dismiss all</value></data>
   <data name="Calendar.DismissNamed" xml:space="preserve"><value>Dismiss the reminder of {0}</value></data>
   <data name="Calendar.Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Calendar.Filter" xml:space="preserve"><value>Filter</value></data>
+  <data name="Calendar.FilterOn" xml:space="preserve"><value>Filter is on</value></data>
+  <data name="Calendar.Filter.Kind.all" xml:space="preserve"><value>All events</value></data>
+  <data name="Calendar.Filter.Kind.appointments" xml:space="preserve"><value>Without other people</value></data>
+  <data name="Calendar.Filter.Kind.meetings" xml:space="preserve"><value>Meetings</value></data>
+  <data name="Calendar.Filter.Kind.unanswered" xml:space="preserve"><value>Invitations without an answer</value></data>
+  <data name="Calendar.Filter.ShowAs.all" xml:space="preserve"><value>Busy and free</value></data>
+  <data name="Calendar.Filter.ShowAs.busy" xml:space="preserve"><value>Only busy</value></data>
+  <data name="Calendar.Filter.ShowAs.free" xml:space="preserve"><value>Only free</value></data>
+  <data name="Calendar.Filter.Repetition.all" xml:space="preserve"><value>Single events and series</value></data>
+  <data name="Calendar.Filter.Repetition.single" xml:space="preserve"><value>Only single events</value></data>
+  <data name="Calendar.Filter.Repetition.series" xml:space="preserve"><value>Only series</value></data>
+  <data name="Calendar.Filter.none" xml:space="preserve"><value>A filter is on. It hides nothing here.</value></data>
+  <data name="Calendar.Filter.hidden" xml:space="preserve"><value>A filter is on and hides {0} events.</value></data>
+  <data name="Calendar.Filter.hidden.1" xml:space="preserve"><value>A filter is on and hides one event.</value></data>
+  <data name="Calendar.Filter.clear" xml:space="preserve"><value>Show everything</value></data>
   <data name="Calendar.RenameEvent" xml:space="preserve"><value>Rename event</value></data>
   <data name="Calendar.ShowFree" xml:space="preserve"><value>Show as free</value></data>
   <data name="Calendar.ShowBusy" xml:space="preserve"><value>Show as busy</value></data>

@@ -28,12 +28,23 @@ public sealed partial class CalendarCommands
     [Parameter] public EventCallback<int> DayCountChanged { get; set; }
     [Parameter] public EventCallback Created { get; set; }
     [Parameter] public EventCallback Synchronised { get; set; }
+    [Parameter] public EventCallback<EventFilter> Filtered { get; set; }
 
     /// <summary>A setting of the calendar was changed here.</summary>
     [Parameter] public EventCallback<CalendarSettingsPatch> Changed { get; set; }
 
     private IReadOnlyList<MenuItem> ViewItems =>
         [.. Views.Select(entry => new MenuItem($"calendar.view.{entry.Name}", Text[$"Calendar.View.{entry.Name}"], () => ViewChanged.InvokeAsync(entry.View), IsChecked: entry.View == View))];
+
+    private IReadOnlyList<MenuItem> FilterItems =>
+    [
+        .. Choices(EventFilter.Kinds, "Kind", Service.Filter.Kind, value => Service.Filter with { Kind = value }),
+        .. Choices(EventFilter.ShowsAs, "ShowAs", Service.Filter.ShowAs, value => Service.Filter with { ShowAs = value }),
+        .. Choices(EventFilter.Repetitions, "Repetition", Service.Filter.Repetition, value => Service.Filter with { Repetition = value })
+    ];
+
+    private IEnumerable<MenuItem> Choices(IReadOnlyList<string> values, string name, string current, Func<string, EventFilter> change) =>
+        values.Select((value, index) => new MenuItem($"calendar.filter.{name}.{value}", Text[$"Calendar.Filter.{name}.{value}"], () => Filtered.InvokeAsync(change(value)), IsChecked: value == current, StartsGroup: index == 0 && name != "Kind"));
 
     private IReadOnlyList<MenuItem> OptionItems =>
     [

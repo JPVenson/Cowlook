@@ -65,6 +65,22 @@
   <data name="Calendar.DismissAll" xml:space="preserve"><value>Alle schließen</value></data>
   <data name="Calendar.DismissNamed" xml:space="preserve"><value>Erinnerung an {0} schließen</value></data>
   <data name="Calendar.Edit" xml:space="preserve"><value>Bearbeiten</value></data>
+  <data name="Calendar.Filter" xml:space="preserve"><value>Filter</value></data>
+  <data name="Calendar.FilterOn" xml:space="preserve"><value>Filter ist an</value></data>
+  <data name="Calendar.Filter.Kind.all" xml:space="preserve"><value>Alle Termine</value></data>
+  <data name="Calendar.Filter.Kind.appointments" xml:space="preserve"><value>Ohne andere Personen</value></data>
+  <data name="Calendar.Filter.Kind.meetings" xml:space="preserve"><value>Besprechungen</value></data>
+  <data name="Calendar.Filter.Kind.unanswered" xml:space="preserve"><value>Unbeantwortete Einladungen</value></data>
+  <data name="Calendar.Filter.ShowAs.all" xml:space="preserve"><value>Gebucht und frei</value></data>
+  <data name="Calendar.Filter.ShowAs.busy" xml:space="preserve"><value>Nur gebucht</value></data>
+  <data name="Calendar.Filter.ShowAs.free" xml:space="preserve"><value>Nur frei</value></data>
+  <data name="Calendar.Filter.Repetition.all" xml:space="preserve"><value>Einzelne Termine und Serien</value></data>
+  <data name="Calendar.Filter.Repetition.single" xml:space="preserve"><value>Nur einzelne Termine</value></data>
+  <data name="Calendar.Filter.Repetition.series" xml:space="preserve"><value>Nur Serien</value></data>
+  <data name="Calendar.Filter.none" xml:space="preserve"><value>Ein Filter ist an. Hier verbirgt er nichts.</value></data>
+  <data name="Calendar.Filter.hidden" xml:space="preserve"><value>Ein Filter ist an und verbirgt {0} Termine.</value></data>
+  <data name="Calendar.Filter.hidden.1" xml:space="preserve"><value>Ein Filter ist an und verbirgt einen Termin.</value></data>
+  <data name="Calendar.Filter.clear" xml:space="preserve"><value>Alles anzeigen</value></data>
   <data name="Calendar.RenameEvent" xml:space="preserve"><value>Termin umbenennen</value></data>
   <data name="Calendar.ShowFree" xml:space="preserve"><value>Als frei anzeigen</value></data>
   <data name="Calendar.ShowBusy" xml:space="preserve"><value>Als gebucht anzeigen</value></data>

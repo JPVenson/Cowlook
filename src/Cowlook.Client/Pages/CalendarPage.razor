@@ -5,7 +5,7 @@
 <NavigationLock OnBeforeInternalNavigation="HoldAsync" ConfirmExternalNavigation="@(form?.Edit.HasChanges == true)" />
 <div class="cl-calendar">
     <div class="cl-calendar-main" inert="@(form is not null || reading is not null)">
-        <CalendarCommands View="view" ViewChanged="ShowViewAsync" DayCount="dayCount" DayCountChanged="ShowDaysAsync" Created="BeginNew" Synchronised="SynchroniseAsync" Changed="ChangeSettingsAsync">
+        <CalendarCommands View="view" ViewChanged="ShowViewAsync" DayCount="dayCount" DayCountChanged="ShowDaysAsync" Created="BeginNew" Synchronised="SynchroniseAsync" Changed="ChangeSettingsAsync" Filtered="SetFilter">
             <button type="button" class="cl-icon-button cl-wide" data-cl-command="view.toggleCalendarPane" title="@Text["Calendar.TogglePane"]" aria-label="@Text["Calendar.TogglePane"]" aria-expanded="@(showsPane ? "true" : "false")"
                     @onclick="() => showsPane = !showsPane"><Icon Name="menu" /></button>
             <button type="button" class="cl-icon-button cl-narrow" data-cl-command="view.openCalendarPane" title="@Text["Calendar.Calendars"]" aria-label="@Text["Calendar.Calendars"]" @onclick="() => OpenDrawer(true)" @ref="drawerButton"><Icon Name="menu" /></button>
@@ -34,6 +34,12 @@
                         <div class="cl-message-bar" data-cl-notice="web-calendars"><span>@Text["Calendar.WebNotice"]</span>
                             <a href="@sogo" target="_blank" rel="noopener noreferrer" data-cl-command="calendar.webNotice.open" @onclick="NoteWebNoticeAsync">@Text["Calendar.WebNotice.open"]<span class="cl-sr-only">@Text["OpensInNewTab"]</span></a>
                             <button type="button" data-cl-command="calendar.webNotice.close" @onclick="NoteWebNoticeAsync">@Text["Calendar.WebNotice.close"]</button></div>
+                    }
+                    @if (Calendar.Filter.IsOn)
+                    {
+                        var hidden = Calendar.Items.Count - Visible.Count;
+                        <div class="cl-message-bar" role="status" data-cl-notice="filter"><span>@(hidden switch { 0 => Text["Calendar.Filter.none"], 1 => Text["Calendar.Filter.hidden.1"], _ => Text.Say("Filter.hidden", hidden) })</span>
+                            <button type="button" data-cl-command="calendar.filter.clear" @onclick="() => SetFilter(new())">@Text["Calendar.Filter.clear"]</button></div>
                     }
                     @if (Calendar.HasReadError)
                     {
@@ -74,7 +80,7 @@
 }
 @if (moreOf is { } full)
 {
-    <DayPopover Day="full" Items="Calendar.Items" Actions="actions" Closed="() => moreOf = null" />
+    <DayPopover Day="full" Items="Visible" Actions="actions" Closed="() => moreOf = null" />
 }
 @if (quick is not null)
 {
