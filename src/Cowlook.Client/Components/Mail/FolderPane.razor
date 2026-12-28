@@ -1,4 +1,22 @@
 <nav class="cl-folders" aria-label="@Text["Folders"]">
+    @if (Favourites.Count > 0)
+    {
+        <h2 class="cl-favourites-title">@Text["Favourites"]</h2>
+        @foreach (var folder in Favourites)
+        {
+            <div @key="@($"favourite-{folder.Id}")" class="cl-folder @(dropTarget == folder.Id ? "cl-drop" : "")" @ondragenter="() => Enter(folder)" @ondragover:preventDefault @ondrop="() => DropAsync(folder)" @ondrop:preventDefault>
+                <button class="cl-folder-open" data-cl-command="mail.favourite.open" aria-current="@(folder.Id == Mail.Folder?.Id ? "page" : null)" @onclick="() => Select.InvokeAsync(folder.Id)">
+                    <Icon Name="@(folder.Role ?? "folder")" />
+                    <span class="cl-truncate">@Text.FolderName(folder)</span>
+                    @if (CountOf(folder) is > 0 and var count)
+                    {
+                        <span class="cl-count">@count</span>
+                    }
+                </button>
+                <Menu Label="@string.Format(Text["FolderActions"], Text.FolderName(folder))" Icon="more" Command="folder.favourite.menu" ButtonClass="cl-icon-button cl-folder-more" Items="FavouriteItemsOf(folder)" />
+            </div>
+        }
+    }
     <div class="cl-folders-title">
         <h2>@Text["Folders"]</h2>
         <button class="cl-icon-button" data-cl-command="folder.new" title="@Text["NewFolder"]" aria-label="@Text["NewFolder"]"
@@ -10,9 +28,9 @@
              @ondragenter="() => Enter(folder)" @ondragover:preventDefault @ondrop="() => DropAsync(folder)" @ondrop:preventDefault>
             @if (hasChildren)
             {
-                <button class="cl-folder-toggle" data-cl-command="folder.toggle" aria-expanded="@(collapsed.Contains(folder.Id) ? "false" : "true")"
-                        aria-label="@string.Format(Text["ToggleFolder"], Text.FolderName(folder))" @onclick="() => Toggle(folder.Id)">
-                    <Icon Name="@(collapsed.Contains(folder.Id) ? "chevron" : "expand")" />
+                <button class="cl-folder-toggle" data-cl-command="folder.toggle" aria-expanded="@(Settings.CollapsedFolders.Contains(folder.Id) ? "false" : "true")"
+                        aria-label="@string.Format(Text["ToggleFolder"], Text.FolderName(folder))" @onclick="() => ToggleAsync(folder.Id)">
+                    <Icon Name="@(Settings.CollapsedFolders.Contains(folder.Id) ? "chevron" : "expand")" />
                 </button>
             }
             <button class="cl-folder-open" data-cl-command="mail.folder.open" data-cl-role="@folder.Role" disabled="@(!folder.IsSelectable)"

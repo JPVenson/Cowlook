@@ -2,6 +2,8 @@ using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace Cowlook.Client.Components.Shell;
 
@@ -9,10 +11,13 @@ namespace Cowlook.Client.Components.Shell;
 /// The frame around every page. It stays while somebody goes from one part of the application to another, so the connection to
 /// the server and everything the services hold stay as well. A page fills the sections <c>search</c> and <c>overlay</c>.
 /// </summary>
-public sealed partial class Shell : IDisposable
+public sealed partial class Shell : IAsyncDisposable
 {
     private readonly ShellContext context;
-    private bool showsSettings;
+    private bool showsSettings, showsHelp;
+    private int? shownUnread;
+    private DotNetObjectReference<Shell>? reference;
+    private ScriptModule? module;
     private string? settingsPage;
     private RuleEntry? newRule;
     private bool focusesSettingsButton;
@@ -25,20 +30,48 @@ public sealed partial class Shell : IDisposable
     [Inject] private ILiveService Live { get; set; } = default!;
     [Inject] private IComposeService Compose { get; set; } = default!;
     [Inject] private IOutboxService Outbox { get; set; } = default!;
+    [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
+    [Inject] private IJSRuntime Script { get; set; } = default!;
 
     private MailText Text { get; set; } = new("auto", fallback: "en");
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         Settings.Changed -= Refresh;
         Live.ConnectionChanged -= Refresh;
+        Live.NewMail -= Notify;
+        Mail.Changed -= ShowUnread;
+        reference?.Dispose();
+        if (module is not null)
+        {
+            await module.DisposeAsync();
+        }
+    }
+
+    /// <summary>Somebody has clicked a notification of the browser.</summary>
+    [JSInvokable]
+    public async Task OpenNotifiedAsync(Guid messageId)
+    {
+        if (!ModuleBar.IsMail(Navigation))
+        {
+            Navigation.NavigateTo("mail");
+        }
+
+        if (await Mail.FindMessagesAsync([messageId]) is [var message])
+        {
+            await Compose.ParkAsync();
+            await Reading.OpenAsync(new(message.Id, message));
+        }
     }
 
     protected override Task OnInitializedAsync()
     {
         Settings.Changed += Refresh;
         Live.ConnectionChanged += Refresh;
+        Live.NewMail += Notify;
+        Mail.Changed += ShowUnread;
         return LoadAsync();
     }
 
@@ -75,6 +108,44 @@ public sealed partial class Shell : IDisposable
         var fallback = Session.Ui.Cultures?[0] ?? "en";
         Text = Text.IsFor(Settings.Language, fallback) ? Text : new(Settings.Language, fallback);
     }
+
+    private ScriptModule Module => module ??= new(Script, "./Components/Shell/Shell.razor.js");
+
+    private Task HandleKeyAsync(KeyboardEventArgs args)
+    {
+        if (args.Key == "?" && !args.CtrlKey && !args.AltKey && !args.MetaKey)
+        {
+            showsHelp = true;
+            return Task.CompletedTask;
+        }
+
+        return context.Shortcut?.Invoke(args) ?? Task.CompletedTask;
+    }
+
+    /// <summary>The number of unread messages of the inbox, where people look when cowlook is one of many tabs.</summary>
+    private void ShowUnread()
+    {
+        var unread = Mail.Folders.FirstOrDefault(folder => folder.Role == "inbox")?.Unread ?? 0;
+        if (unread != shownUnread)
+        {
+            shownUnread = unread;
+            _ = Module.RunAsync("showUnread", unread, Session.Ui.ProductName);
+        }
+    }
+
+    private void Notify(IReadOnlyList<Guid> ids) => _ = InvokeAsync(async () =>
+    {
+        if (!Settings.DesktopNotifications || !await Module.GetAsync("isAway", false))
+        {
+            return;
+        }
+
+        reference ??= DotNetObjectReference.Create(this);
+        foreach (var message in (await Mail.FindMessagesAsync(ids)).Take(3))
+        {
+            await Module.RunAsync("notify", message.From?.Name ?? message.From?.Address ?? Text["UnknownSender"], message.Subject ?? Text["NoSubject"], message.Id, reference);
+        }
+    });
 
     private void OpenSettings(string? page, RuleEntry? rule)
     {

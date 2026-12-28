@@ -24,7 +24,7 @@
     {
         <aside class="cl-wide" id="cl-folders" role="region" aria-label="@Text["Folders"]"><FolderPane Select="SelectFolderAsync" Dropped="DropAsync" OutboxOpened="OpenOutbox" /></aside>
     }
-    <MessageList Opened="OpenAsync" DragStarted="id => dragged = id" @ref="list" />
+    <MessageList Opened="OpenAsync" DragStarted="id => dragged = id" Act="ActAsync" Write="WriteAsync" CreateRule="CreateRule" @ref="list" />
     <div class="cl-pane">
         <ReadingPane Back="Back" Write="WriteAsync" Closed="EndWriting" CreateRule="CreateRule" @ref="pane" />
         <ComposeTabs Activated="ContinueAsync" />

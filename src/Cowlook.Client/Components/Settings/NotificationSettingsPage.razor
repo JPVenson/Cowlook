@@ -1,0 +1,11 @@
+<section class="cl-settings-page">
+    <h1>@Text["SettingsNotifications"]</h1>
+    <p class="cl-settings-lede">@Text["SettingsNotificationsLede"]</p>
+    <div class="cl-settings-stacked-radios">
+        <label><input type="checkbox" checked="@Settings.DesktopNotifications" @onchange="ToggleAsync" /><span>@Text["DesktopNotifications"]</span></label>
+    </div>
+    @if (isRefused)
+    {
+        <p class="cl-settings-note" role="alert">@Text["NotificationsRefused"]</p>
+    }
+</section>

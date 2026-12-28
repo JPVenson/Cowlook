@@ -49,7 +49,7 @@ internal sealed class SettingsService(
     {
         return new(SchemaVersion, EtagOf(settings), new ViewSettings(
             new AppearanceSettings(Value(SettingsCatalog.Theme)),
-            new GeneralSettings(Value(SettingsCatalog.Language)),
+            new GeneralSettings(Value(SettingsCatalog.Language), bool.Parse(Value(SettingsCatalog.DesktopNotifications))),
             new MailSettings(
                 new ListSettings(
                     Value(SettingsCatalog.Density),
@@ -62,8 +62,11 @@ internal sealed class SettingsService(
                 new ComposeSettings(
                     int.Parse(Value(SettingsCatalog.UndoSeconds), CultureInfo.InvariantCulture),
                     bool.Parse(Value(SettingsCatalog.AlwaysShowBcc)),
-                    bool.Parse(Value(SettingsCatalog.RemindOfAttachments))))),
+                    bool.Parse(Value(SettingsCatalog.RemindOfAttachments))),
+                new FolderSettings(Ids(SettingsCatalog.FavouriteFolders), Ids(SettingsCatalog.CollapsedFolders)))),
             [.. settings.ExplicitValues.Keys.Order(StringComparer.Ordinal)]);
+
+        Guid[] Ids(string key) => [.. Value(key).Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Guid.Parse)];
 
         string Value(string key) => SettingsCatalog.Effective(settings.ExplicitValues, key);
     }

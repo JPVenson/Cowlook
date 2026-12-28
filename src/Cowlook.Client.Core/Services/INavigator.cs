@@ -3,8 +3,9 @@ namespace Cowlook.Client.Core.Services;
 /// <summary>What the logic needs from the browser's address bar.</summary>
 public interface INavigator
 {
-    /// <summary>Leaves the application for the login page.</summary>
-    void OpenLogin();
+    /// <summary>Leaves the application for a page of the server, for example the one that says goodbye.</summary>
+    /// <param name="address">Below the root of cowlook.</param>
+    void Leave(string address);
 
     /// <summary>Starts the application again.</summary>
     void Reload();

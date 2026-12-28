@@ -19,5 +19,6 @@ public interface ISessionService
     /// <summary>Loads everything for the first screen. Call it again after an error.</summary>
     Task LoadAsync();
 
-    Task SignOutAsync();
+    /// <param name="everywhere">In every browser, and without leaving anything that works in the background.</param>
+    Task SignOutAsync(bool everywhere = false);
 }

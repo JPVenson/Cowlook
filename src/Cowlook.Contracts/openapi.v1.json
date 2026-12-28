@@ -7136,13 +7136,19 @@
                     }
                   },
                   "general": {
-                    "required": [
-                      "language"
-                    ],
                     "type": "object",
                     "properties": {
                       "language": {
-                        "type": "string"
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "desktopNotifications": {
+                        "type": [
+                          "null",
+                          "boolean"
+                        ]
                       }
                     }
                   },
@@ -7223,6 +7229,31 @@
                               "null",
                               "boolean"
                             ]
+                          }
+                        }
+                      },
+                      "folders": {
+                        "type": "object",
+                        "properties": {
+                          "favourites": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "collapsed": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
                           }
                         }
                       }
@@ -8883,6 +8914,29 @@
           }
         }
       },
+      "FolderSettings": {
+        "required": [
+          "favourites",
+          "collapsed"
+        ],
+        "type": "object",
+        "properties": {
+          "favourites": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "collapsed": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "FolderSummary": {
         "required": [
           "id",
@@ -9017,6 +9071,10 @@
         "properties": {
           "language": {
             "type": "string"
+          },
+          "desktopNotifications": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -9208,7 +9266,8 @@
         "required": [
           "list",
           "readingPane",
-          "compose"
+          "compose",
+          "folders"
         ],
         "type": "object",
         "properties": {
@@ -9220,6 +9279,9 @@
           },
           "compose": {
             "$ref": "#/components/schemas/ComposeSettings"
+          },
+          "folders": {
+            "$ref": "#/components/schemas/FolderSettings"
           }
         }
       },

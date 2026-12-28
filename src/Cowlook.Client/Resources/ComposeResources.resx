@@ -153,4 +153,25 @@
   <data name="Calendar" xml:space="preserve"><value>Calendar</value></data>
   <data name="People" xml:space="preserve"><value>People</value></data>
   <data name="Tasks" xml:space="preserve"><value>To do</value></data>
+  <data name="Favourites" xml:space="preserve"><value>Favourites</value></data>
+  <data name="AddFavourite" xml:space="preserve"><value>Add to favourites</value></data>
+  <data name="RemoveFavourite" xml:space="preserve"><value>Remove from favourites</value></data>
+  <data name="Profile" xml:space="preserve"><value>Account</value></data>
+  <data name="UseDark" xml:space="preserve"><value>Dark mode</value></data>
+  <data name="UseLight" xml:space="preserve"><value>Light mode</value></data>
+  <data name="KeyboardShortcuts" xml:space="preserve"><value>Keyboard shortcuts</value></data>
+  <data name="KeysWriting" xml:space="preserve"><value>Writing</value></data>
+  <data name="KeysEverywhere" xml:space="preserve"><value>Everywhere</value></data>
+  <data name="NextMessage" xml:space="preserve"><value>Next or previous message</value></data>
+  <data name="SelectRow" xml:space="preserve"><value>Select the message</value></data>
+  <data name="PasteText" xml:space="preserve"><value>Paste without formatting</value></data>
+  <data name="Print" xml:space="preserve"><value>Print</value></data>
+  <data name="SignOutEverywhere" xml:space="preserve"><value>Sign out everywhere</value></data>
+  <data name="SignOutEverywhereHint" xml:space="preserve"><value>Ends your sessions in all browsers and removes cowlook’s access to your mailbox until you sign in again.</value></data>
+  <data name="SettingsNotifications" xml:space="preserve"><value>Notifications</value></data>
+  <data name="SettingsNotificationsLede" xml:space="preserve"><value>The number of unread messages is always in the title of the tab.</value></data>
+  <data name="DesktopNotifications" xml:space="preserve"><value>Tell me about new mail while cowlook is in the background</value></data>
+  <data name="NotificationsRefused" xml:space="preserve"><value>The browser does not allow notifications for this page. Change that in the settings of the browser.</value></data>
+  <data name="MoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="MoveDown" xml:space="preserve"><value>Move down</value></data>
 </root>

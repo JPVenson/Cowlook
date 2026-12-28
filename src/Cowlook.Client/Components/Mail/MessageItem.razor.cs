@@ -17,10 +17,10 @@ public sealed partial class MessageItem
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public MessageRow Row { get; set; } = default!;
 
-    /// <summary>In Sent and Drafts the recipients are the interesting people.</summary>
     /// <summary>The name of the folder, where rows come from many.</summary>
     [Parameter] public string? Place { get; set; }
 
+    /// <summary>In Sent and Drafts the recipients are the interesting people.</summary>
     [Parameter] public bool ShowsRecipients { get; set; }
     [Parameter] public bool IsActive { get; set; }
     [Parameter] public bool IsSelected { get; set; }
@@ -30,6 +30,7 @@ public sealed partial class MessageItem
     [Parameter] public EventCallback<bool> SelectionChanged { get; set; }
     [Parameter] public EventCallback<MessageAction> Act { get; set; }
     [Parameter] public EventCallback<Guid> DragStarted { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> MenuWanted { get; set; }
 
     private MessageSummary Message => Row.Message;
     private bool IsUnread => Row.Thread is { } thread ? thread.UnreadCount > 0 : Message.IsUnread;

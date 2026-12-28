@@ -1,0 +1,18 @@
+<div class="cl-menu cl-profile-menu" @onkeydown="@(args => { if (args.Key == "Escape") isOpen = false; })">
+    <button type="button" class="cl-profile-button" data-cl-command="profile.open" title="@Session.MailboxAddress" aria-label="@Text["Profile"]" aria-haspopup="menu" aria-expanded="@(isOpen ? "true" : "false")" @onclick="() => isOpen = !isOpen">
+        <span class="cl-avatar cl-profile">@Text.Initials(Session.DisplayName)</span>
+    </button>
+    @if (isOpen)
+    {
+        <div class="cl-menu-backdrop" @onclick="() => isOpen = false"></div>
+        <div class="cl-menu-list" role="menu" aria-label="@Text["Profile"]">
+            <div class="cl-profile-card"><span class="cl-avatar">@Text.Initials(Session.DisplayName)</span><span><strong class="cl-truncate">@Session.DisplayName</strong><small class="cl-truncate">@Session.MailboxAddress</small></span></div>
+            <hr />
+            <button type="button" role="menuitem" data-cl-command="profile.settings" @onclick="() => RunAsync(SettingsWanted)"><Icon Name="person" /><span>@Text["SettingsAccount"]</span></button>
+            <button type="button" role="menuitem" data-cl-command="profile.theme" @onclick="ToggleThemeAsync"><Icon Name="moon" /><span>@Text[Settings.Theme == "dark" ? "UseLight" : "UseDark"]</span></button>
+            <button type="button" role="menuitem" data-cl-command="profile.keys" @onclick="() => RunAsync(HelpWanted)"><Icon Name="keyboard" /><span>@Text["KeyboardShortcuts"]</span></button>
+            <hr />
+            <button type="button" role="menuitem" data-cl-command="session.signOut" @onclick="() => Session.SignOutAsync()"><Icon Name="exit" /><span>@Text["SignOut"]</span></button>
+        </div>
+    }
+</div>

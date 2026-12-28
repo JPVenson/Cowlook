@@ -1,0 +1,21 @@
+<div class="cl-menu-backdrop" @onclick="Closed" @oncontextmenu="Closed" @oncontextmenu:preventDefault></div>
+<div class="cl-menu-list cl-context-menu" role="menu" aria-label="@Label" style="--x: @(X)px; --y: @(Y)px" tabindex="-1" @ref="list" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    @foreach (var item in Items)
+    {
+        @if (item.StartsGroup)
+        {
+            <hr />
+        }
+        <button type="button" role="menuitem" disabled="@item.IsDisabled" data-cl-command="@item.Command" style="@(item.Depth == 0 ? null : $"padding-inline-start: {12 + item.Depth * 16}px")" @onclick="() => RunAsync(item)">
+            @if (item.Icon is not null)
+            {
+                <Icon Name="@item.Icon" />
+            }
+            else
+            {
+                <span class="cl-icon-space"></span>
+            }
+            <span class="cl-truncate">@item.Label</span>
+        </button>
+    }
+</div>

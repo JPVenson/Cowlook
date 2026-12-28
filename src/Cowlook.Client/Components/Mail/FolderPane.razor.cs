@@ -10,6 +10,7 @@ public sealed partial class FolderPane : IDisposable
 {
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private IOutboxService Outbox { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private IFilterService Filters { get; set; } = default!;
 
     [CascadingParameter] private MailText Text { get; set; } = default!;
@@ -19,7 +20,6 @@ public sealed partial class FolderPane : IDisposable
     [Parameter] public EventCallback<Guid> Dropped { get; set; }
     [Parameter] public EventCallback OutboxOpened { get; set; }
 
-    private readonly HashSet<Guid> collapsed = [];
     private Question? asking;
     private Guid? dropTarget;
 
@@ -37,7 +37,7 @@ public sealed partial class FolderPane : IDisposable
             IEnumerable<(FolderSummary, int, bool)> Below(IEnumerable<FolderSummary> folders, int depth) => folders.SelectMany(folder =>
             {
                 var hasChildren = children[folder.Id].Any();
-                return hasChildren && !collapsed.Contains(folder.Id)
+                return hasChildren && !Settings.CollapsedFolders.Contains(folder.Id)
                     ? Below(children[folder.Id], depth + 1).Prepend((folder, depth, true))
                     : [(folder, depth, hasChildren)];
             });
@@ -48,12 +48,14 @@ public sealed partial class FolderPane : IDisposable
     {
         Mail.Changed -= Refresh;
         Outbox.Changed -= Refresh;
+        Settings.Changed -= Refresh;
     }
 
     protected override void OnInitialized()
     {
         Mail.Changed += Refresh;
         Outbox.Changed += Refresh;
+        Settings.Changed += Refresh;
     }
 
     private static int CountOf(FolderSummary folder) => folder.Role switch
@@ -65,13 +67,31 @@ public sealed partial class FolderPane : IDisposable
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
 
-    private void Toggle(Guid id)
+    private Task ToggleAsync(Guid id) => Settings.SetCollapsedFoldersAsync(
+        Settings.CollapsedFolders.Contains(id) ? [.. Settings.CollapsedFolders.Where(other => other != id)] : [.. Settings.CollapsedFolders, id]);
+
+    private IReadOnlyList<FolderSummary> Favourites =>
+        [.. Settings.FavouriteFolders.Select(id => Mail.Folders.FirstOrDefault(folder => folder.Id == id)).OfType<FolderSummary>()];
+
+    private Task ToggleFavouriteAsync(Guid id) => Settings.SetFavouriteFoldersAsync(
+        Settings.FavouriteFolders.Contains(id) ? [.. Settings.FavouriteFolders.Where(other => other != id)] : [.. Settings.FavouriteFolders, id]);
+
+    private Task MoveFavouriteAsync(Guid id, int offset)
     {
-        if (!collapsed.Remove(id))
-        {
-            collapsed.Add(id);
-        }
+        var ids = Settings.FavouriteFolders.ToList();
+        var index = ids.IndexOf(id);
+        ids.RemoveAt(index);
+        ids.Insert(index + offset, id);
+        return Settings.SetFavouriteFoldersAsync(ids);
     }
+
+    private IReadOnlyList<MenuItem> FavouriteItemsOf(FolderSummary folder) =>
+    [
+        new("folder.markRead", Text["MarkAllRead"], () => Mail.MarkFolderReadAsync(folder.Id), "mail", IsDisabled: folder.Unread == 0),
+        new("folder.favourite", Text["RemoveFavourite"], () => ToggleFavouriteAsync(folder.Id), "star"),
+        new("folder.favourite.up", Text["MoveUp"], () => MoveFavouriteAsync(folder.Id, -1), IsDisabled: folder.Id == Favourites[0].Id, StartsGroup: true),
+        new("folder.favourite.down", Text["MoveDown"], () => MoveFavouriteAsync(folder.Id, 1), IsDisabled: folder.Id == Favourites[^1].Id)
+    ];
 
     private IReadOnlyList<MenuItem> ItemsOf(FolderSummary folder)
     {
@@ -80,6 +100,7 @@ public sealed partial class FolderPane : IDisposable
         return
         [
             new("folder.markRead", Text["MarkAllRead"], () => Mail.MarkFolderReadAsync(folder.Id), "mail", IsDisabled: folder.Unread == 0),
+            new("folder.favourite", Text[Settings.FavouriteFolders.Contains(folder.Id) ? "RemoveFavourite" : "AddFavourite"], () => ToggleFavouriteAsync(folder.Id), "star", IsDisabled: !folder.IsSelectable),
             new("folder.new", Text["NewSubfolder"], () => AskName(folder), "folder"),
             new("folder.rename", Text["Rename"], () => Ask(new(Text["Rename"], null, Text["Save"], true, folder.Name, name => Mail.ChangeFolderAsync(folder.Id, new(Name: name)))),
                 "compose", IsDisabled: !isOwn, StartsGroup: true),

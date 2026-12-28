@@ -67,7 +67,7 @@
                     {
                         <MessageItem @key="row.RowId" Row="row" ShowsRecipients="ShowsRecipients" Place="@PlaceOf(row)" IsActive="row.RowId == Reading.RowId" IsSelected="Selection.RowIds.Contains(row.RowId)"
                                      Opened="() => Opened.InvokeAsync(row)" SelectionChanged="isRange => Select(row.RowId, isRange)"
-                                     Act="action => Mail.ApplyAsync([row.RowId], action)" DragStarted="DragStarted" />
+                                     Act="action => Mail.ApplyAsync([row.RowId], action)" DragStarted="DragStarted" MenuWanted="args => OpenMenu(row, args)" />
                     }
                 </ItemContent>
                 <Placeholder>
@@ -80,4 +80,8 @@
             }
         }
     </div>
+    @if (menu is { } open)
+    {
+        <ContextMenu Label="@Text["MoreActions"]" Items="open.Items" Left="open.Left" Top="open.Top" Closed="() => menu = null" @key="open" />
+    }
 </section>

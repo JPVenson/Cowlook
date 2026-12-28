@@ -100,6 +100,19 @@ public sealed class MailService : IMailService
         }
     }
 
+    public async Task<IReadOnlyList<MessageSummary>> FindMessagesAsync(IReadOnlyList<Guid> ids)
+    {
+        try
+        {
+            return await _repository.ListAsync(ids, _session.Lifetime);
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return [];
+        }
+    }
+
     public MessageRow? FindRow(Guid rowId) => _rows.Values.FirstOrDefault(row => row.RowId == rowId);
 
     public MessageRow? FindNeighbour(Guid rowId, int offset)

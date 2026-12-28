@@ -50,13 +50,12 @@ public sealed class SessionService : ISessionService
         }
     }
 
-    public async Task SignOutAsync()
+    public async Task SignOutAsync(bool everywhere = false)
     {
         HasSignOutError = false;
         try
         {
-            await _repository.SignOutAsync(_session.Lifetime);
-            _session.End();
+            _session.End(await _repository.SignOutAsync(everywhere, _session.Lifetime));
         }
         catch (Exception exception) when (RequestFailure.Matches(exception))
         {

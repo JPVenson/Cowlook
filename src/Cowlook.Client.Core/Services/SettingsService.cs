@@ -7,7 +7,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
 {
     // Shown until the bootstrap call has answered.
     private ViewSettings _values = new(new("system"), new("auto"),
-        new(new("cozy", "senderImage", PreviewLines: 1, SenderFirst: true, "auto"), new("right"), new(10, AlwaysShowBcc: false, RemindOfAttachments: true)));
+        new(new("cozy", "senderImage", PreviewLines: 1, SenderFirst: true, "auto"), new("right"), new(10, AlwaysShowBcc: false, RemindOfAttachments: true), new([], [])));
 
     public event Action? Changed;
 
@@ -20,6 +20,9 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public string RowLayout => _values.Mail.List.RowLayout;
     public bool Conversations => _values.Mail.List.Conversations;
     public string ReadingPosition => _values.Mail.ReadingPane.Position;
+    public bool DesktopNotifications => _values.General.DesktopNotifications;
+    public IReadOnlyList<Guid> FavouriteFolders => _values.Mail.Folders.Favourites;
+    public IReadOnlyList<Guid> CollapsedFolders => _values.Mail.Folders.Collapsed;
     public int UndoSeconds => _values.Mail.Compose.UndoSeconds;
     public bool AlwaysShowBcc => _values.Mail.Compose.AlwaysShowBcc;
     public bool RemindOfAttachments => _values.Mail.Compose.RemindOfAttachments;
@@ -29,8 +32,11 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public void Show(SettingsDocument document) => _values = document.Values;
 
     public Task SetThemeAsync(string value) => SaveAsync(new(Appearance: new(value)));
-    public Task SetLanguageAsync(string value) => SaveAsync(new(General: new(value)));
+    public Task SetLanguageAsync(string value) => SaveAsync(new(General: new(Language: value)));
     public Task SetReadingPositionAsync(string value) => SaveAsync(new(Mail: new(ReadingPane: new(value))));
+    public Task SetDesktopNotificationsAsync(bool value) => SaveAsync(new(General: new(DesktopNotifications: value)));
+    public Task SetFavouriteFoldersAsync(IReadOnlyList<Guid> value) => SaveFoldersAsync(new(Favourites: value));
+    public Task SetCollapsedFoldersAsync(IReadOnlyList<Guid> value) => SaveFoldersAsync(new(Collapsed: value));
     public Task SetUndoSecondsAsync(int value) => SaveComposeAsync(new(UndoSeconds: value));
     public Task SetAlwaysShowBccAsync(bool value) => SaveComposeAsync(new(AlwaysShowBcc: value));
     public Task SetRemindOfAttachmentsAsync(bool value) => SaveComposeAsync(new(RemindOfAttachments: value));
@@ -58,6 +64,14 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
             // What is on the screen still works. The next change asks again.
             session.EndIfRefused(exception);
         }
+    }
+
+    private async Task SaveFoldersAsync(FolderSettingsPatch folders)
+    {
+        // Shown at once. If it cannot be saved, the next start shows the old state, which does no harm.
+        _values = _values with { Mail = _values.Mail with { Folders = new(folders.Favourites ?? FavouriteFolders, folders.Collapsed ?? CollapsedFolders) } };
+        Changed?.Invoke();
+        await SaveAsync(new(Mail: new(Folders: folders)));
     }
 
     private Task SaveComposeAsync(ComposeSettingsPatch compose) => SaveAsync(new(Mail: new(Compose: compose)));

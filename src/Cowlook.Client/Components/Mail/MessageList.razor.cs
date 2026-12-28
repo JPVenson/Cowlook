@@ -3,6 +3,7 @@ using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.Web.Virtualization;
 
 namespace Cowlook.Client.Components.Mail;
@@ -22,8 +23,17 @@ public sealed partial class MessageList : IDisposable
     [Parameter] public EventCallback<MessageRow> Opened { get; set; }
     [Parameter] public EventCallback<Guid> DragStarted { get; set; }
 
+    /// <summary>Applies to the ticked rows if the row under the pointer is one of them. The page decides which row comes next.</summary>
+    [Parameter] public EventCallback<MessageAction> Act { get; set; }
+
+    /// <summary>Somebody wants to answer or forward a message.</summary>
+    [Parameter] public EventCallback<DraftSeed> Write { get; set; }
+
+    [Parameter] public EventCallback<MessageSummary> CreateRule { get; set; }
+
     private Virtualize<ListEntry>? rows;
     private ElementReference title;
+    private OpenMenuState? menu;
     private (Guid?, ListView, bool) listKey;
 
     /// <summary>More hits of the same search are no other list.</summary>
@@ -101,6 +111,41 @@ public sealed partial class MessageList : IDisposable
         Mail.ExtendSearch();
     }
 
+    private void OpenMenu(MessageRow row, MouseEventArgs args)
+    {
+        var isMany = Selection.RowIds.Contains(row.RowId) && Selection.RowIds.Count > 1;
+        var message = row.Message;
+        var isUnread = row.Thread is { } thread ? thread.UnreadCount > 0 : message.IsUnread;
+        var (isFlagged, isPinned) = (row.Thread?.IsFlagged ?? message.IsFlagged, row.Thread?.IsPinned ?? message.IsPinned);
+        menu = new(args.ClientX, args.ClientY,
+        [
+            .. isMany ? Array.Empty<MenuItem>() :
+            [
+                new("mail.reply", Text["Reply"], () => Write.InvokeAsync(new("reply", message.Id)), "reply"),
+                new("mail.replyAll", Text["ReplyAll"], () => Write.InvokeAsync(new("replyAll", message.Id)), "replyAll"),
+                new("mail.forward", Text["Forward"], () => Write.InvokeAsync(new("forward", message.Id)), "forward")
+            ],
+            new("mail.markRead", Text[isUnread ? "MarkRead" : "MarkUnread"], () => ActAsync(row, new("setRead", isUnread)), "mail", StartsGroup: !isMany),
+            new("mail.flag", Text[isFlagged ? "Unflag" : "Flag"], () => ActAsync(row, new("setFlagged", !isFlagged)), "flag"),
+            new("mail.pin", Text[isPinned ? "Unpin" : "Pin"], () => ActAsync(row, new("setPinned", !isPinned)), "pin"),
+            new("mail.archive", Text["Archive"], () => ActAsync(row, new("archive")), "archive", StartsGroup: true),
+            new("mail.trash", Text["Delete"], () => ActAsync(row, new("delete")), "trash"),
+            new("mail.move", $"{Text["MoveTo"]}…", () => ChooseFolder(row, args), "move"),
+            Mail.Folder?.Role == "junk" ? new("mail.notJunk", Text["NotJunk"], () => ActAsync(row, new("markNotJunk")), "inbox") : new("mail.junk", Text["MarkJunk"], () => ActAsync(row, new("markJunk")), "junk"),
+            .. isMany ? Array.Empty<MenuItem>() : [new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(message), "filter", IsDisabled: message.From is null, StartsGroup: true)]
+        ]);
+    }
+
+    private Task ChooseFolder(MessageRow row, MouseEventArgs args)
+    {
+        menu = new(args.ClientX, args.ClientY, [.. Mail.Folders.Where(folder => folder.IsSelectable && folder.Id != row.Message.FolderId)
+            .Select(folder => new MenuItem("mail.move.to", Text.FolderName(folder), () => ActAsync(row, new("move", FolderId: folder.Id)), folder.Role ?? "folder"))]);
+        return Task.CompletedTask;
+    }
+
+    private Task ActAsync(MessageRow row, MessageAction action) =>
+        Selection.RowIds.Contains(row.RowId) || row.RowId == Reading.RowId ? Act.InvokeAsync(action) : Mail.ApplyAsync([row.RowId], action);
+
     private Task FilterAsync(string value) => Mail.ShowAsync(Mail.View with { Filter = value });
 
     private async Task ToggleConversationsAsync(bool isOn)
@@ -132,4 +177,6 @@ public sealed partial class MessageList : IDisposable
             Selection.Clear();
         }
     }
+
+    private sealed record OpenMenuState(double Left, double Top, IReadOnlyList<MenuItem> Items);
 }

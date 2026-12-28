@@ -266,7 +266,7 @@ public sealed class ClientTests(CowlookServer server)
         public SessionService Session { get; }
         public bool HasLeft { get; private set; }
 
-        public void OpenLogin() => HasLeft = true;
+        public void Leave(string address) => HasLeft = true;
 
         public void Reload() => HasLeft = true;
 

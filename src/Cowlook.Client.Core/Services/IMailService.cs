@@ -49,6 +49,9 @@ public interface IMailService
     /// <returns>The lines and how many there are in all.</returns>
     Task<(IReadOnlyList<ListEntry> Entries, int Total)> ReadAsync(int start, int count, CancellationToken cancellationToken);
 
+    /// <summary>Single messages by their ids, wherever they are.</summary>
+    Task<IReadOnlyList<MessageSummary>> FindMessagesAsync(IReadOnlyList<Guid> ids);
+
     /// <summary>A row that has been read, or null.</summary>
     MessageRow? FindRow(Guid rowId);
 

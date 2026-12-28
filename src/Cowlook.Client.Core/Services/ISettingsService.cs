@@ -26,6 +26,13 @@ public interface ISettingsService
     /// <summary><c>right</c>, <c>bottom</c> or <c>hidden</c>, which opens a message in place of the list.</summary>
     string ReadingPosition { get; }
 
+    /// <summary>Whether the browser tells about new mail while cowlook is in the background.</summary>
+    bool DesktopNotifications { get; }
+
+    /// <summary>Folders at the top of the pane, in the order of the person.</summary>
+    IReadOnlyList<Guid> FavouriteFolders { get; }
+    IReadOnlyList<Guid> CollapsedFolders { get; }
+
     /// <summary>How long a message can be stopped after Send. 0 to 30.</summary>
     int UndoSeconds { get; }
     bool AlwaysShowBcc { get; }
@@ -50,6 +57,9 @@ public interface ISettingsService
     Task SetRowLayoutAsync(string value);
     Task SetConversationsAsync(bool value);
     Task SetReadingPositionAsync(string value);
+    Task SetDesktopNotificationsAsync(bool value);
+    Task SetFavouriteFoldersAsync(IReadOnlyList<Guid> value);
+    Task SetCollapsedFoldersAsync(IReadOnlyList<Guid> value);
     Task SetUndoSecondsAsync(int value);
     Task SetAlwaysShowBccAsync(bool value);
     Task SetRemindOfAttachmentsAsync(bool value);

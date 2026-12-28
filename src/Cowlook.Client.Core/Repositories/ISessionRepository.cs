@@ -6,5 +6,6 @@ public interface ISessionRepository
 {
     Task<BootstrapResponse> BootstrapAsync(CancellationToken cancellationToken);
 
-    Task SignOutAsync(CancellationToken cancellationToken);
+    /// <returns>Where the browser goes now.</returns>
+    Task<string> SignOutAsync(bool everywhere, CancellationToken cancellationToken);
 }

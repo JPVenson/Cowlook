@@ -25,7 +25,6 @@ public sealed partial class ApiContractTests(CowlookServer server)
     private static readonly Dictionary<string, string> UnusedRoutes = new()
     {
         [nameof(Routes.Session)] = "WP-106, periodic check of the session",
-        [nameof(Routes.EndAllSessions)] = "WP-106, sign out everywhere",
         [nameof(Routes.ClientErrors)] = "WP-111, error reports"
     };
 

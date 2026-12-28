@@ -375,16 +375,17 @@ body { margin: 0; }
     .cl-columns:not(.cl-reading) .cl-pane, .cl-reading .cl-list { display: none; }
     .cl-list { flex: 1; border: none; }
     .cl-topbar { padding-inline: 10px; gap: 6px; }
-    .cl-brand strong, .cl-profile { display: none; }
+    .cl-brand strong { display: none; }
     .cl-search { padding-inline: 7px; gap: 5px; }
     .cl-command-bar { padding-inline: 8px; }
     .cl-list-header { padding-block-start: 6px; }
     .cl-command-bar button { flex: none; }
     .cl-detail { padding: 10px 12px; }
     .cl-message-header { padding: 14px; }
+    .cl-message-header > div { flex-basis: calc(100% - 100px); }
+    .cl-message-side { flex: 1 1 100%; }
     .cl-detail .cl-body { margin-inline: 14px; }
     .cl-detail footer { padding-inline: 14px; }
-    .cl-message-header time { inline-size: 100%; }
 }
 
 @media (pointer: coarse) {
@@ -570,3 +571,18 @@ body { margin: 0; }
 .cl-search-scope input { accent-color: var(--cl-accent); }
 .cl-search-scope span { color: var(--cl-muted); }
 .cl-place { padding: 0 6px; margin-inline-end: 4px; font-size: 11.500px; border-radius: 3px; background: var(--cl-hover); }
+.cl-context-menu { position: fixed; inset: auto; inset-inline-start: min(var(--x), calc(100vw - 250px)); inset-block-start: min(var(--y), max(8px, calc(100dvh - 460px))); outline: 0; }
+.cl-favourites-title { margin-block: 0 8px; }
+.cl-favourites-title ~ .cl-folders-title { margin-block-start: 18px; }
+.cl-workspace .cl-topbar button.cl-profile-button { padding: 0; border-radius: 50%; min-inline-size: 34px; }
+.cl-profile-menu .cl-menu-list { min-inline-size: 250px; }
+.cl-profile-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+.cl-profile-card > span:last-child { display: grid; min-inline-size: 0; }
+.cl-profile-card small { color: var(--cl-muted); }
+.cl-overlay > section.cl-shortcuts { inline-size: 760px; }
+.cl-shortcut-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px 36px; }
+.cl-shortcuts h3 { font-size: 15px; margin-block-end: 8px; }
+.cl-shortcuts dl { display: grid; grid-template-columns: 110px 1fr; gap: 6px 14px; margin: 0; align-items: center; }
+.cl-shortcuts dd { margin: 0; }
+.cl-shortcuts dt { display: flex; gap: 4px; }
+.cl-shortcuts kbd { padding: 1px 7px; font: 600 12px/1.7 var(--cl-font); border: 1px solid var(--cl-border); border-block-end-width: 2px; border-radius: 4px; background: var(--cl-alt); }

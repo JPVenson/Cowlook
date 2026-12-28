@@ -184,7 +184,7 @@ public sealed class ClientServiceTests : IDisposable
     {
         public string? Destination { get; private set; }
 
-        public void OpenLogin() => Destination = "login";
+        public void Leave(string address) => Destination = address;
 
         public void Reload() => Destination = "reload";
     }

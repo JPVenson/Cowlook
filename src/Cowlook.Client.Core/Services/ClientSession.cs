@@ -30,8 +30,9 @@ public sealed class ClientSession : IDisposable
 
     public void Begin(Guid principalId) => PrincipalId = principalId;
 
-    /// <summary>Drops everything and opens the login page.</summary>
-    public void End() => Leave(_navigator.OpenLogin);
+    /// <summary>Drops everything and leaves.</summary>
+    /// <param name="nextUrl">Where to, or null for the login page.</param>
+    public void End(string? nextUrl = null) => Leave(() => _navigator.Leave(nextUrl ?? Routes.Login));
 
     /// <summary>
     /// Leaves if the failure means that this tab has lost its session. Any other refusal, a conflict for example,
@@ -44,6 +45,10 @@ public sealed class ClientSession : IDisposable
             case ApiException { Problem.Code: ProblemCodes.PrincipalChanged }:
                 // Somebody else signed in in another tab. Start again as that person.
                 Leave(_navigator.Reload);
+                break;
+            case ApiException { Problem: { Code: ProblemCodes.Unauthenticated, Reason: { } reason } } when reason != SignInReasons.None:
+                // Somebody who comes back to an ended session should learn why it has ended.
+                End($"{Routes.SignedOut}?reason={reason}");
                 break;
             case ApiException { StatusCode: HttpStatusCode.Unauthorized }:
             case ApiException { StatusCode: HttpStatusCode.Forbidden, Problem: null }:

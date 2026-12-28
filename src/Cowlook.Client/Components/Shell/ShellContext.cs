@@ -19,6 +19,9 @@ public sealed class ShellContext(Action<string?, RuleEntry?> openSettings, Actio
     /// <param name="newRule">A rule to begin with, on the page <c>rules</c>.</param>
     public void OpenSettings(string? page = null, RuleEntry? newRule = null) => openSettings(page, newRule);
 
+    /// <summary>Shows a setting that has just been changed.</summary>
+    public void Refresh() => refresh();
+
     public void Report(string? status)
     {
         if (Status != status)

@@ -3,16 +3,18 @@ using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Cowlook.Client.Components.Mail;
 
 /// <summary>One message in the reading pane. In a conversation it can be closed to a line.</summary>
-public sealed partial class MessageCard
+public sealed partial class MessageCard : IAsyncDisposable
 {
     private const string Root = $"/{Contracts.Routes.ApiPrefix}/{Contracts.Routes.Messages}";
 
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
+    [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public MessageSummary Message { get; set; } = default!;
@@ -24,6 +26,8 @@ public sealed partial class MessageCard
     /// <summary>Somebody wants a rule for messages like this one.</summary>
     [Parameter] public EventCallback<MessageSummary> CreateRule { get; set; }
 
+    private ScriptModule? module;
+
     private MessageBody? Body { get; set; }
     private bool HasError { get; set; }
 
@@ -34,10 +38,13 @@ public sealed partial class MessageCard
         new("mail.message.unread", Text[Message.IsUnread ? "MarkRead" : "MarkUnread"], () => Mail.ApplyToMessagesAsync([Message], new("setRead", Message.IsUnread)), "mail"),
         new("mail.message.trash", Text["DeleteMessage"], () => Mail.ApplyToMessagesAsync([Message], new("delete")), "trash"),
         new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(Message), "filter", IsDisabled: Message.From is null, StartsGroup: true),
-        new("mail.message.text", Text["ShowAsText"], () => Reading.ReloadBodyAsync(Message.Id, asText: true), StartsGroup: true),
+        new("mail.message.print", Text["Print"], PrintAsync, "print", IsDisabled: Body is null, StartsGroup: true),
+        new("mail.message.text", Text["ShowAsText"], () => Reading.ReloadBodyAsync(Message.Id, asText: true)),
         new("mail.message.source", Text["ShowSource"], () => Open($"{Root}/{Message.Id}/raw?inline=true"), "drafts"),
         new("mail.message.save", Text["SaveMessage"], () => Open($"{Root}/{Message.Id}/raw"), "download")
     ];
+
+    public ValueTask DisposeAsync() => module?.DisposeAsync() ?? ValueTask.CompletedTask;
 
     protected override void OnParametersSet()
     {
@@ -51,6 +58,18 @@ public sealed partial class MessageCard
         string.Join("; ", people.Select(person => person.Name is null ? person.Address : $"{person.Name} <{person.Address}>"));
 
     private string AddressOf(AttachmentSummary file) => $"{Root}/{Message.Id}/parts/{Uri.EscapeDataString(file.PartId)}";
+
+    private Task<bool> PrintAsync()
+    {
+        module ??= new(Script, "./Components/Mail/MessageCard.razor.js");
+        var detail = Body!.Message;
+        string[][] lines =
+        [
+            [Text["From"], People(Message.From is { } from ? [from] : [])], [Text["To"], People(detail.To)], .. detail.Cc.Count == 0 ? Array.Empty<string[]>() : [[Text["Cc"], People(detail.Cc)]],
+            [Text["SortDate"], Message.ReceivedAt.ToLocalTime().ToString("f", Text.Culture)]
+        ];
+        return module.RunAsync("print", Body.Html, Message.Subject ?? Text["NoSubject"], lines);
+    }
 
     private Task ToggleOnClick() => CanCollapse ? Toggled.InvokeAsync() : Task.CompletedTask;
 

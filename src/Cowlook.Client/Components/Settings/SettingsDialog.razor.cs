@@ -21,6 +21,7 @@ public sealed partial class SettingsDialog
         new("reading", "SettingsReading", MailCategory, ["reading", "pane", "position"]),
         new("compose", "SettingsCompose", MailCategory, ["compose", "signature", "signatur", "sender", "absender", "undo", "bcc", "reply"]),
         new("appearance", "SettingsAppearance", General, ["theme", "light", "dark"]),
+        new("notifications", "SettingsNotifications", General, ["notification", "benachrichtigung", "desktop"]),
         new("language", "Language", General, ["language", "culture", "date"]),
         new("account", "SettingsAccount", Account, ["account", "profile"]),
         new("replies", "Replies", Account, ["automatic", "reply", "out of office", "vacation", "away", "Abwesenheit"])

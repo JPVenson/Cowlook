@@ -20,7 +20,7 @@
         else
         {
             <CascadingValue Value="context" IsFixed>
-                <div class="cl-shell" inert="@(showsSettings || context.IsCovered)" @onkeydown="args => context.Shortcut?.Invoke(args) ?? Task.CompletedTask">
+                <div class="cl-shell" inert="@(showsSettings || showsHelp || context.IsCovered)" @onkeydown="HandleKeyAsync">
                     <header class="cl-topbar" role="banner">
                         <div class="cl-brand">
                             <img src="mark.svg" alt="" width="34" height="34" />
@@ -41,7 +41,7 @@
                                     title="@Text["Settings"]" aria-label="@Text["Settings"]" @ref="settingsButton">
                                 <Icon Name="settings" />
                             </button>
-                            <span class="cl-avatar cl-profile" title="@Session.MailboxAddress">@Text.Initials(Session.DisplayName)</span>
+                            <ProfileMenu SettingsWanted="@(() => OpenSettings("account", null))" HelpWanted="() => showsHelp = true" />
                         </span>
                     </header>
                     <div class="cl-modules">
@@ -52,6 +52,10 @@
                     <div class="cl-status" role="status" aria-live="polite">@(context.Status ?? (Settings.HasWriteError || Session.HasSignOutError ? Text["UpdateError"] : ""))</div>
                 </div>
                 <SectionOutlet SectionName="overlay" />
+                @if (showsHelp)
+                {
+                    <div class="cl-overlay"><ShortcutHelp Closed="() => showsHelp = false" /></div>
+                }
                 @if (showsSettings)
                 {
                     <div class="cl-overlay"><SettingsDialog InitialPage="@settingsPage" NewRule="newRule" Close="CloseSettings" Changed="FollowSettings" /></div>

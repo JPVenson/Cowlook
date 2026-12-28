@@ -153,4 +153,25 @@
   <data name="Calendar" xml:space="preserve"><value>Kalender</value></data>
   <data name="People" xml:space="preserve"><value>Personen</value></data>
   <data name="Tasks" xml:space="preserve"><value>Aufgaben</value></data>
+  <data name="Favourites" xml:space="preserve"><value>Favoriten</value></data>
+  <data name="AddFavourite" xml:space="preserve"><value>Zu Favoriten hinzufügen</value></data>
+  <data name="RemoveFavourite" xml:space="preserve"><value>Aus Favoriten entfernen</value></data>
+  <data name="Profile" xml:space="preserve"><value>Konto</value></data>
+  <data name="UseDark" xml:space="preserve"><value>Dunkles Design</value></data>
+  <data name="UseLight" xml:space="preserve"><value>Helles Design</value></data>
+  <data name="KeyboardShortcuts" xml:space="preserve"><value>Tastenkombinationen</value></data>
+  <data name="KeysWriting" xml:space="preserve"><value>Schreiben</value></data>
+  <data name="KeysEverywhere" xml:space="preserve"><value>Überall</value></data>
+  <data name="NextMessage" xml:space="preserve"><value>Nächste oder vorige Nachricht</value></data>
+  <data name="SelectRow" xml:space="preserve"><value>Nachricht auswählen</value></data>
+  <data name="PasteText" xml:space="preserve"><value>Ohne Formatierung einfügen</value></data>
+  <data name="Print" xml:space="preserve"><value>Drucken</value></data>
+  <data name="SignOutEverywhere" xml:space="preserve"><value>Überall abmelden</value></data>
+  <data name="SignOutEverywhereHint" xml:space="preserve"><value>Beendet Ihre Sitzungen in allen Browsern und entfernt den Zugriff von cowlook auf Ihr Postfach, bis Sie sich wieder anmelden.</value></data>
+  <data name="SettingsNotifications" xml:space="preserve"><value>Benachrichtigungen</value></data>
+  <data name="SettingsNotificationsLede" xml:space="preserve"><value>Die Zahl der ungelesenen Nachrichten steht immer im Titel des Tabs.</value></data>
+  <data name="DesktopNotifications" xml:space="preserve"><value>Bei neuer Mail benachrichtigen, während cowlook im Hintergrund ist</value></data>
+  <data name="NotificationsRefused" xml:space="preserve"><value>Der Browser erlaubt für diese Seite keine Benachrichtigungen. Ändern Sie das in den Einstellungen des Browsers.</value></data>
+  <data name="MoveUp" xml:space="preserve"><value>Nach oben</value></data>
+  <data name="MoveDown" xml:space="preserve"><value>Nach unten</value></data>
 </root>

@@ -1,3 +1,4 @@
 namespace Cowlook.Contracts;
 
-public sealed record MailSettingsPatch(ListSettingsPatch? List = null, ReadingPaneSettings? ReadingPane = null, ComposeSettingsPatch? Compose = null);
+public sealed record MailSettingsPatch(ListSettingsPatch? List = null, ReadingPaneSettings? ReadingPane = null, ComposeSettingsPatch? Compose = null,
+    FolderSettingsPatch? Folders = null);
