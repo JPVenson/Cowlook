@@ -26967,6 +26967,25 @@
           }
         }
       },
+      "ReplyPeriod": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "RuleAbilities": {
         "required": [
           "conditions",
@@ -27354,6 +27373,16 @@
           },
           "abilities": {
             "$ref": "#/components/schemas/RuleAbilities"
+          },
+          "automaticReply": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReplyPeriod"
+              }
+            ]
           }
         }
       },

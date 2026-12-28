@@ -30,7 +30,8 @@ internal static class FilterMapping
             snapshot.Warnings,
             new([.. view.Rules.Conditions.Order(StringComparer.Ordinal)], [.. view.Rules.Actions.Order(StringComparer.Ordinal)],
                 view.Rules.AttachmentsAreGuessed, view.Rules.PreviousScript, FilterLimits.MaxRules, view.Rules.MaxRecipientsPerRule,
-                options.AllowedRedirectDomains));
+                options.AllowedRedirectDomains),
+            snapshot is { State: FilterState.Managed, AutomaticReply: { Mode: not AutomaticReplyMode.Disabled } reply } ? new(reply.Start, reply.End) : null);
     }
 
     public static AutomaticReplyDocument ToAutomaticReply(FilterView view, AccountId account, DateTimeOffset now)

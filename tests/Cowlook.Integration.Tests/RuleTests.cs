@@ -320,7 +320,8 @@ public sealed class RuleTests(CowlookServer server)
         var after = await StatesAsync();
         Assert.Equal(between[StateTypes.Rules], after[StateTypes.Rules]);
         Assert.NotEqual(between[StateTypes.MailboxSettings], after[StateTypes.MailboxSettings]);
-        await SaveAsync(browser, saved, []);
+        var period = (await SaveAsync(browser, saved, [])).AutomaticReply!;
+        Assert.Equal((false, true, false), (period.Includes(DateTimeOffset.UtcNow), period.Includes(start.AddDays(1)), period.Includes(end.AddMinutes(1))));
         using (var stale = await PutAsync(browser, account, Routes.AutomaticReply, reply.Etag, JsonContent.Create(new AutomaticReplyUpdate("disabled"), Contract.AutomaticReplyUpdate)))
         {
             Assert.NotEqual(reply.Etag, (await stale.AssertProblemAsync(412, ProblemCodes.StateMismatch)).CurrentEtag);

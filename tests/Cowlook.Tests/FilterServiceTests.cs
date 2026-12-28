@@ -115,6 +115,26 @@ public sealed class FilterServiceTests : IDisposable
         Assert.False(_filters.CanEdit);
     }
 
+    [Fact]
+    public async Task The_automatic_reply_is_switched_off_and_keeps_its_texts()
+    {
+        await LoadAsync("a");
+        _repository.Rules = _repository.Rules with { AutomaticReply = new() };
+        await _filters.NoteChangedAsync(StateTypes.MailboxSettings);
+        Assert.True(_filters.Rules!.AutomaticReply!.Includes(DateTimeOffset.UnixEpoch));
+        Assert.True(await _filters.StopReplyAsync());
+        Assert.Null(_filters.Rules!.AutomaticReply);
+        Assert.Equal(new("disabled", Text: "Away", ExternalAudience: "none"), _repository.Reply);
+    }
+
+    [Fact]
+    public void A_reply_begins_and_ends()
+    {
+        var (start, end) = (new DateTimeOffset(2026, 12, 24, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2027, 1, 4, 8, 0, 0, TimeSpan.Zero));
+        var period = new ReplyPeriod(start, end);
+        Assert.Equal([false, true, true, false], new[] { start.AddTicks(-1), start, end.AddTicks(-1), end }.Select(period.Includes));
+    }
+
     private IEnumerable<string> Names => _filters.Rules!.Items.Select(rule => rule.Name);
 
     private static ApiException Refusal(string code, params FieldError[] errors) =>
@@ -182,9 +202,16 @@ public sealed class FilterServiceTests : IDisposable
         public Task<RuleSetDocument> RestoreAsync(Guid accountId, string etag, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<AutomaticReplyDocument> GetReplyAsync(Guid accountId, CancellationToken cancellationToken) => Task.FromResult(
-            new AutomaticReplyDocument(accountId, "r", RuleStates.Managed, "disabled", null, null, null, null, "all", null, 7, "off", true, true, true));
+            new AutomaticReplyDocument(accountId, "r", RuleStates.Managed, "alwaysEnabled", null, null, null, "Away", "none", null, 7, "active", true, true, true));
 
-        public Task<AutomaticReplyDocument> SaveReplyAsync(Guid accountId, AutomaticReplyUpdate update, string etag, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public AutomaticReplyUpdate? Reply { get; private set; }
+
+        public Task<AutomaticReplyDocument> SaveReplyAsync(Guid accountId, AutomaticReplyUpdate update, string etag, CancellationToken cancellationToken)
+        {
+            Assert.Equal("r", etag);
+            (Reply, Rules) = (update, Rules with { AutomaticReply = null });
+            return GetReplyAsync(accountId, cancellationToken);
+        }
 
         public Task<ForwardingDocument> GetForwardingAsync(Guid accountId, CancellationToken cancellationToken) => Task.FromResult(
             new ForwardingDocument(accountId, "f", RuleStates.Managed, false, [], true, true, 10, null));

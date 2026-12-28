@@ -1,3 +1,15 @@
+@if (ActiveReply is { } reply)
+{
+    <div class="cl-message-bar" role="status" data-cl-banner="reply"><span>@(reply.End is { } end ? Text.Format("BannerReplyUntil", end.ToLocalTime().ToString("g", Text.Culture)) : Text["BannerReply"])</span>
+        <button type="button" data-cl-command="mail.banner.stopReply" disabled="@Filters.IsSaving" @onclick="() => Filters.StopReplyAsync()">@Text["BannerStopReply"]</button>
+        <button type="button" data-cl-command="mail.banner.replies" @onclick="@(() => Shell.OpenSettings("replies"))">@Text["BannerOpenReplies"]</button></div>
+}
+@if (!Filters.IsForwardingNoted && Targets.Count > 0)
+{
+    <div class="cl-message-bar" role="status" data-cl-banner="forwarding"><span>@Text.Format(IsAllForwarded ? "BannerForwarding" : "BannerForwardingRule", string.Join(", ", Targets))</span>
+        <button type="button" data-cl-command="mail.banner.forwarding" @onclick="@(() => Shell.OpenSettings(IsAllForwarded ? "forwarding" : "rules"))">@Text[IsAllForwarded ? "BannerOpenForwarding" : "BannerOpenRules"]</button>
+        <button type="button" class="cl-icon-button" data-cl-command="mail.banner.closeForwarding" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="() => Filters.IsForwardingNoted = true"><Icon Name="close" /></button></div>
+}
 @if (Trouble is var (text, target))
 {
     <div class="cl-message-bar cl-warning" role="alert" data-cl-banner="@target"><span>@Text[text]</span><button type="button" data-cl-command="mail.banner.open" @onclick="() => Shell.OpenSettings(target)">@Text[target == "rules" ? "BannerOpenRules" : "BannerOpenReplies"]</button></div>

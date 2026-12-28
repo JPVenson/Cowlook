@@ -45,6 +45,8 @@ public sealed class FilterService : IFilterService, IDisposable
 
     public FilterFailure? Failure { get; private set; }
 
+    public bool IsForwardingNoted { get; set; }
+
     // This release has one mailbox for each person (D-12).
     private Guid AccountId => _mail.Folders is [var first, ..] ? first.AccountId : Guid.Empty;
 
@@ -110,7 +112,9 @@ public sealed class FilterService : IFilterService, IDisposable
             {
                 await ReadSettingsAsync();
             }
-            else if (_wanted == _done)
+
+            // The rules say as well where mail is sent on to and whether it is answered.
+            if (_wanted == _done)
             {
                 Show(await _repository.GetRulesAsync(AccountId, refresh: false, _session.Lifetime));
             }
@@ -230,6 +234,13 @@ public sealed class FilterService : IFilterService, IDisposable
     public Task<bool> SaveReplyAsync(AutomaticReplyUpdate update, bool overwrites = false) => RunAsync(async () =>
     {
         Reply = await _repository.SaveReplyAsync(AccountId, update, overwrites || Reply is null ? AnyVersion : Reply.Etag, _session.Lifetime);
+        Show(await _repository.GetRulesAsync(AccountId, refresh: false, _session.Lifetime));
+    });
+
+    public Task<bool> StopReplyAsync() => RunAsync(async () =>
+    {
+        var now = await _repository.GetReplyAsync(AccountId, _session.Lifetime);
+        Reply = await _repository.SaveReplyAsync(AccountId, new("disabled", now.Start, now.End, now.Subject, now.Text, now.ExternalAudience, now.ExternalText, now.ReplyIntervalDays), now.Etag, _session.Lifetime);
         Show(await _repository.GetRulesAsync(AccountId, refresh: false, _session.Lifetime));
     });
 
@@ -358,7 +369,7 @@ public sealed class FilterService : IFilterService, IDisposable
 
     private void Clear()
     {
-        (_confirmed, Rules, Reply, Forwarding, Failure) = (null, null, null, null, null);
+        (_confirmed, Rules, Reply, Forwarding, Failure, IsForwardingNoted) = (null, null, null, null, null, false);
         Changed?.Invoke();
     }
 }

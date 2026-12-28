@@ -254,6 +254,12 @@
   <data name="BannerRulesInactive" xml:space="preserve"><value>Your rules are not running, because another program activated its own filters.</value></data>
   <data name="BannerRulesChanged" xml:space="preserve"><value>Your rules are not running as you set them, because another program changed them.</value></data>
   <data name="BannerTwoReplies" xml:space="preserve"><value>Two automatic replies are switched on. New mail is not sorted or answered until one is off.</value></data>
+  <data name="BannerReply" xml:space="preserve"><value>Automatic replies are on.</value></data>
+  <data name="BannerReplyUntil" xml:space="preserve"><value>Automatic replies are on until {0}.</value></data>
+  <data name="BannerStopReply" xml:space="preserve"><value>Turn off</value></data>
+  <data name="BannerForwarding" xml:space="preserve"><value>Your mail is forwarded to {0}.</value></data>
+  <data name="BannerForwardingRule" xml:space="preserve"><value>A rule forwards some of your mail to {0}.</value></data>
+  <data name="BannerOpenForwarding" xml:space="preserve"><value>Forwarding</value></data>
   <data name="BannerOpenRules" xml:space="preserve"><value>Open rules</value></data>
   <data name="BannerOpenReplies" xml:space="preserve"><value>Automatic replies</value></data>
   <data name="RuleRun" xml:space="preserve"><value>Run on existing mail…</value></data>

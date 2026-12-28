@@ -39,6 +39,12 @@ public interface IFilterService
     /// <param name="type"><see cref="StateTypes.Rules"/> or <see cref="StateTypes.MailboxSettings"/>.</param>
     Task NoteChangedAsync(string type);
 
+    /// <summary>Switches the automatic reply off and keeps its texts for the next time.</summary>
+    Task<bool> StopReplyAsync();
+
+    /// <summary>Somebody has read that their mail is sent on. It is said again in the next session, because a stranger may have set it.</summary>
+    bool IsForwardingNoted { get; set; }
+
     /// <summary>Saves the whole list. Changes that come while one is on its way go together in the next request.</summary>
     /// <param name="includePrevious">The switch of the previous filters, or null to leave it.</param>
     /// <returns>Whether it was saved.</returns>

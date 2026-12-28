@@ -32,14 +32,14 @@ const openSettings = async (page, category, name) => {
 const card = (page, name, value) => page.locator(`label.cl-settings-card:has(input[name="${name}"][value="${value}"])`).click();
 
 // Calls the API as the page does, for setting up and cleaning up.
-const call = (page, method, path, body) => page.evaluate(async ([method, path, body]) => {
+const call = (page, method, path, body, more = {}) => page.evaluate(async ([method, path, body, more]) => {
     const headers = {"Cowlook-Client": "smoke"};
     const {session} = await (await fetch("/api/v1/bootstrap", {headers})).json();
     const response = await fetch(`/api/v1/${path}`, {method, body: body && JSON.stringify(body),
-        headers: {...headers, "Cowlook-Principal": session.principal.id, ...(body ? {"Content-Type": "application/json"} : {})}});
+        headers: {...headers, ...more, "Cowlook-Principal": session.principal.id, ...(body ? {"Content-Type": "application/json"} : {})}});
     if (!response.ok) throw new Error(`${method} ${path} failed with ${response.status}`);
     return response.status === 204 ? null : response.json();
-}, [method, path, body]);
+}, [method, path, body, more]);
 
 // Sends a message to the person themselves, past the form. Its subject finds it again.
 async function sendToMyself(page, subject, html, sendAt) {
@@ -352,6 +352,21 @@ async function checkRules(page, screenshot) {
     await command(page, "rules.confirm").click();
     await line.waitFor({state: "detached"});
     await call(page, "POST", "messages/batch", {target: {messageIds: added, sourceFolderId: inbox.id}, action: {type: "setFlagged", value: false}});
+
+    // Whoever is away or has mail sent on is told above the inbox, also when that was set somewhere else.
+    await page.keyboard.press("Escape");
+    const settings = `accounts/${inbox.accountId}/`, change = {"If-Match": "*"};
+    await call(page, "PUT", `${settings}auto-reply`, {mode: "scheduled", start: "2026-01-01T08:00:00Z", end: "2099-01-01T08:00:00Z", text: "Away"}, change);
+    await call(page, "PUT", `${settings}forwarding`, {enabled: true, addresses: ["other@example.org"], keepCopy: true}, change);
+    const away = page.locator('[data-cl-banner="reply"]'), sentOn = page.locator('[data-cl-banner="forwarding"]');
+    await away.getByText(/^Automatic replies are on until .*2099/).waitFor();
+    await sentOn.getByText("Your mail is forwarded to other@example.org.").waitFor();
+    await screenshot("banners");
+    await command(page, "mail.banner.stopReply").click();
+    await away.waitFor({state: "detached"});
+    await command(page, "mail.banner.closeForwarding").click();
+    await sentOn.waitFor({state: "detached"});
+    await call(page, "PUT", `${settings}forwarding`, {enabled: false, addresses: [], keepCopy: true}, change);
 }
 
 // Mail that arrives above what somebody is reading does not move it, and a button leads there.
