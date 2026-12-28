@@ -77,6 +77,14 @@ public interface IContactService
     /// <returns>Whether it exists now.</returns>
     Task<bool> CreateBookAsync(string name);
 
+    /// <summary>Puts the contacts of a file into an address book.</summary>
+    /// <param name="progressed">Told how far it is, as often as that is known.</param>
+    /// <returns>What became of them, and a constant of <see cref="ProblemCodes"/> or <c>offline</c>. Both if it stopped in the middle.</returns>
+    Task<(ImportResponse? Result, string? Problem)> ImportAsync(Guid bookId, byte[] file, Action<ImportResponse> progressed);
+
+    /// <summary>Where the browser gets an address book as a file.</summary>
+    string GetExportAddress(Guid bookId);
+
     /// <returns>Whether it is stored. If not, the form belongs back on the screen.</returns>
     Task<bool> CreateAsync(Guid bookId, ContactDraft draft);
 

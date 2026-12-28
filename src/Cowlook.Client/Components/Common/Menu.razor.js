@@ -12,6 +12,16 @@ export function openAtPoint(list, x, y) {
     show(list, document.activeElement, () => new DOMRect(x, y, 0, 0), false);
 }
 
+/** A link that nobody sees. The page stays, and nobody is asked about what is not stored. */
+export function download(address) {
+    const link = document.createElement("a");
+    link.href = address;
+    link.download = "";
+    document.body.append(link);
+    link.click();
+    link.remove();
+}
+
 /** Gives the focus back. A command that opens something takes it from there. */
 export function close(list) {
     const element = before.get(list);

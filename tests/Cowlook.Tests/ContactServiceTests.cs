@@ -214,6 +214,10 @@ public sealed class ContactServiceTests : IDisposable
 
         public Task DeleteBookAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+        public Task<ImportResponse> ImportAsync(Guid bookId, byte[] file, int start, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public string GetExportAddress(Guid bookId) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<ContactPhoto>> ListPhotosAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ContactPhoto>>([]);
 
         public Task<ContactWindow> QueryAsync(ContactQuery query, CancellationToken cancellationToken)

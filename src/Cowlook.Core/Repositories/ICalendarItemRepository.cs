@@ -37,6 +37,10 @@ public interface ICalendarItemRepository
     Task<IReadOnlyList<TaskDto>> ListTasksAsync(
         PrincipalScope scope, IReadOnlyCollection<CalendarId> calendars, CancellationToken cancellationToken);
 
+    /// <summary>Everything in a calendar with its text, in the order of the ids.</summary>
+    /// <param name="after">The last one of the page before, or null to begin.</param>
+    Task<IReadOnlyList<CalendarObjectDto>> ListTextsAsync(AccountScope scope, CalendarId calendarId, CalendarItemId? after, int take, CancellationToken cancellationToken);
+
     /// <summary>What a synchronisation compares with the server.</summary>
     Task<IReadOnlyList<CachedObjectVersion>> ListVersionsAsync(AccountScope scope, CalendarId calendarId, CancellationToken cancellationToken);
 

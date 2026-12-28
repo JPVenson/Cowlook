@@ -1,0 +1,86 @@
+using System.Text;
+using Cowlook.Contracts;
+using Xunit;
+
+namespace Cowlook.Integration.Tests;
+
+/// <summary>Address books and calendars as files, and files with contacts.</summary>
+public sealed class ContactFileTests(CowlookServer server)
+{
+    private static readonly CowlookJsonContext Contract = CowlookJsonContext.Default;
+    private readonly CancellationToken _token = TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task The_contacts_of_a_file_are_there_once_with_their_lists_and_can_be_taken_elsewhere()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var book = (await client.GetAsync("address-books", Contract.AddressBookListResponse)).Items.Single();
+        var file = "BEGIN:VCARD\nVERSION:3.0\nUID:crew\nX-ADDRESSBOOKSERVER-KIND:group\nFN:Crew\nX-ADDRESSBOOKSERVER-MEMBER:urn:uuid:ann\nX-ADDRESSBOOKSERVER-MEMBER:mailto:ben@example.org\nEND:VCARD\n"
+            + "BEGIN:VCARD\nVERSION:4.0\nUID:ann\nFN:Ann Pier\nN:Pier;Ann;;;\nEMAIL;PREF=1:ann@example.org\nX-SHOE:39\nEND:VCARD\n"
+            + "BEGIN:VCARD\nVERSION:2.1\nN;ENCODING=QUOTED-PRINTABLE;CHARSET=UTF-8:M=C3=BCller;J=C3=B6rg\nTEL;CELL:+49 1\nEND:VCARD\n";
+        Assert.Equal(new(3, 3, 0, 0, null), await ImportAsync(book.Id, file));
+
+        // Somebody who was only in the list by an address has a contact now, as in a list that is made by hand.
+        var people = (await client.SendAsync("POST", "contacts/query", new(), Contract.ContactQuery, Contract.ContactWindow)).Items;
+        Assert.Equal(["ben@example.org", "Crew", "Jörg Müller", "Ann Pier"], people.Select(contact => contact.DisplayName));
+        var crew = await client.GetAsync($"contacts/{people[1].ContactId}", Contract.ContactDetail);
+        Assert.Equal(["ann@example.org", "ben@example.org"], crew.Members.Select(member => member.Address!).Order());
+
+        // The same file changes nothing, also what somebody has changed since.
+        await client.SendAsync("PATCH", $"contacts/{people[3].ContactId}", new(Notes: "Changed"), Contract.ContactChangeRequest, Contract.ContactDetail);
+        await client.SynchronizeAsync();
+        Assert.Equal(new(3, 0, 3, 0, null), await ImportAsync(book.Id, file));
+
+        // Out again and into another address book.
+        using var plain = client.User.OpenBrowser(server, withApiHeaders: false);
+        using var export = await plain.GetAsync($"api/v1/address-books/{book.Id}/export", _token);
+        Assert.Equal(("attachment", "Contacts.vcf"), (export.Content.Headers.ContentDisposition!.DispositionType, export.Content.Headers.ContentDisposition.FileNameStar));
+        var text = await export.Content.ReadAsStringAsync(_token);
+        Assert.Equal((4, 4), (text.Split("BEGIN:VCARD\r\n").Length - 1, text.Split("END:VCARD\r\n").Length - 1));
+        Assert.Contains("X-SHOE:39\r\n", text, StringComparison.Ordinal);
+        var other = Guid.CreateVersion7();
+        await client.SendAsync("POST", "address-books", new(other, book.AccountId, "Other"), Contract.AddressBookCreateRequest, Contract.AddressBookSummary);
+        Assert.Equal(new(4, 4, 0, 0, null), await ImportAsync(other, text));
+        Assert.Equal(4, (await client.SendAsync("POST", "contacts/query", new([other]), Contract.ContactQuery, Contract.ContactWindow)).Total);
+
+        async Task<ImportResponse> ImportAsync(Guid id, string content)
+        {
+            using var body = new ByteArrayContent(Encoding.UTF8.GetBytes(content)) { Headers = { ContentType = new("text/vcard") } };
+            using var response = await client.Browser.PostAsync($"api/v1/address-books/{id}/actions/import-contacts", body, _token);
+            return await client.ReadAsync(response, Contract.ImportResponse);
+        }
+    }
+
+    [Fact]
+    public async Task A_calendar_is_one_file_with_its_events_and_tasks()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        await client.CreateEventAsync(new(GroupwareClient.At("2027-01-04T10:00:00"), GroupwareClient.At("2027-01-04T11:00:00"), "Review; all"));
+        await client.CreateEventAsync(new(GroupwareClient.At("2027-01-05T10:00:00"), GroupwareClient.At("2027-01-05T11:00:00"), "Second"));
+        await client.CreateTaskAsync(new("Write it down"));
+        using var plain = client.User.OpenBrowser(server, withApiHeaders: false);
+        using var export = await plain.GetAsync($"api/v1/calendars/{client.Calendar.Id}/export", _token);
+        var text = await export.Content.ReadAsStringAsync(_token);
+        Assert.Equal($"{client.Calendar.Name}.ics", export.Content.Headers.ContentDisposition!.FileNameStar);
+        Assert.Contains("SUMMARY:Review\\; all\r\n", text, StringComparison.Ordinal);
+        Assert.Contains("SUMMARY:Write it down\r\n", text, StringComparison.Ordinal);
+        Assert.Equal((2, 3), (text.Split("VCALENDAR\r\n").Length - 1, text.Split("BEGIN:VTIMEZONE").Length + text.Split("BEGIN:VEVENT").Length - 2));
+
+        // Nobody else gets it.
+        using var stranger = await GroupwareClient.OpenAsync(server);
+        using var other = stranger.User.OpenBrowser(server, withApiHeaders: false);
+        using var refused = await other.GetAsync($"api/v1/calendars/{client.Calendar.Id}/export", _token);
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, refused.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("First Name,Last Name\nAnn,Pier\n")]
+    [InlineData("")]
+    public async Task Another_file_is_refused(string text)
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var book = (await client.GetAsync("address-books", Contract.AddressBookListResponse)).Items.Single();
+        using var response = await client.Browser.PostAsync($"api/v1/address-books/{book.Id}/actions/import-contacts", new ByteArrayContent(Encoding.UTF8.GetBytes(text)), _token);
+        await response.AssertProblemAsync(422, ProblemCodes.NoContacts);
+    }
+}

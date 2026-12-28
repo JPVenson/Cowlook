@@ -11,15 +11,7 @@ namespace Cowlook.Server.Services.Groupware;
 internal sealed class CalendarImportService(
     ICalendarRepository calendars, IGroupwareEngine engine, Model.ICalendarFeedReader reader, Model.ICalendarObjectEditor editor, ObjectIndexer objects, TimeProvider clock) : ICalendarImportService
 {
-    /// <summary>Other work of the account gets its turn after so many events.</summary>
-    private const int ChunkSize = 25;
-
-    private static readonly TimeSpan LongestRun = TimeSpan.FromSeconds(15);
-
-    /// <summary>As much as the reader takes.</summary>
-    private static readonly int MaxBytes = Model.ParseLimits.Feed.MaxLength;
-
-    public async Task<CalendarImportResponse> ImportAsync(PrincipalScope scope, Guid calendarId, Stream file, string zone, int start, CancellationToken cancellationToken)
+    public async Task<ImportResponse> ImportAsync(PrincipalScope scope, Guid calendarId, Stream file, string zone, int start, CancellationToken cancellationToken)
     {
         var display = GroupwareInput.ToZone(zone, "zone");
         var calendar = (await calendars.ListAsync(scope, cancellationToken)).FirstOrDefault(calendar => calendar.Id.Value == calendarId) ?? throw new ResourceNotFoundException("calendar");
@@ -35,9 +27,9 @@ internal sealed class CalendarImportService(
 
         var items = await ReadAsync(file, cancellationToken);
         var (created, existing, failed, position, started) = (0, 0, 0, Math.Clamp(start, 0, items.Count), clock.GetTimestamp());
-        while (position < items.Count && (position == start || clock.GetElapsedTime(started) < LongestRun))
+        while (position < items.Count && (position == start || clock.GetElapsedTime(started) < ImportFile.LongestRun))
         {
-            var chunk = items.Skip(position).Take(ChunkSize).ToList();
+            var chunk = items.Skip(position).Take(ImportFile.ChunkSize).ToList();
             var done = await engine.RunAsync(new(scope.PrincipalId, calendar.AccountId), (providers, services) => StoreAsync(providers, services, calendar, chunk, display), cancellationToken);
             (created, existing, failed, position) = (created + done.Created, existing + done.Existing, failed + done.Failed, position + chunk.Count);
         }
@@ -47,19 +39,7 @@ internal sealed class CalendarImportService(
 
     private async Task<IReadOnlyList<Model.CalendarFeedItem>> ReadAsync(Stream file, CancellationToken cancellationToken)
     {
-        // An upload may be much larger than a calendar, and this one is held in memory.
-        using var content = new MemoryStream();
-        var buffer = new byte[81_920];
-        while (await file.ReadAsync(buffer, cancellationToken) is > 0 and var length)
-        {
-            if (content.Length + length > MaxBytes)
-            {
-                throw new GroupwareRefusedException(ProblemCodes.LimitExceeded, "The calendar is too large.");
-            }
-
-            content.Write(buffer, 0, length);
-        }
-
+        using var content = await ImportFile.ReadAsync(file, cancellationToken);
         try
         {
             return reader.Read(content.GetBuffer().AsSpan(0, (int)content.Length)).Items;

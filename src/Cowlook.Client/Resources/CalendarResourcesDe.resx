@@ -382,4 +382,5 @@
   <data name="Calendar.ShowDayOf" xml:space="preserve"><value>{0} zeigen</value></data>
   <data name="Calendar.FoundNothing" xml:space="preserve"><value>Kein Termin enthält alle diese Wörter.</value></data>
   <data name="Calendar.FoundMany" xml:space="preserve"><value>Das sind die ersten {0}. Ein weiteres Wort hilft, den richtigen zu finden.</value></data>
+  <data name="Calendar.Export" xml:space="preserve"><value>Als Datei speichern</value></data>
 </root>

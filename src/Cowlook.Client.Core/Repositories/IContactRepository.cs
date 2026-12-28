@@ -13,6 +13,12 @@ public interface IContactRepository
     /// <summary>One of a colleague only disappears from the list.</summary>
     Task DeleteBookAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <param name="start">Of the answer to the request before. 0 to begin.</param>
+    Task<ImportResponse> ImportAsync(Guid bookId, byte[] file, int start, CancellationToken cancellationToken);
+
+    /// <summary>Where the browser gets the address book as a file.</summary>
+    string GetExportAddress(Guid bookId);
+
     Task<ContactWindow> QueryAsync(ContactQuery query, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ContactPhoto>> ListPhotosAsync(CancellationToken cancellationToken);

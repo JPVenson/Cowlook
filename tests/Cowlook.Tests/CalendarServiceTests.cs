@@ -66,7 +66,7 @@ public sealed class CalendarServiceTests : IDisposable
     public async Task A_long_file_is_sent_until_everything_is_done()
     {
         var steps = new List<int?>();
-        Assert.Equal((new CalendarImportResponse(5, 5, 0, 0, null), null), await _service.ImportAsync(CalendarId, new byte[5], part => steps.Add(part.Next)));
+        Assert.Equal((new ImportResponse(5, 5, 0, 0, null), null), await _service.ImportAsync(CalendarId, new byte[5], part => steps.Add(part.Next)));
         Assert.Equal([2, 4, null], steps);
         _repository.Failures.Enqueue(Refusal(422, ProblemCodes.NoCalendar));
         Assert.Equal((null, ProblemCodes.NoCalendar), await _service.ImportAsync(CalendarId, new byte[5], _ => { }));
@@ -379,9 +379,9 @@ public sealed class CalendarServiceTests : IDisposable
         }
 
         /// <summary>Takes two events with each request.</summary>
-        public Task<CalendarImportResponse> ImportAsync(Guid id, byte[] file, string zone, int start, CancellationToken cancellationToken) =>
-            Failures.TryDequeue(out var failure) ? Task.FromException<CalendarImportResponse>(failure)
-                : Task.FromResult(new CalendarImportResponse(file.Length, Math.Min(2, file.Length - start), 0, 0, start + 2 < file.Length ? start + 2 : null));
+        public Task<ImportResponse> ImportAsync(Guid id, byte[] file, string zone, int start, CancellationToken cancellationToken) =>
+            Failures.TryDequeue(out var failure) ? Task.FromException<ImportResponse>(failure)
+                : Task.FromResult(new ImportResponse(file.Length, Math.Min(2, file.Length - start), 0, 0, start + 2 < file.Length ? start + 2 : null));
 
         public async Task<CalendarSummary> ChangeAsync(Guid id, CalendarChangeRequest request, CancellationToken cancellationToken)
         {
@@ -414,6 +414,7 @@ public sealed class CalendarServiceTests : IDisposable
 
         public Task<CalendarSummary> CreateAsync(CalendarCreateRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task DeleteAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public string GetExportAddress(Guid id) => throw new NotSupportedException();
         public Task<CalendarRefreshResponse> RefreshAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<CalendarSourceSummary> AddSourceAsync(CalendarSourceCreateRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<CalendarSourceSummary> ChangeSourceAsync(Guid id, CalendarSourceChangeRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();

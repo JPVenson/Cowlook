@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Cowlook.Server.Controllers;
 
 [Route(Routes.ApiPrefix)]
-public sealed class AddressBooksController(IContactService contacts, IAddressBookSharingService sharing) : ApiControllerBase
+public sealed class AddressBooksController(IContactService contacts, IContactImportService imports, IAddressBookSharingService sharing) : ApiControllerBase
 {
     [HttpGet(Routes.AddressBooks)]
     public async Task<AddressBookListResponse> ListAsync(CancellationToken cancellationToken) => new(await contacts.ListBooksAsync(Scope, cancellationToken));
@@ -27,6 +27,12 @@ public sealed class AddressBooksController(IContactService contacts, IAddressBoo
         await contacts.DeleteBookAsync(Scope, bookId, cancellationToken);
         return NoContent();
     }
+
+    /// <summary>Puts the contacts of a file into an address book. The answer says whether the same file has to be sent once more.</summary>
+    /// <param name="start">From the answer to the request before. 0 to begin.</param>
+    [HttpPost(Routes.AddressBooks + "/{bookId:guid}/" + Routes.AddressBookImport), AcceptsFile, EnableRateLimiting(RateLimits.Write), GroupwareProblems]
+    [Problems(ProblemCodes.NoContacts, ProblemCodes.LimitExceeded, ProblemCodes.PayloadTooLarge)]
+    public Task<ImportResponse> ImportAsync(Guid bookId, [FromQuery] int start, CancellationToken cancellationToken) => imports.ImportAsync(Scope, bookId, Request.Body, start, cancellationToken);
 
     /// <summary>Who may use an address book of this person.</summary>
     [HttpGet(Routes.AddressBooks + "/{bookId:guid}/" + Routes.AddressBookShares), GroupwareProblems]

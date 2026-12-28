@@ -123,6 +123,17 @@ internal sealed class ContactRepository(CowlookDbContext database) : IContactRep
         return result;
     }
 
+    public async Task<IReadOnlyList<ContactDto>> ListTextsAsync(AccountScope scope, AddressBookId bookId, ContactId? after, int take, CancellationToken cancellationToken)
+    {
+        var rows = Of(scope).Where(row => row.AddressBookId == bookId.Value && row.Summary != null);
+        rows = after is { } last ? rows.Where(row => row.Id > last.Value) : rows;
+        return await rows.OrderBy(row => row.Id).Take(take).Select(row => new ContactDto(new ContactId(row.Id), new AccountId(row.AccountId), new AddressBookId(row.AddressBookId),
+            row.RemoteKey, row.RemoteVersion, row.Raw, row.Summary!, row.Change)).ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<string>> FindUidsAsync(AccountScope scope, AddressBookId bookId, IReadOnlyCollection<string> uids, CancellationToken cancellationToken) =>
+        await Of(scope).Where(row => row.AddressBookId == bookId.Value && uids.Contains(row.Uid)).Select(row => row.Uid!).ToArrayAsync(cancellationToken);
+
     public async Task<IReadOnlyList<CachedObjectVersion>> ListVersionsAsync(
         AccountScope scope, AddressBookId bookId, CancellationToken cancellationToken) =>
         await Of(scope).Where(row => row.AddressBookId == bookId.Value)

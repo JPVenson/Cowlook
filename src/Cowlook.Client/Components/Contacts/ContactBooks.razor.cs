@@ -22,10 +22,14 @@ public sealed partial class ContactBooks : IDisposable
     /// <summary>Somebody wants to add one of a colleague.</summary>
     [Parameter] public EventCallback SharedWanted { get; set; }
 
+    /// <summary>Somebody wants to take contacts from a file.</summary>
+    [Parameter] public EventCallback ImportWanted { get; set; }
+
     private IReadOnlyList<MenuItem> AddItems =>
     [
         new("people.book.new", Text["Person.NewBook"], AskForName, "book"),
-        new("people.book.addShared", Text["Share.book.add"], () => SharedWanted.InvokeAsync(), "people")
+        .. Contacts.SharingAccount is null ? Array.Empty<MenuItem>() : [new("people.book.addShared", Text["Share.book.add"], () => SharedWanted.InvokeAsync(), "people")],
+        new("people.import", Text["Person.Import"], () => ImportWanted.InvokeAsync(), "upload", IsDisabled: !Contacts.Books.Any(book => book.CanWrite), StartsGroup: true)
     ];
 
     public void Dispose() => Contacts.Changed -= Refresh;
@@ -43,6 +47,11 @@ public sealed partial class ContactBooks : IDisposable
         if (book.CanShare)
         {
             items.Add(new("people.book.share", Text["Share.menu"], () => Shared.InvokeAsync(book), "people"));
+        }
+
+        if (book.Kind != "directory")
+        {
+            items.Add(MenuItem.ForFile("people.book.export", Text["Person.Export"], Contacts.GetExportAddress(book.Id)));
         }
 
         if (book.CanLeave)

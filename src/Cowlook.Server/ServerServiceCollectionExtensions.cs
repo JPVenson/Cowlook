@@ -215,6 +215,9 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<ITaskService, TaskService>();
         services.AddScoped<IReminderService, ReminderService>();
         services.AddScoped<IContactService, ContactService>();
+        services.AddScoped<ContactWriter>();
+        services.AddScoped<IContactImportService, ContactImportService>();
+        services.AddScoped<IExportService, ExportService>();
         services.AddScoped<IContactSuggestions, ContactSuggestions>();
         return services;
     }

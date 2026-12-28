@@ -89,6 +89,13 @@ internal sealed class CalendarItemRepository(CowlookDbContext database) : ICalen
         })];
     }
 
+    public async Task<IReadOnlyList<CalendarObjectDto>> ListTextsAsync(AccountScope scope, CalendarId calendarId, CalendarItemId? after, int take, CancellationToken cancellationToken)
+    {
+        var rows = Of(scope).Where(row => row.CalendarId == calendarId.Value);
+        rows = after is { } last ? rows.Where(row => row.Id > last.Value) : rows;
+        return await rows.OrderBy(row => row.Id).Take(take).Select(ToObject).ToArrayAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<CachedObjectVersion>> ListVersionsAsync(
         AccountScope scope, CalendarId calendarId, CancellationToken cancellationToken) =>
         await Of(scope).Where(row => row.CalendarId == calendarId.Value)

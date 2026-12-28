@@ -107,4 +107,21 @@
   <data name="Person.RemovePhoto" xml:space="preserve"><value>Remove the picture</value></data>
   <data name="Person.NewPhoto" xml:space="preserve"><value>The new picture</value></data>
   <data name="Person.BadPhoto" xml:space="preserve"><value>This file cannot be shown as a picture.</value></data>
+  <data name="Person.Export" xml:space="preserve"><value>Save as a file</value></data>
+  <data name="Person.Import" xml:space="preserve"><value>Import contacts</value></data>
+  <data name="Person.Import.hint" xml:space="preserve"><value>Phones and most mail programs save contacts as a .vcf file. Whoever is in the address book already stays as they are.</value></data>
+  <data name="Person.Import.file" xml:space="preserve"><value>File</value></data>
+  <data name="Person.Import.into" xml:space="preserve"><value>Into this address book</value></data>
+  <data name="Person.Import.confirm" xml:space="preserve"><value>Import</value></data>
+  <data name="Person.Import.running" xml:space="preserve"><value>Importing…</value></data>
+  <data name="Person.Import.progress" xml:space="preserve"><value>{0} of {1}…</value></data>
+  <data name="Person.Import.created" xml:space="preserve"><value>{0} contacts were added.</value></data>
+  <data name="Person.Import.created.1" xml:space="preserve"><value>One contact was added.</value></data>
+  <data name="Person.Import.existing" xml:space="preserve"><value>{0} were there already.</value></data>
+  <data name="Person.Import.existing.1" xml:space="preserve"><value>One was there already.</value></data>
+  <data name="Person.Import.failed" xml:space="preserve"><value>{0} could not be stored.</value></data>
+  <data name="Person.Import.failed.1" xml:space="preserve"><value>One could not be stored.</value></data>
+  <data name="Person.Import.stopped" xml:space="preserve"><value>The import was interrupted. Start it again to go on. Nobody is added twice.</value></data>
+  <data name="Person.Import.noFile" xml:space="preserve"><value>There are no contacts in this file. It has to be a .vcf file.</value></data>
+  <data name="Person.Import.tooMuch" xml:space="preserve"><value>The file is too large. It may have 10 MB and 10,000 contacts.</value></data>
 </root>

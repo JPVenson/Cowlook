@@ -16,6 +16,11 @@ public sealed class HttpContactRepository(ApiClient api) : IContactRepository
 
     public Task DeleteBookAsync(Guid id, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Delete, $"{Routes.AddressBooks}/{id}", cancellationToken);
 
+    public Task<ImportResponse> ImportAsync(Guid bookId, byte[] file, int start, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Post,
+        $"{Routes.AddressBooks}/{bookId}/{Routes.AddressBookImport}?start={start}", new ByteArrayContent(file) { Headers = { ContentType = new("text/vcard") } }, CowlookJsonContext.Default.ImportResponse, cancellationToken);
+
+    public string GetExportAddress(Guid bookId) => $"/{Routes.ApiPrefix}/{Routes.AddressBooks}/{bookId}/export";
+
     public Task<ContactWindow> QueryAsync(ContactQuery query, CancellationToken cancellationToken) => api.SendAsync(
         HttpMethod.Post, Routes.ContactWindow, query, CowlookJsonContext.Default.ContactQuery, CowlookJsonContext.Default.ContactWindow, cancellationToken);
 

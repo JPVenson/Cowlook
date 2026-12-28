@@ -14,5 +14,5 @@ public interface ICalendarImportService
     /// <param name="start">Number of the first event, from the answer to the request before.</param>
     /// <exception cref="Core.Errors.ResourceNotFoundException">The person has no such calendar.</exception>
     /// <exception cref="GroupwareRefusedException">The file is no calendar or too large, or the calendar is read-only.</exception>
-    Task<CalendarImportResponse> ImportAsync(PrincipalScope scope, Guid calendarId, Stream file, string zone, int start, CancellationToken cancellationToken);
+    Task<ImportResponse> ImportAsync(PrincipalScope scope, Guid calendarId, Stream file, string zone, int start, CancellationToken cancellationToken);
 }

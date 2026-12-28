@@ -71,6 +71,6 @@ public sealed partial class Menu : IAsyncDisposable
     private async Task RunAsync(MenuItem item)
     {
         await CloseAsync();
-        await item.Run();
+        await (item.Download is { } address ? module!.RunAsync("download", address) : item.Run());
     }
 }

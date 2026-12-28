@@ -75,5 +75,8 @@ public static class ProblemCodes
     /// <summary>There is something at the address, but no calendar.</summary>
     public const string NoCalendar = "no-calendar";
 
+    /// <summary>There is no contact in the file.</summary>
+    public const string NoContacts = "no-contacts";
+
     public const string InternalError = "internal-error";
 }

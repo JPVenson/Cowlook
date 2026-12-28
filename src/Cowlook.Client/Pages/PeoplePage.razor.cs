@@ -13,7 +13,7 @@ namespace Cowlook.Client.Pages;
 /// <summary>Address books, their people, and one person. Where there is no room for both, the person takes the place of the list.</summary>
 public sealed partial class PeoplePage : IDisposable
 {
-    private bool showsBooks, isDeleting, opensShared;
+    private bool showsBooks, isDeleting, opensShared, isImporting;
     private AddressBookSummary? sharedBook;
     private string? colleague;
     private ContactForm? form;
@@ -93,6 +93,8 @@ public sealed partial class PeoplePage : IDisposable
 
     /// <summary>The dialog waits until it is known whether the server of the address books can share.</summary>
     private void OpenShared(string? owner) => (showsBooks, opensShared, colleague) = (false, true, owner);
+
+    private void OpenImport() => (showsBooks, isImporting) = (false, true);
 
     private void CloseSharing() => (sharedBook, opensShared, colleague) = (null, false, null);
 

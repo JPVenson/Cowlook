@@ -925,6 +925,7 @@ async function checkPeople(page, screenshot) {
 
     // An address book of one's own: made, renamed and deleted.
     const book = page.locator(".cl-folder", {hasText: `Club ${family}`});
+    await command(page, "people.book.add").click();
     await command(page, "people.book.new").click();
     await page.locator(".cl-text-dialog input").fill(family);
     await command(page, "dialog.confirm").click();
@@ -935,6 +936,23 @@ async function checkPeople(page, screenshot) {
     await page.locator(".cl-text-dialog input").fill(`Club ${family}`);
     await command(page, "dialog.confirm").click();
     await book.waitFor();
+
+    // Contacts of a file, and the address book as one.
+    await command(page, "people.book.add").click();
+    await command(page, "people.import").click();
+    await page.locator('.cl-import-dialog [data-cl-field="book"]').selectOption({label: `Club ${family}`});
+    await page.locator('.cl-import-dialog input[type="file"]').setInputFiles({name: "phone.vcf", mimeType: "text/vcard",
+        buffer: Buffer.from(`BEGIN:VCARD\r\nVERSION:2.1\r\nN;ENCODING=QUOTED-PRINTABLE:${family};J=C3=B6rg\r\nTEL;CELL:+49 1\r\nEND:VCARD\r\n`)});
+    await command(page, "dialog.confirm").click();
+    await page.locator(".cl-import-result", {hasText: "One contact was added."}).waitFor();
+    await screenshot("people-import");
+    await command(page, "dialog.cancel").click();
+    await page.locator(".cl-contact-row", {hasText: `Jörg ${family}`}).waitFor();
+    await book.locator('[data-cl-command="people.book.menu"]').click();
+    const [saved] = await Promise.all([page.waitForEvent("download"), command(page, "people.book.export").click()]);
+    assert.equal(saved.suggestedFilename(), `Club ${family}.vcf`);
+    assert.match(require("node:fs").readFileSync(await saved.path(), "utf8"), /^BEGIN:VCARD\r\n[^]*Jörg[^]*END:VCARD\r\n$/);
+
     await book.locator('[data-cl-command="people.book.menu"]').click();
     await command(page, "people.book.delete").click();
     await command(page, "dialog.confirm").click();

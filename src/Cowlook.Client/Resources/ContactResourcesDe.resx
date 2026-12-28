@@ -107,4 +107,21 @@
   <data name="Person.RemovePhoto" xml:space="preserve"><value>Bild entfernen</value></data>
   <data name="Person.NewPhoto" xml:space="preserve"><value>Das neue Bild</value></data>
   <data name="Person.BadPhoto" xml:space="preserve"><value>Diese Datei lässt sich nicht als Bild anzeigen.</value></data>
+  <data name="Person.Export" xml:space="preserve"><value>Als Datei speichern</value></data>
+  <data name="Person.Import" xml:space="preserve"><value>Kontakte importieren</value></data>
+  <data name="Person.Import.hint" xml:space="preserve"><value>Telefone und die meisten Mailprogramme speichern Kontakte als .vcf-Datei. Wer schon im Adressbuch steht, bleibt unverändert.</value></data>
+  <data name="Person.Import.file" xml:space="preserve"><value>Datei</value></data>
+  <data name="Person.Import.into" xml:space="preserve"><value>In dieses Adressbuch</value></data>
+  <data name="Person.Import.confirm" xml:space="preserve"><value>Importieren</value></data>
+  <data name="Person.Import.running" xml:space="preserve"><value>Wird importiert…</value></data>
+  <data name="Person.Import.progress" xml:space="preserve"><value>{0} von {1}…</value></data>
+  <data name="Person.Import.created" xml:space="preserve"><value>{0} Kontakte wurden hinzugefügt.</value></data>
+  <data name="Person.Import.created.1" xml:space="preserve"><value>Ein Kontakt wurde hinzugefügt.</value></data>
+  <data name="Person.Import.existing" xml:space="preserve"><value>{0} waren schon da.</value></data>
+  <data name="Person.Import.existing.1" xml:space="preserve"><value>Einer war schon da.</value></data>
+  <data name="Person.Import.failed" xml:space="preserve"><value>{0} ließen sich nicht speichern.</value></data>
+  <data name="Person.Import.failed.1" xml:space="preserve"><value>Einer ließ sich nicht speichern.</value></data>
+  <data name="Person.Import.stopped" xml:space="preserve"><value>Der Import wurde unterbrochen. Starten Sie ihn noch einmal, um fortzufahren. Niemand wird doppelt angelegt.</value></data>
+  <data name="Person.Import.noFile" xml:space="preserve"><value>In dieser Datei sind keine Kontakte. Es muss eine .vcf-Datei sein.</value></data>
+  <data name="Person.Import.tooMuch" xml:space="preserve"><value>Die Datei ist zu groß. Sie darf 10 MB und 10.000 Kontakte haben.</value></data>
 </root>

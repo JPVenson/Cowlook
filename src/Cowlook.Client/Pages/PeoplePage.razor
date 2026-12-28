@@ -3,7 +3,7 @@
 <SearchField Label="@Text["Person.Search"]" Value="@Contacts.Search" ValueChanged="SearchAsync" @ref="searchBox" />
 <NavigationLock ConfirmExternalNavigation="IsDirty" OnBeforeInternalNavigation="HoldAsync" />
 <div class="cl-columns @(IsDetailOpen ? "cl-reading" : "")">
-    <aside class="cl-wide"><ContactBooks Select="id => GuardAsync(() => ShowAsync(id))" Shared="Share" SharedWanted="() => OpenShared(null)" /></aside>
+    <aside class="cl-wide"><ContactBooks Select="id => GuardAsync(() => ShowAsync(id))" Shared="Share" SharedWanted="() => OpenShared(null)" ImportWanted="OpenImport" /></aside>
     <ContactList Opened="contact => GuardAsync(() => OpenAsync(contact))" Created="() => GuardAsync(Create)" ListCreated="() => GuardAsync(CreateList)" @ref="list">
         <LeadingContent>
             <button class="cl-icon-button cl-narrow" data-cl-command="people.books" title="@Text["Person.ShowBooks"]" aria-label="@Text["Person.ShowBooks"]" @onclick="OpenBooks" @ref="booksButton"><Icon Name="menu" /></button>
@@ -40,7 +40,7 @@
     <Overlay>
         <section class="cl-drawer" role="dialog" aria-modal="true" aria-label="@Text["Person.Books"]" @onkeydown="CloseBooksOnEscape">
             <button class="cl-icon-button" data-cl-command="people.books" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="CloseBooks" @ref="booksClose"><Icon Name="close" /></button>
-            <ContactBooks Select="ShowAsync" Shared="Share" SharedWanted="() => OpenShared(null)" />
+            <ContactBooks Select="ShowAsync" Shared="Share" SharedWanted="() => OpenShared(null)" ImportWanted="OpenImport" />
         </section>
     </Overlay>
 }
@@ -56,4 +56,8 @@
             <SharedCalendarDialog AccountId="account" Owner="@colleague" IsForBooks Closed="CloseSharing" />
         }
     </Overlay>
+}
+@if (isImporting)
+{
+    <Overlay><ContactImportDialog Closed="() => isImporting = false" /></Overlay>
 }

@@ -120,8 +120,9 @@ internal sealed class ContactService(
 
             await engine.RunAsync(account, async (providers, services) =>
             {
-                var members = await FindMembersAsync(providers.Contacts, services, scope, account, book, wantedMembers, []);
-                await CreateAsync(providers.Contacts, services, account, book, request.Id,
+                var writer = services.GetRequiredService<ContactWriter>();
+                var members = await writer.FindMembersAsync(providers.Contacts, account, book, wantedMembers, []);
+                await writer.CreateAsync(providers.Contacts, account, book, request.Id,
                     editor.CreateList(new(request.Id.ToString("D"), title, Clean(draft.Notes), members), providers.Contacts.ListFormat, book.Listed.CardVersion, Now()));
                 return true;
             }, cancellationToken);
@@ -147,7 +148,7 @@ internal sealed class ContactService(
         }, book.Listed.CardVersion, Now());
         await engine.RunAsync(account, async (providers, services) =>
         {
-            await CreateAsync(providers.Contacts, services, account, book, request.Id, raw);
+            await services.GetRequiredService<ContactWriter>().CreateAsync(providers.Contacts, account, book, request.Id, raw);
             return true;
         }, cancellationToken);
         return await GetAsync(scope, request.Id, cancellationToken);
@@ -281,23 +282,6 @@ internal sealed class ContactService(
 
     private Instant Now() => Instant.FromDateTimeOffset(clock.GetUtcNow());
 
-    private async Task StoreAsync(IServiceProvider services, AccountScope account, AddressBookId book, ContactId id, RemoteObject stored)
-    {
-        await services.GetRequiredService<GroupwareStore>().ChangeAsync(account, StateTypes.Contact, [book.Value], change => services.GetRequiredService<IContactRepository>()
-            .ApplyAsync(account, book, [indexer.Index(stored, id)], [], change, null, CancellationToken.None), CancellationToken.None);
-    }
-
-    private async Task CreateAsync(Model.IContactsProvider provider, IServiceProvider services, AccountScope account, AddressBookDto book, Guid id, string raw)
-    {
-        var result = await provider.CreateAsync(new(book.Listed.RemoteKey, id.ToString("D"), PayloadFormat.VCard, raw), CancellationToken.None);
-        if (result.Current is not { } stored || (result.Outcome == WriteOutcome.AlreadyExists && indexer.Parse(stored.Raw)?.Uid != id.ToString("D")))
-        {
-            throw new GroupwareRefusedException(ProblemCodes.AlreadyExists);
-        }
-
-        await StoreAsync(services, account, book.Id, new(id), stored);
-    }
-
     private async Task<IReadOnlyList<Model.ContactMember>> FindMembersAsync(PrincipalScope scope, ContactId id, IReadOnlyList<ContactMemberDraft> wanted, CancellationToken cancellationToken)
     {
         CheckMembers(wanted, "/members");
@@ -310,50 +294,7 @@ internal sealed class ContactService(
         var book = await FindBookAsync(scope, list.AddressBookId.Value, cancellationToken);
         CheckWritable(book);
         var account = new AccountScope(scope.PrincipalId, list.AccountId);
-        return await engine.RunAsync(account, (providers, services) => FindMembersAsync(providers.Contacts, services, scope, account, book, wanted, content.Members), cancellationToken);
-    }
-
-    /// <summary>
-    /// The contacts of the book behind the addresses. SOGo keeps only members that are contacts of the same book, and a card names nobody else
-    /// either, so whoever is missing there is added.
-    /// </summary>
-    /// <param name="existing">Who is in the list. Members without an address cannot be named in the request and stay.</param>
-    private async Task<IReadOnlyList<Model.ContactMember>> FindMembersAsync(Model.IContactsProvider provider, IServiceProvider services, PrincipalScope scope, AccountScope account,
-        AddressBookDto book, IReadOnlyList<ContactMemberDraft> wanted, IReadOnlyList<Model.ContactMember> existing)
-    {
-        var repository = services.GetRequiredService<IContactRepository>();
-        var behind = await repository.FindMembersAsync(account, [.. existing.Select(ReferenceOf).OfType<string>()], CancellationToken.None);
-        var known = existing.Select(member => (Member: member, Address: member.Address ?? (ReferenceOf(member) is { } reference && behind.GetValueOrDefault(reference)?.Summary.Emails is [var first, ..] ? first : null))).ToList();
-        var members = known.Where(item => item.Address is null).Select(item => item.Member).ToList();
-        foreach (var person in wanted.DistinctBy(person => person.Address.Trim(), StringComparer.OrdinalIgnoreCase))
-        {
-            var address = person.Address.Trim();
-            if (known.Find(item => address.Equals(item.Address, StringComparison.OrdinalIgnoreCase)).Member is { } member)
-            {
-                members.Add(member);
-                continue;
-            }
-
-            var id = (await repository.ListAsync(scope, [book.Id], [SearchText.Fold(address)], null, 0, 20, CancellationToken.None))
-                .FirstOrDefault(contact => contact.Summary.Kind != Model.ContactKind.List && contact.Summary.Emails.Contains(address, StringComparer.OrdinalIgnoreCase))?.Id
-                ?? await AddPersonAsync(provider, services, account, book, Clean(person.Name), address);
-            var contact = await FindAsync(repository, scope, id, CancellationToken.None);
-            members.Add(provider.ListFormat == Model.ContactListFormat.SogoList
-                ? new(address, contact.Summary.DisplayName, Uri.UnescapeDataString(contact.RemoteKey[(contact.RemoteKey.LastIndexOf('/') + 1)..]))
-                : indexer.Parse(contact.Raw!)?.Uid is { } uid ? new(null, null, uid) : new(address, null, null));
-        }
-
-        return members;
-    }
-
-    private async Task<ContactId> AddPersonAsync(Model.IContactsProvider provider, IServiceProvider services, AccountScope account, AddressBookDto book, string? name, string address)
-    {
-        var id = Guid.CreateVersion7();
-        await CreateAsync(provider, services, account, book, id, editor.Create(new()
-        {
-            Uid = id.ToString("D"), DisplayName = name ?? address, Name = ToName(ContactName.Guess(name)), Emails = [new(address, Model.ContactValueUse.Other, IsPreferred: false, null)]
-        }, book.Listed.CardVersion, Now()));
-        return new(id);
+        return await engine.RunAsync(account, (providers, services) => services.GetRequiredService<ContactWriter>().FindMembersAsync(providers.Contacts, account, book, wanted, content.Members), cancellationToken);
     }
 
     private static void CheckMembers(IReadOnlyList<ContactMemberDraft> members, string pointer)
@@ -402,7 +343,7 @@ internal sealed class ContactService(
                     return text is null ? true : throw new ResourceNotFoundException("contact");
                 }
 
-                await StoreAsync(services, account, book.Id, id, stored);
+                await services.GetRequiredService<ContactWriter>().StoreAsync(account, book.Id, [indexer.Index(stored, id)]);
                 current = await FindAsync(repository, scope, id, CancellationToken.None);
                 if (result.Outcome == WriteOutcome.Applied || (result.Outcome == WriteOutcome.Unconfirmed && text is not null && edit(stored.Raw) == stored.Raw))
                 {
@@ -425,7 +366,7 @@ internal sealed class ContactService(
         var book = (await repository.ListBooksAsync(scope, cancellationToken)).Single(book => book.Id == stored.AddressBookId);
         var contact = indexer.Parse(stored.Raw!) ?? throw new ResourceNotFoundException("contact");
         var members = contact.Members.Count == 0 ? new Dictionary<string, ContactDto>() : await repository.FindMembersAsync(new(scope.PrincipalId, stored.AccountId),
-            [.. contact.Members.Select(ReferenceOf).OfType<string>()], cancellationToken);
+            [.. contact.Members.Select(ContactWriter.ReferenceOf).OfType<string>()], cancellationToken);
         return new(ToSummary(stored, book),
             contact.Name is { IsEmpty: false } name ? new(name.Given, name.Family, name.Additional, name.Prefix, name.Suffix) : null, contact.Nickname,
             [.. contact.Emails.Select(email => new ContactEmail(email.Address, email.Use.ToName(), email.IsPreferred, email.Label))],
@@ -433,7 +374,7 @@ internal sealed class ContactService(
             contact.Organization?.Name, contact.Organization?.Units is [var unit, ..] ? unit : null, contact.JobTitle, contact.Note, contact.Categories,
             [.. contact.Members.Select(member =>
             {
-                var known = ReferenceOf(member) is { } reference ? members.GetValueOrDefault(reference) : null;
+                var known = ContactWriter.ReferenceOf(member) is { } reference ? members.GetValueOrDefault(reference) : null;
                 return new ContactMember(member.Name ?? known?.Summary.DisplayName, member.Address ?? (known?.Summary.Emails is [var email, ..] ? email : null), known?.Id.Value);
             })],
             contact.LastModifiedAt?.ToDateTimeOffset(),
@@ -441,7 +382,4 @@ internal sealed class ContactService(
                 address.Use.ToName(), address.IsPreferred, address.Label))],
             contact.Birthday is { } birthday ? new(birthday.Month, birthday.Day, birthday.Year) : null);
     }
-
-    private static string? ReferenceOf(Model.ContactMember member) => member.Reference is not { } reference ? null
-        : UidKey.From(reference.StartsWith("urn:uuid:", StringComparison.OrdinalIgnoreCase) ? reference["urn:uuid:".Length..] : reference[(reference.LastIndexOf('/') + 1)..]);
 }

@@ -347,6 +347,8 @@ public sealed class RigTests(CowlookServer server)
         var id = Guid.CreateVersion7();
         var made = await SendAsync(mine, HttpMethod.Post, "address-books", new(id, usual.AccountId, "Harbour people"), contract.AddressBookCreateRequest, contract.AddressBookSummary);
         Assert.Equal(("Harbour people", true), (made.Name, made.CanDelete));
+        var copy = Guid.CreateVersion7();
+        await SendAsync(mine, HttpMethod.Post, "address-books", new(copy, usual.AccountId, "Harbour copy"), contract.AddressBookCreateRequest, contract.AddressBookSummary);
         try
         {
             await SendAsync(mine, HttpMethod.Post, "contacts", new(Guid.CreateVersion7(), id, new(Company: "Ropes Ltd", Emails: [new("ropes@example.org")], Photo: picture)), contract.ContactCreateRequest, contract.ContactDetail);
@@ -408,6 +410,18 @@ public sealed class RigTests(CowlookServer server)
                 Assert.Equal(["ben@example.org", "cleo@example.org"], (await theirs.GetFromJsonAsync($"api/v1/contacts/{seen.ContactId}", contract.ContactDetail, _token))!.Members.Select(member => member.Address!));
             }
 
+            // The address book as a file has a form every program reads, also of the list, and what was taken out can come back.
+            var file = await mine.GetByteArrayAsync($"api/v1/address-books/{id}/export", _token);
+            Assert.DoesNotContain("VLIST", Encoding.UTF8.GetString(file), StringComparison.Ordinal);
+            foreach (var expected in new ImportResponse[] { new(6, 6, 0, 0, null), new(6, 0, 6, 0, null) })
+            {
+                using var import = await mine.PostAsync($"api/v1/address-books/{copy}/actions/import-contacts", new ByteArrayContent(file), _token);
+                Assert.Equal(expected, await import.Content.ReadFromJsonAsync(contract.ImportResponse, _token));
+            }
+
+            var again = Assert.Single((await SendAsync(mine, HttpMethod.Post, "contacts/query", new([copy], Kind: "list"), contract.ContactQuery, contract.ContactWindow)).Items);
+            Assert.Equal(["ben@example.org", "cleo@example.org"], (await mine.GetFromJsonAsync($"api/v1/contacts/{again.ContactId}", contract.ContactDetail, _token))!.Members.Select(member => member.Address!).Order());
+
             // Leaving takes it out of the list, and the book is still there.
             Assert.Equal(HttpStatusCode.NoContent, (await theirs.DeleteAsync($"api/v1/address-books/{added.Id}", _token)).StatusCode);
             Assert.DoesNotContain(await ListBooksAsync(theirs), book => book.Kind == "shared");
@@ -417,7 +431,10 @@ public sealed class RigTests(CowlookServer server)
         }
         finally
         {
-            Assert.Equal(HttpStatusCode.NoContent, (await mine.DeleteAsync($"api/v1/address-books/{id}", _token)).StatusCode);
+            foreach (var book in new[] { id, copy })
+            {
+                Assert.Equal(HttpStatusCode.NoContent, (await mine.DeleteAsync($"api/v1/address-books/{book}", _token)).StatusCode);
+            }
         }
 
         async Task<HttpClient> OpenAsync(string mailbox)
@@ -541,11 +558,11 @@ public sealed class RigTests(CowlookServer server)
             return (await response.Content.ReadFromJsonAsync(answer, _token))!;
         }
 
-        async Task<CalendarImportResponse> ImportAsync(string file)
+        async Task<ImportResponse> ImportAsync(string file)
         {
             using var response = await browser.PostAsync($"api/v1/calendars/{other.Id}/actions/import?zone=Europe/Berlin", new StringContent(file.ReplaceLineEndings("\r\n"), Encoding.UTF8, "text/calendar"), _token);
             Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode} {await response.Content.ReadAsStringAsync(_token)}");
-            return (await response.Content.ReadFromJsonAsync(contract.CalendarImportResponse, _token))!;
+            return (await response.Content.ReadFromJsonAsync(contract.ImportResponse, _token))!;
         }
 
         // SOGo puts the meeting into the calendar of an attendee on the same server.

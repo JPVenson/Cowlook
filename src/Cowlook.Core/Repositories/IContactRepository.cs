@@ -38,6 +38,14 @@ public interface IContactRepository
     Task<IReadOnlyDictionary<string, ContactDto>> FindMembersAsync(
         AccountScope scope, IReadOnlyCollection<string> references, CancellationToken cancellationToken);
 
+    /// <summary>Contacts and lists with their text, in the order of their ids.</summary>
+    /// <param name="after">The last one of the page before, or null to begin.</param>
+    Task<IReadOnlyList<ContactDto>> ListTextsAsync(AccountScope scope, AddressBookId bookId, ContactId? after, int take, CancellationToken cancellationToken);
+
+    /// <summary>Which of these UIDs the address book has.</summary>
+    /// <param name="uids">Shortened by <see cref="UidKey"/>.</param>
+    Task<IReadOnlyList<string>> FindUidsAsync(AccountScope scope, AddressBookId bookId, IReadOnlyCollection<string> uids, CancellationToken cancellationToken);
+
     /// <summary>What a synchronisation compares with the server.</summary>
     Task<IReadOnlyList<CachedObjectVersion>> ListVersionsAsync(AccountScope scope, AddressBookId bookId, CancellationToken cancellationToken);
 

@@ -15,7 +15,10 @@ public interface ICalendarRepository
     Task<CalendarRefreshResponse> RefreshAsync(CancellationToken cancellationToken);
 
     /// <param name="start">Of the answer to the request before. 0 to begin.</param>
-    Task<CalendarImportResponse> ImportAsync(Guid id, byte[] file, string zone, int start, CancellationToken cancellationToken);
+    Task<ImportResponse> ImportAsync(Guid id, byte[] file, string zone, int start, CancellationToken cancellationToken);
+
+    /// <summary>Where the browser gets the calendar as a file.</summary>
+    string GetExportAddress(Guid id);
 
     Task<CalendarSourceSummary> AddSourceAsync(CalendarSourceCreateRequest request, CancellationToken cancellationToken);
 

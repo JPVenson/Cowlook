@@ -55,6 +55,7 @@ public sealed partial class CalendarPane
             items.Add(new("calendar.calendar.share", Text["Share.menu"], () => Shared.InvokeAsync(calendar), "people"));
         }
 
+        items.Add(MenuItem.ForFile("calendar.calendar.export", Text["Calendar.Export"], Service.GetExportAddress(calendar.Id)));
         if (calendar.CanLeave)
         {
             items.Add(new("calendar.calendar.leave", Text["Share.leave"], () => Deleted.InvokeAsync(calendar), "trash"));

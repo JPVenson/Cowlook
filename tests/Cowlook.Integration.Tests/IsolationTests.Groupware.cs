@@ -60,6 +60,8 @@ public sealed partial class IsolationTests
         ["ICalendarItemRepository.ListSeriesAsync(PrincipalScope)"] = async (services, scope, victim) =>
             await Items(services).ListSeriesAsync(scope, [victim.Groupware.Calendar], Always, Never, _token),
         ["ICalendarItemRepository.ListTasksAsync(PrincipalScope)"] = async (services, scope, victim) => await Items(services).ListTasksAsync(scope, [victim.Groupware.Calendar], _token),
+        ["ICalendarItemRepository.ListTextsAsync(AccountScope)"] = async (services, scope, victim) =>
+            await Items(services).ListTextsAsync(new(scope.PrincipalId, victim.Account), victim.Groupware.Calendar, null, 100, _token),
         ["ICalendarItemRepository.ListVersionsAsync(AccountScope)"] = async (services, scope, victim) =>
         {
             Assert.Empty(await Items(services).ListVersionsAsync(new(scope.PrincipalId, victim.Account), victim.Groupware.Calendar, _token));
@@ -109,6 +111,10 @@ public sealed partial class IsolationTests
         ["IContactRepository.FindAsync(PrincipalScope)"] = async (services, scope, victim) => await Contacts(services).FindAsync(scope, victim.Groupware.Contact, _token),
         ["IContactRepository.FindMembersAsync(AccountScope)"] = async (services, scope, victim) =>
             await Contacts(services).FindMembersAsync(new(scope.PrincipalId, victim.Account), ["contact.vcf", "private-contact"], _token),
+        ["IContactRepository.ListTextsAsync(AccountScope)"] = async (services, scope, victim) =>
+            await Contacts(services).ListTextsAsync(new(scope.PrincipalId, victim.Account), victim.Groupware.Book, null, 100, _token),
+        ["IContactRepository.FindUidsAsync(AccountScope)"] = async (services, scope, victim) =>
+            await Contacts(services).FindUidsAsync(new(scope.PrincipalId, victim.Account), victim.Groupware.Book, [VictimUid], _token),
         ["IContactRepository.ListVersionsAsync(AccountScope)"] = async (services, scope, victim) =>
         {
             Assert.Empty(await Contacts(services).ListVersionsAsync(new(scope.PrincipalId, victim.Account), victim.Groupware.Book, _token));

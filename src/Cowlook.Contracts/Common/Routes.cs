@@ -91,6 +91,7 @@ public static class Routes
 
     /// <summary>Below an address book.</summary>
     public const string AddressBookShares = "access";
+    public const string AddressBookImport = "actions/import-contacts";
     public const string SharedAddressBooks = "shared-address-books";
     public const string Contacts = "contacts";
     public const string ContactWindow = "contacts/query";

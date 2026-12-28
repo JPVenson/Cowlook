@@ -33,7 +33,7 @@ public sealed partial class CalendarDialog
     private ElementReference addressInput, nameInput, userInput, passwordInput, closeButton;
     private IBrowserFile? file;
     private Guid target;
-    private CalendarImportResponse? result;
+    private ImportResponse? result;
 
     private string Title => Text[Source is null ? "Calendar.AddCalendar" : kind == "web" ? "Calendar.Source.changeAddress" : "Calendar.Source.changePassword"];
 
@@ -136,7 +136,7 @@ public sealed partial class CalendarDialog
         }
     }
 
-    private string Describe(CalendarImportResponse done) => done.Next is { } next ? Text.Say("Import.progress", Text.Number(next), Text.Number(done.Total))
+    private string Describe(ImportResponse done) => done.Next is { } next ? Text.Say("Import.progress", Text.Number(next), Text.Number(done.Total))
         : done.Total == 0 ? Text["Calendar.Import.none"]
         : string.Join(' ', new (string Key, int Count)[] { ("created", done.Created), ("existing", done.Existing), ("failed", done.Failed) }
             .Where(part => part.Count > 0).Select(part => Text.Say(part.Count == 1 ? $"Import.{part.Key}.1" : $"Import.{part.Key}", Text.Number(part.Count))));

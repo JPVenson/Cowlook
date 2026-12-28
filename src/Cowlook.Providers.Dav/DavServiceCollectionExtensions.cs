@@ -40,8 +40,10 @@ public static class DavServiceCollectionExtensions
         services.AddSingleton<ICalendarObjectParser>(provider => provider.GetRequiredService<CalendarObjectParser>());
         services.AddSingleton<ICalendarObjectEditor, CalendarObjectEditor>();
         services.AddSingleton<ICalendarFeedReader, CalendarFeedReader>();
+        services.AddSingleton<ICalendarFileWriter, CalendarFileWriter>();
         services.AddSingleton<IContactCardParser, ContactCardParser>();
         services.AddSingleton<IContactCardEditor, ContactCardEditor>();
+        services.AddSingleton<IContactFileReader, ContactFileReader>();
         return services;
     }
 

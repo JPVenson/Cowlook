@@ -1,13 +1,9 @@
 <nav class="cl-folders" aria-label="@Text["Person.Books"]">
     <div class="cl-folders-title">
         <h2>@Text["Person.Books"]</h2>
-        @if (Contacts.SharingAccount is not null)
+        @if (Contacts.Books.Count > 0)
         {
             <Menu Label="@Text["Share.book.adding"]" Icon="plus" Command="people.book.add" Items="AddItems" />
-        }
-        else if (Contacts.Books.Count > 0)
-        {
-            <button class="cl-icon-button" data-cl-command="people.book.new" title="@Text["Person.NewBook"]" aria-label="@Text["Person.NewBook"]" @onclick="AskForName"><Icon Name="plus" /></button>
         }
     </div>
     <div class="cl-folder">

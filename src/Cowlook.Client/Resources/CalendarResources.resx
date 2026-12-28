@@ -382,4 +382,5 @@
   <data name="Calendar.ShowDayOf" xml:space="preserve"><value>Show {0}</value></data>
   <data name="Calendar.FoundNothing" xml:space="preserve"><value>No event has all of these words.</value></data>
   <data name="Calendar.FoundMany" xml:space="preserve"><value>These are the first {0}. One more word helps to find the right one.</value></data>
+  <data name="Calendar.Export" xml:space="preserve"><value>Save as a file</value></data>
 </root>

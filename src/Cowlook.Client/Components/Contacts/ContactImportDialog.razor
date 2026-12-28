@@ -1,0 +1,35 @@
+<section class="cl-text-dialog cl-import-dialog" role="dialog" tabindex="-1" aria-modal="true" aria-label="@Text["Person.Import"]" aria-busy="@(isBusy ? "true" : "false")" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation @ref="dialog">
+    <h2>@Text["Person.Import"]</h2>
+    <p>@Text["Person.Import.hint"]</p>
+    <label class="cl-field">
+        <span>@Text["Person.Import.file"]</span>
+        <InputFile data-cl-field="file" accept=".vcf,.vcard,text/vcard" disabled="@isBusy" OnChange="TakeFile" />
+    </label>
+    @if (Books.Count > 1)
+    {
+        <label class="cl-field">
+            <span>@Text["Person.Import.into"]</span>
+            <select data-cl-field="book" disabled="@isBusy" @bind="target">
+                @foreach (var book in Books)
+                {
+                    <option value="@book.Id">@(book.Kind == "collected" ? Text["Person.Kind.collected"] : book.Name)</option>
+                }
+            </select>
+        </label>
+    }
+    @if (result is not null)
+    {
+        <p class="cl-import-result" role="status">@Describe(result)</p>
+    }
+    @if (problem is not null)
+    {
+        <p class="cl-dialog-problem" role="alert">@problem</p>
+    }
+    <footer>
+        @if (!IsDone)
+        {
+            <button type="button" class="cl-primary" data-cl-command="dialog.confirm" disabled="@(isBusy || file is null)" @onclick="ImportAsync">@Text[isBusy ? "Person.Import.running" : "Person.Import.confirm"]</button>
+        }
+        <button type="button" data-cl-command="dialog.cancel" @onclick="Closed">@Text[IsDone ? "Close" : "Cancel"]</button>
+    </footer>
+</section>

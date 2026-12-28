@@ -13,7 +13,7 @@ namespace Cowlook.Server.Controllers;
 /// <summary>Pictures and downloads. A failure is a bare status, because nobody reads more in a picture.</summary>
 [Route(Routes.ApiPrefix), ContentEndpoint, EnableRateLimiting(RateLimits.Content)]
 public sealed class ContentController(
-    IMessageContentService messages, IRemoteImageService remoteImages, IDraftService drafts, IContactService contacts, IOutboxService outbox) : ControllerBase
+    IMessageContentService messages, IRemoteImageService remoteImages, IDraftService drafts, IContactService contacts, IOutboxService outbox, IExportService exports) : ControllerBase
 {
     private PrincipalScope Scope => SessionCookie.FindSession(HttpContext)!.Scope;
 
@@ -55,6 +55,20 @@ public sealed class ContentController(
     [HttpGet("images/drafts/{draftId:guid}/{attachmentId:guid}")]
     public Task<IActionResult> GetDraftImageAsync(Guid draftId, Guid attachmentId, CancellationToken cancellationToken) => SendAsync(async () =>
         new SafeFileResult(await drafts.OpenFileAsync(Scope, draftId, attachmentId, cancellationToken), downloadName: null, TimeSpan.FromDays(1)));
+
+    [HttpGet("calendars/{calendarId:guid}/export")]
+    public Task<IActionResult> ExportCalendarAsync(Guid calendarId, CancellationToken cancellationToken) => SendAsync(async () =>
+    {
+        var file = await exports.ExportCalendarAsync(Scope, calendarId, cancellationToken);
+        return new SafeFileResult(file.Content, file.Name);
+    });
+
+    [HttpGet("address-books/{bookId:guid}/export")]
+    public Task<IActionResult> ExportBookAsync(Guid bookId, CancellationToken cancellationToken) => SendAsync(async () =>
+    {
+        var file = await exports.ExportBookAsync(Scope, bookId, cancellationToken);
+        return new SafeFileResult(file.Content, file.Name);
+    });
 
     [HttpGet("contacts/{contactId:guid}/photo")]
     public Task<IActionResult> GetContactPhotoAsync(Guid contactId, CancellationToken cancellationToken) => SendAsync(async () =>

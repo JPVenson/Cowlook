@@ -85,7 +85,10 @@ public interface ICalendarService
     /// <summary>Puts the events of a file into a calendar.</summary>
     /// <param name="progressed">Told how far it is, as often as that is known.</param>
     /// <returns>What became of the events, and what went wrong as for <see cref="AddSourceAsync"/>. Both if it stopped in the middle.</returns>
-    Task<(CalendarImportResponse? Result, string? Problem)> ImportAsync(Guid calendarId, byte[] file, Action<CalendarImportResponse> progressed);
+    Task<(ImportResponse? Result, string? Problem)> ImportAsync(Guid calendarId, byte[] file, Action<ImportResponse> progressed);
+
+    /// <summary>Where the browser gets a calendar with its events and tasks as a file.</summary>
+    string GetExportAddress(Guid calendarId);
 
     /// <summary>Adds calendars from the web or from another server. The server reads them once first, which can take a while.</summary>
     /// <param name="id">The same for every attempt of the same wish.</param>

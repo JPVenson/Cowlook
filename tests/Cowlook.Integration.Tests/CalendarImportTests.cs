@@ -98,9 +98,9 @@ public sealed class CalendarImportTests(CowlookServer server)
     private Task<HttpResponseMessage> PostAsync(GroupwareClient client, string content, Guid? calendar = null) =>
         client.Browser.PostAsync($"api/v1/calendars/{calendar ?? client.Calendar.Id}/actions/import?zone=Europe/Berlin", new StringContent(content, Encoding.UTF8, "text/calendar"), _token);
 
-    private async Task<CalendarImportResponse> ImportAsync(GroupwareClient client, string content)
+    private async Task<ImportResponse> ImportAsync(GroupwareClient client, string content)
     {
         using var response = await PostAsync(client, content);
-        return await client.ReadAsync(response, Contract.CalendarImportResponse);
+        return await client.ReadAsync(response, Contract.ImportResponse);
     }
 }

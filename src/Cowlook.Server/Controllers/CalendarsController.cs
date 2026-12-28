@@ -34,7 +34,7 @@ public sealed class CalendarsController(ICalendarService calendars, ICalendarImp
     /// <param name="start">From the answer to the request before. 0 to begin.</param>
     [HttpPost(Routes.Calendars + "/{calendarId:guid}/" + Routes.CalendarImport), AcceptsFile, EnableRateLimiting(RateLimits.Write), GroupwareProblems]
     [Problems(ProblemCodes.NoCalendar, ProblemCodes.LimitExceeded, ProblemCodes.PayloadTooLarge)]
-    public Task<CalendarImportResponse> ImportAsync(Guid calendarId, [FromQuery, Required] string zone, [FromQuery] int start, CancellationToken cancellationToken) =>
+    public Task<ImportResponse> ImportAsync(Guid calendarId, [FromQuery, Required] string zone, [FromQuery] int start, CancellationToken cancellationToken) =>
         imports.ImportAsync(Scope, calendarId, Request.Body, zone, start, cancellationToken);
 
     /// <summary>Compares calendars, tasks and contacts with the server now instead of within a minute.</summary>

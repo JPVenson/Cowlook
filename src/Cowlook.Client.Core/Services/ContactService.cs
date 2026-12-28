@@ -168,6 +168,11 @@ public sealed class ContactService : IContactService
         return isDone;
     }
 
+    public Task<(ImportResponse? Result, string? Problem)> ImportAsync(Guid bookId, byte[] file, Action<ImportResponse> progressed) =>
+        FileImport.RunAsync(_session, start => _repository.ImportAsync(bookId, file, start, _session.Lifetime), progressed, "offline");
+
+    public string GetExportAddress(Guid bookId) => _repository.GetExportAddress(bookId);
+
     public async Task<bool> CreateAsync(Guid bookId, ContactDraft draft)
     {
         if (Books.FirstOrDefault(book => book.Id == bookId) is not { } target)
