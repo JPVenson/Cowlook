@@ -11,12 +11,8 @@ namespace Cowlook.Client.Components.Mail;
 /// <summary>Addresses as chips, with suggestions while somebody types (specs/ui-03, section 6).</summary>
 public sealed partial class RecipientField : IAsyncDisposable
 {
-    private static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(120);
-
     private string typed = "";
-    private int highlighted;
-    private IReadOnlyList<Choice> found = [];
-    private CancellationTokenSource? search;
+    private PeopleSuggestions suggestions = default!;
     private DotNetObjectReference<RecipientField>? reference;
     private ScriptModule? module;
     private ElementReference host, input;
@@ -43,8 +39,7 @@ public sealed partial class RecipientField : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        search?.Cancel();
-        search?.Dispose();
+        suggestions.Dispose();
         reference?.Dispose();
         if (module is not null)
         {
@@ -60,6 +55,8 @@ public sealed partial class RecipientField : IAsyncDisposable
     /// <summary>The browser drops line breaks when it pastes into a line, and they are what separates addresses in a column.</summary>
     [JSInvokable]
     public Task PasteAsync(string text) => AddAsync(RecipientParser.Parse(typed + text));
+
+    protected override void OnInitialized() => suggestions = new(Senders);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -114,41 +111,7 @@ public sealed partial class RecipientField : IAsyncDisposable
             return;
         }
 
-        await SuggestAsync();
-    }
-
-    private async Task SuggestAsync()
-    {
-        search?.Cancel();
-        search?.Dispose();
-        search = new();
-        var token = search.Token;
-        var wanted = typed.Trim();
-        if (wanted.Length == 0)
-        {
-            found = [];
-            return;
-        }
-
-        await Task.Delay(TypingPause, token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-        if (token.IsCancellationRequested)
-        {
-            return;
-        }
-
-        var people = await Senders.FindPeopleAsync(wanted, token);
-        if (!token.IsCancellationRequested)
-        {
-            // A list is taken as its members. Those who are there already stay as they are.
-            found =
-            [
-                .. people.Groups.Where(group => !group.Members.All(IsPresent)).Select(group => new Choice(group.Members, group)),
-                .. people.Items.Where(person => !IsPresent(person)).Take(6).Select(person => new Choice([person]))
-            ];
-
-            // Somebody who types a whole address means exactly that one.
-            highlighted = RecipientParser.IsAddress(wanted) && found.All(choice => !choice.People[0].Address.Equals(wanted, StringComparison.OrdinalIgnoreCase)) ? -1 : 0;
-        }
+        await suggestions.FindAsync(typed, IsPresent);
     }
 
     private bool IsPresent(MailAddress person) => People.Concat(Others).Any(other => other.Address.Equals(person.Address, StringComparison.OrdinalIgnoreCase));
@@ -157,20 +120,16 @@ public sealed partial class RecipientField : IAsyncDisposable
     {
         switch (args.Key)
         {
-            case "ArrowDown" when found.Count > 0:
-                highlighted = (highlighted + 1) % found.Count;
+            case not null when suggestions.Move(args.Key):
                 break;
-            case "ArrowUp" when found.Count > 0:
-                highlighted = highlighted <= 0 ? found.Count - 1 : highlighted - 1;
-                break;
-            case "Enter" or "Tab" when found.Count > 0 && highlighted >= 0:
-                await TakeAsync(found[highlighted]);
+            case "Enter" or "Tab" when suggestions.Chosen is { } choice:
+                await AddAsync(choice.People);
                 break;
             case "Enter" when !args.CtrlKey && !args.MetaKey:
                 await CommitAsync();
                 break;
             case "Escape":
-                found = [];
+                suggestions.Clear();
                 break;
             case "Backspace" when typed.Length == 0 && People.Count > 0:
                 await RemoveAsync(People.Count - 1);
@@ -178,12 +137,11 @@ public sealed partial class RecipientField : IAsyncDisposable
         }
     }
 
-    private Task TakeAsync(Choice choice) => AddAsync(choice.People);
 
     private async Task AddAsync(IReadOnlyList<MailAddress> people)
     {
-        search?.Cancel();
-        (typed, found) = ("", []);
+        suggestions.Clear();
+        typed = "";
         var added = people.Where(person => !IsPresent(person)).DistinctBy(person => person.Address, StringComparer.OrdinalIgnoreCase).ToArray();
         if (added.Length > 0)
         {
@@ -213,19 +171,10 @@ public sealed partial class RecipientField : IAsyncDisposable
         _ => Task.CompletedTask
     };
 
-    private async Task ForgetAsync(Choice choice)
-    {
-        found = [.. found.Where(other => other != choice)];
-        await Senders.ForgetPersonAsync(choice.People[0].Address);
-    }
 
     private Task LeaveAsync()
     {
         IsFocused = false;
         return CommitAsync();
     }
-
-    /// <param name="People">Whom the choice adds.</param>
-    /// <param name="Group">The distribution list, or null for one person.</param>
-    private sealed record Choice(IReadOnlyList<MailAddress> People, PeopleGroup? Group = null);
 }

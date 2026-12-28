@@ -259,6 +259,22 @@ async function checkRules(page, screenshot) {
     await page.locator('[data-cl-command="rules.condition.type"]').selectOption("subject");
     await page.locator(".cl-rule-editor .cl-tokens input").first().fill("harbour project");
     await page.keyboard.press("Enter");
+
+    // An address is suggested like in a message. Esc closes the suggestions and not the settings.
+    await command(page, "rules.condition.add").click();
+    await page.locator('[data-cl-command="rules.condition.type"]').nth(1).selectOption("from");
+    const address = page.locator('.cl-rule-editor .cl-tokens input[role="combobox"]');
+    await address.pressSequentially("dana");
+    await command(page, "compose.takeSuggestion").first().waitFor();
+    await screenshot("rule-suggestion");
+    await page.keyboard.press("Escape");
+    await command(page, "compose.takeSuggestion").first().waitFor({state: "detached"});
+    await address.fill("");
+    await address.pressSequentially("dana ok");
+    await command(page, "compose.takeSuggestion").first().waitFor();
+    await page.keyboard.press("Enter");
+    await page.locator(".cl-rule-editor .cl-token", {hasText: "dana@example.org"}).waitFor();
+    await page.locator('[data-cl-command="rules.condition.remove"]').nth(1).click();
     if (!await page.locator('[data-cl-command="rules.action.type"]').count()) await command(page, "rules.action.add").click();
     await page.locator('[data-cl-command="rules.action.type"]').selectOption("flag");
     await command(page, "rules.save").click();

@@ -7,10 +7,13 @@
                     data-cl-command="token.remove" @onclick="() => RemoveAsync(value)" @onclick:stopPropagation><Icon Name="close" /></button>
         </span>
     }
-    <input id="@Id" type="@(IsAddress ? "email" : "text")" multiple="@IsAddress" aria-label="@Label" aria-invalid="@(Error is null ? null : "true")"
+    <input id="@Id" type="text" inputmode="@(IsAddress ? "email" : null)" role="@(IsAddress ? "combobox" : null)" aria-autocomplete="@(IsAddress ? "list" : null)"
+           aria-expanded="@(!IsAddress ? null : suggestions.Found.Count > 0 ? "true" : "false")" aria-controls="@(IsAddress ? PeopleOptions.ListIdOf(Id) : null)"
+           aria-activedescendant="@PeopleOptions.ActiveIdOf(Id, suggestions)" aria-label="@Label" aria-invalid="@(Error is null ? null : "true")"
            aria-describedby="@(Error is null ? null : ErrorId)" placeholder="@Text[IsAddress ? "TokenHint.addresses" : "TokenHint.words"]"
            autocomplete="off" spellcheck="false" disabled="@Disabled" value="@typed" @oninput="TypeAsync"
-           @onkeydown="HandleKeyAsync" @onblur="CommitAsync" @ref="input" />
+           @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation="suggestions.Found.Count > 0" @onblur="CommitAsync" @ref="input" />
+    <PeopleOptions Name="@Id" Suggestions="suggestions" Taken="choice => AddAsync(choice.People.Select(person => person.Address))" />
 </div>
 @if (Error is not null)
 {

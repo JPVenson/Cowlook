@@ -1,17 +1,25 @@
+using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
+using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace Cowlook.Client.Components.Common;
 
-/// <summary>Several addresses or phrases in one field. Enter, or leaving the field, adds what was typed.</summary>
-public sealed partial class TokenInput
+/// <summary>
+/// Several addresses or phrases in one field. Enter, or leaving the field, adds what was typed. For addresses it suggests the same people as the
+/// fields of a message.
+/// </summary>
+public sealed partial class TokenInput : IDisposable
 {
     private static readonly char[] Separators = [';', ',', ' ', '\n', '\t'];
 
     private readonly string fallbackId = $"cl-tokens-{Guid.NewGuid():N}";
     private ElementReference input;
     private string typed = "";
+    private PeopleSuggestions suggestions = default!;
+
+    [Inject] private ISenderService Senders { get; set; } = default!;
 
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
@@ -36,15 +44,34 @@ public sealed partial class TokenInput
 
     public ValueTask FocusAsync() => input.FocusAsync();
 
+    public void Dispose() => suggestions.Dispose();
+
+    protected override void OnInitialized() => suggestions = new(Senders);
+
     private Task TypeAsync(ChangeEventArgs args)
     {
         typed = args.Value as string ?? "";
-        return IsAddress && (typed.EndsWith(',') || typed.EndsWith(';')) ? CommitAsync() : Task.CompletedTask;
+        return !IsAddress ? Task.CompletedTask : typed.EndsWith(',') || typed.EndsWith(';') ? CommitAsync() : suggestions.FindAsync(typed, IsPresent);
     }
+
+    private bool IsPresent(MailAddress person) => Values.Contains(person.Address, StringComparer.OrdinalIgnoreCase);
 
     private async Task HandleKeyAsync(KeyboardEventArgs args)
     {
-        if (args.Key == "Enter")
+        if (suggestions.Move(args.Key))
+        {
+            return;
+        }
+
+        if (args.Key is "Enter" or "Tab" && suggestions.Chosen is { } choice)
+        {
+            await AddAsync(choice.People.Select(person => person.Address));
+        }
+        else if (args.Key == "Escape")
+        {
+            suggestions.Clear();
+        }
+        else if (args.Key == "Enter")
         {
             await CommitAsync();
         }
@@ -54,13 +81,16 @@ public sealed partial class TokenInput
         }
     }
 
-    private async Task CommitAsync()
+    private Task CommitAsync() => AddAsync(IsAddress ? typed.Split(Separators, StringSplitOptions.RemoveEmptyEntries) : string.IsNullOrWhiteSpace(typed) ? [] : [typed.Trim()]);
+
+    private async Task AddAsync(IEnumerable<string> added)
     {
-        var added = IsAddress ? typed.Split(Separators, StringSplitOptions.RemoveEmptyEntries) : string.IsNullOrWhiteSpace(typed) ? [] : [typed.Trim()];
         typed = "";
-        if (added.Length > 0)
+        suggestions.Clear();
+        var values = Values.Concat(added).Distinct(StringComparer.Ordinal).ToArray();
+        if (values.Length != Values.Count)
         {
-            await Changed.InvokeAsync([.. Values.Concat(added.Select(text => text.Trim())).Distinct(StringComparer.Ordinal)]);
+            await Changed.InvokeAsync(values);
         }
     }
 

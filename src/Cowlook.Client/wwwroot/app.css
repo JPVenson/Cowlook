@@ -589,7 +589,7 @@ body { margin: 0; }
 .cl-workspace .cl-chip button.cl-chip-remove { min-block-size: 22px; min-inline-size: 22px; padding: 0; border-radius: 50%; }
 .cl-workspace button.cl-more-people { color: var(--cl-muted); padding-inline: 8px; }
 .cl-suggestions { position: absolute; z-index: 21; inset-block-start: 100%; inset-inline-start: 0; inline-size: min(420px, 100%); max-block-size: 340px; overflow: auto; padding: 5px; background: var(--cl-surface); border: 1px solid var(--cl-stroke); border-radius: var(--cl-radius); box-shadow: var(--cl-shadow-overlay); }
-.cl-chips .cl-suggestions { position: fixed; position-anchor: auto; inset: auto; margin-block-start: 36px; inline-size: min(420px, calc(100vw - 32px)); }
+.cl-chips .cl-suggestions, .cl-tokens .cl-suggestions { position: fixed; position-anchor: auto; inset: auto; margin-block-start: 36px; inline-size: min(420px, calc(100vw - 32px)); }
 .cl-suggestion { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--cl-small); cursor: pointer; }
 .cl-suggestion > span:not(.cl-avatar) { flex: 1; min-inline-size: 0; display: grid; }
 .cl-suggestion small { color: var(--cl-muted); }
