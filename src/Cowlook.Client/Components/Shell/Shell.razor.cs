@@ -1,4 +1,5 @@
 using Cowlook.Client.Core.Services;
+using Cowlook.Client.Pages;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
@@ -9,7 +10,8 @@ namespace Cowlook.Client.Components.Shell;
 
 /// <summary>
 /// The frame around every page. It stays while somebody goes from one part of the application to another, so the connection to
-/// the server and everything the services hold stay as well. A page fills the sections <c>search</c> and <c>overlay</c>.
+/// the server and everything the services hold stay as well. A page fills the sections <c>search</c> and <c>overlay</c>. A window for
+/// writing one message has nothing around it.
 /// </summary>
 public sealed partial class Shell : IAsyncDisposable
 {
@@ -169,7 +171,7 @@ public sealed partial class Shell : IAsyncDisposable
     private void ShowUnread()
     {
         var unread = Mail.Folders.FirstOrDefault(folder => folder.Role == "inbox")?.Unread ?? 0;
-        if (unread != shownUnread)
+        if (unread != shownUnread && !ComposePage.IsShown(Navigation))
         {
             shownUnread = unread;
             _ = Module.RunAsync("showUnread", unread, Session.Ui.ProductName);
@@ -178,7 +180,7 @@ public sealed partial class Shell : IAsyncDisposable
 
     private void Notify(IReadOnlyList<Guid> ids) => _ = InvokeAsync(async () =>
     {
-        if (!Settings.DesktopNotifications || !await Module.GetAsync("isAway", false))
+        if (!Settings.DesktopNotifications || ComposePage.IsShown(Navigation) || !await Module.GetAsync("isAway", false))
         {
             return;
         }

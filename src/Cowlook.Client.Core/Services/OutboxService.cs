@@ -12,6 +12,7 @@ public sealed class OutboxService : IOutboxService
     private readonly TimeProvider _clock;
     private readonly HashSet<Guid> _dismissed = [];
     private readonly HashSet<Guid> _watched = [];
+    private readonly HashSet<Guid> _expected = [];
     private IReadOnlyList<OutboxItem> _items = [];
 
     public OutboxService(IComposeRepository repository, ClientSession session, TimeProvider clock)
@@ -32,9 +33,9 @@ public sealed class OutboxService : IOutboxService
         .. _items.Where(item => !_dismissed.Contains(item.Id) && IsLatest(item) && item.State switch
         {
             "failed" or "unknown" => true,
-            "scheduled" => _watched.Contains(item.Id) && item.NotBefore - _clock.GetUtcNow() < FarAway,
-            "running" or "waiting" => _watched.Contains(item.Id),
-            "done" => _watched.Contains(item.Id) || item.Warnings.Count > 0,
+            "scheduled" => IsWatched(item) && item.NotBefore - _clock.GetUtcNow() < FarAway,
+            "running" or "waiting" => IsWatched(item),
+            "done" => IsWatched(item) || item.Warnings.Count > 0,
             _ => false
         })
     ];
@@ -58,6 +59,8 @@ public sealed class OutboxService : IOutboxService
         _watched.Add(item.Id);
         Replace(item);
     }
+
+    public void Expect(Guid draftId) => _expected.Add(draftId);
 
     public void Dismiss(Guid id)
     {
@@ -140,6 +143,8 @@ public sealed class OutboxService : IOutboxService
     /// </summary>
     private bool IsLatest(OutboxItem item) => item.State != "failed" || !_items.Any(other => other.DraftId == item.DraftId && other.Id != item.Id
         && (other.State is not ("failed" or "canceled") || other.CreatedAt > item.CreatedAt));
+
+    private bool IsWatched(OutboxItem item) => _watched.Contains(item.Id) || _expected.Contains(item.DraftId);
 
     private async Task<bool> ChangeAsync(Func<CancellationToken, Task<OutboxItem>> change)
     {

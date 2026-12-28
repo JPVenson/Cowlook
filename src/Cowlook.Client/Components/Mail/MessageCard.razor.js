@@ -31,8 +31,12 @@ export function print(html, title, lines) {
 }
 
 /** A window without the bars of the browser, as mail programs open one. If the browser blocks it, a tab does as well. */
+export function createWindow(address) {
+    return window.open(address, "_blank", `popup,width=${Math.min(980, screen.availWidth)},height=${Math.min(760, screen.availHeight)}`) ?? window.open(address, "_blank");
+}
+
 export function openWindow(address) {
-    window.open(address, "_blank", `popup,width=${Math.min(980, screen.availWidth)},height=${Math.min(760, screen.availHeight)}`) ?? window.open(address, "_blank");
+    createWindow(address);
 }
 
 /** False if the browser does not allow it, for example without TLS. */

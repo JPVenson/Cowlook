@@ -173,6 +173,12 @@ public sealed class ComposeService : IComposeService
         await TryAsync(token => _repository.DeleteAsync(session.Id, token));
     }
 
+    public void HandOver(ComposeSession session)
+    {
+        _outbox.Expect(session.Id);
+        Remove(session);
+    }
+
     public UploadTarget BeginUpload(ComposeSession session, UploadItem item)
     {
         session.PutUpload(item);

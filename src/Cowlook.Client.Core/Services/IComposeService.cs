@@ -47,6 +47,9 @@ public interface IComposeService
 
     Task DiscardAsync(ComposeSession session);
 
+    /// <summary>Lets go of a saved message that goes on in a window of its own.</summary>
+    void HandOver(ComposeSession session);
+
     UploadTarget BeginUpload(ComposeSession session, UploadItem item);
 
     void NoteProgress(ComposeSession session, int key, int percent);

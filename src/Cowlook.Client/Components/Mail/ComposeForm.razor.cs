@@ -1,31 +1,39 @@
 using Cowlook.Client.Components.Common;
 using Cowlook.Client.Core.Services;
+using Cowlook.Client.Pages;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace Cowlook.Client.Components.Mail;
 
 /// <summary>The form of one message (specs/ui-03, section 4). Everything typed here is with the server a few seconds later.</summary>
-public sealed partial class ComposeForm : IDisposable
+public sealed partial class ComposeForm : IAsyncDisposable
 {
     private SenderField? sender;
     private RecipientField? to, cc, bcc;
     private Editor? editor;
     private ElementReference host;
-    private bool showsCc, showsBcc, hasInvalid, picksTime, namesTemplate;
+    private bool showsCc, showsBcc, hasInvalid, picksTime, namesTemplate, isBlocked;
+    private ScriptModule? module;
     private Question? question;
 
     [Inject] private IComposeService Compose { get; set; } = default!;
     [Inject] private ISenderService Senders { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+    [Inject] private IJSRuntime Script { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public ComposeSession Session { get; set; } = default!;
 
     /// <summary>Above the message that is answered, instead of filling the pane.</summary>
     [Parameter] public bool IsInline { get; set; }
+
+    /// <summary>The form has a window of the browser for itself.</summary>
+    [Parameter] public bool IsWindow { get; set; }
 
     /// <summary>Raised when the form has closed, so that the page can put the focus somewhere.</summary>
     [Parameter] public EventCallback Closed { get; set; }
@@ -85,10 +93,11 @@ public sealed partial class ComposeForm : IDisposable
         new("compose.template.save", Text["SaveAsTemplate"], AskForTemplateNameAsync, StartsGroup: true)
     ];
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         Compose.Changed -= Refresh;
         Senders.Changed -= Refresh;
+        await (module?.DisposeAsync() ?? ValueTask.CompletedTask);
     }
 
     protected override void OnInitialized()
@@ -145,6 +154,29 @@ public sealed partial class ComposeForm : IDisposable
         {
             await Closed.InvokeAsync();
         }
+    }
+
+    private async Task MoveToWindowAsync()
+    {
+        // The window comes first: a browser opens one only right after a click, and saving can take longer.
+        module ??= new(Script, "./Components/Mail/ComposeForm.razor.js");
+        isBlocked = !await module.GetAsync("reserve", false);
+        if (isBlocked)
+        {
+            return;
+        }
+
+        await CommitAsync();
+        hasInvalid = Session.HasInvalidRecipients;
+        if (hasInvalid || !await Compose.SaveAsync(Session))
+        {
+            await module.RunAsync("abandon");
+            return;
+        }
+
+        await module.RunAsync("lead", $"{Navigation.BaseUri}{ComposePage.AddressOf(Session.Id)}");
+        Compose.HandOver(Session);
+        await Closed.InvokeAsync();
     }
 
     private async Task SendAsync(DateTimeOffset? at = null, bool isAsked = false)

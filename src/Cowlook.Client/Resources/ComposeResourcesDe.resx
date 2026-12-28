@@ -29,6 +29,7 @@
   <data name="SavedAt" xml:space="preserve"><value>Entwurf gespeichert um {0}</value></data>
   <data name="SenderCannotSend" xml:space="preserve"><value>Der Mailserver erlaubt das Senden von dieser Adresse nicht.</value></data>
   <data name="NoRecipientsYet" xml:space="preserve"><value>Fügen Sie mindestens einen Empfänger hinzu.</value></data>
+  <data name="WindowBlocked" xml:space="preserve"><value>Der Browser hat kein neues Fenster erlaubt. Die Nachricht ist noch hier.</value></data>
   <data name="UploadsRunning" xml:space="preserve"><value>Dateien werden noch hochgeladen.</value></data>
   <data name="ThisEvening" xml:space="preserve"><value>Heute Abend</value></data>
   <data name="TomorrowMorning" xml:space="preserve"><value>Morgen früh</value></data>

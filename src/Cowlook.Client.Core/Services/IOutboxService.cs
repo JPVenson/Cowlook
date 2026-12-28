@@ -17,6 +17,9 @@ public interface IOutboxService
 
     void Track(OutboxItem item);
 
+    /// <summary>Tells about the message of a draft as if it had been sent here, because it goes on in a window that closes when it is sent.</summary>
+    void Expect(Guid draftId);
+
     void Dismiss(Guid id);
 
     /// <summary>Stops a message that has not begun to leave.</summary>

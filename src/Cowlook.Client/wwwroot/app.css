@@ -749,6 +749,8 @@ body { margin: 0; }
 .cl-search-scope button { color: var(--cl-accent); min-block-size: 24px; padding: 1px 7px; }
 .cl-search-box .cl-suggestions { inset-block-start: calc(100% + 4px); inline-size: 100%; }
 .cl-search-box .cl-suggestion > .cl-icon { inline-size: 17px; block-size: 17px; color: var(--cl-muted); }
+.cl-shell > .cl-module { min-block-size: 0; }
+.cl-compose-page { flex: 1; min-block-size: 0; display: flex; flex-direction: column; }
 .cl-message-page { max-inline-size: 1100px; inline-size: 100%; margin-inline: auto; }
 .cl-text-link { color: var(--cl-accent); }
 .cl-workspace .cl-person { display: inline-block; min-block-size: 24px; min-inline-size: 24px; padding: 0 2px; border: 0; font: inherit; color: inherit; text-align: start; white-space: normal; overflow-wrap: anywhere; line-height: inherit; }

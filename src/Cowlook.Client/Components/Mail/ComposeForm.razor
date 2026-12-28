@@ -8,6 +8,10 @@
         <button type="button" data-cl-command="compose.discard" title="@Text["Discard"]" @onclick="AskToDiscardAsync"><Icon Name="trash" /><span>@Text["Discard"]</span></button>
         <Menu Label="@Text["MoreActions"]" Icon="more" Command="compose.more" Items="MoreItems" />
         <span class="cl-save-state @(Session.State is SaveState.Failed or SaveState.Conflict ? "cl-danger" : "")" data-cl-save-state="@Session.State">@SaveText</span>
+        @if (!IsWindow)
+        {
+            <button type="button" class="cl-icon-button cl-wide" data-cl-command="compose.window" disabled="@(Session.Uploads.Count > 0)" title="@Text["OpenInWindow"]" aria-label="@Text["OpenInWindow"]" @onclick="MoveToWindowAsync"><Icon Name="window" /></button>
+        }
         <button type="button" class="cl-icon-button" data-cl-command="compose.close" title="@Text["CloseKeepsDraft"]" aria-label="@Text["CloseKeepsDraft"]" @onclick="CloseAsync"><Icon Name="close" /></button>
     </div>
     @if (Session.State == SaveState.Conflict)
@@ -30,6 +34,10 @@
                 <small>@detail</small>
             }
         </p>
+    }
+    @if (isBlocked)
+    {
+        <p class="cl-notice cl-warning" role="alert"><span>@Text["WindowBlocked"]</span></p>
     }
     @if (hasInvalid && Session.HasInvalidRecipients)
     {

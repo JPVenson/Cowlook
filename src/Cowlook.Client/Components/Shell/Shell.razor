@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@using Cowlook.Client.Pages
 
 <CascadingValue Value="Text">
     <div class="cl-workspace" @ref="workspace" data-cl-theme="@Settings.Theme" data-cl-accent="@Settings.Accent" data-cl-density="@Settings.Density" lang="@Text.Language">
@@ -21,52 +22,59 @@
         {
             <CascadingValue Value="context" IsFixed>
                 <div class="cl-shell" inert="@(showsSettings || question is not null || folderQuestion is not null || showsHelp || context.IsCovered)" @onkeydown="HandleKeyAsync">
-                    <header class="cl-topbar" role="banner">
-                        <div class="cl-brand">
-                            <img src="mark.svg" alt="" width="34" height="34" />
-                            <strong>@Session.Ui.ProductName</strong>
-                        </div>
-                        <SectionOutlet SectionName="search" />
-                        @if (!Live.IsConnected)
-                        {
-                            <span class="cl-offline" role="status">@Text["Offline"]</span>
-                        }
-                        <span class="cl-topbar-end">
-                            @if (ModuleBar.IsMail(Navigation))
-                            {
-                                <button class="cl-icon-button cl-wide" data-cl-command="agenda.toggle" aria-pressed="@(showsAgenda ? "true" : "false")" @onclick="() => ShowAgendaAsync(!showsAgenda)"
-                                        title="@Text["Agenda"]" aria-label="@Text["Agenda"]" @ref="agendaButton"><Icon Name="calendar" /></button>
-                            }
-                            @if (Session.Ui.HelpUrl is { } help)
-                            {
-                                <a class="cl-icon-button" data-cl-command="app.help" href="@help" target="_blank" rel="noopener noreferrer"
-                                   title="@Text["Help"]" aria-label="@Text["Help"]"><Icon Name="help" /></a>
-                            }
-                            <button class="cl-icon-button" data-cl-command="settings.open" @onclick="() => OpenSettings(null, null)"
-                                    title="@Text["Settings"]" aria-label="@Text["Settings"]" @ref="settingsButton">
-                                <Icon Name="settings" />
-                            </button>
-                            <ProfileMenu SettingsWanted="@(() => OpenSettings("account", null))" HelpWanted="() => showsHelp = true" />
-                        </span>
-                    </header>
-                    <div class="cl-modules">
-                        <ModuleBar />
-                        <main class="cl-module">@Body</main>
-                        @if (showsAgenda && ModuleBar.IsMail(Navigation))
-                        {
-                            <AgendaPane TakesFocus="focusesAgenda" Closed="() => ShowAgendaAsync(false)" />
-                        }
-                    </div>
-                    <div class="cl-notice-area">
-                        @if (Settings.MailNotices)
-                        {
-                            <MailNotices Opened="OpenNotifiedAsync" />
-                        }
-                        <OutboxNotices DraftOpened="OpenDraftAsync" />
-                    </div>
-                    @if (Settings.ReminderWindow)
+                    @if (ComposePage.IsShown(Navigation))
                     {
-                        <ReminderWindow />
+                        <main class="cl-module">@Body</main>
+                    }
+                    else
+                    {
+                        <header class="cl-topbar" role="banner">
+                            <div class="cl-brand">
+                                <img src="mark.svg" alt="" width="34" height="34" />
+                                <strong>@Session.Ui.ProductName</strong>
+                            </div>
+                            <SectionOutlet SectionName="search" />
+                            @if (!Live.IsConnected)
+                            {
+                                <span class="cl-offline" role="status">@Text["Offline"]</span>
+                            }
+                            <span class="cl-topbar-end">
+                                @if (ModuleBar.IsMail(Navigation))
+                                {
+                                    <button class="cl-icon-button cl-wide" data-cl-command="agenda.toggle" aria-pressed="@(showsAgenda ? "true" : "false")" @onclick="() => ShowAgendaAsync(!showsAgenda)"
+                                            title="@Text["Agenda"]" aria-label="@Text["Agenda"]" @ref="agendaButton"><Icon Name="calendar" /></button>
+                                }
+                                @if (Session.Ui.HelpUrl is { } help)
+                                {
+                                    <a class="cl-icon-button" data-cl-command="app.help" href="@help" target="_blank" rel="noopener noreferrer"
+                                       title="@Text["Help"]" aria-label="@Text["Help"]"><Icon Name="help" /></a>
+                                }
+                                <button class="cl-icon-button" data-cl-command="settings.open" @onclick="() => OpenSettings(null, null)"
+                                        title="@Text["Settings"]" aria-label="@Text["Settings"]" @ref="settingsButton">
+                                    <Icon Name="settings" />
+                                </button>
+                                <ProfileMenu SettingsWanted="@(() => OpenSettings("account", null))" HelpWanted="() => showsHelp = true" />
+                            </span>
+                        </header>
+                        <div class="cl-modules">
+                            <ModuleBar />
+                            <main class="cl-module">@Body</main>
+                            @if (showsAgenda && ModuleBar.IsMail(Navigation))
+                            {
+                                <AgendaPane TakesFocus="focusesAgenda" Closed="() => ShowAgendaAsync(false)" />
+                            }
+                        </div>
+                        <div class="cl-notice-area">
+                            @if (Settings.MailNotices)
+                            {
+                                <MailNotices Opened="OpenNotifiedAsync" />
+                            }
+                            <OutboxNotices DraftOpened="OpenDraftAsync" />
+                        </div>
+                        @if (Settings.ReminderWindow)
+                        {
+                            <ReminderWindow />
+                        }
                     }
                     <div class="cl-status" role="status" aria-live="polite">@(context.Status ?? (Settings.HasWriteError || Session.HasSignOutError ? Text["UpdateError"] : ""))</div>
                 </div>

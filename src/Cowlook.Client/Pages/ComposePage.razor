@@ -1,0 +1,19 @@
+@page "/mail/compose/{Id:guid}"
+
+<div class="cl-compose-page">
+    @if (Compose.Active is { } session)
+    {
+        <ComposeForm Session="session" IsWindow Closed="LeaveAsync" @key="session.Id" />
+    }
+    else
+    {
+        <div class="cl-empty" role="status">
+            <Icon Name="drafts" />
+            <p>@Text[Compose.HasOpenError ? "ComposeError" : "Loading"]</p>
+            @if (Compose.HasOpenError)
+            {
+                <a class="cl-text-link" href="mail" data-cl-command="mail.back">@Text["Back"]</a>
+            }
+        </div>
+    }
+</div>

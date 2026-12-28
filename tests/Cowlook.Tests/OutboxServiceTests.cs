@@ -58,6 +58,20 @@ public sealed class OutboxServiceTests
         }
     }
 
+    [Fact]
+    public async Task The_window_a_message_comes_from_tells_that_it_has_left()
+    {
+        var item = new OutboxItem(Guid.CreateVersion7(), Guid.NewGuid(), Guid.CreateVersion7(), "running", null, "Hello", "bob@example.test", ["ann@example.org"], false, null, null, [], Now, null);
+        var (service, _, session) = Create(item);
+        using (session)
+        {
+            await service.LoadAsync();
+            Assert.Empty(service.Notices);
+            service.Expect(item.DraftId);
+            Assert.Equal(item, Assert.Single(service.Notices));
+        }
+    }
+
     private static (OutboxService Service, Repository Repository, ClientSession Session) Create(params OutboxItem[] items)
     {
         var repository = DispatchProxy.Create<IComposeRepository, Repository>();

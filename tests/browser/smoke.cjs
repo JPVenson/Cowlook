@@ -378,7 +378,16 @@ async function checkWriting(page, engine, screenshot) {
     await command(page, "compose.undoSend").click();
     assert.equal(await page.inputValue("#cl-subject"), subject);
     assert.match(await text.innerHTML(), new RegExp(`(<b>|bold)[^]*${engine}`));
-    await command(page, "compose.send").click();
+
+    // It goes on in a window of its own, which closes when the message is sent. This one tells the rest.
+    const [own] = await Promise.all([page.waitForEvent("popup"), command(page, "compose.window").click()]);
+    await own.frameLocator(".cl-editor-frame").locator("body").getByText(engine).waitFor();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+    assert.equal(await own.inputValue("#cl-subject"), subject);
+    assert.ok((await own.title()).startsWith(subject));
+    assert.equal(await own.locator(".cl-topbar").count(), 0);
+    await checkAccessibility(own, "compose-window");
+    await Promise.all([own.waitForEvent("close"), command(own, "compose.send").click()]);
     await page.locator('[data-cl-send-state="done"]').waitFor({timeout: 25000});
     await row(page, subject).waitFor({timeout: 25000});
     await row(page, subject).click();
