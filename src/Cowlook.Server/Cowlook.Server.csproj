@@ -18,5 +18,6 @@
     <ProjectReference Include="../Cowlook.Contracts/Cowlook.Contracts.csproj" />
     <ProjectReference Include="../Cowlook.Core/Cowlook.Core.csproj" />
     <ProjectReference Include="../Cowlook.Persistence/Cowlook.Persistence.csproj" />
+    <ProjectReference Include="../Cowlook.Providers.Mailcow/Cowlook.Providers.Mailcow.csproj" />
   </ItemGroup>
 </Project>

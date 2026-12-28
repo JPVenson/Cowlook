@@ -1,0 +1,149 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Cowlook.Core.Configuration;
+
+namespace Cowlook.Providers.Mailcow.Api;
+
+/// <remarks>
+/// mailcow answers failures with status 200 as well, so the body decides. Status 401 counts there as a failed login:
+/// after one of them nothing is sent until the file of the key has changed.
+/// </remarks>
+internal sealed class MailcowApi(HttpClient http, BackEndOptions backEnd) : IMailcowApi
+{
+    private readonly SecretFileReader _key = new(backEnd.Mailcow.ApiKeyFile);
+    private int _refusedVersion;
+
+    public async Task<MailcowMailbox?> FindMailboxAsync(string address, CancellationToken cancellationToken)
+    {
+        var answer = await GetAsync($"get/mailbox/{Uri.EscapeDataString(address)}", cancellationToken);
+        if (answer is not JsonObject mailbox || Text(mailbox, "username") is not { } username)
+        {
+            return null;
+        }
+
+        var attributes = mailbox["attributes"] as JsonObject ?? throw Unexpected("get/mailbox");
+        return new(
+            username.ToLowerInvariant(),
+            Text(mailbox, "domain") ?? throw Unexpected("get/mailbox"),
+            Text(mailbox, "name"),
+            IsActive: Number(mailbox, "active_int") == 1,
+            IsShared: Number(attributes, "shared") == 1,
+            MustChangePassword: Number(attributes, "force_pw_update") == 1,
+            Text(mailbox, "created") ?? throw Unexpected("get/mailbox"),
+            Text(mailbox, "authsource") is null or "mailcow" ? Text(attributes, "passwd_update") : null,
+            [.. Items(mailbox["sender_acl"]).Select(item => (string?)item).OfType<string>()]);
+    }
+
+    public async Task<bool> IsDomainActiveAsync(string domain, CancellationToken cancellationToken) =>
+        await GetAsync($"get/domain/{Uri.EscapeDataString(domain)}", cancellationToken) is JsonObject found
+        && Number(found, "active_int") == 1;
+
+    public async Task<PasswordPolicy> GetPasswordPolicyAsync(CancellationToken cancellationToken) =>
+        new((int)(await GetAsync("get/passwordpolicy", cancellationToken) is JsonObject policy ? Number(policy, "length") ?? 0 : 0));
+
+    public Task AddAppPasswordAsync(string mailbox, string name, string password, CancellationToken cancellationToken) =>
+        PostAsync("add/app-passwd", new JsonObject
+        {
+            ["active"] = 1,
+            ["username"] = mailbox,
+            ["app_name"] = name,
+            ["app_passwd"] = password,
+            ["app_passwd2"] = password,
+            ["protocols"] = new JsonArray("imap_access", "smtp_access", "sieve_access", "dav_access")
+        }, cancellationToken);
+
+    public async Task<IReadOnlyList<AppPasswordEntry>> ListAppPasswordsAsync(string mailbox, CancellationToken cancellationToken) =>
+        [.. Items(await GetAsync($"get/app-passwd/all/{Uri.EscapeDataString(mailbox)}", cancellationToken)).OfType<JsonObject>()
+            .Select(entry => new AppPasswordEntry(
+                (int)(Number(entry, "id") ?? throw Unexpected("get/app-passwd")), Text(entry, "name") ?? "", Number(entry, "active") == 1))];
+
+    public Task DeleteAppPasswordAsync(int id, CancellationToken cancellationToken) =>
+        PostAsync("delete/app-passwd", new JsonArray(id.ToString(CultureInfo.InvariantCulture)), cancellationToken);
+
+    public async Task<IReadOnlyList<MailcowAlias>> ListAliasesAsync(string domain, CancellationToken cancellationToken) =>
+        [.. Items(await GetAsync($"get/alias/all/{Uri.EscapeDataString(domain)}", cancellationToken)).OfType<JsonObject>()
+            .Where(alias => Number(alias, "active_int") == 1 || Number(alias, "active") == 1)
+            .Select(alias => new MailcowAlias(
+                (Text(alias, "address") ?? "").ToLowerInvariant(),
+                (Text(alias, "goto") ?? "").ToLowerInvariant().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries),
+                Number(alias, "sender_allowed") == 1))];
+
+    public async Task<IReadOnlyDictionary<string, string>> ListAliasDomainsAsync(CancellationToken cancellationToken) =>
+        Items(await GetAsync("get/alias-domain/all", cancellationToken)).OfType<JsonObject>()
+            .Where(entry => Number(entry, "active_int") == 1 || Number(entry, "active") == 1)
+            .Where(entry => Text(entry, "alias_domain") is not null && Text(entry, "target_domain") is not null)
+            .ToDictionary(entry => Text(entry, "alias_domain")!, entry => Text(entry, "target_domain")!, StringComparer.OrdinalIgnoreCase);
+
+    private Task<JsonNode?> GetAsync(string route, CancellationToken cancellationToken) =>
+        SendAsync(new(HttpMethod.Get, $"api/v1/{route}"), cancellationToken);
+
+    private async Task PostAsync(string route, JsonNode body, CancellationToken cancellationToken)
+    {
+        var answer = await SendAsync(new(HttpMethod.Post, $"api/v1/{route}") { Content = JsonContent.Create(body) }, cancellationToken);
+        var types = Items(answer).OfType<JsonObject>().Select(entry => Text(entry, "type")).ToArray();
+        if (types.Length == 0 || types.Any(type => type != "success"))
+        {
+            // The answer repeats the request, so only its type may be written anywhere.
+            throw new MailcowUnavailableException($"{route} was answered with {string.Join(", ", types)}.");
+        }
+    }
+
+    private async Task<JsonNode?> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        using (request)
+        {
+            var key = _key.Read();
+            if (_refusedVersion == _key.Version)
+            {
+                throw new MailcowRefusedException("mailcow refused the API key. Nothing is sent until its file changes.");
+            }
+
+            request.Headers.Add("X-API-Key", key);
+            try
+            {
+                using var response = await http.SendAsync(request, cancellationToken);
+                if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                {
+                    _refusedVersion = _key.Version;
+
+                    // mailcow names the address it saw, which is what the operator has to allow.
+                    var text = await response.Content.ReadAsStringAsync(cancellationToken);
+                    throw new MailcowRefusedException($"mailcow refused the API key: {text[..Math.Min(text.Length, 200)]}");
+                }
+
+                await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
+                return await JsonNode.ParseAsync(body, cancellationToken: cancellationToken);
+            }
+            catch (Exception exception) when (exception is HttpRequestException or JsonException or IOException
+                || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+            {
+                throw new MailcowUnavailableException("mailcow's administration API did not answer.", exception);
+            }
+        }
+    }
+
+    /// <summary>An empty list arrives as an empty object.</summary>
+    private static IEnumerable<JsonNode?> Items(JsonNode? node) => node switch
+    {
+        JsonArray array => array,
+        JsonObject { Count: > 0 } entries when entries.All(entry => int.TryParse(entry.Key, out _)) => entries.Select(entry => entry.Value),
+        _ => []
+    };
+
+    private static string? Text(JsonObject node, string name) =>
+        node[name] is JsonValue value ? value.ToString() is { Length: > 0 } text ? text : null : null;
+
+    private static long? Number(JsonObject node, string name) => node[name] is JsonValue value
+        ? value.GetValueKind() switch
+        {
+            JsonValueKind.True => 1,
+            JsonValueKind.False => 0,
+            _ => long.TryParse(value.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : null
+        }
+        : null;
+
+    private static MailcowUnavailableException Unexpected(string route) => new($"{route} was answered without an expected member.");
+}

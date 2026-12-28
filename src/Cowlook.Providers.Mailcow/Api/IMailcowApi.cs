@@ -1,0 +1,28 @@
+namespace Cowlook.Providers.Mailcow.Api;
+
+/// <summary>
+/// The complete list of what the broker does with mailcow's administration key (plan/00-r1-core, section 3.6). There is
+/// deliberately no call for an arbitrary route.
+/// </summary>
+/// <exception cref="MailcowUnavailableException">mailcow did not answer.</exception>
+/// <exception cref="MailcowRefusedException">mailcow does not accept the key.</exception>
+internal interface IMailcowApi
+{
+    Task<MailcowMailbox?> FindMailboxAsync(string address, CancellationToken cancellationToken);
+
+    Task<bool> IsDomainActiveAsync(string domain, CancellationToken cancellationToken);
+
+    Task<PasswordPolicy> GetPasswordPolicyAsync(CancellationToken cancellationToken);
+
+    Task AddAppPasswordAsync(string mailbox, string name, string password, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<AppPasswordEntry>> ListAppPasswordsAsync(string mailbox, CancellationToken cancellationToken);
+
+    /// <summary>mailcow does not check to whom the id belongs. Only delete what was just listed for the mailbox.</summary>
+    Task DeleteAppPasswordAsync(int id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<MailcowAlias>> ListAliasesAsync(string domain, CancellationToken cancellationToken);
+
+    /// <summary>Alias domains by name, each with the domain it stands for.</summary>
+    Task<IReadOnlyDictionary<string, string>> ListAliasDomainsAsync(CancellationToken cancellationToken);
+}

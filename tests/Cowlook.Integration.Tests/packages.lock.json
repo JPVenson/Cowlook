@@ -546,6 +546,12 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
         }
       },
+      "cowlook.providers.mailcow": {
+        "type": "Project",
+        "dependencies": {
+          "Cowlook.Core": "[1.0.0, )"
+        }
+      },
       "cowlook.server": {
         "type": "Project",
         "dependencies": {
@@ -553,6 +559,7 @@
           "Cowlook.Contracts": "[1.0.0, )",
           "Cowlook.Core": "[1.0.0, )",
           "Cowlook.Persistence": "[1.0.0, )",
+          "Cowlook.Providers.Mailcow": "[1.0.0, )",
           "Microsoft.AspNetCore.Components.WebAssembly.Server": "[11.0.1, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )"
         }

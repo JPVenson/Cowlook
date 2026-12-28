@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Cowlook.Core/Cowlook.Core.csproj" />
+    <InternalsVisibleTo Include="Cowlook.Tests" />
+    <InternalsVisibleTo Include="Cowlook.Integration.Tests" />
+  </ItemGroup>
+</Project>
