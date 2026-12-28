@@ -10,6 +10,8 @@ public interface IMailRepository
 
     Task<FolderSummary> ChangeFolderAsync(Guid id, FolderChangeRequest request, CancellationToken cancellationToken);
 
+    Task ArrangeFoldersAsync(FolderArrangeRequest request, CancellationToken cancellationToken);
+
     Task DeleteFolderAsync(Guid id, Guid? parentId, CancellationToken cancellationToken);
 
     Task EmptyFolderAsync(Guid id, CancellationToken cancellationToken);

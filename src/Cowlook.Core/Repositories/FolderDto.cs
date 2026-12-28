@@ -9,6 +9,7 @@ namespace Cowlook.Core.Repositories;
 /// <param name="ContentChange">Counter value of the last change of its messages, back-filling included.</param>
 /// <param name="Rights">See <see cref="RemoteFolder"/>.</param>
 /// <param name="SyncedToken">The server's change token of the last complete reading.</param>
+/// <param name="IsPlaced">The person has chosen its place among the folders of the same parent.</param>
 public sealed record FolderDto(
     FolderId Id,
     AccountId AccountId,
@@ -23,4 +24,5 @@ public sealed record FolderDto(
     FolderCursor? Cursor,
     long ContentChange,
     string? SyncedToken,
-    FolderRights? Rights = null);
+    FolderRights? Rights = null,
+    bool IsPlaced = false);

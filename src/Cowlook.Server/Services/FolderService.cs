@@ -23,7 +23,7 @@ internal sealed class FolderService(IAccountRepository accounts, IFolderReposito
 
     internal static FolderSummary ToSummary(FolderDto folder) => new(folder.Id.Value, folder.AccountId.Value, folder.Name,
         folder.ParentId?.Value, folder.Role, folder.Total, folder.Unread, folder.IsSelectable, folder.IsShared,
-        May(folder, FolderRights.KeepSeen), May(folder, FolderRights.Flag), May(folder, FolderRights.Insert), May(folder, FolderRights.Delete | FolderRights.Expunge));
+        May(folder, FolderRights.KeepSeen), May(folder, FolderRights.Flag), May(folder, FolderRights.Insert), May(folder, FolderRights.Delete | FolderRights.Expunge), folder.IsPlaced);
 
     /// <summary>In a folder of somebody else what the owner has allowed, otherwise everything.</summary>
     private static bool May(FolderDto folder, FolderRights rights) => folder.Rights is not { } given || given.HasFlag(rights);

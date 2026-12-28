@@ -28,6 +28,14 @@ public sealed partial class FolderPane : IDisposable
     private Guid? dropTarget;
     private Guid? draggedFolder;
 
+    private (IReadOnlyList<FolderSummary>? Of, ILookup<(Guid, Guid?), FolderSummary>? Level) levels;
+
+    /// <summary>The place between two folders under the pointer, as a place in the level of the dragged folder.</summary>
+    private int? dropPlace;
+
+    /// <summary>Set with the first move: a page that changes while a drag begins ends it in some browsers.</summary>
+    private bool showsGaps;
+
     private sealed record Question(string Title, string? Message, string Confirm, bool HasInput, string Value, Func<string, Task> Answer);
 
     /// <summary>The tree as lines, without what is below a closed folder.</summary>
@@ -47,6 +55,24 @@ public sealed partial class FolderPane : IDisposable
                     : [(folder, depth, hasChildren)];
             });
         }
+    }
+
+    /// <summary>While a folder is dragged there is a place to drop it before every folder of its level, and one below the last.</summary>
+    private IEnumerable<(FolderSummary Folder, int Depth, bool HasChildren, int? GapBefore, (int Place, int Depth)? GapAfter)> WithGaps(IReadOnlyList<(FolderSummary Folder, int Depth, bool HasChildren)> lines)
+    {
+        var level = showsGaps && Mail.Folders.FirstOrDefault(folder => folder.Id == draggedFolder) is { } dragged ? FolderOrder.LevelOf(Mail.Folders, dragged) : [];
+        var places = level.Index().ToDictionary(entry => entry.Item.Id, entry => entry.Index);
+
+        // What is open below the last folder of the level still belongs to it.
+        var last = lines.Index().LastOrDefault(line => places.ContainsKey(line.Item.Folder.Id), (Index: -1, Item: default));
+        var end = last.Index;
+        while (end >= 0 && end + 1 < lines.Count && lines[end + 1].Depth > last.Item.Depth)
+        {
+            end++;
+        }
+
+        return lines.Index().Select(line => (line.Item.Folder, line.Item.Depth, line.Item.HasChildren,
+            places.TryGetValue(line.Item.Folder.Id, out var place) ? place : (int?)null, line.Index == end ? (places.Count, last.Item.Depth) : ((int, int)?)null));
     }
 
     public void Dispose()
@@ -104,7 +130,9 @@ public sealed partial class FolderPane : IDisposable
 
     private IReadOnlyList<MenuItem> ItemsOf(FolderSummary folder)
     {
-        var isOwn = IsOwn(folder);
+        var isOwn = FolderOrder.CanPlace(folder);
+        var level = LevelOf(folder);
+        var place = level.Index().FirstOrDefault(entry => entry.Item.Id == folder.Id).Index;
         var isBin = folder.Role is "trash" or "junk";
         return
         [
@@ -114,6 +142,9 @@ public sealed partial class FolderPane : IDisposable
             new("folder.rename", Text["Rename"], () => Rename(folder),
                 "compose", IsDisabled: !isOwn, StartsGroup: true),
             new("folder.move", $"{Text["MoveTo"]}…", () => AskPlaceAsync(folder), "move", IsDisabled: !isOwn),
+            new("folder.orderUp", Text["MoveUp"], () => PlaceAsync(folder, place - 1), IsDisabled: place == 0, StartsGroup: true),
+            new("folder.orderDown", Text["MoveDown"], () => PlaceAsync(folder, place + 1), IsDisabled: place >= level.Count - 1),
+            new("folder.orderByName", Text["FoldersByName"], () => Mail.SortFoldersByNameAsync(folder.Id), IsDisabled: !level.Any(other => other.IsPlaced)),
             new("folder.share", Text["Share.menu"], () => Share(folder), "people", IsDisabled: folder.IsShared || !folder.IsSelectable || folder.Role == "snoozed", StartsGroup: true),
             new("folder.empty", Text["EmptyFolder"], () => Ask(new(Text["EmptyFolder"], string.Format(Text.Culture, Text[isBin ? "EmptyFolderForGood" : "EmptyFolderToTrash"], Text.FolderName(folder)),
                 Text["EmptyFolder"], false, "", _ => Mail.EmptyFolderAsync(folder.Id))), "trash", IsDisabled: folder.Total == 0 || folder.IsShared, StartsGroup: true),
@@ -121,13 +152,27 @@ public sealed partial class FolderPane : IDisposable
         ];
     }
 
-    /// <summary>Folders with a role belong to the mailbox, shared ones to somebody else.</summary>
-    private static bool IsOwn(FolderSummary folder) => folder is { Role: null, IsShared: false };
+    /// <summary>Every row asks for its level, so the levels are sorted out once for each list of folders.</summary>
+    private IReadOnlyList<FolderSummary> LevelOf(FolderSummary folder)
+    {
+        if (!ReferenceEquals(levels.Of, Mail.Folders))
+        {
+            levels = (Mail.Folders, Mail.Folders.Where(FolderOrder.CanPlace).ToLookup(other => (other.AccountId, other.ParentId)));
+        }
+
+        return FolderOrder.CanPlace(folder) ? [.. levels.Level![(folder.AccountId, folder.ParentId)]] : [];
+    }
+
+    private Task PlaceAsync(FolderSummary folder, int place)
+    {
+        Shell.Report(Text.Format("Todo.Moved", folder.Name, place + 1, FolderOrder.LevelOf(Mail.Folders, folder).Count));
+        return Mail.PlaceFolderAsync(folder.Id, place);
+    }
 
     private Task Rename(FolderSummary folder) => Ask(new(Text["Rename"], null, Text["Save"], true, folder.Name, name => Mail.ChangeFolderAsync(folder.Id, new(Name: name))));
 
     private Task RenameByKey(FolderSummary folder, KeyboardEventArgs args) =>
-        args is { Key: "F2", CtrlKey: false, AltKey: false, MetaKey: false, ShiftKey: false } && IsOwn(folder) ? Rename(folder) : Task.CompletedTask;
+        args is { Key: "F2", CtrlKey: false, AltKey: false, MetaKey: false, ShiftKey: false } && FolderOrder.CanPlace(folder) ? Rename(folder) : Task.CompletedTask;
 
     private async Task AskPlaceAsync(FolderSummary folder)
     {
@@ -179,14 +224,31 @@ public sealed partial class FolderPane : IDisposable
         return question.Answer(value);
     }
 
-    private void Enter(FolderSummary folder) => dropTarget = folder.IsSelectable ? folder.Id : null;
+    private void Enter(FolderSummary folder) => (dropTarget, dropPlace, showsGaps) = (folder.IsSelectable ? folder.Id : null, null, draggedFolder is not null);
+
+    private void EndDrag() => (draggedFolder, dropTarget, dropPlace, showsGaps) = (null, null, null, false);
+
+    private Task DropBetweenAsync(int place)
+    {
+        var moved = Mail.Folders.FirstOrDefault(folder => folder.Id == draggedFolder);
+        EndDrag();
+        if (moved is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        // The folder leaves its old place first, so everything behind it moves up by one.
+        var before = FolderOrder.LevelOf(Mail.Folders, moved).Index().First(entry => entry.Item.Id == moved.Id).Index;
+        var target = place > before ? place - 1 : place;
+        return target == before ? Task.CompletedTask : PlaceAsync(moved, target);
+    }
 
     private Task DropAsync(FolderSummary folder)
     {
-        dropTarget = null;
-        if (draggedFolder is { } moved)
+        var dragged = draggedFolder;
+        EndDrag();
+        if (dragged is { } moved)
         {
-            draggedFolder = null;
             return moved == folder.Id || folder.IsShared || IsBelow(folder, moved) ? Task.CompletedTask : MoveAsync(moved, folder.Id);
         }
 

@@ -12,6 +12,7 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(FolderSummary))]
 [JsonSerializable(typeof(FolderCreateRequest))]
 [JsonSerializable(typeof(FolderChangeRequest))]
+[JsonSerializable(typeof(FolderArrangeRequest))]
 [JsonSerializable(typeof(FolderActionResponse))]
 [JsonSerializable(typeof(FolderShareList))]
 [JsonSerializable(typeof(FolderShareRequest))]

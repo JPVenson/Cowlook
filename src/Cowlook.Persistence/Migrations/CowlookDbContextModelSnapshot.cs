@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228195931_AddReceiptRequests";
+    public override string LastMigrationId => "20261228214421_AddFolderPositions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -791,6 +791,10 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("MissingSince")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("missing_since");
+
+                b.Property<int?>("Position")
+                    .HasColumnType("integer")
+                    .HasColumnName("position");
 
                 b.Property<string>("RemoteKey")
                     .IsRequired()

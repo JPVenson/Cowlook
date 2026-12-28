@@ -15,6 +15,7 @@ public static class Routes
     public const string Folders = "folders";
     public const string FolderEmpty = "actions/empty";
     public const string FolderMarkAllRead = "actions/mark-all-read";
+    public const string FolderOrder = "folders/actions/arrange";
 
     /// <summary>Below a mail folder.</summary>
     public const string FolderShares = "shares";

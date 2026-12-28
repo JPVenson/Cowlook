@@ -5,6 +5,7 @@ namespace Cowlook.Contracts;
 /// <param name="CanFlag">Flags, categories and pins.</param>
 /// <param name="CanInsert">Messages can be moved or copied into it.</param>
 /// <param name="CanDelete">Messages can be deleted, or moved out of it.</param>
+/// <param name="IsPlaced">Its place among the folders of the same parent was chosen by hand.</param>
 public sealed record FolderSummary(
     Guid Id,
     Guid AccountId,
@@ -18,4 +19,5 @@ public sealed record FolderSummary(
     bool CanMarkRead = true,
     bool CanFlag = true,
     bool CanInsert = true,
-    bool CanDelete = true);
+    bool CanDelete = true,
+    bool IsPlaced = false);

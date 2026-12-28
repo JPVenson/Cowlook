@@ -58,6 +58,8 @@ public sealed partial class IsolationTests(CowlookServer server)
             services.GetRequiredService<IFolderRepository>().UpdateCountsAsync(new(scope.PrincipalId, victim.Account), victim.Folder, 666, 666, 666, _token)),
         ["IFolderRepository.RenameAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () =>
             services.GetRequiredService<IFolderRepository>().RenameAsync(new(scope.PrincipalId, victim.Account), "INBOX", "Stolen", '/', _token)),
+        ["IFolderRepository.SetOrderAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () =>
+            services.GetRequiredService<IFolderRepository>().SetOrderAsync(new(scope.PrincipalId, victim.Account), [victim.Folder], isByHand: true, 666, _token)),
         ["IFolderRepository.ReplaceAllAsync(AccountScope)"] = async (services, scope, victim) =>
         {
             // Adding folders to a foreign account breaks at the database, removing them finds none.

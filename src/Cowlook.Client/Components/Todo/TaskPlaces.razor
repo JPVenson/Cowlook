@@ -39,7 +39,7 @@
     @foreach (var list in Tasks.Lists)
     {
         <div @key="list.CalendarId" class="cl-folder @(dropTarget == list.CalendarId ? "cl-drop" : "")"
-             @ondragenter="() => dropTarget = list.CanWrite ? list.CalendarId : null" @ondragover:preventDefault @ondrop="() => DropAsync(list)" @ondrop:preventDefault>
+             @ondragenter="() => dropTarget = list.CanWrite ? list.CalendarId : null" @ondragenter:preventDefault @ondragover:preventDefault @ondrop="() => DropAsync(list)" @ondrop:preventDefault>
             <button class="cl-folder-open" data-cl-command="tasks.list.open" title="@(list.Owner is null ? list.Name : $"{list.Name} · {Text.Format("Todo.SharedBy", list.Owner)}")"
                     aria-current="@(IsOpen(TaskPlace.List(list.CalendarId)) ? "page" : null)" @onclick="() => Select.InvokeAsync(TaskPlace.List(list.CalendarId))">
                 <span class="cl-task-list-mark" style="--cl-list-colour: @list.Color"><Icon Name="tasks" /></span>

@@ -373,6 +373,29 @@ public sealed class MailService : IMailService
     public Task ChangeFolderAsync(Guid folderId, FolderChangeRequest change) =>
         RunAsync(cancellationToken => _repository.ChangeFolderAsync(folderId, change, cancellationToken));
 
+    public async Task PlaceFolderAsync(Guid folderId, int index)
+    {
+        var before = Folders;
+        if (FolderOrder.Place(before, folderId, index) is not { } arranged)
+        {
+            return;
+        }
+
+        Folders = arranged;
+        await RunAsync(cancellationToken => _repository.ArrangeFoldersAsync(new(LevelOf(folderId)), cancellationToken));
+        if (HasWriteError && ReferenceEquals(Folders, arranged))
+        {
+            Folders = before;
+            Changed?.Invoke();
+        }
+    }
+
+    public Task SortFoldersByNameAsync(Guid folderId) =>
+        LevelOf(folderId) is { Count: > 0 } level ? RunAsync(cancellationToken => _repository.ArrangeFoldersAsync(new(level, IsByName: true), cancellationToken)) : Task.CompletedTask;
+
+    private IReadOnlyList<Guid> LevelOf(Guid folderId) =>
+        Folders.FirstOrDefault(folder => folder.Id == folderId) is { } folder ? [.. FolderOrder.LevelOf(Folders, folder).Take(FolderArrangeRequest.Most).Select(other => other.Id)] : [];
+
     public Task DeleteFolderAsync(Guid folderId) => RunAsync(cancellationToken => _repository.DeleteFolderAsync(folderId, Folders.FirstOrDefault(folder => folder.Id == folderId)?.ParentId, cancellationToken));
 
     public async Task<MailboxStorage?> GetStorageAsync()

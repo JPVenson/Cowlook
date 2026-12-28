@@ -119,6 +119,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IMessageListService, MessageListService>();
         services.AddScoped<IMessageActionService, MessageActionService>();
         services.AddScoped<IFolderCommandService, FolderCommandService>();
+        services.AddScoped<IFolderOrderService, FolderOrderService>();
         services.AddScoped<IFolderSharingService, FolderSharingService>();
         services.AddScoped<IMessageContentService, MessageContentService>();
         services.AddScoped<ITrustedSenderService, TrustedSenderService>();

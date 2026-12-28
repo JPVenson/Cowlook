@@ -15,7 +15,12 @@ internal sealed class ContainerEntity
     public required string Kind { get; init; }
     public required string RemoteKey { get; set; }
     public string? Role { get; set; }
+
+    /// <summary>Place in the list as it was read from the server.</summary>
     public int? SortOrder { get; set; }
+
+    /// <summary>Place of a mail folder among those of the same parent, if the person has chosen one.</summary>
+    public int? Position { get; set; }
     public required DateTimeOffset CreatedAt { get; init; }
 
     /// <summary>Since when the server no longer lists it.</summary>

@@ -4,7 +4,7 @@
         <h2 class="cl-favourites-title">@Text["Favourites"]</h2>
         @foreach (var folder in Favourites)
         {
-            <div @key="@($"favourite-{folder.Id}")" class="cl-folder @(dropTarget == folder.Id ? "cl-drop" : "")" @ondragenter="() => Enter(folder)" @ondragover:preventDefault @ondrop="() => DropAsync(folder)" @ondrop:preventDefault>
+            <div @key="@($"favourite-{folder.Id}")" class="cl-folder @(dropTarget == folder.Id ? "cl-drop" : "")" @ondragenter="() => Enter(folder)" @ondragenter:preventDefault @ondragover:preventDefault @ondrop="() => DropAsync(folder)" @ondrop:preventDefault>
                 <button class="cl-folder-open" data-cl-command="mail.favourite.open" aria-current="@(folder.Id == Mail.Folder?.Id ? "page" : null)" @onclick="() => Select.InvokeAsync(folder.Id)">
                     <Icon Name="@IconOf(folder)" />
                     <span class="cl-truncate">@Text.FolderName(folder)</span>
@@ -22,15 +22,19 @@
         <button class="cl-icon-button" data-cl-command="folder.new" title="@Text["NewFolder"]" aria-label="@Text["NewFolder"]"
                 @onclick="() => AskName(null)"><Icon Name="folder" /></button>
     </div>
-    @foreach (var (folder, depth, hasChildren) in Visible)
+    @foreach (var (folder, depth, hasChildren, gapBefore, gapAfter) in WithGaps([.. Visible]))
     {
         @if (folder.IsShared && folder.Id == FirstShared)
         {
             <h2 class="cl-shared-title">@Text["SharedWithMe"]</h2>
         }
         <div @key="folder.Id" class="cl-folder @(dropTarget == folder.Id ? "cl-drop" : "")" style="padding-inline-start: @(depth * 14)px"
-             draggable="@(folder.Role is null && !folder.IsShared ? "true" : "false")" @ondragstart="() => draggedFolder = folder.Id" @ondragend="() => (draggedFolder, dropTarget) = (null, null)"
-             @ondragenter="() => Enter(folder)" @ondragover:preventDefault @ondrop="() => DropAsync(folder)" @ondrop:preventDefault>
+             draggable="@(FolderOrder.CanPlace(folder) ? "true" : "false")" @ondragstart="() => draggedFolder = folder.Id" @ondragend="EndDrag"
+             @ondragenter="() => Enter(folder)" @ondragenter:preventDefault @ondragover:preventDefault @ondrop="() => DropAsync(folder)" @ondrop:preventDefault>
+            @if (gapBefore is { } before)
+            {
+                @Gap(before, depth, false)
+            }
             @if (hasChildren)
             {
                 <button class="cl-folder-toggle" data-cl-command="folder.toggle" aria-expanded="@(Settings.CollapsedFolders.Contains(folder.Id) ? "false" : "true")"
@@ -48,6 +52,10 @@
                 }
             </button>
             <Menu Label="@string.Format(Text["FolderActions"], Text.FolderName(folder))" Icon="more" Command="folder.menu" ButtonClass="cl-icon-button cl-folder-more" Items="ItemsOf(folder)" />
+            @if (gapAfter is { } after)
+            {
+                @Gap(after.Place, after.Depth, true)
+            }
         </div>
     }
     @if (Outbox.Open.Count > 0)
@@ -57,6 +65,11 @@
         </div>
     }
 </nav>
+@{
+    RenderFragment Gap(int place, int depth, bool isLast) =>
+        @<span class="cl-folder-gap @(isLast ? "cl-folder-gap-last" : "") @(dropPlace == place ? "cl-drop" : "")" data-cl-place="@place" style="inset-inline-start: @(depth * 14)px" @ondragenter="() => (dropTarget, dropPlace) = (null, place)" @ondragenter:preventDefault @ondragenter:stopPropagation
+               @ondragover:preventDefault @ondrop="() => DropBetweenAsync(place)" @ondrop:preventDefault @ondrop:stopPropagation></span>;
+}
 @if (shared is { } folderToShare)
 {
     <div class="cl-overlay"><FolderShareDialog Folder="folderToShare" HasChildren="Mail.Folders.Any(folder => folder.ParentId == folderToShare.Id)" Closed="() => Share(null)" /></div>

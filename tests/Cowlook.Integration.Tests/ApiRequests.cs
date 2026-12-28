@@ -32,6 +32,7 @@ internal static partial class ApiRequests
         ["getFolders"] = new("GET folders?accountId={accountId}"),
         ["postFolders"] = new("""POST folders {"accountId":"{accountId}","parentId":"{parentId}","name":"New"}""", Ok),
         ["patchFolder"] = new("""PATCH folders/{folderId} {"name":"Renamed","parentId":"{parentId}"}""", Ok),
+        ["postFolderOrder"] = new("""POST folders/actions/arrange {"folderIds":["{folderId}"]}""", HttpStatusCode.NoContent),
         ["deleteFolder"] = new("DELETE folders/{folderId}?parentId={parentId}", HttpStatusCode.NoContent, IgnoresUnknown: true),
         ["postFolderEmpty"] = new("POST folders/{inboxId}/actions/empty", Ok),
         ["postFolderMarkAllRead"] = new("POST folders/{inboxId}/actions/mark-all-read", Ok),

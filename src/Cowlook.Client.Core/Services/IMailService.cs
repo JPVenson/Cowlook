@@ -127,6 +127,14 @@ public interface IMailService
 
     Task ChangeFolderAsync(Guid folderId, FolderChangeRequest change);
 
+    /// <summary>Gives a folder another place among the folders of the same parent.</summary>
+    /// <param name="index">See <see cref="FolderOrder.Place"/>.</param>
+    Task PlaceFolderAsync(Guid folderId, int index);
+
+    /// <summary>Orders the folders of a level by name again.</summary>
+    /// <param name="folderId">Any folder of that level.</param>
+    Task SortFoldersByNameAsync(Guid folderId);
+
     Task DeleteFolderAsync(Guid folderId);
 
     Task EmptyFolderAsync(Guid folderId);

@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Cowlook.Server.Controllers;
 
 [Route(Routes.ApiPrefix + "/" + Routes.Folders)]
-public sealed class FoldersController(IFolderService folders, IFolderCommandService commands, IFolderSharingService sharing) : ApiControllerBase
+public sealed class FoldersController(IFolderService folders, IFolderCommandService commands, IFolderOrderService order, IFolderSharingService sharing) : ApiControllerBase
 {
     /// <param name="accountIds">Repeat <c>accountId</c> to select accounts. Omit it for all of them.</param>
     [HttpGet, Problems(ProblemCodes.ValidationFailed, ProblemCodes.NotFound)]
@@ -29,6 +29,13 @@ public sealed class FoldersController(IFolderService folders, IFolderCommandServ
         ProblemCodes.UnsupportedMediaType, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
     public Task<FolderSummary> ChangeAsync(Guid folderId, [FromBody] FolderChangeRequest request, CancellationToken cancellationToken) =>
         commands.ChangeAsync(Scope, folderId, request, cancellationToken);
+
+    [HttpPost("/" + Routes.ApiPrefix + "/" + Routes.FolderOrder), RequestSizeLimit(64 * 1024), EnableRateLimiting(RateLimits.Write), TakesBody, Problems(ProblemCodes.NotFound)]
+    public async Task<IActionResult> ArrangeAsync([FromBody] FolderArrangeRequest request, CancellationToken cancellationToken)
+    {
+        await order.ArrangeAsync(Scope, request, cancellationToken);
+        return NoContent();
+    }
 
     /// <param name="parentId">The parent the person saw. Omit it for a folder at the top.</param>
     /// <param name="permanent">Delete the folder with its messages instead of moving it to the trash.</param>

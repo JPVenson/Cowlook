@@ -119,6 +119,7 @@
   <data name="EmptyFolderForGood" xml:space="preserve"><value>Everything in “{0}” will be deleted for good.</value></data>
   <data name="EmptyFolderToTrash" xml:space="preserve"><value>Everything in “{0}” will be moved to the trash.</value></data>
   <data name="DeleteFolder" xml:space="preserve"><value>Delete folder</value></data>
+  <data name="FoldersByName" xml:space="preserve"><value>Sort A to Z</value></data>
   <data name="DeleteFolderQuestion" xml:space="preserve"><value>The folder “{0}” will be moved to the trash with everything in it.</value></data>
   <data name="Expand" xml:space="preserve"><value>Open message</value></data>
   <data name="Collapse" xml:space="preserve"><value>Close message</value></data>

@@ -371,6 +371,8 @@ public sealed class ClientServiceTests : IDisposable
         public MessageQuery? LastQuery { get; private set; }
         public MessageBatchRequest? LastBatch { get; private set; }
         public int QueryCount { get; private set; }
+        public IReadOnlyList<FolderSummary> FolderList { get; set; } = [];
+        public FolderArrangeRequest? Arranged { get; private set; }
 
         public static MessageWindow Window(MessageQuery query, int total, string subject, IReadOnlyList<MessageGroup>? groups = null) => new("state", total, query.Position, false,
             [.. Enumerable.Range(query.Position, Math.Max(0, Math.Min(query.Limit, total - query.Position))).Select(position => new MessageRow(
@@ -388,7 +390,14 @@ public sealed class ClientServiceTests : IDisposable
             return Refusal is null ? Task.FromResult(Next?.Invoke() ?? Answer) : Task.FromException<MessageBatchResponse>(Refusal);
         }
 
-        public Task<IReadOnlyList<FolderSummary>> ListFoldersAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<FolderSummary>>([]);
+        public Task<IReadOnlyList<FolderSummary>> ListFoldersAsync(CancellationToken cancellationToken) => Task.FromResult(FolderList);
+
+        public Task ArrangeFoldersAsync(FolderArrangeRequest request, CancellationToken cancellationToken)
+        {
+            Arranged = request;
+            return Refusal is null ? Task.CompletedTask : Task.FromException(Refusal);
+        }
+
         public Task<FolderSummary> CreateFolderAsync(FolderCreateRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<FolderSummary> ChangeFolderAsync(Guid id, FolderChangeRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task DeleteFolderAsync(Guid id, Guid? parentId, CancellationToken cancellationToken) => throw new NotSupportedException();

@@ -119,6 +119,7 @@
   <data name="EmptyFolderForGood" xml:space="preserve"><value>Alles in „{0}“ wird endgültig gelöscht.</value></data>
   <data name="EmptyFolderToTrash" xml:space="preserve"><value>Alles in „{0}“ wird in den Papierkorb verschoben.</value></data>
   <data name="DeleteFolder" xml:space="preserve"><value>Ordner löschen</value></data>
+  <data name="FoldersByName" xml:space="preserve"><value>Von A bis Z sortieren</value></data>
   <data name="DeleteFolderQuestion" xml:space="preserve"><value>Der Ordner „{0}“ wird mit seinem gesamten Inhalt in den Papierkorb verschoben.</value></data>
   <data name="Expand" xml:space="preserve"><value>Nachricht öffnen</value></data>
   <data name="Collapse" xml:space="preserve"><value>Nachricht schließen</value></data>

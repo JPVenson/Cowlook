@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using Cowlook.Contracts;
 using Cowlook.Core.Mail;
@@ -278,6 +279,62 @@ public sealed class MailboxTests(CowlookServer server)
         var result = await ApplyAsync(browser, new(ThreadIds: [row.RowId], SourceFolderId: inbox.Id), new("archive"));
         Assert.Equal(row.Message.Id, Assert.Single(result.Results).Id);
         Assert.Equal(1, (await FolderAsync(browser, "sent")).Total);
+    }
+
+    [Fact]
+    public async Task Folders_keep_the_order_by_hand()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var inbox = await FolderAsync(browser, "inbox");
+        Guid[] ids = [await CreateAsync("Ants", null), await CreateAsync("Bees", null), await CreateAsync("Cats", null)];
+        var below = await CreateAsync("Below", ids[0]);
+        Assert.Equal(["Ants", "Bees", "Cats"], await NamesAsync());
+
+        // Unknown folders and those with a role are passed over. One request without any other is refused.
+        await ArrangeAsync(HttpStatusCode.NoContent, false, ids[2], Guid.CreateVersion7(), inbox.Id, ids[0], ids[1]);
+        await ArrangeAsync(HttpStatusCode.NotFound, false, Guid.CreateVersion7(), inbox.Id);
+        await ArrangeAsync(HttpStatusCode.BadRequest, false);
+        Assert.Equal(["Cats", "Ants", "Bees"], await NamesAsync());
+        Assert.Equal("inbox", (await FoldersAsync(browser))[0].Role);
+
+        // Reading the folders again changes nothing, and a new folder comes after those with a place.
+        await CreateAsync("Aardvarks", null);
+        await user.SynchronizeAsync(server);
+        Assert.Equal(["Cats", "Ants", "Bees", "Aardvarks"], await NamesAsync());
+
+        // Another name is no other place, but another parent is.
+        await ChangeAsync(ids[2], new(Name: "Zebras"));
+        Assert.Equal(["Zebras", "Ants", "Bees", "Aardvarks"], await NamesAsync());
+        await ChangeAsync(ids[2], new(ParentId: ids[0]));
+        Assert.Equal([below, ids[2]], (await FoldersAsync(browser)).Where(folder => folder.ParentId == ids[0]).Select(folder => folder.Id));
+        await ChangeAsync(ids[2], new(ToTopLevel: true));
+        Assert.Equal(["Ants", "Bees", "Aardvarks", "Zebras"], await NamesAsync());
+
+        await ArrangeAsync(HttpStatusCode.NoContent, true, ids);
+        Assert.Equal(["Aardvarks", "Ants", "Bees", "Zebras"], await NamesAsync());
+        Assert.DoesNotContain(await FoldersAsync(browser), folder => folder.IsPlaced);
+
+        async Task<string[]> NamesAsync() => [.. (await FoldersAsync(browser)).Where(folder => folder is { Role: null, ParentId: null }).Select(folder => folder.Name)];
+
+        async Task<Guid> CreateAsync(string name, Guid? parent)
+        {
+            using var response = await browser.PostAsJsonAsync("api/v1/folders", new(inbox.AccountId, parent, name), Contract.FolderCreateRequest, _token);
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync(Contract.FolderSummary, _token))!.Id;
+        }
+
+        async Task ChangeAsync(Guid id, FolderChangeRequest change)
+        {
+            using var response = await browser.PatchAsJsonAsync($"api/v1/folders/{id}", change, Contract.FolderChangeRequest, _token);
+            response.EnsureSuccessStatusCode();
+        }
+
+        async Task ArrangeAsync(HttpStatusCode expected, bool isByName, params Guid[] order)
+        {
+            using var response = await browser.PostAsJsonAsync("api/v1/folders/actions/arrange", new(order, isByName), Contract.FolderArrangeRequest, _token);
+            Assert.Equal(expected, response.StatusCode);
+        }
     }
 
     [Fact]

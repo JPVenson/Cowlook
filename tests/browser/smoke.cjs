@@ -204,6 +204,64 @@ async function checkOrganising(page, screenshot) {
     await call(page, "DELETE", `folders/${(await call(page, "GET", "folders")).items.find(item => item.name === shelf).id}?permanent=true`);
     await folder(shelf).waitFor({state: "detached"});
 
+    // The own order of folders: by the menu, by dragging one between two others, and back to A to Z. Another browser of the same person sees it too.
+    const stamp = Date.now(), parent = (await call(page, "POST", "folders", {accountId: (await call(page, "GET", "folders")).items[0].accountId, parentId: null, name: `Shelf ${stamp}`}));
+    const wanted = ["Ants", "Bees", "Cats"].map(name => `${name} ${stamp}`);
+    for (const name of wanted) await call(page, "POST", "folders", {accountId: parent.accountId, parentId: parent.id, name});
+    const inOrder = async (...letters) => {
+        const names = letters.map(letter => wanted.find(name => name.startsWith(letter)));
+        await page.waitForFunction(({names, stamp}) => {
+            const shown = [...document.querySelectorAll(".cl-folder-open .cl-truncate")].map(entry => entry.innerText).filter(text => text.endsWith(stamp) && !text.startsWith("Shelf"));
+            return shown.join() === names.join();
+        }, {names, stamp: `${stamp}`});
+        // The page shows the order at once, the server has it a moment later.
+        for (let tries = 0, stored; stored !== names.join(); tries++) {
+            assert.ok(tries < 50, `the server has ${stored} instead of ${names}`);
+            await page.waitForTimeout(100);
+            stored = (await call(page, "GET", "folders")).items.filter(item => item.parentId === parent.id).map(item => item.name).join();
+        }
+    };
+    const fromMenu = async (letter, item) => {
+        await folder(wanted.find(name => name.startsWith(letter))).locator('[data-cl-command="folder.menu"]').click();
+        await command(page, item).click();
+    };
+    await folder(wanted[2]).waitFor();
+    await inOrder("A", "B", "C");
+    await folder(wanted[0]).locator('[data-cl-command="folder.menu"]').click();
+    assert.ok(await command(page, "folder.orderUp").isDisabled() && await command(page, "folder.orderByName").isDisabled(), "the first folder of a level without an order of its own");
+    await page.keyboard.press("Escape");
+    await fromMenu("A", "folder.orderDown");
+    await inOrder("B", "A", "C");
+    await fromMenu("C", "folder.orderUp");
+    await inOrder("B", "C", "A");
+
+    // With the mouse: the line between two folders appears as soon as the folder moves.
+    const between = async (letter, place) => {
+        const source = await folder(wanted.find(name => name.startsWith(letter))).locator(".cl-truncate").boundingBox();
+        await page.mouse.move(source.x + 20, source.y + source.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(source.x + 24, source.y + source.height / 2 + 12, {steps: 4});
+        const gap = page.locator(`.cl-folder-gap[data-cl-place="${place}"]`);
+        await gap.waitFor({state: "attached"});
+        const box = await gap.boundingBox();
+        await page.mouse.move(box.x + 60, box.y + box.height / 2, {steps: 6});
+        await page.locator(`.cl-folder-gap.cl-drop[data-cl-place="${place}"]`).waitFor({state: "attached"});
+        if (letter === "A") await screenshot("folder-gap");
+        await page.mouse.up();
+        await gap.waitFor({state: "detached"});
+    };
+    await between("A", 0);
+    await inOrder("A", "B", "C");
+    await between("B", 3);
+    await inOrder("A", "C", "B");
+    await page.reload();
+    await folder(wanted[2]).waitFor();
+    await inOrder("A", "C", "B");
+    await fromMenu("B", "folder.orderByName");
+    await inOrder("A", "B", "C");
+    await call(page, "DELETE", `folders/${parent.id}?permanent=true`);
+    await folder(`Shelf ${stamp}`).waitFor({state: "detached"});
+
     // A folder of one's own: made, renamed by its key, and deleted.
     const name = `Smoke ${Date.now()}`;
     await command(page, "folder.new").first().click();

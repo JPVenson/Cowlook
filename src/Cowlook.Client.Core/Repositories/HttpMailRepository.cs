@@ -13,6 +13,9 @@ public sealed class HttpMailRepository(ApiClient api) : IMailRepository
     public Task<FolderSummary> ChangeFolderAsync(Guid id, FolderChangeRequest request, CancellationToken cancellationToken) => api.SendAsync(
         HttpMethod.Patch, $"{Routes.Folders}/{id}", request, CowlookJsonContext.Default.FolderChangeRequest, CowlookJsonContext.Default.FolderSummary, cancellationToken);
 
+    public Task ArrangeFoldersAsync(FolderArrangeRequest request, CancellationToken cancellationToken) =>
+        api.PostAsync(Routes.FolderOrder, request, CowlookJsonContext.Default.FolderArrangeRequest, cancellationToken);
+
     public Task DeleteFolderAsync(Guid id, Guid? parentId, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Delete, $"{Routes.Folders}/{id}{(parentId is null ? "" : $"?parentId={parentId}")}", cancellationToken);
 
