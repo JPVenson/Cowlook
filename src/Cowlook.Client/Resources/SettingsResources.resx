@@ -226,4 +226,21 @@
   <data name="QuickSteps.archive" xml:space="preserve"><value>Archive</value></data>
   <data name="QuickSteps.delete" xml:space="preserve"><value>Delete</value></data>
   <data name="QuickSteps.markJunk" xml:space="preserve"><value>Mark as junk</value></data>
+  <data name="Highlights" xml:space="preserve"><value>Conditional formatting</value></data>
+  <data name="Highlights.lede" xml:space="preserve"><value>Give messages that have something in common a colour in the list.</value></data>
+  <data name="Highlights.new" xml:space="preserve"><value>New colour</value></data>
+  <data name="Highlights.from" xml:space="preserve"><value>Sender contains</value></data>
+  <data name="Highlights.subject" xml:space="preserve"><value>Subject contains</value></data>
+  <data name="Highlights.onlyToMe" xml:space="preserve"><value>Sent only to me</value></data>
+  <data name="Highlights.important" xml:space="preserve"><value>Marked as important</value></data>
+  <data name="Highlights.colour" xml:space="preserve"><value>Colour</value></data>
+  <data name="Highlights.hint" xml:space="preserve"><value>Everything you fill in has to be true. If several fit, the first in the list counts.</value></data>
+  <data name="Highlights.red" xml:space="preserve"><value>Red</value></data>
+  <data name="Highlights.orange" xml:space="preserve"><value>Orange</value></data>
+  <data name="Highlights.green" xml:space="preserve"><value>Green</value></data>
+  <data name="Highlights.teal" xml:space="preserve"><value>Teal</value></data>
+  <data name="Highlights.blue" xml:space="preserve"><value>Blue</value></data>
+  <data name="Highlights.purple" xml:space="preserve"><value>Purple</value></data>
+  <data name="Highlights.magenta" xml:space="preserve"><value>Magenta</value></data>
+  <data name="Highlights.brown" xml:space="preserve"><value>Brown</value></data>
 </root>

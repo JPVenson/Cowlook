@@ -22,6 +22,7 @@ public sealed partial class SettingsDialog
         new("forwarding", "Forwarding", MailCategory, ["forward", "redirect", "Umleitung"]),
         new("reading", "SettingsReading", MailCategory, ["reading", "pane", "position"]),
         new("categories", "SettingsCategoriesPage", MailCategory, ["category", "label", "kategorie", "etikett", "colour", "farbe"]),
+        new("highlights", "Highlights", MailCategory, ["conditional formatting", "bedingte formatierung", "colour", "color", "farbe", "highlight", "hervorheben"]),
         new("quickSteps", "QuickSteps", MailCategory, ["quick step", "quicksteps", "schritt", "macro", "makro", "action", "aktion"]),
         new("compose", "SettingsCompose", MailCategory, ["compose", "signature", "signatur", "sender", "absender", "undo", "bcc", "reply"]),
         new("keys", "Keys.Title", MailCategory, ["s/mime", "smime", "pgp", "gpg", "openpgp", "key", "certificate", "sign", "encrypt", "schluessel", "zertifikat", "signieren", "verschluesseln"]),

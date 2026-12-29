@@ -1057,7 +1057,7 @@ The in-stack bridge has no route of its own: a page request or `GET session` wit
 
 ### 5.20 Deliberately not in the version 1 contract
 
-Conditional formatting and a focused inbox (search folders and quick steps are settings, `ui-02` 4.4 and 8.15); folder sharing; signing and encryption; importing message files; saved calendar views; notifications to a closed browser; writes to mailcow's own settings; any administration endpoint; reading the audit log; token-based access for third-party clients; a JMAP façade.
+A focused inbox (search folders, quick steps and conditional formatting are settings, `ui-02` 4.4 and 8.15, `ui-04` 12.8); folder sharing; signing and encryption; importing message files; saved calendar views; notifications to a closed browser; writes to mailcow's own settings; any administration endpoint; reading the audit log; token-based access for third-party clients; a JMAP façade.
 
 ### 5.21 Tasks (WP-405, WP-412)
 

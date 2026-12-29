@@ -55,6 +55,9 @@ public interface ISettingsService
     /// <summary>Searches above the folders, in the order of the person.</summary>
     IReadOnlyList<SavedSearch> SavedSearches { get; }
 
+    /// <summary>Colours for messages in the list. The first one that fits counts.</summary>
+    IReadOnlyList<MessageHighlight> Highlights { get; }
+
     /// <summary>Several actions under one name, in the order of the person.</summary>
     IReadOnlyList<QuickStep> QuickSteps { get; }
 
@@ -114,6 +117,7 @@ public interface ISettingsService
     Task SetCollapsedFoldersAsync(IReadOnlyList<Guid> value);
     Task SetSavedSearchesAsync(IReadOnlyList<SavedSearch> value);
     Task SetQuickStepsAsync(IReadOnlyList<QuickStep> value);
+    Task SetHighlightsAsync(IReadOnlyList<MessageHighlight> value);
     Task SetMarkAsReadAsync(string value);
     Task SetAfterRemovalAsync(string value);
     Task SetReceiptsAsync(string value);

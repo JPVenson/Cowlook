@@ -1160,7 +1160,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Bulk operation progress | new | R1.0 | must | 10.3 |
 | Windowed list, skeleton, empty state, coverage notice | must | R1.0 | must | 8.12, 8.14 |
 | Swipe gestures, Jump to | later | after R1 | later | |
-| Conditional formatting | later | after R1 | later | |
+| Conditional formatting | later | **today** | later | `ui-04`, 12.8 |
 | Quick steps | later | **today** | later | 8.15 |
 | Reading pane right, bottom, off with full view | must | R1.0 | must | 3.2, 9.1 |
 | "Pop-out only" position | - | - | omit | |

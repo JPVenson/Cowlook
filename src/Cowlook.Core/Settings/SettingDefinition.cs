@@ -42,6 +42,9 @@ internal sealed record SettingDefinition(string Key, string Default, Func<JsonEl
         step => step is { Name.Length: <= QuickStep.MaxNameLength, Actions.Count: > 0 and <= QuickStep.MaxActions } && !string.IsNullOrWhiteSpace(step.Name)
             && step.Actions.All(action => action is { IsComplete: true }) && !step.Actions.SkipLast(1).Any(action => action.TakesAway));
 
+    /// <summary>Colours for messages in the list. The first one that fits counts.</summary>
+    public static SettingDefinition Highlights(string key, int maximum) => List(key, maximum, CowlookJsonContext.Default.MessageHighlightArray, highlight => highlight.Id, highlight => highlight.IsComplete);
+
     /// <summary>Things with an id, in the order the person gave them.</summary>
     private static SettingDefinition List<T>(string key, int maximum, JsonTypeInfo<T[]> type, Func<T, Guid> idOf, Func<T, bool> isValid) => new(key, "[]", value =>
     {

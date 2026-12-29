@@ -60,7 +60,8 @@ internal sealed class SettingsService(
                     Number(SettingsCatalog.PreviewLines),
                     bool.Parse(Value(SettingsCatalog.SenderFirst)),
                     Value(SettingsCatalog.RowLayout),
-                    bool.Parse(Value(SettingsCatalog.Conversations))),
+                    bool.Parse(Value(SettingsCatalog.Conversations)),
+                    JsonSerializer.Deserialize(Value(SettingsCatalog.Highlights), CowlookJsonContext.Default.MessageHighlightArray)!),
                 new ReadingPaneSettings(Value(SettingsCatalog.ReadingPanePosition)),
                 new ComposeSettings(
                     Number(SettingsCatalog.UndoSeconds),

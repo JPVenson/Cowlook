@@ -21,6 +21,7 @@ public static class SettingsCatalog
     public const string SenderFirst = "mail.list.senderFirst";
     public const string RowLayout = "mail.list.rowLayout";
     public const string Conversations = "mail.list.conversations";
+    public const string Highlights = "mail.list.highlights";
     public const string ReadingPanePosition = "mail.readingPane.position";
     public const string FavouriteFolders = "mail.folders.favourites";
     public const string CollapsedFolders = "mail.folders.collapsed";
@@ -71,6 +72,7 @@ public static class SettingsCatalog
         SettingDefinition.Boolean(SenderFirst, fallback: true),
         SettingDefinition.Choice(RowLayout, "auto", "multiRow"),
         SettingDefinition.Boolean(Conversations, fallback: true),
+        SettingDefinition.Highlights(Highlights, MessageHighlight.MaxCount),
         SettingDefinition.Choice(ReadingPanePosition, "right", "bottom", "hidden"),
         SettingDefinition.Ids(FavouriteFolders, maximum: 30),
         SettingDefinition.Ids(CollapsedFolders, maximum: 500),

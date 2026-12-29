@@ -150,6 +150,10 @@
 .cl-rule-warning .cl-icon { inline-size: 16px; block-size: 16px; margin-block-start: 1px; }
 .cl-rule-buttons { display: flex; }
 .cl-rule-list kbd { align-self: center; padding: 1px 7px; font: 600 12px/1.7 var(--cl-font); border: 1px solid var(--cl-border); border-block-end-width: 2px; border-radius: 4px; background: var(--cl-alt); }
+.cl-highlight-sample { display: inline-block; padding: 2px 10px; border-radius: var(--cl-small); color: var(--cl-swatch-fg); background: var(--cl-swatch-bg-subtle); }
+.cl-highlight-colours { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 14px 8px; padding: 0; border: 0; }
+.cl-highlight-colours legend { margin-block-end: 6px; }
+.cl-highlight-colours label { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--cl-small); color: var(--cl-swatch-fg); background: var(--cl-swatch-bg-subtle); cursor: pointer; }
 .cl-step-form { margin-block-start: 14px; }
 .cl-step-form h2 { margin-block: 18px 8px; }
 .cl-step-action { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-block-end: 8px; }

@@ -93,6 +93,8 @@ public sealed class SettingsPatchTests
     }
 
     [Theory]
+    [InlineData("""{"mail":{"list":{"highlights":[{"id":"01a2b409-7ef6-7305-877e-000000000001","color":"red"}]}}}""", "/mail/list/highlights", "invalid-value")]
+    [InlineData("""{"mail":{"list":{"highlights":[{"id":"01a2b409-7ef6-7305-877e-000000000001","color":"url(x)","from":"ben"}]}}}""", "/mail/list/highlights", "invalid-value")]
     [InlineData("""{"mail":{"list":{"previewLines":3}}}""", "/mail/list/previewLines", "invalid-value")]
     [InlineData("""{"mail":{"list":{"previewLines":-2}}}""", "/mail/list/previewLines", "invalid-value")]
     [InlineData("""{"mail":{"list":{"previewLines":"1"}}}""", "/mail/list/previewLines", "invalid-value")]

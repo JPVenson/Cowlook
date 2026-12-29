@@ -20414,6 +20414,48 @@
                               "null",
                               "boolean"
                             ]
+                          },
+                          "highlights": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "items": {
+                              "required": [
+                                "id",
+                                "color"
+                              ],
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "color": {
+                                  "type": "string"
+                                },
+                                "from": {
+                                  "type": [
+                                    "null",
+                                    "string"
+                                  ]
+                                },
+                                "subject": {
+                                  "type": [
+                                    "null",
+                                    "string"
+                                  ]
+                                },
+                                "isOnlyToMe": {
+                                  "type": "boolean",
+                                  "default": false
+                                },
+                                "isImportant": {
+                                  "type": "boolean",
+                                  "default": false
+                                }
+                              }
+                            }
                           }
                         }
                       },
@@ -28283,6 +28325,15 @@
           "conversations": {
             "type": "boolean",
             "default": true
+          },
+          "highlights": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MessageHighlight"
+            }
           }
         }
       },
@@ -28754,6 +28805,42 @@
                 "$ref": "#/components/schemas/MessageAuthentication"
               }
             ]
+          }
+        }
+      },
+      "MessageHighlight": {
+        "required": [
+          "id",
+          "color"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "color": {
+            "type": "string"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subject": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isOnlyToMe": {
+            "type": "boolean",
+            "default": false
+          },
+          "isImportant": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

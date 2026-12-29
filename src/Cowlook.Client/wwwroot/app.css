@@ -211,6 +211,8 @@ body { margin: 0; }
 .cl-row-child:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .cl-row-child .cl-row-actions { inset-block: 1px; align-items: center; }
 .cl-draft-mark { color: var(--cl-danger); }
+.cl-rows .cl-row[data-cl-swatch] { background: color-mix(in srgb, var(--cl-swatch-bg-subtle) 45%, var(--cl-surface)); }
+.cl-rows .cl-row[data-cl-swatch] :is(.cl-sender, .cl-subject) { color: var(--cl-swatch-fg); }
 .cl-rows .cl-row[aria-current] { background: var(--cl-selected); }
 .cl-rows .cl-row.cl-unread { border-inline-start-color: var(--cl-accent); }
 .cl-avatar {

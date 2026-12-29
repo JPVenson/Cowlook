@@ -949,6 +949,31 @@ async function checkQuickSteps(page, screenshot) {
     await deleteForGood(page, "Smoke step");
 }
 
+async function checkHighlights(page, screenshot) {
+    const add = async (fields, colour) => {
+        await command(page, "settings.highlight.new").click();
+        for (const [field, value] of Object.entries(fields)) await page.locator(`.cl-step-form [data-cl-field="${field}"]`).fill(value);
+        await page.locator(`.cl-highlight-colours input[value="${colour}"]`).check();
+        await command(page, "settings.highlight.save").click();
+        await page.locator(`[data-cl-highlight="${colour}"]`).waitFor();
+    };
+    await openSettings(page, "mail", "highlights");
+    await add({from: "Studio"}, "purple");
+    await add({subject: "harbour"}, "green");
+    await screenshot("highlights");
+    await command(page, "settings.close").click();
+    await page.locator('.cl-row[data-cl-swatch="purple"]', {hasText: "Studio team"}).waitFor();
+    await page.locator('.cl-row[data-cl-swatch="green"]', {hasText: "Harbour project"}).waitFor();
+    assert.equal(await row(page, "Lunch on Friday").getAttribute("data-cl-swatch"), null);
+
+    // Every picture is checked for its contrast, so the colours have to be readable in both themes.
+    await screenshot("highlighted");
+    await call(page, "PATCH", "settings", {appearance: {theme: "dark"}});
+    await page.reload();
+    await page.locator('.cl-row[data-cl-swatch="green"]', {hasText: "Harbour project"}).waitFor();
+    await screenshot("highlighted-dark");
+}
+
 async function checkSplitView(page, screenshot) {
     const name = `Beside ${Date.now()}`, title = `Smoke ${name}`, day = "2027-06-15";
     const isMine = calendar => calendar.name.startsWith("Beside ");
@@ -2019,7 +2044,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
+            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),

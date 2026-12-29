@@ -37,6 +37,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public IReadOnlyList<Guid> FavouriteFolders => _values.Mail.Folders.Favourites;
     public IReadOnlyList<SavedSearch> SavedSearches => _values.Mail.Folders.Searches;
     public IReadOnlyList<QuickStep> QuickSteps => _values.Mail.QuickSteps;
+    public IReadOnlyList<MessageHighlight> Highlights => _values.Mail.List.Highlights ?? [];
     public IReadOnlyList<Guid> CollapsedFolders => _values.Mail.Folders.Collapsed;
     public string MarkAsRead => _values.Mail.Reading.MarkAsRead;
     public string AfterRemoval => _values.Mail.Reading.AfterRemoval;
@@ -68,6 +69,8 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public Task SetReadingPositionAsync(string value) => SaveAsync(new(Mail: new(ReadingPane: new(value))));
     public Task SetDesktopNotificationsAsync(bool value) => SaveAsync(new(General: new(DesktopNotifications: value)));
     public Task SetSavedSearchesAsync(IReadOnlyList<SavedSearch> value) => SaveFoldersAsync(new(Searches: value));
+    public Task SetHighlightsAsync(IReadOnlyList<MessageHighlight> value) => SaveListAsync(new(Highlights: value));
+
     public Task SetQuickStepsAsync(IReadOnlyList<QuickStep> value)
     {
         // Shown at once, like the folders.

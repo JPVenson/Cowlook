@@ -25,6 +25,7 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Encrypted mail.** Add your key once under **Settings > Mail > Signing and encryption**: a `.p12` file for S/MIME, or an OpenPGP key, which you can also make there. When you open an encrypted message, cowlook asks for the passphrase. Write it down somewhere safe, because nobody can recover it. For signed mail cowlook says whose key it was and whether anybody vouches for it.
 - **Write encrypted.** With a key of your own, a new message has **Encrypt** and **Sign**. cowlook needs a public key of everybody you write to. If somebody has sent you a signed message, it often brings the key along, and **Add the key** keeps it. Give your own with **Save public key** in the settings. The subject always stays readable.
 - **Do several things at once.** Make a **quick step** under **Settings > Mail > Quick steps**, for example "mark as read, categorize, move to Projects". It is then in the menu with the lightning in the command bar, and the first nine have the keys **Ctrl+Shift+1** to **9**. **Undo** takes the whole step back.
+- **Give important mail a colour.** Under **Settings > Mail > Conditional formatting** you choose a colour for messages by their sender or subject, for those sent only to you, or for those marked as important.
 - **Clean up.** **Sweep** moves or deletes everything from one sender, now or whenever something new arrives.
 
 ## Rules, automatic replies, forwarding

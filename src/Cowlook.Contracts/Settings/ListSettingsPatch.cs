@@ -6,4 +6,5 @@ public sealed record ListSettingsPatch(
     int? PreviewLines = null,
     bool? SenderFirst = null,
     string? RowLayout = null,
-    bool? Conversations = null);
+    bool? Conversations = null,
+    IReadOnlyList<MessageHighlight>? Highlights = null);

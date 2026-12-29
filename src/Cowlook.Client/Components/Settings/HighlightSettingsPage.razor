@@ -1,0 +1,51 @@
+<section class="cl-settings-page">
+    <h1>@Text["Highlights"]</h1>
+    <p class="cl-settings-lede">@Text["Highlights.lede"]</p>
+    @if (Settings.Highlights.Count > 0)
+    {
+        <ol class="cl-rule-list">
+            @foreach (var (index, highlight) in Settings.Highlights.Index())
+            {
+                var words = Describe(highlight);
+                <li @key="highlight.Id" data-cl-highlight="@highlight.Color">
+                    <div class="cl-rule-text"><strong class="cl-highlight-sample" data-cl-swatch="@highlight.Color">@words</strong></div>
+                    <div class="cl-rule-buttons">
+                        <button type="button" class="cl-icon-button cl-up" data-cl-command="settings.highlight.up" disabled="@(index == 0)" title="@Text["MoveUp"]" aria-label="@($"{Text["MoveUp"]}: {words}")" @onclick="() => MoveAsync(index, -1)"><Icon Name="chevron" /></button>
+                        <button type="button" class="cl-icon-button cl-down" data-cl-command="settings.highlight.down" disabled="@(index == Settings.Highlights.Count - 1)" title="@Text["MoveDown"]" aria-label="@($"{Text["MoveDown"]}: {words}")" @onclick="() => MoveAsync(index, 1)"><Icon Name="chevron" /></button>
+                        <button type="button" class="cl-icon-button" data-cl-command="settings.highlight.edit" title="@Text["QuickSteps.edit"]" aria-label="@($"{Text["QuickSteps.edit"]}: {words}")" @onclick="() => Edit(highlight)"><Icon Name="compose" /></button>
+                        <button type="button" class="cl-icon-button" data-cl-command="settings.highlight.delete" title="@Text["Delete"]" aria-label="@($"{Text["Delete"]}: {words}")" @onclick="() => DeleteAsync(highlight)"><Icon Name="trash" /></button>
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+    @if (edited is null)
+    {
+        <p><button type="button" class="cl-primary" data-cl-command="settings.highlight.new" disabled="@(Settings.Highlights.Count >= MessageHighlight.MaxCount)" @onclick="() => Edit(new(Guid.CreateVersion7(), MessageHighlight.Colors[Settings.Highlights.Count % MessageHighlight.Colors.Count]))"><Icon Name="add" /> @Text["Highlights.new"]</button></p>
+    }
+    else
+    {
+        <form class="cl-step-form" novalidate @onsubmit="SaveAsync" @onsubmit:preventDefault>
+            <label class="cl-field"><span>@Text["Highlights.from"]</span><input class="cl-input" data-cl-field="from" maxlength="@MessageHighlight.MaxTextLength" autocomplete="off" @bind="from" @bind:event="oninput" @bind:after="Note" @ref="firstField" /></label>
+            <label class="cl-field"><span>@Text["Highlights.subject"]</span><input class="cl-input" data-cl-field="subject" maxlength="@MessageHighlight.MaxTextLength" autocomplete="off" @bind="subject" @bind:event="oninput" @bind:after="Note" /></label>
+            <label class="cl-check"><input type="checkbox" data-cl-field="onlyToMe" @bind="isOnlyToMe" @bind:after="Note" />@Text["Highlights.onlyToMe"]</label>
+            <label class="cl-check"><input type="checkbox" data-cl-field="important" @bind="isImportant" @bind:after="Note" />@Text["Highlights.important"]</label>
+            <fieldset class="cl-highlight-colours">
+                <legend>@Text["Highlights.colour"]</legend>
+                @foreach (var key in MessageHighlight.Colors)
+                {
+                    <label data-cl-swatch="@key"><input type="radio" name="highlight-colour" value="@key" checked="@(colour == key)" @onchange="() => Choose(key)" /><span>@Text[$"Highlights.{key}"]</span></label>
+                }
+            </fieldset>
+            <p class="cl-hint">@Text["Highlights.hint"]</p>
+            <div class="cl-form-footer">
+                <button type="submit" class="cl-primary" data-cl-command="settings.highlight.save" disabled="@(!Current.IsComplete)">@Text["Save"]</button>
+                <button type="button" data-cl-command="settings.highlight.cancel" @onclick="Close">@Text["Cancel"]</button>
+            </div>
+        </form>
+    }
+    @if (Settings.HasWriteError)
+    {
+        <p role="alert">@Text["UpdateError"]</p>
+    }
+</section>
