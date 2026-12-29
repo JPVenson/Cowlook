@@ -23,6 +23,9 @@ public static class SharePresets
     public const string Full = "full";
 
     public static readonly IReadOnlyList<string> OfCalendars = [Busy, Read, Edit, EditAll];
+
+    /// <summary>When somebody is busy says nothing about a list of tasks, and nobody marks a task as private here.</summary>
+    public static readonly IReadOnlyList<string> OfLists = [Read, Edit];
     public static readonly IReadOnlyList<string> OfFolders = [Reader, Editor, Full];
     public static readonly IReadOnlyList<string> OfBooks = [Read, Edit];
 

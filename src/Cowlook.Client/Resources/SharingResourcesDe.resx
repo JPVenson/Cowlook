@@ -114,4 +114,12 @@ ich habe mein Adressbuch „{0}“ mit Ihnen geteilt. Dieser Link fügt es zu Ih
   <data name="Share.contacts.edit" xml:space="preserve"><value>Kontakte ändern</value></data>
   <data name="Share.contacts.create" xml:space="preserve"><value>Kontakte hinzufügen</value></data>
   <data name="Share.contacts.delete" xml:space="preserve"><value>Kontakte löschen</value></data>
+  <data name="Share.list.read" xml:space="preserve"><value>Aufgaben sehen</value></data>
+  <data name="Share.list.edit" xml:space="preserve"><value>Aufgaben sehen und ändern</value></data>
+  <data name="Share.list.people" xml:space="preserve"><value>Geteilt mit {0}.</value></data>
+  <data name="Share.list.morePeople" xml:space="preserve"><value>Geteilt mit {0} und {1} weiteren.</value></data>
+  <data name="Share.list.everybodyReads" xml:space="preserve"><value>Alle auf diesem Mailserver können diese Liste sehen.</value></data>
+  <data name="Share.list.everybodyWrites" xml:space="preserve"><value>Alle auf diesem Mailserver können diese Liste ändern.</value></data>
+  <data name="Share.list.nobody" xml:space="preserve"><value>Nur Sie können diese Liste sehen.</value></data>
+  <data name="Share.notHere" xml:space="preserve"><value>Teilen… (dieser Kalenderserver kann das nicht)</value></data>
 </root>

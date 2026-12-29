@@ -20,11 +20,19 @@
             {
                 <p>@Greeting · @Tasks.Today.ToString(Text.IsGerman ? "dddd, d. MMMM" : "dddd, d MMMM", Text.Culture)</p>
             }
-            else if (Tasks is { Search.Length: 0, List.Owner: { } owner })
+            else if (Tasks is { Search.Length: 0, List: { Owner: { } owner } theirs })
             {
-                <p>@Text.Format("Todo.SharedBy", owner)</p>
+                <p>@Text.Format("Todo.SharedBy", owner)@(theirs.CanWrite ? "" : $" · {Text["Todo.OnlyReading"]}")</p>
+            }
+            else if (Tasks is { Search.Length: 0, List: { CanShare: true } own })
+            {
+                <ListSharing CalendarId="own.CalendarId" Version="SharingVersion" />
             }
         </div>
+        @if (Tasks is { Search.Length: 0, List: { CanShare: true } open })
+        {
+            <button class="cl-icon-button cl-task-suggest" data-cl-command="tasks.share" title="@Text["Share.menu"]" @onclick="() => Shared.InvokeAsync(open)"><Icon Name="people" /><span>@Text["Share.add"]</span></button>
+        }
         @if (IsMyDay)
         {
             <button class="cl-icon-button cl-task-suggest" data-cl-command="tasks.suggestions" aria-expanded="@(ShowsSuggestions ? "true" : "false")" title="@Text["Todo.Suggestions"]" @onclick="SuggestionsToggled">

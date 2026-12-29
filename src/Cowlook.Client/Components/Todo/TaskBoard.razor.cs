@@ -33,6 +33,12 @@ public sealed partial class TaskBoard : IDisposable
     [Parameter] public bool ShowsSuggestions { get; set; }
     [Parameter] public EventCallback SuggestionsToggled { get; set; }
     [Parameter] public EventCallback<TaskSummary> Opened { get; set; }
+
+    /// <summary>Somebody wants to share the open list.</summary>
+    [Parameter] public EventCallback<TaskListSummary> Shared { get; set; }
+
+    /// <summary>Grows when somebody has changed who has access to a list.</summary>
+    [Parameter] public int SharingVersion { get; set; }
     [Parameter] public EventCallback<TaskSummary> DragStarted { get; set; }
 
     private bool IsMyDay => Tasks.Place == TaskPlace.MyDay && Tasks.Search.Length == 0;

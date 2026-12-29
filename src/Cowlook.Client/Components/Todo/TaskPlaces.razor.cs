@@ -60,7 +60,10 @@ public sealed partial class TaskPlaces : IDisposable
         new("tasks.list.rename", Text["Todo.RenameList"], () => Ask(new(Text["Todo.RenameList"], Text["Save"], list.Name, name => Tasks.ChangeListAsync(list.CalendarId, new(Name: name)))), "compose"),
         new("tasks.list.default", Text[list.IsDefault ? "Todo.IsDefaultList" : "Todo.DefaultList"], () => Tasks.ChangeListAsync(list.CalendarId, new(IsDefaultTaskList: true)),
             IsChecked: list.IsDefault, IsDisabled: list.IsDefault || !list.CanWrite),
-        .. list.CanShare ? [new MenuItem("tasks.list.share", Text["Share.menu"], () => Shared.InvokeAsync(list), "people")] : Array.Empty<MenuItem>(),
+        .. list.CanShare ? [new MenuItem("tasks.list.share", Text["Share.menu"], () => Shared.InvokeAsync(list), "people")]
+
+            // Whoever looks for it learns why it is not there. It depends on the server and not on the list.
+            : list.Owner is null && Tasks.SharingAccount is null ? [new MenuItem("tasks.list.share", Text["Share.notHere"], () => Task.CompletedTask, "people", IsDisabled: true)] : Array.Empty<MenuItem>(),
         list.CanLeave ? new("tasks.list.leave", Text["Share.leave"], () => LeaveAsync(list), "trash")
             : new("tasks.list.delete", Text["Todo.DeleteList"], () => DeleteAsync(list), "trash", IsDisabled: !list.CanManage),
         .. TaskColours.All.Select((colour, index) => new MenuItem($"tasks.list.colour.{colour.Key}", Text[$"Todo.Colour.{colour.Key}"],

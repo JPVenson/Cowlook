@@ -14,6 +14,7 @@ public sealed partial class TasksPage : IDisposable
 {
     private bool showsPlaces, showsSuggestions, opensShared;
     private TaskListSummary? sharedList;
+    private int sharingVersion;
     private string? colleague;
     private TaskSummary? dragged;
     private TaskBoard? board;
@@ -143,7 +144,7 @@ public sealed partial class TasksPage : IDisposable
 
     private void OpenShared(string? owner) => (showsPlaces, opensShared, colleague) = (false, Tasks.SharingAccount is not null, owner);
 
-    private void CloseSharing() => (sharedList, opensShared, colleague) = (null, false, null);
+    private void CloseSharing() => (sharedList, opensShared, colleague, sharingVersion) = (null, false, null, sharingVersion + 1);
 
     private void ClosePlaces()
     {

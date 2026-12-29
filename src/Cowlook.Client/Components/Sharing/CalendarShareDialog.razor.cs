@@ -18,6 +18,10 @@ public sealed partial class CalendarShareDialog
 
     private string Title => Text.Format("Share.title", Name);
 
+    private IReadOnlyList<string> Presets => IsList ? SharePresets.OfLists : SharePresets.OfCalendars;
+
+    private string NameOfPreset(string preset) => Text[IsList && SharePresets.OfLists.Contains(preset) ? $"Share.list.{preset}" : $"Share.calendar.{preset}"];
+
     /// <summary>Opens the dialog in which the colleague adds it.</summary>
     private string Link => $"{Navigation.BaseUri}{(IsList ? "tasks" : "calendar")}?share={Uri.EscapeDataString(Session.MailboxAddress)}";
 

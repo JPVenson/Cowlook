@@ -6,9 +6,9 @@
         <RecipientField Name="share" Label="@Text["Share.with"]" People="People" PeopleChanged="chosen => People = chosen" @ref="Field" />
         <div>
             <select data-cl-field="level" aria-label="@Text["Share.may"]" @bind="preset">
-                @foreach (var choice in SharePresets.OfCalendars)
+                @foreach (var choice in Presets)
                 {
-                    <option value="@choice">@Text[$"Share.calendar.{choice}"]</option>
+                    <option value="@choice">@NameOfPreset(choice)</option>
                 }
             </select>
             <button type="button" class="cl-primary" data-cl-command="share.add" @onclick="AddAsync">@Text["Share.add"]</button>
@@ -37,9 +37,9 @@
                     </span>
                     <select data-cl-field="shareLevel" aria-label="@Text.Format("Share.mayOf", NameOf(share))" value="@SharePresets.Of(share)" @onchange="args => ChooseAsync(share, args.Value as string)">
                         <option value="none">@Text["Share.calendar.none"]</option>
-                        @foreach (var choice in SharePresets.OfCalendars)
+                        @foreach (var choice in SharePresets.OfCalendars.Where(choice => Presets.Contains(choice) || choice == SharePresets.Of(share)))
                         {
-                            <option value="@choice">@Text[$"Share.calendar.{choice}"]</option>
+                            <option value="@choice">@NameOfPreset(choice)</option>
                         }
                         <option value="custom">@Text["Share.custom"]</option>
                     </select>

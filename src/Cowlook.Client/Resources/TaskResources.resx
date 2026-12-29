@@ -214,4 +214,5 @@
   <data name="Todo.FromMail.From" xml:space="preserve"><value>From: {0}</value></data>
   <data name="Todo.FromMail.Date" xml:space="preserve"><value>Received: {0}</value></data>
   <data name="Todo.FromMail.Subject" xml:space="preserve"><value>Subject: {0}</value></data>
+  <data name="Todo.OnlyReading" xml:space="preserve"><value>you can only read it</value></data>
 </root>

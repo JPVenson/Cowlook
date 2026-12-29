@@ -1173,9 +1173,65 @@ async function checkTasks(page, screenshot) {
     await inOrder(third, second, first, "Beta");
     await list.hover();
     await list.locator('[data-cl-command="tasks.list.menu"]').click();
+
+    // The calendar server of the development environment lets nobody share, and the menu says so.
+    assert.equal(await command(page, "tasks.list.share").isDisabled(), true);
+    assert.equal(await page.locator('[data-cl-command="tasks.share"], [data-cl-shared]').count(), 0);
     await command(page, "tasks.list.delete").click();
     await command(page, "dialog.confirm").click();
     await list.waitFor({state: "detached"});
+    await command(page, "module.mail").click();
+}
+
+// Who can see a list stands below its title and follows the dialog. Only mailcow can share one, so its answers are made up here;
+// RigTests ask the real one.
+async function checkListSharing(page, screenshot) {
+    const colleague = "bob@example.test";
+    const shared = kind => page.locator(`.cl-task-header [data-cl-shared="${kind}"]`);
+    const everybody = {person: "everybody", kind: "everybody", name: null, normal: "read", private: "busy", confidential: "busy", canCreate: false, canDelete: false};
+    let shares = [everybody], requests = [];
+    const known = await call(page, "GET", `task-lists?today=${new Date().toISOString().slice(0, 10)}`);
+    const sources = await call(page, "GET", "calendars");
+    known.items.forEach(item => item.canShare = true);
+    sources.accounts.forEach(account => account.canOpenShared = true);
+    const lists = "**/api/v1/task-lists?*", calendars = "**/api/v1/calendars", sharing = "**/api/v1/calendars/*/sharing*";
+    await page.route(lists, route => route.fulfill({json: known}));
+    await page.route(calendars, route => route.fulfill({json: sources}));
+    await page.route(sharing, route => {
+        if (route.request().method() === "PUT") {
+            const request = route.request().postDataJSON();
+            requests.push(request);
+            const person = request.person === everybody.person ? everybody : {kind: "person", name: "Bob Example"};
+            shares = [...shares.filter(share => share.person !== request.person), {...person, ...request}];
+        }
+        return route.fulfill({json: {items: shares}});
+    });
+    try {
+        await command(page, "module.tasks").click();
+        await page.reload();
+        await command(page, "tasks.list.open").click();
+        await shared("everybody").waitFor();
+        await command(page, "tasks.share").click();
+        const line = page.locator(`[data-cl-share="${colleague}"]`);
+        await page.locator('[data-cl-share="everybody"]').waitFor();
+        assert.deepEqual(await page.locator('.cl-share-add [data-cl-field="level"] option').evaluateAll(all => all.map(option => option.value)), ["read", "edit"]);
+        await page.locator("#cl-share").fill(colleague);
+        await page.locator('.cl-share-add [data-cl-field="level"]').selectOption("edit");
+        await command(page, "share.add").click();
+        await line.waitFor();
+        assert.equal(await line.locator('[data-cl-field="shareLevel"]').inputValue(), "edit");
+        await page.locator('[data-cl-share="everybody"] [data-cl-field="shareLevel"]').selectOption("none");
+        await page.waitForFunction(() => document.querySelector('[data-cl-share="everybody"] select').value === "none"
+            && document.querySelector(".cl-share-dialog").getAttribute("aria-busy") === "false");
+        await screenshot("list-sharing");
+        await command(page, "dialog.cancel").click();
+        await shared("people").filter({hasText: "Bob Example"}).waitFor();
+        assert.deepEqual(requests.map(({person, normal, canCreate, canDelete}) => [person, normal, canCreate, canDelete]),
+            [[colleague, "write", true, true], ["everybody", "none", false, false]]);
+        await screenshot("list-shared");
+    } finally {
+        for (const address of [lists, calendars, sharing]) await page.unroute(address);
+    }
     await command(page, "module.mail").click();
 }
 
@@ -1626,7 +1682,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot),
+            "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

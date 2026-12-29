@@ -114,4 +114,12 @@ I have shared my address book “{0}” with you. This link adds it to yours:
   <data name="Share.contacts.edit" xml:space="preserve"><value>Change contacts</value></data>
   <data name="Share.contacts.create" xml:space="preserve"><value>Add contacts</value></data>
   <data name="Share.contacts.delete" xml:space="preserve"><value>Delete contacts</value></data>
+  <data name="Share.list.read" xml:space="preserve"><value>See the tasks</value></data>
+  <data name="Share.list.edit" xml:space="preserve"><value>See and change the tasks</value></data>
+  <data name="Share.list.people" xml:space="preserve"><value>Shared with {0}.</value></data>
+  <data name="Share.list.morePeople" xml:space="preserve"><value>Shared with {0} and {1} more.</value></data>
+  <data name="Share.list.everybodyReads" xml:space="preserve"><value>Everybody at this mail server can see this list.</value></data>
+  <data name="Share.list.everybodyWrites" xml:space="preserve"><value>Everybody at this mail server can change this list.</value></data>
+  <data name="Share.list.nobody" xml:space="preserve"><value>Only you can see this list.</value></data>
+  <data name="Share.notHere" xml:space="preserve"><value>Share… (this calendar server cannot)</value></data>
 </root>

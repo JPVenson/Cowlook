@@ -21,7 +21,7 @@
     }
     else
     {
-        <TaskBoard ShowsSuggestions="showsSuggestions" SuggestionsToggled="ToggleSuggestions" Opened="OpenAsync" DragStarted="task => dragged = task" @ref="board"><LeadingContent>@PlacesButton</LeadingContent></TaskBoard>
+        <TaskBoard ShowsSuggestions="showsSuggestions" SuggestionsToggled="ToggleSuggestions" Opened="OpenAsync" Shared="ShareList" SharingVersion="sharingVersion" DragStarted="task => dragged = task" @ref="board"><LeadingContent>@PlacesButton</LeadingContent></TaskBoard>
     }
     @if (Tasks.Selected is { } detail)
     {

@@ -1,0 +1,4 @@
+@if (Summary is { } summary)
+{
+    <p data-cl-shared="@(IsForEverybody ? "everybody" : People.Count > 0 ? "people" : "nobody")">@summary</p>
+}
