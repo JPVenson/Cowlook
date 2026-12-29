@@ -503,6 +503,7 @@ Every rule shows a sentence generated on the client from the model. The generato
 - Each condition type and each action type has one complete clause as a RESX resource with placeholders. Clauses are never assembled word by word.
 - Values are quoted. Several values in one condition are joined with the localised "or"; conditions with "and" (all must match) or "or" (any may match); actions with commas and a final "and".
 - Folder ids are resolved to current folder names; a missing folder reads "a folder that no longer exists".
+- **Today** more than six values of a condition become the first five and "35 more". The rule for ignored conversations (`ui-02`, 8.15), whose values are ids nobody can read, says "If the message belongs to a conversation you ignore".
 - The sentence is also the accessible description of the row.
 
 | Rule | Sentence (English) |

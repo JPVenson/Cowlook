@@ -1,3 +1,4 @@
+using Cowlook.Client.Core.Services;
 using Cowlook.Contracts;
 
 namespace Cowlook.Client.Services;
@@ -6,10 +7,13 @@ namespace Cowlook.Client.Services;
 /// <param name="folderName">Name of a folder, or null if it does not exist any more.</param>
 internal sealed class RuleText(MailText text, Func<Guid, string?> folderName)
 {
+    /// <summary>A rule that grows by itself can have hundreds. The editor shows them all.</summary>
+    private const int MostValues = 5;
+
     public string Describe(RuleEntry rule)
     {
         var isEvery = rule.Conditions is [{ Type: RuleConditionTypes.All }];
-        var when = isEvery ? text["Say.every"] : text.Format("Say.if", Join(rule.Conditions.Select(Say), text[rule.Match == "any" ? "Say.or" : "Say.and"]));
+        var when = isEvery ? text["Say.every"] : FilingRules.Ignores(rule) ? text.Format("Say.if", text["Say.ignored"]) : text.Format("Say.if", Join(rule.Conditions.Select(Say), text[rule.Match == "any" ? "Say.or" : "Say.and"]));
         if (rule.Exceptions.Count > 0)
         {
             when = text.Format("Say.unless", when, Join(rule.Exceptions.Select(Say), text["Say.or"]));
@@ -30,9 +34,11 @@ internal sealed class RuleText(MailText text, Func<Guid, string?> folderName)
             ? [text.Size(condition.MinBytes ?? 0), text.Size(condition.MaxBytes ?? 0)]
             : [Values(condition), condition.Name]);
 
-    private string Values(RuleCondition condition) => condition.Addresses is { } addresses
-        ? Join(addresses, text["Say.or"], isList: true)
-        : Join((condition.Values ?? []).Select(value => text.Format("Say.quote", value)), text["Say.or"], isList: true);
+    private string Values(RuleCondition condition)
+    {
+        var all = condition.Addresses ?? [.. (condition.Values ?? []).Select(value => text.Format("Say.quote", value))];
+        return Join(all.Count <= MostValues + 1 ? all : all.Take(MostValues).Append(text.Format("Say.more", all.Count - MostValues)), text["Say.or"], isList: true);
+    }
 
     private string Say(RuleAction action) => text.Format($"Say.{action.Type}", action.Type is RuleActionTypes.RedirectTo
         ? Join(action.Recipients ?? [], text["Say.and"], isList: true)

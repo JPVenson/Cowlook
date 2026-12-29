@@ -6,7 +6,7 @@ namespace Cowlook.Client.Core.Services;
 /// The rules cowlook makes when somebody ignores a conversation or always moves the mail of a sender. They are known by what they do and not by
 /// their name, which the person can change.
 /// </summary>
-internal static class FilingRules
+public static class FilingRules
 {
     /// <summary>Of ids of messages. Every new message is compared with all of them, so the oldest ones are given up.</summary>
     public const int MostIds = 500;

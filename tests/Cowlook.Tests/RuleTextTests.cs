@@ -39,6 +39,17 @@ public sealed partial class RuleTextTests
     }
 
     [Fact]
+    public void Rules_that_grow_by_themselves_stay_readable()
+    {
+        var ignored = new RuleEntry("Ignored", true, "any", [new("header", Values: ["a@x", "b@x"], Name: "References"), new("header", Values: ["a@x", "b@x"], Name: "In-Reply-To")], [], [new("delete")], StopProcessing: true);
+        Assert.Equal("If the message belongs to a conversation you ignore: delete it and stop processing more rules.", Describe("en", ignored));
+        Assert.StartsWith("Wenn die Nachricht zu einer Unterhaltung gehört, die Sie ignorieren: ", Describe("de", ignored), StringComparison.Ordinal);
+
+        var blocked = new RuleEntry("Blocked", true, "all", [new("from", Addresses: [.. Enumerable.Range(1, 40).Select(number => $"{number}@x.example")])], [], [new("markAsJunk")], StopProcessing: false);
+        Assert.StartsWith("If the message is from 1@x.example, 2@x.example, 3@x.example, 4@x.example, 5@x.example or 35 more: ", Describe("en", blocked), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Every_choice_of_the_model_has_words_and_every_word_exists_twice()
     {
         // Whatever the model can do is in the menus of the editor, and each entry of them leads back to its type.

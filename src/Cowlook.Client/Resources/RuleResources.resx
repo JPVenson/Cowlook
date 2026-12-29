@@ -279,4 +279,6 @@
   <data name="RuleRunStopped" xml:space="preserve"><value>Stopped after {0:N0} of {1:N0} messages.</value></data>
   <data name="RuleRunFailed" xml:space="preserve"><value>The messages cannot be searched right now. Choose the folder again to try once more.</value></data>
   <data name="RuleRunBroken" xml:space="preserve"><value>The mail server stopped answering. What was done stays done; run the rule again for the rest.</value></data>
+  <data name="Say.ignored" xml:space="preserve"><value>the message belongs to a conversation you ignore</value></data>
+  <data name="Say.more" xml:space="preserve"><value>{0} more</value></data>
 </root>
