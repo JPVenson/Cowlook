@@ -47,5 +47,5 @@ public sealed partial class SearchForm
         After = after is { } first ? new DateTimeOffset(first) : null, Before = before is { } last ? new DateTimeOffset(last) : null,
         MinSize = megabytes == 0 ? null : megabytes * Megabyte,
         HasAttachments = hasAttachments ? true : null, IsUnread = isUnread ? true : original.IsUnread == false ? false : null, IsFlagged = isFlagged ? true : null
-    }, Text.IsGerman));
+    }, Text.IsGerman, Search));
 }

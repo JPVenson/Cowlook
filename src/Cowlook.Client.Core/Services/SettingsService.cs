@@ -8,7 +8,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
 {
     // Shown until the bootstrap call has answered.
     private ViewSettings _values = new(new("system"), new("auto"),
-        new(new("cozy", "senderImage", PreviewLines: 1, SenderFirst: true, "auto"), new("right"), new(5, AlwaysShowBcc: false, RemindOfAttachments: true), new([], []),
+        new(new("cozy", "senderImage", PreviewLines: 1, SenderFirst: true, "auto"), new("right"), new(5, AlwaysShowBcc: false, RemindOfAttachments: true), new([], [], []),
             new("immediately", "next"), new(0, 0, 0)),
         new("auto", ["monday", "tuesday", "wednesday", "thursday", "friday"], new("08:00", "17:00"), 30, 15, ShowDeclined: false, ShowWeekNumbers: false), new());
     private string? _etag;
@@ -35,6 +35,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public string ReadingPosition => _values.Mail.ReadingPane.Position;
     public bool DesktopNotifications => _values.General.DesktopNotifications;
     public IReadOnlyList<Guid> FavouriteFolders => _values.Mail.Folders.Favourites;
+    public IReadOnlyList<SavedSearch> SavedSearches => _values.Mail.Folders.Searches;
     public IReadOnlyList<Guid> CollapsedFolders => _values.Mail.Folders.Collapsed;
     public string MarkAsRead => _values.Mail.Reading.MarkAsRead;
     public string AfterRemoval => _values.Mail.Reading.AfterRemoval;
@@ -65,6 +66,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public Task SetLanguageAsync(string value) => SaveAsync(new(General: new(Language: value)));
     public Task SetReadingPositionAsync(string value) => SaveAsync(new(Mail: new(ReadingPane: new(value))));
     public Task SetDesktopNotificationsAsync(bool value) => SaveAsync(new(General: new(DesktopNotifications: value)));
+    public Task SetSavedSearchesAsync(IReadOnlyList<SavedSearch> value) => SaveFoldersAsync(new(Searches: value));
     public Task SetFavouriteFoldersAsync(IReadOnlyList<Guid> value) => SaveFoldersAsync(new(Favourites: value));
     public Task SetCollapsedFoldersAsync(IReadOnlyList<Guid> value) => SaveFoldersAsync(new(Collapsed: value));
     public Task SetMarkAsReadAsync(string value) => SaveAsync(new(Mail: new(Reading: new(MarkAsRead: value))));
@@ -111,7 +113,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     private async Task SaveFoldersAsync(FolderSettingsPatch folders)
     {
         // Shown at once. If it cannot be saved, the next start shows the old state, which does no harm.
-        _values = _values with { Mail = _values.Mail with { Folders = new(folders.Favourites ?? FavouriteFolders, folders.Collapsed ?? CollapsedFolders) } };
+        _values = _values with { Mail = _values.Mail with { Folders = new(folders.Favourites ?? FavouriteFolders, folders.Collapsed ?? CollapsedFolders, folders.Searches ?? SavedSearches) } };
         Changed?.Invoke();
         await SaveAsync(new(Mail: new(Folders: folders)));
     }

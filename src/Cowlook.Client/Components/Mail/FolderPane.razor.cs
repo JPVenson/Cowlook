@@ -20,6 +20,8 @@ public sealed partial class FolderPane : IDisposable
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
     [Parameter] public EventCallback<Guid> Select { get; set; }
 
+    [Parameter] public EventCallback<SavedSearch> SearchSelected { get; set; }
+
     /// <summary>Messages were dropped on this folder.</summary>
     [Parameter] public EventCallback<Guid> Dropped { get; set; }
     [Parameter] public EventCallback OutboxOpened { get; set; }
@@ -42,6 +44,10 @@ public sealed partial class FolderPane : IDisposable
     /// <summary>The accounts below each other (Q51), each with its lines. Whoever has one account sees no heading for it.</summary>
     private IReadOnlyList<(AccountSummary? Account, IReadOnlyList<(FolderSummary Folder, int Depth, bool HasChildren)> Folders)> Sections => !Accounts.HasSeveral ? [(null, [.. LinesOf(Mail.Folders)])]
         : [.. Accounts.Accounts.Select(account => ((AccountSummary?)account, (IReadOnlyList<(FolderSummary, int, bool)>)(IsClosed(account) ? [] : [.. LinesOf([.. Mail.Folders.Where(folder => folder.AccountId == account.Id)])])))];
+
+    private SavedSearch? OpenSearch => Settings.SavedSearches.FirstOrDefault(search => Mail.View.Shows(search, Mail.Folder?.Id));
+
+    private bool IsOpen(FolderSummary folder) => folder.Id == Mail.Folder?.Id && OpenSearch is null;
 
     private bool IsClosed(AccountSummary account) => Settings.CollapsedFolders.Contains(account.Id);
 
@@ -136,6 +142,27 @@ public sealed partial class FolderPane : IDisposable
         new("folder.favourite.up", Text["MoveUp"], () => MoveFavouriteAsync(folder.Id, -1), IsDisabled: folder.Id == Favourites[0].Id, StartsGroup: true),
         new("folder.favourite.down", Text["MoveDown"], () => MoveFavouriteAsync(folder.Id, 1), IsDisabled: folder.Id == Favourites[^1].Id)
     ];
+
+    private IReadOnlyList<MenuItem> ItemsOf(SavedSearch search) =>
+    [
+        new("savedSearch.rename", Text["Rename"], () => Ask(new(Text["Rename"], null, Text["Save"], true, search.Name, name => ReplaceAsync(search, search with { Name = name }))), "compose"),
+        new("savedSearch.replace", Text["SavedSearch.replace"], () => ReplaceAsync(search, search with { Search = Mail.View.ToSearch(Text.IsGerman), FolderId = Mail.View.IsEverywhere ? null : Mail.Folder?.Id }),
+            "search", IsDisabled: !Mail.View.IsSearch || search == OpenSearch),
+        new("savedSearch.up", Text["MoveUp"], () => MoveSearchAsync(search, -1), IsDisabled: search == Settings.SavedSearches[0], StartsGroup: true),
+        new("savedSearch.down", Text["MoveDown"], () => MoveSearchAsync(search, 1), IsDisabled: search == Settings.SavedSearches[^1]),
+        new("savedSearch.delete", Text["SavedSearch.delete"], () => Settings.SetSavedSearchesAsync([.. Settings.SavedSearches.Where(other => other.Id != search.Id)]), "trash", StartsGroup: true)
+    ];
+
+    private Task ReplaceAsync(SavedSearch search, SavedSearch changed) => Settings.SetSavedSearchesAsync([.. Settings.SavedSearches.Select(other => other.Id == search.Id ? changed : other)]);
+
+    private Task MoveSearchAsync(SavedSearch search, int offset)
+    {
+        var searches = Settings.SavedSearches.ToList();
+        var index = searches.FindIndex(other => other.Id == search.Id);
+        searches.RemoveAt(index);
+        searches.Insert(Math.Clamp(index + offset, 0, searches.Count), search);
+        return Settings.SetSavedSearchesAsync(searches);
+    }
 
     private IReadOnlyList<MenuItem> ItemsOf(FolderSummary folder)
     {

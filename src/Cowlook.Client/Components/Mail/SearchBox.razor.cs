@@ -12,7 +12,8 @@ public sealed partial class SearchBox
     private static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(180);
 
     private static readonly (string English, string German, string Label)[] Conditions =
-        [("has:attachment", "hat:anhang", "FilterAttachments"), ("is:unread", "ist:ungelesen", "Unread"), ("is:flagged", "ist:gekennzeichnet", "Flagged")];
+        [("has:attachment", "hat:anhang", "FilterAttachments"), ("is:unread", "ist:ungelesen", "Unread"), ("is:flagged", "ist:gekennzeichnet", "Flagged"),
+            ("after:7d", "nach:7t", "SearchLastWeek")];
 
     private IReadOnlyList<MailAddress> people = [];
     private bool isOpen, showsForm;

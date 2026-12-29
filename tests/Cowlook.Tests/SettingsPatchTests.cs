@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Cowlook.Contracts;
 using Cowlook.Core.Settings;
 using Xunit;
 
@@ -38,6 +39,27 @@ public sealed class SettingsPatchTests
     {
         var after = Parse($$$"""{"general":{"timeZone":"{{{zone}}}"}}""").Apply(Nothing);
         Assert.Equal(zone, after[SettingsCatalog.TimeZone]);
+    }
+
+    [Fact]
+    public void Searches_are_kept_in_their_order_and_checked_one_by_one()
+    {
+        const string first = """{"id":"01a2b409-7ef6-7305-877e-000000000001","name":"Invoices","search":"has:attachment \u0022Rechnung\u0022"}""";
+        const string second = """{"id":"01a2b409-7ef6-7305-877e-000000000002","name":"Zum Übel","search":"plan","folderId":"01a2b409-7ef6-7305-877e-000000000003"}""";
+        var after = Read($"[{second},{first}]").Apply(Nothing);
+        var searches = JsonSerializer.Deserialize(SettingsCatalog.Effective(after, SettingsCatalog.SavedSearches), CowlookJsonContext.Default.SavedSearchArray)!;
+        Assert.Equal([("Zum Übel", "plan", true), ("Invoices", "has:attachment \"Rechnung\"", false)], searches.Select(search => (search.Name, search.Search, search.FolderId is not null)));
+        Assert.Equal("[]", SettingsCatalog.Effective(Nothing, SettingsCatalog.SavedSearches));
+
+        string[] refused =
+        [
+            "{}", $"[{first},{first}]", "[null]", "[1]", """[{"id":"x","name":"a","search":"b"}]""", """[{"name":"a","search":"b"}]""", first.Replace("Invoices", " ", StringComparison.Ordinal),
+            $"[{first.Replace("Invoices", " ", StringComparison.Ordinal)}]", $"[{first.Replace("Invoices", new string('a', 101), StringComparison.Ordinal)}]", $"[{second.Replace("plan", new string('a', 513), StringComparison.Ordinal)}]",
+            $"[{second.Replace("\"search\":\"plan\",", "", StringComparison.Ordinal)}]", $"[{string.Join(',', Enumerable.Range(0, 31).Select(_ => first.Replace("01a2b409-7ef6-7305-877e-000000000001", $"{Guid.CreateVersion7()}", StringComparison.Ordinal)))}]"
+        ];
+        Assert.All(refused, list => Assert.Equal(("/mail/folders/searches", "invalid-value"), Read(list).Errors.Select(error => (error.Pointer, error.Code)).Single()));
+
+        static SettingsPatch Read(string list) => Parse($$$$"""{"mail":{"folders":{"searches":{{{{list}}}}}}}""");
     }
 
     [Fact]

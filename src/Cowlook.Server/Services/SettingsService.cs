@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Cowlook.Contracts;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
@@ -67,7 +68,8 @@ internal sealed class SettingsService(
                     bool.Parse(Value(SettingsCatalog.RemindOfAttachments)),
                     Value(SettingsCatalog.DefaultFormat),
                     bool.Parse(Value(SettingsCatalog.SignByDefault))),
-                new FolderSettings(Ids(SettingsCatalog.FavouriteFolders), Ids(SettingsCatalog.CollapsedFolders)),
+                new FolderSettings(Ids(SettingsCatalog.FavouriteFolders), Ids(SettingsCatalog.CollapsedFolders),
+                    JsonSerializer.Deserialize(Value(SettingsCatalog.SavedSearches), CowlookJsonContext.Default.SavedSearchArray)!),
                 new ReadingSettings(Value(SettingsCatalog.MarkAsRead), Value(SettingsCatalog.AfterRemoval), Value(SettingsCatalog.Receipts)),
                 new LayoutSettings(Number(SettingsCatalog.FolderWidth), Number(SettingsCatalog.ListWidth), Number(SettingsCatalog.ListHeight))),
             new CalendarSettings(

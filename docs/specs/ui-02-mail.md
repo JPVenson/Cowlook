@@ -192,7 +192,7 @@ Left to right: product mark and name (configurable, section 19), the search box,
 
 ### 4.2 Search box
 
-**Today** the box searches while somebody types. Empty, it offers the last six searches of this tab and three conditions few people know (with attachments, unread, flagged); with a word in it, up to four people, whose choice searches for their mail. Up, Down and Enter
+**Today** the box searches while somebody types. Empty, it offers the last six searches of this tab and four conditions few people know (with attachments, unread, flagged, the last seven days); with a word in it, up to four people, whose choice searches for their mail. Up, Down and Enter
 choose, Esc closes the list and then empties the field. The history is kept in the memory of the tab only and never sent or stored, because a search can say more than a message. The choice between all folders and this one stands under the list header while there is text in the field.
 
 Anatomy, left to right: Exit-search button (only while results are shown), scope button with the current scope as label, text input with placeholder "Search", Clear button (only with text), Refine button (after R1). The box is one tab stop for the input; the buttons follow in tab order.
@@ -218,11 +218,13 @@ R1.0: free text. It matches subject, participants, preview text and attachment n
 (`SearchParser`): `from:`, `to:`, `subject:`, `category:`, `has:attachment`, `has:invitation`, `is:unread`, `is:read`, `is:flagged`, `is:pinned`, `is:important`, `after:`, `before:`, `larger:`, and
 quotation marks for values with spaces. Every condition must hold; there is no `AND`, `OR`, `NOT`. A button at the end of the box opens a form below it (`SearchForm`): From, To, Subject, words, from this day, before this day, size
 (1, 5, 10 or 25 MB), attachments, unread, flagged, Search and Clear. It begins with what stands in the box and writes there what somebody could have typed, so the box stays the truth; conditions without a field are kept.
-Days are those of the person.
+Days are those of the person. `after:` and `before:` also take days that move along: `today`, `yesterday`, `7d`, `2w` and `1y` ago (`heute`, `gestern`, `7t`, `2w`, `1j`); the form leaves them as they are unless somebody chooses another day. `to:me` (`an:mich`) finds what the filter "To me" finds.
 
 after R1: operators in the text and the Refine panel. The text is sent as typed; the server parses it. Supported operators follow the reference vocabulary (R11 2.1) where cowlook has the data: `from:`, `to:`, `cc:`, `subject:`, `hasattachment:yes`, `read:no`, `category:`, `received:` with a date or a range, quotation marks for phrases, upper-case `AND`, `OR`, `NOT`. Unknown operators are treated as text. The Refine panel is a popover below the box with From, To, Subject, Keywords, date from and to, Has attachments, Unread only, Flagged only, and Search and Clear buttons; its fields are sent as structured refiners in addition to the text.
 
 Hit highlighting in subject and preview is after R1. It is produced by the client by splitting plain text; no markup from the server is inserted (D-45).
+
+**Search folders** (**today**). "Save as search folder" beside the choice of the folder keeps the search under a name: its text, what was chosen in the filter, and whether it looks everywhere or in one folder. It then stands in a section of its own above the folders (7.1), up to 30 of them, and a click runs the search again. The box shows its text, so everybody sees what it does and can change it for once. Its menu has Rename, "Use the current search", Move up, Move down and Delete, which removes no message. If its folder is gone, all folders are searched. These searches are kept in the settings of the person, unlike the history, because they have asked for it. There is no number of unread messages, which would take a search for each of them with every new message.
 
 ### 4.5 Search sequence
 
@@ -395,7 +397,7 @@ Reference: R11 2.3.
 
 ### 7.1 Structure
 
-**Today** favourites, the tree and "Shared with me" exist, without account root and quota line (the settings have a page for storage, `ui-04` 12.5). Closed branches and favourites follow the person. The rows are not virtual and have the roles of buttons,
+**Today** favourites, search folders (4.4), the tree and "Shared with me" exist, without account root and quota line (the settings have a page for storage, `ui-04` 12.5). Closed branches and favourites follow the person. The rows are not virtual and have the roles of buttons,
 not of a tree. A new or renamed folder is named in a small dialog; a folder is moved with a dialog or by dragging it onto another one; a lost connection is not shown here.
 
 Top to bottom:
@@ -1113,7 +1115,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Drag folders | after R1 | after R1 | later | 7.7 |
 | Shared mailboxes under "Shared with me": show and work in them | after R1 | R1.0 | must | D-12; 7.8 |
 | Sharing and permission dialogs, adding a shared mailbox by hand | - | after R1 | later | |
-| Search folders | later | after R1 | later | |
+| Search folders | later | **today** | later | 4.4; without a number of unread messages |
 | Groups, public folders, online archive, retention policies | omit | - | omit | |
 | "Add account" link | omit | - | omit | linking UI comes with R2 in `ui-04` |
 | Outbox node and view | new | R1.0 | must | 7.2; content in `ui-03` 12.6 |

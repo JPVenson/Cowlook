@@ -326,4 +326,10 @@
   <data name="Protection.bringsKey" xml:space="preserve"><value>Diese Nachricht bringt den öffentlichen Schlüssel des Absenders mit. Damit kann cowlook Signaturen prüfen und Ihre Antworten verschlüsseln.</value></data>
   <data name="Protection.addKey" xml:space="preserve"><value>Schlüssel hinzufügen</value></data>
   <data name="Keys.Problem.not-found" xml:space="preserve"><value>Für diese Adresse wurde kein Schlüssel gefunden.</value></data>
+  <data name="SavedSearches" xml:space="preserve"><value>Suchordner</value></data>
+  <data name="SaveSearch" xml:space="preserve"><value>Als Suchordner speichern</value></data>
+  <data name="SaveSearch.hint" xml:space="preserve"><value>Er steht dann über Ihren Ordnern und zeigt immer, was gerade passt.</value></data>
+  <data name="SavedSearch.replace" xml:space="preserve"><value>Aktuelle Suche übernehmen</value></data>
+  <data name="SavedSearch.delete" xml:space="preserve"><value>Suchordner löschen</value></data>
+  <data name="SearchLastWeek" xml:space="preserve"><value>Letzte sieben Tage</value></data>
 </root>

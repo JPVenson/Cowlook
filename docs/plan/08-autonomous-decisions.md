@@ -149,6 +149,8 @@ and merged into `main` on 2026-12-28, as 31 commits from 6b77a46 to f908cf4.
 | 138 | WP-602 | When does cowlook ask people to sign in again? | When Microsoft says so, or after three refused fresh tokens in a row with a pause of five minutes | At the first refusal, which a short disturbance is enough for |
 | 139 | WP-222 | Does cowlook show mailcow's quarantine, although the broker was never to touch mail (B5)? | Yes, as a switch of the operator that is off by default, because cowlook cannot see whom mailcow forbids it. The set-up script asks and proposes "yes". The broker checks the owner and passes the message on unread | Only the link to mailcow, where people have to sign in once more; or on by default |
 | 140 | WP-222 | How is a held back message shown? | As text without pictures, links and files, and one with a virus cannot be delivered | Like every other message |
+| 141 | WP-204 | What is a search folder? | A search with a name, kept as the text somebody could type. The client runs it like every other search | A folder at the server with rules of its own, which would need an engine that keeps it up to date |
+| 142 | WP-204 | Do search folders show how many messages are unread? | No. That would take one search for each of them with every new message | Counting them in the background |
 
 ## Where the build contradicts the decision log
 

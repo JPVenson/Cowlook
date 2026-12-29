@@ -76,7 +76,11 @@ public sealed class MailService : IMailService
         return StartListAsync(new());
     }
 
-    public Task ShowAsync(ListView view) => StartListAsync(view);
+    public Task ShowAsync(ListView view, Guid? folderId = null)
+    {
+        Folder = Folders.FirstOrDefault(folder => folder.Id == folderId) ?? Folder;
+        return StartListAsync(view);
+    }
 
     public void ExtendSearch()
     {

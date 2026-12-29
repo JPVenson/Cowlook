@@ -326,4 +326,10 @@
   <data name="Protection.bringsKey" xml:space="preserve"><value>This message brings the public key of its sender along. With it cowlook can check signatures and encrypt your answers.</value></data>
   <data name="Protection.addKey" xml:space="preserve"><value>Add the key</value></data>
   <data name="Keys.Problem.not-found" xml:space="preserve"><value>No key was found for this address.</value></data>
+  <data name="SavedSearches" xml:space="preserve"><value>Search folders</value></data>
+  <data name="SaveSearch" xml:space="preserve"><value>Save as search folder</value></data>
+  <data name="SaveSearch.hint" xml:space="preserve"><value>It then stands above your folders and always shows what fits at that moment.</value></data>
+  <data name="SavedSearch.replace" xml:space="preserve"><value>Use the current search</value></data>
+  <data name="SavedSearch.delete" xml:space="preserve"><value>Delete search folder</value></data>
+  <data name="SearchLastWeek" xml:space="preserve"><value>Last seven days</value></data>
 </root>

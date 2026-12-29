@@ -20289,6 +20289,39 @@
                               "type": "string",
                               "format": "uuid"
                             }
+                          },
+                          "searches": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "items": {
+                              "required": [
+                                "id",
+                                "name",
+                                "search"
+                              ],
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "search": {
+                                  "type": "string"
+                                },
+                                "folderId": {
+                                  "type": [
+                                    "null",
+                                    "string"
+                                  ],
+                                  "format": "uuid"
+                                }
+                              }
+                            }
                           }
                         }
                       },
@@ -26829,7 +26862,8 @@
       "FolderSettings": {
         "required": [
           "favourites",
-          "collapsed"
+          "collapsed",
+          "searches"
         ],
         "type": "object",
         "properties": {
@@ -26845,6 +26879,12 @@
             "items": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          "searches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedSearch"
             }
           }
         }
@@ -31577,6 +31617,33 @@
               "null",
               "boolean"
             ]
+          }
+        }
+      },
+      "SavedSearch": {
+        "required": [
+          "id",
+          "name",
+          "search"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "search": {
+            "type": "string"
+          },
+          "folderId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

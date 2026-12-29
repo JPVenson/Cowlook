@@ -6,7 +6,7 @@
             <input type="checkbox" checked="@(Selection.Count > 0 && Selection.Count >= Mail.Total)"
                    @onchange="ToggleAll" aria-label="@Text["SelectAll"]" />
         </label>
-        <h1 class="cl-truncate" tabindex="-1" @ref="title">@(Mail.IsAcrossFolders ? Text["SearchResults"] : Mail.Folder is null ? "" : Text.FolderName(Mail.Folder))@if (!Mail.IsAcrossFolders && Accounts.HasSeveral && Accounts.Find(Mail.Folder?.AccountId) is { } whose) {<small> · @whose.Address</small>}</h1>
+        <h1 class="cl-truncate" tabindex="-1" @ref="title">@(SavedSearch is { } named ? named.Name : Mail.IsAcrossFolders ? Text["SearchResults"] : Mail.Folder is null ? "" : Text.FolderName(Mail.Folder))@if (!Mail.IsAcrossFolders && Accounts.HasSeveral && Accounts.Find(Mail.Folder?.AccountId) is { } whose) {<small> · @whose.Address</small>}</h1>
         <Menu Label="@Text["Filter"]" Icon="filter" Command="mail.filterMenu" Items="FilterItems" />
         <Menu Label="@Text["Sort"]" Icon="sort" Command="mail.sort" Items="SortItems" />
     </div>
@@ -39,6 +39,10 @@
             {
                 <span role="status">@Text["BodySearchFailed"]</span>
                 <button type="button" data-cl-command="mail.search.retry" @onclick="RepeatSearch">@Text["Retry"]</button>
+            }
+            @if (CanSaveSearch)
+            {
+                <button type="button" data-cl-command="mail.search.save" @onclick="SaveSearch">@Text["SaveSearch"]</button>
             }
         </div>
     }

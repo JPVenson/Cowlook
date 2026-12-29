@@ -522,8 +522,35 @@ async function checkSearch(page, screenshot) {
     await command(page, "mail.search.conditions").click();
     assert.equal(await page.locator('[data-cl-field="after"]').inputValue(), "2020-01-31");
     await page.keyboard.press("Escape");
+
+    // A search that stands among the folders. The button is gone as long as it is the one that is open.
+    await Promise.all([page.waitForResponse("**/api/v1/messages/query"), search.fill("site from:ben")]);
+    await command(page, "mail.search.save").click();
+    assert.equal(await page.locator(".cl-text-dialog input").inputValue(), "site from:ben");
+    await page.locator(".cl-text-dialog input").fill("From Ben");
+    await page.keyboard.press("Enter");
+    const saved = page.locator('.cl-folder:has([data-cl-command="mail.savedSearch.open"])', {hasText: "From Ben"});
+    await saved.locator("[aria-current=page]").waitFor();
+    assert.equal(await page.locator(".cl-list h1").innerText(), "From Ben");
+    assert.equal(await page.locator('[data-cl-command="mail.search.save"]').count(), 0);
+    await screenshot("saved-search");
+    await page.locator('.cl-folder [data-cl-role="inbox"]').first().click();
+    await row(page, "Harbour project").waitFor();
+    await saved.locator('[data-cl-command="mail.savedSearch.open"]').click();
+    await row(page, "Access to the site").waitFor();
+    assert.equal(await search.inputValue(), "site from:ben");
+    await page.reload();
+    await row(page, "Harbour project").waitFor();
+    await saved.hover();
+    await saved.locator('[data-cl-command="savedSearch.menu"]').click();
+    await command(page, "savedSearch.delete").click();
+    await saved.waitFor({state: "detached"});
     await search.fill("");
     await row(page, "This week on the coast").waitFor();
+
+    // The suggestions lie above the list as long as the field is in use.
+    await page.locator(".cl-list h1").focus();
+    await page.locator(".cl-suggestions").waitFor({state: "detached"});
     await page.locator(".cl-filters button").nth(1).click();
     await page.waitForFunction(() => [...document.querySelectorAll(".cl-row:not(.cl-placeholder)")].every(row => row.classList.contains("cl-unread")));
     await page.locator(".cl-filters button").nth(0).click();

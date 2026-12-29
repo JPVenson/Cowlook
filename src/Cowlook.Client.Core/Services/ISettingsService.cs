@@ -52,6 +52,9 @@ public interface ISettingsService
     IReadOnlyList<Guid> FavouriteFolders { get; }
     IReadOnlyList<Guid> CollapsedFolders { get; }
 
+    /// <summary>Searches above the folders, in the order of the person.</summary>
+    IReadOnlyList<SavedSearch> SavedSearches { get; }
+
     /// <summary>When an opened message counts as read: <c>immediately</c>, <c>delayed</c> or <c>never</c>.</summary>
     string MarkAsRead { get; }
 
@@ -106,6 +109,7 @@ public interface ISettingsService
     Task SetDesktopNotificationsAsync(bool value);
     Task SetFavouriteFoldersAsync(IReadOnlyList<Guid> value);
     Task SetCollapsedFoldersAsync(IReadOnlyList<Guid> value);
+    Task SetSavedSearchesAsync(IReadOnlyList<SavedSearch> value);
     Task SetMarkAsReadAsync(string value);
     Task SetAfterRemovalAsync(string value);
     Task SetReceiptsAsync(string value);

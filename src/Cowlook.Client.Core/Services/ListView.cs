@@ -15,6 +15,20 @@ public sealed record ListView(
 
     public bool IsPlain => !IsSearch && Filter == "all" && Category is null;
 
+    /// <summary>Whether this is what a saved search shows.</summary>
+    /// <param name="folderId">The folder that is open.</param>
+    public bool Shows(SavedSearch saved, Guid? folderId) =>
+        Search.Trim() == saved.Search && Filter == "all" && Category is null && (saved.FolderId is null ? IsEverywhere : !IsEverywhere && saved.FolderId == folderId);
+
+    /// <summary>The search as somebody could have typed it, with what was chosen beside it.</summary>
+    public string ToSearch(bool isGerman)
+    {
+        var chosen = SearchParser.Write(new(
+            IsUnread: Filter == "unread" ? true : null, IsFlagged: Filter == "flagged" ? true : null, HasAttachments: Filter == "attachments" ? true : null,
+            IsToMe: Filter == "toMe" ? true : null, HasInvitation: Filter == "invitations" ? true : null, Category: Category), isGerman);
+        return $"{Search.Trim()} {chosen}".Trim();
+    }
+
     public MessageFilter? ToFilter()
     {
         if (IsPlain)
@@ -29,7 +43,7 @@ public sealed record ListView(
             IsUnread = Filter == "unread" ? true : parsed.IsUnread,
             IsFlagged = Filter == "flagged" ? true : parsed.IsFlagged,
             HasAttachments = Filter == "attachments" ? true : parsed.HasAttachments,
-            IsToMe = Filter == "toMe" ? true : null,
+            IsToMe = Filter == "toMe" ? true : parsed.IsToMe,
             Category = Category ?? parsed.Category,
             HasInvitation = Filter == "invitations" ? true : parsed.HasInvitation
         };

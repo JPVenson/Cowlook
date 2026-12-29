@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Cowlook.Contracts;
 
 namespace Cowlook.Core.Settings;
 
@@ -29,6 +30,26 @@ internal sealed record SettingDefinition(string Key, string Default, Func<JsonEl
 
         var ids = value.EnumerateArray().Select(item => item.ValueKind == JsonValueKind.String && item.TryGetGuid(out var id) ? id : (Guid?)null).ToArray();
         return ids.Contains(null) || ids.Distinct().Count() != ids.Length ? null : string.Join(',', ids.Select(id => id!.Value.ToString("N")));
+    });
+
+    /// <summary>Searches with their names, in the order the person gave them.</summary>
+    public static SettingDefinition Searches(string key, int maximum) => new(key, "[]", value =>
+    {
+        if (value.ValueKind != JsonValueKind.Array || value.GetArrayLength() > maximum)
+        {
+            return null;
+        }
+
+        try
+        {
+            var searches = value.Deserialize(CowlookJsonContext.Default.SavedSearchArray)!;
+            return searches.All(search => search is { Name.Length: <= SavedSearch.MaxNameLength, Search.Length: <= SavedSearch.MaxSearchLength } && search.Id != Guid.Empty && !string.IsNullOrWhiteSpace(search.Name) && !string.IsNullOrWhiteSpace(search.Search))
+                && searches.DistinctBy(search => search.Id).Count() == searches.Length ? JsonSerializer.Serialize(searches, CowlookJsonContext.Default.SavedSearchArray) : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     });
 
     /// <summary>The first number is the default.</summary>

@@ -416,6 +416,32 @@ public sealed partial class MailPage : IAsyncDisposable
         await Mail.SelectFolderAsync(id);
     }
 
+    private async Task SelectSearchAsync(SavedSearch search)
+    {
+        // Its folder may be gone. Then everything is searched, which finds at least the same.
+        var folder = Mail.Folders.FirstOrDefault(folder => folder.Id == search.FolderId);
+        panel = null;
+        reading = false;
+        searchNumber++;
+        Selection.Clear();
+        await Writer.ParkAsync();
+        Reading.Close();
+        focusAfterRender = () => list?.FocusTitleAsync() ?? ValueTask.CompletedTask;
+        await Mail.ShowAsync(new(search.Search, IsEverywhere: folder is null), folder?.Id);
+        Mail.ExtendSearch();
+    }
+
+    /// <summary>What was searched for is a name already, for a start.</summary>
+    private string SearchName => Mail.View.ToSearch(Text.IsGerman) is { Length: > SavedSearch.MaxNameLength } text ? text[..SavedSearch.MaxNameLength] : Mail.View.ToSearch(Text.IsGerman);
+
+    private async Task SaveSearchAsync(string name)
+    {
+        var search = new SavedSearch(Guid.CreateVersion7(), name, Mail.View.ToSearch(Text.IsGerman), Mail.View.IsEverywhere ? null : Mail.Folder?.Id);
+        Close();
+        await Settings.SetSavedSearchesAsync([.. Settings.SavedSearches, search]);
+        await SelectSearchAsync(search);
+    }
+
     /// <summary>First what cowlook knows, at once. When somebody stops typing, the mail server looks into the messages.</summary>
     private async Task SearchAsync(string text)
     {

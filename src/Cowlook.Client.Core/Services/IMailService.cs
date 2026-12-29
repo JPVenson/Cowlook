@@ -47,7 +47,8 @@ public interface IMailService
 
     Task SelectFolderAsync(Guid folderId);
 
-    Task ShowAsync(ListView view);
+    /// <param name="folderId">Another folder than the one that is open.</param>
+    Task ShowAsync(ListView view, Guid? folderId = null);
 
     /// <summary>Lets the mail server look into the whole messages, after what is known here has been shown.</summary>
     void ExtendSearch();

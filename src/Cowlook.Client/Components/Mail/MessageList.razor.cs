@@ -49,6 +49,9 @@ public sealed partial class MessageList : IAsyncDisposable
 
     [Parameter] public EventCallback<MessageSummary> CreateRule { get; set; }
 
+    /// <summary>Somebody wants to find this search in the list of folders from now on.</summary>
+    [Parameter] public EventCallback SaveSearch { get; set; }
+
     private Virtualize<ListEntry>? rows;
     private ElementReference title, host;
     private ScriptModule? module;
@@ -69,6 +72,11 @@ public sealed partial class MessageList : IAsyncDisposable
     private (Guid?, ListView, bool) KeyOfList => (Mail.Folder?.Id, Mail.View with { IsInBody = false }, Mail.HasConversations);
 
     private bool ShowsRecipients => Mail.Folder?.Role is "sent" or "drafts";
+
+    /// <summary>The one of the list of folders that is open.</summary>
+    private SavedSearch? SavedSearch => Settings.SavedSearches.FirstOrDefault(saved => Mail.View.Shows(saved, Mail.Folder?.Id));
+
+    private bool CanSaveSearch => SavedSearch is null && Settings.SavedSearches.Count < Contracts.SavedSearch.MaxCount && Mail.View.ToSearch(Text.IsGerman).Length <= Contracts.SavedSearch.MaxSearchLength;
 
     /// <summary>Only a first guess. The list measures its rows.</summary>
     private float RowHeight => (Settings.Density, Settings.PreviewLines) switch

@@ -212,7 +212,8 @@ Order and names follow Outlook's tree of late 2026 (R11 §2.7) where a counterpa
 | Accounts: Mobile devices | omit |
 | Accounts: Storage | **today** built, 12.5 |
 | Files, Premium, Copilot, Groups, Retention policies, Smart suggestions, Quick Parts, Offline, Links, Start up, Focused Inbox | omit |
-| General: Search; Mail: Templates, Conditional formatting, Sweep, Quick steps, Customize actions, Search folders, Attachments | later |
+| General: Search; Mail: Templates, Conditional formatting, Sweep, Quick steps, Customize actions, Attachments | later |
+| Mail: Search folders | **today** built without a page of its own: made from a search and changed in the list of folders (`ui-02`, 4.4) |
 | Mail: S/MIME | **today** built as "Signing and encryption", with OpenPGP (6.2) |
 | Calendar: Work hours per weekday, Shared calendars | later, after R1 |
 | Calendar: Weather, Events from email, work location | omit |
@@ -292,8 +293,8 @@ which is the target's `notifications.mail.desktop`; and `general.dateFormat` (`a
 
 **Today** exist `mail.list.density`, `leadingElement`, `previewLines`, `senderFirst`, `rowLayout` (without effect), `mail.list.conversations` (bool, `true`; the target's `mail.conversation.mode`),
 `mail.readingPane.position`, `mail.reading.markAsRead` (`immediately`, `delayed`: four seconds, `never`; the target's `mail.markAsRead.*`), `mail.reading.afterRemoval` (`next`, `previous`, `list`), `mail.layout.folderWidth`, `listWidth` and `listHeight` (pixels, 0 for
-cowlook's choice; the target's `layout.*`), `mail.folders.favourites` (at most 30 folder ids, in order; the target's `viewState.mail.favorites`) and `mail.folders.collapsed` (at most 500; the opposite of
-`viewState.mail.expandedFolderIds`). The names have to be settled before the first release.
+cowlook's choice; the target's `layout.*`), `mail.folders.favourites` (at most 30 folder ids, in order; the target's `viewState.mail.favorites`) `mail.folders.collapsed` (at most 500; the opposite of
+`viewState.mail.expandedFolderIds`) and `mail.folders.searches` (at most 30 of `{ id, name, search, folderId }`, `ui-02` 4.4). The names have to be settled before the first release.
 
 | Key | Type and values | Default | Page or control | From |
 |---|---|---|---|---|
