@@ -1,0 +1,124 @@
+# Running cowlook beside mailcow
+
+For administrators of a mailcow server. Read section 1 before the installation, sections 2 to 4 once, and section 5 when something is wrong.
+
+## 1. Install
+
+**You need**
+
+- a host with Docker and Compose: the mailcow host itself or another one, with at least 20 GB free;
+- a name for cowlook in DNS, best under the same domain as mailcow, for example `webmail.example.org`;
+- root on the host, and an administrator of mailcow.
+
+**Steps**
+
+1. Unpack `cowlook-<version>.tar.gz` in `/opt`, so that the files lie in `/opt/cowlook`.
+2. Run `./setup.sh` there. It asks for the names, finds mailcow and free networks, and writes the files.
+3. It then tells you what to enter in mailcow's administration: an OAuth2 app and a read-write API key. Paste the client ID, the client secret and the key when it asks. Secrets are not shown and never appear in a command line.
+4. It checks every connection and says what is wrong and where. Correct it, press Enter, and it checks again. When all is well it starts cowlook.
+5. Follow what it prints about your reverse proxy. The finished server block is in `proxy/cowlook.conf`.
+6. Open cowlook **in a private window** and sign in **with a mailbox**. You are still signed in at mailcow as administrator, and an administrator has no mailbox.
+
+You can run `./setup.sh` again at any time. It keeps every setting and secret and goes on with what is missing.
+
+**The API key can change everything in mailcow.** mailcow has no key with fewer rights. Use one that nothing else uses, keep its list of allowed addresses short, and never tick "Skip IP check for API". cowlook keeps it in a process of its own that never handles mail.
+
+## 2. What happens in your mailcow
+
+- For each person who signs in, cowlook creates one app password named `cowlook webmail …`. It is deleted when the person chooses "Sign out everywhere" or their access ends. Changing the mailbox password ends all sessions within the hour.
+- Whoever saves rules in cowlook gets a filter script named `cowlook`. The filters from SOGo keep running before it.
+- SOGo stays. Phones, calendars and address books work as before, and SOGo's web interface stays reachable. How to lead people from mailcow to cowlook, or close SOGo's interface, is in `../architecture/02-mailcow-integration.md`, sections 4.2 and 4.7.
+
+**Know these gaps**
+
+- Somebody who was told to set up a second factor but has not done it yet can sign in. mailcow does not tell other programs about it.
+- After "login as" a mailbox, cowlook cannot see that it was you. Its session goes on after yours has ended, so sign out of cowlook as well.
+- Calendars people have subscribed to in SOGo are refreshed only while somebody opens SOGo. Subscribe to them in cowlook instead.
+- SOGo sends invitations in its own words and from the main address of the mailbox.
+
+**Mailboxes of other servers.** People can add mailboxes they have elsewhere, but only of servers you name in `config/cowlook.json`, beside the block of your mailcow:
+
+```json
+"partner": {
+  "Type": "imap",
+  "Linkable": true,
+  "DisplayName": "Partner Mail",
+  "Imap": { "Host": "imap.partner.example" },
+  "Smtp": { "Host": "smtp.partner.example" }
+}
+```
+
+Usual are port 993 for reading and 587 with STARTTLS for sending; `"Smtp": { "Host": "…", "Security": "Tls" }` takes 465. With `"Sieve": { "Host": "…" }` rules work there too. With `"Dav": { "BaseUrl": "https://dav.partner.example/" }` the calendars, task lists and address books of these mailboxes come along; for another mailcow the address is `https://<its host>/SOGo/dav/`. The provider tells the address under "CalDAV". One that uses different hosts for calendars and address books, as iCloud does, does not work this way; people can still add such calendars one by one in the calendar. Test it with `check-config --probe`. Two things to know: the passwords of these mailboxes are stored in cowlook's database, encrypted with `keys/`, so a backup together with `keys/` can reveal them. And the other server sees everybody here as one caller; cowlook stops a person after five wrong passwords, so that nobody shuts out the others.
+
+**Mailboxes of Outlook.com.** Microsoft lets programs in only if their operator has registered them. You need a Microsoft Entra directory for that; a free Azure account brings one, and Microsoft asks for a phone number and a card there.
+
+1. In the [Microsoft Entra admin centre](https://entra.microsoft.com), under **App registrations**, make a **New registration**. Name: what your people read when they agree, for example "Webmail of example.org". Supported account types: **personal Microsoft accounts only**.
+2. Redirect URI: platform **Web**, and exactly the address that `check-config` prints, for example `https://webmail.example.org/auth/link/outlook/callback`.
+3. Under **Certificates & secrets**, make a **client secret** and put its value (not its id) into `secrets/outlook-oauth.secret`. It ends after two years at the latest; note the day.
+4. Under **API permissions**, add the delegated permissions `IMAP.AccessAsUser.All`, `SMTP.Send`, `Calendars.ReadWrite`, `offline_access`, `openid`, `email` and `profile` of Microsoft Graph. People agree to them themselves.
+5. Add this beside the block of your mailcow, with the **Application (client) ID**, and restart:
+
+```json
+"outlook": {
+  "Type": "outlook",
+  "OAuth2": { "ClientId": "00000000-0000-0000-0000-000000000000" }
+}
+```
+
+With `"Graph": { "Calendars": false }` cowlook asks for mail only; leave out `Calendars.ReadWrite` then. This part was built from Microsoft's documentation and has not been tried with the real service yet. Start with one mailbox of your own. If something does not work, name it under `Diagnostics:ProtocolTrace:Accounts` and restart; for a day the files in `data/traces` show what cowlook and Microsoft say to each other, without contents.
+
+## 3. Every day
+
+| Question | Command, in `/opt/cowlook` |
+|---|---|
+| Is everything well? | `docker compose exec cowlook /app/Cowlook.Server status` |
+| What is wrong with one mailbox? | `docker compose exec cowlook /app/Cowlook.Server diagnose <address>` |
+| Who is known, and how much space do they take? | `docker compose exec cowlook /app/Cowlook.Server account list` |
+| End all sessions of somebody at once | `docker compose exec cowlook /app/Cowlook.Server session end <address>` |
+| Who signed in, forwards mail, shares folders? | `docker compose exec cowlook /app/Cowlook.Server audit export --since 2027-01-01` |
+
+`https://<cowlook>/status` answers `ok` or `degraded` for your monitoring, and nothing else. The log is in `docker compose logs`.
+
+**Backup.** Every day a set is written to `backup/`, and 14 are kept. It holds what only cowlook has: settings, signatures, drafts, waiting messages, categories. Mail and calendars are in mailcow's own backup. Copy `backup/`, `config/`, `secrets/` and `.env` to another machine, because neither backup does that. One more set right now: `docker compose exec cowlook-backup bash bin/cowlook-backup`. How to restore is at the top of `bin/cowlook-restore`; try it once before you need it.
+
+## 4. Updates
+
+- **Corrections** (1.0.3 to 1.0.4): `docker compose pull && docker compose up -d`.
+- **A new minor version** (1.0 to 1.1): read its notes, make a backup, change the tag in `.env`, `docker compose pull`, `./setup.sh --check`, `docker compose up -d`.
+- cowlook looks once a day whether there is a newer version, and says so in `status` and the log. It never updates itself.
+- **After every update of mailcow** run `./setup.sh --check`.
+
+There is no way back to an older version once the database has changed, except through the backup.
+
+## 5. When something is wrong
+
+Begin with `status`, then `./setup.sh --check`, and for one person `diagnose <address>`.
+
+| What people see | What it usually is |
+|---|---|
+| Error 502 | cowlook does not run, or the proxy does not reach it. `docker compose ps`, then `docker compose logs cowlook` |
+| mailcow says "Please login as mailbox owner" | They are signed in at mailcow as administrator. Use a private window |
+| mailcow shows an error instead of the question whether to allow cowlook | The redirect address in the OAuth2 app differs from the one `setup.sh` shows. Every character counts |
+| Nobody can sign in, others keep working | The API key was deleted or its address list does not fit. `setup.sh --check` prints the address mailcow saw |
+| Somebody was signed out | Their password was changed, or the app password was deleted in mailcow |
+| New mail shows only after a reload | The proxy holds back the event stream: switch its buffering off |
+| Mail shows up two minutes late for some, and `status` says that all connections were taken | More people than `Imap:MaxConnections` allows. Raise it, and Dovecot's limit with it |
+
+**For a report to the developers** you can have cowlook write down what it and the mail server say to each other. Name up to five mailboxes in `config/cowlook.json` and restart cowlook:
+
+```json
+"Diagnostics": { "ProtocolTrace": { "Accounts": [ "somebody@example.org" ] } }
+```
+
+The files are in `data/traces`. They contain no passwords and nothing of what is in a message, but names of folders and addresses, so ask the person first. It ends after 24 hours, and the files are deleted after a week. Remove the lines again afterwards.
+
+The complete lists are in `../architecture/12-configuration-and-operations.md`: every setting in section 4, every message of the check in 6.2, more cases in 7.11.
+
+## 6. Remove cowlook
+
+1. `docker compose exec cowlook-broker /app/Cowlook.Server app-password sweep --all` deletes its app passwords in mailcow.
+2. Remove its server block from the proxy, test the proxy's configuration and reload it.
+3. Delete the OAuth2 app and the API key in mailcow.
+4. `docker compose down -v`, then delete `/opt/cowlook`.
+
+Mail, calendars and contacts stay, because they were never moved. The filter `cowlook` of people who saved rules keeps running; before you remove cowlook, they can go back to their former filter with "Stop managing rules here" in the menu of the rules page.
