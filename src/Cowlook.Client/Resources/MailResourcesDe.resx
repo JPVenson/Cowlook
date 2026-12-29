@@ -341,4 +341,14 @@
   <data name="Ignore.hint" xml:space="preserve"><value>Sie wandert in den Papierkorb, und mit ihr jede Antwort, die noch kommt. Was Sie selbst geschrieben haben, bleibt. Um das zurückzunehmen, öffnen Sie eine der Nachrichten im Papierkorb und wählen Sie noch einmal „Unterhaltung ignorieren“.</value></data>
   <data name="Ignore.confirm" xml:space="preserve"><value>Ignorieren</value></data>
   <data name="Ignore.rule" xml:space="preserve"><value>Ignorierte Unterhaltungen</value></data>
+  <data name="Actions" xml:space="preserve"><value>Aktionen anpassen</value></data>
+  <data name="Actions.lede" xml:space="preserve"><value>Wählen Sie die Befehle, die Sie zur Hand haben wollen. Die anderen bleiben in den Menüs.</value></data>
+  <data name="Actions.row" xml:space="preserve"><value>An einer Nachricht der Liste</value></data>
+  <data name="Actions.row.hint" xml:space="preserve"><value>Sie erscheinen, solange der Zeiger auf der Nachricht steht.</value></data>
+  <data name="Actions.bar" xml:space="preserve"><value>In der Befehlsleiste</value></data>
+  <data name="Actions.bar.hint" xml:space="preserve"><value>Die anderen stehen am Ende der Leiste hinter „Weitere Aktionen“.</value></data>
+  <data name="Actions.message" xml:space="preserve"><value>Unter einer geöffneten Nachricht</value></data>
+  <data name="Actions.message.hint" xml:space="preserve"><value>Sie stehen neben „Antworten“, „Allen antworten“ und „Weiterleiten“.</value></data>
+  <data name="Actions.read" xml:space="preserve"><value>Als gelesen oder ungelesen markieren</value></data>
+  <data name="Actions.reset" xml:space="preserve"><value>Zurück zur üblichen Auswahl</value></data>
 </root>

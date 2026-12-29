@@ -61,6 +61,9 @@ public interface ISettingsService
     /// <summary>Several actions under one name, in the order of the person.</summary>
     IReadOnlyList<QuickStep> QuickSteps { get; }
 
+    /// <summary>Which commands stand where.</summary>
+    ActionSettings Actions { get; }
+
     /// <summary>When an opened message counts as read: <c>immediately</c>, <c>delayed</c> or <c>never</c>.</summary>
     string MarkAsRead { get; }
 
@@ -116,6 +119,7 @@ public interface ISettingsService
     Task SetFavouriteFoldersAsync(IReadOnlyList<Guid> value);
     Task SetCollapsedFoldersAsync(IReadOnlyList<Guid> value);
     Task SetSavedSearchesAsync(IReadOnlyList<SavedSearch> value);
+    Task SetActionsAsync(ActionSettingsPatch value);
     Task SetQuickStepsAsync(IReadOnlyList<QuickStep> value);
     Task SetHighlightsAsync(IReadOnlyList<MessageHighlight> value);
     Task SetMarkAsReadAsync(string value);

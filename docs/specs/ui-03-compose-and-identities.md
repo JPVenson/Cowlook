@@ -410,7 +410,7 @@ The quoted original is not loaded into the editor unless the user asks for it (D
 Signatures are named entries in a library per account; an identity refers to one for new messages and one for replies and forwards, with account defaults behind them (07 section 6.7). The server returns the id with the seed and with the sender check. It never appends a signature while sending.
 
 - **Today** a sender names its two signatures and there is no default for the account; an edited signature stays without a bar.
-- **Today** there are templates as well: texts stored in the same library with a mark, inserted at the cursor from a menu of the form, which can also store the text being written as a new one. They have no fields to fill in and no subject.
+- **Today** there are templates as well: texts stored in the same library with a mark, inserted at the cursor from a menu of the form, which can also store the text being written as a new one and leads to the page that lists them (`ui-04`, 12.10). They have no fields to fill in and no subject.
 - The signature is inserted inside an element with the class `cowlook-signature`, after one empty paragraph, in a reply or forward above the quote block. The Signature menu replaces or removes it.
 - When the sender changes:
 

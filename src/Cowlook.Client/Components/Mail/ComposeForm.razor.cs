@@ -1,4 +1,5 @@
 using Cowlook.Client.Components.Common;
+using Cowlook.Client.Components.Shell;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Pages;
 using Cowlook.Client.Services;
@@ -33,6 +34,7 @@ public sealed partial class ComposeForm : IAsyncDisposable
     [Inject] private TimeProvider Clock { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
+    [CascadingParameter] private ShellContext Shell { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public ComposeSession Session { get; set; } = default!;
 
@@ -105,7 +107,8 @@ public sealed partial class ComposeForm : IAsyncDisposable
     private IReadOnlyList<MenuItem> TemplateItems =>
     [
         .. Senders.Options.Signatures.Where(template => template.IsTemplate).Select(template => new MenuItem("compose.template.use", template.Name, () => editor!.InsertAsync(template.Html), "drafts")),
-        new("compose.template.save", Text["SaveAsTemplate"], AskForTemplateNameAsync, StartsGroup: true)
+        new("compose.template.save", Text["SaveAsTemplate"], AskForTemplateNameAsync, StartsGroup: true),
+        new("compose.template.manage", Text["ManageTemplates"], ManageTemplates, "settings")
     ];
 
     public async ValueTask DisposeAsync()
@@ -146,6 +149,12 @@ public sealed partial class ComposeForm : IAsyncDisposable
         }
 
         await editor!.GuardAsync(Session.State is SaveState.Changed or SaveState.Saving or SaveState.Failed or SaveState.Conflict || Session.IsSending || Session.Uploads.Count > 0);
+    }
+
+    private Task ManageTemplates()
+    {
+        Shell.OpenSettings("templates");
+        return Task.CompletedTask;
     }
 
     private Task RunAsync(string command) => command switch

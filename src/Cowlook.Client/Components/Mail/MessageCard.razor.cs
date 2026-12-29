@@ -38,6 +38,9 @@ public sealed partial class MessageCard : IAsyncDisposable
     [Parameter] public EventCallback Toggled { get; set; }
     [Parameter] public EventCallback<DraftSeed> Compose { get; set; }
 
+    /// <summary>The message is in another folder now, and nobody expects it to stay open.</summary>
+    [Parameter] public EventCallback Left { get; set; }
+
     /// <summary>Somebody wants a rule for messages like this one.</summary>
     [Parameter] public EventCallback<MessageSummary> CreateRule { get; set; }
 
@@ -88,8 +91,8 @@ public sealed partial class MessageCard : IAsyncDisposable
         new("mail.message.task", Text["Todo.FromMail"], CreateTaskAsync, "tasks", IsDisabled: taskState == "Working"),
         new("mail.message.event", Text["Calendar.FromMail"], CreateEventAsync, "calendar"),
         new("mail.message.block", Text["BlockSender"], BlockAsync, "block", IsDisabled: Message.From is null || !Accounts.HasRules(Message.AccountId), StartsGroup: true),
-        new("mail.message.always", $"{Text["AlwaysMove"]}…", () => FilingDialogs.AlwaysMoveAsync(Filing, Shell, Text, Mail.Folders, Message), "move", IsDisabled: Message.From is null || !Accounts.HasRules(Message.AccountId)),
-        new("mail.message.ignore", Text["Ignore"], () => IsIgnored ? Filing.StopIgnoringAsync(Message) : FilingDialogs.IgnoreAsync(Filing, Shell, Text, Message), "mute", IsChecked: IsIgnored, IsDisabled: !Accounts.HasRules(Message.AccountId)),
+        new("mail.message.always", $"{Text["AlwaysMove"]}…", () => LeaveAsync(FilingDialogs.AlwaysMoveAsync(Filing, Shell, Text, Mail.Folders, Message)), "move", IsDisabled: Message.From is null || !Accounts.HasRules(Message.AccountId)),
+        new("mail.message.ignore", Text["Ignore"], () => LeaveAsync(IsIgnored ? Filing.StopIgnoringAsync(Message) : FilingDialogs.IgnoreAsync(Filing, Shell, Text, Message)), "mute", IsChecked: IsIgnored, IsDisabled: !Accounts.HasRules(Message.AccountId)),
         new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(Message), "filter", IsDisabled: Message.From is null || !Accounts.HasRules(Message.AccountId)),
         new("mail.message.window", Text["OpenInWindow"], OpenWindowAsync, "window", StartsGroup: true),
         new("mail.message.print", Text["Print"], PrintAsync, "print", IsDisabled: Body is null),
@@ -137,6 +140,14 @@ public sealed partial class MessageCard : IAsyncDisposable
 
     private Task LabelAsync(Category category, bool isOn) => Mail.ApplyToMessagesAsync([Message], new("categorize", isOn, Category: category.Keyword));
 
+    private async Task LeaveAsync(Task<bool> work)
+    {
+        if (await work)
+        {
+            await Left.InvokeAsync();
+        }
+    }
+
     private async Task BlockAsync()
     {
         var address = Message.From!.Address;
@@ -146,6 +157,7 @@ public sealed partial class MessageCard : IAsyncDisposable
             if (await Filters.BlockSenderAsync(address, Text["BlockedSenders"]))
             {
                 await Mail.ApplyToMessagesAsync([Message], new("markJunk"));
+                await Left.InvokeAsync();
             }
             else
             {

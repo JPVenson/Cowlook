@@ -59,14 +59,5 @@
             @Message.Preview
         </span>
     </span>
-    <span class="cl-row-actions" @onclick:stopPropagation @onkeydown:stopPropagation>
-        <button class="cl-icon-button" data-cl-command="mail.row.read" title="@Text[IsUnread ? "MarkRead" : "MarkUnread"]" aria-label="@Text[IsUnread ? "MarkRead" : "MarkUnread"]"
-                @onclick="@(() => Act.InvokeAsync(new("setRead", IsUnread)))"><Icon Name="mail" /></button>
-        <button class="cl-icon-button" data-cl-command="mail.row.flag" title="@Text[IsFlagged ? "Unflag" : "Flag"]" aria-label="@Text[IsFlagged ? "Unflag" : "Flag"]"
-                @onclick="@(() => Act.InvokeAsync(new("setFlagged", !IsFlagged)))"><Icon Name="flag" /></button>
-        <button class="cl-icon-button" data-cl-command="mail.row.archive" title="@Text["Archive"]" aria-label="@Text["Archive"]"
-                @onclick="@(() => Act.InvokeAsync(new("archive")))"><Icon Name="archive" /></button>
-        <button class="cl-icon-button" data-cl-command="mail.row.trash" title="@Text["Delete"]" aria-label="@Text["Delete"]"
-                @onclick="@(() => Act.InvokeAsync(new("delete")))"><Icon Name="trash" /></button>
-    </span>
+    <RowActions Kind="row" IsUnread="IsUnread" IsFlagged="IsFlagged" IsPinned="IsPinned" Act="Act" MoveWanted="MoveWanted" />
 </div>

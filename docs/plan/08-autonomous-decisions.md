@@ -164,6 +164,8 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 153 | WP-204 | Who counts the unread messages of a search folder? | The server, for all of them in one request, from what cowlook has stored. Hits only the mail server can find do not count | Running every search completely, which can take seconds each |
 | 154 | WP-220 | How is a conversation ignored? | By a rule at the mail server that looks for the ids of its messages in later answers. It works without cowlook, for every program, and can be seen among the rules | A list of cowlook's own, applied when it synchronises. Until then the answer would be in the inbox and on the phone |
 | 155 | WP-220 | Does "Always move" ask for a sender or for a conversation? | For the sender, as in Outlook on the web. There is one rule for each folder, and an address leaves the rule of its former folder | One rule for each sender, which soon makes a long list |
+| 156 | WP-220 | What happens to a command somebody takes out of the command bar? | It moves behind "More actions", so nobody has to look for it in the settings | It is gone, as in Outlook |
+| 157 | WP-220 | Can the commands be put into another order? | No. The order is the same for everybody, so that a description of cowlook fits | Moving them by hand |
 
 ## Where the build contradicts the decision log
 

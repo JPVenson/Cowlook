@@ -9,10 +9,14 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     // Shown until the bootstrap call has answered.
     private ViewSettings _values = new(new("system"), new("auto"),
         new(new("cozy", "senderImage", PreviewLines: 1, SenderFirst: true, "auto"), new("right"), new(5, AlwaysShowBcc: false, RemindOfAttachments: true), new([], [], []),
-            new("immediately", "next"), new(0, 0, 0), []),
+            new("immediately", "next"), new(0, 0, 0), [], ActionSettings.Default),
         new("auto", ["monday", "tuesday", "wednesday", "thursday", "friday"], new("08:00", "17:00"), 30, 15, ShowDeclined: false, ShowWeekNumbers: false), new());
     private string? _etag;
     private Task _saving = Task.CompletedTask;
+    private int _waiting, _changes;
+
+    /// <summary>What the server has said while later changes were waiting. It does not know them yet, and must not hide them.</summary>
+    private SettingsDocument? _answer;
 
     public event Action? Changed;
 
@@ -37,6 +41,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public IReadOnlyList<Guid> FavouriteFolders => _values.Mail.Folders.Favourites;
     public IReadOnlyList<SavedSearch> SavedSearches => _values.Mail.Folders.Searches;
     public IReadOnlyList<QuickStep> QuickSteps => _values.Mail.QuickSteps;
+    public ActionSettings Actions => _values.Mail.Actions;
     public IReadOnlyList<MessageHighlight> Highlights => _values.Mail.List.Highlights ?? [];
     public IReadOnlyList<Guid> CollapsedFolders => _values.Mail.Folders.Collapsed;
     public string MarkAsRead => _values.Mail.Reading.MarkAsRead;
@@ -79,6 +84,13 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
         return SaveAsync(new(Mail: new(QuickSteps: value)));
     }
 
+    public Task SetActionsAsync(ActionSettingsPatch value)
+    {
+        _values = _values with { Mail = _values.Mail with { Actions = new(value.Row ?? Actions.Row, value.Bar ?? Actions.Bar, value.Message ?? Actions.Message) } };
+        Changed?.Invoke();
+        return SaveAsync(new(Mail: new(Actions: value)));
+    }
+
     public Task SetFavouriteFoldersAsync(IReadOnlyList<Guid> value) => SaveFoldersAsync(new(Favourites: value));
     public Task SetCollapsedFoldersAsync(IReadOnlyList<Guid> value) => SaveFoldersAsync(new(Collapsed: value));
     public Task SetMarkAsReadAsync(string value) => SaveAsync(new(Mail: new(Reading: new(MarkAsRead: value))));
@@ -108,8 +120,15 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     {
         try
         {
+            if (_waiting > 0)
+            {
+                return;
+            }
+
+            // The answer to a change made meanwhile is newer than this one, and says everything as well.
+            var changes = _changes;
             var document = await repository.GetAsync(session.Lifetime);
-            if (document.Etag != _etag)
+            if (changes == _changes && document.Etag != _etag)
             {
                 Show(document);
                 Changed?.Invoke();
@@ -135,7 +154,12 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     private Task SaveListAsync(ListSettingsPatch list) => SaveAsync(new(Mail: new(list)));
 
     /// <summary>One after the other. A change that came during another one would otherwise be on the screen and nowhere else.</summary>
-    private Task SaveAsync(ViewSettingsPatch patch) => _saving = SaveAsync(patch, _saving);
+    private Task SaveAsync(ViewSettingsPatch patch)
+    {
+        _waiting++;
+        _changes++;
+        return _saving = SaveAsync(patch, _saving);
+    }
 
     private async Task SaveAsync(ViewSettingsPatch patch, Task previous)
     {
@@ -144,8 +168,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
         HasWriteError = false;
         try
         {
-            Show(await repository.SaveAsync(patch, session.Lifetime));
-            Changed?.Invoke();
+            _answer = await repository.SaveAsync(patch, session.Lifetime);
         }
         catch (Exception exception) when (RequestFailure.Matches(exception))
         {
@@ -155,6 +178,14 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
         finally
         {
             IsSaving = false;
+            _waiting--;
+        }
+
+        if (_waiting == 0 && _answer is { } answer)
+        {
+            _answer = null;
+            Show(answer);
+            Changed?.Invoke();
         }
     }
 }

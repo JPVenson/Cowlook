@@ -1,5 +1,4 @@
 using System.Globalization;
-using Cowlook.Client.Components.Common;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Pages;
 using Cowlook.Client.Services;
@@ -12,12 +11,9 @@ namespace Cowlook.Client.Components.Settings;
 /// <summary>Signatures, sender addresses, and how sending behaves.</summary>
 public sealed partial class ComposeSettingsPage : IAsyncDisposable
 {
-    private Signature? edited;
-    private string signatureName = "", signatureHtml = "", newSender = "";
+    private string newSender = "";
     private bool isAdding, canTakeLinks, hasAsked;
     private ScriptModule? module;
-    private Editor? editor;
-    private ElementReference nameInput;
 
     /// <summary>Senders and signatures belong to one mailbox.</summary>
     private Guid account;
@@ -45,7 +41,7 @@ public sealed partial class ComposeSettingsPage : IAsyncDisposable
 
     private IReadOnlyList<Identity> Identities => [.. Senders.Options.Identities.Where(identity => identity.AccountId == account)];
 
-    private IReadOnlyList<Signature> Signatures => [.. Senders.Options.Signatures.Where(signature => signature.AccountId == account)];
+    private IReadOnlyList<Signature> Signatures => [.. Senders.Options.Signatures.Where(signature => !signature.IsTemplate && signature.AccountId == account)];
 
     private IReadOnlyList<SenderGrant> Grants => [.. Senders.Options.Grants.Where(grant => grant.AccountId == account)];
 
@@ -63,21 +59,6 @@ public sealed partial class ComposeSettingsPage : IAsyncDisposable
     private async Task TakeLinksAsync() => hasAsked = await module!.RunAsync("takeLinks", ComposePage.AddressForLinks(Navigation));
 
     private static Guid? Read(ChangeEventArgs args) => Guid.TryParse(args.Value as string, out var id) ? id : null;
-
-    private void Edit(Signature? signature, bool isTemplate)
-    {
-        edited = signature ?? new(Guid.Empty, account, "", "", isTemplate);
-        (signatureName, signatureHtml) = (edited.Name, edited.Html);
-    }
-
-    private async Task SaveSignatureAsync()
-    {
-        var html = await editor!.ReadAsync();
-        if (await Senders.PutSignatureAsync(new(edited!.Id == Guid.Empty ? null : edited.Id, edited.AccountId, signatureName.Trim(), html, edited.IsTemplate)))
-        {
-            edited = null;
-        }
-    }
 
     private Task<bool> PutAsync(Identity identity) => Senders.PutIdentityAsync(new(
         identity.Id == identity.AccountId ? null : identity.Id, identity.AccountId, identity.Address, identity.DisplayName, identity.ReplyTo, identity.IsDefault, identity.SignatureForNew, identity.SignatureForReply,

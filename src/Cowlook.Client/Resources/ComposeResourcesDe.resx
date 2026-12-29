@@ -180,7 +180,6 @@
   <data name="Template" xml:space="preserve"><value>Vorlage</value></data>
   <data name="SaveAsTemplate" xml:space="preserve"><value>Als Vorlage speichern…</value></data>
   <data name="NewTemplate" xml:space="preserve"><value>Neue Vorlage</value></data>
-  <data name="SignaturesAndTemplates" xml:space="preserve"><value>Signaturen und Vorlagen</value></data>
   <data name="InsertTable" xml:space="preserve"><value>Tabelle einfügen</value></data>
   <data name="TableSize" xml:space="preserve"><value>{0} Spalten, {1} Zeilen</value></data>
   <data name="SignOutWaitingOne" xml:space="preserve"><value>Eine Nachricht ist noch nicht hinausgegangen</value></data>
@@ -256,4 +255,9 @@
   <data name="Seal.offQuestion" xml:space="preserve"><value>Diese Antwort unverschlüsselt senden?</value></data>
   <data name="Seal.offHint" xml:space="preserve"><value>Sie kann zitieren, was Ihnen jemand verschlüsselt geschickt hat. Unterwegs könnten das alle lesen.</value></data>
   <data name="Seal.off" xml:space="preserve"><value>Verschlüsselung ausschalten</value></data>
+  <data name="Templates.lede" xml:space="preserve"><value>Texte, die Sie immer wieder schreiben. Während Sie eine Nachricht schreiben, setzt die Schaltfläche „Vorlagen“ in der Symbolleiste einen davon an die Schreibmarke.</value></data>
+  <data name="Library.deleteQuestion" xml:space="preserve"><value>„{0}“ löschen?</value></data>
+  <data name="Library.deleteTemplate" xml:space="preserve"><value>Nachrichten, die Sie damit geschrieben haben, bleiben, wie sie sind.</value></data>
+  <data name="Library.deleteSignature" xml:space="preserve"><value>Absender, die sie verwenden, haben dann keine Signatur. Gesendete Nachrichten bleiben, wie sie sind.</value></data>
+  <data name="ManageTemplates" xml:space="preserve"><value>Vorlagen verwalten…</value></data>
 </root>

@@ -212,7 +212,9 @@ Order and names follow Outlook's tree of late 2026 (R11 §2.7) where a counterpa
 | Accounts: Mobile devices | omit |
 | Accounts: Storage | **today** built, 12.5 |
 | Files, Premium, Copilot, Groups, Retention policies, Smart suggestions, Quick Parts, Offline, Links, Start up, Focused Inbox | omit |
-| General: Search; Mail: Templates, Sweep, Customize actions, Attachments | later |
+| General: Search; Mail: Sweep, Attachments | later |
+| Mail: Customize actions | **today** built, 12.9 |
+| Mail: Templates | **today** built, 12.10 |
 | Mail: Conditional formatting | **today** built, 12.8 |
 | Mail: Quick steps | **today** built, 12.7 |
 | Mail: Search folders | **today** built without a page of its own: made from a search and changed in the list of folders (`ui-02`, 4.4) |
@@ -296,7 +298,7 @@ which is the target's `notifications.mail.desktop`; and `general.dateFormat` (`a
 **Today** exist `mail.list.density`, `leadingElement`, `previewLines`, `senderFirst`, `rowLayout` (without effect), `mail.list.conversations` (bool, `true`; the target's `mail.conversation.mode`),
 `mail.readingPane.position`, `mail.reading.markAsRead` (`immediately`, `delayed`: four seconds, `never`; the target's `mail.markAsRead.*`), `mail.reading.afterRemoval` (`next`, `previous`, `list`), `mail.layout.folderWidth`, `listWidth` and `listHeight` (pixels, 0 for
 cowlook's choice; the target's `layout.*`), `mail.folders.favourites` (at most 30 folder ids, in order; the target's `viewState.mail.favorites`) `mail.folders.collapsed` (at most 500; the opposite of
-`viewState.mail.expandedFolderIds`) and `mail.folders.searches` (at most 30 of `{ id, name, search, folderId }`, `ui-02` 4.4). `mail.quickSteps` has at most 20 of `{ id, name, actions }` (12.7), `mail.list.highlights` at most 30 of `{ id, color, from, subject, isOnlyToMe, isImportant }` (12.8). The names have to be settled before the first release.
+`viewState.mail.expandedFolderIds`) and `mail.folders.searches` (at most 30 of `{ id, name, search, folderId }`, `ui-02` 4.4). `mail.actions.row`, `mail.actions.bar` and `mail.actions.message` are lists of names (12.9). `mail.quickSteps` has at most 20 of `{ id, name, actions }` (12.7), `mail.list.highlights` at most 30 of `{ id, color, from, subject, isOnlyToMe, isImportant }` (12.8). The names have to be settled before the first release.
 
 | Key | Type and values | Default | Page or control | From |
 |---|---|---|---|---|
@@ -722,7 +724,7 @@ A denied identity stays in the list, is not offered in the compose window (ui-03
 
 ## 10. Signatures
 
-**Today** the library, the editor and the choice for each sender exist; there is no default for the account, no limit of their number, and deleting does not ask. Templates stand in the same library with a mark (`ui-03`, 8.7).
+**Today** the library, the editor and the choice for each sender exist; there is no default for the account, and no limit of their number. Templates stand in the same library with a mark (`ui-03`, 8.7) and have a page of their own (12.10).
 
 Page `accounts.signatures`, per account (D-66), class B with a staged editor, R1.0 (REQ-IMP-06).
 
@@ -833,6 +835,22 @@ A folder or category that does not exist any more is shown as "?" with a warning
 **Today** the page `highlights` under Mail gives messages a colour in the list: a pale background, and sender and subject in the same colour, readable in both themes. A condition is a part of the sender's name or address, a part of the subject, "sent only to me" and "marked as important"; everything that is filled in has to be true. Of several that fit, the first in the list counts, so they can be moved up and down. There are eight colours. A row that is open keeps the background of the selection.
 
 The browser decides it from what the list shows anyway, so nothing is asked of the server and nothing is changed at the message. Another program does not see the colours. For a colour that other programs see there are categories.
+
+### 12.9 Customise actions
+
+**Today** the page `actions` under Mail says which commands stand at three places, each with a check box for every command it can have:
+
+| Place | Commands | Without a choice |
+|---|---|---|
+| On a row of the list, under the pointer or with the focus | read or unread, flag, pin, move, archive, delete | read or unread, flag, archive, delete |
+| Command bar | delete, archive, junk, move, read or unread, flag, pin, categorise, quick steps, snooze, sweep | all |
+| Below an open message, beside Reply, Reply all and Forward | read or unread, delete, forward as attachment, create a task, create an event, open in a window, print | none |
+
+The order is fixed. Nothing gets lost: what is not in the command bar is behind "More actions" at its end, and a menu chosen there opens in the bar and stays as long as the same message is chosen. The commands below a message are also in its menu. The messages of an open conversation have the same commands as a row, without "Move". One button brings back the usual choice. Outlook has a fourth place, the toolbar of the form, which is not built.
+
+### 12.10 Templates
+
+**Today** the page `templates` under Mail lists the texts of `ui-03`, 8.7, of all mailboxes and edits them with the editor of the form. The menu "Templates" of the form leads there. A new text belongs to the own mailbox and can be used in messages of every mailbox. Signatures have the same editor on the page "Compose and reply". Deleting one of the two asks first, and leaving a page with unsaved changes does as well.
 
 ## 13. Links out to the mailcow UI
 

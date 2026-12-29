@@ -815,6 +815,11 @@ body { margin: 0; }
     .cl-modules:has(> .cl-agenda-pane) .cl-command-bar > button:not(.cl-primary, .cl-undo) > span, .cl-modules:has(> .cl-agenda-pane) .cl-command-bar > .cl-menu > button > span { display: none; }
 }
 
+/* "Undo" comes and goes, and the line below must not move with it. */
+@media (min-width: 1401px) and (max-width: 1560px) {
+    .cl-command-bar:has(> .cl-undo) :is([data-cl-command="mail.pin"], [data-cl-command="mail.categorize"], [data-cl-command="mail.snooze"], [data-cl-command="mail.sweep"]) > span { display: none; }
+}
+
 /* The German words are longer. The last commands show only their picture before the bar would need a second line. */
 @media (max-width: 1599px) {
     .cl-workspace[lang="de"] .cl-command-bar :is([data-cl-command="mail.pin"], [data-cl-command="mail.categorize"], [data-cl-command="mail.snooze"], [data-cl-command="mail.sweep"]) > span { display: none; }
@@ -822,3 +827,8 @@ body { margin: 0; }
 @media (min-width: 1600px) and (max-width: 1919px) {
     .cl-workspace[lang="de"] .cl-modules:has(> .cl-agenda-pane) .cl-command-bar :is([data-cl-command="mail.pin"], [data-cl-command="mail.categorize"], [data-cl-command="mail.snooze"], [data-cl-command="mail.sweep"]) > span { display: none; }
 }
+
+.cl-action-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 2px 16px; }
+.cl-action-choices label { display: flex; align-items: center; gap: 10px; min-block-size: 32px; }
+.cl-action-choices .cl-icon { color: var(--cl-muted); }
+.cl-settings-lede + :is(.cl-settings-form, .cl-settings-entry) { margin-block-start: 12px; }

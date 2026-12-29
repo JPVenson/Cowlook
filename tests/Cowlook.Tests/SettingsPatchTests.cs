@@ -82,6 +82,12 @@ public sealed class SettingsPatchTests
         static SettingsPatch Read(string item) => Parse($$$"""{"mail":{"quickSteps":[{{{item}}}]}}""");
     }
 
+    [Theory]
+    [InlineData("""["trash","read","read"]""", "read,trash")]
+    [InlineData("[]", "")]
+    public void Chosen_commands_are_kept_in_their_order(string chosen, string expected) =>
+        Assert.Equal(expected, SettingsCatalog.Effective(Parse($$$$"""{"mail":{"actions":{"row":{{{{chosen}}}}}}}""").Apply(Nothing), SettingsCatalog.RowActions));
+
     [Fact]
     public void Null_resets_a_leaf_or_a_whole_branch()
     {
@@ -109,6 +115,8 @@ public sealed class SettingsPatchTests
     [InlineData("""{"general":{"timeZone":1}}""", "/general/timeZone", "invalid-value")]
     [InlineData("""{"general":{"shortcuts":"no"}}""", "/general/shortcuts", "invalid-value")]
     [InlineData("""{"mail":{"compose":{"defaultFormat":"rtf"}}}""", "/mail/compose/defaultFormat", "invalid-value")]
+    [InlineData("""{"mail":{"actions":{"row":["sweep"]}}}""", "/mail/actions/row", "invalid-value")]
+    [InlineData("""{"mail":{"actions":{"bar":"trash"}}}""", "/mail/actions/bar", "invalid-value")]
     [InlineData("""{"calendar":{"workDays":[]}}""", "/calendar/workDays", "invalid-value")]
     [InlineData("""{"calendar":{"workDays":["monday","someday"]}}""", "/calendar/workDays", "invalid-value")]
     [InlineData("""{"calendar":{"workingHours":{"start":"24:00"}}}""", "/calendar/workingHours/start", "invalid-value")]

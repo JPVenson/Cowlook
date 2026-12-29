@@ -1,0 +1,16 @@
+<section class="cl-settings-page">
+    <h1>@Text["Actions"]</h1>
+    <p class="cl-settings-lede">@Text["Actions.lede"]</p>
+    @foreach (var (place, choices, chosen) in Places)
+    {
+        <h2 id="@($"cl-actions-{place}")">@Text[$"Actions.{place}"]</h2>
+        <p class="cl-hint">@Text[$"Actions.{place}.hint"]</p>
+        <div class="cl-action-choices" role="group" aria-labelledby="@($"cl-actions-{place}")" data-cl-place="@place">
+            @foreach (var name in choices)
+            {
+                <label @key="name"><input type="checkbox" value="@name" checked="@chosen.Contains(name)" @onchange="() => ToggleAsync(place, name)" /><Icon Name="@IconOf(name)" /><span>@Text[LabelOf(name)]</span></label>
+            }
+        </div>
+    }
+    <p><button type="button" class="cl-settings-add" data-cl-command="settings.actions.reset" disabled="@IsDefault" @onclick="ResetAsync">@Text["Actions.reset"]</button></p>
+</section>

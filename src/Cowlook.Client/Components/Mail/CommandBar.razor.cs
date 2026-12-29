@@ -25,10 +25,20 @@ public sealed partial class CommandBar : IDisposable
     /// <summary>The page decides which row comes next.</summary>
     [Parameter] public EventCallback<MessageAction> Act { get; set; }
 
+    /// <summary>The open message is in another folder now.</summary>
+    [Parameter] public EventCallback OpenRowLeft { get; set; }
+
     /// <summary>Somebody wants a quick step.</summary>
     [Parameter] public EventCallback<QuickStep> Run { get; set; }
 
     private bool picksTime, namesFolder;
+
+    /// <summary>A menu that is usually behind "More actions". It is in the bar while the same messages are chosen, because somebody has asked for it.</summary>
+    private string? revealed;
+    private Guid? revealedFor;
+
+    /// <summary>Set until the menu is there. It opens by itself this one time.</summary>
+    private string? opening;
 
     private IReadOnlyList<MessageRow> Targets => Selection.Count > 0
         ? [.. Selection.RowIds.Select(Mail.FindRow).OfType<MessageRow>()]
@@ -40,6 +50,58 @@ public sealed partial class CommandBar : IDisposable
     private bool HasUnread => (Selection.IsWholeList && Mail.Folder?.Unread > 0) || Targets.Any(row => row.Thread is { } thread ? thread.UnreadCount > 0 : row.Message.IsUnread);
     private bool AllFlagged => Targets.All(row => row.Thread?.IsFlagged ?? row.Message.IsFlagged);
     private bool AllPinned => Targets.All(row => row.Thread?.IsPinned ?? row.Message.IsPinned);
+
+    /// <summary>What can be done with these messages here, whether it stands in the bar or behind "More actions".</summary>
+    private bool IsOffered(string name) => name switch
+    {
+        "archive" => Mail.Folder?.Role != "archive",
+        "sweep" => Targets is [{ Message.From: not null }],
+        _ => true
+    };
+
+    private bool Shows(string name) => IsOffered(name) && (Settings.Actions.Bar.Contains(name) || (name == revealed && Targets is [var first, ..] && first.RowId == revealedFor));
+
+    private IReadOnlyList<MenuItem> HiddenItems =>
+    [
+        .. ActionSettings.BarChoices.Where(name => IsOffered(name) && !Shows(name)).Select(name =>
+        {
+            if (name is "move" or "categorize" or "quickSteps" or "snooze" or "sweep")
+            {
+                var menu = DescribeMenu(name);
+                return new MenuItem(menu.Command, $"{menu.Label}…", () => Reveal(name), menu.Icon, IsDisabled: menu.IsBlocked);
+            }
+
+            var command = Describe(name);
+            return new MenuItem(command.Command, command.Title, () => ActAsync(command.Action), command.Icon, IsDisabled: Blocks(command.Action.Type));
+        })
+    ];
+
+    private Task Reveal(string name)
+    {
+        (revealed, revealedFor, opening) = (name, Targets[0].RowId, name);
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private (string Label, string Title, string Icon, string Command, MessageAction Action) Describe(string name) => name switch
+    {
+        "trash" => (Text["Delete"], Text["Delete"], "trash", "mail.trash", new("delete")),
+        "archive" => (Text["Archive"], Text["Archive"], "archive", "mail.archive", new("archive")),
+        "junk" when Mail.Folder?.Role == "junk" => (Text["NotJunk"], Text["NotJunk"], "inbox", "mail.notJunk", new("markNotJunk")),
+        "junk" => (Text["Junk"], Text["MarkJunk"], "junk", "mail.junk", new("markJunk")),
+        "read" => (Text[HasUnread ? "MarkRead" : "MarkUnread"], Text[HasUnread ? "MarkRead" : "MarkUnread"], "mail", "mail.markRead", new("setRead", HasUnread)),
+        "flag" => (Text[AllFlagged ? "Unflag" : "Flag"], Text[AllFlagged ? "Unflag" : "Flag"], "flag", "mail.flag", new("setFlagged", !AllFlagged)),
+        _ => (Text[AllPinned ? "Unpin" : "Pin"], Text[AllPinned ? "Unpin" : "Pin"], "pin", "mail.pin", new("setPinned", !AllPinned))
+    };
+
+    private (string Label, string Icon, string Command, IReadOnlyList<MenuItem> Items, bool IsBlocked) DescribeMenu(string name) => name switch
+    {
+        "move" => (Text["MoveTo"], "move", "mail.move", MoveItems, Blocks("move")),
+        "categorize" => (Text["Categorize"], "tag", "mail.categorize", CategoryItems, Blocks("categorize")),
+        "quickSteps" => (Text["QuickSteps"], "steps", "mail.quickStep", StepItems, Mail.IsApplyingAction || Selection.IsWholeList),
+        "snooze" => (Text["Snooze"], "clock", "mail.snooze", SnoozeItems, Blocks("snooze") || Selection.IsWholeList),
+        _ => (Text["Sweep"], "sweep", "mail.sweep", SweepItems, Blocks("move"))
+    };
 
     private IReadOnlyList<MenuItem> MoveItems
     {
@@ -54,7 +116,7 @@ public sealed partial class CommandBar : IDisposable
                 .. targets.Others.Select((folder, index) => ToItem(folder, targets.IsComplete ? DepthOf(folder) : 0, index == 0)),
                 new("mail.move.new", $"{Text["NewFolder"]}…", NameFolder, "plus", StartsGroup: true),
                 .. Targets is [{ Message: { From: not null } message }] && Accounts.HasRules(message.AccountId)
-                    ? [new MenuItem("mail.move.always", $"{Text["AlwaysMove"]}…", () => FilingDialogs.AlwaysMoveAsync(Filing, Shell, Text, Mail.Folders, message), "filter")] : Array.Empty<MenuItem>(),
+                    ? [new MenuItem("mail.move.always", $"{Text["AlwaysMove"]}…", () => AlwaysMoveAsync(message), "filter")] : Array.Empty<MenuItem>(),
                 new("mail.copy", $"{Text["CopyTo"]}…", () => ChooseFolderAsync("copy", "CopyTo", "Copy"), "copy", IsDisabled: Selection.IsWholeList)
             ];
 
@@ -108,6 +170,7 @@ public sealed partial class CommandBar : IDisposable
         Reading.Changed -= Refresh;
         Selection.Changed -= Refresh;
         Categories.Changed -= Refresh;
+        Settings.Changed -= Refresh;
     }
 
     protected override void OnInitialized()
@@ -116,6 +179,18 @@ public sealed partial class CommandBar : IDisposable
         Reading.Changed += Refresh;
         Selection.Changed += Refresh;
         Categories.Changed += Refresh;
+        Settings.Changed += Refresh;
+    }
+
+    protected override void OnAfterRender(bool firstRender) => opening = null;
+
+    private async Task AlwaysMoveAsync(MessageSummary message)
+    {
+        if (await FilingDialogs.AlwaysMoveAsync(Filing, Shell, Text, Mail.Folders, message))
+        {
+            Selection.Clear();
+            await OpenRowLeft.InvokeAsync();
+        }
     }
 
     private int DepthOf(FolderSummary folder)

@@ -7,38 +7,22 @@
             <span class="cl-selection-count">@Text.Format("SelectedCount", Selection.Count.ToString("N0", Text.Culture))
                 <button class="cl-icon-button" data-cl-command="mail.clearSelection" title="@Text["ClearSelection"]" aria-label="@Text["ClearSelection"]" @onclick="Selection.Clear"><Icon Name="close" /></button></span>
         }
-        <button data-cl-command="mail.trash" disabled="@Blocks("delete")" title="@Text["Delete"]" @onclick="@(() => ActAsync(new("delete")))"><Icon Name="trash" /><span>@Text["Delete"]</span></button>
-        @if (Mail.Folder?.Role != "archive")
+        @foreach (var name in ActionSettings.BarChoices.Where(Shows))
         {
-            <button data-cl-command="mail.archive" disabled="@Blocks("archive")" title="@Text["Archive"]" @onclick="@(() => ActAsync(new("archive")))"><Icon Name="archive" /><span>@Text["Archive"]</span></button>
+            @if (name is "move" or "categorize" or "quickSteps" or "snooze" or "sweep")
+            {
+                var (menuLabel, menuIcon, command, items, isBlocked) = DescribeMenu(name);
+                <Menu @key="name" Label="@menuLabel" Icon="@menuIcon" Command="@command" ButtonClass="@(name == "quickSteps" ? "cl-icon-button" : "")" ShowsLabel="@(name != "quickSteps")" Items="items" Disabled="isBlocked" IsOpenAtFirst="name == opening" />
+            }
+            else
+            {
+                var (label, title, icon, command, action) = Describe(name);
+                <button @key="name" data-cl-command="@command" disabled="@Blocks(action.Type)" title="@title" @onclick="() => ActAsync(action)"><Icon Name="@icon" /><span>@label</span></button>
+            }
         }
-        @if (Mail.Folder?.Role == "junk")
+        @if (HiddenItems is { Count: > 0 } hidden)
         {
-            <button data-cl-command="mail.notJunk" disabled="@Blocks("markNotJunk")" title="@Text["NotJunk"]" @onclick="@(() => ActAsync(new("markNotJunk")))"><Icon Name="inbox" /><span>@Text["NotJunk"]</span></button>
-        }
-        else
-        {
-            <button data-cl-command="mail.junk" disabled="@Blocks("markJunk")" title="@Text["MarkJunk"]" @onclick="@(() => ActAsync(new("markJunk")))"><Icon Name="junk" /><span>@Text["Junk"]</span></button>
-        }
-        <Menu Label="@Text["MoveTo"]" Icon="move" Command="mail.move" ButtonClass="" ShowsLabel Items="MoveItems" Disabled="@Blocks("move")" />
-        <button data-cl-command="mail.markRead" disabled="@Blocks("setRead")" title="@Text[HasUnread ? "MarkRead" : "MarkUnread"]" @onclick="@(() => ActAsync(new("setRead", HasUnread)))">
-            <Icon Name="mail" /><span>@Text[HasUnread ? "MarkRead" : "MarkUnread"]</span>
-        </button>
-        <button data-cl-command="mail.flag" disabled="@Blocks("setFlagged")" title="@Text[AllFlagged ? "Unflag" : "Flag"]" @onclick="@(() => ActAsync(new("setFlagged", !AllFlagged)))">
-            <Icon Name="flag" /><span>@Text[AllFlagged ? "Unflag" : "Flag"]</span>
-        </button>
-        <button data-cl-command="mail.pin" disabled="@Blocks("setPinned")" title="@Text[AllPinned ? "Unpin" : "Pin"]" @onclick="@(() => ActAsync(new("setPinned", !AllPinned)))">
-            <Icon Name="pin" /><span>@Text[AllPinned ? "Unpin" : "Pin"]</span>
-        </button>
-    }
-    @if (Targets.Count > 0)
-    {
-        <Menu Label="@Text["Categorize"]" Icon="tag" Command="mail.categorize" ButtonClass="" ShowsLabel Items="CategoryItems" Disabled="@Blocks("categorize")" />
-        <Menu Label="@Text["QuickSteps"]" Icon="steps" Command="mail.quickStep" Items="StepItems" Disabled="@(Mail.IsApplyingAction || Selection.IsWholeList)" />
-        <Menu Label="@Text["Snooze"]" Icon="clock" Command="mail.snooze" ButtonClass="" ShowsLabel Items="SnoozeItems" Disabled="@(Blocks("snooze") || Selection.IsWholeList)" />
-        @if (Targets is [{ Message.From: not null }])
-        {
-            <Menu Label="@Text["Sweep"]" Icon="sweep" Command="mail.sweep" ButtonClass="" ShowsLabel Items="SweepItems" Disabled="@Blocks("move")" />
+            <Menu Label="@Text["MoreActions"]" Icon="more" Command="mail.moreActions" Items="hidden" />
         }
     }
     @if (Mail.CanUndo)

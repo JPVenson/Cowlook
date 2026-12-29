@@ -20823,6 +20823,38 @@
                             }
                           }
                         }
+                      },
+                      "actions": {
+                        "type": "object",
+                        "properties": {
+                          "row": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "bar": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "message": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
                       }
                     }
                   },
@@ -23701,6 +23733,34 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ActionSettings": {
+        "required": [
+          "row",
+          "bar",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bar": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "message": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -28548,7 +28608,8 @@
           "folders",
           "reading",
           "layout",
-          "quickSteps"
+          "quickSteps",
+          "actions"
         ],
         "type": "object",
         "properties": {
@@ -28575,6 +28636,9 @@
             "items": {
               "$ref": "#/components/schemas/QuickStep"
             }
+          },
+          "actions": {
+            "$ref": "#/components/schemas/ActionSettings"
           }
         }
       },

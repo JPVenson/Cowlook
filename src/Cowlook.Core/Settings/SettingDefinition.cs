@@ -78,16 +78,17 @@ internal sealed record SettingDefinition(string Key, string Default, Func<JsonEl
         value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 and <= 64 } id
             && (id == "auto" || (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) && zone.HasIanaId)) ? id : null);
 
-    /// <summary>Days of the week, kept in their order and separated by commas. At least one is needed.</summary>
-    public static SettingDefinition WeekdayList(string key, string fallback) => new(key, fallback, value =>
+    /// <summary>Some of the choices, kept in their order and separated by commas.</summary>
+    public static SettingDefinition Part(string key, IReadOnlyList<string> choices, IReadOnlyList<string> fallback, int minimum = 0) => new(key, string.Join(',', fallback), value =>
     {
-        if (value.ValueKind != JsonValueKind.Array || value.GetArrayLength() is 0 or > 7 || value.EnumerateArray().Any(day => day.ValueKind != JsonValueKind.String))
+        if (value.ValueKind != JsonValueKind.Array || value.GetArrayLength() < minimum || value.GetArrayLength() > choices.Count
+            || value.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.String))
         {
             return null;
         }
 
-        var days = value.EnumerateArray().Select(day => day.GetString()!).ToHashSet(StringComparer.Ordinal);
-        return days.IsSubsetOf(Weekdays) ? string.Join(',', Weekdays.Where(days.Contains)) : null;
+        var chosen = value.EnumerateArray().Select(item => item.GetString()!).ToHashSet(StringComparer.Ordinal);
+        return chosen.IsSubsetOf(choices) ? string.Join(',', choices.Where(chosen.Contains)) : null;
     });
 
     private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);

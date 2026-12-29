@@ -199,6 +199,10 @@
             <button data-cl-command="mail.reply" @onclick="@(() => Compose.InvokeAsync(new("reply", Message.Id)))"><Icon Name="reply" />@Text["Reply"]</button>
             <button data-cl-command="mail.replyAll" @onclick="@(() => Compose.InvokeAsync(new("replyAll", Message.Id)))"><Icon Name="replyAll" />@Text["ReplyAll"]</button>
             <button data-cl-command="mail.forward" @onclick="@(() => Compose.InvokeAsync(new("forward", Message.Id)))"><Icon Name="forward" />@Text["Forward"]</button>
+            @foreach (var item in MoreItems.Where(item => item.Command.StartsWith("mail.message.", StringComparison.Ordinal) && Settings.Actions.Message.Contains(item.Command["mail.message.".Length..])))
+            {
+                <button class="cl-icon-button" data-cl-command="@($"{item.Command}.direct")" title="@item.Label" aria-label="@item.Label" disabled="@item.IsDisabled" @onclick="item.Run"><Icon Name="@(item.Icon ?? "more")" /></button>
+            }
             <Menu Label="@Text["MoreActions"]" Icon="more" Command="mail.message.more" OpensUpwards Items="MoreItems" />
         </footer>
     }

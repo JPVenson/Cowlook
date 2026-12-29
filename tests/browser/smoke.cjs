@@ -450,6 +450,98 @@ async function checkQuarantine(page, screenshot) {
     await command(page, "settings.close").click();
 }
 
+// Texts to insert while writing have a page of their own.
+async function checkTemplates(page, screenshot) {
+    const name = `Thanks ${Date.now()}`, entry = page.locator(`[data-cl-text="${name}"]`), text = page.locator(".cl-settings-form iframe").contentFrame().locator("body");
+    await openSettings(page, "mail", "templates");
+    await command(page, "settings.template.new").click();
+    await page.locator('[data-cl-field="name"]:focus').waitFor();
+    await page.keyboard.type(name);
+    await text.click();
+    await page.keyboard.type("Thank you for your message.");
+    await screenshot("settings-template");
+
+    // Nobody loses what is not saved by going to another page.
+    await page.locator('[data-cl-page="compose"]').click();
+    await command(page, "settings.stay").click();
+    await command(page, "settings.template.save").click();
+    await entry.waitFor();
+    await screenshot("settings-templates");
+    await page.locator('[data-cl-page="compose"]').click();
+    await command(page, "settings.signature.new").waitFor();
+    assert.equal(await entry.count(), 0);
+    await command(page, "settings.close").click();
+
+    await command(page, "mail.new").click();
+    await page.locator(".cl-compose iframe").contentFrame().locator("body[contenteditable]").click();
+    await command(page, "compose.templates").click();
+    await page.locator('.cl-menu-list [data-cl-command="compose.template.use"]', {hasText: name}).click();
+    await page.locator(".cl-compose iframe").contentFrame().getByText("Thank you for your message.").waitFor();
+    await command(page, "compose.templates").click();
+    await command(page, "compose.template.manage").click();
+    await entry.locator('[data-cl-command="settings.template.delete"]').click();
+    await screenshot("settings-template-delete");
+    await command(page, "dialog.confirm").click();
+    await entry.waitFor({state: "detached"});
+    await command(page, "settings.close").click();
+    await command(page, "compose.discard").click();
+    await command(page, "dialog.confirm").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+}
+
+// Which commands stand on a row, in the bar and below a message.
+async function checkActions(page, screenshot) {
+    const line = row(page, "Lunch on Friday?"), bar = page.locator(".cl-command-bar");
+    const names = selector => page.locator(selector).evaluateAll(buttons => buttons.map(button => button.dataset.clCommand));
+    const choose = async (place, name) => page.locator(`[data-cl-place="${place}"] input[value="${name}"]`).click();
+    await line.hover();
+    assert.deepEqual(await line.locator(".cl-row-actions button").evaluateAll(buttons => buttons.map(button => button.dataset.clCommand)), ["mail.row.read", "mail.row.flag", "mail.row.archive", "mail.row.trash"]);
+    await openSettings(page, "mail", "actions");
+    for (const name of ["read", "archive", "move", "pin"]) await choose("row", name);
+    for (const name of ["junk", "pin", "categorize", "snooze"]) await choose("bar", name);
+    for (const name of ["print", "task"]) await choose("message", name);
+    await screenshot("settings-actions");
+    await command(page, "settings.close").click();
+    await page.reload();
+    await line.hover();
+    assert.deepEqual(await names(".cl-row:hover .cl-row-actions button"), ["mail.row.flag", "mail.row.pin", "mail.row.move", "mail.row.trash"]);
+    await screenshot("row-actions");
+    await line.locator('[data-cl-command="mail.row.move"]').click();
+    await command(page, "dialog.cancel").click();
+    await line.click();
+    await page.locator(".cl-card iframe").waitFor();
+    assert.deepEqual(await names(".cl-card footer > button.cl-icon-button"), ["mail.message.task.direct", "mail.message.print.direct"]);
+    for (const name of ["mail.trash", "mail.move", "mail.flag", "mail.sweep"]) await bar.locator(`[data-cl-command="${name}"]`).waitFor();
+    for (const name of ["mail.junk", "mail.pin", "mail.categorize", "mail.snooze"]) assert.equal(await bar.locator(`[data-cl-command="${name}"]`).count(), 0);
+
+    // What is not in the bar is behind the last button, and a menu among it opens at once.
+    await command(page, "mail.moreActions").click();
+    assert.deepEqual(await names('.cl-menu-list [role="menuitem"]'), ["mail.junk", "mail.pin", "mail.categorize", "mail.snooze"]);
+    await screenshot("more-actions");
+    await page.locator('.cl-menu-list [data-cl-command="mail.categorize"]').click();
+    await page.locator('.cl-menu-list [data-cl-command="mail.categorize.one"]:focus').waitFor();
+    await screenshot("more-actions-menu");
+    await page.keyboard.press("Escape");
+    await row(page, "This week on the coast").click();
+    await bar.locator('[data-cl-command="mail.categorize"]').waitFor({state: "detached"});
+    await page.locator(".cl-card iframe").waitFor();
+
+    // "Undo" does not push the bar into a second line.
+    await openSettings(page, "mail", "actions");
+    await command(page, "settings.actions.reset").click();
+    await page.locator('[data-cl-command="settings.actions.reset"]:disabled').waitFor();
+    await command(page, "settings.close").click();
+    const height = async () => (await bar.boundingBox()).height;
+    const before = await height();
+    await bar.locator('[data-cl-command="mail.pin"]').click();
+    await command(page, "mail.undo").waitFor();
+    await page.waitForTimeout(300);
+    await screenshot("undo-in-bar");
+    assert.equal(await height(), before);
+    await command(page, "mail.undo").click();
+    await command(page, "mail.undo").waitFor({state: "detached"});
+}
+
 async function checkFiling(page, screenshot) {
     const {id: account} = (await call(page, "GET", "accounts")).items[0];
     const folders = (await call(page, "GET", "folders")).items.filter(folder => !folder.isShared);
@@ -512,6 +604,7 @@ async function checkFiling(page, screenshot) {
     await screenshot("always-move");
     await command(page, "dialog.confirm").click();
     await row(page, bills).waitFor({state: "detached"});
+    await page.locator(".cl-card").first().waitFor({state: "detached"});
     assert.deepEqual(await names(), ["To Archive", ...before]);
     await sendToMyself(page, bills, "<p>Two</p>");
     const archive = folders.find(candidate => candidate.role === "archive");
@@ -2151,7 +2244,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
+            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),

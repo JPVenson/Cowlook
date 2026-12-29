@@ -1,0 +1,15 @@
+@if (Settings.Actions.Row.Count > 0)
+{
+    <span class="cl-row-actions" @onclick:stopPropagation @onkeydown:stopPropagation>
+        @foreach (var name in Settings.Actions.Row)
+        {
+            @if (name == "move" && !MoveWanted.HasDelegate)
+            {
+                continue;
+            }
+            var (label, icon, action) = Describe(name);
+            <button class="cl-icon-button" data-cl-command="@($"mail.{Kind}.{name}")" title="@Text[label]" aria-label="@Text[label]"
+                    @onclick="() => action is null ? MoveWanted.InvokeAsync() : Act.InvokeAsync(action)"><Icon Name="@icon" /></button>
+        }
+    </span>
+}

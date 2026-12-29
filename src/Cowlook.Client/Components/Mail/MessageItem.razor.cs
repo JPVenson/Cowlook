@@ -35,6 +35,7 @@ public sealed partial class MessageItem
     /// <summary>True if everything up to this row is meant.</summary>
     [Parameter] public EventCallback<bool> SelectionChanged { get; set; }
     [Parameter] public EventCallback<MessageAction> Act { get; set; }
+    [Parameter] public EventCallback MoveWanted { get; set; }
     [Parameter] public EventCallback<Guid> DragStarted { get; set; }
     [Parameter] public EventCallback<MouseEventArgs> MenuWanted { get; set; }
 

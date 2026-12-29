@@ -27,6 +27,9 @@ public static class SettingsCatalog
     public const string CollapsedFolders = "mail.folders.collapsed";
     public const string SavedSearches = "mail.folders.searches";
     public const string QuickSteps = "mail.quickSteps";
+    public const string RowActions = "mail.actions.row";
+    public const string BarActions = "mail.actions.bar";
+    public const string MessageActions = "mail.actions.message";
     public const string MarkAsRead = "mail.reading.markAsRead";
     public const string AfterRemoval = "mail.reading.afterRemoval";
     public const string Receipts = "mail.reading.receipts";
@@ -78,6 +81,9 @@ public static class SettingsCatalog
         SettingDefinition.Ids(CollapsedFolders, maximum: 500),
         SettingDefinition.Searches(SavedSearches, SavedSearch.MaxCount),
         SettingDefinition.Steps(QuickSteps, QuickStep.MaxCount),
+        SettingDefinition.Part(RowActions, ActionSettings.RowChoices, ActionSettings.Default.Row),
+        SettingDefinition.Part(BarActions, ActionSettings.BarChoices, ActionSettings.Default.Bar),
+        SettingDefinition.Part(MessageActions, ActionSettings.MessageChoices, ActionSettings.Default.Message),
         SettingDefinition.Choice(MarkAsRead, "immediately", "delayed", "never"),
         SettingDefinition.Choice(AfterRemoval, "next", "previous", "list"),
         SettingDefinition.Choice(Receipts, "ask", "always", "never"),
@@ -91,7 +97,7 @@ public static class SettingsCatalog
         SettingDefinition.Boolean(RemindOfAttachments, fallback: true),
         SettingDefinition.Choice(DefaultFormat, "html", "plainText"),
         SettingDefinition.Choice(FirstDayOfWeek, ["auto", .. SettingDefinition.Weekdays]),
-        SettingDefinition.WeekdayList(WorkDays, "monday,tuesday,wednesday,thursday,friday"),
+        SettingDefinition.Part(WorkDays, SettingDefinition.Weekdays, SettingDefinition.Weekdays[..5], minimum: 1),
         SettingDefinition.Time(WorkStart, "08:00"),
         SettingDefinition.Time(WorkEnd, "17:00"),
         SettingDefinition.Number(TimeScale, 30, 60, 15),

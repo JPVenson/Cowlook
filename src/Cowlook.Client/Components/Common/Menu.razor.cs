@@ -20,6 +20,9 @@ public sealed partial class Menu : IAsyncDisposable
     [Parameter] public bool OpensUpwards { get; set; }
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Another menu has led here, so nobody has to press the button as well.</summary>
+    [Parameter] public bool IsOpenAtFirst { get; set; }
+
     private bool IsOpen { get; set; }
     private ElementReference button, list;
     private ScriptModule? module;
@@ -28,6 +31,8 @@ public sealed partial class Menu : IAsyncDisposable
     private static string? Checked(MenuItem item) => item.IsChecked is { } isChecked ? (isChecked ? "true" : "false") : null;
 
     public ValueTask DisposeAsync() => module?.DisposeAsync() ?? ValueTask.CompletedTask;
+
+    protected override void OnInitialized() => (IsOpen, isNew) = (IsOpenAtFirst, IsOpenAtFirst);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

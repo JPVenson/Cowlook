@@ -180,7 +180,6 @@
   <data name="Template" xml:space="preserve"><value>Template</value></data>
   <data name="SaveAsTemplate" xml:space="preserve"><value>Save as template…</value></data>
   <data name="NewTemplate" xml:space="preserve"><value>New template</value></data>
-  <data name="SignaturesAndTemplates" xml:space="preserve"><value>Signatures and templates</value></data>
   <data name="InsertTable" xml:space="preserve"><value>Insert table</value></data>
   <data name="TableSize" xml:space="preserve"><value>{0} columns, {1} rows</value></data>
   <data name="SignOutWaitingOne" xml:space="preserve"><value>One message has not left yet</value></data>
@@ -256,4 +255,9 @@
   <data name="Seal.offQuestion" xml:space="preserve"><value>Send this answer without encryption?</value></data>
   <data name="Seal.offHint" xml:space="preserve"><value>It can quote what somebody has sent you encrypted. Everybody on the way could read that.</value></data>
   <data name="Seal.off" xml:space="preserve"><value>Turn off encryption</value></data>
+  <data name="Templates.lede" xml:space="preserve"><value>Texts you write again and again. While you write a message, the button "Templates" in its toolbar puts one of them at the cursor.</value></data>
+  <data name="Library.deleteQuestion" xml:space="preserve"><value>Delete "{0}"?</value></data>
+  <data name="Library.deleteTemplate" xml:space="preserve"><value>Messages you have written with it stay as they are.</value></data>
+  <data name="Library.deleteSignature" xml:space="preserve"><value>Senders who use it have no signature then. Messages you have sent stay as they are.</value></data>
+  <data name="ManageTemplates" xml:space="preserve"><value>Manage templates…</value></data>
 </root>

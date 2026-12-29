@@ -1,0 +1,12 @@
+<section class="cl-settings-page">
+    <h1>@Text["Templates"]</h1>
+    <p class="cl-settings-lede">@Text["Templates.lede"]</p>
+    @if (Senders.IsLoaded)
+    {
+        <TextLibrary IsTemplate />
+    }
+    else
+    {
+        <p role="status">@Text["LoadingMessages"]</p>
+    }
+</section>

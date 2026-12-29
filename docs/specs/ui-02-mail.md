@@ -269,7 +269,7 @@ The rail shows Mail and Calendar. Entries for services cowlook does not have are
 
 ### 6.1 Tabs
 
-**Today** there are no tabs and no overflow. The bar has the hamburger, New mail and, for the ticked rows or the open one, Delete, Archive, Junk, Move to, Read, Flag, Pin, Categorize, Snooze, Sweep and Undo. The settings
+**Today** there are no tabs. The bar has the hamburger, New mail and, for the ticked rows or the open one, Delete, Archive, Junk, Move to, Read, Flag, Pin, Categorize, Quick steps, Snooze, Sweep and Undo. Whatever the person has taken out (`ui-04`, 12.9) is behind "More actions". The settings
 of the View tab are in one menu at the end of the bar, "View": reading pane, density, lines of preview, "Look for new mail now" (F9) and the way to the settings. Conversations and the order are in a menu of the list. The sections up to 6.8 describe the target.
 
 The tab row holds the hamburger and the tabs Home, View and Help. Compose adds no tabs and does not change this bar: its toolbar is part of the compose surface (`ui-03` 8.2). While focus is in a compose surface, the item commands of the Home tab still act on the selection in the list. A File tab is not built: its commands are reachable elsewhere (section 13). The classic multi-row ribbon, the customise dialog and key tips are later (D-43, Q9).
@@ -708,7 +708,7 @@ A command on an `AllInQuery` selection is executed by the server on the query wi
 
 ### 8.9 Hover actions
 
-On hover and while a row has keyboard focus, four icon buttons replace the state icons: Mark as read or unread, Flag, Pin, Delete (**today** Archive in place of Pin). Set flag and pin show in their filled form. The buttons are rendered from the command registry and act on the row, not on the selection. They are not tab stops; keyboard users reach the same commands by shortcut, context menu or command bar. Letting the user choose the four actions is later. Swipe actions are later.
+On hover and while a row has keyboard focus, four icon buttons replace the state icons: Mark as read or unread, Flag, Pin, Delete (**today** Archive in place of Pin, and the person can choose others: `ui-04`, 12.9). Set flag and pin show in their filled form. The buttons are rendered from the command registry and act on the row, not on the selection. They are not tab stops; keyboard users reach the same commands by shortcut, context menu or command bar. Letting the user choose the four actions is later. Swipe actions are later.
 
 ### 8.10 Bulk-selection pane
 
@@ -1143,7 +1143,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Sort by importance (**today** built), category; stored sort per folder | - | after R1 | later | 8.2 |
 | Sort by type; groups for sorts other than date | - | after R1 | later | |
 | Hover actions (fixed set) | must | R1.0 | must | 8.9 |
-| Choice of hover actions | later | after R1 | later | |
+| Choice of hover actions | later | **today** | later | `ui-04`, 12.9 |
 | Multiple selection, select all, select everything in the folder | must | R1.0 | must | 8.8, 8.10 |
 | Flag (two states) | must | R1.0 | must | |
 | Flag with due dates or "complete" | - | R3 | after R1 | Graph has three states |

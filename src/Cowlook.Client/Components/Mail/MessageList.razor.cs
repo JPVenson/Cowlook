@@ -53,6 +53,9 @@ public sealed partial class MessageList : IAsyncDisposable
 
     [Parameter] public EventCallback<MessageSummary> CreateRule { get; set; }
 
+    /// <summary>The open message is in another folder now.</summary>
+    [Parameter] public EventCallback OpenRowLeft { get; set; }
+
     /// <summary>Somebody wants to find this search in the list of folders from now on.</summary>
     [Parameter] public EventCallback SaveSearch { get; set; }
 
@@ -294,8 +297,8 @@ public sealed partial class MessageList : IAsyncDisposable
             Mail.Folder?.Role == "junk" ? new("mail.notJunk", Text["NotJunk"], () => ActAsync(row, new("markNotJunk")), "inbox") : new("mail.junk", Text["MarkJunk"], () => ActAsync(row, new("markJunk")), "junk"),
             .. isMany ? Array.Empty<MenuItem>() :
             [
-                new("mail.message.always", $"{Text["AlwaysMove"]}…", () => FilingDialogs.AlwaysMoveAsync(Filing, Shell, Text, Mail.Folders, message), "move", IsDisabled: message.From is null || !Accounts.HasRules(message.AccountId), StartsGroup: true),
-                new("mail.message.ignore", $"{Text["Ignore"]}…", () => FilingDialogs.IgnoreAsync(Filing, Shell, Text, message), "mute", IsDisabled: !Accounts.HasRules(message.AccountId)),
+                new("mail.message.always", $"{Text["AlwaysMove"]}…", () => LeaveAsync(row, FilingDialogs.AlwaysMoveAsync(Filing, Shell, Text, Mail.Folders, message)), "move", IsDisabled: message.From is null || !Accounts.HasRules(message.AccountId), StartsGroup: true),
+                new("mail.message.ignore", $"{Text["Ignore"]}…", () => LeaveAsync(row, FilingDialogs.IgnoreAsync(Filing, Shell, Text, message)), "mute", IsDisabled: !Accounts.HasRules(message.AccountId)),
                 new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(message), "filter", IsDisabled: message.From is null || !Accounts.HasRules(message.AccountId))
             ]
         ]);
@@ -339,6 +342,23 @@ public sealed partial class MessageList : IAsyncDisposable
         if (await Shell.ChooseFolderAsync(new(Text[title], Text[confirm], [], FirstAccountId: row.Message.AccountId)) is { FolderId: { } folder })
         {
             await ActAsync(row, new(action, FolderId: folder));
+        }
+    }
+
+    private async Task LeaveAsync(MessageRow row, Task<bool> work)
+    {
+        if (await work && row.RowId == Reading.RowId)
+        {
+            await OpenRowLeft.InvokeAsync();
+        }
+    }
+
+    /// <summary>This row alone, whatever is ticked, like the other commands on it.</summary>
+    private async Task MoveAsync(MessageRow row)
+    {
+        if (await Shell.ChooseFolderAsync(new(Text["MoveTo"], Text["Move"], [], FirstAccountId: row.Message.AccountId)) is { FolderId: { } folder })
+        {
+            await ActOn.InvokeAsync((row.RowId, new("move", FolderId: folder)));
         }
     }
 

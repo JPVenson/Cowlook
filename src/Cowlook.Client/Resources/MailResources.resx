@@ -341,4 +341,14 @@
   <data name="Ignore.hint" xml:space="preserve"><value>It goes to the trash, and so does every answer that is still to come. What you have written yourself stays. To take it back, open one of the messages in the trash and choose "Ignore conversation" once more.</value></data>
   <data name="Ignore.confirm" xml:space="preserve"><value>Ignore</value></data>
   <data name="Ignore.rule" xml:space="preserve"><value>Ignored conversations</value></data>
+  <data name="Actions" xml:space="preserve"><value>Customise actions</value></data>
+  <data name="Actions.lede" xml:space="preserve"><value>Choose the commands you want to have at hand. The others stay in the menus.</value></data>
+  <data name="Actions.row" xml:space="preserve"><value>On a message in the list</value></data>
+  <data name="Actions.row.hint" xml:space="preserve"><value>They appear while the pointer is on the message.</value></data>
+  <data name="Actions.bar" xml:space="preserve"><value>In the command bar</value></data>
+  <data name="Actions.bar.hint" xml:space="preserve"><value>The others are behind "More actions" at the end of the bar.</value></data>
+  <data name="Actions.message" xml:space="preserve"><value>Below an open message</value></data>
+  <data name="Actions.message.hint" xml:space="preserve"><value>They stand beside "Reply", "Reply all" and "Forward".</value></data>
+  <data name="Actions.read" xml:space="preserve"><value>Mark as read or unread</value></data>
+  <data name="Actions.reset" xml:space="preserve"><value>Back to the usual choice</value></data>
 </root>

@@ -73,10 +73,11 @@ internal sealed class SettingsService(
                     JsonSerializer.Deserialize(Value(SettingsCatalog.SavedSearches), CowlookJsonContext.Default.SavedSearchArray)!),
                 new ReadingSettings(Value(SettingsCatalog.MarkAsRead), Value(SettingsCatalog.AfterRemoval), Value(SettingsCatalog.Receipts)),
                 new LayoutSettings(Number(SettingsCatalog.FolderWidth), Number(SettingsCatalog.ListWidth), Number(SettingsCatalog.ListHeight)),
-                JsonSerializer.Deserialize(Value(SettingsCatalog.QuickSteps), CowlookJsonContext.Default.QuickStepArray)!),
+                JsonSerializer.Deserialize(Value(SettingsCatalog.QuickSteps), CowlookJsonContext.Default.QuickStepArray)!,
+                new ActionSettings(Words(SettingsCatalog.RowActions), Words(SettingsCatalog.BarActions), Words(SettingsCatalog.MessageActions))),
             new CalendarSettings(
                 Value(SettingsCatalog.FirstDayOfWeek),
-                Value(SettingsCatalog.WorkDays).Split(','),
+                Words(SettingsCatalog.WorkDays),
                 new WorkingHours(Value(SettingsCatalog.WorkStart), Value(SettingsCatalog.WorkEnd)),
                 int.Parse(Value(SettingsCatalog.TimeScale), CultureInfo.InvariantCulture),
                 int.Parse(Value(SettingsCatalog.DefaultReminder), CultureInfo.InvariantCulture),
@@ -89,6 +90,8 @@ internal sealed class SettingsService(
             [.. settings.ExplicitValues.Keys.Order(StringComparer.Ordinal)]);
 
         Guid[] Ids(string key) => [.. Value(key).Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Guid.Parse)];
+
+        string[] Words(string key) => Value(key).Split(',', StringSplitOptions.RemoveEmptyEntries);
 
         int Number(string key) => int.Parse(Value(key), CultureInfo.InvariantCulture);
 
