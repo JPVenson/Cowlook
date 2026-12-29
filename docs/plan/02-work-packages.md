@@ -96,6 +96,7 @@ with real mail, and nothing was measured on the reference devices.
 | WP-504 | done except | Mailboxes of servers the operator has named: added, given another password, removed; accounts below each other, senders of all accounts, drafts that change the account, pages of the settings for each account (03, 10.2; 12, 4.5a). Tried with a second mailbox of the test mailcow over TLS and STARTTLS. Messages move and are copied between accounts (05, 5.6). Calendars, task lists and contacts of the other server come along if the operator has named their address (12, 4.5a); tried with Radicale and with the SOGo of the test mailcow. Missing: OAuth for others than Outlook.com, servers with calendars and address books at different hosts, moving events, tasks and contacts between accounts, accounts the operator maps (03, 10.3). |
 | WP-602, WP-603, WP-604 | done except | Mailboxes of Outlook.com beside the own one: consent, tokens, mail through IMAP and SMTP, calendars through Microsoft Graph (13, section 0). Tried against stand-ins only. Missing: a try with a real account (WP-601), rules, automatic replies, contacts, Microsoft To Do, signing in to cowlook with it. |
 | WP-221 | done except | Library for S/MIME and OpenPGP, tried in both directions with `gpg` and `openssl`; own keys under a passphrase; keys of other people by file, from a message and from the directory of a domain; checking, decrypting (U2, 9.11), signing and encrypting (U3, 10.5), also for attached messages. Missing: a certificate of a real authority, a key directory in the Internet, a message to and from Outlook and Thunderbird. |
+| WP-222 | done (2026-12-29) | mailcow's quarantine in the settings, not in the first plan (02, 5.5; U4, 12.6): list, preview as text, release and deletion, for the own mailbox and only if the operator allows it. Tried on mailcow. |
 
 ### Layering pass, 2026-12-27
 
@@ -183,6 +184,7 @@ string. Values that contain a secret are now concealed everywhere.
 | WP-219 | Load with many accounts (rest of G8), guide for operators and users, SOGo parity statement, pilot | M | 216, 217 | 02, plan/04 | REQ-IMP-11, 12, REQ-UI-01 | Exit criteria of M2; every SOGo function marked keep, replace or drop |
 | WP-220 | Comfort beyond the plan: categories, snooze, sweep, blocking, templates | M | 203, 304 | U2, 8.15 | - | Labels and snoozed messages look right in another program |
 | WP-221 | Signed and encrypted mail with S/MIME and OpenPGP: read, then write (owner, 2026-12-28) | L | 205, 210 | U2, 9.11 | - | A message of `gpg` and one of `openssl` open; one of cowlook opens in both |
+| WP-222 | mailcow's quarantine in the settings (**today** built, 02, 5.5) | S | 207 | 02, U4 | REQ-UI-04 | Nobody can see, release or delete a message of somebody else |
 
 ## M3 Rules: delivery R1.1
 

@@ -55,6 +55,28 @@ internal sealed class RigInstallation : IAsyncDisposable
         ? [.. entries.Select(entry => (string)entry!["name"]!).Where(name => name.StartsWith("cowlook webmail", StringComparison.Ordinal))]
         : [];
 
+    /// <summary>Puts messages where mailcow's spam filter does. No call of its API can.</summary>
+    /// <returns>Their numbers, in the same order.</returns>
+    public async Task<int[]> HoldBackAsync(params (string Mailbox, string Subject)[] messages)
+    {
+        var start = new ProcessStartInfo("docker", ["exec", "-i", "cowlook-mailcow-rig", "sh", "-c",
+            "cd /opt/mailcow-dockerized; . ./mailcow.conf; docker compose exec -T mysql-mailcow mysql -u$DBUSER -p$DBPASS $DBNAME"]) { RedirectStandardInput = true, RedirectStandardError = true };
+        using var process = Process.Start(start)!;
+        foreach (var (mailbox, subject) in messages)
+        {
+            var message = $"From: Sender <sender@elsewhere.example>\\r\\nTo: {mailbox}\\r\\nSubject: {subject}\\r\\nMessage-ID: <{Guid.NewGuid():N}@elsewhere.example>\\r\\nMIME-Version: 1.0\\r\\n"
+                + "Content-Type: text/html\\r\\n\\r\\n<p>Held <a href=\"https://elsewhere.example/\">back</a></p>\\r\\n";
+            await process.StandardInput.WriteLineAsync($"INSERT INTO quarantine (qid, subject, score, action, symbols, sender, rcpt, domain, msg, qhash) VALUES ('RIG', '{subject}', 17.5, 'reject', '[]', 'sender@elsewhere.example', '{mailbox}', 'rig.test', '{message}', '{Guid.NewGuid():N}');");
+        }
+
+        process.StandardInput.Close();
+        var errors = await process.StandardError.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        Assert.True(process.ExitCode == 0, errors);
+        var items = (await CallAsync("get/quarantine/all"))!.AsArray();
+        return [.. messages.Select(message => (int)items.Single(item => (string)item!["subject"]! == message.Subject)!["id"]!)];
+    }
+
     public async ValueTask DisposeAsync()
     {
         await Server.DisposeAsync();
@@ -106,7 +128,7 @@ internal sealed class RigInstallation : IAsyncDisposable
             ("Cowlook:BackEnds:mailcow:Type", "mailcow"), ("Cowlook:BackEnds:mailcow:Hostname", Mailcow.Host),
             ("Cowlook:BackEnds:mailcow:Dav:BaseUrl", new Uri(Mailcow, "SOGo/dav/").AbsoluteUri), ("Cowlook:BackEnds:mailcow:Dav:MaxConcurrentRequests", "4"),
             ("Cowlook:BackEnds:mailcow:OAuth2:ClientId", (string)client["client_id"]!),
-            ("Cowlook:BackEnds:mailcow:Tls:TrustAnchorFile", TrustAnchor),
+            ("Cowlook:BackEnds:mailcow:Tls:TrustAnchorFile", TrustAnchor), ("Cowlook:BackEnds:mailcow:Quarantine:Enabled", "true"),
             ("Cowlook:BackEnds:mailcow:Credentials:AppPassword:InstanceLabel", _label),
 
             // The same server once more as one of somebody else, with the ways that are usual there.

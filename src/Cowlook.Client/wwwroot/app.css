@@ -716,6 +716,18 @@ body { margin: 0; }
 .cl-folders .cl-account-title h2 { flex: 1; min-inline-size: 0; margin-inline: 0; }
 .cl-folders .cl-account-title h2 button { inline-size: 100%; justify-content: flex-start; gap: 6px; padding-inline: 6px; font-size: 14px; font-weight: 650; }
 .cl-account-title h2 .cl-icon { flex: none; inline-size: 12px; block-size: 12px; }
+.cl-quarantine { list-style: none; margin: 0; padding: 0; }
+.cl-quarantine > li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-block: 6px; border-block-end: 1px solid var(--cl-stroke); }
+.cl-quarantine .cl-quarantine-head { flex: 1; min-inline-size: 220px; justify-content: flex-start; gap: 8px; padding: 6px; text-align: start; }
+.cl-quarantine-head .cl-icon { flex: none; inline-size: 12px; block-size: 12px; }
+.cl-quarantine-text { display: grid; min-inline-size: 0; gap: 2px; }
+.cl-quarantine-text small { color: var(--cl-muted); font-weight: 400; }
+.cl-quarantine-text small.cl-danger { color: var(--cl-danger); }
+.cl-quarantine-preview { flex-basis: 100%; padding: 4px 6px 10px 26px; }
+.cl-quarantine-preview dl { margin: 0 0 8px; }
+.cl-quarantine-preview dl > div { display: flex; gap: 8px; }
+.cl-quarantine-preview dt { color: var(--cl-muted); }
+.cl-quarantine-preview dd { margin: 0; overflow-wrap: anywhere; }
 .cl-account-heading { display: flex; align-items: center; min-block-size: 32px; margin-block-start: 6px; padding-inline-start: 8px; }
 .cl-account-heading h3 { flex: 1; min-inline-size: 0; margin: 0; color: var(--cl-muted); font-size: 12px; font-weight: 600; }
 .cl-folders button.cl-account-problem { inline-size: 100%; justify-content: flex-start; gap: 8px; margin-block-end: 6px; color: var(--cl-danger); font-weight: 600; text-align: start; }

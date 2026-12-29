@@ -5,7 +5,8 @@
 #   ./setup.sh --check    checks the connection only, for example after an update of mailcow
 #
 # Without a terminal it asks nothing and starts nothing. Then the answers can be given as variables: COWLOOK_HOST, MAILCOW_HOST,
-# MAILCOW_NAME, MAILCOW_ADDRESS, COWLOOK_PROXY (own or mailcow), COWLOOK_CHECK_VERSION (yes or no) and MAILCOW_CLIENT_ID.
+# MAILCOW_NAME, MAILCOW_ADDRESS, COWLOOK_PROXY (own or mailcow), COWLOOK_CHECK_VERSION (yes or no), COWLOOK_QUARANTINE (yes or no) and
+# MAILCOW_CLIENT_ID.
 set -Eeuo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
@@ -151,6 +152,9 @@ collect() {
     echo "Who takes the connections of browsers on port 443: \"own\" is a reverse proxy of yours, \"mailcow\" is mailcow's nginx."
     ask COWLOOK_PROXY "Reverse proxy" "$([[ -n $owns_443 ]] && echo mailcow || echo own)" '^(own|mailcow)$'
     ask COWLOOK_CHECK_VERSION "Look once a day for a newer version (it asks the registry of the image and sends nothing about you)" yes '^(yes|no)$'
+    echo "People can see in cowlook what mailcow's spam filter has held back for them, and have it delivered or delete it. cowlook cannot tell"
+    echo "whom you have forbidden that in mailcow, so \"yes\" is for everybody."
+    ask COWLOOK_QUARANTINE "Show people their quarantine" yes '^(yes|no)$'
     if [[ $COWLOOK_PROXY == mailcow ]]; then
         COWLOOK_BIND=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
     else
@@ -174,6 +178,8 @@ write_settings() {
     text=${text/'"mail.example.org"'/"\"$MAILCOW_HOST\""}
     [[ $COWLOOK_CHECK_VERSION == yes ]] || text=${text/'"Hosting": {'/'"Updates": { "Check": false },
     "Hosting": {'}
+    [[ $COWLOOK_QUARANTINE == no ]] || text=${text/'"OAuth2": {'/'"Quarantine": { "Enabled": true },
+        "OAuth2": {'}
     printf '%s\n' "$text" | write "$settings" root:1654 0640
 }
 
@@ -274,7 +280,7 @@ fi
 if is_open; then
     if [[ -n $asks || ( -n ${COWLOOK_HOST:-} && -n ${MAILCOW_HOST:-} ) ]]; then
         if [[ -z $asks ]]; then
-            : "${MAILCOW_NAME:=${MAILCOW_HOST#*.}}" "${COWLOOK_CHECK_VERSION:=yes}" "${COWLOOK_PROXY:=own}" "${MAILCOW_ADDRESS:=host-gateway}"
+            : "${MAILCOW_NAME:=${MAILCOW_HOST#*.}}" "${COWLOOK_CHECK_VERSION:=yes}" "${COWLOOK_QUARANTINE:=no}" "${COWLOOK_PROXY:=own}" "${MAILCOW_ADDRESS:=host-gateway}"
         fi
         collect
         echo

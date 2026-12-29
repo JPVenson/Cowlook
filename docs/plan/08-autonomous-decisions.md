@@ -147,6 +147,8 @@ and merged into `main` on 2026-12-28, as 31 commits from 6b77a46 to f908cf4.
 | 136 | WP-602 | MSAL.NET, as `../architecture/13-microsoft-graph-provider.md`, 4.1 proposed? | A small client of its own: two requests, and the tokens stay under the encryption and the clean-up cowlook has already | The library, with its own cache format |
 | 137 | WP-604 | How are events of Microsoft Graph stored? | As calendar text, like those of every other server, so views, search, reminders and exports need nothing new. Changes go back as the members that differ | The JSON of Graph beside the text, with a second reader and writer |
 | 138 | WP-602 | When does cowlook ask people to sign in again? | When Microsoft says so, or after three refused fresh tokens in a row with a pause of five minutes | At the first refusal, which a short disturbance is enough for |
+| 139 | WP-222 | Does cowlook show mailcow's quarantine, although the broker was never to touch mail (B5)? | Yes, as a switch of the operator that is off by default, because cowlook cannot see whom mailcow forbids it. The set-up script asks and proposes "yes". The broker checks the owner and passes the message on unread | Only the link to mailcow, where people have to sign in once more; or on by default |
+| 140 | WP-222 | How is a held back message shown? | As text without pictures, links and files, and one with a virus cannot be delivered | Like every other message |
 
 ## Where the build contradicts the decision log
 

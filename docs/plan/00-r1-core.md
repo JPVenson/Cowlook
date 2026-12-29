@@ -149,7 +149,7 @@ Compose file, users and directories: 02 §3.2.
 | B2 | No call takes a mailbox address. Calls name a grant, and the broker looks the mailbox up in its own list. |
 | B3 | The list of grants is one file on the broker's volume, not in the database, because the server can write there (D-119). |
 | B4 | The broker ends a grant by itself: at a changed password, an inactive mailbox, and 31 days after the last sign-in, whatever the server says. The server can only keep or give up what it has. |
-| B5 | It parses only JSON from mailcow and from the server, with size limits. It never receives mail content. |
+| B5 | It parses only JSON from mailcow and from the server, with size limits. It never receives mail content. **Today** with one exception, if the operator allows it: it hands on held back messages without reading them (02, 5.5). |
 | B6 | It has no generic "call a route" function; 3.6 is the complete list. |
 
 ### 3.3 Interface
@@ -163,6 +163,7 @@ HTTP/1.1 with JSON at `http://cowlook-broker:8081/v1/`, on the network `broker` 
 | `POST grants/{grantId}/check` | – | Runs the check of 3.5 now; at most once a minute per grant, in between it repeats the last result | `inOrder`, `ended` with `reason`, or `unreachable` |
 | `GET grants/{grantId}/mailbox` | – | Reads mailbox, aliases, alias domains and permissions in the user's own domains (07 §4.2); at most every 15 minutes per grant | `displayName`, `mailboxCreatedAt`, `domains` (own domain and its alias domains), `senders` (`pattern`, `source`, `isListed`, `isHosted`): only what concerns this mailbox |
 | `POST grants/{grantId}/release` | – | Deletes the app password at mailcow; repeats until confirmed | 202, also for an unknown grant |
+| `GET grants/{grantId}/quarantine`, `.../quarantine/{id}`; `POST .../quarantine/{id}/release`; `DELETE .../quarantine/{id}` | – | **Today**, with `Quarantine:Enabled` only: lists, reads, releases or deletes what mailcow has held back for this mailbox (02, 5.5) | the messages, the message, 204; 404 for a foreign or unknown number, and for everything if it is not enabled |
 | `GET health` | – | – | `ok` or `degraded` |
 
 Refusals of `POST sign-ins` are a problem document with one of the codes `code-rejected` (page: `state-invalid`), `no-mailbox`, `mailbox-inactive`, `password-change-required`, `not-allowed`, `access-disabled`, `temporarily-unavailable`, `configuration-error`; the pages are in 03 §13. A refusal leaves nothing new at mailcow.
@@ -192,7 +193,7 @@ A record has: grant id, mailbox, name and id of the entry at mailcow, state, cre
 
 ### 3.6 What the broker calls at mailcow
 
-OAuth2: token, profile. API, reading: mailbox, domain, password policy, app passwords of a mailbox, aliases of a domain, alias domains, groups of a mailbox; the list of mailboxes only for `sweep --all` (7.3). API, writing: add app password, delete app password. The route that edits app passwords is never called. Traps of each route: 03 §8.2. A refusal of key or address (401) stops all API calls until the secret file changes or the broker restarts, because mailcow counts each one as a failed login. Changing and failing calls go to the broker's own log, which the server cannot alter, and with the next `sync` into the audit table.
+OAuth2: token, profile. API, reading: mailbox, domain, password policy, app passwords of a mailbox, aliases of a domain, alias domains, groups of a mailbox; the list of mailboxes only for `sweep --all` (7.3). API, writing: add app password, delete app password. **Today** with `Quarantine:Enabled` also: list and message of the quarantine, `edit/qitem` with `release`, `delete/qitem`. The route that edits app passwords is never called. Traps of each route: 03 §8.2. A refusal of key or address (401) stops all API calls until the secret file changes or the broker restarts, because mailcow counts each one as a failed login. Changing and failing calls go to the broker's own log, which the server cannot alter, and with the next `sync` into the audit table.
 
 ### 3.7 A compromised server
 
@@ -408,6 +409,7 @@ Below `Cowlook:` except the last row; keys with `…` are below `BackEnds:{id}`.
 | 22 | `…:Dav:MaxConcurrentRequests` | 4 (G8) | R1.2 |
 | 23 | `…:Identities:AllowFreeFormFrom` | `true` | Typing a From address |
 | 24 | `…:Identities:WhenServerDoesNotEnforce` | `Refuse` | `Allow`: every address, on a server that checks none; audited. Listed addresses work in both cases (D-106) |
+| 24a | `…:Quarantine:Enabled` | `false` | Not in the first plan (02, 5.5) |
 | 25 | `…:Identities:SenderHeader` | `false` | Names the real mailbox in mail from other addresses (Q16) |
 | 26 | `…:Rules:AllowedRedirectDomains` | unrestricted | R1.1 (Q19) |
 | 27 | `Storage:Database:ConnectionString` | `Host=cowlook-db;Database=cowlook;Username=cowlook` | Without password |

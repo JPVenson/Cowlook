@@ -180,4 +180,22 @@
   <data name="Accounts.problem.other" xml:space="preserve"><value>You have signed in with another mailbox than the one that needed it. Nothing was changed.</value></data>
   <data name="Accounts.brings.calendars" xml:space="preserve"><value>Your calendars come along with this mailbox. Task lists and contacts stay there.</value></data>
   <data name="Accounts.redirect.calendars" xml:space="preserve"><value>You sign in at {0} in this window and agree that cowlook may read and send your mail there and use your calendars. Your password stays with {0}.</value></data>
+  <data name="Quarantine.lede" xml:space="preserve"><value>Mail the spam filter has held back before it reached you. After a while it is deleted by itself.</value></data>
+  <data name="Quarantine.empty" xml:space="preserve"><value>Nothing was held back.</value></data>
+  <data name="Quarantine.failed" xml:space="preserve"><value>The mail server does not answer at the moment.</value></data>
+  <data name="Quarantine.reason.rejected" xml:space="preserve"><value>Refused as spam</value></data>
+  <data name="Quarantine.reason.junk" xml:space="preserve"><value>A copy is in Junk as well</value></data>
+  <data name="Quarantine.reason.virus" xml:space="preserve"><value>Contains a virus</value></data>
+  <data name="Quarantine.virus.hint" xml:space="preserve"><value>Only your administrator can release a message with a virus.</value></data>
+  <data name="Quarantine.noSender" xml:space="preserve"><value>Unknown sender</value></data>
+  <data name="Quarantine.release" xml:space="preserve"><value>Deliver</value></data>
+  <data name="Quarantine.release.title" xml:space="preserve"><value>Deliver this message?</value></data>
+  <data name="Quarantine.release.question" xml:space="preserve"><value>It goes to your inbox, and the spam filter learns that such mail is wanted. Do this only if you expected the message.</value></data>
+  <data name="Quarantine.released.one" xml:space="preserve"><value>The message is on its way to your inbox.</value></data>
+  <data name="Quarantine.released" xml:space="preserve"><value>{0} messages are on their way to your inbox.</value></data>
+  <data name="Quarantine.deleteAll" xml:space="preserve"><value>Delete all</value></data>
+  <data name="Quarantine.deleteAll.question" xml:space="preserve"><value>Everything that was held back is deleted for good.</value></data>
+  <data name="Quarantine.files" xml:space="preserve"><value>Attachments</value></data>
+  <data name="Quarantine.tooLarge" xml:space="preserve"><value>The message is too large to be shown here.</value></data>
+  <data name="Quarantine.hint" xml:space="preserve"><value>Messages are shown as text, without pictures and without their files.</value></data>
 </root>

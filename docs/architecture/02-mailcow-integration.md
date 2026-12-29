@@ -428,6 +428,19 @@ cowlook does not read SOGo's database (D-25). It takes over what the protocols e
 
 The working assumption is D-27: SOGo sends invitations, updates, cancellations and replies, because it receives the app password with every write and phones rely on the same behaviour. cowlook writes only the calendar object. Incoming replies and cancellations take effect when the user opens the message, as in SOGo's mail interface today (D-111). G4 confirms every cell; details are in 09, section 10.
 
+### 5.5 Quarantine (**today**, D-102)
+
+mailcow keeps mail its spam filter has rejected, and copies of what it put into Junk Email, for the person to look at. cowlook shows that in its settings (`../specs/ui-04-settings-rules-and-view.md`, 12.6), if the operator switches it on (`Quarantine:Enabled`, 12, 4.7).
+
+1. mailcow's calls know no owner for an administrator's key: the list has the messages of everybody, and every number can be read, released and deleted. So the broker does it, for the mailbox of a grant only. It looks for the number in the list of that mailbox before every step, and answers the same for a foreign number as for one that does not exist.
+2. **It is off by default**, because mailcow can forbid single people the quarantine (the permission `quarantine` of a mailbox) and its interface does not tell that to other programs. With the switch on, everybody has it. The set-up script asks. If it is off, the links to mailcow's own page stay.
+3. Releasing is mailcow's own: it sends the message to the mailbox, removes it from the quarantine and teaches the spam filter that it was wanted. A failure to learn is not reported. mailcow answers 200 in any case, so the broker looks for `item_released` in the answer.
+4. A message in which mailcow has found a virus can be looked at and deleted, not released. An administrator can still do that in mailcow.
+5. The broker passes the message on and does not read it. The server renders it as text, without pictures, links and files.
+6. The list is kept for 20 seconds for everybody together. A message larger than 8 MiB is not shown; it can be released and deleted.
+
+Tried with the test mailcow: list, preview, release and deletion, and a message of somebody else.
+
 ## 6. SOGo parity statement
 
 This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 and 2.6) and the tier corrections of D-77.

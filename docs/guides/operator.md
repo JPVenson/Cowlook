@@ -21,12 +21,13 @@ For administrators of a mailcow server. Read section 1 before the installation, 
 
 You can run `./setup.sh` again at any time. It keeps every setting and secret and goes on with what is missing.
 
-**The API key can change everything in mailcow.** mailcow has no key with fewer rights. Use one that nothing else uses, keep its list of allowed addresses short, and never tick "Skip IP check for API". cowlook keeps it in a process of its own that never handles mail.
+**The API key can change everything in mailcow.** mailcow has no key with fewer rights. Use one that nothing else uses, keep its list of allowed addresses short, and never tick "Skip IP check for API". cowlook keeps it in a process of its own that never opens mail.
 
 ## 2. What happens in your mailcow
 
 - For each person who signs in, cowlook creates one app password named `cowlook webmail …`. It is deleted when the person chooses "Sign out everywhere" or their access ends. Changing the mailbox password ends all sessions within the hour.
 - Whoever saves rules in cowlook gets a filter script named `cowlook`. The filters from SOGo keep running before it.
+- If you say yes to the question about the quarantine, people see in cowlook what mailcow's spam filter has held back for them, and can have it delivered or delete it. A message with a virus cannot be delivered from there. cowlook cannot tell whom you have forbidden the quarantine in mailcow, so it is for everybody or for nobody. To change it later, write `"Quarantine": { "Enabled": true }` or `false` into the block of your mailcow in `config/cowlook.json` and restart both services. Who had what delivered is in `audit export`.
 - SOGo stays. Phones, calendars and address books work as before, and SOGo's web interface stays reachable. How to lead people from mailcow to cowlook, or close SOGo's interface, is in `../architecture/02-mailcow-integration.md`, sections 4.2 and 4.7.
 
 **Know these gaps**

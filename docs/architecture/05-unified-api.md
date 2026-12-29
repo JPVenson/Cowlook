@@ -12,6 +12,7 @@ target.
 |---|---|
 | `GET session`, `bootstrap`, `accounts`, `states`, `stream`; `POST session/sign-out`, `sessions/actions/end-all`, `diagnostics/client-errors` | as in 5.1, 5.2 and 6, with fewer members |
 | `GET accounts/{accountId}/storage`; `POST accounts/{accountId}/actions/sync` (all folders of the account, without `folderIds` and without calendars) | 5.2 |
+| `GET accounts/{accountId}/quarantine`, `.../{itemId}/preview`; `POST .../{itemId}/actions/release`; `DELETE .../{itemId}` | 5.2 |
 | `GET`, `PATCH settings` | as in 5.13, for the keys that exist (ui-04, 5) |
 | `GET`, `PUT`, `DELETE folders/{folderId}/shares`, `calendars/{calendarId}/sharing`; `GET`, `POST shared-calendars`, `POST busy-times/query` | sharing and busy times, below |
 | `GET`, `POST folders`; `PATCH`, `DELETE folders/{folderId}`; `POST .../actions/empty`, `.../actions/mark-all-read` | as in 5.4, with fewer members |
@@ -452,6 +453,10 @@ A change of any of these objects moves the `account` token.
 **Today** an account has `id`, `backendId`, `backendType`, `address`, `displayName`, `isPrimary`, `origin`, `connection`, `sync` and `links` (ui-04, 13). `capabilities` is a
 flat list of yes and no that is the same for every account; its `calendar` still says no, and nothing reads it. What rules can do is part of the rule set (5.11). There is no `quota`: `GET accounts/{accountId}/storage`
 asks the mail server and answers `usedBytes`, `limitBytes` (both absent if it does not tell) and `folders` with `folderId`, `messages` and `bytes`, the largest first. The sizes of the folders come from the store.
+
+**Today** `accounts/{accountId}/quarantine` has what the spam filter has held back (02, 5.5): `id` (a number of mailcow), `sender`, `subject`, `heldAt`, `score`, `reason` (`rejected`, `virus`, or `junk` if a copy is in Junk Email) and
+`canRelease`, the latest first. `preview` answers `from`, `to`, `subject`, `sentAt`, `html` for the frame of a message (text only, without links; absent if the message is too large) and the names of the `files`. Releasing something that is gone
+answers `not-found`, deleting it 204. Both are audited (`quarantine.released`, `quarantine.deleted`). Without the capability `quarantine` every call answers `unsupported-by-account`.
 
 Capability flags are grouped. The document in the last column owns the meaning; the spelling here is binding.
 

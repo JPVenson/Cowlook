@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Cowlook.Contracts;
 using Cowlook.Core.Broker;
+using Cowlook.Core.Configuration;
 using Cowlook.Providers.Mailcow.Api;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -28,6 +29,14 @@ internal static partial class BrokerEndpoints
         group.MapPost("/grants/{grantId}/check", async (string grantId, GrantKeeper keeper, CancellationToken cancellationToken) =>
             Results.Json(await keeper.CheckAsync(grantId, cancellationToken), BrokerJson.Default.GrantCheck));
         group.MapGet("/grants/{grantId}/mailbox", GetMailboxAsync);
+        group.MapGet("/grants/{grantId}/quarantine", (string grantId, QuarantineDesk desk, GrantList grants, MailcowOptions options, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
+            LookAsync(grantId, grants, options, logger, async mailbox => Results.Json(await desk.ListAsync(mailbox, cancellationToken), BrokerJson.Default.IReadOnlyListQuarantinedMessage)));
+        group.MapGet("/grants/{grantId}/quarantine/{id:int}", (string grantId, int id, QuarantineDesk desk, GrantList grants, MailcowOptions options, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
+            LookAsync(grantId, grants, options, logger, async mailbox => await desk.ReadAsync(mailbox, id, cancellationToken) is { } content ? Results.Json(content, BrokerJson.Default.QuarantinedContent) : Results.NotFound()));
+        group.MapPost("/grants/{grantId}/quarantine/{id:int}/release", (string grantId, int id, QuarantineDesk desk, GrantList grants, MailcowOptions options, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
+            LookAsync(grantId, grants, options, logger, async mailbox => await desk.ReleaseAsync(mailbox, id, cancellationToken) ? Results.NoContent() : Results.NotFound()));
+        group.MapDelete("/grants/{grantId}/quarantine/{id:int}", (string grantId, int id, QuarantineDesk desk, GrantList grants, MailcowOptions options, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
+            LookAsync(grantId, grants, options, logger, async mailbox => await desk.DeleteAsync(mailbox, id, cancellationToken) ? Results.NoContent() : Results.NotFound()));
         group.MapPost("/grants/{grantId}/release", (string grantId, GrantKeeper keeper) =>
         {
             keeper.Release(grantId);
@@ -61,6 +70,25 @@ internal static partial class BrokerEndpoints
         {
             LogUnavailable(logger, exception);
             return Refuse(SignInReasons.TemporarilyUnavailable);
+        }
+    }
+
+    /// <summary>Only for a mailbox whose owner has signed in, and only if the operator shows people their quarantine. The server cannot decide that.</summary>
+    private static async Task<IResult> LookAsync(string grantId, GrantList grants, MailcowOptions options, ILogger logger, Func<string, Task<IResult>> look)
+    {
+        if (!options.ShowsQuarantine || grants.Find(grantId) is not { State: GrantState.Current } grant)
+        {
+            return Results.NotFound();
+        }
+
+        try
+        {
+            return await look(grant.Mailbox);
+        }
+        catch (Exception exception) when (exception is MailcowUnavailableException or MailcowRefusedException)
+        {
+            LogUnavailable(logger, exception);
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
     }
 

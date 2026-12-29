@@ -15,6 +15,7 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Write beside your mail.** The button with the arrow, next to the cross of a message you are writing, moves it into a window of its own. It closes when you send, and you can undo it in the main window.
 - **Find something.** Type in the search field at the top. You can narrow it: `from:ann`, `subject:invoice`, `before:2026-12-01`, `has:attachment`.
 - **Put it off.** **Snooze** takes a message out of the inbox and brings it back at the time you choose.
+- **Something never arrived?** It may have been held back by the spam filter. If your administrator offers it, **Settings > Accounts > Quarantine** shows what was. Read it there without risk, and choose **Deliver** only if you expected it.
 - **Pictures from the Internet are not loaded**, because they tell the sender that you have read the message. Allow them once, or always for one sender.
 - **Mail addresses on web pages.** With **Open mail links here** under **Settings > Mail > Compose and reply** a click on one opens a new message in cowlook. Your browser asks first.
 - **Forward as attachment**, in the menu of a message or of several you have ticked, sends them along unchanged. A message that is attached to one you got opens with a click.

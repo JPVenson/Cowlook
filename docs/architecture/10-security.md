@@ -668,8 +668,8 @@ The security-relevant properties of `03`, sections 4 and 8.2:
 
 mailcow has only administrator-wide keys: a read-write key can create administrators. It is the most powerful secret of the installation and lives, with the OAuth2 client secret, only in the broker.
 
-1. **Separation.** The broker is a process and container of its own without a published port, without database, without Internet access and without any input a mail sender can influence. The server reaches it over a network only the two share, with a shared token.
-2. **Narrow interface.** Five calls, none of which names a mailbox. An app password is created only as the result of a one-time code the broker itself redeemed.
+1. **Separation.** The broker is a process and container of its own without a published port, without database, without Internet access and without any input a mail sender can influence. **Today** `Quarantine:Enabled` makes an exception: subjects, senders and held back messages pass through as values of JSON, which the broker hands on without reading them (`02`, 5.5). The server reaches it over a network only the two share, with a shared token.
+2. **Narrow interface.** Five calls, and four for the quarantine, none of which names a mailbox. mailcow checks no owner for the key, so the broker does, before every step. An app password is created only as the result of a one-time code the broker itself redeemed.
 3. **Closed list of routes** at mailcow, no generic "call a route" function; entries are deleted only if they were just listed for this mailbox and carry cowlook's own label (`03`, 8.2).
 4. The key is a secret file, sent only to the configured address over validated TLS. Neither it nor the bodies of these calls are ever logged; one of the answers contains password hashes.
 5. mailcow's allow-list restricts the key to the broker's address. With cowlook on another host this is a real barrier. On the same host every local container appears under the same gateway address, and mailcow believes a forwarded address from any of them (`02`, 3.3); there the secrecy of the key is the only protection.

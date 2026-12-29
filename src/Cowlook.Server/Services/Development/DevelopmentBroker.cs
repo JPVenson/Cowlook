@@ -1,11 +1,16 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Text;
 using Cowlook.Contracts;
 using Cowlook.Core.Broker;
 
 namespace Cowlook.Server.Services.Development;
 
 /// <summary>Stands in for the broker where no mailcow is: every password is in order, and nobody takes one away.</summary>
-internal sealed class DevelopmentBroker : IBroker
+internal sealed class DevelopmentBroker(TimeProvider clock) : IBroker
 {
+    private readonly ConcurrentDictionary<string, ConcurrentDictionary<int, QuarantinedMessage>> _heldBack = new(StringComparer.Ordinal);
+
     public Task<BrokerSignIn> SignInAsync(string code, IReadOnlyCollection<string> held, CancellationToken cancellationToken) =>
         throw new SignInRefusedException(SignInReasons.ConfigurationError);
 
@@ -23,5 +28,57 @@ internal sealed class DevelopmentBroker : IBroker
             : [new(address, "ownAddress")]));
     }
 
+    public Task<IReadOnlyList<QuarantinedMessage>> ListQuarantineAsync(string grantId, CancellationToken cancellationToken)
+    {
+        // Whoever has cleaned up finds something to try it with the next time.
+        if (HeldBackFor(grantId).IsEmpty)
+        {
+            _heldBack.TryRemove(grantId, out _);
+        }
+
+        return Task.FromResult<IReadOnlyList<QuarantinedMessage>>([.. HeldBackFor(grantId).Values.OrderByDescending(message => message.HeldAt)]);
+    }
+
+    public Task<QuarantinedContent?> ReadQuarantinedAsync(string grantId, int id, CancellationToken cancellationToken) => Task.FromResult(HeldBackFor(grantId).TryGetValue(id, out var message)
+        ? new QuarantinedContent(message, Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"""
+            From: "Your bank" <{message.Sender}>
+            To: {grantId["development-".Length..]}
+            Subject: {message.Subject}
+            Date: {message.HeldAt:R}
+            MIME-Version: 1.0
+            Content-Type: multipart/mixed; boundary="part"
+
+            --part
+            Content-Type: text/html; charset=utf-8
+
+            <p>Dear customer,</p><p><img src="https://tracker.example/picture.png">please confirm your data at <a href="https://www.bank.example.evil.test/login">www.bank.example</a>.</p>
+            --part
+            Content-Type: application/zip; name="invoice.zip"
+            Content-Disposition: attachment; filename="invoice.zip"
+            Content-Transfer-Encoding: base64
+
+            UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==
+            --part--
+
+            """).ReplaceLineEndings("\r\n"))) : null);
+
+    /// <summary>Nobody delivers it here. It only leaves the list.</summary>
+    public Task<bool> ReleaseQuarantinedAsync(string grantId, int id, CancellationToken cancellationToken) =>
+        Task.FromResult(HeldBackFor(grantId).TryGetValue(id, out var message) && !message.HasVirus && HeldBackFor(grantId).TryRemove(id, out _));
+
+    public Task<bool> DeleteQuarantinedAsync(string grantId, int id, CancellationToken cancellationToken) => Task.FromResult(HeldBackFor(grantId).TryRemove(id, out _));
+
     public Task ReleaseAsync(string grantId, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>One of each kind, for whoever asks first since the start.</summary>
+    private ConcurrentDictionary<int, QuarantinedMessage> HeldBackFor(string grantId) => _heldBack.GetOrAdd(grantId, _ =>
+    {
+        var now = clock.GetUtcNow();
+        return new(new[]
+        {
+            new QuarantinedMessage(1, "security@bank.example", "Your account needs attention", now.AddHours(-2), 18.4, IsRejected: true, HasVirus: false),
+            new QuarantinedMessage(2, "scanner@office.example", "Scanned document", now.AddHours(-9), 25, IsRejected: true, HasVirus: true),
+            new QuarantinedMessage(3, null, null, now.AddDays(-3), 9.1, IsRejected: false, HasVirus: false)
+        }.ToDictionary(message => message.Id));
+    });
 }

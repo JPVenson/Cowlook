@@ -238,7 +238,10 @@ internal sealed partial class CowlookOptionsBinder(
                 reader.Secret($"{section}:OAuth2:ClientSecretFile", $"{rootDirectory}/secrets/mailcow-oauth.secret")!,
                 reader.Secret($"{section}:MailcowApi:KeyFile", $"{rootDirectory}/secrets/mailcow-api.key")!,
                 reader.Value($"{section}:Credentials:AppPassword:InstanceLabel", publicHost, publicHost, text =>
-                    LabelPattern().IsMatch(text) ? (text, null) : (null, "must consist of letters, digits, dots and hyphens"), "CFG204")!),
+                    LabelPattern().IsMatch(text) ? (text, null) : (null, "must consist of letters, digits, dots and hyphens"), "CFG204")!)
+            {
+                ShowsQuarantine = reader.Boolean($"{section}:Quarantine:Enabled", false)
+            },
             new ImapOptions(ReadEndpoint($"{section}:Imap", hostname, 993), reader.Integer($"{section}:Imap:MaxConnections", 400, 1, 100_000)),
             ReadEndpoint($"{section}:Smtp", hostname, 465),
             new IdentityOptions(
@@ -329,7 +332,7 @@ internal sealed partial class CowlookOptionsBinder(
     {
         var hostname = reader.Host($"{section}:Hostname", "localhost")!;
         return new(id, "imap", reader.Text($"{section}:DisplayName", id, maxLength: 64)!, hostname, new Uri($"http://{hostname}/"),
-            AllowedUsers: null, TrustAnchorFile: null, new("", new("", ""), new("", ""), id),
+            AllowedUsers: null, TrustAnchorFile: null, new("", new("", ""), new("", ""), id) { ShowsQuarantine = reader.Boolean($"{section}:Quarantine:Enabled", true) },
             new(ReadEndpoint($"{section}:Imap", hostname, imapPort, TransportSecurity.None), reader.Integer($"{section}:Imap:MaxConnections", 400, 1, 100_000)),
             ReadEndpoint($"{section}:Smtp", hostname, smtpPort, TransportSecurity.None),
             new(AllowFreeFormFrom: true, AllowUnenforcedSenders: false, AddSenderHeader: false),

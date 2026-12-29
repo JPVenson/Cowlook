@@ -23,6 +23,22 @@ public interface IBroker
     /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
     Task<MailboxDetails> GetMailboxAsync(string grantId, CancellationToken cancellationToken);
 
+    /// <summary>What mailcow has held back for the mailbox behind a grant. Empty if the grant is over or the operator shows nobody the quarantine.</summary>
+    /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
+    Task<IReadOnlyList<QuarantinedMessage>> ListQuarantineAsync(string grantId, CancellationToken cancellationToken);
+
+    /// <returns>Null if there is no such message for the mailbox.</returns>
+    /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
+    Task<QuarantinedContent?> ReadQuarantinedAsync(string grantId, int id, CancellationToken cancellationToken);
+
+    /// <summary>Has a message delivered, unless it carries a virus.</summary>
+    /// <returns>False if there is no such message for the mailbox.</returns>
+    /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
+    Task<bool> ReleaseQuarantinedAsync(string grantId, int id, CancellationToken cancellationToken);
+
+    /// <inheritdoc cref="ReleaseQuarantinedAsync"/>
+    Task<bool> DeleteQuarantinedAsync(string grantId, int id, CancellationToken cancellationToken);
+
     /// <summary>Gives a grant up. mailcow forgets the app password.</summary>
     /// <exception cref="BrokerUnavailableException">The broker cannot be asked.</exception>
     Task ReleaseAsync(string grantId, CancellationToken cancellationToken);

@@ -27,6 +27,19 @@ internal interface IMailcowApi
     /// <summary>mailcow does not check to whom the id belongs. Only delete what was just listed for the mailbox.</summary>
     Task DeleteAppPasswordAsync(int id, CancellationToken cancellationToken);
 
+    /// <summary>What was held back for everybody, without the messages themselves.</summary>
+    Task<IReadOnlyList<MailcowQuarantineItem>> ListQuarantineAsync(CancellationToken cancellationToken);
+
+    /// <summary>mailcow does not check to whom the id belongs. Only ask for what was just listed for the mailbox.</summary>
+    /// <returns>The message as it came in, or null if it is too large or gone.</returns>
+    Task<byte[]?> ReadQuarantinedAsync(int id, CancellationToken cancellationToken);
+
+    /// <inheritdoc cref="ReadQuarantinedAsync"/>
+    Task ReleaseQuarantinedAsync(int id, CancellationToken cancellationToken);
+
+    /// <inheritdoc cref="ReadQuarantinedAsync"/>
+    Task DeleteQuarantinedAsync(int id, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<MailcowAlias>> ListAliasesAsync(string domain, CancellationToken cancellationToken);
 
     /// <summary>Alias domains by name, each with the domain it stands for.</summary>

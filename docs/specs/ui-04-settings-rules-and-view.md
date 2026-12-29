@@ -813,6 +813,12 @@ Not in R1 (D-114). Keywords that other programs set stay untouched. Later a page
 The page `storage` under Accounts shows how much of the mailbox is used, as the mail server counts it, with its limit if there is one, and a warning from nine tenths on. Below stand the own folders by size; Deleted Items and Junk Email can be emptied there, which asks first.
 The sizes of folders come from the messages cowlook has read, so while the first synchronisation runs they are too small. Folders of other people are left out.
 
+### 12.6 Quarantine
+
+**Today** the page `quarantine` under Accounts shows what the spam filter has held back (`../architecture/02-mailcow-integration.md`, 5.5). It is there only if the operator offers it; then it replaces the links of section 13 to mailcow's own page, and the button in Junk Email opens it.
+
+Each message has its subject, sender, time and reason ("Refused as spam", "A copy is in Junk as well", "Contains a virus"). A click opens it below as text, without pictures and without links that can be clicked; attachments are named only. "Deliver" asks first, because the spam filter learns from it, and is off for a message with a virus. "Delete" removes it at once, "Delete all" asks. The page is for the mailbox of the sign-in, not for added ones.
+
 ## 13. Links out to the mailcow UI
 
 Some settings of a mailcow mailbox live in mailcow's own interface, and cowlook links to them instead of rebuilding them.

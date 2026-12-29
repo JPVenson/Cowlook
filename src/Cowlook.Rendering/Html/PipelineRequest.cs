@@ -14,6 +14,8 @@ internal sealed record PipelineRequest(RenderProfile Profile)
 
     public Func<string, string>? MailLink { get; init; }
 
+    public bool WithoutLinks { get; init; }
+
     /// <summary>The prefix for the policy of the frame. Used by <see cref="RenderProfile.Read"/> alone.</summary>
     public string ImageSource { get; init; } = "";
 

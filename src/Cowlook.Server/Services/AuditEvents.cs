@@ -58,6 +58,10 @@ internal static class AuditEvents
 
     public const string FilterReleased = "rules.released";
 
+    /// <summary>A message the spam filter had held back. The detail is its number at mailcow.</summary>
+    public const string QuarantineReleased = "quarantine.released";
+    public const string QuarantineDeleted = "quarantine.deleted";
+
     /// <summary>A key for signed or encrypted mail. The reason says whose, the detail which one.</summary>
     public const string KeyAdded = "key.added";
     public const string KeyRemoved = "key.removed";

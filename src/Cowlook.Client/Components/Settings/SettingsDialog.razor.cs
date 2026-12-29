@@ -8,6 +8,7 @@ namespace Cowlook.Client.Components.Settings;
 
 public sealed partial class SettingsDialog
 {
+    private const string QuarantinePage = "quarantine";
     private static readonly SettingsCategory Account = new("account", "SettingsAccounts", Icon: "person");
     private static readonly SettingsCategory General = new("general", "SettingsGeneral", Icon: "settings");
     private static readonly SettingsCategory MailCategory = new("mail", "Mail", Icon: "mail");
@@ -30,6 +31,7 @@ public sealed partial class SettingsDialog
         new("keyboard", "KeyboardShortcuts", General, ["keyboard", "tastatur", "shortcut", "keys", "tasten"]),
         new("account", "SettingsAccount", Account, ["account", "profile", "password", "passwort", "app password", "spam", "quarantine", "quarantaene", "two-factor", "sogo", "mailcow"]),
         new("storage", "SettingsStorage", Account, ["storage", "quota", "size", "full", "speicher", "groesse", "voll"]),
+        new(QuarantinePage, "Link.quarantine", Account, ["quarantine", "quarantaene", "spam", "virus", "junk", "held back"]),
         new("replies", "Replies", Account, ["automatic", "reply", "out of office", "vacation", "away", "Abwesenheit"])
     ];
 
@@ -47,6 +49,7 @@ public sealed partial class SettingsDialog
     [Inject] private ISessionService Session { get; set; } = default!;
     [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private IFilterService Filters { get; set; } = default!;
+    [Inject] private IQuarantineService Quarantine { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter] public EventCallback Close { get; set; }
 
@@ -63,14 +66,17 @@ public sealed partial class SettingsDialog
 
     private SettingsCategory Category => Current.Category;
 
-    private IEnumerable<SettingsPage> Pages => Catalog.Where(page => page.Category == Category);
+    /// <summary>What the operator does not offer has no page.</summary>
+    private IEnumerable<SettingsPage> Offered => Catalog.Where(page => page.Name != QuarantinePage || Quarantine.IsOffered);
+
+    private IEnumerable<SettingsPage> Pages => Offered.Where(page => page.Category == Category);
 
     private IEnumerable<SettingsPage> SearchResults
     {
         get
         {
             var text = query.Trim();
-            return Catalog.Where(page => page.SearchTerms.Append(Text[page.Label])
+            return Offered.Where(page => page.SearchTerms.Append(Text[page.Label])
                 .Any(term => term.Contains(text, StringComparison.CurrentCultureIgnoreCase)));
         }
     }

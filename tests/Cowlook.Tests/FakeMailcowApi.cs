@@ -60,6 +60,15 @@ internal sealed class FakeMailcowApi : IMailcowApi
     public Task<IReadOnlyDictionary<string, string>> ListAliasDomainsAsync(CancellationToken cancellationToken) =>
         Answer<IReadOnlyDictionary<string, string>>("alias-domains", () => AliasDomains);
 
+    // QuarantineTests ask the real one.
+    public Task<IReadOnlyList<MailcowQuarantineItem>> ListQuarantineAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<byte[]?> ReadQuarantinedAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task ReleaseQuarantinedAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task DeleteQuarantinedAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     private Task<T> Answer<T>(string call, Func<T> work)
     {
         Calls.Add(call);

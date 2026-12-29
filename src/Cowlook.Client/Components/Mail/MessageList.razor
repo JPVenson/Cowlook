@@ -46,10 +46,22 @@
     {
         <FilterBanner />
     }
-    @if (Mail.Folder?.Role == "junk" && !Mail.IsAcrossFolders && Accounts.Find(Mail.Folder.AccountId)?.Links is { SpamFilter: { } spamFilter } links)
+    @if (Mail.Folder?.Role == "junk" && !Mail.IsAcrossFolders && Accounts.Find(Mail.Folder.AccountId) is { } mailbox && (mailbox.Links.SpamFilter is not null || mailbox.Capabilities.Quarantine))
     {
-        <div class="cl-message-bar"><span>@Text["JunkLinks"]</span><a href="@spamFilter" target="_blank" rel="noopener noreferrer" data-cl-link="spamFilter">@Text["Link.spamFilter"]<span class="cl-sr-only">@Text["OpensInNewTab"]</span></a>
-            <a href="@links.Quarantine" target="_blank" rel="noopener noreferrer" data-cl-link="quarantine">@Text["Link.quarantine"]<span class="cl-sr-only">@Text["OpensInNewTab"]</span></a></div>
+        <div class="cl-message-bar"><span>@Text["JunkLinks"]</span>
+            @if (mailbox.Links.SpamFilter is { } spamFilter)
+            {
+                <a href="@spamFilter" target="_blank" rel="noopener noreferrer" data-cl-link="spamFilter">@Text["Link.spamFilter"]<span class="cl-sr-only">@Text["OpensInNewTab"]</span></a>
+            }
+            @if (mailbox.Capabilities.Quarantine)
+            {
+                <button type="button" data-cl-command="mail.junk.quarantine" @onclick="@(() => Shell.OpenSettings("quarantine"))">@Text["Link.quarantine"]</button>
+            }
+            else if (mailbox.Links.Quarantine is { } held)
+            {
+                <a href="@held" target="_blank" rel="noopener noreferrer" data-cl-link="quarantine">@Text["Link.quarantine"]<span class="cl-sr-only">@Text["OpensInNewTab"]</span></a>
+            }
+        </div>
     }
     @if (Mail.Folder?.Role == "drafts" && !Mail.IsAcrossFolders)
     {

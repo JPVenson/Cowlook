@@ -15,6 +15,11 @@ public static class Routes
     public const string AccountPassword = "actions/reauthenticate";
     public const string AccountAuthorize = "accounts/actions/authorize";
 
+    /// <summary>Below an account: what the spam filter has held back.</summary>
+    public const string Quarantine = "quarantine";
+    public const string QuarantinePreview = "preview";
+    public const string QuarantineRelease = "actions/release";
+
     /// <summary>Mail servers people may add accounts of.</summary>
     public const string BackEnds = "back-ends";
     public const string Folders = "folders";

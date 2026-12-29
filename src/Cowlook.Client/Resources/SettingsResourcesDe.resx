@@ -180,4 +180,22 @@
   <data name="Accounts.problem.other" xml:space="preserve"><value>Sie haben sich mit einem anderen Postfach angemeldet als dem, das es brauchte. Es wurde nichts geändert.</value></data>
   <data name="Accounts.brings.calendars" xml:space="preserve"><value>Ihre Kalender kommen mit diesem Postfach mit. Aufgabenlisten und Kontakte bleiben dort.</value></data>
   <data name="Accounts.redirect.calendars" xml:space="preserve"><value>Sie melden sich in diesem Fenster bei {0} an und stimmen zu, dass cowlook dort Ihre E-Mail lesen und senden und Ihre Kalender benutzen darf. Ihr Passwort bleibt bei {0}.</value></data>
+  <data name="Quarantine.lede" xml:space="preserve"><value>E-Mail, die der Spamfilter zurückgehalten hat, bevor sie Sie erreicht hat. Nach einiger Zeit wird sie von selbst gelöscht.</value></data>
+  <data name="Quarantine.empty" xml:space="preserve"><value>Es wurde nichts zurückgehalten.</value></data>
+  <data name="Quarantine.failed" xml:space="preserve"><value>Der Mailserver antwortet im Moment nicht.</value></data>
+  <data name="Quarantine.reason.rejected" xml:space="preserve"><value>Als Spam abgewiesen</value></data>
+  <data name="Quarantine.reason.junk" xml:space="preserve"><value>Eine Kopie liegt auch im Ordner für Spam</value></data>
+  <data name="Quarantine.reason.virus" xml:space="preserve"><value>Enthält einen Virus</value></data>
+  <data name="Quarantine.virus.hint" xml:space="preserve"><value>Nur Ihr Administrator kann eine Nachricht mit einem Virus freigeben.</value></data>
+  <data name="Quarantine.noSender" xml:space="preserve"><value>Unbekannter Absender</value></data>
+  <data name="Quarantine.release" xml:space="preserve"><value>Zustellen</value></data>
+  <data name="Quarantine.release.title" xml:space="preserve"><value>Diese Nachricht zustellen?</value></data>
+  <data name="Quarantine.release.question" xml:space="preserve"><value>Sie kommt in Ihren Posteingang, und der Spamfilter lernt, dass solche E-Mail erwünscht ist. Tun Sie das nur, wenn Sie die Nachricht erwartet haben.</value></data>
+  <data name="Quarantine.released.one" xml:space="preserve"><value>Die Nachricht ist auf dem Weg in Ihren Posteingang.</value></data>
+  <data name="Quarantine.released" xml:space="preserve"><value>{0} Nachrichten sind auf dem Weg in Ihren Posteingang.</value></data>
+  <data name="Quarantine.deleteAll" xml:space="preserve"><value>Alle löschen</value></data>
+  <data name="Quarantine.deleteAll.question" xml:space="preserve"><value>Alles, was zurückgehalten wurde, wird endgültig gelöscht.</value></data>
+  <data name="Quarantine.files" xml:space="preserve"><value>Anhänge</value></data>
+  <data name="Quarantine.tooLarge" xml:space="preserve"><value>Die Nachricht ist zu groß, um hier angezeigt zu werden.</value></data>
+  <data name="Quarantine.hint" xml:space="preserve"><value>Nachrichten werden als Text gezeigt, ohne Bilder und ohne ihre Dateien.</value></data>
 </root>

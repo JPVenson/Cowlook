@@ -30,7 +30,7 @@ internal sealed class FakeMailcow : IAsyncDisposable
     private readonly WebApplication _broker;
     private int _nextId;
 
-    private FakeMailcow(TimeProvider clock)
+    private FakeMailcow(TimeProvider clock, bool showsQuarantine)
     {
         File.WriteAllText(Path.Combine(_directory, "secret"), ClientSecret);
         File.WriteAllText(Path.Combine(_directory, "key"), ApiKey);
@@ -41,7 +41,7 @@ internal sealed class FakeMailcow : IAsyncDisposable
         MapApi();
 
         var backEnd = new BackEndOptions("mailcow", "mailcow", "mailcow", "mailcow.example", new("https://mailcow.example/"), null, null,
-            new("client", new("secret", Path.Combine(_directory, "secret")), new("key", Path.Combine(_directory, "key")), "mail.example"),
+            new("client", new("secret", Path.Combine(_directory, "secret")), new("key", Path.Combine(_directory, "key")), "mail.example") { ShowsQuarantine = showsQuarantine },
             new(new("mailcow.example", 993), 400), new("mailcow.example", 465), new(true, false, false), new(new("mailcow.example", 4190)));
         var hosting = new HostingOptions(new("https://mail.example/"), [], 1);
         var broker = WebApplication.CreateSlimBuilder();
@@ -58,14 +58,20 @@ internal sealed class FakeMailcow : IAsyncDisposable
     public Dictionary<string, JsonObject> Mailboxes { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, List<JsonObject>> AppPasswords { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Everybody's held back mail, as mailcow keeps it in one list.</summary>
+    public ConcurrentDictionary<int, JsonObject> Quarantine { get; } = [];
+    public ConcurrentQueue<int> Released { get; } = [];
+    public int QuarantineRequests { get; private set; }
+    public bool RefusesRelease { get; set; }
+
     /// <summary>What every call to mailcow is answered with instead, or null.</summary>
     public int? Failure { get; set; }
 
     public GrantKeeper Keeper => _broker.Services.GetRequiredService<GrantKeeper>();
 
-    public static async Task<FakeMailcow> StartAsync(TimeProvider clock)
+    public static async Task<FakeMailcow> StartAsync(TimeProvider clock, bool showsQuarantine = false)
     {
-        var fake = new FakeMailcow(clock);
+        var fake = new FakeMailcow(clock, showsQuarantine);
         await fake._mailcow.StartAsync();
         await fake._broker.StartAsync();
         return fake;
@@ -81,6 +87,12 @@ internal sealed class FakeMailcow : IAsyncDisposable
         ["username"] = address, ["domain"] = address[(address.IndexOf('@') + 1)..], ["name"] = "Alice Example", ["active_int"] = "1",
         ["created"] = created, ["authsource"] = "mailcow", ["sender_acl"] = new JsonArray(),
         ["attributes"] = new JsonObject { ["force_pw_update"] = "0", ["passwd_update"] = "2025-01-01 10:00:00" }
+    };
+
+    public void HoldBack(int id, string mailbox, string subject, long created, string action = "reject", bool hasVirus = false) => Quarantine[id] = new()
+    {
+        ["id"] = id, ["qid"] = $"Q{id}", ["subject"] = subject, ["virus_flag"] = hasVirus ? 1 : 0, ["score"] = "17.50", ["rcpt"] = mailbox, ["sender"] = "sender@elsewhere.example",
+        ["action"] = action, ["created"] = created, ["notified"] = 0
     };
 
     /// <summary>What the person does at mailcow after cowlook has sent them there.</summary>
@@ -156,6 +168,38 @@ internal sealed class FakeMailcow : IAsyncDisposable
             AppPasswords[address].Add(new() { ["id"] = ++_nextId, ["name"] = (string)body["app_name"]!, ["active"] = (int)body["active"]!,
                 ["password"] = (string)body["app_passwd"]! });
             return Results.Json(new[] { new { type = "success", msg = "app_passwd_added" } });
+        });
+        api.MapGet("/get/quarantine/all", () =>
+        {
+            QuarantineRequests++;
+            return Quarantine.IsEmpty ? Results.Json(new JsonObject()) : Results.Json(Quarantine.Values.Select(item => item.DeepClone()));
+        });
+        api.MapGet("/get/quarantine/{id:int}", (int id) =>
+        {
+            var item = (JsonObject)Quarantine[id].DeepClone();
+            item["msg"] = $"Subject: {item["subject"]}\r\n\r\nText\r\n";
+            return Results.Json(item);
+        });
+        api.MapPost("/edit/qitem", (JsonObject body) =>
+        {
+            var id = int.Parse((string)body["items"]![0]!, System.Globalization.CultureInfo.InvariantCulture);
+            if (RefusesRelease || (string)body["attr"]!["action"]! != "release")
+            {
+                return Results.Json(new[] { new { type = "danger", msg = new[] { "release_send_failed", $"{id}" } } });
+            }
+
+            Quarantine.TryRemove(id, out _);
+            Released.Enqueue(id);
+            return Results.Json(new[] { new { type = "danger", msg = new[] { "ham_learn_error", $"{id} already learned" } }, new { type = "success", msg = new[] { "item_released", $"{id}" } } });
+        });
+        api.MapPost("/delete/qitem", (string[] ids) =>
+        {
+            foreach (var id in ids)
+            {
+                Quarantine.TryRemove(int.Parse(id, System.Globalization.CultureInfo.InvariantCulture), out _);
+            }
+
+            return Results.Json(new[] { new { type = "success", msg = new[] { "item_deleted", ids[0] } } });
         });
         api.MapPost("/delete/app-passwd", (string[] ids) =>
         {

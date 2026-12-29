@@ -428,6 +428,28 @@ async function checkRules(page, screenshot) {
 }
 
 // Mail that arrives above what somebody is reading does not move it, and a button leads there.
+async function checkQuarantine(page, screenshot) {
+    await page.locator('.cl-folder [data-cl-role="junk"]').first().click();
+    await command(page, "mail.junk.quarantine").click();
+    const item = page.locator(".cl-quarantine > li[data-cl-reason=rejected]");
+    await item.locator('[data-cl-command="settings.quarantine.show"]').click();
+    const text = item.frameLocator(".cl-frame").locator("body");
+    await text.getByText("please confirm your data").waitFor();
+    assert.equal(await text.locator("a[href], img").count(), 0);
+    await item.getByText("invoice.zip").waitFor();
+    assert.equal(await page.locator('.cl-quarantine > li[data-cl-reason=virus] [data-cl-command="settings.quarantine.release"]').isEnabled(), false);
+    await screenshot("quarantine");
+    await item.locator('[data-cl-command="settings.quarantine.release"]').click();
+    await command(page, "dialog.confirm").click();
+    await page.locator("[data-cl-note=released]").waitFor();
+    assert.equal(await item.count(), 0);
+    await command(page, "settings.quarantine.deleteAll").click();
+    await command(page, "dialog.confirm").click();
+    await page.locator("[data-cl-note=empty]").waitFor();
+    await page.setViewportSize({width: 390, height: 844});
+    await command(page, "settings.close").click();
+}
+
 async function checkArriving(page, screenshot) {
     const button = command(page, "mail.showNew"), list = page.locator(".cl-rows");
     const first = () => list.evaluate(box => [...box.querySelectorAll("[data-cl-row]")].find(row => row.getBoundingClientRect().bottom > box.getBoundingClientRect().top).dataset.clRow);
@@ -1790,7 +1812,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
+            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),

@@ -26,4 +26,7 @@ public sealed record RenderOptions
 
     /// <summary>Shows the text of the message, for users and operators who prefer it.</summary>
     public bool TextOnly { get; init; }
+
+    /// <summary>Leaves the text of links and takes away where they lead, for a message nobody has let in yet.</summary>
+    public bool WithoutLinks { get; init; }
 }

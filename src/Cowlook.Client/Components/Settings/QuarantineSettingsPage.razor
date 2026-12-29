@@ -1,0 +1,79 @@
+<section class="cl-settings-page">
+    <h1>@Text["Link.quarantine"]</h1>
+    <p class="cl-settings-lede">@Text["Quarantine.lede"]</p>
+    @if (Quarantine.HasFailed)
+    {
+        <p class="cl-notice cl-warning" role="alert"><Icon Name="important" /><span>@Text["Quarantine.failed"]</span>
+            <button type="button" data-cl-command="settings.quarantine.retry" @onclick="Quarantine.LoadAsync">@Text["Retry"]</button></p>
+    }
+    @if (released > 0)
+    {
+        <p class="cl-notice" role="status" data-cl-note="released">@(released == 1 ? Text["Quarantine.released.one"] : Text.Format("Quarantine.released", released))</p>
+    }
+    @if (Quarantine.Items is not { } items)
+    {
+        if (!Quarantine.HasFailed)
+        {
+            <p class="cl-settings-lede" role="status">@Text["LoadingMessages"]</p>
+        }
+    }
+    else if (items.Count == 0)
+    {
+        <p class="cl-settings-lede" role="status" data-cl-note="empty">@Text["Quarantine.empty"]</p>
+    }
+    else
+    {
+        <ul class="cl-quarantine">
+            @foreach (var item in items)
+            {
+                <li @key="item.Id" data-cl-item="@item.Id" data-cl-reason="@item.Reason">
+                    <button type="button" class="cl-quarantine-head" aria-expanded="@(open == item.Id ? "true" : "false")" data-cl-command="settings.quarantine.show" @onclick="() => ShowAsync(item)">
+                        <Icon Name="@(open == item.Id ? "expand" : "chevron")" />
+                        <span class="cl-quarantine-text">
+                            <strong class="cl-truncate">@(string.IsNullOrWhiteSpace(item.Subject) ? Text["NoSubject"] : item.Subject)</strong>
+                            <small class="cl-truncate">@(item.Sender ?? Text["Quarantine.noSender"]) · @item.HeldAt.ToLocalTime().ToString("f", Text.Culture)</small>
+                            <small class="@(item.Reason == "virus" ? "cl-danger" : "")">@Text[$"Quarantine.reason.{(item.Reason is "virus" or "junk" ? item.Reason : "rejected")}"]</small>
+                        </span>
+                    </button>
+                    <button type="button" data-cl-command="settings.quarantine.release" disabled="@(isBusy || !item.CanRelease)" title="@(item.CanRelease ? null : Text["Quarantine.virus.hint"])" @onclick="() => ReleaseAsync(item)">@Text["Quarantine.release"]</button>
+                    <button type="button" data-cl-command="settings.quarantine.delete" disabled="@isBusy" @onclick="() => DeleteAsync([item.Id])">@Text["Delete"]</button>
+                    @if (open == item.Id)
+                    {
+                        <div class="cl-quarantine-preview" aria-live="polite">
+                            @if (preview is { } shown)
+                            {
+                                <dl>
+                                    @if (shown.From is { } from)
+                                    {
+                                        <div><dt>@Text["From"]</dt><dd>@(from.Name is null ? from.Address : $"{from.Name} <{from.Address}>")</dd></div>
+                                    }
+                                    @if (shown.Files.Count > 0)
+                                    {
+                                        <div><dt>@Text["Quarantine.files"]</dt><dd>@string.Join(", ", shown.Files)</dd></div>
+                                    }
+                                </dl>
+                                @if (shown.Html is { } html)
+                                {
+                                    <MessageFrame Html="@html" />
+                                }
+                                else
+                                {
+                                    <p class="cl-settings-note">@Text["Quarantine.tooLarge"]</p>
+                                }
+                            }
+                            else
+                            {
+                                <p class="cl-settings-note" role="status">@Text[Quarantine.HasFailed ? "NotReadable" : "LoadingMessages"]</p>
+                            }
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+        @if (items.Count > 1)
+        {
+            <p><button type="button" data-cl-command="settings.quarantine.deleteAll" disabled="@isBusy" @onclick="DeleteAllAsync">@Text["Quarantine.deleteAll"]</button></p>
+        }
+        <p class="cl-hint">@Text["Quarantine.hint"]</p>
+    }
+</section>

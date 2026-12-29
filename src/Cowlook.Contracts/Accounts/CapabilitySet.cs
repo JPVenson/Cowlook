@@ -10,4 +10,5 @@ public sealed record CapabilitySet(
     bool Archive = true,
     bool ReportJunk = true,
     bool Rules = true,
-    bool Calendar = false);
+    bool Calendar = false,
+    bool Quarantine = false);

@@ -174,6 +174,11 @@ internal sealed class PostPass
         }
 
         element.RemoveAttribute("href");
+        if (_request.WithoutLinks)
+        {
+            return;
+        }
+
         var address = ++_counter.Links <= RenderPolicy.MaxLinks ? UrlPolicy.ReadLink(value, baseUri, out var target) : NoLink(out target);
         if (address is null || (target is not null && _request.IsOutgoing && _outgoing.IsOwn(target)))
         {

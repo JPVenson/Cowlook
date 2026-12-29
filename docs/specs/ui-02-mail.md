@@ -829,7 +829,7 @@ More actions, in order: Reply, Reply all, Forward, Forward as attachment (after 
 
 ### 9.5 Info bars
 
-**Today** Junk Email also has a link to mailcow's page for the spam filter, and one to its quarantine (13 of `ui-04`). There are bars for suspicious links, a forged sender, blocked pictures, signed or encrypted messages, a message shown as text, and for newsletters: "Unsubscribe" sends one request where the sender supports that (10, 7.3), opens a mail to
+**Today** Junk Email also has a link to mailcow's page for the spam filter, and one to its quarantine (13 of `ui-04`) or to cowlook's own page for it (12.6 there). There are bars for suspicious links, a forged sender, blocked pictures, signed or encrypted messages, a message shown as text, and for newsletters: "Unsubscribe" sends one request where the sender supports that (10, 7.3), opens a mail to
 the list, or leads to a page of the sender. The bar for blocked pictures is also shown in Junk, where another one says so. Two more warn when
 replies go to another domain, and when the name of the sender contains another address. "External" stands beside an address outside of the domains the person can send from (10, 4.6).
 

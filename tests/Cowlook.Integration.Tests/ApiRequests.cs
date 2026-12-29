@@ -32,6 +32,10 @@ internal static partial class ApiRequests
         ["deleteAccount"] = new("DELETE accounts/{linkedAccountId}", Ok, IgnoresUnknown: true),
         ["getAccountStorage"] = new("GET accounts/{accountId}/storage"),
         ["postAccountSync"] = new("POST accounts/{accountId}/actions/sync", HttpStatusCode.NoContent),
+        ["getQuarantine"] = new("GET accounts/{accountId}/quarantine"),
+        ["getQuarantinePreview"] = new("GET accounts/{accountId}/quarantine/1/preview"),
+        ["postQuarantineRelease"] = new("POST accounts/{accountId}/quarantine/1/actions/release", HttpStatusCode.NotFound),
+        ["deleteQuarantine"] = new("DELETE accounts/{accountId}/quarantine/3", HttpStatusCode.NoContent),
         ["getStates"] = new("GET states"),
         ["getStream"] = new("GET stream"),
         ["getSettings"] = new("GET settings"),
@@ -238,7 +242,7 @@ internal static partial class ApiRequests
         return message;
     }
 
-    public static string FillPath(string path) => AnyPlaceholder().Replace(path, _ => Guid.CreateVersion7().ToString());
+    public static string FillPath(string path) => AnyPlaceholder().Replace(path, name => name.Value == "{itemId}" ? "1" : Guid.CreateVersion7().ToString());
 
     /// <summary>Ids that belong to the user of a browser, by the name requests give them.</summary>
     public static async Task<Dictionary<string, Guid>> ReadIdsAsync(HttpClient browser)

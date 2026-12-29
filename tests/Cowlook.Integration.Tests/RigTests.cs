@@ -162,6 +162,72 @@ public sealed class RigTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task What_the_spam_filter_has_held_back_is_read_delivered_and_deleted_by_whom_it_was_for()
+    {
+        var contract = CowlookJsonContext.Default;
+        await using var rig = await RigInstallation.StartAsync(server);
+        var (browser, principal) = await SignInAsync(rig, "plain@rig.test");
+        using var _ = browser;
+        browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+        string wanted = $"Wanted {Guid.NewGuid():N}", unwanted = $"Unwanted {Guid.NewGuid():N}";
+        if (await rig.HoldBackAsync(("plain@rig.test", wanted), ("plain@rig.test", unwanted), ("alias@rig.test", $"Foreign {Guid.NewGuid():N}")) is not [var first, var second, var foreign])
+        {
+            throw new InvalidOperationException();
+        }
+
+        try
+        {
+            var own = (await browser.GetFromJsonAsync("api/v1/accounts", contract.AccountListResponse, _token))!.Items.Single();
+            Assert.True(own.Capabilities.Quarantine);
+            var route = $"api/v1/accounts/{own.Id}/quarantine";
+            var items = (await browser.GetFromJsonAsync(route, contract.QuarantineList, _token))!.Items;
+            var item = items.Single(item => item.Id == first);
+            Assert.Equal((wanted, "sender@elsewhere.example", 17.5, "rejected", true), (item.Subject, item.Sender, item.Score, item.Reason, item.CanRelease));
+            Assert.InRange(item.HeldAt, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddMinutes(5));
+            Assert.Contains(items, item => item.Id == second);
+            Assert.DoesNotContain(items, item => item.Id == foreign);
+            var preview = (await browser.GetFromJsonAsync($"{route}/{first}/preview", contract.QuarantinePreview, _token))!;
+            Assert.Equal(wanted, preview.Subject);
+            Assert.Contains("back (https://elsewhere.example/)", preview.Html!.Replace("<a>", "", StringComparison.Ordinal).Replace("</a>", "", StringComparison.Ordinal), StringComparison.Ordinal);
+
+            using var refused = await browser.PostAsync($"{route}/{foreign}/actions/release", null, _token);
+            await refused.AssertProblemAsync(404, ProblemCodes.NotFound);
+            using var released = await browser.PostAsync($"{route}/{first}/actions/release", null, _token);
+            Assert.True(released.IsSuccessStatusCode, await released.Content.ReadAsStringAsync(_token));
+            using var deleted = await browser.DeleteAsync($"{route}/{second}", _token);
+            Assert.True(deleted.IsSuccessStatusCode, await deleted.Content.ReadAsStringAsync(_token));
+            Assert.Equal([foreign], (await rig.CallAsync("get/quarantine/all"))!.AsArray().Select(item => (int)item!["id"]!).Where(id => id == first || id == second || id == foreign));
+
+            var arrived = await FindInInboxAsync();
+            using var gone = await browser.PostAsJsonAsync("api/v1/messages/batch", new(new(MessageIds: [arrived.Id], SourceFolderId: arrived.FolderId), new("delete", IsPermanent: true)), contract.MessageBatchRequest, _token);
+            gone.EnsureSuccessStatusCode();
+        }
+        finally
+        {
+            await rig.CallAsync("delete/qitem", new[] { $"{first}", $"{second}", $"{foreign}" });
+        }
+
+        async Task<MessageSummary> FindInInboxAsync()
+        {
+            for (var attempt = 0; attempt < 150; attempt++)
+            {
+                if ((await browser.GetFromJsonAsync("api/v1/folders", contract.FolderListResponse, _token))!.Items.FirstOrDefault(folder => folder.Role == "inbox") is { } inbox)
+                {
+                    using var response = await browser.PostAsJsonAsync("api/v1/messages/query", new(new([inbox.Id])), contract.MessageQuery, _token);
+                    if ((await response.Content.ReadFromJsonAsync(contract.MessageWindow, _token))!.Items.FirstOrDefault(row => row.Message.Subject?.Contains(wanted, StringComparison.Ordinal) == true) is { } row)
+                    {
+                        return row.Message;
+                    }
+                }
+
+                await Task.Delay(400, _token);
+            }
+
+            throw new TimeoutException("The released message has not arrived.");
+        }
+    }
+
+    [Fact]
     public async Task The_password_alone_is_not_enough_where_a_second_factor_exists()
     {
         await using var rig = await RigInstallation.StartAsync(server);

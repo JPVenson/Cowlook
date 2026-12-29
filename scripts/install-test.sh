@@ -26,7 +26,7 @@ cmp .env env.example
 sudo cmp config/cowlook.json cowlook.json.example
 
 # Now with somebody who answers. The proposals are taken where a line is empty, and "s" stops at the check, which finds no mailcow.
-answers=(mail.cowlook.invalid '' 'Say "hi" \ & more' host-gateway own no yes a-client-id a-secret-of-enough-length a-key-of-enough-length s)
+answers=(mail.cowlook.invalid '' 'Say "hi" \ & more' host-gateway own no '' yes a-client-id a-secret-of-enough-length a-key-of-enough-length s)
 status=0
 output=$(printf '%s\n' "${answers[@]}" | timeout 90 env COMPOSE_PROJECT_NAME=$project script --quiet --return --command 'sudo --preserve-env=COMPOSE_PROJECT_NAME ./setup.sh' /dev/null) || status=$?
 [[ $status == 1 && $output == *'https://webmail.cowlook.invalid/auth/oauth/mailcow/callback'* && $output == *'PRB510'* && $output == *'Stopped.'* ]] \
@@ -35,6 +35,7 @@ grep -qx 'MAILCOW_HOST=mail.cowlook.invalid' .env
 grep -q 'server_name webmail.cowlook.invalid;' proxy/cowlook.conf
 sudo grep -qF '"DisplayName": "Say \"hi\" \\ & more"' config/cowlook.json
 sudo grep -q '"Updates": { "Check": false }' config/cowlook.json
+sudo grep -q '"Quarantine": { "Enabled": true }' config/cowlook.json
 [[ $(sudo cat secrets/broker/mailcow-oauth.secret secrets/broker/mailcow-api.key) == a-secret-of-enough-lengtha-key-of-enough-length ]]
 digest() { sudo sh -c 'sha256sum .env config/* secrets/*/* proxy/*'; }
 before=$(digest)

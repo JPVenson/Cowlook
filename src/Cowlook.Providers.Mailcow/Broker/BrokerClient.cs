@@ -35,6 +35,30 @@ internal sealed class BrokerClient : IBroker, IDisposable
     public Task<MailboxDetails> GetMailboxAsync(string grantId, CancellationToken cancellationToken) =>
         SendAsync(HttpMethod.Get, $"v1/grants/{Uri.EscapeDataString(grantId)}/mailbox", null, BrokerJson.Default.MailboxDetails, cancellationToken);
 
+    public async Task<IReadOnlyList<QuarantinedMessage>> ListQuarantineAsync(string grantId, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Get, QuarantineOf(grantId), cancellationToken);
+        return response is null ? [] : await ReadAsync(response, BrokerJson.Default.IReadOnlyListQuarantinedMessage, cancellationToken);
+    }
+
+    public async Task<QuarantinedContent?> ReadQuarantinedAsync(string grantId, int id, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Get, $"{QuarantineOf(grantId)}/{id}", cancellationToken);
+        return response is null ? null : await ReadAsync(response, BrokerJson.Default.QuarantinedContent, cancellationToken);
+    }
+
+    public async Task<bool> ReleaseQuarantinedAsync(string grantId, int id, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Post, $"{QuarantineOf(grantId)}/{id}/release", cancellationToken);
+        return response is not null;
+    }
+
+    public async Task<bool> DeleteQuarantinedAsync(string grantId, int id, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Delete, $"{QuarantineOf(grantId)}/{id}", cancellationToken);
+        return response is not null;
+    }
+
     public async Task ReleaseAsync(string grantId, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(HttpMethod.Post, $"v1/grants/{Uri.EscapeDataString(grantId)}/release", null, cancellationToken);
@@ -46,6 +70,26 @@ internal sealed class BrokerClient : IBroker, IDisposable
         HttpMethod method, string route, HttpContent? body, JsonTypeInfo<T> type, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(method, route, body, cancellationToken);
+        return await ReadAsync(response, type, cancellationToken);
+    }
+
+    private static string QuarantineOf(string grantId) => $"v1/grants/{Uri.EscapeDataString(grantId)}/quarantine";
+
+    /// <returns>Null if there is no such thing.</returns>
+    private async Task<HttpResponseMessage?> TrySendAsync(HttpMethod method, string route, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await SendAsync(method, route, null, cancellationToken);
+        }
+        catch (BrokerUnavailableException exception) when (exception.IsMissing)
+        {
+            return null;
+        }
+    }
+
+    private static async Task<T> ReadAsync<T>(HttpResponseMessage response, JsonTypeInfo<T> type, CancellationToken cancellationToken)
+    {
         try
         {
             return await response.Content.ReadFromJsonAsync(type, cancellationToken)
@@ -84,7 +128,7 @@ internal sealed class BrokerClient : IBroker, IDisposable
                 throw new SignInRefusedException(refusal.Reason);
             }
 
-            throw new BrokerUnavailableException($"The broker answered {(int)response.StatusCode}.");
+            throw new BrokerUnavailableException($"The broker answered {(int)response.StatusCode}.") { IsMissing = response.StatusCode == HttpStatusCode.NotFound };
         }
     }
 }

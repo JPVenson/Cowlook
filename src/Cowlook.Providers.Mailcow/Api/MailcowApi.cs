@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Cowlook.Core.Configuration;
@@ -68,6 +69,42 @@ internal sealed class MailcowApi(HttpClient http, BackEndOptions backEnd) : IMai
 
     public Task DeleteAppPasswordAsync(int id, CancellationToken cancellationToken) =>
         PostAsync("delete/app-passwd", new JsonArray(id.ToString(CultureInfo.InvariantCulture)), cancellationToken);
+
+    public async Task<IReadOnlyList<MailcowQuarantineItem>> ListQuarantineAsync(CancellationToken cancellationToken) =>
+        [.. Items(await GetAsync("get/quarantine/all", cancellationToken)).OfType<JsonObject>().Where(item => Number(item, "id") is not null && Text(item, "rcpt") is not null)
+            .Select(item => new MailcowQuarantineItem(Text(item, "rcpt")!.ToLowerInvariant(), new(
+                (int)Number(item, "id")!.Value, Text(item, "sender") is { } sender && sender != "unknown" ? sender : null, Text(item, "subject"), DateTimeOffset.FromUnixTimeSeconds(Number(item, "created") ?? 0),
+                double.TryParse(Text(item, "score"), NumberStyles.Float, CultureInfo.InvariantCulture, out var score) ? score : 0,
+                IsRejected: Text(item, "action") != "add header", HasVirus: Number(item, "virus_flag") > 0)))];
+
+    public async Task<byte[]?> ReadQuarantinedAsync(int id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await SendAsync(new(HttpMethod.Get, $"api/v1/get/quarantine/{id}"), cancellationToken) is JsonObject item && Text(item, "msg") is { } message ? Encoding.UTF8.GetBytes(message) : null;
+        }
+        catch (MailcowUnavailableException exception) when (exception.InnerException is HttpRequestException { HttpRequestError: HttpRequestError.ConfigurationLimitExceeded })
+        {
+            // Larger than the client takes. It can still be released and deleted.
+            return null;
+        }
+    }
+
+    public async Task ReleaseQuarantinedAsync(int id, CancellationToken cancellationToken)
+    {
+        // What the spam filter says about learning comes in the same answer, and its refusal changes nothing about the delivery.
+        var answer = await SendAsync(new(HttpMethod.Post, "api/v1/edit/qitem")
+        {
+            Content = JsonContent.Create(new JsonObject { ["items"] = new JsonArray(id.ToString(CultureInfo.InvariantCulture)), ["attr"] = new JsonObject { ["action"] = "release" } })
+        }, cancellationToken);
+        if (!Items(answer).OfType<JsonObject>().Any(entry => Text(entry, "type") == "success" && entry["msg"] is JsonArray { Count: > 0 } words && words[0]?.ToString() == "item_released"))
+        {
+            throw new MailcowUnavailableException("mailcow did not release the message.");
+        }
+    }
+
+    public Task DeleteQuarantinedAsync(int id, CancellationToken cancellationToken) =>
+        PostAsync("delete/qitem", new JsonArray(id.ToString(CultureInfo.InvariantCulture)), cancellationToken);
 
     public async Task<IReadOnlyList<MailcowAlias>> ListAliasesAsync(string domain, CancellationToken cancellationToken) =>
         [.. Items(await GetAsync($"get/alias/all/{Uri.EscapeDataString(domain)}", cancellationToken)).OfType<JsonObject>()
