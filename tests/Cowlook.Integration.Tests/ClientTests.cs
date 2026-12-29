@@ -182,9 +182,8 @@ public sealed class ClientTests(CowlookServer server)
         await followed.Task.WaitAsync(TimeSpan.FromSeconds(10), _token);
         Assert.Equal("else@example.org", Assert.Single(tab.Filters.Rules!.RedirectTargets).Address);
 
+        // Both tabs belong to one session. Signing out in one of them makes the other leave by itself.
         await other.Session.SignOutAsync();
-        Assert.False(tab.HasLeft);
-        await tab.Session.SignOutAsync();
         await listening.WaitAsync(TimeSpan.FromSeconds(10), _token);
         Assert.True(tab.HasLeft);
     }
