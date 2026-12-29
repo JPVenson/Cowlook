@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Cowlook.Contracts;
 using Cowlook.Core.Calendar;
+using Cowlook.Core.Configuration;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Providers;
@@ -9,7 +10,7 @@ using Cowlook.Core.Repositories;
 namespace Cowlook.Server.Services.Groupware;
 
 internal sealed partial class CalendarSourceService(
-    ICalendarSourceRepository sources, IAccountRepository accounts, GroupwareStore store, IGroupwareEngine engine, CalendarSourceOpener opener, CalendarSourceProtector protector,
+    ICalendarSourceRepository sources, IAccountRepository accounts, MailServers servers, GroupwareStore store, IGroupwareEngine engine, CalendarSourceOpener opener, CalendarSourceProtector protector,
     OutboundGuard guard, IServiceScopeFactory scopes, ObjectIndexer objects, ContactIndexer contacts, TimeProvider clock, ILogger<CalendarSourceService> logger) : ICalendarSourceService
 {
     /// <summary>Each of them is asked again and again while the person is here.</summary>
@@ -20,7 +21,7 @@ internal sealed partial class CalendarSourceService(
 
     public async Task<CalendarSourceSummary> CreateAsync(PrincipalScope scope, CalendarSourceCreateRequest request, CancellationToken cancellationToken)
     {
-        var account = (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == request.AccountId)?.Scope
+        var account = (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == request.AccountId && account.BackEndId == servers.Own.Id)?.Scope
             ?? throw new ResourceNotFoundException("account");
         var known = await sources.ListAsync(scope, cancellationToken);
         if (known.FirstOrDefault(source => source.Id == request.Id) is { } existing)

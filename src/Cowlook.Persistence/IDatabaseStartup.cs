@@ -16,5 +16,5 @@ public interface IDatabaseStartup
     /// Back ends of accounts that are not the one the configuration names, with the number of accounts. Somebody has given it another id,
     /// and everybody would begin anew. It needs the current schema.
     /// </summary>
-    Task<IReadOnlyList<(string BackEndId, int Accounts)>> ListOtherBackEndsAsync(string backEndId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<(string BackEndId, int Accounts)>> ListOtherBackEndsAsync(IReadOnlyCollection<string> backEndIds, CancellationToken cancellationToken);
 }

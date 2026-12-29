@@ -36,7 +36,7 @@ internal sealed class RuleMatchService(
     /// <summary>What is known about a filter changes only while somebody has its turn.</summary>
     private async Task<OwnAddresses> ReadOwnAddressesAsync(AccountDto account, CancellationToken cancellationToken)
     {
-        var filter = filters.Get(account.Scope);
+        var filter = filters.Get(account);
         await filter.Turn.WaitAsync(cancellationToken);
         try
         {

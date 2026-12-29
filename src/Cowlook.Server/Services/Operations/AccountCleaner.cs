@@ -46,6 +46,38 @@ internal sealed partial class AccountCleaner(
         return removed;
     }
 
+    /// <summary>Removes an account somebody has added, with its drafts and messages on their way. The mailbox itself is not touched.</summary>
+    public async Task RemoveAccountAsync(AccountDto account, CancellationToken cancellationToken)
+    {
+        var principal = new PrincipalScope(account.PrincipalId);
+        await engine.DropAsync(account.Scope);
+        await using var scope = scopes.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        services.GetRequiredService<DataScope>().Bind(principal);
+        var operations = (await services.GetRequiredService<IOutboxRepository>().ListAsync(principal, DateTimeOffset.MinValue, cancellationToken)).Where(operation => operation.AccountId == account.Id).ToArray();
+
+        // In small steps first. A large mailbox in one would keep the database busy for long.
+        await services.GetRequiredService<IRetentionRepository>().PurgeCacheAsync(account.Scope, cancellationToken);
+        await using (var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(cancellationToken))
+        {
+            await services.GetRequiredService<IChangeScopeRepository>().AdvanceAsync(principal, StateTypes.Account, cancellationToken);
+            await services.GetRequiredService<IAccountRepository>().DeleteAsync(account.Scope, cancellationToken);
+            services.GetRequiredService<IAuditRepository>().Add(new(clock.GetUtcNow(), AuditEvents.AccountUnlinked, account.BackEndId, account.PrincipalId, account.Id, Detail: account.Address));
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        // Somebody who came in the middle begins to work for an account that is gone.
+        await engine.DropAsync(account.Scope);
+        cache.Forget(account.Id);
+        files.Forget(account.Id);
+        foreach (var operation in operations)
+        {
+            ComposeFiles.Delete(files.PathOfMessage(operation.Id));
+        }
+
+        await services.GetRequiredService<ChangePublisher>().PublishAsync(principal, StateTypes.Account, cancellationToken);
+    }
+
     /// <summary>Removes a person with everything: sessions, access, settings, drafts, messages on their way, cache and files (06, section 9.4).</summary>
     public async Task RemoveAsync(PrincipalScope principal, string reason, CancellationToken cancellationToken)
     {

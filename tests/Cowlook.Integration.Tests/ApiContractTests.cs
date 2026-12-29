@@ -81,6 +81,7 @@ public sealed partial class ApiContractTests(CowlookServer server)
             var expected = path.EndsWith(Routes.ClientErrors, StringComparison.Ordinal) ? RateLimits.Diagnostics
                 : path.EndsWith(Routes.DraftSend, StringComparison.Ordinal) ? RateLimits.Send
                 : path.Contains(Routes.CalendarSources, StringComparison.Ordinal) && method != "DELETE" ? RateLimits.Connect
+                : (method == "POST" && path.EndsWith($"/{Routes.Accounts}", StringComparison.Ordinal)) || path.EndsWith(Routes.AccountPassword, StringComparison.Ordinal) ? RateLimits.Connect
                 : new[] { Routes.KeyLookUp, Routes.KeyUnlock, Routes.KeyExport }.Any(route => path.EndsWith(route, StringComparison.Ordinal)) ? RateLimits.Connect
                 : ApiDocument.Current.Find(method, path)!.IsRead ? RateLimits.Read : RateLimits.Write;
             Assert.Equal(expected, endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName);
@@ -233,8 +234,10 @@ public sealed partial class ApiContractTests(CowlookServer server)
     /// <summary>Everything a person can see of their stored data.</summary>
     private async Task<string> SnapshotAsync(HttpClient browser)
     {
+        // Copies of drafts arrive there by themselves, half a minute after the last change, and folders of an added mailbox whenever its server answers.
+        var own = (await browser.GetFromJsonAsync("api/v1/accounts", CowlookJsonContext.Default.AccountListResponse, _token))!.Items.Single(account => account.IsPrimary).Id;
         var folders = (await browser.GetFromJsonAsync("api/v1/folders", CowlookJsonContext.Default.FolderListResponse, _token))!.Items
-            .Where(folder => folder.Role != "drafts").ToArray(); // Copies of drafts arrive there by themselves, half a minute after the last change.
+            .Where(folder => folder.Role != "drafts" && folder.AccountId == own).ToArray();
         var messages = new List<string>();
         foreach (var folder in folders)
         {

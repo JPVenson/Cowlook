@@ -64,7 +64,7 @@ internal sealed partial class ReceiptService(
         var from = own.First(identity => identity.Address.Equals(
             ReplyPlan.Create("reply", original, [.. own.Select(identity => identity.Address)], mailbox, DraftService.FindDelivery(headers, mailbox)).From, StringComparison.OrdinalIgnoreCase));
         var credential = await credentials.FindAsync(account, cancellationToken) ?? throw new RequestRefusedException(ProblemCodes.AccessEnded);
-        if (!await refusals.MayTryAsync(account, credential.GrantId, cancellationToken))
+        if (!await refusals.MayTryAsync(account, credential, cancellationToken))
         {
             throw new BackEndUnavailableException("The access to the mailbox is being checked.");
         }

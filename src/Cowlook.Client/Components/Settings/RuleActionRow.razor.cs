@@ -11,6 +11,7 @@ public sealed partial class RuleActionRow
     private ElementReference select;
 
     [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private IFilterService Filters { get; set; } = default!;
 
     [CascadingParameter] private MailText Text { get; set; } = default!;
 

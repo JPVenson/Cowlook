@@ -9,7 +9,7 @@ namespace Cowlook.Client.Core.Services;
 /// </remarks>
 public sealed class LiveService(
     IEventRepository events, IMailService mail, IReadingService reading, ISettingsService settings, IComposeService compose,
-    IOutboxService outbox, ISenderService senders, IFilterService filters, ICategoryService categories, ClientSession session, TimeProvider clock) : ILiveService
+    IOutboxService outbox, ISenderService senders, IFilterService filters, ICategoryService categories, IAccountService accounts, ClientSession session, TimeProvider clock) : ILiveService
 {
     private static readonly TimeSpan Silence = TimeSpan.FromSeconds(45);
     private static readonly TimeSpan LongestPause = TimeSpan.FromSeconds(30);
@@ -143,6 +143,13 @@ public sealed class LiveService(
                 break;
             case StateTypes.Settings:
                 await settings.ReloadAsync();
+                break;
+            case StateTypes.Account:
+                // One has come or gone, or its mail server has refused the password.
+                await accounts.ReloadAsync();
+                await mail.RefreshFoldersAsync();
+                await senders.ReloadAsync();
+                await compose.RefreshAsync();
                 break;
         }
     }

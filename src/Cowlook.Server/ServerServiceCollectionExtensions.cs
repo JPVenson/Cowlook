@@ -65,7 +65,8 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IStateService, StateService>();
         services.AddScoped<IBootstrapService, BootstrapService>();
         services.AddSingleton<AppPasswordProtector>();
-        services.AddScoped<IBackEndCredentialProvider, AppPasswordCredentialProvider>();
+        services.AddSingleton<AccountPasswordProtector>();
+        services.AddScoped<IBackEndCredentialProvider, AccountCredentialProvider>();
         services.AddScoped<IAccessService, AccessService>();
         services.AddSingleton(options.Retention);
         services.AddSingleton(options.Storage);
@@ -92,10 +93,12 @@ internal static class ServerServiceCollectionExtensions
     }
 
     /// <summary>The mail server, the engine that works with it, and the way people prove whose mailbox it is.</summary>
-    public static IServiceCollection AddMail(this IServiceCollection services, CowlookOptions options, BackEndOptions backEnd)
+    public static IServiceCollection AddMail(this IServiceCollection services, CowlookOptions options, MailServers servers)
     {
+        var backEnd = servers.Own;
+        services.AddSingleton(servers);
         services.AddSingleton(backEnd);
-        services.AddImapProvider(backEnd);
+        services.AddImapProvider(servers);
         services.AddSingleton(options.Diagnostics);
         services.AddSingleton<ProtocolTrace>();
         services.AddSingleton<IProtocolTrace>(provider => provider.GetRequiredService<ProtocolTrace>());
@@ -174,6 +177,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IEventStreamService, EventStreamService>();
         services.AddMemoryCache();
 
+        services.AddScoped<IAccountLinkService, AccountLinkService>();
         services.AddScoped<IMailboxSignInService, MailboxSignInService>();
         services.AddSingleton<GrantSynchronizer>();
         services.AddHostedService(provider => provider.GetRequiredService<GrantSynchronizer>());
@@ -251,8 +255,8 @@ internal static class ServerServiceCollectionExtensions
 
     private static string[] OwnHosts(CowlookOptions options, BackEndOptions backEnd) =>
     [
-        options.Hosting.PublicUrl.Host, backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Imap.Endpoint.Host, backEnd.Smtp.Host, backEnd.Filters.Endpoint.Host, backEnd.Dav.BaseUrl.Host,
-        options.Broker.Address.Host
+        options.Hosting.PublicUrl.Host, backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Dav.BaseUrl.Host, options.Broker.Address.Host,
+        .. options.LinkableServers.Prepend(backEnd).SelectMany(server => new[] { server.Imap.Endpoint, server.Smtp, server.Filters.Endpoint }).OfType<EndpointOptions>().Select(endpoint => endpoint.Host)
     ];
 
     public static IServiceCollection AddCowlookApi(this IServiceCollection services, bool hasMailcow)

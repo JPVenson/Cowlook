@@ -35,6 +35,7 @@ public sealed partial class MailPage : IAsyncDisposable
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private ISelectionService Selection { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
+    [Inject] private IFilterService Filters { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private IComposeService Writer { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
@@ -324,6 +325,12 @@ public sealed partial class MailPage : IAsyncDisposable
         }
 
         dragged = null;
+        if (Mail.FindRow(rowId) is { } row && Mail.Folders.FirstOrDefault(folder => folder.Id == folderId)?.AccountId != row.Message.AccountId)
+        {
+            Shell.Report(Text["Accounts.moveElsewhere"]);
+            return Task.CompletedTask;
+        }
+
         if (!Selection.Contains(rowId))
         {
             Selection.Clear();
@@ -341,7 +348,8 @@ public sealed partial class MailPage : IAsyncDisposable
             Reading.Close();
         }
 
-        await Writer.OpenAsync(seed);
+        // A new message leaves from the mailbox that is on the screen, unless it is about messages of another one.
+        await Writer.OpenAsync(seed is { Mode: "new", AccountId: null, AttachedMessageIds: null } ? seed with { AccountId = Mail.Folder?.AccountId } : seed);
     }
 
     private async Task ContinueAsync(Guid draftId)
@@ -376,6 +384,7 @@ public sealed partial class MailPage : IAsyncDisposable
     {
         if (message.From is { } sender)
         {
+            Filters.SelectAccount(message.AccountId);
             Shell.OpenSettings("rules", new(Text.Format("MessagesFrom", sender.Name ?? sender.Address), true, "all", [new(RuleConditionTypes.From, Addresses: [sender.Address])], [],
                 [new(RuleActionTypes.MoveToFolder)], StopProcessing: true));
         }

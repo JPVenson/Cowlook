@@ -18,7 +18,7 @@ public sealed partial class ForwardingSettingsPage : IDisposable
 
     [Inject] private IFilterService Filters { get; set; } = default!;
 
-    [Inject] private ISessionService Session { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
 
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
@@ -66,7 +66,7 @@ public sealed partial class ForwardingSettingsPage : IDisposable
     private Task SaveAsync()
     {
         var before = Filters.Forwarding is { Enabled: true } current ? current.Addresses : [];
-        outside = isOn ? RuleErrors.Outside(addresses.Except(before, StringComparer.OrdinalIgnoreCase), Session.MailboxAddress) : [];
+        outside = isOn ? RuleErrors.Outside(addresses.Except(before, StringComparer.OrdinalIgnoreCase), Accounts.Find(Filters.AccountId)?.Address ?? "") : [];
         return outside.Count > 0 ? Task.CompletedTask : WriteAsync();
     }
 

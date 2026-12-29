@@ -7,14 +7,14 @@ using Cowlook.Server.Services.Sync;
 
 namespace Cowlook.Server.Services;
 
-internal sealed class AccountService(IAccountRepository accounts, IFolderRepository folders, IMessageRepository messages, IMailboxEngine engine, BackEndOptions backEnd) : IAccountService
+internal sealed class AccountService(
+    IAccountRepository accounts, IAccountCredentialRepository credentials, IFolderRepository folders, IMessageRepository messages, IMailboxEngine engine, MailServers servers) : IAccountService
 {
-    public async Task<IReadOnlyList<AccountSummary>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
-        [.. (await accounts.ListAsync(scope, cancellationToken)).Select(account => (Account: account, Activity: engine.GetActivity(account.Id)))
-            .Select(item => new AccountSummary(item.Account.Id.Value, item.Account.BackEndId, item.Account.BackEndType, item.Account.Address,
-                item.Account.DisplayName, item.Account.IsPrimary, Origin: "signIn", new CapabilitySet(),
-                new ConnectionSummary(item.Activity.Connection, item.Activity.Reason, Since: item.Activity.Since), new SyncSummary(item.Activity.Sync),
-                MailServerLinks.Create(backEnd, item.Account.Address)))];
+    public async Task<IReadOnlyList<AccountSummary>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken)
+    {
+        var entered = (await credentials.ListAsync(scope, cancellationToken)).ToDictionary(credential => credential.Account.AccountId);
+        return [.. (await accounts.ListAsync(scope, cancellationToken)).Select(account => Describe(account, servers.Find(account.BackEndId), entered.GetValueOrDefault(account.Id)))];
+    }
 
     public async Task<MailboxStorage> GetStorageAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken)
     {
@@ -28,6 +28,20 @@ internal sealed class AccountService(IAccountRepository accounts, IFolderReposit
 
     public async Task SynchroniseAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken) =>
         engine.RequestSync(await FindAsync(scope, accountId, cancellationToken), wantsFresh: true);
+
+    private AccountSummary Describe(AccountDto account, BackEndOptions? server, AccountCredentialDto? entered)
+    {
+        var activity = engine.GetActivity(account.Id);
+        var isOwn = account.BackEndId == servers.Own.Id;
+        var connection = isOwn ? new ConnectionSummary(activity.Connection, activity.Reason, Since: activity.Since)
+            : server is null ? new("unavailable", "back-end-fault", "contactAdministrator")
+            : entered is null ? new("attentionRequired", "credential-missing", "enterPassword")
+            : entered.RefusedAt is { } refusedAt ? new("attentionRequired", "credential-rejected", "enterPassword", refusedAt)
+            : new(activity.Connection, activity.Reason, Since: activity.Since);
+        return new(account.Id.Value, account.BackEndId, account.BackEndType, account.Address, account.DisplayName, account.IsPrimary, account.IsPrimary ? "signIn" : "linked",
+            new CapabilitySet(FreeFormFrom: server?.Identities.AllowFreeFormFrom == true, Rules: server?.Filters.Endpoint is not null, Calendar: isOwn),
+            connection, new SyncSummary(activity.Sync), server is null ? new() : MailServerLinks.Create(server, account.Address), server?.DisplayName);
+    }
 
     private async Task<AccountScope> FindAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken) =>
         (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == accountId)?.Scope ?? throw new ResourceNotFoundException("account");

@@ -15,6 +15,7 @@ public sealed partial class MessagePage : IDisposable
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private IComposeService Compose { get; set; } = default!;
+    [Inject] private IFilterService Filters { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
     [Parameter] public Guid Id { get; set; }
@@ -50,7 +51,11 @@ public sealed partial class MessagePage : IDisposable
 
     private Task WriteAsync(DraftSeed seed) => Compose.OpenAsync(seed);
 
-    private void CreateRule(MessageSummary from) => Shell.OpenSettings("rules");
+    private void CreateRule(MessageSummary from)
+    {
+        Filters.SelectAccount(from.AccountId);
+        Shell.OpenSettings("rules");
+    }
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
 

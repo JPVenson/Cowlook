@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 namespace Cowlook.Integration.Tests;
@@ -14,10 +16,14 @@ internal sealed class FakeSubmission : IDisposable
 {
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly long _maxSize;
+    private readonly X509Certificate2? _certificate;
+    private readonly string _answer;
 
-    public FakeSubmission(long maxSize = 104857600)
+    /// <param name="certificate">It encrypts the connection after the greeting then, and lets nobody sign in before.</param>
+    /// <param name="answer">What it says to the wish for encryption.</param>
+    public FakeSubmission(long maxSize = 104857600, X509Certificate2? certificate = null, string answer = "220 2.0.0 go on")
     {
-        _maxSize = maxSize;
+        (_maxSize, _certificate, _answer) = (maxSize, certificate, answer);
         _listener.Start();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
         _ = AcceptAsync();
@@ -27,6 +33,9 @@ internal sealed class FakeSubmission : IDisposable
 
     /// <summary>Everything a session handed over completely, by sender.</summary>
     public ConcurrentQueue<(string UserName, string From, string[] Recipients, string Data)> Received { get; } = new();
+
+    /// <summary>Whoever has shown a password.</summary>
+    public ConcurrentQueue<string> SignIns { get; } = new();
 
     public void Dispose() => _listener.Dispose();
 
@@ -49,8 +58,8 @@ internal sealed class FakeSubmission : IDisposable
     private async Task ServeAsync(TcpClient client)
     {
         using var connection = client;
-        var stream = client.GetStream();
-        using var reader = new StreamReader(stream, Encoding.Latin1);
+        Stream stream = client.GetStream();
+        var reader = new StreamReader(stream, Encoding.Latin1);
         await ReplyAsync("220 fake ESMTP");
         var (userName, from, recipients) = ("", "", new List<string>());
         while (await reader.ReadLineAsync() is { } line)
@@ -58,11 +67,21 @@ internal sealed class FakeSubmission : IDisposable
             var domain = line.Contains('<', StringComparison.Ordinal) ? line[(line.LastIndexOf('@') + 1)..line.IndexOf('>', StringComparison.Ordinal)] : "";
             switch (line.Split(' ', ':')[0].ToUpperInvariant())
             {
+                case "EHLO" when _certificate is not null && stream is not SslStream:
+                    await ReplyAsync($"250-fake\r\n250-SIZE {_maxSize}\r\n250 STARTTLS");
+                    break;
                 case "EHLO":
                     await ReplyAsync($"250-fake\r\n250-SIZE {_maxSize}\r\n250-AUTH PLAIN LOGIN\r\n250 8BITMIME");
                     break;
+                case "STARTTLS" when _certificate is not null:
+                    await ReplyAsync(_answer);
+                    var secure = new SslStream(stream);
+                    await secure.AuthenticateAsServerAsync(_certificate);
+                    (stream, reader) = (secure, new StreamReader(secure, Encoding.Latin1));
+                    break;
                 case "AUTH":
                     userName = Encoding.UTF8.GetString(Convert.FromBase64String(line.Split(' ')[2])).Split('\0')[1];
+                    SignIns.Enqueue(userName);
                     await ReplyAsync("235 2.7.0 ok");
                     break;
                 case "MAIL":

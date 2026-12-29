@@ -1,0 +1,71 @@
+@if (Linked.Count > 0 || Accounts.Servers.Count > 0)
+{
+    <h2>@Text["Accounts.title"]</h2>
+    <p class="cl-settings-lede">@Text["Accounts.lede"]</p>
+    @foreach (var account in Linked)
+    {
+        <div class="cl-settings-entry cl-linked" @key="account.Id" data-cl-account="@account.Address" data-cl-state="@account.Connection.State">
+            <div><strong>@account.Address</strong><small class="@(account.Connection.State == "attentionRequired" ? "cl-danger" : "")">@StateOf(account)</small></div>
+            <button type="button" data-cl-command="settings.account.password" @onclick="() => Open(account)">@Text["Accounts.password.change"]</button>
+            <button type="button" data-cl-command="settings.account.remove" disabled="@isBusy" @onclick="() => RemoveAsync(account)">@Text["Remove"]</button>
+        </div>
+        @if (form == account.Id)
+        {
+            @PasswordForm(account)
+        }
+    }
+    @if (form == Guid.Empty)
+    {
+        <form class="cl-settings-form cl-linked-form" novalidate aria-busy="@(isBusy ? "true" : "false")" @onsubmit="AddAsync" @onsubmit:preventDefault>
+            @if (Accounts.Servers.Count > 1)
+            {
+                <label class="cl-settings-field"><span>@Text["Accounts.server"]</span>
+                    <select data-cl-field="server" disabled="@isBusy" @bind="server">
+                        @foreach (var choice in Accounts.Servers)
+                        {
+                            <option value="@choice.Id">@choice.Name</option>
+                        }
+                    </select>
+                </label>
+            }
+            else
+            {
+                <div class="cl-settings-field"><span>@Text["Accounts.server"]</span><strong>@Accounts.Servers[0].Name</strong></div>
+            }
+            <label class="cl-settings-field"><span>@Text["Accounts.address"]</span><input type="email" data-cl-field="address" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="320" disabled="@isBusy" @bind="address" @bind:event="oninput" @ref="first" /></label>
+            <label class="cl-settings-field"><span>@Text["Accounts.password"]</span><input type="password" data-cl-field="password" autocomplete="new-password" maxlength="1024" disabled="@isBusy" @bind="password" @bind:event="oninput" /></label>
+            <label class="cl-settings-field"><span>@Text["Accounts.userName"]</span><input type="text" data-cl-field="userName" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="320" placeholder="@Text["Accounts.userName.hint"]" disabled="@isBusy" @bind="userName" @bind:event="oninput" /></label>
+            <p class="cl-settings-note">@Text["Accounts.stored"]</p>
+            @Problem()
+            <p>
+                <button type="submit" class="cl-primary" data-cl-command="settings.account.add" disabled="@(isBusy || address.Trim().Length == 0 || password.Length == 0)">@Text[isBusy ? "Accounts.checking" : "Accounts.add"]</button>
+                <button type="button" data-cl-command="settings.account.cancel" disabled="@isBusy" @onclick="Close">@Text["Cancel"]</button>
+            </p>
+        </form>
+    }
+    else if (Accounts.Servers.Count > 0)
+    {
+        <button type="button" class="cl-settings-add" data-cl-command="settings.account.new" @onclick="() => Open(null)">@Text["Accounts.new"]</button>
+    }
+    @if (form is null)
+    {
+        @Problem()
+    }
+}
+@{
+    RenderFragment Problem() => @<text>
+        @if (problem is not null)
+        {
+            <p class="cl-dialog-problem" role="alert">@Explain(problem)</p>
+        }
+    </text>;
+
+    RenderFragment PasswordForm(AccountSummary account) => @<form class="cl-settings-form cl-linked-form" novalidate aria-busy="@(isBusy ? "true" : "false")" @onsubmit="() => SetPasswordAsync(account)" @onsubmit:preventDefault>
+        <label class="cl-settings-field"><span>@Text["Accounts.password"]</span><input type="password" data-cl-field="password" autocomplete="new-password" maxlength="1024" disabled="@isBusy" @bind="password" @bind:event="oninput" @ref="first" /></label>
+        @Problem()
+        <p>
+            <button type="submit" class="cl-primary" data-cl-command="settings.account.password.save" disabled="@(isBusy || password.Length == 0)">@Text[isBusy ? "Accounts.checking" : "Save"]</button>
+            <button type="button" data-cl-command="settings.account.cancel" disabled="@isBusy" @onclick="Close">@Text["Cancel"]</button>
+        </p>
+    </form>;
+}

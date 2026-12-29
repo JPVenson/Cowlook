@@ -12,7 +12,7 @@ namespace Cowlook.Server.Services.Operations;
 /// their own. Every step can be repeated, so an end in the middle costs nothing.
 /// </summary>
 internal sealed partial class RetentionJob(
-    IServiceScopeFactory scopes, SystemScopeRunner runner, AccountCleaner cleaner, FileSweeper sweeper, ProtocolTrace traces, BackEndOptions backEnd, RetentionOptions retention,
+    IServiceScopeFactory scopes, SystemScopeRunner runner, AccountCleaner cleaner, FileSweeper sweeper, ProtocolTrace traces, MailServers servers, RetentionOptions retention,
     TimeProvider clock, ILogger<RetentionJob> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromHours(1);
@@ -51,7 +51,7 @@ internal sealed partial class RetentionJob(
         {
             var store = scope.ServiceProvider.GetRequiredService<IRetentionRepository>();
             await store.DeleteMissingFoldersAsync(now - MissingFolderGrace, cancellationToken);
-            unused = await store.ListUnusedAsync(now - retention.AccountPurgeAfter, backEnd.Id, now - RemovedBackEndGrace, cancellationToken);
+            unused = await store.ListUnusedAsync(now - retention.AccountPurgeAfter, servers.Ids, now - RemovedBackEndGrace, cancellationToken);
         }
 
         foreach (var account in unused)
@@ -112,6 +112,10 @@ internal sealed partial class RetentionJob(
             try
             {
                 await cleaner.PurgeAsync(request.Account, request.Reason, cancellationToken);
+                if (request.Reason == AccountCleaner.MailboxGone)
+                {
+                    await PurgeAddedAsync(request.Account, cancellationToken);
+                }
             }
             catch (ResourceNotFoundException)
             {
@@ -134,8 +138,32 @@ internal sealed partial class RetentionJob(
             .Any(send => send.AccountId == account.AccountId && send.State is SendStates.Scheduled or SendStates.Waiting or SendStates.Running))
         {
             await services.GetRequiredService<IAppPasswordRepository>().WithdrawAsync(principal, atOnce: true, cancellationToken);
+
+            // Whoever comes back enters it again. A password nobody needs is only a danger.
+            await services.GetRequiredService<IAccountCredentialRepository>().DeleteAsync(account, cancellationToken);
         }
     });
+
+    /// <summary>The mailbox somebody signs in with is gone, so nobody can use what they have added to it.</summary>
+    private async Task PurgeAddedAsync(AccountScope gone, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<AccountDto> added;
+        await using (var scope = scopes.CreateAsyncScope())
+        {
+            var principal = new PrincipalScope(gone.PrincipalId);
+            scope.ServiceProvider.GetRequiredService<DataScope>().Bind(principal);
+            added = [.. (await scope.ServiceProvider.GetRequiredService<IAccountRepository>().ListAsync(principal, cancellationToken)).Where(account => !account.IsPrimary)];
+            foreach (var account in added)
+            {
+                await scope.ServiceProvider.GetRequiredService<IAccountCredentialRepository>().DeleteAsync(account.Scope, cancellationToken);
+            }
+        }
+
+        foreach (var account in added)
+        {
+            await cleaner.PurgeAsync(account.Scope, AccountCleaner.MailboxGone, cancellationToken);
+        }
+    }
 
     [LoggerMessage(931, LogLevel.Error, "The clean-up failed unexpectedly.")]
     private partial void LogUnexpected(Exception exception);

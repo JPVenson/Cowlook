@@ -1,25 +1,36 @@
 using System.Collections.Concurrent;
 using Cowlook.Core.Broker;
+using Cowlook.Core.Configuration;
+using Cowlook.Core.Credentials;
 using Cowlook.Core.Identifiers;
 
 namespace Cowlook.Server.Services;
 
 /// <summary>
 /// App passwords a mail server has refused. None of them is tried again before the broker has said that mailcow still knows it,
-/// because every refusal brings cowlook closer to being banned (D-13).
+/// because every refusal brings cowlook closer to being banned (D-13). The password of an added account is not tried again at all, because
+/// nobody but its owner can say whether it is still right.
 /// </summary>
-internal sealed partial class RefusedCredentials(IBroker broker, SystemScopeRunner runner, ILogger<RefusedCredentials> logger)
+internal sealed partial class RefusedCredentials(IBroker broker, MailServers servers, SystemScopeRunner runner, ILogger<RefusedCredentials> logger)
 {
     private readonly ConcurrentDictionary<string, bool> _refused = new(StringComparer.Ordinal);
 
-    public void Note(string grantId) => _refused[grantId] = true;
+    public void Note(BackEndCredential credential) => _refused[credential.GrantId] = true;
 
     /// <summary>Whether the password may be tried. If mailcow has taken it away, the access of the account ends here.</summary>
-    public async Task<bool> MayTryAsync(AccountScope account, string grantId, CancellationToken cancellationToken)
+    public async Task<bool> MayTryAsync(AccountScope account, BackEndCredential credential, CancellationToken cancellationToken)
     {
+        var grantId = credential.GrantId;
         if (!_refused.ContainsKey(grantId))
         {
             return true;
+        }
+
+        if (credential.BackEndId != servers.Own.Id)
+        {
+            await runner.RunAsync<IAccountLinkService>(new SystemScope(account), links => links.NoteRefusedAsync(account, grantId, cancellationToken));
+            _refused.TryRemove(grantId, out _);
+            return false;
         }
 
         try

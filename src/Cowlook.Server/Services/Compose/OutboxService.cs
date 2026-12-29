@@ -12,7 +12,8 @@ namespace Cowlook.Server.Services.Compose;
 
 internal sealed class OutboxService(
     IDraftRepository drafts, IOutboxRepository outbox, ISenderService senders, MessageLimit limit, IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher,
-    OutboxWorker worker, ComposeFiles files, SentCopies copies, IMailboxEngine engine, IAuditRepository audit, MessageBuilder builder, MessageSealer sealer, TimeProvider clock) : IOutboxService
+    OutboxWorker worker, ComposeFiles files, SentCopies copies, IMailboxEngine engine, IAuditRepository audit, MessageBuilder builder, MessageSealer sealer, IAccountRepository accounts,
+    TimeProvider clock) : IOutboxService
 {
     private const int MaxRecipients = 500;
     private static readonly TimeSpan Patience = TimeSpan.FromHours(24);
@@ -48,7 +49,7 @@ internal sealed class OutboxService(
                 recipients.FirstOrDefault(address => !AddressPattern.IsAddress(address)));
         }
 
-        if (await limit.FindAsync(cancellationToken) is { } most && MessageSize.Of(draft.Html, draft.Attachments.Select(attachment => attachment.Size)) > most)
+        if (await FindLimitAsync(scope, draft.AccountId, cancellationToken) is { } most && MessageSize.Of(draft.Html, draft.Attachments.Select(attachment => attachment.Size)) > most)
         {
             throw new RequestRefusedException(ProblemCodes.MessageTooLarge);
         }
@@ -128,8 +129,11 @@ internal sealed class OutboxService(
             size = target.Length;
         }
 
-        return await limit.FindAsync(cancellationToken) is { } most && size > most ? throw new RequestRefusedException(ProblemCodes.MessageTooLarge) : composed.BccHeader;
+        return await FindLimitAsync(new(account.PrincipalId), account.AccountId, cancellationToken) is { } most && size > most ? throw new RequestRefusedException(ProblemCodes.MessageTooLarge) : composed.BccHeader;
     }
+
+    private async Task<long?> FindLimitAsync(PrincipalScope scope, AccountId account, CancellationToken cancellationToken) =>
+        await limit.FindAsync((await accounts.ListAsync(scope, cancellationToken)).First(item => item.Id == account).BackEndId, cancellationToken);
 
     public async Task<IReadOnlyList<OutboxItem>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
         [.. (await outbox.ListAsync(scope, clock.GetUtcNow() - TroubleShownFor, cancellationToken))

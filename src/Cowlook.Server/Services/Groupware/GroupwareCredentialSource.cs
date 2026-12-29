@@ -1,4 +1,5 @@
 using Cowlook.Core.Broker;
+using Cowlook.Core.Configuration;
 using Cowlook.Core.Credentials;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Providers;
@@ -11,9 +12,15 @@ internal sealed partial class GroupwareCredentialSource(AccountScope scope, ISer
     public async ValueTask<GroupwareCredential> GetAsync(CancellationToken cancellationToken)
     {
         await using var services = Open();
-        return await FindAsync(services.ServiceProvider, cancellationToken) is { } credential
-            ? new(credential.UserName, credential.Password)
-            : throw new ProviderException(ProviderErrorKind.AuthenticationUnavailable, "There is no app password for this account any more.");
+        return await FindAsync(services.ServiceProvider, cancellationToken) switch
+        {
+            null => throw new ProviderException(ProviderErrorKind.AuthenticationUnavailable, "There is no app password for this account any more."),
+
+            // Calendars and contacts are those of the own server. The password of another one has no business there, whoever asks.
+            { } credential when credential.BackEndId != services.ServiceProvider.GetRequiredService<MailServers>().Own.Id =>
+                throw new ProviderException(ProviderErrorKind.NotSupported, "An added mailbox has no calendars and contacts."),
+            { } credential => new(credential.UserName, credential.Password)
+        };
     }
 
     /// <summary>The broker can tell whether mailcow took the access away, or whether this is a disturbance.</summary>

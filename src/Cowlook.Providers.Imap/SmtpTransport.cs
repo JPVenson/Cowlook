@@ -8,7 +8,7 @@ using Cowlook.Core.Mail;
 
 namespace Cowlook.Providers.Imap;
 
-internal sealed class SmtpTransport(ServerConnector connector, EndpointOptions endpoint, IProtocolTrace? trace = null) : IMailTransport
+internal sealed class SmtpTransport(ServerConnectors connectors, IProtocolTrace? trace = null) : IMailTransport
 {
     /// <summary>What cowlook calls itself. It reveals no host name of the installation.</summary>
     private const string OwnName = "cowlook.invalid";
@@ -22,8 +22,7 @@ internal sealed class SmtpTransport(ServerConnector connector, EndpointOptions e
         var hasBegun = false;
         try
         {
-            await using var session = new SmtpSession(await connector.OpenAsync(endpoint, Silence, cancellationToken), trace?.Open(credential.UserName, "smtp"));
-            await session.OpenAsync(credential, OwnName, cancellationToken);
+            await using var session = await OpenAsync(credential, cancellationToken);
             var reply = await session.MailFromAsync(submission.From, submission.Size, cancellationToken);
             if (!reply.IsPositive)
             {
@@ -67,13 +66,12 @@ internal sealed class SmtpTransport(ServerConnector connector, EndpointOptions e
         }
     }
 
-    public async Task<ProbeResult> ProbeAsync(BackEndCredential credential, string candidate, CancellationToken cancellationToken)
+    public async Task<ProbeResult> ProbeAsync(BackEndCredential credential, string candidate, string ownAddress, CancellationToken cancellationToken)
     {
         try
         {
-            await using var session = new SmtpSession(await connector.OpenAsync(endpoint, Silence, cancellationToken), trace?.Open(credential.UserName, "smtp"));
-            await session.OpenAsync(credential, OwnName, cancellationToken);
-            var (isAllowed, reply) = await AskAsync(session, candidate, credential.UserName, cancellationToken);
+            await using var session = await OpenAsync(credential, cancellationToken);
+            var (isAllowed, reply) = await AskAsync(session, candidate, ownAddress, cancellationToken);
             if (isAllowed != true)
             {
                 return new(isAllowed, reply, isAllowed is null ? null : true);
@@ -81,7 +79,7 @@ internal sealed class SmtpTransport(ServerConnector connector, EndpointOptions e
 
             // A server that takes this one as well takes everything.
             var control = $"{Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant()}@sender-check.invalid";
-            return new(true, reply, (await AskAsync(session, control, credential.UserName, cancellationToken)).IsAllowed is { } isControlAllowed ? !isControlAllowed : null);
+            return new(true, reply, (await AskAsync(session, control, ownAddress, cancellationToken)).IsAllowed is { } isControlAllowed ? !isControlAllowed : null);
         }
         catch (Exception exception) when (exception is BackEndUnavailableException or CredentialRefusedException or IOException or SocketException
             || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
@@ -90,18 +88,43 @@ internal sealed class SmtpTransport(ServerConnector connector, EndpointOptions e
         }
     }
 
-    public async Task<long> GetMaxSizeAsync(CancellationToken cancellationToken)
+    public async Task<long> GetMaxSizeAsync(string backEndId, CancellationToken cancellationToken)
     {
         try
         {
-            await using var session = new SmtpSession(await connector.OpenAsync(endpoint, Silence, cancellationToken), trace: null);
-            await session.GreetAsync(OwnName, cancellationToken);
+            var (stream, secure) = await ConnectAsync(backEndId, cancellationToken);
+            await using var session = new SmtpSession(stream, trace: null);
+            await session.GreetAsync(OwnName, cancellationToken, secure);
             return session.MaxSize;
         }
         catch (Exception exception) when (exception is IOException or SocketException)
         {
             throw new BackEndUnavailableException(exception.Message, exception);
         }
+    }
+
+    private async Task<SmtpSession> OpenAsync(BackEndCredential credential, CancellationToken cancellationToken)
+    {
+        var (stream, secure) = await ConnectAsync(credential.BackEndId, cancellationToken);
+        var session = new SmtpSession(stream, trace?.Open(credential.UserName, "smtp"));
+        try
+        {
+            await session.OpenAsync(credential, OwnName, cancellationToken, secure);
+            return session;
+        }
+        catch
+        {
+            await session.DisposeAsync();
+            throw;
+        }
+    }
+
+    private async Task<(Stream Stream, Func<Stream, CancellationToken, Task<Stream>>? Secure)> ConnectAsync(string backEndId, CancellationToken cancellationToken)
+    {
+        var connector = connectors.Get(backEndId);
+        var endpoint = connector.Server.Smtp;
+        return (await connector.OpenAsync(endpoint, Silence, cancellationToken),
+            endpoint.Security == TransportSecurity.StartTls ? (open, token) => connector.SecureAsync(open, endpoint, token) : null);
     }
 
     /// <summary>The recipient is the mailbox itself, so a refusal can only mean the sender.</summary>

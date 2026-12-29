@@ -13,6 +13,7 @@ namespace Cowlook.Contracts;
 /// <param name="AttachedMessageIds">Messages that go along as files. They count as forwarded once this one has left.</param>
 /// <param name="Signs">Begin with a signature by the own key.</param>
 /// <param name="IsPlainText">Begin without formatting. A draft that is there already stays as it is.</param>
+/// <param name="AccountId">Of a new message, for somebody with several accounts. Null for that of the attached messages, or the one the person signs in with.</param>
 public sealed record DraftSeed(
     [Required, AllowedValues("new", "reply", "replyAll", "forward", "open")] string Mode,
     Guid? MessageId = null,
@@ -24,4 +25,5 @@ public sealed record DraftSeed(
     [StringLength(4000)] string? Text = null,
     TimeProposal? Proposal = null,
     [MaxItems(50)] IReadOnlyList<Guid>? AttachedMessageIds = null,
-    bool Signs = false);
+    bool Signs = false,
+    Guid? AccountId = null);

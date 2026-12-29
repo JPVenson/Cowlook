@@ -16,6 +16,7 @@ builder.Services.AddScoped(services => new HttpClient(new ReadRetryHandler(servi
 // Infrastructure: typed calls to the API.
 builder.Services.AddScoped<ApiClient>();
 builder.Services.AddScoped<ISessionRepository, HttpSessionRepository>();
+builder.Services.AddScoped<IAccountRepository, HttpAccountRepository>();
 builder.Services.AddScoped<IMailRepository, HttpMailRepository>();
 builder.Services.AddScoped<IEventRepository, HttpEventRepository>();
 builder.Services.AddScoped<IComposeRepository, HttpComposeRepository>();
@@ -55,6 +56,7 @@ builder.Services.AddScoped<ITaskService, TaskService>();
 builder.Services.AddScoped<IFlaggedMailService, FlaggedMailService>();
 builder.Services.AddScoped<IContactService, ContactService>();
 builder.Services.AddScoped<ISharingService, SharingService>();
+builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<ISessionService, SessionService>();
 
 await builder.Build().RunAsync();

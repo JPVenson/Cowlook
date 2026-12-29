@@ -15,7 +15,7 @@ namespace Cowlook.Server.Services.Compose;
 internal sealed class SenderService(
     IIdentityRepository identities, IAccountRepository accounts, IFolderRepository folders, IBackEndCredentialProvider credentials, IBroker broker, IMailTransport transport,
     IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher, IOutgoingHtmlSanitizer sanitizer, SenderEnforcement enforcement, MessageLimit limit,
-    IMemoryCache cache, BackEndOptions backEnd, HostingOptions hosting) : ISenderService
+    IMemoryCache cache, MailServers servers, HostingOptions hosting) : ISenderService
 {
     private static readonly TimeSpan DetailsLifetime = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan VerdictLifetime = TimeSpan.FromHours(1);
@@ -26,7 +26,8 @@ internal sealed class SenderService(
         var domains = new List<string>();
         var grants = new List<SenderGrant>();
         var stored = await identities.ListAsync(scope, cancellationToken);
-        foreach (var account in await accounts.ListAsync(scope, cancellationToken))
+        var owned = await accounts.ListAsync(scope, cancellationToken);
+        foreach (var account in owned)
         {
             // The mailbox's own address is always there, stored or not, and is the default unless the person has named another.
             var own = stored.Where(identity => identity.AccountId == account.Id).ToList();
@@ -36,7 +37,7 @@ internal sealed class SenderService(
             own.Insert(0, mailbox with { Origin = "system", IsDefault = own.All(identity => !identity.IsDefault) });
 
             all.AddRange(own.Select(ToContract));
-            var details = await FindDetailsAsync(account.Scope, cancellationToken);
+            var details = await FindDetailsAsync(account, cancellationToken);
             all.AddRange((details?.Senders ?? []).Where(sender => !sender.Pattern.StartsWith('*') && !own.Any(identity => identity.Address.Equals(sender.Pattern, StringComparison.OrdinalIgnoreCase)))
                 .Select(sender => new Identity(null, account.Id.Value, sender.Pattern, account.DisplayName, null, "listed", false, null, null)));
             grants.AddRange((details?.Senders ?? []).Select(sender => new SenderGrant(account.Id.Value, sender.Pattern, sender.Source)));
@@ -47,15 +48,15 @@ internal sealed class SenderService(
         }
 
         var signatures = (await identities.ListSignaturesAsync(scope, cancellationToken)).Select(signature => new Signature(signature.Id, signature.AccountId.Value, signature.Name, signature.Html, signature.IsTemplate));
-        return new(all, [.. signatures], [.. domains.Distinct(StringComparer.OrdinalIgnoreCase)], backEnd.Identities.AllowFreeFormFrom, grants,
-            await limit.FindAsync(cancellationToken));
+        return new(all, [.. signatures], [.. domains.Distinct(StringComparer.OrdinalIgnoreCase)], servers.Own.Identities.AllowFreeFormFrom, grants,
+            await limit.FindAsync(owned[0].BackEndId, cancellationToken));
     }
 
     public async Task<SenderVerdict> CheckAsync(PrincipalScope scope, Guid accountId, string address, bool canAsk, CancellationToken cancellationToken, bool isAgain = false)
     {
         address = address.Trim();
         var account = await FindAccountAsync(scope, accountId, cancellationToken);
-        var details = await FindDetailsAsync(account.Scope, cancellationToken);
+        var details = await FindDetailsAsync(account, cancellationToken);
         var verdict = await DecideAsync(account, details, address, canAsk, isAgain, cancellationToken);
         return verdict with
         {
@@ -88,12 +89,12 @@ internal sealed class SenderService(
             return new(address, "allowed", "listed");
         }
 
-        if (!backEnd.Identities.AllowFreeFormFrom)
+        if (servers.Find(account.BackEndId) is not { Identities: { AllowFreeFormFrom: true } policy })
         {
             return new(address, "denied", "typing-disabled");
         }
 
-        if (enforcement.IsMissing && !backEnd.Identities.AllowUnenforcedSenders)
+        if (enforcement.IsMissing(account.BackEndId) && !policy.AllowUnenforcedSenders)
         {
             return new(address, "denied", "enforcement-missing");
         }
@@ -109,17 +110,19 @@ internal sealed class SenderService(
             return new(address, "unknown", "check-unavailable");
         }
 
-        var probe = await transport.ProbeAsync(credential, address, cancellationToken);
-        var hasEverything = details?.Senders.Any(sender => sender.Pattern == "*") ?? true;
+        var probe = await transport.ProbeAsync(credential, address, account.Address, cancellationToken);
+
+        // Somebody who has added an account of another server has one mailbox there and no more.
+        var hasEverything = details?.Senders.Any(sender => sender.Pattern == "*") ?? account.IsPrimary;
         if (probe.ChecksSenders != false || !hasEverything)
         {
             // Somebody who may use every address says nothing about whether the server checks.
-            enforcement.Note(probe.ChecksSenders);
+            enforcement.Note(account.BackEndId, probe.ChecksSenders);
         }
 
         var verdict = probe.IsAllowed switch
         {
-            true when enforcement.IsMissing && !backEnd.Identities.AllowUnenforcedSenders => new SenderVerdict(address, "denied", "enforcement-missing"),
+            true when enforcement.IsMissing(account.BackEndId) && !policy.AllowUnenforcedSenders => new SenderVerdict(address, "denied", "enforcement-missing"),
             true => new(address, "allowed", "server-accepted"),
             false => new(address, "denied", "server-refused", probe.Reply),
             _ => new(address, "unknown", "check-unavailable", probe.Reply)
@@ -185,7 +188,7 @@ internal sealed class SenderService(
     /// <summary>The mail server is asked about an address that only somebody with the whole pattern may use.</summary>
     private async Task<SenderVerdict> CheckPatternAsync(AccountDto account, string pattern, CancellationToken cancellationToken)
     {
-        var details = await FindDetailsAsync(account.Scope, cancellationToken);
+        var details = await FindDetailsAsync(account, cancellationToken);
         return (details?.Senders ?? []).Any(sender => sender.Source != "catchAll" && AddressPattern.IsPattern(sender.Pattern) && AddressPattern.Covers(sender.Pattern, pattern))
             ? new(pattern, "allowed", "listed") : await DecideAsync(account, details, AddressPattern.CreateExample(pattern), canAsk: true, isAgain: false, cancellationToken);
     }
@@ -206,23 +209,28 @@ internal sealed class SenderService(
     private async Task<AccountDto> FindAccountAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
         (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == id) ?? throw new ResourceNotFoundException("account");
 
-    /// <returns>What mailcow lists for the mailbox, or null if it cannot be asked right now.</returns>
-    private async Task<MailboxDetails?> FindDetailsAsync(AccountScope account, CancellationToken cancellationToken)
+    /// <returns>What mailcow lists for the mailbox, or null if it cannot be asked right now. Nobody can be asked about another server.</returns>
+    private async Task<MailboxDetails?> FindDetailsAsync(AccountDto account, CancellationToken cancellationToken)
     {
-        if (cache.TryGetValue((nameof(MailboxDetails), account.AccountId), out MailboxDetails? known))
+        if (account.BackEndId != servers.Own.Id)
+        {
+            return null;
+        }
+
+        if (cache.TryGetValue((nameof(MailboxDetails), account.Id), out MailboxDetails? known))
         {
             return known;
         }
 
         try
         {
-            if (await credentials.FindAsync(account, cancellationToken) is not { } credential)
+            if (await credentials.FindAsync(account.Scope, cancellationToken) is not { } credential)
             {
                 return null;
             }
 
             var details = await broker.GetMailboxAsync(credential.GrantId, cancellationToken);
-            return cache.Set((nameof(MailboxDetails), account.AccountId), details, DetailsLifetime);
+            return cache.Set((nameof(MailboxDetails), account.Id), details, DetailsLifetime);
         }
         catch (BrokerUnavailableException)
         {

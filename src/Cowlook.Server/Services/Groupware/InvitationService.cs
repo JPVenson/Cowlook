@@ -1,5 +1,6 @@
 using System.Text;
 using Cowlook.Contracts;
+using Cowlook.Core.Configuration;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
@@ -13,7 +14,7 @@ namespace Cowlook.Server.Services.Groupware;
 
 internal sealed class InvitationService(
     IMessageListService messages, IMessageContentService contents, IMessageReader reader, IFolderRepository folders, ICalendarRepository calendars,
-    ICalendarItemRepository items, IGroupwareAccountRepository groupware, IGroupwareEngine engine, CalendarObjectWriter writer, EventService events,
+    ICalendarItemRepository items, IGroupwareAccountRepository groupware, IAccountRepository accounts, MailServers servers, IGroupwareEngine engine, CalendarObjectWriter writer, EventService events,
     Model.ICalendarObjectParser parser, Model.ICalendarObjectEditor editor, ObjectIndexer objects) : IInvitationService
 {
     /// <summary>The calendar part of a mail is small (D-111).</summary>
@@ -222,7 +223,9 @@ internal sealed class InvitationService(
     {
         var detail = await messages.FindAsync(scope, messageId, cancellationToken) ?? throw new ResourceNotFoundException("message");
         var text = await ReadPartAsync(scope, messageId, cancellationToken) ?? throw new ResourceNotFoundException("invitation");
-        var account = new AccountScope(scope.PrincipalId, new(detail.Summary.AccountId));
+
+        // Only the own server has calendars. What somebody was invited to elsewhere can be put into them, but SOGo answers for its own addresses only.
+        var account = (await accounts.ListAsync(scope, cancellationToken)).First(account => account.BackEndId == servers.Own.Id).Scope;
         var info = await groupware.FindAsync(account, cancellationToken) ?? new([], null, Model.SchedulingMode.None, Model.SchedulingMode.None, false);
         var role = (await folders.FindAsync(scope, new(detail.Summary.FolderId), cancellationToken))?.Role;
         var content = parser.Parse(text, Model.ParseLimits.Mail);

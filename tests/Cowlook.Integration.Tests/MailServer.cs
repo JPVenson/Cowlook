@@ -30,15 +30,15 @@ public sealed partial class MailServer : IAsyncDisposable
     /// <summary>The one of the shared server. All servers of a run use it.</summary>
     public static MailServer Current { get; private set; } = null!;
 
-    public EndpointOptions Imap => new(_container!.Hostname, _container.GetMappedPublicPort(ImapPort));
+    public EndpointOptions Imap => new(_container!.Hostname, _container.GetMappedPublicPort(ImapPort)) { Security = TransportSecurity.None };
 
-    public EndpointOptions Sieve => new(_container!.Hostname, _container.GetMappedPublicPort(SievePort));
+    public EndpointOptions Sieve => new(_container!.Hostname, _container.GetMappedPublicPort(SievePort)) { Security = TransportSecurity.None };
 
     /// <summary>Where mail arrives, after which the filters run.</summary>
     public EndpointOptions Delivery => new(_container!.Hostname, _container.GetMappedPublicPort(DeliveryPort));
 
     public BackEndOptions BackEnd => new("mail", "imap", "Test mail", "localhost", new("https://localhost/"), null, null,
-        new("", new("", ""), new("", ""), "tests"), new(Imap, 100), new("localhost", 25), new(true, true, false), new(Sieve));
+        new("", new("", ""), new("", ""), "tests"), new(Imap, 100), new("localhost", 25) { Security = TransportSecurity.None }, new(true, true, false), new(Sieve));
 
     public async Task StartAsync()
     {
@@ -65,6 +65,11 @@ public sealed partial class MailServer : IAsyncDisposable
               client_limit = 2000
             }
 
+            # Every connection is a process of its own, and an account has two.
+            service imap {
+              process_limit = 4000
+            }
+
             """);
 
         // The kernel tells one user about changes of at most 128 mailboxes at a time, for all containers of the machine together.
@@ -72,6 +77,9 @@ public sealed partial class MailServer : IAsyncDisposable
         configuration += "\nmailbox_idle_check_interval = 1 secs\n";
         _container = new ContainerBuilder(Image).WithName($"cowlook-integration-mail-{Guid.NewGuid():N}")
             .WithResourceMapping(System.Text.Encoding.UTF8.GetBytes(configuration), FilePath.Of("/etc/dovecot/dovecot.conf"))
+
+            // With the usual 1024 the server drops connections as soon as enough people were invented.
+            .WithCreateParameterModifier(parameters => parameters.HostConfig!.Ulimits = [new() { Name = "nofile", Soft = 65536, Hard = 65536 }])
             .WithPortBinding(ImapPort, assignRandomHostPort: true)
             .WithPortBinding(SievePort, assignRandomHostPort: true).WithPortBinding(DeliveryPort, assignRandomHostPort: true).Build();
         await _container.StartAsync();
@@ -101,12 +109,16 @@ public sealed partial class MailServer : IAsyncDisposable
     }
 
     /// <summary>A connection as cowlook makes it.</summary>
-    internal async Task<Core.Mail.IMailStore> ConnectAsync(string address)
+    /// <param name="endpoint">Another way to it, or null for the direct one.</param>
+    internal async Task<Core.Mail.IMailStore> ConnectAsync(string address, EndpointOptions? endpoint = null)
     {
-        var store = new ImapMailStoreFactory(BackEnd).Create();
-        await store.ConnectAsync(new BackEndCredential(address, Password, "test"), CancellationToken.None);
+        var store = Open(endpoint);
+        await store.ConnectAsync(new BackEndCredential(address, Password, "test", BackEnd.Id), CancellationToken.None);
         return store;
     }
+
+    internal Core.Mail.IMailStore Open(EndpointOptions? endpoint = null) =>
+        new ImapMailStoreFactory(new(endpoint is null ? BackEnd : BackEnd with { Imap = new(endpoint, 100) }, [])).Create();
 
     /// <summary>Runs a shell command as the administrator of the mail server.</summary>
     public async Task ExecuteAsync(string script)

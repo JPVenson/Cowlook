@@ -15,6 +15,9 @@ public sealed class FilterService : IFilterService, IDisposable
     // Requests go one after the other, because each needs the version the one before has made.
     private readonly SemaphoreSlim _turn = new(1, 1);
 
+    /// <summary>Null for the first account.</summary>
+    private Guid? _chosen;
+
     /// <summary>What the server has said last. <see cref="Rules"/> can be ahead of it.</summary>
     private RuleSetDocument? _confirmed;
 
@@ -47,10 +50,19 @@ public sealed class FilterService : IFilterService, IDisposable
 
     public bool IsForwardingNoted { get; set; }
 
-    // This release has one mailbox for each person (D-12).
-    private Guid AccountId => _mail.Folders is [var first, ..] ? first.AccountId : Guid.Empty;
+    /// <summary>The own account comes first, and it always has rules.</summary>
+    public Guid AccountId => _chosen ?? (_mail.Folders is [var first, ..] ? first.AccountId : Guid.Empty);
 
     public void Dispose() => _turn.Dispose();
+
+    public void SelectAccount(Guid accountId)
+    {
+        if (accountId != AccountId)
+        {
+            _chosen = accountId;
+            Clear();
+        }
+    }
 
     public void ForgetFailure()
     {
@@ -288,7 +300,14 @@ public sealed class FilterService : IFilterService, IDisposable
     }
 
     /// <summary>Shows what the server says. Changes that were not saved until now are gone.</summary>
-    private void Show(RuleSetDocument rules) => (_confirmed, Rules, _done) = (rules, rules, _wanted);
+    private void Show(RuleSetDocument rules)
+    {
+        // An answer for the account before the present one comes too late.
+        if (rules.AccountId == AccountId)
+        {
+            (_confirmed, Rules, _done) = (rules, rules, _wanted);
+        }
+    }
 
     /// <param name="isByItself">Nobody asked for it, so nobody is told if it fails.</param>
     /// <param name="isDone">

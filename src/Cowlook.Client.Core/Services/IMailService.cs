@@ -123,7 +123,8 @@ public interface IMailService
     void NoteMessagesChanged(IReadOnlyList<Guid>? folderIds);
 
     /// <returns>Its id, or null if it was not made.</returns>
-    Task<Guid?> CreateFolderAsync(Guid? parentId, string name);
+    /// <param name="accountId">Of a folder at the top. Null for the account of the folder on the screen.</param>
+    Task<Guid?> CreateFolderAsync(Guid? parentId, string name, Guid? accountId = null);
 
     Task ChangeFolderAsync(Guid folderId, FolderChangeRequest change);
 
@@ -140,7 +141,7 @@ public interface IMailService
     Task EmptyFolderAsync(Guid folderId);
 
     /// <summary>How full the own mailbox is. Null if nobody can tell now.</summary>
-    Task<MailboxStorage?> GetStorageAsync();
+    Task<MailboxStorage?> GetStorageAsync(Guid accountId);
 
     Task MarkFolderReadAsync(Guid folderId);
 }

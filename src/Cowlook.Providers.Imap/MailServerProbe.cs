@@ -7,16 +7,27 @@ using Cowlook.Core.Mail;
 namespace Cowlook.Providers.Imap;
 
 /// <summary>Connects, checks the certificate where the connection is encrypted from the start, and waits for the greeting.</summary>
-internal sealed class MailServerProbe(BackEndOptions backEnd, ServerConnector connector) : IMailServerProbe
+/// <param name="label">Follows the name of each service, to tell several servers apart.</param>
+internal sealed class MailServerProbe(ServerConnector connector, string label) : IMailServerProbe
 {
     private static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(10);
 
-    public async Task<IReadOnlyList<ServiceProbe>> ProbeAsync(CancellationToken cancellationToken) => await Task.WhenAll(
-        ProbeAsync("imap", backEnd.Imap.Endpoint, "* OK", connector.OpenAsync, cancellationToken),
-        ProbeAsync("smtp", backEnd.Smtp, "220", connector.OpenAsync, cancellationToken),
+    public async Task<IReadOnlyList<ServiceProbe>> ProbeAsync(CancellationToken cancellationToken)
+    {
+        var server = connector.Server;
+        var probes = new List<Task<ServiceProbe>>
+        {
+            ProbeAsync($"imap{label}", server.Imap.Endpoint, "* OK", connector.OpenAsync, cancellationToken),
+            ProbeAsync($"smtp{label}", server.Smtp, "220", connector.OpenAsync, cancellationToken)
+        };
+        if (server.Filters.Endpoint is { } sieve)
+        {
+            // Its encryption begins later, after a command.
+            probes.Add(ProbeAsync($"sieve{label}", sieve, "\"", OpenPlainAsync, cancellationToken));
+        }
 
-        // Its encryption begins later, after a command.
-        ProbeAsync("sieve", backEnd.Filters.Endpoint, "\"", OpenPlainAsync, cancellationToken));
+        return await Task.WhenAll(probes);
+    }
 
     private static async Task<Stream> OpenPlainAsync(EndpointOptions endpoint, CancellationToken cancellationToken)
     {
@@ -49,7 +60,7 @@ internal sealed class MailServerProbe(BackEndOptions backEnd, ServerConnector co
         catch (Exception exception) when (exception is SocketException or IOException or BackEndUnavailableException
             || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            return await ProbeReport.ExplainAsync(service, endpoint.Host, endpoint.Port, connector.ServerName, exception, cancellationToken);
+            return await ProbeReport.ExplainAsync(service, endpoint.Host, endpoint.Port, connector.NameOf(endpoint), exception, cancellationToken);
         }
     }
 }

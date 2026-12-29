@@ -10,7 +10,7 @@ public interface IRetentionRepository
     /// <param name="backEndId">The back end of the installation.</param>
     /// <param name="removedBefore">The same limit for accounts of any other back end, to which nobody can sign in any more.</param>
     Task<IReadOnlyList<AccountScope>> ListUnusedAsync(
-        DateTimeOffset signedInBefore, string backEndId, DateTimeOffset removedBefore, CancellationToken cancellationToken);
+        DateTimeOffset signedInBefore, IReadOnlyCollection<string> backEndIds, DateTimeOffset removedBefore, CancellationToken cancellationToken);
 
     /// <summary>
     /// Removes everything of the account that the mail server has as well, and makes every state token of it differ. Settings,

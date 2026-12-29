@@ -29,19 +29,39 @@ internal sealed class SmtpSession(Stream stream, ITraceWriter? trace) : IAsyncDi
     public long MaxSize => Extensions.FirstOrDefault(extension => extension.StartsWith("SIZE ", StringComparison.Ordinal)) is { } size
         && long.TryParse(size.AsSpan(5), NumberStyles.None, CultureInfo.InvariantCulture, out var bytes) ? bytes : 0;
 
-    public async Task GreetAsync(string ownName, CancellationToken cancellationToken)
+    /// <param name="secure">Encrypts the connection as soon as the server agrees, or null if nothing is left to do.</param>
+    public async Task GreetAsync(string ownName, CancellationToken cancellationToken, Func<Stream, CancellationToken, Task<Stream>>? secure = null)
     {
         Expect(await ReadAsync(CommandTimeout, cancellationToken));
-        var greeting = await CommandAsync($"EHLO {ownName}", cancellationToken);
-        Expect(greeting);
-        Extensions = [.. greeting.Text.Split('\n').Skip(1).Select(line => line.Trim().ToUpperInvariant())];
+        await SayHelloAsync(ownName, cancellationToken);
+        if (secure is null)
+        {
+            return;
+        }
+
+        if (!Extensions.Contains("STARTTLS"))
+        {
+            // Somebody in between can take the offer away. Whoever goes on would show them the password.
+            throw new BackEndUnavailableException("The mail server does not offer an encrypted connection, and without it nothing is sent.");
+        }
+
+        Expect(await CommandAsync("STARTTLS", cancellationToken));
+        if (_start != _end)
+        {
+            throw new BackEndUnavailableException("Something was said before the connection was encrypted. It cannot be trusted.");
+        }
+
+        stream = await secure(stream, cancellationToken);
+
+        // What was said before does not count (RFC 3207, section 4.2).
+        await SayHelloAsync(ownName, cancellationToken);
     }
 
     /// <summary>Greets the server and signs in. There is no way around signing in.</summary>
     /// <exception cref="CredentialRefusedException">The server does not accept the credential.</exception>
-    public async Task OpenAsync(BackEndCredential credential, string ownName, CancellationToken cancellationToken)
+    public async Task OpenAsync(BackEndCredential credential, string ownName, CancellationToken cancellationToken, Func<Stream, CancellationToken, Task<Stream>>? secure = null)
     {
-        await GreetAsync(ownName, cancellationToken);
+        await GreetAsync(ownName, cancellationToken, secure);
         if (!Extensions.Any(extension => extension.StartsWith("AUTH ", StringComparison.Ordinal) && extension.Split(' ').Contains("PLAIN")))
         {
             throw new BackEndUnavailableException("The mail server does not offer to sign in, and without it nothing is sent.");
@@ -130,6 +150,13 @@ internal sealed class SmtpSession(Stream stream, ITraceWriter? trace) : IAsyncDi
         }
 
         await stream.DisposeAsync();
+    }
+
+    private async Task SayHelloAsync(string ownName, CancellationToken cancellationToken)
+    {
+        var greeting = await CommandAsync($"EHLO {ownName}", cancellationToken);
+        Expect(greeting);
+        Extensions = [.. greeting.Text.Split('\n').Skip(1).Select(line => line.Trim().ToUpperInvariant())];
     }
 
     private static void Expect(SmtpReply reply)

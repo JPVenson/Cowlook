@@ -17,7 +17,7 @@ namespace Cowlook.Providers.Imap;
 /// A command that was cancelled halfway leaves MailKit without a usable connection, so tokens reach MailKit only while it
 /// connects and while it waits. Every failure of the protocol closes the connection; the caller opens a new one.
 /// </remarks>
-internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions endpoint, IProtocolTrace? trace) : Core.Mail.IMailStore
+internal sealed class ImapMailStore(ServerConnectors connectors, IProtocolTrace? trace) : Core.Mail.IMailStore
 {
     private const MessageSummaryItems ListItems = MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.InternalDate
         | MessageSummaryItems.Size | MessageSummaryItems.Envelope | MessageSummaryItems.BodyStructure | MessageSummaryItems.References;
@@ -26,6 +26,9 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
 
     /// <summary>Longer than the wait for news, which is a minute. While it works for long, for example on a search, Dovecot says so every few seconds.</summary>
     private static readonly TimeSpan Silence = TimeSpan.FromMinutes(2);
+
+    /// <summary>How often a server is asked for news that does not tell them by itself.</summary>
+    private static readonly TimeSpan QuestionInterval = TimeSpan.FromSeconds(20);
 
     /// <summary>RFC 4314, section 2.1.</summary>
     private static readonly (FolderRights Right, char Letter)[] RightLetters =
@@ -40,21 +43,34 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
 
     public bool IsConnected => _client is { IsConnected: true, IsAuthenticated: true };
 
+    /// <summary>The server tells everything that has changed since a folder was open last. Without that, messages that are gone show only by their number.</summary>
+    private bool TellsRemovals => _client.Capabilities.Contains(ImapCapability.QuickResync);
+
+    private bool HasChangeNumbers => TellsRemovals || _client.Capabilities.Contains(ImapCapability.CondStore);
+
     public async Task ConnectAsync(BackEndCredential credential, CancellationToken cancellationToken)
     {
+        var connector = connectors.Get(credential.BackEndId);
+        var endpoint = connector.Server.Imap.Endpoint;
         var stream = await connector.OpenAsync(endpoint, Silence, cancellationToken);
         ((ImapTrace)_client.ProtocolLogger).Writer = trace?.Open(credential.UserName, "imap");
         try
         {
             await _client.ConnectAsync(stream, endpoint.Host, endpoint.Port, SecureSocketOptions.None, cancellationToken);
-            await _client.AuthenticateAsync(new SaslMechanismPlain(credential.UserName, credential.Password), cancellationToken);
-            if (!_client.Capabilities.Contains(ImapCapability.QuickResync))
+            if (_client.AuthenticationMechanisms.Contains("PLAIN"))
             {
-                throw new BackEndRefusedException("The server does not support QRESYNC, which cowlook needs.");
+                await _client.AuthenticateAsync(new SaslMechanismPlain(credential.UserName, credential.Password), cancellationToken);
+            }
+            else
+            {
+                await _client.AuthenticateAsync(credential.UserName, credential.Password, cancellationToken);
             }
 
-            // Once, and before any folder is opened. Otherwise MailKit refuses it.
-            await _client.EnableAsync(ImapFeatures.QuickResync, cancellationToken);
+            if (TellsRemovals)
+            {
+                // Once, and before any folder is opened. Otherwise MailKit refuses it.
+                await _client.EnableAsync(ImapFeatures.QuickResync, cancellationToken);
+            }
         }
         catch (AuthenticationException exception)
         {
@@ -77,7 +93,7 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
     {
         // A server may answer for the open folder from what this connection has seen of it (RFC 3501, section 6.3.10).
         await CloseFolderAsync();
-        const StatusItems items = StatusItems.Count | StatusItems.Unread | StatusItems.UidNext | StatusItems.UidValidity | StatusItems.HighestModSeq;
+        var items = StatusItems.Count | StatusItems.Unread | StatusItems.UidNext | StatusItems.UidValidity | (HasChangeNumbers ? StatusItems.HighestModSeq : StatusItems.None);
         var result = new List<RemoteFolder>();
         var foreign = _client.SharedNamespaces.Concat(_client.OtherNamespaces).ToArray();
         foreach (var space in _client.PersonalNamespaces.Concat(foreign))
@@ -119,7 +135,7 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
             folder.MessageFlagsChanged += OnMarked;
             try
             {
-                await SelectAsync(folder, () => cursor is null
+                await SelectAsync(folder, () => cursor is null || !TellsRemovals
                     ? folder.OpenAsync(FolderAccess.ReadWrite, CancellationToken.None)
                     : folder.OpenAsync(FolderAccess.ReadWrite, (uint)cursor.UidValidity, (ulong)cursor.HighestModSeq, [], CancellationToken.None));
             }
@@ -137,6 +153,14 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
             if (cursor is null || isReset)
             {
                 return await ReadNewestAsync(folder, validity, next, change, total, limit, isReset, isPassingOver);
+            }
+
+            var tellsMarks = TellsRemovals || (change != 0 && cursor.HighestModSeq != 0);
+            if (!TellsRemovals && tellsMarks && change != cursor.HighestModSeq && cursor.UidNext > 1)
+            {
+                var changed = await folder.FetchAsync(new UniqueIdRange(validity, (uint)cursor.CoveredFrom, (uint)cursor.UidNext - 1),
+                    new FetchRequest(MessageSummaryItems.UniqueId | MessageSummaryItems.Flags) { ChangedSince = (ulong)cursor.HighestModSeq }, CancellationToken.None);
+                marks.AddRange(changed.Where(item => item.Flags is not null).Select(item => new RemoteMarks(item.UniqueId.Id, MessageMapper.ToMarks(item.Flags!.Value, item.Keywords))));
             }
 
             var messages = new List<RemoteMessage>();
@@ -157,7 +181,7 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
 
             // With more to come, the old number of the last change stays: the marks are then read once more, which does no harm.
             return new(cursor with { UidNext = known, HighestModSeq = hasMore ? cursor.HighestModSeq : change },
-                IsReset: false, messages, marks, removed, total, hasMore);
+                IsReset: false, messages, marks, removed, total, hasMore, TellsRemovals, tellsMarks);
         });
 
     public Task<FolderStep> ReadOlderAsync(string path, FolderCursor cursor, int limit, CancellationToken cancellationToken, bool isPassingOver = false) =>
@@ -313,8 +337,21 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
         var folder = await FindAsync(path);
         using var parsed = await MimeMessage.LoadAsync(message, CancellationToken.None);
         var flags = (isRead ? MessageFlags.Seen : MessageFlags.None) | (isDraft ? MessageFlags.Draft : MessageFlags.None);
-        var uid = await folder.AppendAsync(new AppendRequest(parsed, flags, receivedAt), CancellationToken.None);
-        return new AppendedMessage(uid?.Validity, uid?.Id);
+        if (await folder.AppendAsync(new AppendRequest(parsed, flags, receivedAt), CancellationToken.None) is { } uid)
+        {
+            return new AppendedMessage(uid.Validity, uid.Id);
+        }
+
+        // The server does not tell where it is. Without its place the copy of a draft would never be replaced and always be added.
+        if (parsed.MessageId is not { Length: > 0 } messageId)
+        {
+            return new AppendedMessage(null, null);
+        }
+
+        folder = await OpenAsync(path, uidValidity: null);
+        await _client.NoOpAsync(CancellationToken.None);
+        var found = await folder.SearchAsync(SearchQuery.HeaderContains("Message-ID", messageId), CancellationToken.None);
+        return found.Count == 0 ? new(null, null) : new(folder.UidValidity, found.Max(item => item.Id));
     });
 
     public Task<string> CreateFolderAsync(string? parentPath, string name, CancellationToken cancellationToken) => RunAsync(parentPath ?? "", async () =>
@@ -387,6 +424,12 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
             return true;
         }
 
+        // It has been read-only since it was opened, so nothing here removes a message.
+        if (!_client.Capabilities.Contains(ImapCapability.Idle))
+        {
+            return await AskForChangeAsync(folder, limit, cancellationToken);
+        }
+
         // Ending the wait by its own token keeps the connection usable.
         using var done = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         done.CancelAfter(limit);
@@ -420,6 +463,23 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
     {
         await CloseAsync();
         _client.Dispose();
+    }
+
+    /// <summary>For a server that does not tell news by itself.</summary>
+    private async Task<bool> AskForChangeAsync(IMailFolder folder, TimeSpan limit, CancellationToken cancellationToken)
+    {
+        var before = (folder.Count, folder.Unread);
+        for (var waited = TimeSpan.Zero; waited < limit; waited += QuestionInterval)
+        {
+            await Task.Delay(QuestionInterval, cancellationToken);
+            await _client.NoOpAsync(CancellationToken.None);
+            if ((folder.Count, folder.Unread) != before)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static async Task DeleteTreeAsync(IMailFolder folder)
@@ -487,7 +547,7 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
         return rights;
     }
 
-    private static RemoteFolder ToFolder(IMailFolder folder, bool isShared)
+    private RemoteFolder ToFolder(IMailFolder folder, bool isShared)
     {
         var attributes = folder.Attributes;
         var role = folder.FullName.Equals("INBOX", StringComparison.OrdinalIgnoreCase) ? FolderRoles.Inbox
@@ -500,7 +560,10 @@ internal sealed class ImapMailStore(ServerConnector connector, EndpointOptions e
         var isSelectable = !attributes.HasFlag(FolderAttributes.NoSelect) && !attributes.HasFlag(FolderAttributes.NonExistent);
         return new(folder.FullName, folder.Name, folder.ParentFolder is { FullName.Length: > 0 } parent ? parent.FullName : null, role,
             isSelectable, isShared, isSelectable ? folder.Count : 0, isSelectable ? folder.Unread : 0,
-            string.Create(CultureInfo.InvariantCulture, $"{folder.UidValidity}.{folder.UidNext?.Id}.{folder.HighestModSeq}.{folder.Count}"),
+
+            // Without change numbers a message that was read elsewhere shows at least by the number of unread ones.
+            HasChangeNumbers && folder.HighestModSeq != 0 ? string.Create(CultureInfo.InvariantCulture, $"{folder.UidValidity}.{folder.UidNext?.Id}.{folder.HighestModSeq}.{folder.Count}")
+                : string.Create(CultureInfo.InvariantCulture, $"{folder.UidValidity}.{folder.UidNext?.Id}.u{folder.Unread}.{folder.Count}"),
             isSelectable && folder.UidValidity != 0 ? folder.UidValidity : null, folder.DirectorySeparator);
     }
 

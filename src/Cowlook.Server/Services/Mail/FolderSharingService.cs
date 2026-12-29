@@ -1,4 +1,5 @@
 using Cowlook.Contracts;
+using Cowlook.Core.Configuration;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
@@ -11,7 +12,7 @@ using Cowlook.Server.Services.Sync;
 namespace Cowlook.Server.Services.Mail;
 
 internal sealed class FolderSharingService(
-    IFolderRepository folders, IAccountRepository accounts, IMailboxEngine engine, IGroupwareEngine groupware, IAuditRepository audit, IUnitOfWork unitOfWork, TimeProvider clock)
+    IFolderRepository folders, IAccountRepository accounts, MailServers servers, IMailboxEngine engine, IGroupwareEngine groupware, IAuditRepository audit, IUnitOfWork unitOfWork, TimeProvider clock)
     : IFolderSharingService
 {
     private static readonly string[] Everybody = ["anyone", "authenticated"];
@@ -138,8 +139,10 @@ internal sealed class FolderSharingService(
     private async Task<(FolderDto Folder, AccountDto Account)> FindAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
     {
         var folder = await folders.FindAsync(scope, new(id), cancellationToken) ?? throw new ResourceNotFoundException("folder");
-        return folder is { IsShared: false, IsSelectable: true }
-            ? (folder, (await accounts.ListAsync(scope, cancellationToken)).First(account => account.Id == folder.AccountId))
+        var account = (await accounts.ListAsync(scope, cancellationToken)).First(account => account.Id == folder.AccountId);
+
+        // Who somebody can share with is only known of the own server.
+        return folder is { IsShared: false, IsSelectable: true } && account.BackEndId == servers.Own.Id ? (folder, account)
             : throw new RequestRefusedException(ProblemCodes.UnsupportedByAccount, "This folder cannot be shared from here.");
     }
 }

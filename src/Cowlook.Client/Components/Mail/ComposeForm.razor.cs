@@ -284,7 +284,7 @@ public sealed partial class ComposeForm : IAsyncDisposable
     private async Task SaveTemplateAsync(string name)
     {
         namesTemplate = false;
-        await Senders.PutSignatureAsync(new(null, Senders.Options.Identities[0].AccountId, name, await editor!.ReadOwnHtmlAsync(), IsTemplate: true));
+        await Senders.PutSignatureAsync(new(null, Session.AccountId, name, await editor!.ReadOwnHtmlAsync(), IsTemplate: true));
     }
 
     private Task PickTimeAsync()
@@ -364,7 +364,7 @@ public sealed partial class ComposeForm : IAsyncDisposable
     }
 
     /// <summary>In a text nobody can tell the signature from what the person has written, so it stays.</summary>
-    private Task FollowSenderAsync() => Session.IsPlainText ? Task.CompletedTask : editor!.SetSignatureAsync(Senders.FindSignature(Session.From.Address, Session.Mode is not ("new" or "edit")), isForced: false);
+    private Task FollowSenderAsync() => Session.IsPlainText ? Task.CompletedTask : editor!.SetSignatureAsync(Senders.FindSignature(Session.From.Address, Session.AccountId, Session.Mode is not ("new" or "edit")), isForced: false);
 
     private Task PickAsync(bool isInline) => editor!.PickFilesAsync(isInline);
 

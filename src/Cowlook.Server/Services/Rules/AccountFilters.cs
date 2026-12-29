@@ -1,26 +1,37 @@
 using System.Collections.Concurrent;
+using Cowlook.Contracts;
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Credentials;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
+using Cowlook.Core.Repositories;
 using Cowlook.Core.Rules;
 
 namespace Cowlook.Server.Services.Rules;
 
 /// <summary>The filters of the accounts that were looked at recently.</summary>
-internal sealed class AccountFilters(IServiceScopeFactory scopes, IFilterProviderFactory providers, BackEndOptions backEnd, TimeProvider clock)
+internal sealed class AccountFilters(IServiceScopeFactory scopes, IFilterProviderFactory providers, MailServers servers, TimeProvider clock)
 {
     private static readonly TimeSpan IdleTime = TimeSpan.FromHours(1);
 
     private readonly ConcurrentDictionary<AccountId, AccountFilter> _filters = new();
 
-    public AccountFilter Get(AccountScope scope)
+    /// <summary>The filters of a server, or null if there are none.</summary>
+    public FilterOptions? FindOptions(string backEndId) => servers.Find(backEndId) is { Filters: { Endpoint: not null } options } ? options : null;
+
+    /// <exception cref="RequestRefusedException">The server of the account has no filters.</exception>
+    public AccountFilter Get(AccountDto account)
     {
-        var filter = _filters.GetOrAdd(scope.AccountId, _ => new(providers.Create(new FilterAccount(
-            scope.AccountId, backEnd.Filters.Endpoint, token => FindCredentialAsync(scope, token))
+        if (servers.Find(account.BackEndId) is not { Filters.Endpoint: { } endpoint } server)
         {
-            TrustAnchorFile = backEnd.TrustAnchorFile,
-            Security = backEnd.IsMailcow ? FilterTransportSecurity.StartTls : FilterTransportSecurity.NoneForDevelopment
+            throw new RequestRefusedException(ProblemCodes.UnsupportedByAccount, "The mail server of this account has no rules.");
+        }
+
+        var filter = _filters.GetOrAdd(account.Id, _ => new(providers.Create(new FilterAccount(
+            account.Id, endpoint, token => FindCredentialAsync(account.Scope, token))
+        {
+            TrustAnchorFile = server.TrustAnchorFile,
+            Security = endpoint.Security == TransportSecurity.None ? FilterTransportSecurity.NoneForDevelopment : FilterTransportSecurity.StartTls
         })));
         filter.UsedAt = clock.GetUtcNow();
         return filter;

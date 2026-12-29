@@ -25,6 +25,10 @@ internal static partial class ApiRequests
         ["getBootstrap"] = new("GET bootstrap"),
         ["getSession"] = new("GET session"),
         ["getAccounts"] = new("GET accounts"),
+        ["getBackEnds"] = new("GET back-ends"),
+        ["postAccounts"] = new("""POST accounts {"id":"01a2b409-7ef6-7305-877e-000000000007","backendId":"partner","address":"another@example.test","password":"integration-only"}""", Ok),
+        ["postAccountPassword"] = new("""POST accounts/{linkedAccountId}/actions/reauthenticate {"password":"integration-only"}""", Ok),
+        ["deleteAccount"] = new("DELETE accounts/{linkedAccountId}", Ok, IgnoresUnknown: true),
         ["getAccountStorage"] = new("GET accounts/{accountId}/storage"),
         ["postAccountSync"] = new("POST accounts/{accountId}/actions/sync", HttpStatusCode.NoContent),
         ["getStates"] = new("GET states"),
@@ -58,9 +62,9 @@ internal static partial class ApiRequests
         ["getAttachedMessage"] = new("GET messages/{messageId}/parts/9/message", Refusal: HttpStatusCode.NotFound),
         ["getAttachmentText"] = new("GET messages/{messageId}/parts/9/text", Refusal: HttpStatusCode.NotFound),
         ["getDrafts"] = new("GET drafts"),
-        ["postDrafts"] = new("""POST drafts {"mode":"reply","messageId":"{messageId}","attachedMessageIds":["{messageId}"]}""", Ok),
+        ["postDrafts"] = new("""POST drafts {"mode":"new","accountId":"{accountId}","attachedMessageIds":["{messageId}"]}""", Ok),
         ["getDraft"] = new("GET drafts/{draftId}"),
-        ["putDraft"] = new("""PUT drafts/{draftId} {"from":{"name":null,"address":"me@example.test"},"to":[],"cc":[],"bcc":[],"subject":"Changed","html":"<p>x</p>"}""", Ok),
+        ["putDraft"] = new("""PUT drafts/{draftId} {"from":{"name":null,"address":"me@example.test"},"to":[],"cc":[],"bcc":[],"subject":"Changed","html":"<p>x</p>","accountId":"{accountId}"}""", Ok),
         ["deleteDraft"] = new("DELETE drafts/{draftId}", HttpStatusCode.NoContent, IgnoresUnknown: true),
         ["postDraftAttachments"] = new("POST drafts/{draftId}/attachments?name=a.txt&inline=false hello", Ok, IsFile: true),
         ["deleteDraftAttachment"] = new("DELETE drafts/{draftId}/attachments/{attachmentId}", HttpStatusCode.NoContent, IgnoresUnknown: true),
@@ -261,10 +265,13 @@ internal static partial class ApiRequests
 
         await ReadAsync(browser.PutAsJsonAsync("api/v1/signatures", new(null, inbox.AccountId, "Own", "<p>Own</p>"), CowlookJsonContext.Default.SignatureRequest, token), CowlookJsonContext.Default.SenderOptions);
         var keys = await ReadAsync(browser.PostAsJsonAsync("api/v1/keys/actions/create", new("Own", "own@example.org", "correct horse"), CowlookJsonContext.Default.KeyCreateRequest, token), CowlookJsonContext.Default.KeyList);
+        var linked = new AccountLinkRequest(Guid.CreateVersion7(), "partner", $"{Guid.NewGuid():N}@example.test", MailServer.Password);
+        await ReadAsync(browser.PostAsJsonAsync("api/v1/accounts", linked, CowlookJsonContext.Default.AccountLinkRequest, token), CowlookJsonContext.Default.AccountListResponse);
         var options = await ReadAsync(browser.PutAsJsonAsync("api/v1/identities", new(null, inbox.AccountId, "alias@example.test"), CowlookJsonContext.Default.IdentityRequest, token), CowlookJsonContext.Default.SenderOptions);
         return new()
         {
             ["accountId"] = inbox.AccountId,
+            ["linkedAccountId"] = linked.Id,
             ["inboxId"] = inbox.Id,
             ["parentId"] = folders.Single(folder => folder.Role == "archive").Id,
             ["folderId"] = own.Id,

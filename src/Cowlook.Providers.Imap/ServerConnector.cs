@@ -16,8 +16,10 @@ internal sealed class ServerConnector(BackEndOptions backEnd)
     private static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(10);
     private readonly X509ChainPolicy? _policy = CreatePolicy(backEnd.TrustAnchorFile);
 
+    public BackEndOptions Server => backEnd;
+
     /// <summary>Which name the certificate must have.</summary>
-    public string ServerName => backEnd.Hostname;
+    public string NameOf(EndpointOptions endpoint) => endpoint.ServerName ?? backEnd.Hostname;
 
     /// <param name="silence">
     /// How long the server may say nothing, or not take what it gets. It has to be longer than any wait a protocol has of its own.
@@ -25,6 +27,7 @@ internal sealed class ServerConnector(BackEndOptions backEnd)
     public async Task<Stream> OpenAsync(EndpointOptions endpoint, TimeSpan silence, CancellationToken cancellationToken) =>
         new TimeLimitedStream(await OpenAsync(endpoint, cancellationToken), silence);
 
+    /// <returns>An encrypted connection, unless the endpoint says otherwise.</returns>
     public async Task<Stream> OpenAsync(EndpointOptions endpoint, CancellationToken cancellationToken)
     {
         var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
@@ -38,33 +41,53 @@ internal sealed class ServerConnector(BackEndOptions backEnd)
             limit.CancelAfter(TimeLimit);
             await socket.ConnectAsync(endpoint.Host, endpoint.Port, limit.Token);
             var network = new NetworkStream(socket, ownsSocket: true);
-            if (!backEnd.IsMailcow)
-            {
-                return network;
-            }
-
-            var secure = new SslStream(network);
-            try
-            {
-                await secure.AuthenticateAsClientAsync(
-                    new SslClientAuthenticationOptions { TargetHost = backEnd.Hostname, CertificateChainPolicy = _policy?.Clone() }, limit.Token);
-                return secure;
-            }
-            catch
-            {
-                await secure.DisposeAsync();
-                throw;
-            }
+            return endpoint.Security == TransportSecurity.Tls ? await EncryptAsync(network, endpoint, limit.Token) : network;
         }
-        catch (Exception exception) when (exception is SocketException or IOException or AuthenticationException
-            || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        catch (Exception exception) when (IsFailure(exception, cancellationToken))
         {
             socket.Dispose();
-            throw new BackEndUnavailableException($"{endpoint.Host}:{endpoint.Port} cannot be reached: {exception.Message}", exception);
+            throw Unreachable(endpoint, exception);
         }
         catch
         {
             socket.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Encrypts a connection after the server has agreed to it.</summary>
+    public async Task<Stream> SecureAsync(Stream open, EndpointOptions endpoint, CancellationToken cancellationToken)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(TimeLimit);
+        try
+        {
+            return await EncryptAsync(open, endpoint, limit.Token);
+        }
+        catch (Exception exception) when (IsFailure(exception, cancellationToken))
+        {
+            throw Unreachable(endpoint, exception);
+        }
+    }
+
+    private static bool IsFailure(Exception exception, CancellationToken cancellationToken) => exception is SocketException or IOException or AuthenticationException
+        || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested);
+
+    private static BackEndUnavailableException Unreachable(EndpointOptions endpoint, Exception exception) =>
+        new($"{endpoint.Host}:{endpoint.Port} cannot be reached: {exception.Message}", exception);
+
+    private async Task<SslStream> EncryptAsync(Stream open, EndpointOptions endpoint, CancellationToken cancellationToken)
+    {
+        var secure = new SslStream(open);
+        try
+        {
+            await secure.AuthenticateAsClientAsync(
+                new SslClientAuthenticationOptions { TargetHost = NameOf(endpoint), CertificateChainPolicy = _policy?.Clone() }, cancellationToken);
+            return secure;
+        }
+        catch
+        {
+            await secure.DisposeAsync();
             throw;
         }
     }

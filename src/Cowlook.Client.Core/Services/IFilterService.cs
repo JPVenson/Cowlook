@@ -10,6 +10,12 @@ public interface IFilterService
 {
     event Action? Changed;
 
+    /// <summary>Whose rules these are.</summary>
+    Guid AccountId { get; }
+
+    /// <summary>Goes on with the rules of another account. What was read of the former one is forgotten.</summary>
+    void SelectAccount(Guid accountId);
+
     /// <summary>Null until somebody has asked for it.</summary>
     RuleSetDocument? Rules { get; }
 

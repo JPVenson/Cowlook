@@ -72,6 +72,9 @@ public sealed partial class DavServer : IAsyncDisposable
         }
     }
 
+    /// <summary>Whether somebody has ever signed in with this name.</summary>
+    public async Task<bool> HasSeenAsync(string user) => (await _container!.ExecAsync(["ls", "/dev/shm/collections/collection-root"])).Stdout.Contains(user, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Another program of the same person, such as a phone.</summary>
     /// <param name="path">Below the root of the server.</param>
     public async Task<HttpResponseMessage> SendAsync(string user, string method, string path, string? body = null, string type = "text/calendar; charset=utf-8", string? depth = null)

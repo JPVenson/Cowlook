@@ -137,4 +137,33 @@
   <data name="Keys.LookUpHint" xml:space="preserve"><value>cowlook asks the mail domain of this person for the key. The domain learns that somebody asks.</value></data>
   <data name="Keys.Form.lookUp" xml:space="preserve"><value>Look for a key</value></data>
   <data name="Keys.Do.lookUp" xml:space="preserve"><value>Look</value></data>
+  <data name="Accounts.which" xml:space="preserve"><value>Account</value></data>
+  <data name="Accounts.title" xml:space="preserve"><value>Other mailboxes</value></data>
+  <data name="Accounts.lede" xml:space="preserve"><value>Mailboxes you have elsewhere stand below your own in the list of folders. Calendars and contacts stay those of your own mailbox.</value></data>
+  <data name="Accounts.new" xml:space="preserve"><value>Add a mailbox</value></data>
+  <data name="Accounts.server" xml:space="preserve"><value>Mail server</value></data>
+  <data name="Accounts.address" xml:space="preserve"><value>Email address</value></data>
+  <data name="Accounts.password" xml:space="preserve"><value>Password</value></data>
+  <data name="Accounts.password.change" xml:space="preserve"><value>Password…</value></data>
+  <data name="Accounts.userName" xml:space="preserve"><value>User name</value></data>
+  <data name="Accounts.userName.hint" xml:space="preserve"><value>If it is not the address</value></data>
+  <data name="Accounts.stored" xml:space="preserve"><value>The password is stored encrypted on this server, so that mail also arrives and leaves while you are signed out. If your provider offers app passwords, use one of those.</value></data>
+  <data name="Accounts.checking" xml:space="preserve"><value>Checking…</value></data>
+  <data name="Accounts.add" xml:space="preserve"><value>Add</value></data>
+  <data name="Accounts.remove.question" xml:space="preserve"><value>Remove {0} from cowlook?</value></data>
+  <data name="Accounts.remove.hint" xml:space="preserve"><value>The mailbox itself and everything in it stays as it is. Drafts that are only here and messages that have not left yet are deleted.</value></data>
+  <data name="Accounts.state.password" xml:space="preserve"><value>The mail server does not accept the password any more.</value></data>
+  <data name="Accounts.state.unavailable" xml:space="preserve"><value>The mail server does not answer at the moment.</value></data>
+  <data name="Accounts.state.gone" xml:space="preserve"><value>Your administrator does not offer this mail server any more.</value></data>
+  <data name="Accounts.fix" xml:space="preserve"><value>Enter the password again</value></data>
+  <data name="Accounts.toggle" xml:space="preserve"><value>Show or hide the folders of {0}</value></data>
+  <data name="Accounts.newFolder" xml:space="preserve"><value>New folder in {0}</value></data>
+  <data name="Accounts.moveElsewhere" xml:space="preserve"><value>Messages can only be moved within one mailbox.</value></data>
+  <data name="Accounts.problem.password" xml:space="preserve"><value>The mail server does not accept this address with this password. Many providers want an app password here.</value></data>
+  <data name="Accounts.problem.known" xml:space="preserve"><value>This mailbox is here already.</value></data>
+  <data name="Accounts.problem.unreachable" xml:space="preserve"><value>The mail server does not answer. Try again later.</value></data>
+  <data name="Accounts.problem.address" xml:space="preserve"><value>The password is right, but the mail server does not let you send from this address.</value></data>
+  <data name="Accounts.problem.many" xml:space="preserve"><value>There cannot be more mailboxes.</value></data>
+  <data name="Accounts.problem.wait" xml:space="preserve"><value>That was the wrong password too many times. Wait a quarter of an hour, so that the mail server does not shut out everybody here.</value></data>
+  <data name="Accounts.problem.invalid" xml:space="preserve"><value>This is not an email address.</value></data>
 </root>

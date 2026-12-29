@@ -45,6 +45,8 @@ public sealed partial class SettingsDialog
     private bool focusesStay;
 
     [Inject] private ISessionService Session { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
+    [Inject] private IFilterService Filters { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter] public EventCallback Close { get; set; }
 
@@ -92,6 +94,13 @@ public sealed partial class SettingsDialog
     private Task SelectCategoryAsync(SettingsCategory category) => GoAsync(() =>
     {
         Current = Catalog.First(page => page.Category == category);
+        return Task.CompletedTask;
+    });
+
+    /// <summary>Rules, automatic replies and forwarding belong to one mailbox. The page begins anew with those of another one.</summary>
+    private Task SelectRulesAsync(Guid accountId) => GoAsync(() =>
+    {
+        Filters.SelectAccount(accountId);
         return Task.CompletedTask;
     });
 

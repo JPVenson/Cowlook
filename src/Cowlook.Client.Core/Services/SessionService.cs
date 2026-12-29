@@ -7,12 +7,14 @@ public sealed class SessionService : ISessionService
 {
     private readonly ISessionRepository _repository;
     private readonly IMailService _mail;
+    private readonly IAccountService _accounts;
     private readonly ISettingsService _settings;
     private readonly ClientSession _session;
 
-    public SessionService(ISessionRepository repository, IMailService mail, ISettingsService settings, ClientSession session)
+    public SessionService(ISessionRepository repository, IMailService mail, IAccountService accounts, ISettingsService settings, ClientSession session)
     {
         _repository = repository;
+        _accounts = accounts;
         _mail = mail;
         _settings = settings;
         _session = session;
@@ -37,6 +39,7 @@ public sealed class SessionService : ISessionService
             DisplayName = start.Session.Principal.DisplayName ?? start.Session.Principal.Name;
             var primary = start.Accounts.FirstOrDefault(account => account.IsPrimary);
             (MailboxAddress, Links) = (primary?.Address ?? "", primary?.Links ?? new());
+            _accounts.Show(start.Accounts);
             Ui = start.Session.Ui;
             _settings.Show(start.Settings);
             await _mail.SetConversationsAsync(_settings.Conversations);

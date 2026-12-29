@@ -1235,6 +1235,77 @@ async function checkListSharing(page, screenshot) {
     await command(page, "module.mail").click();
 }
 
+// A mailbox of another server stands below the own one, and a message leaves from the one that is chosen.
+async function checkOtherMailbox(page, screenshot) {
+    const other = "bob@example.test", subject = `Smoke ${Date.now()}`;
+    const section = page.locator(`.cl-account-title[data-cl-account="${other}"]`);
+    const removeAll = async () => {
+        for (const account of (await call(page, "GET", "accounts")).items.filter(account => !account.isPrimary)) await call(page, "DELETE", `accounts/${account.id}`);
+    };
+    await removeAll();
+    await openSettings(page, "account", "account");
+    await command(page, "settings.account.new").click();
+    await page.locator('[data-cl-field="address"]').fill(other);
+    await page.locator('[data-cl-field="password"]').fill(password);
+    await screenshot("other-mailbox-form");
+    await command(page, "settings.account.add").click();
+    await page.locator(`.cl-linked[data-cl-account="${other}"][data-cl-state="active"]`).waitFor();
+
+    // Pages that belong to one mailbox ask which one.
+    await page.locator('[data-cl-category="mail"]').click();
+    await page.locator('[data-cl-page="compose"]').click();
+    assert.equal(await page.locator('.cl-settings-content [data-cl-field="account"] option').count(), 2);
+    await page.locator('[data-cl-page="rules"]').click();
+    await page.locator('.cl-settings-content [data-cl-field="account"]').selectOption({label: other});
+    await page.locator(".cl-rules").waitFor();
+    await command(page, "settings.close").click();
+
+    // The pane has both, and what is moved stays in its mailbox.
+    await section.waitFor();
+    const inbox = page.locator('.cl-folder:has([data-cl-role="inbox"])').nth(1);
+    await inbox.locator(".cl-folder-open").click();
+    await page.locator(".cl-list-header h1", {hasText: other}).waitFor();
+    await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
+    await page.locator(".cl-row:not(.cl-placeholder)").first().click({button: "right"});
+    await page.locator('.cl-context-menu [data-cl-command="mail.move"]').click();
+    await page.locator(".cl-folder-choices button").first().waitFor();
+    const places = await page.locator(".cl-folder-choices button").allInnerTexts();
+    assert.equal(places.filter(name => name.trim() === "Archive").length, 1, places.join());
+    await command(page, "dialog.cancel").click();
+    await screenshot("other-mailbox");
+
+    // A new message begins in the mailbox on the screen, and another sender takes it to the other one.
+    const account = (await call(page, "GET", "accounts")).items.find(account => account.address === other).id;
+    const accountOfDraft = async () => (await call(page, "GET", "drafts")).items.find(draft => draft.subject === subject)?.accountId;
+    const settles = async isThere => {
+        for (let attempt = 0; attempt < 60 && (await accountOfDraft() === account) !== isThere; attempt++) await page.waitForTimeout(250);
+        assert.equal(await accountOfDraft() === account, isThere);
+    };
+    await command(page, "mail.new").click();
+    await page.locator("#cl-from").waitFor();
+    assert.equal(await page.inputValue("#cl-from"), other);
+    await page.fill("#cl-subject", subject);
+    await settles(true);
+    await page.locator("#cl-from").click();
+    await page.locator('[data-cl-command="compose.takeSender"]', {hasText: address}).click();
+    await settles(false);
+    assert.equal(await accountOfDraft() !== undefined, true);
+    await command(page, "compose.discard").click();
+    if (await command(page, "dialog.confirm").isVisible()) await command(page, "dialog.confirm").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+
+    // Closed, it takes one line.
+    await section.locator('[data-cl-command="folder.account.toggle"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('.cl-folder [data-cl-role="inbox"]').length === 1);
+
+    await openSettings(page, "account", "account");
+    await page.locator(`.cl-linked[data-cl-account="${other}"] [data-cl-command="settings.account.remove"]`).click();
+    await command(page, "dialog.confirm").click();
+    await page.locator(".cl-linked").waitFor({state: "detached"});
+    await command(page, "settings.close").click();
+    await page.locator(".cl-account-title").first().waitFor({state: "detached"});
+}
+
 // Flagged messages stand beside the tasks. The title opens one in mail, and a tick removes the flag.
 async function checkFlagged(page, screenshot) {
     const flagged = page.locator(".cl-task[data-cl-flagged]:not(.cl-done)", {hasText: "Harbour project"});
@@ -1682,7 +1753,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot),
+            "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

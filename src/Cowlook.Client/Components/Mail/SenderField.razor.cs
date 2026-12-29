@@ -22,13 +22,13 @@ public sealed partial class SenderField
     /// <summary>The person has decided about the sender, so the signature may follow.</summary>
     [Parameter] public EventCallback SenderChanged { get; set; }
 
-    private MailAddress? Default => Senders.Options.Identities.FirstOrDefault(identity => identity.IsDefault) is { } identity ? new(identity.DisplayName, identity.Address) : null;
+    private MailAddress? Default => Senders.Options.Identities.FirstOrDefault(identity => identity.IsDefault && identity.AccountId == Session.AccountId) is { } identity ? new(identity.DisplayName, identity.Address) : null;
 
     /// <summary>The same address without the tag behind its plus sign, which some servers refuse.</summary>
     private MailAddress WithoutTag => new(Session.From.Name, Session.From.Address[..Session.From.Address.IndexOf('+', StringComparison.Ordinal)] + Session.From.Address[Session.From.Address.LastIndexOf('@')..]);
 
     /// <summary>The name of an identity comes from the settings. With any other address recipients see what stands here.</summary>
-    private bool HasFreeName => Senders.Find(Session.From.Address) is null or { Origin: "remembered" or "listed" };
+    private bool HasFreeName => Senders.Find(Session.From.Address, Session.AccountId) is null or { Origin: "remembered" or "listed" };
 
     private IReadOnlyList<MailAddress> Rows => SenderSuggestions.Create(typed ?? "", Senders.Options);
 

@@ -14,6 +14,7 @@ public sealed partial class FolderPane : IDisposable
     [Inject] private IOutboxService Outbox { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private IFilterService Filters { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
 
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
@@ -38,23 +39,31 @@ public sealed partial class FolderPane : IDisposable
 
     private sealed record Question(string Title, string? Message, string Confirm, bool HasInput, string Value, Func<string, Task> Answer);
 
-    /// <summary>The tree as lines, without what is below a closed folder.</summary>
-    private IEnumerable<(FolderSummary Folder, int Depth, bool HasChildren)> Visible
-    {
-        get
-        {
-            var children = Mail.Folders.ToLookup(folder => folder.ParentId);
-            var known = Mail.Folders.Select(folder => folder.Id).ToHashSet();
-            return Below(Mail.Folders.Where(folder => folder.ParentId is not { } parent || !known.Contains(parent)).OrderBy(folder => folder.IsShared), 0);
+    /// <summary>The accounts below each other (Q51), each with its lines. Whoever has one account sees no heading for it.</summary>
+    private IReadOnlyList<(AccountSummary? Account, IReadOnlyList<(FolderSummary Folder, int Depth, bool HasChildren)> Folders)> Sections => !Accounts.HasSeveral ? [(null, [.. LinesOf(Mail.Folders)])]
+        : [.. Accounts.Accounts.Select(account => ((AccountSummary?)account, (IReadOnlyList<(FolderSummary, int, bool)>)(IsClosed(account) ? [] : [.. LinesOf([.. Mail.Folders.Where(folder => folder.AccountId == account.Id)])])))];
 
-            IEnumerable<(FolderSummary, int, bool)> Below(IEnumerable<FolderSummary> folders, int depth) => folders.SelectMany(folder =>
-            {
-                var hasChildren = children[folder.Id].Any();
-                return hasChildren && !Settings.CollapsedFolders.Contains(folder.Id)
-                    ? Below(children[folder.Id], depth + 1).Prepend((folder, depth, true))
-                    : [(folder, depth, hasChildren)];
-            });
-        }
+    private bool IsClosed(AccountSummary account) => Settings.CollapsedFolders.Contains(account.Id);
+
+    private int UnreadIn(AccountSummary account) => Mail.Folders.Where(folder => folder.AccountId == account.Id && folder.Role == "inbox").Sum(folder => folder.Unread);
+
+    /// <summary>Two favourites with the same name can only be told apart by their account.</summary>
+    private string? AccountOfFavourite(FolderSummary folder) => Accounts.HasSeveral && Favourites.Count(other => Text.FolderName(other) == Text.FolderName(folder)) > 1 ? Accounts.Find(folder.AccountId)?.Address : null;
+
+    /// <summary>The tree as lines, without what is below a closed folder.</summary>
+    private IEnumerable<(FolderSummary Folder, int Depth, bool HasChildren)> LinesOf(IReadOnlyList<FolderSummary> all)
+    {
+        var children = all.ToLookup(folder => folder.ParentId);
+        var known = all.Select(folder => folder.Id).ToHashSet();
+        return Below(all.Where(folder => folder.ParentId is not { } parent || !known.Contains(parent)).OrderBy(folder => folder.IsShared), 0);
+
+        IEnumerable<(FolderSummary, int, bool)> Below(IEnumerable<FolderSummary> folders, int depth) => folders.SelectMany(folder =>
+        {
+            var hasChildren = children[folder.Id].Any();
+            return hasChildren && !Settings.CollapsedFolders.Contains(folder.Id)
+                ? Below(children[folder.Id], depth + 1).Prepend((folder, depth, true))
+                : [(folder, depth, hasChildren)];
+        });
     }
 
     /// <summary>While a folder is dragged there is a place to drop it before every folder of its level, and one below the last.</summary>
@@ -80,6 +89,7 @@ public sealed partial class FolderPane : IDisposable
         Mail.Changed -= Refresh;
         Outbox.Changed -= Refresh;
         Settings.Changed -= Refresh;
+        Accounts.Changed -= Refresh;
     }
 
     protected override void OnInitialized()
@@ -87,9 +97,8 @@ public sealed partial class FolderPane : IDisposable
         Mail.Changed += Refresh;
         Outbox.Changed += Refresh;
         Settings.Changed += Refresh;
+        Accounts.Changed += Refresh;
     }
-
-    private Guid? FirstShared => Visible.Select(line => line.Folder).FirstOrDefault(folder => folder.IsShared)?.Id;
 
     private static string IconOf(FolderSummary folder) => folder.Role == "snoozed" ? "clock" : folder.Role ?? (folder is { IsShared: true, Name: "INBOX" } ? "inbox" : folder is { IsShared: true, ParentId: null } ? "person" : "folder");
 
@@ -145,7 +154,7 @@ public sealed partial class FolderPane : IDisposable
             new("folder.orderUp", Text["MoveUp"], () => PlaceAsync(folder, place - 1), IsDisabled: place == 0, StartsGroup: true),
             new("folder.orderDown", Text["MoveDown"], () => PlaceAsync(folder, place + 1), IsDisabled: place >= level.Count - 1),
             new("folder.orderByName", Text["FoldersByName"], () => Mail.SortFoldersByNameAsync(folder.Id), IsDisabled: !level.Any(other => other.IsPlaced)),
-            new("folder.share", Text["Share.menu"], () => Share(folder), "people", IsDisabled: folder.IsShared || !folder.IsSelectable || folder.Role == "snoozed", StartsGroup: true),
+            new("folder.share", Text["Share.menu"], () => Share(folder), "people", IsDisabled: folder.IsShared || !folder.IsSelectable || folder.Role == "snoozed" || Accounts.Find(folder.AccountId) is { IsPrimary: false }, StartsGroup: true),
             new("folder.empty", Text["EmptyFolder"], () => Ask(new(Text["EmptyFolder"], string.Format(Text.Culture, Text[isBin ? "EmptyFolderForGood" : "EmptyFolderToTrash"], Text.FolderName(folder)),
                 Text["EmptyFolder"], false, "", _ => Mail.EmptyFolderAsync(folder.Id))), "trash", IsDisabled: folder.Total == 0 || folder.IsShared, StartsGroup: true),
             new("folder.delete", Text["DeleteFolder"], () => AskDeleteAsync(folder), "trash", IsDisabled: !isOwn)
@@ -176,7 +185,7 @@ public sealed partial class FolderPane : IDisposable
 
     private async Task AskPlaceAsync(FolderSummary folder)
     {
-        if (await Shell.ChooseFolderAsync(new(string.Format(Text.Culture, Text["MoveFolder"], folder.Name), Text["Move"], [folder.Id], AllowsTopLevel: folder.ParentId is not null)) is { } place)
+        if (await Shell.ChooseFolderAsync(new(string.Format(Text.Culture, Text["MoveFolder"], folder.Name), Text["Move"], [folder.Id], AllowsTopLevel: folder.ParentId is not null, folder.AccountId)) is { } place)
         {
             await MoveAsync(folder.Id, place.FolderId);
         }
@@ -198,9 +207,9 @@ public sealed partial class FolderPane : IDisposable
         }
     }
 
-    private Task AskName(FolderSummary? parent) =>
-        Ask(new(parent is null ? Text["NewFolder"] : string.Format(Text.Culture, Text["NewFolderIn"], Text.FolderName(parent)), null, Text["Create"], true, "",
-            name => Mail.CreateFolderAsync(parent?.Id, name)));
+    private Task AskName(FolderSummary? parent, Guid? accountId = null) =>
+        Ask(new(parent is not null ? string.Format(Text.Culture, Text["NewFolderIn"], Text.FolderName(parent)) : Accounts.Find(accountId) is { } account ? Text.Format("Accounts.newFolder", account.Address) : Text["NewFolder"],
+            null, Text["Create"], true, "", name => Mail.CreateFolderAsync(parent?.Id, name, accountId)));
 
     private Task Share(FolderSummary? folder)
     {
@@ -224,7 +233,11 @@ public sealed partial class FolderPane : IDisposable
         return question.Answer(value);
     }
 
-    private void Enter(FolderSummary folder) => (dropTarget, dropPlace, showsGaps) = (folder.IsSelectable ? folder.Id : null, null, draggedFolder is not null);
+    private void Enter(FolderSummary folder) => (dropTarget, dropPlace, showsGaps) = (folder.IsSelectable && CanDrop(folder) ? folder.Id : null, null, draggedFolder is not null);
+
+    /// <summary>Nothing moves from one account to another. In the results of a search the page knows better what is dragged.</summary>
+    private bool CanDrop(FolderSummary folder) => (draggedFolder is { } id ? Mail.Folders.FirstOrDefault(other => other.Id == id)?.AccountId : Mail.IsAcrossFolders ? null : Mail.Folder?.AccountId) is not { } account
+        || account == folder.AccountId;
 
     private void EndDrag() => (draggedFolder, dropTarget, dropPlace, showsGaps) = (null, null, null, false);
 
@@ -249,7 +262,7 @@ public sealed partial class FolderPane : IDisposable
         EndDrag();
         if (dragged is { } moved)
         {
-            return moved == folder.Id || folder.IsShared || IsBelow(folder, moved) ? Task.CompletedTask : MoveAsync(moved, folder.Id);
+            return moved == folder.Id || folder.IsShared || IsBelow(folder, moved) || Mail.Folders.FirstOrDefault(other => other.Id == moved)?.AccountId != folder.AccountId ? Task.CompletedTask : MoveAsync(moved, folder.Id);
         }
 
         return folder.IsSelectable ? Dropped.InvokeAsync(folder.Id) : Task.CompletedTask;

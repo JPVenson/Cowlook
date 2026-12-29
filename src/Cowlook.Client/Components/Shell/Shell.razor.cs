@@ -31,6 +31,8 @@ public sealed partial class Shell : IAsyncDisposable
     public Shell() => context = new(OpenSettings, ConfirmAsync, ChooseFolderAsync, SignOutAsync, Refresh);
 
     [Inject] private ISessionService Session { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
+    [Inject] private IFilterService Filters { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private ILiveService Live { get; set; } = default!;
     [Inject] private IComposeService Compose { get; set; } = default!;
@@ -175,7 +177,7 @@ public sealed partial class Shell : IAsyncDisposable
     /// <summary>The number of unread messages of the inbox, where people look when cowlook is one of many tabs.</summary>
     private void ShowUnread()
     {
-        var unread = Mail.Folders.FirstOrDefault(folder => folder.Role == "inbox")?.Unread ?? 0;
+        var unread = Mail.Folders.Where(folder => folder.Role == "inbox").Sum(folder => folder.Unread);
         if (unread != shownUnread && !ComposePage.IsShown(Navigation))
         {
             shownUnread = unread;
@@ -242,7 +244,7 @@ public sealed partial class Shell : IAsyncDisposable
             excluded.UnionWith(Mail.Folders.Where(folder => folder.ParentId is { } parent && excluded.Contains(parent)).Select(folder => folder.Id));
         }
 
-        return [.. Mail.Folders.Where(folder => !excluded.Contains(folder.Id))];
+        return [.. Mail.Folders.Where(folder => !excluded.Contains(folder.Id) && (asked.AccountId is null || folder.AccountId == asked.AccountId))];
     }
 
     private void Answer(bool isYes)
@@ -258,7 +260,17 @@ public sealed partial class Shell : IAsyncDisposable
         StateHasChanged();
     }
 
-    private void CloseSettings() => (showsSettings, focusesSettingsButton) = (false, true);
+    private void CloseSettings()
+    {
+        (showsSettings, focusesSettingsButton) = (false, true);
+
+        // What stands above the inbox is about the own mailbox again.
+        if (Accounts.Own is { } own && Filters.AccountId != own.Id)
+        {
+            Filters.SelectAccount(own.Id);
+            _ = Filters.WatchAsync();
+        }
+    }
 
     private async Task OpenDraftAsync(Guid draftId)
     {

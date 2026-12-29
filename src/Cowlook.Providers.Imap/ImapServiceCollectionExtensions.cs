@@ -8,8 +8,16 @@ namespace Cowlook.Providers.Imap;
 /// <summary>The only way into this assembly.</summary>
 public static class ImapServiceCollectionExtensions
 {
-    public static IServiceCollection AddImapProvider(this IServiceCollection services, BackEndOptions backEnd) =>
-        services.AddSingleton<IMailStoreFactory>(provider => new ImapMailStoreFactory(backEnd, provider.GetService<IProtocolTrace>()))
-            .AddSingleton<IMailTransport>(provider => new SmtpTransport(new ServerConnector(backEnd), backEnd.Smtp, provider.GetService<IProtocolTrace>()))
-            .AddSingleton<IMailServerProbe>(new MailServerProbe(backEnd, new ServerConnector(backEnd)));
+    public static IServiceCollection AddImapProvider(this IServiceCollection services, MailServers servers)
+    {
+        services.AddSingleton<IMailStoreFactory>(provider => new ImapMailStoreFactory(servers, provider.GetService<IProtocolTrace>()))
+            .AddSingleton<IMailTransport>(provider => new SmtpTransport(new ServerConnectors(servers), provider.GetService<IProtocolTrace>()))
+            .AddSingleton<IMailServerProbe>(new MailServerProbe(new ServerConnector(servers.Own), label: ""));
+        foreach (var server in servers.Linkable)
+        {
+            services.AddSingleton<IMailServerProbe>(new MailServerProbe(new ServerConnector(server), $" {server.Id}"));
+        }
+
+        return services;
+    }
 }

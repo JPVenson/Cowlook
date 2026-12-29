@@ -7,7 +7,7 @@
             <div @key="@($"favourite-{folder.Id}")" class="cl-folder @(dropTarget == folder.Id ? "cl-drop" : "")" @ondragenter="() => Enter(folder)" @ondragenter:preventDefault @ondragover:preventDefault @ondrop="() => DropAsync(folder)" @ondrop:preventDefault>
                 <button class="cl-folder-open" data-cl-command="mail.favourite.open" aria-current="@(folder.Id == Mail.Folder?.Id ? "page" : null)" @onclick="() => Select.InvokeAsync(folder.Id)">
                     <Icon Name="@IconOf(folder)" />
-                    <span class="cl-truncate">@Text.FolderName(folder)</span>
+                    <span class="cl-truncate">@Text.FolderName(folder)@if (AccountOfFavourite(folder) is { } whose) {<small> · @whose</small>}</span>
                     @if (CountOf(folder) is > 0 and var count)
                     {
                         <span class="cl-count">@count</span>
@@ -17,14 +17,39 @@
             </div>
         }
     }
-    <div class="cl-folders-title">
-        <h2>@Text["Folders"]</h2>
-        <button class="cl-icon-button" data-cl-command="folder.new" title="@Text["NewFolder"]" aria-label="@Text["NewFolder"]"
-                @onclick="() => AskName(null)"><Icon Name="folder" /></button>
-    </div>
-    @foreach (var (folder, depth, hasChildren, gapBefore, gapAfter) in WithGaps([.. Visible]))
+    @if (!Accounts.HasSeveral)
     {
-        @if (folder.IsShared && folder.Id == FirstShared)
+        <div class="cl-folders-title">
+            <h2>@Text["Folders"]</h2>
+            <button class="cl-icon-button" data-cl-command="folder.new" title="@Text["NewFolder"]" aria-label="@Text["NewFolder"]"
+                    @onclick="() => AskName(null)"><Icon Name="folder" /></button>
+        </div>
+    }
+    @foreach (var (account, folders) in Sections)
+    {
+        @if (account is not null)
+        {
+            <div class="cl-folders-title cl-account-title" @key="account.Id" data-cl-account="@account.Address">
+                <h2>
+                    <button data-cl-command="folder.account.toggle" aria-expanded="@(IsClosed(account) ? "false" : "true")" aria-label="@Text.Format("Accounts.toggle", account.Address)" title="@account.Address" @onclick="() => ToggleAsync(account.Id)">
+                        <Icon Name="@(IsClosed(account) ? "chevron" : "expand")" /><span class="cl-truncate">@account.Address</span>
+                        @if (IsClosed(account) && UnreadIn(account) is > 0 and var unread)
+                        {
+                            <span class="cl-count">@unread</span>
+                        }
+                    </button>
+                </h2>
+                <button class="cl-icon-button" data-cl-command="folder.new" title="@Text.Format("Accounts.newFolder", account.Address)" aria-label="@Text.Format("Accounts.newFolder", account.Address)"
+                        @onclick="() => AskName(null, account.Id)"><Icon Name="folder" /></button>
+            </div>
+            @if (account.Connection.State == "attentionRequired")
+            {
+                <button class="cl-account-problem" data-cl-command="folder.account.fix" @onclick="@(() => Shell.OpenSettings("account"))"><Icon Name="important" />@Text["Accounts.fix"]</button>
+            }
+        }
+    @foreach (var (folder, depth, hasChildren, gapBefore, gapAfter) in WithGaps(folders))
+    {
+        @if (folder.IsShared && folder.Id == folders.Select(line => line.Folder).FirstOrDefault(other => other.IsShared)?.Id)
         {
             <h2 class="cl-shared-title">@Text["SharedWithMe"]</h2>
         }
@@ -57,6 +82,7 @@
                 @Gap(after.Place, after.Depth, true)
             }
         </div>
+    }
     }
     @if (Outbox.Open.Count > 0)
     {

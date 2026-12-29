@@ -135,9 +135,7 @@ internal sealed partial class MailboxEngine(
     {
         try
         {
-            await using var services = scopes.CreateAsyncScope();
-            services.ServiceProvider.GetRequiredService<DataScope>().Bind(scope);
-            foreach (var account in await services.ServiceProvider.GetRequiredService<IAccountRepository>().ListAsync(scope, CancellationToken.None))
+            foreach (var account in await ListAccountsAsync(scope, CancellationToken.None))
             {
                 _actors.GetOrStart(account.Scope)?.RequestSync();
             }
@@ -152,19 +150,36 @@ internal sealed partial class MailboxEngine(
         }
     }
 
-    /// <summary>Looks after the mailboxes of people who are not here, one after the other (Q12, D-124).</summary>
+    private async Task<IReadOnlyList<AccountDto>> ListAccountsAsync(PrincipalScope scope, CancellationToken cancellationToken)
+    {
+        await using var services = scopes.CreateAsyncScope();
+        services.ServiceProvider.GetRequiredService<DataScope>().Bind(scope);
+        return await services.ServiceProvider.GetRequiredService<IAccountRepository>().ListAsync(scope, cancellationToken);
+    }
+
+    /// <summary>
+    /// Looks after the mailboxes of people who are not here, one after the other (Q12, D-124). Added ones are among them for as long as their
+    /// owner may use cowlook.
+    /// </summary>
     private async Task VisitAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
         try
         {
-            await using var services = scopes.CreateAsyncScope();
-            var held = await services.ServiceProvider.GetRequiredService<IAppPasswordRepository>().ListHeldAsync(cancellationToken);
-            foreach (var password in held.Where(password => !password.IsWithdrawn && _actors.Find(password.Account.AccountId) is null))
+            IReadOnlyList<AppPasswordDto> held;
+            await using (var services = scopes.CreateAsyncScope())
             {
-                var actor = GetActor(password.Account);
-                actor.KeepUntil = now + VisitLength;
-                actor.RequestSync();
-                await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+                held = await services.ServiceProvider.GetRequiredService<IAppPasswordRepository>().ListHeldAsync(cancellationToken);
+            }
+
+            foreach (var password in held.Where(password => !password.IsWithdrawn))
+            {
+                foreach (var account in (await ListAccountsAsync(new(password.Account.PrincipalId), cancellationToken)).Where(account => _actors.Find(account.Id) is null))
+                {
+                    var actor = GetActor(account.Scope);
+                    actor.KeepUntil = now + VisitLength;
+                    actor.RequestSync();
+                    await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+                }
             }
         }
         catch (DbException exception)

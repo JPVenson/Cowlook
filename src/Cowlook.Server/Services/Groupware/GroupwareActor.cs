@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Cowlook.Contracts;
 using Cowlook.Core.Calendar;
+using Cowlook.Core.Configuration;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Providers;
 using Cowlook.Core.Repositories;
@@ -171,6 +172,11 @@ internal sealed partial class GroupwareActor : IAsyncDisposable
         await using var scope = _scopes.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<DataScope>().Bind(new SystemScope(Scope));
         var account = (await scope.ServiceProvider.GetRequiredService<IAccountRepository>().ListAsync(new(Scope.PrincipalId), _stopped)).Single(item => item.Id == Scope.AccountId);
+        if (account.BackEndId != scope.ServiceProvider.GetRequiredService<MailServers>().Own.Id)
+        {
+            throw new ProviderException(ProviderErrorKind.NotSupported, "An added mailbox has no calendars and contacts.");
+        }
+
         var opened = _factory.Open(new(account.Address, new GroupwareCredentialSource(Scope, _scopes, _logger)));
         var combined = new CombinedProviders(new(Scope, opened.Calendars, _sources, _parser, _scopes, _clock, _logger), opened.Contacts);
         return Interlocked.CompareExchange(ref _providers, combined, null) ?? combined;

@@ -10,7 +10,7 @@ namespace Cowlook.Server.Services.Compose;
 
 /// <summary>Turns a draft into the message that leaves, or into its copy in the Drafts folder.</summary>
 internal sealed class MessageBuilder(
-    IMessageComposer composer, IPlainTextConverter plain, IMessageContentService contents, IIdentityRepository identities, ComposeFiles files, BackEndOptions backEnd, HostingOptions hosting,
+    IMessageComposer composer, IPlainTextConverter plain, IMessageContentService contents, IIdentityRepository identities, ComposeFiles files, MailServers servers, HostingOptions hosting,
     IAccountRepository accounts)
 {
     /// <exception cref="RequestRefusedException">A file is gone, or an address is none.</exception>
@@ -18,7 +18,8 @@ internal sealed class MessageBuilder(
         AccountScope account, DraftDto draft, string messageId, DateTimeOffset date, Stream target, CancellationToken cancellationToken)
     {
         var scope = new PrincipalScope(account.PrincipalId);
-        var mailbox = (await accounts.ListAsync(scope, cancellationToken)).Single(item => item.Id == account.AccountId).Address;
+        var owner = (await accounts.ListAsync(scope, cancellationToken)).Single(item => item.Id == account.AccountId);
+        var mailbox = owner.Address;
         var replyTo = AddressPattern.Choose((await identities.ListAsync(scope, cancellationToken)).Where(identity => identity.AccountId == account.AccountId),
             identity => (identity.Address, identity.Origin), draft.From.Address)?.ReplyTo;
         try
@@ -26,7 +27,7 @@ internal sealed class MessageBuilder(
             return await composer.ComposeAsync(new OutgoingMessage
             {
                 From = new(draft.From.Name, draft.From.Address),
-                Sender = backEnd.Identities.AddSenderHeader && !draft.From.Address.Equals(mailbox, StringComparison.OrdinalIgnoreCase) ? new(null, mailbox) : null,
+                Sender = servers.Find(owner.BackEndId) is { Identities.AddSenderHeader: true } && !draft.From.Address.Equals(mailbox, StringComparison.OrdinalIgnoreCase) ? new(null, mailbox) : null,
                 ReplyTo = replyTo is null || replyTo.Equals(draft.From.Address, StringComparison.OrdinalIgnoreCase) ? [] : [new(null, replyTo)],
                 To = [.. draft.To.Select(address => new OutgoingAddress(address.Name, address.Address))],
                 Cc = [.. draft.Cc.Select(address => new OutgoingAddress(address.Name, address.Address))],

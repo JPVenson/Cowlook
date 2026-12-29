@@ -16,6 +16,9 @@ public sealed class ComposeSession
     /// <summary>What the person can change, as it stands on the screen.</summary>
     public DraftContent Content { get; internal set; } = null!;
     public MailAddress From => Content.From;
+
+    /// <summary>The mailbox the message leaves from. The draft follows when it is saved.</summary>
+    public Guid AccountId => Content.AccountId ?? Draft.AccountId;
     public IReadOnlyList<MailAddress> To => Content.To;
     public IReadOnlyList<MailAddress> Cc => Content.Cc;
     public IReadOnlyList<MailAddress> Bcc => Content.Bcc;

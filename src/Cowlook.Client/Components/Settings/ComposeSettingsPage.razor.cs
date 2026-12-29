@@ -19,6 +19,10 @@ public sealed partial class ComposeSettingsPage : IAsyncDisposable
     private Editor? editor;
     private ElementReference nameInput;
 
+    /// <summary>Senders and signatures belong to one mailbox.</summary>
+    private Guid account;
+
+    [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private ISenderService Senders { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private IMailService Mail { get; set; } = default!;
@@ -35,8 +39,15 @@ public sealed partial class ComposeSettingsPage : IAsyncDisposable
     protected override Task OnInitializedAsync()
     {
         Senders.Changed += Refresh;
+        account = Mail.Folder?.AccountId ?? Accounts.Own?.Id ?? Guid.Empty;
         return Senders.LoadAsync();
     }
+
+    private IReadOnlyList<Identity> Identities => [.. Senders.Options.Identities.Where(identity => identity.AccountId == account)];
+
+    private IReadOnlyList<Signature> Signatures => [.. Senders.Options.Signatures.Where(signature => signature.AccountId == account)];
+
+    private IReadOnlyList<SenderGrant> Grants => [.. Senders.Options.Grants.Where(grant => grant.AccountId == account)];
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -55,7 +66,7 @@ public sealed partial class ComposeSettingsPage : IAsyncDisposable
 
     private void Edit(Signature? signature, bool isTemplate)
     {
-        edited = signature ?? new(Guid.Empty, Senders.Options.Identities[0].AccountId, "", "", isTemplate);
+        edited = signature ?? new(Guid.Empty, account, "", "", isTemplate);
         (signatureName, signatureHtml) = (edited.Name, edited.Html);
     }
 
@@ -83,7 +94,7 @@ public sealed partial class ComposeSettingsPage : IAsyncDisposable
     private async Task<bool> AddAsync(string address)
     {
         isAdding = true;
-        var isDone = await Senders.PutIdentityAsync(new(null, Senders.Options.Identities[0].AccountId, address));
+        var isDone = await Senders.PutIdentityAsync(new(null, account, address));
         isAdding = false;
         return isDone;
     }

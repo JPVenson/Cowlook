@@ -37,9 +37,9 @@ internal sealed partial class DatabaseStartup(
     public async Task<(string? Applied, string Newest)> GetSchemaAsync(CancellationToken cancellationToken) =>
         ((await database.Database.GetAppliedMigrationsAsync(cancellationToken)).LastOrDefault(), database.Database.GetMigrations().Last());
 
-    public async Task<IReadOnlyList<(string BackEndId, int Accounts)>> ListOtherBackEndsAsync(string backEndId, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<(string BackEndId, int Accounts)>> ListOtherBackEndsAsync(IReadOnlyCollection<string> backEndIds, CancellationToken cancellationToken) =>
     [
-        .. (await database.Accounts.Unscoped("accounts of another back end").Where(row => row.BackEndId != backEndId)
+        .. (await database.Accounts.Unscoped("accounts of another back end").Where(row => !backEndIds.Contains(row.BackEndId))
             .GroupBy(row => row.BackEndId).Select(group => new { group.Key, Count = group.Count() }).ToListAsync(cancellationToken)).Select(group => (group.Key, group.Count))
     ];
 

@@ -77,6 +77,14 @@
 .cl-settings-identity summary span { color: var(--cl-muted); }
 .cl-settings-identity summary em { margin-inline-start: auto; font-style: normal; font-size: 12px; color: var(--cl-accent); }
 .cl-settings-identity .cl-settings-field { margin-block-start: 10px; }
+.cl-linked { flex-wrap: wrap; }
+.cl-linked > div { flex: 1 1 220px; display: grid; gap: 2px; min-inline-size: 0; overflow-wrap: anywhere; }
+.cl-linked small { color: var(--cl-muted); }
+.cl-linked small.cl-danger { color: var(--cl-danger); }
+.cl-linked-form { max-inline-size: 560px; margin-block: 12px; }
+.cl-linked-form > p:is(.cl-settings-note, .cl-dialog-problem) { margin: 12px 14px; padding: 0; border: 0; }
+.cl-account-select { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-block: 0 18px; }
+.cl-account-select select { min-inline-size: 0; max-inline-size: 100%; padding: 8px 10px; border: 1px solid var(--cl-border); border-radius: var(--cl-small); background: var(--cl-alt); }
 .cl-settings-grants { margin: 4px 0 0; padding: 0; list-style: none; }
 .cl-settings-grants li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-block-size: 34px; }
 .cl-settings-grants small { color: var(--cl-muted); }

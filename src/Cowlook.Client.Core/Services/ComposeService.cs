@@ -85,9 +85,11 @@ public sealed class ComposeService : IComposeService
 
     public async Task SetSenderAsync(ComposeSession session, MailAddress sender, bool checksAgain = false)
     {
-        if (sender != session.From)
+        // An address of another account takes the message there. One that is typed belongs to the account the message is in.
+        var account = _senders.Find(sender.Address, session.AccountId)?.AccountId ?? session.AccountId;
+        if (sender != session.From || account != session.AccountId)
         {
-            session.Content = session.Content with { From = sender };
+            session.Content = session.Content with { From = sender, AccountId = account };
             Touch(session);
         }
 
@@ -345,7 +347,7 @@ public sealed class ComposeService : IComposeService
     private async Task CheckAsync(ComposeSession session, bool checksAgain)
     {
         var address = session.From.Address;
-        if (!checksAgain && _senders.IsKnown(address))
+        if (!checksAgain && _senders.IsKnown(address, session.AccountId))
         {
             session.SenderState = SenderState.Confirmed;
             Changed?.Invoke();
@@ -354,7 +356,7 @@ public sealed class ComposeService : IComposeService
 
         session.SenderState = SenderState.Checking;
         Changed?.Invoke();
-        var verdict = await _senders.CheckAsync(session.Draft.AccountId, address, checksAgain);
+        var verdict = await _senders.CheckAsync(session.AccountId, address, checksAgain);
         if (session.From.Address != address)
         {
             return;
@@ -381,7 +383,7 @@ public sealed class ComposeService : IComposeService
         }
 
         var before = session.From;
-        var verdict = await _senders.CheckAsync(session.Draft.AccountId, address);
+        var verdict = await _senders.CheckAsync(session.AccountId, address);
         if (session.From != before)
         {
             // The person has chosen meanwhile.
@@ -390,7 +392,7 @@ public sealed class ComposeService : IComposeService
 
         if (verdict.Verdict == "allowed")
         {
-            session.Content = session.Content with { From = new(_senders.FindProfile(address)?.DisplayName ?? before.Name, address) };
+            session.Content = session.Content with { From = new(_senders.FindProfile(address, session.AccountId)?.DisplayName ?? before.Name, address) };
             session.SenderNote = "SenderFromDelivery";
         }
         else

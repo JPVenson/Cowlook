@@ -192,6 +192,7 @@ body { margin: 0; }
 .cl-list-header { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 12px 14px 4px 12px; }
 .cl-select-all { display: grid; place-items: center; min-inline-size: 32px; min-block-size: 32px; cursor: pointer; }
 .cl-list-header h1 { flex: 1; font-size: 20px; }
+.cl-list-header h1 small { margin-inline-start: 6px; color: var(--cl-muted); font-size: 13px; font-weight: 400; }
 .cl-filters { display: flex; gap: 8px; padding-inline: 14px; border-block-end: 1px solid var(--cl-stroke); }
 .cl-filters button { color: var(--cl-muted); padding-inline: 7px; border-radius: 0; border-block-end: 3px solid transparent; }
 .cl-filters button[aria-pressed="true"] { color: var(--cl-accent); border-block-end-color: currentColor; font-weight: 650; }
@@ -710,6 +711,13 @@ body { margin: 0; }
 .cl-splitter { flex: none; position: relative; z-index: 5; inline-size: 5px; margin-inline: -2px; cursor: col-resize; touch-action: none; }
 .cl-splitter:is(:hover, :focus-visible, :active) { background: var(--cl-accent); opacity: .5; outline: 0; }
 .cl-folders h2.cl-shared-title { margin-block: 18px 8px; }
+.cl-folders .cl-account-title { gap: 4px; margin-block: 14px 4px; }
+.cl-folders .cl-account-title:first-of-type { margin-block-start: 0; }
+.cl-folders .cl-account-title h2 { flex: 1; min-inline-size: 0; margin-inline: 0; }
+.cl-folders .cl-account-title h2 button { inline-size: 100%; justify-content: flex-start; gap: 6px; padding-inline: 6px; font-size: 14px; font-weight: 650; }
+.cl-account-title h2 .cl-icon { flex: none; inline-size: 12px; block-size: 12px; }
+.cl-folders button.cl-account-problem { inline-size: 100%; justify-content: flex-start; gap: 8px; margin-block-end: 6px; color: var(--cl-danger); font-weight: 600; text-align: start; }
+.cl-folder small { color: var(--cl-muted); font-weight: 400; }
 .cl-overlay > section.cl-folder-dialog { inline-size: 420px; }
 .cl-folder-choices { display: grid; align-content: start; block-size: min(46dvh, 380px); overflow: auto; border: 1px solid var(--cl-stroke); border-radius: var(--cl-small); padding: 4px; }
 .cl-folder-choices button { justify-content: flex-start; font-weight: 400; }

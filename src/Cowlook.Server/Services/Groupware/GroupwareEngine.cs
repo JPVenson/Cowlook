@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
 using Cowlook.Core.Calendar;
+using Cowlook.Core.Configuration;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Providers;
 using Cowlook.Core.Repositories;
@@ -9,7 +10,7 @@ using Cowlook.Server.Services.Sync;
 namespace Cowlook.Server.Services.Groupware;
 
 internal sealed partial class GroupwareEngine(
-    IServiceScopeFactory scopes, IGroupwareProviderFactory providers, CalendarSourceOpener sources, ICalendarObjectParser parser, ObjectIndexer objects, ContactIndexer contacts,
+    IServiceScopeFactory scopes, MailServers servers, IGroupwareProviderFactory providers, CalendarSourceOpener sources, ICalendarObjectParser parser, ObjectIndexer objects, ContactIndexer contacts,
     TimeProvider clock, ILoggerFactory loggers, ILogger<GroupwareEngine> logger) : BackgroundService, IGroupwareEngine, IPresenceFollower
 {
     private static readonly TimeSpan Round = TimeSpan.FromSeconds(15);
@@ -74,6 +75,12 @@ internal sealed partial class GroupwareEngine(
             services.ServiceProvider.GetRequiredService<DataScope>().Bind(scope);
             foreach (var account in await services.ServiceProvider.GetRequiredService<IAccountRepository>().ListAsync(scope, CancellationToken.None))
             {
+                if (account.BackEndId != servers.Own.Id)
+                {
+                    // Added accounts are for mail only.
+                    continue;
+                }
+
                 _actors.GetOrStart(account.Scope);
             }
         }

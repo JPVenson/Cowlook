@@ -20,6 +20,11 @@ internal sealed class FileChecks(
             CheckTrustAnchor($"Cowlook:BackEnds:{backEnd.Id}:Tls:TrustAnchorFile", backEnd.TrustAnchorFile);
         }
 
+        foreach (var server in options.LinkableServers)
+        {
+            CheckTrustAnchor($"Cowlook:BackEnds:{server.Id}:Tls:TrustAnchorFile", server.TrustAnchorFile);
+        }
+
         if (process == ConfigurationProcess.Broker)
         {
             CheckDirectory(BrokerHost.DirectoryOf(options.Storage.RootDirectory));

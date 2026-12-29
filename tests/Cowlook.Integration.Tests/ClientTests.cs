@@ -189,6 +189,59 @@ public sealed class ClientTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task An_added_mailbox_comes_and_goes_in_every_tab_and_a_message_leaves_from_the_one_that_is_chosen()
+    {
+        var other = $"{Guid.NewGuid():N}@example.test";
+        var user = await TestUser.SignInAsync(server);
+        using var tab = new Tab(user.OpenBrowser(server, withApiHeaders: false));
+        using var second = new Tab(user.OpenBrowser(server, withApiHeaders: false));
+        await tab.Session.LoadAsync();
+        await second.Session.LoadAsync();
+        _ = second.Live.RunAsync();
+        await Task.Delay(500, _token);
+        Assert.False(tab.Accounts.HasSeveral);
+
+        await tab.Accounts.LoadServersAsync();
+        var id = Guid.CreateVersion7();
+        Assert.Contains("partner", tab.Accounts.Servers.Select(offered => offered.Id));
+        Assert.Equal(ProblemCodes.CredentialsRefused, await tab.Accounts.LinkAsync(new(id, "partner", other, "wrong")));
+        Assert.Null(await tab.Accounts.LinkAsync(new(id, "partner", other, MailServer.Password)));
+        Assert.Equal([user.Address, other], tab.Accounts.Accounts.Select(account => account.Address));
+        Assert.Equal((true, false), (tab.Accounts.HasRules(user.Account.AccountId.Value), tab.Accounts.HasRules(id)));
+        await EventuallyAsync(() => second.Mail.Folders.Any(folder => folder.AccountId == id && folder.Role == "inbox"));
+        Assert.Equal(user.Account.AccountId.Value, second.Mail.Folders[0].AccountId);
+
+        // A message begins in the own mailbox, and the sender takes it to the other one.
+        await second.Senders.LoadAsync();
+        await second.Compose.OpenAsync(new DraftSeed("new"));
+        var session = second.Compose.Active!;
+        Assert.Equal(user.Account.AccountId.Value, session.AccountId);
+        await second.Compose.SetSenderAsync(session, new(null, other));
+        Assert.Equal((id, SenderState.Confirmed), (session.AccountId, session.SenderState));
+        second.Compose.Edit(session, content => content with { To = [new(null, "ann@example.org")], Subject = "From there" });
+        Assert.True(await second.Compose.SaveAsync(session));
+
+        // A typed address belongs to the mailbox the message is in.
+        await second.Compose.SetSenderAsync(session, new(null, "somebody@denied.test"));
+        Assert.Equal((id, SenderState.Denied), (session.AccountId, session.SenderState));
+        await second.Compose.DiscardAsync(session);
+
+        Assert.Null(await tab.Accounts.UnlinkAsync(id));
+        await EventuallyAsync(() => !second.Accounts.HasSeveral && second.Mail.Folders.All(folder => folder.AccountId != id));
+        Assert.Null(tab.Accounts.Find(id));
+        Assert.Equal(ProblemCodes.PolicyViolation, await tab.Accounts.UnlinkAsync(user.Account.AccountId.Value));
+
+        async Task EventuallyAsync(Func<bool> condition)
+        {
+            for (var attempt = 0; !condition(); attempt++)
+            {
+                Assert.True(attempt < 150, "It has not happened in time.");
+                await Task.Delay(100, _token);
+            }
+        }
+    }
+
+    [Fact]
     public async Task Settings_follow_the_user_and_tabs_do_not_overwrite_each_other()
     {
         var user = await TestUser.SignInAsync(server);
@@ -293,14 +346,15 @@ public sealed class ClientTests(CowlookServer server)
             var api = new ApiClient(http, _session);
             Mail = new MailService(new HttpMailRepository(api), _session, TimeProvider.System);
             Settings = new SettingsService(new HttpSettingsRepository(api), _session);
-            Session = new SessionService(new HttpSessionRepository(api), Mail, Settings, _session);
+            Accounts = new AccountService(new HttpAccountRepository(api), _session);
+            Session = new SessionService(new HttpSessionRepository(api), Mail, Accounts, Settings, _session);
             Reading = new ReadingService(new HttpMailRepository(api), _session);
             Senders = new SenderService(new HttpSenderRepository(api), _session);
             Outbox = new OutboxService(new HttpComposeRepository(api), _session, TimeProvider.System);
             Compose = new ComposeService(new HttpComposeRepository(api), Senders, Outbox, Settings, _session, TimeProvider.System);
             Categories = new CategoryService(new HttpMailRepository(api), _session);
             Filters = new FilterService(new HttpFilterRepository(api), Mail, _session);
-            Live = new LiveService(new HttpEventRepository(api), Mail, Reading, Settings, Compose, Outbox, Senders, Filters, Categories, _session, TimeProvider.System);
+            Live = new LiveService(new HttpEventRepository(api), Mail, Reading, Settings, Compose, Outbox, Senders, Filters, Categories, Accounts, _session, TimeProvider.System);
             Calendar = new CalendarService(new HttpCalendarRepository(api), Settings, Live, _session, TimeProvider.System);
             Invitations = new InvitationService(new HttpInvitationRepository(api), new HttpCalendarRepository(api), Live, _session, TimeProvider.System);
             Reminders = new ReminderService(new HttpReminderRepository(api), Live, _session, TimeProvider.System);
@@ -310,6 +364,7 @@ public sealed class ClientTests(CowlookServer server)
         }
 
         public MailService Mail { get; }
+        public AccountService Accounts { get; }
         public SettingsService Settings { get; }
         public ReadingService Reading { get; }
         public FilterService Filters { get; }

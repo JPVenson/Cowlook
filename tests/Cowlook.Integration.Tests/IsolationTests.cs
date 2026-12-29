@@ -50,6 +50,16 @@ public sealed partial class IsolationTests(CowlookServer server)
                 new(scope.PrincipalId, victim.Account), $"development-{victim.User.Address}", _token),
         ["IAppPasswordRepository.WithdrawAsync(PrincipalScope)"] = (services, scope, _) =>
             RunAsync(services.GetRequiredService<IAppPasswordRepository>().WithdrawAsync(scope, atOnce: true, _token)),
+        ["IAccountCredentialRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) =>
+            await services.GetRequiredService<IAccountCredentialRepository>().ListAsync(scope, _token),
+        ["IAccountCredentialRepository.FindAsync(AccountScope)"] = async (services, scope, victim) =>
+            await services.GetRequiredService<IAccountCredentialRepository>().FindAsync(new(scope.PrincipalId, victim.Account), _token),
+        ["IAccountCredentialRepository.DeleteAsync(AccountScope)"] = (services, scope, victim) =>
+            RunAsync(services.GetRequiredService<IAccountCredentialRepository>().DeleteAsync(new(scope.PrincipalId, victim.Account), _token)),
+        ["IAccountCredentialRepository.NoteRefusedAsync(AccountScope)"] = async (services, scope, victim) =>
+            await services.GetRequiredService<IAccountCredentialRepository>().NoteRefusedAsync(new(scope.PrincipalId, victim.Account), "entered-victim", Now, _token),
+        ["IAccountRepository.DeleteAsync(AccountScope)"] = (services, scope, victim) =>
+            RunAsync(services.GetRequiredService<IAccountRepository>().DeleteAsync(new(scope.PrincipalId, victim.Account), _token)),
         ["IAccountRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) =>
             await services.GetRequiredService<IAccountRepository>().ListAsync(scope, _token),
         ["IFolderRepository.ListAsync(PrincipalScope)"] = async (services, scope, victim) =>
@@ -326,6 +336,7 @@ public sealed partial class IsolationTests(CowlookServer server)
                 await People(services).NoteUsedAsync(user.Scope, [new("Secret", "secret@example.org")], Now, _token);
                 await services.GetRequiredService<ITrustedSenderRepository>().PutAsync(user.Scope, "friend@example.org", Now, _token);
                 await services.GetRequiredService<IKeyRepository>().PutAsync(user.Scope, PrivateKey, _token);
+                services.GetRequiredService<IAccountCredentialRepository>().Add(new(account.Scope, "entered-victim", [42], Now));
                 await services.GetRequiredService<IRuleVersionRepository>().PutAsync(
                     account.Scope, new("sha256:1", null, null, []), Now, _token);
                 await transaction.CommitAsync(_token);
@@ -375,6 +386,7 @@ public sealed partial class IsolationTests(CowlookServer server)
             await database.Folders.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
             await database.Sessions.AsNoTracking().ToListAsync(_token),
             await database.AppPasswords.AsNoTracking().ToListAsync(_token),
+            await database.AccountCredentials.AsNoTracking().ToListAsync(_token),
             await database.TrustedSenders.AsNoTracking().ToListAsync(_token),
             await database.Keys.AsNoTracking().ToListAsync(_token),
             await database.RuleVersions.AsNoTracking().ToListAsync(_token),

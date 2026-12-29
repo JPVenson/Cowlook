@@ -95,6 +95,12 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData("""{"BackEnds":{"mailcow":{"Dav":{"MaxConcurrentRequests":0}}}}""", "CFG204", "Cowlook:BackEnds:mailcow:Dav:MaxConcurrentRequests")]
     [InlineData("""{"BackEnds":{"mailcow":{"Dav":{"Profile":"sogo"}}}}""", "CFG302", "Cowlook:BackEnds:mailcow:Dav:Profile")]
     [InlineData("""{"BackEnds":{"mailcow":{"Type":"imap","Domains":["example.org"]}}}""", "CFG302", "Cowlook:BackEnds:mailcow:Type")]
+
+    [InlineData("""{"BackEnds":{"other":{"Type":"imap","Linkable":true,"Hostname":"mail.example.net","Imap":{"Security":"None"}}}}""", "CFG204", "Cowlook:BackEnds:other:Imap:Security")]
+    [InlineData("""{"BackEnds":{"other":{"Type":"imap","Linkable":true,"Hostname":"mail.example.net","Smtp":{"Security":"None"}}}}""", "CFG204", "Cowlook:BackEnds:other:Smtp:Security")]
+    [InlineData("""{"BackEnds":{"other":{"Type":"imap","Linkable":true,"Hostname":"mail.example.net","Domains":["example.net"]}}}""", "CFG302", "Cowlook:BackEnds:other:Domains:0")]
+    [InlineData("""{"BackEnds":{"other":{"Type":"imap","Linkable":true,"Hostname":"mail.example.net","Tls":{"TrustAnchorFile":"/nonexistent"}}}}""", "CFG421", "Cowlook:BackEnds:other:Tls:TrustAnchorFile")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Linkable":true}}}""", "CFG302", "Cowlook:BackEnds:mailcow:Linkable")]
     [InlineData("""{"Hosting":{"PublicUrl":"http://webmail.example.org/"}}""", "CFG321", "Cowlook:Hosting:PublicUrl")]
     [InlineData("""{"Security":{"AllowInsecureCookies":true}}""", "CFG330", "Cowlook:Security:AllowInsecureCookies")]
     [InlineData("""{"Broker":{"Address":"http://localhost:8082"}}""", "CFG330", "Cowlook:Broker:Address")]
@@ -272,13 +278,34 @@ public sealed class ConfigurationTests : IDisposable
     }
 
     [Fact]
+    public void Servers_of_added_accounts_get_the_usual_ports_and_never_a_readable_connection()
+    {
+        Assert.True(_check.Run(out var options, Merge("""
+            {"BackEnds":{
+                "other":{"Type":"imap","Linkable":true,"DisplayName":"Other Mail","Hostname":"mail.example.net","Sieve":{"Host":"filter.example.net"}},
+                "split":{"Type":"imap","Linkable":true,"Imap":{"Host":"imap.example.com"},"Smtp":{"Host":"smtp.example.com","Security":"Tls"}}
+            }}
+            """)), _check.Output);
+        Assert.Equal("mailcow", options.BackEnd!.Id);
+        Assert.Equal(["other", "split"], options.LinkableServers.Select(server => server.Id));
+        var (other, split) = (options.LinkableServers[0], options.LinkableServers[1]);
+        Assert.Equal((new EndpointOptions("mail.example.net", 993) { ServerName = "mail.example.net" }, new EndpointOptions("mail.example.net", 587) { ServerName = "mail.example.net", Security = TransportSecurity.StartTls },
+            new EndpointOptions("filter.example.net", 4190) { ServerName = "filter.example.net", Security = TransportSecurity.StartTls }), (other.Imap.Endpoint, other.Smtp, other.Filters.Endpoint));
+        Assert.Equal((new EndpointOptions("smtp.example.com", 465) { ServerName = "smtp.example.com" }, null, "imap.example.com"), (split.Smtp, split.Filters.Endpoint, split.Hostname));
+        Assert.Contains("Accounts can be added of other [Other Mail]", _check.Output);
+
+        Assert.False(_check.Run(out _, Merge("""{"BackEnds":{"other":{"Type":"imap","Linkable":true,"Imap":{"Host":"imap.example.com"}}}}""")));
+        Assert.Equal(("CFG203", "Cowlook:BackEnds:other:Hostname"), Assert.Single(_check.Errors.Select(error => (error.Code, error.Key))));
+    }
+
+    [Fact]
     public void Development_needs_no_mail_server_and_says_which_protections_are_off()
     {
         const string file = """
             { "Cowlook": { "Hosting": { "PublicUrl": "http://localhost:5000" }, "Security": { "AllowInsecureCookies": true, "Csp": { "ReportOnly": true } } } }
             """;
         Assert.True(_check.Run(out var options, file, "Development", "--strict"), _check.Output);
-        Assert.Equal(("imap", new EndpointOptions("localhost", 1143)), (options.BackEnd?.Type, options.BackEnd?.Imap.Endpoint));
+        Assert.Equal(("imap", new EndpointOptions("localhost", 1143) { Security = TransportSecurity.None }), (options.BackEnd?.Type, options.BackEnd?.Imap.Endpoint));
         Assert.Contains("Insecure settings: Security:AllowInsecureCookies, Security:Csp:ReportOnly", _check.Output);
 
         Assert.False(_check.Run(out _, file));

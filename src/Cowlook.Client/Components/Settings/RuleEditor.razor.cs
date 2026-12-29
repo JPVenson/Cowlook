@@ -23,7 +23,7 @@ public sealed partial class RuleEditor : IDisposable
 
     [Inject] private IFilterService Filters { get; set; } = default!;
 
-    [Inject] private ISessionService Session { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
 
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
@@ -202,7 +202,7 @@ public sealed partial class RuleEditor : IDisposable
 
         // Sending mail out of the house is asked once, when it is new.
         var before = Rule.Actions.SelectMany(action => action.Recipients ?? []);
-        outside = RuleErrors.Outside(Build().Actions.SelectMany(action => action.Recipients ?? []).Except(before, StringComparer.OrdinalIgnoreCase), Session.MailboxAddress);
+        outside = RuleErrors.Outside(Build().Actions.SelectMany(action => action.Recipients ?? []).Except(before, StringComparer.OrdinalIgnoreCase), Accounts.Find(Filters.AccountId)?.Address ?? "");
         return outside.Count > 0 ? Task.CompletedTask : WriteAsync();
     }
 

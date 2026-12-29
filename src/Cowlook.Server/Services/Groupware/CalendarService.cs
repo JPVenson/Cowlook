@@ -1,4 +1,5 @@
 using Cowlook.Contracts;
+using Cowlook.Core.Configuration;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Providers;
@@ -8,7 +9,7 @@ using Model = Cowlook.Core.Calendar;
 namespace Cowlook.Server.Services.Groupware;
 
 internal sealed class CalendarService(
-    ICalendarRepository calendars, ICalendarSourceRepository sources, IGroupwareAccountRepository groupware, IAccountRepository accounts, GroupwareStore store, IGroupwareEngine engine,
+    ICalendarRepository calendars, ICalendarSourceRepository sources, IGroupwareAccountRepository groupware, IAccountRepository accounts, MailServers servers, GroupwareStore store, IGroupwareEngine engine,
     IServiceScopeFactory scopes, ObjectIndexer objects, ContactIndexer contacts, TimeProvider clock) : ICalendarService
 {
     private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(20);
@@ -130,7 +131,7 @@ internal sealed class CalendarService(
 
     public async Task<CalendarRefreshResponse> RefreshAsync(PrincipalScope scope, CancellationToken cancellationToken)
     {
-        var known = await accounts.ListAsync(scope, cancellationToken);
+        var known = await ListAccountsAsync(scope, cancellationToken);
         var now = clock.GetUtcNow();
         await sources.MakeDueAsync(scope, now - ShortestPause, now, cancellationToken);
         var passes = Task.WhenAll(known.Select(account => engine.SynchronizeAsync(account.Scope, CancellationToken.None)));
@@ -162,7 +163,7 @@ internal sealed class CalendarService(
     private async Task<Dictionary<AccountId, GroupwareAccountDto?>> ReadAccountsAsync(PrincipalScope scope, CancellationToken cancellationToken)
     {
         var result = new Dictionary<AccountId, GroupwareAccountDto?>();
-        foreach (var account in await accounts.ListAsync(scope, cancellationToken))
+        foreach (var account in await ListAccountsAsync(scope, cancellationToken))
         {
             result[account.Id] = await groupware.FindAsync(account.Scope, cancellationToken);
         }
@@ -176,6 +177,10 @@ internal sealed class CalendarService(
     private async Task<CalendarDto> FindAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
         (await calendars.ListAsync(scope, cancellationToken)).FirstOrDefault(calendar => calendar.Id.Value == id) ?? throw new ResourceNotFoundException("calendar");
 
+    /// <summary>Added accounts are for mail only.</summary>
+    private async Task<IReadOnlyList<AccountDto>> ListAccountsAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
+        [.. (await accounts.ListAsync(scope, cancellationToken)).Where(account => account.BackEndId == servers.Own.Id)];
+
     private async Task<AccountScope> FindAccountAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
-        (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == id)?.Scope ?? throw new ResourceNotFoundException("account");
+        (await ListAccountsAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == id)?.Scope ?? throw new ResourceNotFoundException("account");
 }

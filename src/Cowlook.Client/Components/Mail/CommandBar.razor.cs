@@ -40,7 +40,12 @@ public sealed partial class CommandBar : IDisposable
     {
         get
         {
-            var targets = MoveTargets.Choose(Mail.Folders, Settings.MoveTargets, Mail.Folder?.Id);
+            if (MovingWithin is not { } account)
+            {
+                return [new("mail.move.elsewhere", Text["Accounts.moveElsewhere"], () => Task.CompletedTask, IsDisabled: true)];
+            }
+
+            var targets = MoveTargets.Choose([.. Mail.Folders.Where(folder => folder.AccountId == account)], Settings.MoveTargets, Mail.Folder?.Id);
             return
             [
                 new("mail.move.find", $"{Text["FindFolder"]}…", () => ChooseFolderAsync("move", "MoveTo", "Move"), "search"),
@@ -54,6 +59,14 @@ public sealed partial class CommandBar : IDisposable
                 IsDisabled: !folder.CanInsert, Depth: depth, StartsGroup: isFirst);
         }
     }
+
+    /// <summary>The account of everything that is chosen, or null if it is more than one. Nothing moves from one to another.</summary>
+    private Guid? MovingWithin => Targets.Select(row => row.Message.AccountId).Distinct().ToArray() switch
+    {
+        [] => Mail.Folder?.AccountId,
+        [var one] => one,
+        _ => null
+    };
 
     private IReadOnlyList<MenuItem> CategoryItems =>
     [
@@ -114,7 +127,7 @@ public sealed partial class CommandBar : IDisposable
 
     private async Task ChooseFolderAsync(string action, string title, string confirm)
     {
-        if (await Shell.ChooseFolderAsync(new(Text[title], Text[confirm], [])) is { FolderId: { } folder })
+        if (await Shell.ChooseFolderAsync(new(Text[title], Text[confirm], [], AccountId: MovingWithin)) is { FolderId: { } folder })
         {
             await ActAsync(new(action, FolderId: folder));
         }
@@ -131,7 +144,7 @@ public sealed partial class CommandBar : IDisposable
     private async Task MoveToNewAsync(string name)
     {
         namesFolder = false;
-        if (await Mail.CreateFolderAsync(null, name) is { } id)
+        if (await Mail.CreateFolderAsync(null, name, MovingWithin) is { } id)
         {
             await ActAsync(new("move", FolderId: id));
         }

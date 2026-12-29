@@ -108,15 +108,18 @@
             }
             else if (Current.Name == "rules")
             {
-                <RulesSettingsPage Draft="draft" DraftTaken="() => draft = null" OpenPage="OpenPageAsync" />
+                <AccountSelect Items="Accounts.WithRules" Selected="Filters.AccountId" Changed="SelectRulesAsync" />
+                <RulesSettingsPage @key="Filters.AccountId" Draft="draft" DraftTaken="() => draft = null" OpenPage="OpenPageAsync" />
             }
             else if (Current.Name == "replies")
             {
-                <AutomaticRepliesSettingsPage />
+                <AccountSelect Items="Accounts.WithRules" Selected="Filters.AccountId" Changed="SelectRulesAsync" />
+                <AutomaticRepliesSettingsPage @key="Filters.AccountId" />
             }
             else if (Current.Name == "forwarding")
             {
-                <ForwardingSettingsPage />
+                <AccountSelect Items="Accounts.WithRules" Selected="Filters.AccountId" Changed="SelectRulesAsync" />
+                <ForwardingSettingsPage @key="Filters.AccountId" />
             }
             else
             {

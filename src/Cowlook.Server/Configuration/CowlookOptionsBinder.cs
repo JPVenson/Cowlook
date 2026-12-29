@@ -21,6 +21,7 @@ internal sealed partial class CowlookOptionsBinder(
     public CowlookOptions Bind()
     {
         var hosting = ReadHosting();
+        var (own, linkable) = ReadBackEnds(hosting.PublicUrl.Host);
         var options = new CowlookOptions(
             hosting,
             ReadSession(),
@@ -28,7 +29,7 @@ internal sealed partial class CowlookOptionsBinder(
                 ForDevelopment("Cowlook:Broker:Address", key => reader.Url(key, new("http://cowlook-broker:8081")))
                     ?? new("http://cowlook-broker:8081"),
                 reader.Secret("Cowlook:Broker:TokenFile", $"{rootDirectory}/secrets/broker.token")!),
-            ReadBackEnd(hosting.PublicUrl.Host),
+            own,
             ReadStorage(),
             ReadKeyRing(),
             ReadRetention(),
@@ -48,7 +49,10 @@ internal sealed partial class CowlookOptionsBinder(
                 reader.List("Cowlook:Diagnostics:ProtocolTrace:Accounts", ConfigurationReader.ParseAddress, maximum: 5) ?? []),
             new UpdateOptions(
                 reader.Boolean("Cowlook:Updates:Check", true),
-                reader.Image("Cowlook:Updates:Image", BuildInfo.Image)));
+                reader.Image("Cowlook:Updates:Image", BuildInfo.Image)))
+        {
+            LinkableServers = linkable
+        };
         UnknownKeys.Report(configuration, reader, _skippedSections);
         return options;
     }
@@ -158,27 +162,27 @@ internal sealed partial class CowlookOptionsBinder(
         return retention;
     }
 
-    private BackEndOptions? ReadBackEnd(string publicHost)
+    /// <summary>The one people sign in to, and those they may add accounts of.</summary>
+    private (BackEndOptions? Own, IReadOnlyList<BackEndOptions> Linkable) ReadBackEnds(string publicHost)
     {
         const string section = "Cowlook:BackEnds";
-        var ids = configuration.GetSection(section).GetChildren().Select(child => child.Key).ToArray();
-        if (ids.Length == 0 && !isDevelopment)
-        {
-            reader.Report("CFG300", section, "one back end is required");
-        }
-        else if (ids.Length > 1)
-        {
-            reader.Report("CFG300", section, "this release works with one back end");
-        }
-
-        if (ids.Length == 0 && isDevelopment)
-        {
-            // The mail server of scripts/dev-services.sh.
-            return ReadPlainBackEnd($"{section}:development", "development", imapPort: 1143, smtpPort: 3025, sievePort: 14190);
-        }
 
         // All of them are read, so that every mistake is reported.
-        return ids.Select(id => ReadBackEnd($"{section}:{id}", id, publicHost)).ToArray().FirstOrDefault();
+        var servers = configuration.GetSection(section).GetChildren().Select(child => child.Key).Select(id => (Id: id, Options: ReadBackEnd($"{section}:{id}", id, publicHost))).ToArray();
+        var others = servers.Where(server => server.Options is not { IsLinkable: true }).ToArray();
+        if (others.Length == 0 && !isDevelopment)
+        {
+            reader.Report("CFG300", section, "one back end to sign in with is required");
+        }
+        else if (others.Length > 1)
+        {
+            reader.Report("CFG300", section, "this release works with one back end to sign in with; others need type \"imap\" and Linkable");
+        }
+
+        // The mail server of scripts/dev-services.sh.
+        var own = others.Length == 0 && isDevelopment ? ReadPlainBackEnd($"{section}:development", "development", imapPort: 1143, smtpPort: 3025, sievePort: 14190)
+            : others.Select(server => server.Options).FirstOrDefault();
+        return (own, [.. servers.Select(server => server.Options).OfType<BackEndOptions>().Where(server => server.IsLinkable)]);
     }
 
     private BackEndOptions? ReadBackEnd(string section, string id, string publicHost)
@@ -189,6 +193,11 @@ internal sealed partial class CowlookOptionsBinder(
         }
 
         var type = reader.Text($"{section}:Type", fallback: null, isRequired: true);
+        if (type == "imap" && reader.Boolean($"{section}:Linkable", false))
+        {
+            return ReadLinkableBackEnd(section, id);
+        }
+
         if (type == "imap" && isDevelopment)
         {
             return ReadPlainBackEnd(section, id, imapPort: 143, smtpPort: 25, sievePort: 4190);
@@ -198,7 +207,8 @@ internal sealed partial class CowlookOptionsBinder(
         {
             var release = type switch { "imap" => "R2", "graph" => "R3", _ => null };
             reader.Report(release is null ? "CFG204" : "CFG302", $"{section}:Type",
-                release is null ? "must be mailcow" : $"back-end type \"{type}\" needs release {release}");
+                release is null ? "must be mailcow or imap" : type == "imap" ? "signing in with a back end of type \"imap\" needs release R2; with Linkable people can add accounts of it"
+                    : $"back-end type \"{type}\" needs release {release}");
 
             // Its other keys follow the rules of that type, which this build does not know.
             _skippedSections.Add($"{section}:");
@@ -230,10 +240,45 @@ internal sealed partial class CowlookOptionsBinder(
                 reader.Boolean($"{section}:Identities:AllowFreeFormFrom", true),
                 reader.Choice($"{section}:Identities:WhenServerDoesNotEnforce", "Refuse", "Refuse", "Allow") == "Allow",
                 reader.Boolean($"{section}:Identities:SenderHeader", false)),
-            ReadFilters(section, hostname, 4190))
+            ReadFilters(section, hostname, 4190, TransportSecurity.StartTls))
         {
             Dav = ReadDav(section, new($"https://{hostname}/SOGo/dav/"), isSogo: true)
         };
+    }
+
+    /// <summary>A mail server of somebody else. People add accounts of it to theirs (WP-504).</summary>
+    private BackEndOptions ReadLinkableBackEnd(string section, string id)
+    {
+        var hostname = reader.Host($"{section}:Hostname", fallback: null);
+        if (hostname is null && (reader.Find($"{section}:Imap:Host") is null || reader.Find($"{section}:Smtp:Host") is null))
+        {
+            reader.Report("CFG203", $"{section}:Hostname", "is required unless Imap:Host and Smtp:Host are there");
+        }
+
+        // Whoever names both hosts needs no third.
+        hostname ??= reader.Find($"{section}:Imap:Host")?.Value ?? Placeholder.Host;
+        string[] choices = isDevelopment ? ["Tls", "StartTls", "None"] : ["Tls", "StartTls"];
+        var imap = ReadForeignEndpoint($"{section}:Imap", hostname, "Tls", [.. choices.Where(choice => choice != "StartTls")], _ => 993);
+        var smtp = ReadForeignEndpoint($"{section}:Smtp", hostname, "StartTls", choices, security => security == TransportSecurity.Tls ? 465 : 587);
+        var sieve = reader.Find($"{section}:Sieve:Host") is null ? null : ReadForeignEndpoint($"{section}:Sieve", hostname, "StartTls", [.. choices.Where(choice => choice != "Tls")], _ => 4190);
+        return new(id, "imap", reader.Text($"{section}:DisplayName", id, maxLength: 64)!, hostname, new Uri($"https://{hostname}/"),
+            AllowedUsers: null, reader.FilePath($"{section}:Tls:TrustAnchorFile", fallback: null), new("", new("", ""), new("", ""), id),
+            new(imap, MaxConnections: 0), smtp,
+            new IdentityOptions(
+                reader.Boolean($"{section}:Identities:AllowFreeFormFrom", true),
+                reader.Choice($"{section}:Identities:WhenServerDoesNotEnforce", "Refuse", "Refuse", "Allow") == "Allow",
+                reader.Boolean($"{section}:Identities:SenderHeader", false)),
+            new(sieve, reader.List($"{section}:Rules:AllowedRedirectDomains", ConfigurationReader.ParseDomain)))
+        {
+            IsLinkable = true
+        };
+    }
+
+    private EndpointOptions ReadForeignEndpoint(string section, string hostname, string security, string[] choices, Func<TransportSecurity, int> portOf)
+    {
+        var chosen = Enum.Parse<TransportSecurity>(reader.Choice($"{section}:Security", security, choices));
+        var host = reader.Host($"{section}:Host", hostname)!;
+        return new(host, reader.Integer($"{section}:Port", portOf(chosen), 1, 65535)) { Security = chosen, ServerName = host };
     }
 
     /// <summary>A mail server without TLS and without mailcow, for Development only (WP-108).</summary>
@@ -242,10 +287,10 @@ internal sealed partial class CowlookOptionsBinder(
         var hostname = reader.Host($"{section}:Hostname", "localhost")!;
         return new(id, "imap", reader.Text($"{section}:DisplayName", id, maxLength: 64)!, hostname, new Uri($"http://{hostname}/"),
             AllowedUsers: null, TrustAnchorFile: null, new("", new("", ""), new("", ""), id),
-            new(ReadEndpoint($"{section}:Imap", hostname, imapPort), reader.Integer($"{section}:Imap:MaxConnections", 400, 1, 100_000)),
-            ReadEndpoint($"{section}:Smtp", hostname, smtpPort),
+            new(ReadEndpoint($"{section}:Imap", hostname, imapPort, TransportSecurity.None), reader.Integer($"{section}:Imap:MaxConnections", 400, 1, 100_000)),
+            ReadEndpoint($"{section}:Smtp", hostname, smtpPort, TransportSecurity.None),
             new(AllowFreeFormFrom: true, AllowUnenforcedSenders: false, AddSenderHeader: false),
-            ReadFilters(section, hostname, sievePort))
+            ReadFilters(section, hostname, sievePort, TransportSecurity.None))
         {
             Dav = ReadDav(section, new($"http://{hostname}:5232/"), isSogo: false)
         };
@@ -270,12 +315,12 @@ internal sealed partial class CowlookOptionsBinder(
         return new(url, isSogo, reader.Integer($"{section}:Dav:MaxConcurrentRequests", 4, 1, 20));
     }
 
-    private FilterOptions ReadFilters(string section, string hostname, int port) => new(
-        ReadEndpoint($"{section}:Sieve", hostname, port),
+    private FilterOptions ReadFilters(string section, string hostname, int port, TransportSecurity security) => new(
+        ReadEndpoint($"{section}:Sieve", hostname, port, security),
         reader.List($"{section}:Rules:AllowedRedirectDomains", ConfigurationReader.ParseDomain));
 
-    private EndpointOptions ReadEndpoint(string section, string hostname, int port) =>
-        new(reader.Host($"{section}:Host", hostname)!, reader.Integer($"{section}:Port", port, 1, 65535));
+    private EndpointOptions ReadEndpoint(string section, string hostname, int port, TransportSecurity security = TransportSecurity.Tls) =>
+        new(reader.Host($"{section}:Host", hostname)!, reader.Integer($"{section}:Port", port, 1, 65535)) { Security = security };
 
     /// <summary>Reads a key that must not exist anywhere else, because it weakens a protection.</summary>
     private T? ForDevelopment<T>(string key, Func<string, T> read)

@@ -1,0 +1,12 @@
+@if (Items.Count > 1)
+{
+    <label class="cl-account-select">
+        <span>@Text["Accounts.which"]</span>
+        <select data-cl-field="account" value="@Selected" @onchange="args => Changed.InvokeAsync(Guid.Parse((string)args.Value!))">
+            @foreach (var account in Items)
+            {
+                <option value="@account.Id" selected="@(account.Id == Selected)">@account.Address</option>
+            }
+        </select>
+    </label>
+}

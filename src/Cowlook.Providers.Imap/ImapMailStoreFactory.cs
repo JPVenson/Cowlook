@@ -4,9 +4,9 @@ using Cowlook.Core.Mail;
 
 namespace Cowlook.Providers.Imap;
 
-internal sealed class ImapMailStoreFactory(BackEndOptions backEnd, IProtocolTrace? trace = null) : IMailStoreFactory
+internal sealed class ImapMailStoreFactory(MailServers servers, IProtocolTrace? trace = null) : IMailStoreFactory
 {
-    private readonly ServerConnector _connector = new(backEnd);
+    private readonly ServerConnectors _connectors = new(servers);
 
-    public IMailStore Create() => new ImapMailStore(_connector, backEnd.Imap.Endpoint, trace);
+    public IMailStore Create() => new ImapMailStore(_connectors, trace);
 }

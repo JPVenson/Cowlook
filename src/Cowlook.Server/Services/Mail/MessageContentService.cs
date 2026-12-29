@@ -17,7 +17,7 @@ internal sealed class MessageContentService(
     IMessageRepository messages, ITrustedSenderRepository trusted, IMessageListService lists, IMailboxEngine engine, MessageCache cache, RenderPool renderer,
     IMessageReader reader, RemoteImageAddress remoteImages, IFolderRepository folders,
     HostingOptions hosting, ContentOptions content, ComposeFiles files,
-    BackEndOptions backEnd, RemoteImageClient outbound, ReceiptFinder receipts, MessageOpener opener, MessageKeys brought) : IMessageContentService
+    IAccountRepository accounts, MailServers servers, RemoteImageClient outbound, ReceiptFinder receipts, MessageOpener opener, MessageKeys brought) : IMessageContentService
 {
     private const long MaxArchive = 1L << 30;
     private const int MaxText = 1024 * 1024;
@@ -56,7 +56,7 @@ internal sealed class MessageContentService(
         return new(detail,
             Describe(rendered, isShown) with
             {
-                IsTrustedSender = isTrusted, IsForged = ListHeaders.IsForged(headers, backEnd.Hostname), Unsubscribe = ListHeaders.ReadUnsubscribe(headers),
+                IsTrustedSender = isTrusted, IsForged = ListHeaders.IsForged(headers, await FindServerNameAsync(scope, detail.Summary.AccountId, cancellationToken)), Unsubscribe = ListHeaders.ReadUnsubscribe(headers),
                 Receipt = await receipts.FindAsync(scope, detail, headers, cancellationToken),
                 Protection = protection
             },
@@ -183,9 +183,15 @@ internal sealed class MessageContentService(
 
     public async Task<MessageHeaders> GetHeadersAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
     {
+        var detail = await lists.FindAsync(scope, id, cancellationToken) ?? throw new ResourceNotFoundException("message");
         await using var raw = await OpenAsync(scope, id, cancellationToken);
-        return new(await RawHeaders.ReadTextAsync(raw, cancellationToken), ListHeaders.ReadAuthentication(await RawHeaders.ReadAsync(raw, cancellationToken), backEnd.Hostname));
+        return new(await RawHeaders.ReadTextAsync(raw, cancellationToken),
+            ListHeaders.ReadAuthentication(await RawHeaders.ReadAsync(raw, cancellationToken), await FindServerNameAsync(scope, detail.Summary.AccountId, cancellationToken)));
     }
+
+    /// <summary>Only what the server of the mailbox itself has noted about a message counts.</summary>
+    private async Task<string> FindServerNameAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken) =>
+        (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == accountId) is { } account && servers.Find(account.BackEndId) is { } server ? server.Hostname : "";
 
     public async Task<AttachmentText> GetTextAsync(PrincipalScope scope, Guid id, string partId, CancellationToken cancellationToken)
     {

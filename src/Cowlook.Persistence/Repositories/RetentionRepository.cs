@@ -11,10 +11,10 @@ internal sealed class RetentionRepository(CowlookDbContext database, DataScope d
     private const int BatchSize = 5000;
 
     public async Task<IReadOnlyList<AccountScope>> ListUnusedAsync(
-        DateTimeOffset signedInBefore, string backEndId, DateTimeOffset removedBefore, CancellationToken cancellationToken) =>
+        DateTimeOffset signedInBefore, IReadOnlyCollection<string> backEndIds, DateTimeOffset removedBefore, CancellationToken cancellationToken) =>
         await database.Accounts.Unscoped("accounts nobody uses any more")
             .Where(account => database.Principals.Any(principal => principal.Id == account.PrincipalId
-                && (principal.LastSignInAt ?? principal.CreatedAt) < (account.BackEndId == backEndId ? signedInBefore : removedBefore)))
+                && (principal.LastSignInAt ?? principal.CreatedAt) < (backEndIds.Contains(account.BackEndId) ? signedInBefore : removedBefore)))
             .Where(account => !database.Sessions.Any(session => session.PrincipalId == account.PrincipalId && session.EndedAt == null))
             .Where(account => database.Folders.Any(folder => folder.AccountId == account.Id) || database.ThreadRefs.Any(thread => thread.AccountId == account.Id)
                 || database.People.Any(person => person.PrincipalId == account.PrincipalId))

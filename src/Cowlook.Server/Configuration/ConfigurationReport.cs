@@ -36,13 +36,19 @@ internal static class ConfigurationReport
         {
             output.WriteLine($"Back end {backEnd.Id} [{backEnd.Type}] {backEnd.WebUrl}");
             output.WriteLine($"  imap {backEnd.Imap.Endpoint.Host}:{backEnd.Imap.Endpoint.Port}, at most {backEnd.Imap.MaxConnections} connections"
-                + $" | smtp {backEnd.Smtp.Host}:{backEnd.Smtp.Port}"
-                + $" | sieve {backEnd.Filters.Endpoint.Host}:{backEnd.Filters.Endpoint.Port}");
+                + $" | smtp {backEnd.Smtp.Host}:{backEnd.Smtp.Port}{(backEnd.Filters.Endpoint is { } own ? $" | sieve {own.Host}:{own.Port}" : "")}");
             output.WriteLine($"  redirect address to register: {hosting.PublicUrl}auth/oauth/{backEnd.Id}/callback");
         }
         else
         {
             output.WriteLine("Back end: none, development preview");
+        }
+
+        foreach (var server in options.LinkableServers)
+        {
+            output.WriteLine($"Accounts can be added of {server.Id} [{server.DisplayName}]");
+            output.WriteLine($"  imap {server.Imap.Endpoint.Host}:{server.Imap.Endpoint.Port} | smtp {server.Smtp.Host}:{server.Smtp.Port} ({server.Smtp.Security})"
+                + $" | {(server.Filters.Endpoint is { } sieve ? $"sieve {sieve.Host}:{sieve.Port}" : "no rules")}");
         }
 
         output.WriteLine($"Version check: {(!options.Updates.IsEnabled ? "off" : options.Updates.Image is { } image ? $"daily at {image}" : "off, because this build names no image")}");
@@ -75,7 +81,9 @@ internal static class ConfigurationReport
     [
         .. options.Security.AllowInsecureCookies ? ["Security:AllowInsecureCookies"] : Array.Empty<string>(),
         .. options.Security.ReportOnlyContentPolicy ? ["Security:Csp:ReportOnly"] : Array.Empty<string>(),
-        .. options.BackEnd?.Identities.AllowUnenforcedSenders == true ? ["Identities:WhenServerDoesNotEnforce"] : Array.Empty<string>()
+        .. options.BackEnd?.Identities.AllowUnenforcedSenders == true ? ["Identities:WhenServerDoesNotEnforce"] : Array.Empty<string>(),
+        .. options.LinkableServers.Where(server => server.Identities.AllowUnenforcedSenders).Select(server => $"BackEnds:{server.Id}:Identities:WhenServerDoesNotEnforce"),
+        .. options.LinkableServers.Where(server => server.Imap.Endpoint.Security == TransportSecurity.None || server.Smtp.Security == TransportSecurity.None).Select(server => $"BackEnds:{server.Id}:Security")
     ];
 
     /// <summary>Tells whether two installations, or two starts, have the same settings.</summary>

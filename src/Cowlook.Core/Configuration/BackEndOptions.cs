@@ -1,6 +1,6 @@
 namespace Cowlook.Core.Configuration;
 
-/// <summary>The mailcow server this installation works with.</summary>
+/// <summary>A mail server this installation works with.</summary>
 /// <param name="Id">Permanent. Accounts refer to it, and it is part of the OAuth2 redirect address.</param>
 /// <param name="Hostname">Base of all endpoints, and the name the certificate must carry.</param>
 /// <param name="AllowedUsers">Addresses and domains that may use cowlook, or null for every mailbox.</param>
@@ -19,8 +19,11 @@ public sealed record BackEndOptions(
     IdentityOptions Identities,
     FilterOptions Filters)
 {
-    /// <summary>False only for the plain mail server of the development environment, which speaks no TLS either.</summary>
+    /// <summary>False for the mail server of the development environment and for servers of added accounts.</summary>
     public bool IsMailcow => Type == "mailcow";
+
+    /// <summary>Nobody signs in to cowlook with it. People add accounts of it to theirs, for mail only.</summary>
+    public bool IsLinkable { get; init; }
 
     /// <summary>Calendars, tasks and address books. Without a word about it, those of the SOGo that comes with mailcow.</summary>
     public DavEndpointOptions Dav { get; init; } = new(new($"https://{Hostname}/SOGo/dav/"), IsSogo: true, MaxConcurrentRequests: 4);

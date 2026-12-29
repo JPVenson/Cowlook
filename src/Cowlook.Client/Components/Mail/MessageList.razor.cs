@@ -21,7 +21,8 @@ public sealed partial class MessageList : IAsyncDisposable
     private const int MostAttached = 50;
 
     [Inject] private IMailService Mail { get; set; } = default!;
-    [Inject] private ISessionService Session { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
+    [Inject] private IFilterService Rules { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private ISelectionService Selection { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;
@@ -225,7 +226,8 @@ public sealed partial class MessageList : IAsyncDisposable
 
     /// <summary>A message of a conversation is often in another folder, such as an own answer.</summary>
     private string? PlaceOf(MessageSummary message) =>
-        message.FolderId != Mail.Folder?.Id && Mail.Folders.FirstOrDefault(folder => folder.Id == message.FolderId) is { } folder ? Text.FolderName(folder) : null;
+        message.FolderId == Mail.Folder?.Id || Mail.Folders.FirstOrDefault(folder => folder.Id == message.FolderId) is not { } folder ? null
+        : folder.AccountId != Mail.Folder?.AccountId && Accounts.Find(folder.AccountId) is { } account ? $"{Text.FolderName(folder)} · {account.Address}" : Text.FolderName(folder);
 
     private void HandleGroupKey(KeyboardEventArgs args, string group, bool isOpen)
     {
@@ -277,7 +279,7 @@ public sealed partial class MessageList : IAsyncDisposable
             new("mail.move", $"{Text["MoveTo"]}…", () => ChooseFolderAsync(row, "move", "MoveTo", "Move"), "move"),
             new("mail.copy", $"{Text["CopyTo"]}…", () => ChooseFolderAsync(row, "copy", "CopyTo", "Copy"), IsDisabled: isMany && Selection.IsWholeList),
             Mail.Folder?.Role == "junk" ? new("mail.notJunk", Text["NotJunk"], () => ActAsync(row, new("markNotJunk")), "inbox") : new("mail.junk", Text["MarkJunk"], () => ActAsync(row, new("markJunk")), "junk"),
-            .. isMany ? Array.Empty<MenuItem>() : [new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(message), "filter", IsDisabled: message.From is null, StartsGroup: true)]
+            .. isMany ? Array.Empty<MenuItem>() : [new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(message), "filter", IsDisabled: message.From is null || !Accounts.HasRules(message.AccountId), StartsGroup: true)]
         ]);
     }
 
@@ -309,7 +311,7 @@ public sealed partial class MessageList : IAsyncDisposable
 
     private async Task ChooseFolderAsync(MessageRow row, string action, string title, string confirm)
     {
-        if (await Shell.ChooseFolderAsync(new(Text[title], Text[confirm], [])) is { FolderId: { } folder })
+        if (await Shell.ChooseFolderAsync(new(Text[title], Text[confirm], [], AccountId: row.Message.AccountId)) is { FolderId: { } folder })
         {
             await ActAsync(row, new(action, FolderId: folder));
         }

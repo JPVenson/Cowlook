@@ -82,7 +82,7 @@ internal static class ConnectionCheck
             await using var scope = provider.CreateAsyncScope();
             var startup = scope.ServiceProvider.GetRequiredService<IDatabaseStartup>();
             var (applied, newest) = await startup.GetSchemaAsync(limit.Token);
-            var others = applied == newest && provider.GetService<BackEndOptions>() is { } backEnd ? await startup.ListOtherBackEndsAsync(backEnd.Id, limit.Token) : [];
+            var others = applied == newest && provider.GetService<MailServers>() is { } servers ? await startup.ListOtherBackEndsAsync(servers.Ids, limit.Token) : [];
             return
             [
                 .. others.Select(other => new ServiceProbe(Database, "", DescribeOther(other.BackEndId, other.Accounts), ProbeFailure.OtherBackEnd)),

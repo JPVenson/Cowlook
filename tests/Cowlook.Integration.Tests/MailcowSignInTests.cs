@@ -222,18 +222,30 @@ public sealed class MailcowSignInTests(CowlookServer server) : IAsyncLifetime
         var file = Path.Combine(server.DirectoryOf(_database), "data", "cache", "messages", $"{account.AccountId.Value:N}", $"{Guid.NewGuid():N}.eml");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         await File.WriteAllTextAsync(file, "Private", _token);
+
+        // Nobody can use a mailbox any more that was added to one that is gone.
+        var added = new AccountDto(Core.Identifiers.AccountId.New(), account.PrincipalId, "partner", "imap", "me", "me@partner.example", null, IsPrimary: false, _clock.GetUtcNow());
+        await _host.Services.InScopeAsync(new Core.Identifiers.PrincipalScope(account.PrincipalId), async services =>
+        {
+            await using var transaction = await services.GetRequiredService<IUnitOfWork>().BeginAsync(_token);
+            services.GetRequiredService<IAccountRepository>().Add(added);
+            services.GetRequiredService<IChangeScopeRepository>().Add(added.Scope);
+            services.GetRequiredService<IAccountCredentialRepository>().Add(new(added.Scope, "entered-one", [42], _clock.GetUtcNow()));
+            await transaction.CommitAsync(_token);
+        });
         _mailcow.Mailboxes.Remove(Alice);
         _clock.Advance(TimeSpan.FromHours(1));
         await SynchronizeAsync();
 
         // The job in the background was told about it and begins at once.
-        for (var attempt = 0; attempt < 100 && (await AuditAsync()).All(line => line.Name != AuditEvents.DataPurged); attempt++)
+        for (var attempt = 0; attempt < 100 && (await AuditAsync()).Count(line => line.Name == AuditEvents.DataPurged) < 2; attempt++)
         {
             await Task.Delay(100, _token);
         }
 
         Assert.False(File.Exists(file));
-        Assert.Contains(await AuditAsync(), line => (line.Name, line.Reason) == (AuditEvents.DataPurged, AccountCleaner.MailboxGone));
+        Assert.Equal([account.AccountId.Value, added.Id.Value], (await AuditAsync()).Where(line => (line.Name, line.Reason) == (AuditEvents.DataPurged, AccountCleaner.MailboxGone)).Select(line => line.AccountId!.Value));
+        Assert.Empty(await ReadAsync(database => database.AccountCredentials.Unscoped("a test looks at everything").ToListAsync(_token)));
         Assert.Single(await ReadAsync(database => database.Principals.Unscoped("a test looks at everything").ToListAsync(_token)));
     }
 

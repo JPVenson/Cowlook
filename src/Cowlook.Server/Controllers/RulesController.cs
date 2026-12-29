@@ -16,7 +16,7 @@ public sealed class RulesController(IMailboxFilterService filters, IRuleMatchSer
     /// <param name="refresh">Ask the mail server first, instead of answering with what it said last.</param>
     [HttpGet(Routes.Rules)]
     [Problems(ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused,
-        ProblemCodes.PermissionDenied)]
+        ProblemCodes.PermissionDenied, ProblemCodes.UnsupportedByAccount)]
     public async Task<RuleSetDocument> GetAsync(Guid accountId, [FromQuery] bool refresh, CancellationToken cancellationToken) =>
         WithEtag(await filters.GetRulesAsync(Scope, accountId, refresh, cancellationToken));
 
@@ -36,14 +36,14 @@ public sealed class RulesController(IMailboxFilterService filters, IRuleMatchSer
     /// <param name="which"><c>active</c> for the filter that runs now, <c>previous</c> for the one from before cowlook.</param>
     [HttpGet(Routes.RuleScript)]
     [Problems(ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused,
-        ProblemCodes.PermissionDenied)]
+        ProblemCodes.PermissionDenied, ProblemCodes.UnsupportedByAccount)]
     public Task<RuleScript> GetScriptAsync(
         Guid accountId, [FromQuery, AllowedValues("active", "previous")] string which = "active", CancellationToken cancellationToken = default) =>
         filters.GetScriptAsync(Scope, accountId, which == "previous", cancellationToken);
 
     /// <summary>Counts the mail that is already there and a rule applies to. It changes nothing.</summary>
     [HttpPost(Routes.RuleMatches), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), TakesBody]
-    [Problems(ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused, ProblemCodes.PermissionDenied)]
+    [Problems(ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused, ProblemCodes.PermissionDenied, ProblemCodes.UnsupportedByAccount)]
     public Task<RuleMatches> FindMatchesAsync(Guid accountId, [FromBody] RuleMatchRequest request, CancellationToken cancellationToken) =>
         matches.FindAsync(Scope, accountId, request, cancellationToken);
 
@@ -59,7 +59,7 @@ public sealed class RulesController(IMailboxFilterService filters, IRuleMatchSer
     /// <summary>Activates the filter from before cowlook again. cowlook's rules are kept.</summary>
     [HttpPost(Routes.RuleRelease), EnableRateLimiting(RateLimits.Write), AcceptsIfMatch(IsRequired = true)]
     [Problems(ProblemCodes.BadRequest, ProblemCodes.NotFound, ProblemCodes.PreconditionRequired, ProblemCodes.StateMismatch,
-        ProblemCodes.RulesForeignScript, ProblemCodes.PermissionDenied, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+        ProblemCodes.RulesForeignScript, ProblemCodes.PermissionDenied, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused, ProblemCodes.UnsupportedByAccount)]
     public async Task<ActionResult<RuleSetDocument>> ReleaseAsync(Guid accountId, CancellationToken cancellationToken) =>
         TryReadIfMatch(out var etag, out var problem)
             ? WithEtag(await filters.ReleaseAsync(Scope, accountId, etag, Client, cancellationToken))

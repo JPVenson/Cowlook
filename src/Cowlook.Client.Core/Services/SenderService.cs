@@ -29,16 +29,18 @@ public sealed class SenderService(ISenderRepository repository, ClientSession se
         }
     }
 
-    public bool IsKnown(string address) => Find(address) is { Origin: "system" or "listed" };
+    public bool IsKnown(string address, Guid accountId) => Find(address, accountId) is { Origin: "system" or "listed" } identity && identity.AccountId == accountId;
 
-    public Identity? Find(string address) => Options.Identities.FirstOrDefault(identity => identity.Address.Equals(address, StringComparison.OrdinalIgnoreCase));
+    public Identity? Find(string address, Guid? accountId = null) => Options.Identities.Where(identity => identity.Address.Equals(address, StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(identity => identity.AccountId == accountId).FirstOrDefault();
 
-    public Identity? FindProfile(string address) => Options.Identities.Where(identity => identity.Origin is "system" or "user" && SenderPatterns.Covers(identity.Address, address))
+    public Identity? FindProfile(string address, Guid accountId) => Options.Identities
+        .Where(identity => identity.AccountId == accountId && identity.Origin is "system" or "user" && SenderPatterns.Covers(identity.Address, address))
         .MinBy(identity => identity.Address == "*" ? 2 : SenderPatterns.IsPattern(identity.Address) ? 1 : 0);
 
-    public string? FindSignature(string address, bool isReply)
+    public string? FindSignature(string address, Guid accountId, bool isReply)
     {
-        var identity = FindProfile(address) ?? Options.Identities.FirstOrDefault(identity => identity.IsDefault);
+        var identity = FindProfile(address, accountId) ?? Options.Identities.FirstOrDefault(identity => identity.AccountId == accountId && identity.IsDefault);
         var id = isReply ? identity?.SignatureForReply : identity?.SignatureForNew;
         return Options.Signatures.FirstOrDefault(signature => signature.Id == id)?.Html;
     }

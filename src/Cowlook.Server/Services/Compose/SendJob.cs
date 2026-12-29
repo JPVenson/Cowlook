@@ -15,7 +15,7 @@ namespace Cowlook.Server.Services.Compose;
 /// </summary>
 internal sealed partial class SendJob(
     IOutboxRepository outbox, IDraftRepository drafts, IIdentityRepository identities, IAccountRepository accounts, IPeopleRepository people, IBackEndCredentialProvider credentials, IMailTransport transport, RefusedCredentials refusals, IMailboxEngine engine, MessageBuilder builder, SentCopies copies, DraftCopier copier, ComposeFiles files,
-    IAuditRepository audit, IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher, TimeProvider clock, ILogger<SendJob> logger)
+    IAuditRepository audit, IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher, IServiceScopeFactory scopes, TimeProvider clock, ILogger<SendJob> logger)
 {
     private static readonly TimeSpan[] Pauses =
         [TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(30), TimeSpan.FromHours(1)];
@@ -46,7 +46,7 @@ internal sealed partial class SendJob(
             return;
         }
 
-        if (!await refusals.MayTryAsync(account, credential.GrantId, CancellationToken.None))
+        if (!await refusals.MayTryAsync(account, credential, CancellationToken.None))
         {
             // Either the access has just ended, and the next attempt finds no credential, or nobody can tell yet.
             await StoreAsync(account, item with { State = SendStates.Waiting, Attempts = item.Attempts + 1, NextAttemptAt = clock.GetUtcNow() + PauseAfter(item.Attempts + 1), Problem = ProblemCodes.ProviderUnreachable },
@@ -117,7 +117,7 @@ internal sealed partial class SendJob(
                 await StoreAsync(account, item with { State = SendStates.Unknown, NextAttemptAt = null, Detail = result.Reply }, SendStates.Running);
                 break;
             case SubmissionOutcome.CredentialRefused:
-                refusals.Note(credential.GrantId);
+                refusals.Note(credential);
                 await PostponeAsync(account, item with { DataStartedAt = null }, ProblemCodes.ProviderUnreachable, result.Reply);
                 break;
             default:
@@ -224,6 +224,7 @@ internal sealed partial class SendJob(
         if (draft is not null)
         {
             copier.Discard(account, draft);
+            await MarkElsewhereAsync(account, draft);
         }
 
         if (item.Warnings.Count == 0)
@@ -233,6 +234,39 @@ internal sealed partial class SendJob(
 
         await publisher.PublishAsync(account, [StateTypes.Outbox, StateTypes.Draft, StateTypes.Identity], null, null, CancellationToken.None);
         engine.RequestSync(account);
+    }
+
+    /// <summary>
+    /// Somebody can answer a message of one account from another. The mark belongs to the first one, which this job does not see.
+    /// </summary>
+    private async Task MarkElsewhereAsync(AccountScope account, DraftDto draft)
+    {
+        if (draft.SourceId is not { } source)
+        {
+            return;
+        }
+
+        await using var services = scopes.CreateAsyncScope();
+        var scope = new PrincipalScope(account.PrincipalId);
+        services.ServiceProvider.GetRequiredService<DataScope>().Bind(scope);
+        if (await services.ServiceProvider.GetRequiredService<IMessageRepository>().ListTargetsAsync(scope, [source], CancellationToken.None) is not [var target] || target.Account == account)
+        {
+            return;
+        }
+
+        try
+        {
+            await engine.RunAsync(target.Account, JobPriority.Command, async (store, _) =>
+            {
+                await MarkSourceAsync(store, target, draft.Mode == "forward" ? new(IsForwarded: true) : new(IsAnswered: true));
+                return true;
+            }, CancellationToken.None);
+            engine.RequestSync(target.Account);
+        }
+        catch (Exception exception) when (exception is BackEndUnavailableException or BackEndRefusedException or CredentialRefusedException)
+        {
+            LogMark(exception.Message);
+        }
     }
 
     /// <summary>The mark of the message that was answered is worth nothing compared to the message that has left.</summary>

@@ -137,4 +137,33 @@
   <data name="Keys.LookUpHint" xml:space="preserve"><value>cowlook fragt bei der Maildomain dieser Person nach dem Schlüssel. Die Domain erfährt, dass jemand fragt.</value></data>
   <data name="Keys.Form.lookUp" xml:space="preserve"><value>Schlüssel suchen</value></data>
   <data name="Keys.Do.lookUp" xml:space="preserve"><value>Suchen</value></data>
+  <data name="Accounts.which" xml:space="preserve"><value>Konto</value></data>
+  <data name="Accounts.title" xml:space="preserve"><value>Weitere Postfächer</value></data>
+  <data name="Accounts.lede" xml:space="preserve"><value>Postfächer, die Sie anderswo haben, stehen in der Ordnerliste unter Ihrem eigenen. Kalender und Kontakte bleiben die Ihres eigenen Postfachs.</value></data>
+  <data name="Accounts.new" xml:space="preserve"><value>Postfach hinzufügen</value></data>
+  <data name="Accounts.server" xml:space="preserve"><value>Mailserver</value></data>
+  <data name="Accounts.address" xml:space="preserve"><value>E-Mail-Adresse</value></data>
+  <data name="Accounts.password" xml:space="preserve"><value>Passwort</value></data>
+  <data name="Accounts.password.change" xml:space="preserve"><value>Passwort…</value></data>
+  <data name="Accounts.userName" xml:space="preserve"><value>Benutzername</value></data>
+  <data name="Accounts.userName.hint" xml:space="preserve"><value>Falls es nicht die Adresse ist</value></data>
+  <data name="Accounts.stored" xml:space="preserve"><value>Das Passwort wird verschlüsselt auf diesem Server gespeichert, damit E-Mails auch ankommen und abgehen, während Sie abgemeldet sind. Falls Ihr Anbieter App-Passwörter anbietet, nehmen Sie eines davon.</value></data>
+  <data name="Accounts.checking" xml:space="preserve"><value>Wird geprüft…</value></data>
+  <data name="Accounts.add" xml:space="preserve"><value>Hinzufügen</value></data>
+  <data name="Accounts.remove.question" xml:space="preserve"><value>{0} aus cowlook entfernen?</value></data>
+  <data name="Accounts.remove.hint" xml:space="preserve"><value>Das Postfach selbst und alles darin bleibt, wie es ist. Entwürfe, die es nur hier gibt, und E-Mails, die noch nicht abgegangen sind, werden gelöscht.</value></data>
+  <data name="Accounts.state.password" xml:space="preserve"><value>Der Mailserver nimmt das Passwort nicht mehr an.</value></data>
+  <data name="Accounts.state.unavailable" xml:space="preserve"><value>Der Mailserver antwortet im Moment nicht.</value></data>
+  <data name="Accounts.state.gone" xml:space="preserve"><value>Ihr Administrator bietet diesen Mailserver nicht mehr an.</value></data>
+  <data name="Accounts.fix" xml:space="preserve"><value>Passwort neu eingeben</value></data>
+  <data name="Accounts.toggle" xml:space="preserve"><value>Ordner von {0} ein- oder ausblenden</value></data>
+  <data name="Accounts.newFolder" xml:space="preserve"><value>Neuer Ordner in {0}</value></data>
+  <data name="Accounts.moveElsewhere" xml:space="preserve"><value>E-Mails lassen sich nur innerhalb eines Postfachs verschieben.</value></data>
+  <data name="Accounts.problem.password" xml:space="preserve"><value>Der Mailserver nimmt diese Adresse mit diesem Passwort nicht an. Viele Anbieter verlangen hier ein App-Passwort.</value></data>
+  <data name="Accounts.problem.known" xml:space="preserve"><value>Dieses Postfach ist schon hier.</value></data>
+  <data name="Accounts.problem.unreachable" xml:space="preserve"><value>Der Mailserver antwortet nicht. Versuchen Sie es später noch einmal.</value></data>
+  <data name="Accounts.problem.address" xml:space="preserve"><value>Das Passwort stimmt, aber der Mailserver lässt Sie nicht mit dieser Adresse senden.</value></data>
+  <data name="Accounts.problem.many" xml:space="preserve"><value>Mehr Postfächer sind nicht möglich.</value></data>
+  <data name="Accounts.problem.wait" xml:space="preserve"><value>Das Passwort war zu oft falsch. Warten Sie eine Viertelstunde, damit der Mailserver nicht alle hier aussperrt.</value></data>
+  <data name="Accounts.problem.invalid" xml:space="preserve"><value>Das ist keine E-Mail-Adresse.</value></data>
 </root>

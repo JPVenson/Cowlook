@@ -1,5 +1,6 @@
 <section class="cl-settings-page">
     <h1>@Text["SettingsStorage"]</h1>
+    <AccountSelect Items="Accounts.Accounts" Selected="account" Changed="ShowAsync" />
     @if (storage is { } known)
     {
         @if (known.UsedBytes is { } used)

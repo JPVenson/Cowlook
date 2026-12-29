@@ -27,8 +27,8 @@ public sealed class OperatorCommandTests(CowlookServer server)
             // Somebody gives the back end another id and is told what that means.
             await using var scope = before.Services.CreateAsyncScope();
             var startup = scope.ServiceProvider.GetRequiredService<IDatabaseStartup>();
-            Assert.Equal([("mailcow", 2)], await startup.ListOtherBackEndsAsync("mail", _token));
-            Assert.Empty(await startup.ListOtherBackEndsAsync("mailcow", _token));
+            Assert.Equal([("mailcow", 2)], await startup.ListOtherBackEndsAsync(["mail"], _token));
+            Assert.Empty(await startup.ListOtherBackEndsAsync(["mail", "mailcow"], _token));
         }
 
         using var cowlook = new OperatorProcess(server, database, root);

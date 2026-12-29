@@ -54,7 +54,7 @@ if (arguments.StoreCommand is { } storeCommand)
 builder.Services.AddCowlookServices(options, builder.Environment.IsDevelopment());
 var backEnd = options.BackEnd!; // The configuration is refused without one.
 builder.Services.AddCowlookApi(backEnd.IsMailcow);
-builder.Services.AddMail(options, backEnd);
+builder.Services.AddMail(options, new(backEnd, options.LinkableServers));
 builder.Services.AddGroupware(options, backEnd);
 if (arguments.IsProbing)
 {
@@ -75,7 +75,7 @@ await using (var scope = app.Services.CreateAsyncScope())
         return ExitCodes.Unavailable;
     }
 
-    foreach (var (id, accounts) in await database.ListOtherBackEndsAsync(backEnd.Id, app.Lifetime.ApplicationStopping))
+    foreach (var (id, accounts) in await database.ListOtherBackEndsAsync(app.Services.GetRequiredService<MailServers>().Ids, app.Lifetime.ApplicationStopping))
     {
         ConfigurationLog.WriteOtherBackEnd(app.Logger, ConnectionCheck.DescribeOther(id, accounts));
     }

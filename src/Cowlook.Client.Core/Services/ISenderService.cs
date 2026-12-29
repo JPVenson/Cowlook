@@ -23,16 +23,17 @@ public interface ISenderService
     Task ReloadAsync();
 
     /// <summary>Whether an address needs no question to the mail server.</summary>
-    bool IsKnown(string address);
+    bool IsKnown(string address, Guid accountId);
 
     /// <summary>The identity for an address, or null for a typed one.</summary>
-    Identity? Find(string address);
+    /// <param name="accountId">Is looked at first, because somebody may use the same address in two accounts.</param>
+    Identity? Find(string address, Guid? accountId = null);
 
     /// <summary>What applies to messages from an address: the sender with this address or the closest pattern, or null.</summary>
-    Identity? FindProfile(string address);
+    Identity? FindProfile(string address, Guid accountId);
 
     /// <summary>The signature for a message from an address, or null.</summary>
-    string? FindSignature(string address, bool isReply);
+    string? FindSignature(string address, Guid accountId, bool isReply);
 
     Task<SenderVerdict> CheckAsync(Guid accountId, string address, bool isAgain = false);
 

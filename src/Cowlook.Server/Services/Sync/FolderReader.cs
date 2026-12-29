@@ -82,7 +82,10 @@ internal sealed class FolderReader(AccountScope scope)
         {
             var cursor = folder.Cursor;
             step = await _trouble.RunAsync(path, cursor is null ? FirstPage : StepSize, (size, isPassingOver) => store.ReadChangesAsync(path, cursor, size, cancellationToken, isPassingOver));
-            folder = await ApplyAsync(services, folder, step, step.HasMore ? null : token, isFirst, cancellationToken);
+
+            // What is gone can only be found once all messages are known. Until then the folder is looked at again and again.
+            var isOpen = step.HasMore || (!step.TellsRemovals && !step.Cursor.IsComplete);
+            folder = await ApplyAsync(services, folder, step, isOpen ? null : token, isFirst, cancellationToken);
         }
         while (step.HasMore);
         await CompareAsync(store, services, folder, step, cancellationToken);
@@ -125,10 +128,11 @@ internal sealed class FolderReader(AccountScope scope)
 
         var messages = services.GetRequiredService<IMessageRepository>();
         var known = await messages.ListMarksAsync(scope, folder.Id, cancellationToken);
-        if (known.Count + _trouble.CountUnreadable(folder.Path) == last.Total)
+        if (last.TellsMarks && known.Count + _trouble.CountUnreadable(folder.Path) == last.Total)
         {
             return;
         }
+
 
         var actual = (await store.ReadMarksAsync(folder.Path, cursor, cancellationToken)).ToDictionary(item => item.Uid);
         var missing = new Queue<long>(actual.Keys.Except(known.Select(item => item.Uid)).Where(uid => !_trouble.IsUnreadable(folder.Path, uid)).OrderDescending());
@@ -154,10 +158,18 @@ internal sealed class FolderReader(AccountScope scope)
             fetched.AddRange(found);
         }
 
-        var step = new FolderStep(cursor, IsReset: false, fetched, [.. actual.Values],
+        var step = new FolderStep(cursor, IsReset: false, fetched, [.. known.Where(item => actual.TryGetValue(item.Uid, out var now) && !IsSame(item.Marks, now.Marks)).Select(item => actual[item.Uid])],
             [.. known.Select(item => item.Uid).Where(uid => !actual.ContainsKey(uid))], actual.Count);
+        if (step is { Messages.Count: 0, Marks.Count: 0, Removed.Count: 0 } && last.Total == step.Total)
+        {
+            return;
+        }
+
         await ApplyAsync(services, folder, step, syncedToken: null, isFirst: true, cancellationToken);
     }
+
+    private static bool IsSame(MessageMarks left, MessageMarks right) =>
+        left with { Keywords = right.Keywords } == right && left.Keywords.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(right.Keywords);
 
     private async Task<FolderDto> ApplyAsync(IServiceProvider services, FolderDto folder, FolderStep step, string? syncedToken, bool isFirst,
         CancellationToken cancellationToken, string stateType = StateTypes.Message)

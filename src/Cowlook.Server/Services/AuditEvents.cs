@@ -10,6 +10,12 @@ internal static class AuditEvents
     public const string AppPasswordReleased = "app-password.released";
     public const string AppPasswordEnded = "app-password.ended";
 
+    /// <summary>Somebody has added a mailbox of another server, or changed something about it. The reason is the id of the server.</summary>
+    public const string AccountLinked = "account.linked";
+    public const string AccountUnlinked = "account.unlinked";
+    public const string AccountPasswordChanged = "account.password-changed";
+    public const string AccountPasswordRefused = "account.password-refused";
+
     /// <summary>A message has left from an address that is not the mailbox's own. The reason is the address.</summary>
     public const string SendAccepted = "send.accepted";
     public const string SendUnknown = "send.unknown";

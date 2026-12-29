@@ -20,7 +20,7 @@ internal sealed class FolderRepository(CowlookDbContext database) : IFolderRepos
     {
         var ids = accountIds.Select(id => id.Value).ToArray();
         return await InScope(scope).Where(row => ids.Contains(row.AccountId))
-            .OrderBy(row => row.Container!.Account!.SortOrder).ThenBy(row => row.AccountId)
+            .OrderByDescending(row => row.Container!.Account!.IsPrimary).ThenBy(row => row.Container!.Account!.SortOrder).ThenBy(row => row.Container!.Account!.CreatedAt).ThenBy(row => row.AccountId)
             .ThenBy(row => row.IsShared).ThenBy(row => row.Container!.Role == null)
             .ThenBy(row => row.Container!.Position == null).ThenBy(row => row.Container!.Position)
             .ThenBy(row => row.Container!.SortOrder).ThenBy(row => row.Name)

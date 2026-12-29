@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229073743_AddDraftProtection";
+    public override string LastMigrationId => "20261229093108_AddAccountCredentials";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,36 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.AccountCredentialEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("GrantId")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("grant_id")
+                    .UseCollation("C");
+
+                b.Property<byte[]>("ProtectedSecret")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("protected_secret");
+
+                b.Property<DateTimeOffset?>("RefusedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("refused_at");
+
+                b.HasKey("AccountId");
+
+                b.ToTable("account_credential", "core");
+            });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.AccountEntity", b =>
             {
@@ -1953,6 +1983,17 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_user_settings_size", "octet_length(\"values\"::text) <= 65536");
                     });
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.AccountCredentialEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.AccountEntity", b =>

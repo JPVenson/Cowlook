@@ -9,7 +9,7 @@ internal sealed class AccountRepository(CowlookDbContext database) : IAccountRep
 {
     public async Task<IReadOnlyList<AccountDto>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
         await database.Accounts.Where(row => row.PrincipalId == scope.PrincipalId.Value)
-            .OrderBy(row => row.SortOrder).ThenBy(row => row.Address)
+            .OrderByDescending(row => row.IsPrimary).ThenBy(row => row.SortOrder).ThenBy(row => row.CreatedAt)
             .Select(row => new AccountDto(new AccountId(row.Id), new PrincipalId(row.PrincipalId), row.BackEndId,
                 row.BackEndType, row.Subject, row.Address, row.DisplayName, row.IsPrimary, row.CreatedAt))
             .ToArrayAsync(cancellationToken);
@@ -32,4 +32,7 @@ internal sealed class AccountRepository(CowlookDbContext database) : IAccountRep
         IsPrimary = account.IsPrimary,
         CreatedAt = account.CreatedAt
     });
+
+    public Task DeleteAsync(AccountScope scope, CancellationToken cancellationToken) =>
+        database.Accounts.Where(row => row.Id == scope.AccountId.Value && row.PrincipalId == scope.PrincipalId.Value).ExecuteDeleteAsync(cancellationToken);
 }

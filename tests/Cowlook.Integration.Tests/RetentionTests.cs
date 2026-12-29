@@ -69,6 +69,43 @@ public sealed class RetentionTests(CowlookServer server) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_password_of_an_added_mailbox_is_forgotten_when_its_owner_stays_away()
+    {
+        var user = await TestUser.SignInAsync(_host);
+        var request = new AccountLinkRequest(Guid.CreateVersion7(), "partner", $"{Guid.NewGuid():N}@example.test", MailServer.Password);
+        using (var browser = user.OpenBrowser(_host))
+        using (var response = await browser.PostAsJsonAsync("api/v1/accounts", request, CowlookJsonContext.Default.AccountLinkRequest, _token))
+        {
+            response.EnsureSuccessStatusCode();
+        }
+
+        // It has something in the cache, or nobody would look at it.
+        for (var attempt = 0; attempt < 100 && await CountPasswordsAsync(folders: true) == 0; attempt++)
+        {
+            await Task.Delay(100, _token);
+        }
+
+        _clock.Advance(TimeSpan.FromDays(29));
+        await RunAsync();
+        Assert.Equal(1, await CountPasswordsAsync());
+        _clock.Advance(TimeSpan.FromDays(1) + TimeSpan.FromSeconds(1));
+        await RunAsync();
+        Assert.Equal(0, await CountPasswordsAsync());
+
+        // The mailbox itself is still in the list, and asks for its password.
+        var back = await SignInAsync(user);
+        using var again = back.OpenBrowser(_host);
+        var added = (await again.GetFromJsonAsync("api/v1/accounts", CowlookJsonContext.Default.AccountListResponse, _token))!.Items.Single(account => !account.IsPrimary);
+        Assert.Equal((request.Id, "attentionRequired", "credential-missing"), (added.Id, added.Connection.State, added.Connection.Reason));
+
+        Task<int> CountPasswordsAsync(bool folders = false) => _host.Services.InScopeAsync(user.Scope, services =>
+        {
+            var database = services.GetRequiredService<CowlookDbContext>();
+            return folders ? database.Folders.CountAsync(folder => folder.AccountId == request.Id, _token) : database.AccountCredentials.CountAsync(_token);
+        });
+    }
+
+    [Fact]
     public async Task A_person_who_is_removed_leaves_no_row_and_no_file()
     {
         var user = await TestUser.SignInAsync(_host, MailServer.Letter("First"));

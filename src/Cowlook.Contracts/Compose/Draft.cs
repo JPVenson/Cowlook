@@ -39,5 +39,5 @@ public sealed record Draft(
     bool Encrypts = false)
 {
     /// <summary>Everything the person can change, for saving it with a change. Written once, so that no part of it is lost on the way.</summary>
-    public DraftContent ToContent() => new(From, To, Cc, Bcc, Subject, Html, Importance, IsPlainText, RequestsReceipt, Signs, Encrypts);
+    public DraftContent ToContent() => new(From, To, Cc, Bcc, Subject, Html, Importance, IsPlainText, RequestsReceipt, Signs, Encrypts, AccountId);
 }

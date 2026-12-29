@@ -99,7 +99,7 @@ public sealed class ForeignInputTests
             await using var session = new SmtpSession(new Script(Encoding.UTF8.GetBytes(text)), trace: null);
             try
             {
-                await session.OpenAsync(new("me", "secret-password", "grant"), "localhost", TestContext.Current.CancellationToken);
+                await session.OpenAsync(new("me", "secret-password", "grant", "test"), "localhost", TestContext.Current.CancellationToken);
                 var reply = await session.MailFromAsync("a@b.test", 5, TestContext.Current.CancellationToken);
                 Assert.True(reply.Display.Length <= 300 && !reply.Display.Any(char.IsControl));
             }

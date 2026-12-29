@@ -33,14 +33,15 @@ internal sealed partial class DraftService(
         if (seed.MessageId is not { } messageId)
         {
             var proposal = seed.Proposal is { } wanted ? await invitations.ProposeAsync(scope, wanted, cancellationToken) : null;
-            var account = proposal?.Account ?? (await accounts.ListAsync(scope, cancellationToken)).First(account => account.IsPrimary).Scope;
+            var account = proposal?.Account ?? await ChooseAccountAsync(scope, seed, cancellationToken);
             var sender = options.Identities.FirstOrDefault(identity => identity.AccountId == account.AccountId.Value && identity.IsDefault) ?? options.Identities[0];
 
             // The organiser knows the person by the address that was invited.
             sender = proposal is null || proposal.Attendee.Equals(sender.Address, StringComparison.OrdinalIgnoreCase) ? sender
                 : options.Identities.FirstOrDefault(identity => identity.Address.Equals(proposal.Attendee, StringComparison.OrdinalIgnoreCase)) ?? sender with { Address = proposal.Attendee };
             var signature = options.Signatures.FirstOrDefault(signature => signature.Id == sender.SignatureForNew)?.Html;
-            var (attached, subject) = await AttachMessagesAsync(scope, seed.AttachedMessageIds ?? [], cancellationToken);
+            var (messagesToAttach, subject) = await AttachMessagesAsync(scope, seed.AttachedMessageIds ?? [], cancellationToken);
+            var attached = await BringAlongAsync(scope, account.AccountId, messagesToAttach, cancellationToken);
             return await AddAsync(account, "new", null, null, [], new(sender.DisplayName, sender.Address),
                 proposal is not null ? [proposal.Organizer] : [.. (seed.To ?? []).Select(address => new RemoteAddress(address.Name, address.Address))], [], seed.Subject ?? subject,
                 (string.IsNullOrWhiteSpace(seed.Text) ? "" : plain.ToHtml(seed.Text)) + (signature is null ? EmptyLine : $"{EmptyLine}{EmptyLine}{Mark(signature, seed)}"), 0, attached, null, null, cancellationToken, isPlainText: seed.IsPlainText, proposal: proposal?.Text, signs: seed.Signs);
@@ -82,6 +83,11 @@ internal sealed partial class DraftService(
             UpdatedAt = clock.GetUtcNow()
         };
         var account = new AccountScope(scope.PrincipalId, draft.AccountId);
+        if (content.AccountId is { } wanted && wanted != draft.AccountId.Value)
+        {
+            return await MoveAsync(account, await FindAccountAsync(scope, wanted, cancellationToken), draft, changed, cancellationToken);
+        }
+
         if (await StoreAsync(account, change => drafts.UpdateAsync(account, changed, draft.Revision, expectedLock: null, change, cancellationToken), cancellationToken))
         {
             return ToContract(changed);
@@ -90,6 +96,97 @@ internal sealed partial class DraftService(
         RefuseIfLocked(await RequireAsync(scope, id, cancellationToken));
         return null;
     }
+
+    /// <summary>
+    /// The message leaves from another account now. The draft and its files belong to one account each, so they are made anew there, and the
+    /// copy in the old mailbox goes.
+    /// </summary>
+    /// <returns>Null if somebody else has changed the draft meanwhile.</returns>
+    private async Task<Draft?> MoveAsync(AccountScope from, AccountScope to, DraftDto before, DraftDto changed, CancellationToken cancellationToken)
+    {
+        var scope = new PrincipalScope(from.PrincipalId);
+        var attachments = await BringAlongAsync(scope, to.AccountId, changed.Attachments, cancellationToken);
+        var moved = changed with { AccountId = to.AccountId, Copy = null, Attachments = attachments };
+        var isMoved = false;
+        try
+        {
+            foreach (var attachment in before.Attachments.Where(attachment => attachment.SourceId is null))
+            {
+                await using var source = ComposeFiles.Open(files.PathOfAttachment(from.AccountId, attachment.Id));
+                await using var target = ComposeFiles.Create(files.PathOfAttachment(to.AccountId, attachment.Id));
+                await source.CopyToAsync(target, cancellationToken);
+            }
+
+            await using (var transaction = await unitOfWork.BeginAsync(cancellationToken))
+            {
+                // Always in the same order, so that two moves in opposite directions do not wait for each other.
+                var change = 0L;
+                foreach (var account in new[] { from, to }.OrderBy(account => account.AccountId.Value))
+                {
+                    var next = await changes.AdvanceAsync(account, StateTypes.Draft, cancellationToken);
+                    change = account == to ? next : change;
+                }
+
+                if (await drafts.FindAsync(scope, before.Id, cancellationToken) is not { LockedBy: null } now || now.Revision != before.Revision || now.AccountId != before.AccountId)
+                {
+                    return null;
+                }
+
+                await drafts.DeleteAsync(from, before.Id, cancellationToken);
+                drafts.Add(to, moved, change);
+                await transaction.CommitAsync(cancellationToken);
+                isMoved = true;
+            }
+        }
+        catch (FileNotFoundException)
+        {
+            throw new RequestRefusedException(ProblemCodes.AttachmentUnavailable);
+        }
+        finally
+        {
+            if (!isMoved)
+            {
+                copier.DeleteFiles(moved);
+            }
+        }
+
+        copier.Discard(from, before);
+        await publisher.PublishAsync(from, [StateTypes.Draft], null, null, cancellationToken);
+        await publisher.PublishAsync(to, [StateTypes.Draft], null, null, cancellationToken);
+        return ToContract(moved);
+    }
+
+    /// <summary>
+    /// Files that are still parts of messages of another account. The worker that sends sees one account only, so they are copied.
+    /// </summary>
+    private async Task<IReadOnlyList<DraftAttachmentDto>> BringAlongAsync(PrincipalScope scope, AccountId account, IReadOnlyList<DraftAttachmentDto> attachments, CancellationToken cancellationToken)
+    {
+        MessageId[] sources = [.. attachments.Select(attachment => attachment.SourceId).OfType<MessageId>().Distinct()];
+        var foreign = sources.Length == 0 ? [] : (await messages.ListAsync(scope, sources, cancellationToken)).Where(message => message.AccountId != account).Select(message => message.Id).ToHashSet();
+        if (foreign.Count == 0)
+        {
+            return attachments;
+        }
+
+        var kept = (await KeepFilesAsync(scope, new(scope.PrincipalId, account), [.. attachments.Where(attachment => attachment.SourceId is { } source && foreign.Contains(source))], cancellationToken))
+            .ToDictionary(attachment => attachment.Id);
+        return [.. attachments.Select(attachment => kept.GetValueOrDefault(attachment.Id) ?? attachment)];
+    }
+
+    private async Task<AccountScope> ChooseAccountAsync(PrincipalScope scope, DraftSeed seed, CancellationToken cancellationToken)
+    {
+        if (seed.AccountId is { } wanted)
+        {
+            return await FindAccountAsync(scope, wanted, cancellationToken);
+        }
+
+        var known = await accounts.ListAsync(scope, cancellationToken);
+        return seed.AttachedMessageIds is [var first, ..] && await messages.ListAsync(scope, [new(first)], cancellationToken) is [var message]
+            ? known.First(account => account.Id == message.AccountId).Scope : known.First(account => account.IsPrimary).Scope;
+    }
+
+    private async Task<AccountScope> FindAccountAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
+        (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == id)?.Scope ?? throw new ResourceNotFoundException("account");
 
     public async Task DeleteAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
     {
@@ -285,7 +382,7 @@ internal sealed partial class DraftService(
                 new DraftAttachmentDto(Guid.CreateVersion7(), attachment.Name, attachment.MediaType, attachment.Size, null, original.Message.Id, attachment.PartId)));
         }
 
-        attachments.AddRange((await AttachMessagesAsync(scope, seed.AttachedMessageIds ?? [], cancellationToken)).Files);
+        attachments.AddRange(await BringAlongAsync(scope, account.AccountId, (await AttachMessagesAsync(scope, seed.AttachedMessageIds ?? [], cancellationToken)).Files, cancellationToken));
         var signature = options.Signatures.FirstOrDefault(signature => signature.Id == profile.SignatureForReply)?.Html;
         var references = original.References.Append(original.InternetMessageId).OfType<string>().TakeLast(50).ToArray();
         return await AddAsync(account, mode, original.Message.Id, original.InternetMessageId, references, new(sender.DisplayName ?? profile.DisplayName, sender.Address), plan.To, plan.Cc, plan.Subject,

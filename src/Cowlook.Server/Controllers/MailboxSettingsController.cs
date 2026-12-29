@@ -11,7 +11,7 @@ namespace Cowlook.Server.Controllers;
 public sealed class MailboxSettingsController(IMailboxFilterService filters) : ApiControllerBase
 {
     [HttpGet(Routes.AutomaticReply)]
-    [Problems(ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused, ProblemCodes.PermissionDenied)]
+    [Problems(ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused, ProblemCodes.PermissionDenied, ProblemCodes.UnsupportedByAccount)]
     public async Task<AutomaticReplyDocument> GetAutomaticReplyAsync(Guid accountId, CancellationToken cancellationToken)
     {
         var document = await filters.GetAutomaticReplyAsync(Scope, accountId, cancellationToken);
@@ -38,7 +38,7 @@ public sealed class MailboxSettingsController(IMailboxFilterService filters) : A
     }
 
     [HttpGet(Routes.Forwarding)]
-    [Problems(ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused, ProblemCodes.PermissionDenied)]
+    [Problems(ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused, ProblemCodes.PermissionDenied, ProblemCodes.UnsupportedByAccount)]
     public async Task<ForwardingDocument> GetForwardingAsync(Guid accountId, CancellationToken cancellationToken)
     {
         var document = await filters.GetForwardingAsync(Scope, accountId, cancellationToken);

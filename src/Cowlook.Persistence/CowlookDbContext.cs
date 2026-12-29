@@ -35,6 +35,7 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
 
     public DbSet<PendingAuthorizationEntity> PendingAuthorizations => Set<PendingAuthorizationEntity>();
     public DbSet<AppPasswordEntity> AppPasswords => Set<AppPasswordEntity>();
+    public DbSet<AccountCredentialEntity> AccountCredentials => Set<AccountCredentialEntity>();
     public DbSet<AuditEventEntity> AuditEvents => Set<AuditEventEntity>();
 
     public DbSet<GroupwareAccountEntity> GroupwareAccounts => Set<GroupwareAccountEntity>();
@@ -82,6 +83,7 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
         modelBuilder.Entity<SnoozeEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<PersonEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
         modelBuilder.Entity<AppPasswordEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<AccountCredentialEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<RuleVersionEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<FolderEntity>().HasQueryFilter(row => row.Container!.Account!.PrincipalId == Owner);
         modelBuilder.Entity<GroupwareAccountEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);

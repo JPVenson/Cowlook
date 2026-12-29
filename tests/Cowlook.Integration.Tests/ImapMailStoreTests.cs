@@ -86,6 +86,41 @@ public sealed class ImapMailStoreTests(CowlookServer server)
         Assert.Equal([uids[0], uids[2], uids[2] + 1], (await store.ReadMarksAsync("INBOX", third.Cursor, _token)).Select(item => item.Uid));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_server_that_tells_less_is_asked_for_more(bool hasChangeNumbers)
+    {
+        using var modest = new ModestServer(() => Mail.Imap, [.. ModestServer.Usual.Where(ability => !hasChangeNumbers || ability != "CONDSTORE")]);
+        var uids = await Mail.DeliverAsync(_me, "INBOX", MailServer.Letter("one"), MailServer.Letter("two"), MailServer.Letter("three"));
+        await using var store = await Mail.ConnectAsync(_me, modest.Endpoint);
+        var before = (await store.ListFoldersAsync(_token)).ToDictionary(folder => folder.Path);
+        Assert.Equal((3, 3, FolderRoles.Inbox), (before["INBOX"].Total, before["INBOX"].Unread, before["INBOX"].SpecialUse));
+        var first = await store.ReadChangesAsync("INBOX", null, 50, _token);
+        Assert.Equal(("Hello", 3, true), (first.Messages[0].Preview, first.Messages.Count, first.Cursor.IsComplete));
+
+        using (var other = await Mail.OpenAsync(_me))
+        {
+            await other.Inbox!.OpenAsync(FolderAccess.ReadWrite, _token);
+            await other.Inbox.StoreAsync(new UniqueId(uids[0]), new StoreFlagsRequest(StoreAction.Add, MessageFlags.Seen), _token);
+            await other.Inbox.StoreAsync(new UniqueId(uids[1]), new StoreFlagsRequest(StoreAction.Add, MessageFlags.Deleted), _token);
+            await other.Inbox.ExpungeAsync([new(uids[1])], _token);
+        }
+
+        await Mail.DeliverAsync(_me, "INBOX", MailServer.Letter("four"));
+        Assert.NotEqual(before["INBOX"].ChangeToken, (await store.ListFoldersAsync(_token)).Single(folder => folder.Path == "INBOX").ChangeToken);
+        var second = await store.ReadChangesAsync("INBOX", first.Cursor, 50, _token);
+        Assert.Equal("four", Assert.Single(second.Messages).Subject);
+        Assert.Equal((false, hasChangeNumbers, 3), (second.TellsRemovals, second.TellsMarks, second.Total));
+        Assert.Equal(hasChangeNumbers ? [uids[0]] : Array.Empty<long>(), second.Marks.Select(item => item.Uid));
+
+        // Moving works in several steps then, and the new place is found by looking.
+        await store.MoveAsync(new("INBOX", second.Cursor.UidValidity, [uids[0]]), "Archive", _token);
+        Assert.Equal((2, 1), (await Mail.CountAsync(_me, "INBOX"), await Mail.CountAsync(_me, "Archive")));
+        await store.DeleteAsync(new("INBOX", second.Cursor.UidValidity, [uids[2]]), _token);
+        Assert.Equal(1, await Mail.CountAsync(_me, "INBOX"));
+    }
+
     [Fact]
     public async Task Many_arrivals_come_in_steps_and_none_is_lost()
     {
@@ -275,11 +310,15 @@ public sealed class ImapMailStoreTests(CowlookServer server)
     [Fact]
     public async Task Refused_and_unreachable_are_different_answers()
     {
-        await using var refused = new ImapMailStoreFactory(Mail.BackEnd).Create();
-        await Assert.ThrowsAsync<CredentialRefusedException>(() => refused.ConnectAsync(new BackEndCredential(_me, "wrong", "test"), _token));
+        await using var refused = Mail.Open();
+        await Assert.ThrowsAsync<CredentialRefusedException>(() => refused.ConnectAsync(new BackEndCredential(_me, "wrong", "test", "mail"), _token));
         Assert.False(refused.IsConnected);
-        await using var unreachable = new ImapMailStoreFactory(Mail.BackEnd with { Imap = new(new("127.0.0.1", 1), 1) }).Create();
-        await Assert.ThrowsAsync<BackEndUnavailableException>(() => unreachable.ConnectAsync(new BackEndCredential(_me, "x", "test"), _token));
+        await using var unreachable = Mail.Open(new("127.0.0.1", 1));
+        await Assert.ThrowsAsync<BackEndUnavailableException>(() => unreachable.ConnectAsync(new BackEndCredential(_me, "x", "test", "mail"), _token));
+
+        // A password belongs to one server. Without that one it goes nowhere.
+        await using var gone = Mail.Open();
+        await Assert.ThrowsAsync<BackEndUnavailableException>(() => gone.ConnectAsync(new BackEndCredential(_me, MailServer.Password, "test", "another"), _token));
         await Assert.ThrowsAsync<BackEndUnavailableException>(() => unreachable.ListFoldersAsync(_token));
     }
 

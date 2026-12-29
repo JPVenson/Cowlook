@@ -20,6 +20,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;
     [Inject] private IFilterService Filters { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private ITaskService Tasks { get; set; } = default!;
@@ -82,8 +83,8 @@ public sealed partial class MessageCard : IAsyncDisposable
         new("mail.message.forwardAttached", Text["ForwardAttached"], () => Compose.InvokeAsync(new("new", AttachedMessageIds: [Message.Id])), "forward"),
         new("mail.message.task", Text["Todo.FromMail"], CreateTaskAsync, "tasks", IsDisabled: taskState == "Working"),
         new("mail.message.event", Text["Calendar.FromMail"], CreateEventAsync, "calendar"),
-        new("mail.message.block", Text["BlockSender"], BlockAsync, "block", IsDisabled: Message.From is null, StartsGroup: true),
-        new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(Message), "filter", IsDisabled: Message.From is null),
+        new("mail.message.block", Text["BlockSender"], BlockAsync, "block", IsDisabled: Message.From is null || !Accounts.HasRules(Message.AccountId), StartsGroup: true),
+        new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(Message), "filter", IsDisabled: Message.From is null || !Accounts.HasRules(Message.AccountId)),
         new("mail.message.window", Text["OpenInWindow"], OpenWindowAsync, "window", StartsGroup: true),
         new("mail.message.print", Text["Print"], PrintAsync, "print", IsDisabled: Body is null),
         new("mail.message.text", Text["ShowAsText"], () => Reading.ReloadBodyAsync(Message.Id, asText: true)),
@@ -135,6 +136,7 @@ public sealed partial class MessageCard : IAsyncDisposable
         var address = Message.From!.Address;
         if (await Shell.ConfirmAsync(Text.Format("BlockQuestion", address), Text["BlockHint"], Text["Block"]))
         {
+            Filters.SelectAccount(Message.AccountId);
             if (await Filters.BlockSenderAsync(address, Text["BlockedSenders"]))
             {
                 await Mail.ApplyToMessagesAsync([Message], new("markJunk"));

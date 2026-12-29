@@ -31,6 +31,11 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
 
     internal FakeSubmission Submission { get; } = new();
 
+    /// <summary>The mail server people may add accounts of. It has the same mailboxes but tells less about them, and sends by itself.</summary>
+    internal ModestServer PartnerMail { get; } = new(() => MailServer.Current.Imap, ModestServer.Usual);
+
+    internal FakeSubmission PartnerSubmission { get; } = new(maxSize: 10_000_000);
+
     public DavServer Calendars { get; } = new();
 
     public CowlookServer()
@@ -86,6 +91,8 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         await _postgres.DisposeAsync();
         await Mail.DisposeAsync();
         Submission.Dispose();
+        PartnerMail.Dispose();
+        PartnerSubmission.Dispose();
         await Calendars.DisposeAsync();
         Directory.Delete(_root, recursive: true);
     }
@@ -105,7 +112,9 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         ("Cowlook:Hosting:PublicUrl", "https://mail.example"),
         ("Cowlook:BackEnds:mailcow:Type", "mailcow"),
         ("Cowlook:BackEnds:mailcow:Hostname", "mailcow.example"),
-        ("Cowlook:BackEnds:mailcow:OAuth2:ClientId", "client")
+        ("Cowlook:BackEnds:mailcow:OAuth2:ClientId", "client"),
+        ("Cowlook:BackEnds:partner:Imap:Security", "Tls"),
+        ("Cowlook:BackEnds:partner:Smtp:Security", "Tls")
     ];
 
     /// <summary>Where another server keeps its files. Whoever cleans up looks at everything there.</summary>
@@ -166,6 +175,14 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("Cowlook:BackEnds:mailcow:Sieve:Port", $"{Mail.Sieve.Port}");
         builder.UseSetting("Cowlook:BackEnds:mailcow:Dav:BaseUrl", Calendars.BaseUrl.AbsoluteUri);
         builder.UseSetting("Cowlook:BackEnds:mailcow:Dav:MaxConcurrentRequests", "20");
+        builder.UseSetting("Cowlook:BackEnds:partner:Type", "imap");
+        builder.UseSetting("Cowlook:BackEnds:partner:Linkable", "true");
+        builder.UseSetting("Cowlook:BackEnds:partner:DisplayName", "Partner Mail");
+        builder.UseSetting("Cowlook:BackEnds:partner:Hostname", "127.0.0.1");
+        builder.UseSetting("Cowlook:BackEnds:partner:Imap:Port", $"{PartnerMail.Endpoint.Port}");
+        builder.UseSetting("Cowlook:BackEnds:partner:Imap:Security", "None");
+        builder.UseSetting("Cowlook:BackEnds:partner:Smtp:Port", $"{PartnerSubmission.Port}");
+        builder.UseSetting("Cowlook:BackEnds:partner:Smtp:Security", "None");
         builder.ConfigureTestServices(services =>
         {
             services.ConfigureDbContext<CowlookDbContext>(options => options.AddInterceptors(new OwnerConditionInterceptor()));

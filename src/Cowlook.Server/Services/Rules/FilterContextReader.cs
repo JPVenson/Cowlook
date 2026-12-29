@@ -9,7 +9,7 @@ namespace Cowlook.Server.Services.Rules;
 
 /// <summary>Collects what a filter depends on besides the rules: folders, own addresses and the operator's policy.</summary>
 internal sealed partial class FilterContextReader(
-    IFolderRepository folders, IAppPasswordRepository passwords, IBroker broker, BackEndOptions backEnd, TimeProvider clock,
+    IFolderRepository folders, IAppPasswordRepository passwords, IBroker broker, MailServers servers, TimeProvider clock,
     ILogger<FilterContextReader> logger)
 {
     private static readonly TimeSpan AddressesAge = TimeSpan.FromMinutes(10);
@@ -30,7 +30,7 @@ internal sealed partial class FilterContextReader(
             OwnAddresses = filter.Addresses ?? new([account.Address], []),
             MailboxAddress = account.Address,
             Sender = new(account.Address, account.DisplayName ?? filter.DisplayName),
-            RedirectPolicy = new(backEnd.Filters.AllowedRedirectDomains)
+            RedirectPolicy = new(servers.Find(account.BackEndId)?.Filters.AllowedRedirectDomains)
         };
     }
 
@@ -45,6 +45,13 @@ internal sealed partial class FilterContextReader(
     private async Task ReadAddressesAsync(AccountDto account, AccountFilter filter, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
+        if (account.BackEndId != servers.Own.Id)
+        {
+            // Nobody but the person knows the other addresses of a mailbox elsewhere.
+            filter.Addresses ??= new([account.Address], [], null);
+            return;
+        }
+
         if ((filter.Addresses is not null && now - filter.AddressesReadAt < AddressesAge)
             || await passwords.FindAsync(account.Scope, cancellationToken) is not { } password)
         {
@@ -54,7 +61,7 @@ internal sealed partial class FilterContextReader(
         try
         {
             var details = await broker.GetMailboxAsync(password.GrantId, cancellationToken);
-            (filter.Addresses, filter.DisplayName) = (ToOwnAddresses(account, details, backEnd.IsMailcow ? "+" : null), details.DisplayName);
+            (filter.Addresses, filter.DisplayName) = (ToOwnAddresses(account, details, servers.Own.IsMailcow ? "+" : null), details.DisplayName);
             filter.AddressesReadAt = now;
         }
         catch (BrokerUnavailableException exception)

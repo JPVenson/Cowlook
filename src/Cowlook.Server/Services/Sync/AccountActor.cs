@@ -379,7 +379,7 @@ internal sealed partial class AccountActor : IAsyncDisposable
         services.GetRequiredService<DataScope>().Bind(new SystemScope(Scope));
         var credential = await services.GetRequiredService<IBackEndCredentialProvider>().FindAsync(Scope, _stop.Token)
             ?? throw new CredentialRefusedException("There is no app password for this account any more.");
-        if (!await _refusals.MayTryAsync(Scope, credential.GrantId, _stop.Token))
+        if (!await _refusals.MayTryAsync(Scope, credential, _stop.Token))
         {
             throw new CredentialRefusedException("The mail server has refused the app password, and nobody has confirmed it since.");
         }
@@ -395,8 +395,8 @@ internal sealed partial class AccountActor : IAsyncDisposable
             await store.DisposeAsync();
 
             // Asked at once, so that the sessions of somebody whose access has ended do not go on for minutes.
-            _refusals.Note(credential.GrantId);
-            await _refusals.MayTryAsync(Scope, credential.GrantId, _stop.Token);
+            _refusals.Note(credential);
+            await _refusals.MayTryAsync(Scope, credential, _stop.Token);
             throw;
         }
         catch

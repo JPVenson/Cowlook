@@ -4,7 +4,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace Cowlook.Server.Services.Compose;
 
-/// <summary>The size of the largest message the mail server takes. An administrator changes it once in years, so it is asked for once an hour.</summary>
+/// <summary>The size of the largest message a mail server takes. An administrator changes it once in years, so it is asked for once an hour.</summary>
 internal sealed class MessageLimit(IMailTransport transport, IMemoryCache cache)
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromHours(1);
@@ -16,9 +16,10 @@ internal sealed class MessageLimit(IMailTransport transport, IMemoryCache cache)
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(2);
 
     /// <returns>Bytes, or null if there is no limit or nobody knows it right now.</returns>
-    public async Task<long?> FindAsync(CancellationToken cancellationToken)
+    public async Task<long?> FindAsync(string backEndId, CancellationToken cancellationToken)
     {
-        if (cache.TryGetValue(typeof(MessageLimit), out long? known))
+        var key = (typeof(MessageLimit), backEndId);
+        if (cache.TryGetValue(key, out long? known))
         {
             return known;
         }
@@ -27,12 +28,12 @@ internal sealed class MessageLimit(IMailTransport transport, IMemoryCache cache)
         limit.CancelAfter(Patience);
         try
         {
-            var size = await transport.GetMaxSizeAsync(limit.Token);
-            return cache.Set(typeof(MessageLimit), size == 0 ? null : (long?)size, Lifetime);
+            var size = await transport.GetMaxSizeAsync(backEndId, limit.Token);
+            return cache.Set(key, size == 0 ? null : (long?)size, Lifetime);
         }
         catch (Exception exception) when (exception is BackEndUnavailableException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            return cache.Set(typeof(MessageLimit), (long?)null, Pause);
+            return cache.Set(key, (long?)null, Pause);
         }
     }
 }

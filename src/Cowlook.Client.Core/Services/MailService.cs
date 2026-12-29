@@ -359,12 +359,12 @@ public sealed class MailService : IMailService
         }
     }
 
-    public async Task<Guid?> CreateFolderAsync(Guid? parentId, string name)
+    public async Task<Guid?> CreateFolderAsync(Guid? parentId, string name, Guid? accountId = null)
     {
         Guid? id = null;
         await RunAsync(async cancellationToken =>
         {
-            var account = Folders.FirstOrDefault(folder => folder.Id == parentId)?.AccountId ?? Folders[0].AccountId;
+            var account = Folders.FirstOrDefault(folder => folder.Id == parentId)?.AccountId ?? accountId ?? Folder?.AccountId ?? Folders[0].AccountId;
             id = (await _repository.CreateFolderAsync(new(account, parentId, name), cancellationToken)).Id;
         });
         return id;
@@ -398,11 +398,11 @@ public sealed class MailService : IMailService
 
     public Task DeleteFolderAsync(Guid folderId) => RunAsync(cancellationToken => _repository.DeleteFolderAsync(folderId, Folders.FirstOrDefault(folder => folder.Id == folderId)?.ParentId, cancellationToken));
 
-    public async Task<MailboxStorage?> GetStorageAsync()
+    public async Task<MailboxStorage?> GetStorageAsync(Guid accountId)
     {
         try
         {
-            return Folders.FirstOrDefault(folder => !folder.IsShared) is { } own ? await _repository.GetStorageAsync(own.AccountId, _session.Lifetime) : null;
+            return await _repository.GetStorageAsync(accountId, _session.Lifetime);
         }
         catch (Exception exception) when (RequestFailure.Matches(exception))
         {

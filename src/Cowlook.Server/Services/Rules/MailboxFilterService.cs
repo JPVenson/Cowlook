@@ -10,7 +10,7 @@ namespace Cowlook.Server.Services.Rules;
 
 internal sealed partial class MailboxFilterService(
     IAccountRepository accounts, IRuleVersionRepository versions, IAuditRepository audit, IChangeScopeRepository changes, IUnitOfWork unitOfWork,
-    AccountFilters filters, FilterContextReader contexts, ChangePublisher publisher, BackEndOptions backEnd, TimeProvider clock,
+    AccountFilters filters, FilterContextReader contexts, ChangePublisher publisher, TimeProvider clock,
     ILogger<MailboxFilterService> logger) : IMailboxFilterService
 {
     private const string AnyVersion = "*";
@@ -90,7 +90,7 @@ internal sealed partial class MailboxFilterService(
     public async Task<ForwardingDocument> GetForwardingAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken)
     {
         var account = await FindAsync(scope, accountId, cancellationToken);
-        return FilterMapping.ToForwarding(await ReadAsync(account, refresh: false, cancellationToken), account.Id, backEnd.Filters);
+        return FilterMapping.ToForwarding(await ReadAsync(account, refresh: false, cancellationToken), account.Id, OptionsOf(account));
     }
 
     public async Task<ForwardingDocument> SetForwardingAsync(
@@ -100,19 +100,26 @@ internal sealed partial class MailboxFilterService(
         var change = new MailboxSettingsChange(Forwarding: new(update.Enabled, update.Addresses, update.KeepCopy));
         return FilterMapping.ToForwarding(await WriteAsync(account, client, ifMatch, view => view.ForwardingEtag, (filter, view, context) =>
             filter.Providers.MailboxSettings.ApplyAsync(change, view.Snapshot.Revision, context, cancellationToken), cancellationToken),
-            account.Id, backEnd.Filters);
+            account.Id, OptionsOf(account));
     }
 
     public async Task RefreshAsync(AccountScope scope, bool onlyIfUsed, CancellationToken cancellationToken)
     {
         var account = await FindAsync(new(scope.PrincipalId), scope.AccountId.Value, cancellationToken);
+        if (filters.FindOptions(account.BackEndId) is null)
+        {
+            return;
+        }
+
         if (!onlyIfUsed || await versions.FindAsync(scope, cancellationToken) is { Written: not null })
         {
             await ReadAsync(account, refresh: true, cancellationToken);
         }
     }
 
-    private RuleSetDocument ToRuleSet(FilterView view, AccountDto account) => FilterMapping.ToRuleSet(view, account.Id, backEnd.Filters);
+    private RuleSetDocument ToRuleSet(FilterView view, AccountDto account) => FilterMapping.ToRuleSet(view, account.Id, OptionsOf(account));
+
+    private FilterOptions OptionsOf(AccountDto account) => filters.FindOptions(account.BackEndId) ?? throw new RequestRefusedException(ProblemCodes.UnsupportedByAccount);
 
     private async Task<AccountDto> FindAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken) =>
         (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == accountId)
@@ -120,7 +127,7 @@ internal sealed partial class MailboxFilterService(
 
     private async Task<FilterView> ReadAsync(AccountDto account, bool refresh, CancellationToken cancellationToken)
     {
-        var filter = filters.Get(account.Scope);
+        var filter = filters.Get(account);
         await filter.Turn.WaitAsync(cancellationToken);
         try
         {
@@ -177,7 +184,7 @@ internal sealed partial class MailboxFilterService(
     private async Task<FilterView> WriteAsync(AccountDto account, ClientInfo client, string ifMatch, Func<FilterView, string> versionOf,
         Func<AccountFilter, FilterView, FilterContext, Task<FilterSnapshot>> write, CancellationToken cancellationToken)
     {
-        var filter = filters.Get(account.Scope);
+        var filter = filters.Get(account);
         await filter.Turn.WaitAsync(cancellationToken);
         try
         {

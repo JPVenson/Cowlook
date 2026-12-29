@@ -18,4 +18,8 @@ public sealed record CowlookOptions(
     UiOptions Ui,
     SecurityOptions Security,
     DiagnosticsOptions Diagnostics,
-    UpdateOptions Updates);
+    UpdateOptions Updates)
+{
+    /// <summary>Servers people may add accounts of.</summary>
+    public IReadOnlyList<BackEndOptions> LinkableServers { get; init; } = [];
+}
