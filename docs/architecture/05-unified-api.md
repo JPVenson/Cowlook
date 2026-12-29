@@ -541,6 +541,7 @@ A draft has `signs` and `encrypts`. `send` refuses with `key-missing` (the detai
 | PATCH | `folders/{folderId}` | Renames, moves (`parentId`), subscribes, sets `sortOrder`. | write | R1.0 |
 | DELETE | `folders/{folderId}` | Moves the folder with its content below the trash folder; with `?permanent=true`, or inside trash, deletes it. `?parentId=` names the parent the user saw; if the folder is no longer there, success without effect. Refused for folders with a role. | write | R1.0 |
 | GET | `folders/{folderId}/export` | All messages as one ZIP file, written while it is sent. A bare status if it cannot begin. | content | R1.0 |
+| POST | `folders/{folderId}/actions/import-messages` | The body is a message, a ZIP file or an mbox file; `?start=` and the answer as with calendars and contacts. `no-messages` if there is none in it. | write | R1.0 |
 | POST | `folders/{folderId}/actions/empty` | Removes all messages: permanently in trash and junk, into trash elsewhere. Answers like a batch (5.5). | write | R1.0 |
 | POST | `folders/{folderId}/actions/mark-all-read` | Marks all messages read. Answers like a batch (5.5). | write | R1.0 |
 

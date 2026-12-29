@@ -16,6 +16,7 @@ public sealed class MailService : IMailService
     private const int MaxBatch = 1000;
     private const int SweepPage = 200;
     private const int MaxSwept = 20_000;
+    private const long MaxImport = 50 * 1024 * 1024;
 
     private readonly IMailRepository _repository;
     private readonly ClientSession _session;
@@ -446,6 +447,13 @@ public sealed class MailService : IMailService
             _session.EndIfRefused(exception);
             return null;
         }
+    }
+
+    public async Task<ImportOutcome> ImportAsync(Guid folderId, IReadOnlyList<LocalFile> files, Action<ImportProgress> progressed)
+    {
+        var outcome = await FileImport.RunAsync(_session, files, (file, start) => _repository.ImportAsync(folderId, file, start, _session.Lifetime), progressed, ProblemCodes.NoMessages, "offline", MaxImport);
+        await RefreshFoldersAsync();
+        return outcome;
     }
 
     public string GetExportAddress(Guid folderId) => _repository.GetExportAddress(folderId);

@@ -10,7 +10,8 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Cowlook.Server.Controllers;
 
 [Route(Routes.ApiPrefix + "/" + Routes.Folders)]
-public sealed class FoldersController(IFolderService folders, IFolderCommandService commands, IFolderOrderService order, IFolderSharingService sharing) : ApiControllerBase
+public sealed class FoldersController(IFolderService folders, IFolderCommandService commands, IFolderOrderService order, IFolderSharingService sharing,
+    IMessageImportService imports) : ApiControllerBase
 {
     /// <param name="accountIds">Repeat <c>accountId</c> to select accounts. Omit it for all of them.</param>
     [HttpGet, Problems(ProblemCodes.ValidationFailed, ProblemCodes.NotFound)]
@@ -29,6 +30,12 @@ public sealed class FoldersController(IFolderService folders, IFolderCommandServ
         ProblemCodes.UnsupportedMediaType, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
     public Task<FolderSummary> ChangeAsync(Guid folderId, [FromBody] FolderChangeRequest request, CancellationToken cancellationToken) =>
         commands.ChangeAsync(Scope, folderId, request, cancellationToken);
+
+    /// <summary>Puts the messages of a file into a folder: one message, a ZIP file or an mbox file. The answer says whether the same file has to be sent once more.</summary>
+    /// <param name="start">From the answer to the request before. 0 to begin.</param>
+    [HttpPost("{folderId:guid}/" + Routes.FolderImport), AcceptsFile, EnableRateLimiting(RateLimits.Write)]
+    [Problems(ProblemCodes.NotFound, ProblemCodes.NoMessages, ProblemCodes.LimitExceeded, ProblemCodes.PayloadTooLarge, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+    public Task<ImportResponse> ImportAsync(Guid folderId, [FromQuery] int start, CancellationToken cancellationToken) => imports.ImportAsync(Scope, folderId, Request.Body, start, cancellationToken);
 
     [HttpPost("/" + Routes.ApiPrefix + "/" + Routes.FolderOrder), RequestSizeLimit(64 * 1024), EnableRateLimiting(RateLimits.Write), TakesBody, Problems(ProblemCodes.NotFound)]
     public async Task<IActionResult> ArrangeAsync([FromBody] FolderArrangeRequest request, CancellationToken cancellationToken)

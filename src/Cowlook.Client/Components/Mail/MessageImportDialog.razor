@@ -1,0 +1,17 @@
+<section class="cl-text-dialog cl-import-dialog" role="dialog" tabindex="-1" aria-modal="true" aria-label="@Text["Import.mail"]" aria-busy="@(isBusy ? "true" : "false")" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation @ref="dialog">
+    <h2>@Text["Import.mail"]</h2>
+    <p>@Text["Import.mail.hint"]</p>
+    <FileChoice Label="@Text["Import.mail.file"]" Accept=".eml,.zip,.mbox,message/rfc822,application/zip,application/mbox" Disabled="isBusy" Chosen="Take" />
+    @if (Mail.Folders.FirstOrDefault(folder => folder.Id == Into) is { } target)
+    {
+        <p>@Text["Import.mail.into"]: <strong>@Text.FolderName(target)@(Accounts.HasSeveral && Accounts.Find(target.AccountId) is { } account ? $" · {account.Address}" : "")</strong></p>
+    }
+    <ImportReport Prefix="Import.mail" FileCount="files.Count" Progress="progress" Outcome="outcome" Explain="Explain" />
+    <footer>
+        @if (!IsDone)
+        {
+            <button type="button" class="cl-primary" data-cl-command="dialog.confirm" disabled="@(isBusy || files.Count == 0)" @onclick="ImportAsync" @ref="confirm">@Text[isBusy ? "Import.mail.running" : "Import.mail.confirm"]</button>
+        }
+        <button type="button" data-cl-command="dialog.cancel" @onclick="Closed">@Text[IsDone ? "Close" : "Cancel"]</button>
+    </footer>
+</section>

@@ -19,6 +19,9 @@ public sealed class HttpMailRepository(ApiClient api) : IMailRepository
     public Task DeleteFolderAsync(Guid id, Guid? parentId, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Delete, $"{Routes.Folders}/{id}{(parentId is null ? "" : $"?parentId={parentId}")}", cancellationToken);
 
+    public Task<ImportResponse> ImportAsync(Guid folderId, byte[] file, int start, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Post,
+        $"{Routes.Folders}/{folderId}/{Routes.FolderImport}?start={start}", new ByteArrayContent(file) { Headers = { ContentType = new("application/octet-stream") } }, CowlookJsonContext.Default.ImportResponse, cancellationToken);
+
     public string GetExportAddress(Guid folderId) => $"/{Routes.ApiPrefix}/{Routes.Folders}/{folderId}/export";
 
     public Task EmptyFolderAsync(Guid id, CancellationToken cancellationToken) =>

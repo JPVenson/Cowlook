@@ -21,6 +21,12 @@ const dragFiles = (page, selector, type, files) => page.locator(selector).first(
     if (type === "drop") send("drop");
     return {isTaken, isWelcome};
 }, {type, files});
+// Bytes instead of a text.
+const dropBytes = (page, selector, name, bytes) => page.evaluate(({selector, name, base64}) => {
+    const data = new DataTransfer(), target = document.querySelector(selector);
+    data.items.add(new File([Uint8Array.from(atob(base64), sign => sign.charCodeAt(0))], name));
+    for (const type of ["dragover", "drop"]) target.dispatchEvent(new DragEvent(type, {dataTransfer: data, bubbles: true, cancelable: true}));
+}, {selector, name, base64: bytes.toString("base64")});
 const dropFiles = (page, selector, files) => dragFiles(page, selector, "drop", files);
 const holdFiles = (page, selector) => dragFiles(page, selector, "dragover", [{name: "events.ics", type: "text/calendar", text: ""}]);
 
@@ -700,6 +706,20 @@ async function checkSearchPlaces(page, screenshot) {
     assert.equal(archive.suggestedFilename(), "Drawer.zip");
     const file = require("node:fs").readFileSync(await archive.path());
     assert.deepEqual([file.subarray(0, 2).toString(), file.includes("Harbour project"), file.length > 300], ["PK", true, true]);
+
+    // The same file goes into the folder above, dropped on the page, and only once.
+    await place(`Cabinet ${stamp}`).locator(".cl-folder-open").click();
+    await page.locator(".cl-list h1", {hasText: `Cabinet ${stamp}`}).waitFor();
+    await page.locator(".cl-list .cl-empty, .cl-list").first().waitFor();
+    for (const expected of ["One message was added.", "One was there already."]) {
+        await dropBytes(page, ".cl-list-header", "Drawer.zip", file);
+        await page.locator(".cl-import-dialog").waitFor();
+        await page.locator('.cl-import-dialog [data-cl-command="dialog.confirm"]:enabled').click();
+        await page.locator(".cl-import-result", {hasText: expected}).waitFor();
+        await screenshot("import-messages");
+        await command(page, "dialog.cancel").click();
+    }
+    await row(page, "Harbour project").waitFor();
     await call(page, "DELETE", `folders/${parent.id}?permanent=true`);
     await page.reload();
     await row(page, "Harbour project").waitFor();

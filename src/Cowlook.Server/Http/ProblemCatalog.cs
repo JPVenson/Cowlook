@@ -55,6 +55,7 @@ internal static class ProblemCatalog
             [ProblemCodes.HiddenRecipients] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.NoCalendar] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.NoContacts] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.NoMessages] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.InternalError] = (StatusCodes.Status500InternalServerError, false)
         }.ToFrozenDictionary(StringComparer.Ordinal);
 }

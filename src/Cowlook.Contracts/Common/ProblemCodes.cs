@@ -83,5 +83,8 @@ public static class ProblemCodes
     /// <summary>There is no contact in the file.</summary>
     public const string NoContacts = "no-contacts";
 
+    /// <summary>There is no message in the file.</summary>
+    public const string NoMessages = "no-messages";
+
     public const string InternalError = "internal-error";
 }

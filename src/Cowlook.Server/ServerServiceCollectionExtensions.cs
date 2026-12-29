@@ -137,6 +137,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IFolderSharingService, FolderSharingService>();
         services.AddScoped<IMessageContentService, MessageContentService>();
         services.AddScoped<IFolderExportService, FolderExportService>();
+        services.AddScoped<IMessageImportService, MessageImportService>();
         services.AddScoped<ITrustedSenderService, TrustedSenderService>();
         services.AddCowlookSieve();
         services.AddSingleton<AccountFilters>();

@@ -405,6 +405,10 @@ public sealed partial class MailPage : IAsyncDisposable
         focusAfterRender = () => reading ? pane?.FocusSubjectAsync() ?? ValueTask.CompletedTask : list?.FocusTitleAsync() ?? ValueTask.CompletedTask;
     }
 
+    private Guid? importsInto;
+
+    private void Import(Guid folder) => (panel, importsInto) = (null, folder);
+
     private void OpenOutbox() => panel = "Outbox";
 
     /// <summary>Opens the rule editor with the sender of a message filled in.</summary>

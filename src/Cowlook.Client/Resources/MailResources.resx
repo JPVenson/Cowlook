@@ -354,4 +354,21 @@
   <data name="AllInboxes" xml:space="preserve"><value>All inboxes</value></data>
   <data name="WithSubfolders" xml:space="preserve"><value>Subfolders too</value></data>
   <data name="ExportFolder" xml:space="preserve"><value>Export all messages</value></data>
+  <data name="Import.mail" xml:space="preserve"><value>Import messages</value></data>
+  <data name="Import.mail.hint" xml:space="preserve"><value>Messages as .eml files, a ZIP file with such files, for example from "Export all messages", or a mailbox as .mbox file. What is already in the folder is not added again.</value></data>
+  <data name="Import.mail.drop" xml:space="preserve"><value>Drop message files here to import them into this folder</value></data>
+  <data name="Import.mail.file" xml:space="preserve"><value>Files</value></data>
+  <data name="Import.mail.into" xml:space="preserve"><value>Into the folder</value></data>
+  <data name="Import.mail.confirm" xml:space="preserve"><value>Import</value></data>
+  <data name="Import.mail.running" xml:space="preserve"><value>Importing…</value></data>
+  <data name="Import.mail.progress" xml:space="preserve"><value>{0} of {1}…</value></data>
+  <data name="Import.mail.created" xml:space="preserve"><value>{0} messages were added.</value></data>
+  <data name="Import.mail.created.1" xml:space="preserve"><value>One message was added.</value></data>
+  <data name="Import.mail.existing" xml:space="preserve"><value>{0} were there already.</value></data>
+  <data name="Import.mail.existing.1" xml:space="preserve"><value>One was there already.</value></data>
+  <data name="Import.mail.failed" xml:space="preserve"><value>{0} could not be stored.</value></data>
+  <data name="Import.mail.failed.1" xml:space="preserve"><value>One could not be stored.</value></data>
+  <data name="Import.mail.none" xml:space="preserve"><value>There are no messages in this file.</value></data>
+  <data name="Import.mail.stopped" xml:space="preserve"><value>The import was interrupted. Start it once more to go on. No message is added twice.</value></data>
+  <data name="Import.mail.tooMuch" xml:space="preserve"><value>The file is too large. It can have 50 MB.</value></data>
 </root>

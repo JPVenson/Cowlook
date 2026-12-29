@@ -26,6 +26,9 @@ public sealed partial class FolderPane : IDisposable
     /// <summary>The inboxes of all mailboxes in one list.</summary>
     [Parameter] public EventCallback AllInboxesSelected { get; set; }
 
+    /// <summary>Messages of a file are to go into a folder.</summary>
+    [Parameter] public EventCallback<Guid> ImportWanted { get; set; }
+
     /// <summary>Messages were dropped on this folder.</summary>
     [Parameter] public EventCallback<Guid> Dropped { get; set; }
     [Parameter] public EventCallback OutboxOpened { get; set; }
@@ -191,6 +194,7 @@ public sealed partial class FolderPane : IDisposable
             new("folder.orderDown", Text["MoveDown"], () => PlaceAsync(folder, place + 1), IsDisabled: place >= level.Count - 1),
             new("folder.orderByName", Text["FoldersByName"], () => Mail.SortFoldersByNameAsync(folder.Id), IsDisabled: !level.Any(other => other.IsPlaced)),
             new("folder.share", Text["Share.menu"], () => Share(folder), "people", IsDisabled: folder.IsShared || !folder.IsSelectable || folder.Role == "snoozed" || Accounts.Find(folder.AccountId) is { IsPrimary: false }, StartsGroup: true),
+            new("folder.import", $"{Text["Import.mail"]}…", () => ImportWanted.InvokeAsync(folder.Id), "upload", IsDisabled: !folder.IsSelectable || !folder.CanInsert || folder.Role is "drafts" or "snoozed", StartsGroup: true),
             MenuItem.ForFile("folder.export", Text["ExportFolder"], Mail.GetExportAddress(folder.Id)) with { IsDisabled = folder.Total == 0 || !folder.IsSelectable },
             new("folder.empty", Text["EmptyFolder"], () => Ask(new(Text["EmptyFolder"], string.Format(Text.Culture, Text[isBin ? "EmptyFolderForGood" : "EmptyFolderToTrash"], Text.FolderName(folder)),
                 Text["EmptyFolder"], false, "", _ => Mail.EmptyFolderAsync(folder.Id))), "trash", IsDisabled: folder.Total == 0 || folder.IsShared, StartsGroup: true),

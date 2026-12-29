@@ -7,24 +7,25 @@ namespace Cowlook.Client.Core.Services;
 internal static class FileImport
 {
     /// <summary>The server takes no more, neither for a calendar nor for an address book.</summary>
-    private const long MaxBytes = 10 * 1024 * 1024;
+    private const long UsualBytes = 10 * 1024 * 1024;
 
     /// <param name="send">Gets a file and where to begin in it.</param>
     /// <param name="progressed">Told how far it is, as often as that is known.</param>
     /// <param name="unreadable">What the server calls a file that is none of this kind.</param>
     /// <param name="offline">What to call it if there is no answer.</param>
+    /// <param name="maxBytes">What the server takes of another kind of file.</param>
     public static async Task<ImportOutcome> RunAsync(ClientSession session, IReadOnlyList<LocalFile> files, Func<byte[], int, Task<ImportResponse>> send, Action<ImportProgress> progressed,
-        string unreadable, string offline)
+        string unreadable, string offline, long maxBytes = UsualBytes)
     {
         ImportResponse? all = null;
         List<RefusedFile> refused = [];
         foreach (var (index, file) in files.Index())
         {
             progressed(new(index, null));
-            var (result, problem) = file.Size > MaxBytes ? (null, ProblemCodes.LimitExceeded)
+            var (result, problem) = file.Size > maxBytes ? (null, ProblemCodes.LimitExceeded)
                 : await SendAsync(session, file, send, part => progressed(new(index, part)), unreadable, offline);
             all = result is null ? all : Add(all, result) with { Total = result.Total + (all?.Total ?? 0) };
-            if (problem is ProblemCodes.NoCalendar or ProblemCodes.NoContacts or ProblemCodes.LimitExceeded or ProblemCodes.PayloadTooLarge)
+            if (problem is ProblemCodes.NoCalendar or ProblemCodes.NoContacts or ProblemCodes.NoMessages or ProblemCodes.LimitExceeded or ProblemCodes.PayloadTooLarge)
             {
                 // This one is no good. The others may be.
                 refused.Add(new(file.Name, problem));

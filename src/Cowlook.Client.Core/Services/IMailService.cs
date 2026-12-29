@@ -146,6 +146,9 @@ public interface IMailService
 
     Task DeleteFolderAsync(Guid folderId);
 
+    /// <summary>Puts the messages of files into a folder.</summary>
+    Task<ImportOutcome> ImportAsync(Guid folderId, IReadOnlyList<LocalFile> files, Action<ImportProgress> progressed);
+
     /// <inheritdoc cref="Repositories.IMailRepository.GetExportAddress"/>
     string GetExportAddress(Guid folderId);
 

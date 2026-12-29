@@ -491,6 +491,8 @@ Row, left to right: indentation by level, chevron when the folder has children, 
 
 **Today** "Export all messages" in the menu of a folder gives one ZIP file with a file for each message, named by its time and subject and dated like it. It is written while it is sent, so a large folder takes its time and needs no room on the server; if it breaks off, the browser says that the download failed. Messages somebody deletes meanwhile are left out. Folders below it are not in it. As long as cowlook has not read all messages of the folder, the export is refused.
 
+**Today** "Import messages…" in the same menu, or files dropped on the page, bring messages into a folder: `.eml` files, a ZIP file with such files, or a mailbox in the mbox format, each up to 50 MB. The kind is seen from the content. A message whose Message-ID is in the folder already is not added again, so a file that was interrupted can be sent once more. Messages arrive as read, with the day they were written, because no file says for certain when they had arrived. Nothing can be imported into Drafts and Snoozed.
+
 ### 7.7 Drag and drop, and the alternatives
 
 | Gesture | Effect | Tier | Alternative without dragging |

@@ -15,7 +15,7 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Write beside your mail.** The button with the arrow, next to the cross of a message you are writing, moves it into a window of its own. It closes when you send, and you can undo it in the main window.
 - **Find something.** Type in the search field at the top. You can narrow it: `from:ann`, `subject:invoice`, `after:7d` for the last seven days, `before:2026-12-01`, `has:attachment`. Below the field you choose where to look: everywhere, in this folder, or in its subfolders too.
 - **See all inboxes at once.** With several mailboxes, **All inboxes** at the top of the folders shows them in one list.
-- **Take a folder with you.** **Export all messages** in the menu of a folder saves it as one file, for example for an archive on your computer.
+- **Take a folder with you.** **Export all messages** in the menu of a folder saves it as one file, for example for an archive on your computer. **Import messages** brings such a file, single `.eml` files or an `.mbox` file of another program into a folder; dropping them on the page does the same.
 - **Keep a search.** **Save as search folder**, below the search field, puts it above your folders under a name you choose. It always shows what fits at that moment, for example `is:unread to:me`, and says how many of them are unread. Deleting it there deletes no mail.
 - **Put it off.** **Snooze** takes a message out of the inbox and brings it back at the time you choose.
 - **Something never arrived?** It may have been held back by the spam filter. If your administrator offers it, **Settings > Accounts > Quarantine** shows what was. Read it there without risk, and choose **Deliver** only if you expected it.
