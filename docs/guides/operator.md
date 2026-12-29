@@ -65,7 +65,7 @@ Usual are port 993 for reading and 587 with STARTTLS for sending; `"Smtp": { "Ho
 1. In the [Microsoft Entra admin centre](https://entra.microsoft.com), under **App registrations**, make a **New registration**. Name: what your people read when they agree, for example "Webmail of example.org". Supported account types: **personal Microsoft accounts only**.
 2. Redirect URI: platform **Web**, and exactly the address that `check-config` prints, for example `https://webmail.example.org/auth/link/outlook/callback`.
 3. Under **Certificates & secrets**, make a **client secret** and put its value (not its id) into `secrets/outlook-oauth.secret`. It ends after two years at the latest; note the day.
-4. Under **API permissions**, add the delegated permissions `IMAP.AccessAsUser.All`, `SMTP.Send`, `Calendars.ReadWrite`, `offline_access`, `openid`, `email` and `profile` of Microsoft Graph. People agree to them themselves.
+4. Under **API permissions**, add the delegated permissions `IMAP.AccessAsUser.All`, `SMTP.Send`, `Calendars.ReadWrite`, `Contacts.ReadWrite`, `Tasks.ReadWrite`, `offline_access`, `openid`, `email` and `profile` of Microsoft Graph. People agree to them themselves.
 5. Add this beside the block of your mailcow, with the **Application (client) ID**, and restart:
 
 ```json
@@ -75,7 +75,7 @@ Usual are port 993 for reading and 587 with STARTTLS for sending; `"Smtp": { "Ho
 }
 ```
 
-With `"Graph": { "Calendars": false }` cowlook asks for mail only; leave out `Calendars.ReadWrite` then. This part was built from Microsoft's documentation and has not been tried with the real service yet. Start with one mailbox of your own. If something does not work, name it under `Diagnostics:ProtocolTrace:Accounts` and restart; for a day the files in `data/traces` show what cowlook and Microsoft say to each other, without contents.
+With `"Graph": { "Calendars": false, "Contacts": false, "Tasks": false }` cowlook asks for mail only. Each of the three can be left out by itself, together with its permission. This part was built from Microsoft's documentation and has not been tried with the real service yet. Start with one mailbox of your own. If something does not work, name it under `Diagnostics:ProtocolTrace:Accounts` and restart; for a day the files in `data/traces` show what cowlook and Microsoft say to each other, without contents.
 
 ## 3. Every day
 

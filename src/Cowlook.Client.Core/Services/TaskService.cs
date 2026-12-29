@@ -232,7 +232,7 @@ public sealed class TaskService : ITaskService
         }
 
         var due = day is { } known ? new EventTime("date", Date: known) : null;
-        var reminder = task.RemindAt is { } time ? TaskReminders.ToDraft(time, task.Recurrence is null ? null : due, Zone) : null;
+        var reminder = task.RemindAt is { } time ? TaskReminders.ToDraft(time, task.Recurrence is null || target.IsRolling ? null : due, Zone) : null;
         var draft = new TaskDraft(task.Title, task.Notes, Due: due, Importance: place == TaskPlace.Important ? "high" : "normal",
             Reminders: reminder is null ? null : [reminder], Recurrence: task.Recurrence, MyDay: place == TaskPlace.MyDay ? Today : null);
         var id = Guid.CreateVersion7();

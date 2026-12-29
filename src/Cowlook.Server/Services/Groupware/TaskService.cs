@@ -23,7 +23,8 @@ internal sealed class TaskService(
         return new([.. lists.Select(list => new TaskListSummary(list.Id.Value, list.AccountId.Value, list.Name, list.Preference.Color,
                 list.Listed.Kind == Model.CalendarKind.Own ? null : list.Listed.OwnerAddress, list.Preference.IsDefaultTaskList,
                 list.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.WriteEvents), list.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.ManageCalendar),
-                counts.GetValueOrDefault(list.Id), list.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.Sharing), list.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.Unsubscribe)))],
+                counts.GetValueOrDefault(list.Id), list.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.Sharing), list.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.Unsubscribe),
+                list.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.RollingTasks)))],
             Views.ToDictionary(view => view, view => open.Count(task => IsIn(task, view, today))));
     }
 
@@ -72,7 +73,7 @@ internal sealed class TaskService(
         {
             Uid = request.Id.ToString("D"),
             Title = draft.Title.Trim(),
-            Description = TaskNotes.Join(draft.Notes, draft.Steps ?? []),
+            Description = Model.TaskNotes.Join(draft.Notes, draft.Steps ?? []),
             Start = start,
             Due = due,
             Priority = GroupwareInput.ToPriority(draft.Importance),
@@ -136,8 +137,8 @@ internal sealed class TaskService(
                 if (hasText)
                 {
                     // Notes and steps share one field, so the part that stays comes from what is stored now.
-                    var (notes, steps) = TaskNotes.Split(objects.Parse(raw).Tasks.FirstOrDefault(task => task.RecurrenceId is null)?.Description);
-                    complete = patch with { Description = new Model.Change<string?>(TaskNotes.Join(request.Notes ?? notes, request.Steps ?? steps)) };
+                    var (notes, steps) = Model.TaskNotes.Split(objects.Parse(raw).Tasks.FirstOrDefault(task => task.RecurrenceId is null)?.Description);
+                    complete = patch with { Description = new Model.Change<string?>(Model.TaskNotes.Join(request.Notes ?? notes, request.Steps ?? steps)) };
                 }
 
                 return CalendarObjectWriter.Edit(() => editor.UpdateTask(raw, complete, GroupwareInput.ToValue<Model.ExceptionHandling>(request.Exceptions), context), "");
@@ -278,7 +279,7 @@ internal sealed class TaskService(
         var content = objects.Parse(stored.Raw);
         var key = row.Summary.Task!.OccurrenceKey;
         var shown = content.Tasks.FirstOrDefault(task => task.RecurrenceId is not null && ObjectIndexer.KeyOf(task) == key) ?? MainOf(content) ?? content.Tasks.First();
-        var (notes, steps) = TaskNotes.Split(shown.Description);
+        var (notes, steps) = Model.TaskNotes.Split(shown.Description);
         return new(row.ToSummary(calendar), notes, steps, [.. shown.Reminders.Select(reminder => ToSummary(reminder, shown))], MainOf(content)?.Recurrence.ToContract(), shown.PercentComplete);
     }
 

@@ -192,6 +192,6 @@ internal sealed class EventReader(string address, ITimeZoneCatalog zones)
     private static IEnumerable<LocalDate> ReadCancelled(JsonObject item) => (item["cancelledOccurrences"] as JsonArray ?? [])
         .Select(entry => (string?)entry ?? "").Select(entry => LocalDatePattern.Iso.Parse(entry[Math.Max(0, entry.Length - 10)..])).Where(date => date.Success).Select(date => date.Value);
 
-    private static Instant? ReadInstant(JsonObject item, string name) =>
+    public static Instant? ReadInstant(JsonObject item, string name) =>
         DateTimeOffset.TryParse((string?)item[name], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time) && time.Year > 1 ? Instant.FromDateTimeOffset(time) : null;
 }

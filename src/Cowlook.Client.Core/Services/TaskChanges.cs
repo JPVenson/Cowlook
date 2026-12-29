@@ -28,7 +28,8 @@ public static class TaskChanges
     }
 
     /// <param name="recurrence">Null ends the repetition. The date stays.</param>
-    public static TaskChangeRequest SetRecurrence(TaskDetail task, Recurrence? recurrence, DateOnly today, TimeZoneInfo zone)
+    /// <param name="isRolling">The list has one task at a time for it (<see cref="TaskListSummary.IsRolling"/>).</param>
+    public static TaskChangeRequest SetRecurrence(TaskDetail task, Recurrence? recurrence, DateOnly today, TimeZoneInfo zone, bool isRolling = false)
     {
         if (recurrence is not { Pattern: { } pattern })
         {
@@ -42,10 +43,11 @@ public static class TaskChanges
 
         // A start on another day would not fit the rule, and cowlook does not show it.
         var hasOtherStart = start is not null && TaskDates.DayOf(start, zone) != first;
-        return new(Due: newDue == due ? null : newDue, Recurrence: recurrence, Reminders: TaskReminders.ToRepeating(task.Reminders, newDue, zone), Clear: hasOtherStart ? ["start"] : null);
+        return new(Due: newDue == due ? null : newDue, Recurrence: recurrence, Reminders: isRolling ? null : TaskReminders.ToRepeating(task.Reminders, newDue, zone), Clear: hasOtherStart ? ["start"] : null);
     }
 
     /// <param name="time">Wall-clock time here. Null takes every reminder away.</param>
-    public static TaskChangeRequest SetReminder(TaskDetail task, DateTime? time, TimeZoneInfo zone) => new(Reminders: time is { } at
-        ? [TaskReminders.ToDraft(at, task.Summary.IsRecurring ? task.Summary.Due ?? task.Summary.Start : null, zone)] : []);
+    /// <inheritdoc cref="SetRecurrence"/>
+    public static TaskChangeRequest SetReminder(TaskDetail task, DateTime? time, TimeZoneInfo zone, bool isRolling = false) => new(Reminders: time is { } at
+        ? [TaskReminders.ToDraft(at, task.Summary.IsRecurring && !isRolling ? task.Summary.Due ?? task.Summary.Start : null, zone)] : []);
 }

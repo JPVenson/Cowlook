@@ -36,8 +36,8 @@ internal sealed class ContactService(
         {
             await engine.RunAsync(account, async (providers, _) =>
             {
-                await providers.Contacts.CreateAddressBookAsync(request.Id, request.Name.Trim(), CancellationToken.None);
-                await new GroupwareReader(account, scopes, objects, indexer, clock).ListBooksAsync(providers.Contacts, CancellationToken.None);
+                var made = await providers.Contacts.CreateAddressBookAsync(request.Id, request.Name.Trim(), CancellationToken.None);
+                await new GroupwareReader(account, scopes, objects, indexer, clock).ListBooksAsync(providers.Contacts, CancellationToken.None, (made.Key, new(request.Id)));
                 return true;
             }, cancellationToken);
         }

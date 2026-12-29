@@ -38,6 +38,8 @@ public sealed partial class TaskPane : IDisposable
 
     private TaskSummary Summary => Detail.Summary;
     private bool IsDone => TaskEdit.IsDone(Summary);
+    private bool IsRolling => Tasks.Lists.FirstOrDefault(list => list.CalendarId == Summary.CalendarId)?.IsRolling == true;
+
     private bool IsDoneOccurrence => IsDone && Summary.IsRecurring && Summary.OccurrenceKey is not null;
     private bool CanWrite => Summary.CanEdit && Tasks.IsSelectedLoaded && !IsDoneOccurrence;
     private bool IsInMyDay => Summary.MyDay == Tasks.Today;
@@ -161,12 +163,12 @@ public sealed partial class TaskPane : IDisposable
     private async Task SetReminderAsync(DateTime? time)
     {
         asking = Pick.Nothing;
-        await Tasks.EditAsync(TaskChanges.SetReminder(Detail, time, Tasks.Zone));
+        await Tasks.EditAsync(TaskChanges.SetReminder(Detail, time, Tasks.Zone, IsRolling));
     }
 
     private async Task SetRecurrenceAsync(Recurrence? recurrence)
     {
         asking = Pick.Nothing;
-        await Tasks.EditAsync(TaskChanges.SetRecurrence(Detail, recurrence, Tasks.Today, Tasks.Zone));
+        await Tasks.EditAsync(TaskChanges.SetRecurrence(Detail, recurrence, Tasks.Today, Tasks.Zone, IsRolling));
     }
 }

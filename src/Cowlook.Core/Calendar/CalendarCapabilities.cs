@@ -40,5 +40,11 @@ public enum CalendarCapabilities : long
     Sharing = 1 << 17,
 
     /// <summary>It belongs to a colleague and can be taken out of the list.</summary>
-    Unsubscribe = 1 << 18
+    Unsubscribe = 1 << 18,
+
+    /// <summary>
+    /// A task that repeats is one task at a time. The server makes the next one when it is done, and a reminder is a time instead of a
+    /// distance from the due date.
+    /// </summary>
+    RollingTasks = 1 << 19
 }

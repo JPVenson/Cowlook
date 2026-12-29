@@ -337,7 +337,9 @@ internal sealed class GroupwareReader(
     }
 
     /// <summary>Reads the list of address books and stores it if it has changed.</summary>
-    public async Task<(IReadOnlyList<AddressBookDto> Books, IReadOnlyDictionary<string, string?> Markers)> ListBooksAsync(IContactsProvider provider, CancellationToken cancellationToken)
+    /// <param name="made">An address book somebody has just created, by its key. It gets the id its client chose, even if its server names it otherwise.</param>
+    public async Task<(IReadOnlyList<AddressBookDto> Books, IReadOnlyDictionary<string, string?> Markers)> ListBooksAsync(
+        IContactsProvider provider, CancellationToken cancellationToken, (string Key, AddressBookId Id)? made = null)
     {
         for (var attempt = 0; attempt < ListAttempts; attempt++)
         {
@@ -356,8 +358,14 @@ internal sealed class GroupwareReader(
                     return known;
                 }
 
+                var ids = FindIds(listed.Select(book => book.RemoteKey), id => new AddressBookId(id));
+                if (made is { } added)
+                {
+                    ids[added.Key] = added.Id;
+                }
+
                 return await services.GetRequiredService<GroupwareStore>().TryReplaceListAsync(account, StateTypes.AddressBook, position, () => repository.ReplaceBooksAsync(
-                    account, listed, FindIds(listed.Select(book => book.RemoteKey), id => new AddressBookId(id)), clock.GetUtcNow(), cancellationToken), cancellationToken)
+                    account, listed, ids, clock.GetUtcNow(), cancellationToken), cancellationToken)
                     ? await repository.ListBooksAsync(_principal, cancellationToken) : null;
             });
             if (books is not null)

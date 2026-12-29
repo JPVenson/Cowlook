@@ -31,8 +31,8 @@ public sealed record BackEndOptions(
     /// <summary>The server puts everything it sends into the folder for sent mail by itself, so a second copy would be one too many.</summary>
     public bool SavesSentCopies { get; init; }
 
-    /// <summary>Calendars at Microsoft Graph. Null everywhere else, and if the operator wants mail only.</summary>
-    public Uri? Graph { get; init; }
+    /// <summary>Calendars, contacts and tasks at Microsoft Graph. Null everywhere else, and if the operator wants mail only.</summary>
+    public GraphOptions? Graph { get; init; }
 
     /// <summary>Accounts of this server have calendars here.</summary>
     public bool HasCalendars => Dav is not null || Graph is not null;

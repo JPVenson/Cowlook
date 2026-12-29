@@ -289,7 +289,10 @@ internal sealed partial class CowlookOptionsBinder(
     private BackEndOptions ReadOutlook(string section, string id)
     {
         reader.Boolean($"{section}:Linkable", true);
-        var graph = reader.Boolean($"{section}:Graph:Calendars", true) ? ReadService($"{section}:Graph:BaseUrl", "https://graph.microsoft.com/v1.0/") : null;
+        var wanted = new GraphOptions(ReadService($"{section}:Graph:BaseUrl", "https://graph.microsoft.com/v1.0/"),
+            reader.Boolean($"{section}:Graph:Calendars", true), reader.Boolean($"{section}:Graph:Contacts", true), reader.Boolean($"{section}:Graph:Tasks", true));
+        string[] scopes = [.. new[] { (wanted.Calendars, "Calendars"), (wanted.Contacts, "Contacts"), (wanted.Tasks, "Tasks") }.Where(part => part.Item1).Select(part => $"https://graph.microsoft.com/{part.Item2}.ReadWrite")];
+        var graph = scopes.Length == 0 ? null : wanted;
         string[] choices = isDevelopment ? ["Tls", "StartTls", "None"] : ["Tls", "StartTls"];
         var imap = ReadForeignEndpoint($"{section}:Imap", "outlook.office365.com", "Tls", [.. choices.Where(choice => choice != "StartTls")], _ => 993);
         var smtp = ReadForeignEndpoint($"{section}:Smtp", "smtp-mail.outlook.com", "StartTls", choices, security => security == TransportSecurity.Tls ? 465 : 587);
@@ -303,7 +306,7 @@ internal sealed partial class CowlookOptionsBinder(
             IsLinkable = true, Dav = null, Graph = graph, SavesSentCopies = true,
             OAuth = new(reader.Text($"{section}:OAuth2:ClientId", fallback: null, isRequired: true) ?? "", reader.Secret($"{section}:OAuth2:ClientSecretFile", $"{rootDirectory}/secrets/{id}-oauth.secret")!,
                 ReadService($"{section}:OAuth2:Authority", "https://login.microsoftonline.com/consumers/oauth2/v2.0/"),
-                "https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send", graph is null ? null : "https://graph.microsoft.com/Calendars.ReadWrite")
+                "https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send", graph is null ? null : string.Join(' ', scopes))
         };
     }
 

@@ -42,14 +42,29 @@ internal sealed class GraphClient(HttpClient http, Uri root, GroupwareAccount ac
 
     /// <returns>The answer whatever its status is, except for what has nothing to do with the request itself.</returns>
     /// <exception cref="ProviderException">No answer, no access, or too many requests.</exception>
-    public async Task<(HttpStatusCode Status, JsonObject? Answer)> SendAsync(HttpMethod method, string path, JsonObject? body, CancellationToken cancellationToken)
+    public Task<(HttpStatusCode Status, JsonObject? Answer)> SendAsync(HttpMethod method, string path, JsonObject? body, CancellationToken cancellationToken) =>
+        SendAsync(method, path, () => body is null ? null : new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"), body is null ? "" : $" {string.Join(',', body.Select(member => member.Key))}", cancellationToken);
+
+    /// <summary>Stores a picture.</summary>
+    public async Task PutAsync(string path, byte[] content, string type, CancellationToken cancellationToken)
+    {
+        var (status, answer) = await SendAsync(HttpMethod.Put, path, () => new ByteArrayContent(content) { Headers = { ContentType = new(type) } }, $" {content.Length} bytes", cancellationToken);
+        if ((int)status >= 300)
+        {
+            throw Explain(status, answer, null);
+        }
+    }
+
+    /// <param name="create">Makes the content anew for every attempt.</param>
+    /// <param name="note">What the protocol says about the content.</param>
+    private async Task<(HttpStatusCode Status, JsonObject? Answer)> SendAsync(HttpMethod method, string path, Func<HttpContent?> create, string note, CancellationToken cancellationToken)
     {
         for (var isRetry = false; ; isRetry = true)
         {
             var credential = await account.Credentials.GetAsync(cancellationToken);
             try
             {
-                var (status, answer, pause) = await SendAsync(method, path, body, credential, cancellationToken);
+                var (status, answer, pause) = await SendOnceAsync(method, path, create(), note, credential, cancellationToken);
                 if (status == HttpStatusCode.Unauthorized)
                 {
                     // A token can end before its time. The next one shows whether that was the reason.
@@ -86,21 +101,17 @@ internal sealed class GraphClient(HttpClient http, Uri root, GroupwareAccount ac
         }, $"HTTP {(int)status} {code}".TrimEnd(), pause);
     }
 
-    private async Task<(HttpStatusCode Status, JsonObject? Answer, TimeSpan? Pause)> SendAsync(HttpMethod method, string path, JsonObject? body, GroupwareCredential credential, CancellationToken cancellationToken)
+    private async Task<(HttpStatusCode Status, JsonObject? Answer, TimeSpan? Pause)> SendOnceAsync(HttpMethod method, string path, HttpContent? content, string note, GroupwareCredential credential, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(method, new Uri(root, path));
+        using var request = new HttpRequestMessage(method, new Uri(root, path)) { Content = content };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", credential.Password);
 
         // Keys that stay when an event moves, and descriptions as text. Without a zone the service answers in UTC.
         request.Headers.TryAddWithoutValidation("Prefer", "IdType=\"ImmutableId\"");
         request.Headers.TryAddWithoutValidation("Prefer", "outlook.body-content-type=\"text\"");
-        if (body is not null)
-        {
-            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
-        }
 
         // Without the query, which can hold a filter, and without what is sent.
-        trace?.WriteClient($"{method} {request.RequestUri!.AbsolutePath}{(body is null ? "" : $" {string.Join(',', body.Select(member => member.Key))}")}");
+        trace?.WriteClient($"{method} {request.RequestUri!.AbsolutePath}{note}");
         try
         {
             using var response = await http.SendAsync(request, cancellationToken);

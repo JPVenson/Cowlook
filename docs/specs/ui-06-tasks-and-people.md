@@ -168,6 +168,7 @@ It needs a server with the requests of SOGo (09, 5.7). Elsewhere these commands 
 | Dragging by touch | does not work; the menu has "Move up" and "Move down" |
 | Sharing a list | built, 2.8. A list is a calendar, so its events are shared as well |
 | Assigning a task, files at a task | not built. Q6 asked for none of them |
+| Lists of Microsoft To Do | built for added mailboxes of Outlook.com, without "My Day" of Microsoft (`../architecture/13-microsoft-graph-provider.md`, 0) |
 | Tried with | Radicale in three browsers, light and dark, English and German; the rules of WCAG 2.2 AA a program can check are met. Lists and sharing also with SOGo and two people, in Chromium only. Not with a screen reader, real phones, or data of real people |
 
 ## 6. Acceptance criteria

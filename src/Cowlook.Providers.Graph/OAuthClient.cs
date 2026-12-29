@@ -28,7 +28,7 @@ internal sealed partial class OAuthClient(
             ["client_id"] = options.ClientId, ["response_type"] = "code", ["redirect_uri"] = ReturnAddress(backEndId), ["response_mode"] = "query",
 
             // One question for everything. A token is good for one of the services only, but the consent counts for both.
-            ["scope"] = string.Join(' ', new[] { Identity, options.MailScope, options.CalendarScope }.OfType<string>()),
+            ["scope"] = string.Join(' ', new[] { Identity, options.MailScope, options.GraphScope }.OfType<string>()),
             ["state"] = state, ["code_challenge"] = challenge, ["code_challenge_method"] = "S256", ["prompt"] = "select_account", ["login_hint"] = address
         };
         return new(options.Authority, "authorize?" + string.Join('&', query.Where(pair => pair.Value is not null).Select(pair => $"{pair.Key}={Uri.EscapeDataString(pair.Value!)}")));
@@ -57,7 +57,7 @@ internal sealed partial class OAuthClient(
     private async Task<(OAuthGrant Grant, JsonObject Answer)> AskAsync(string backEndId, CredentialUse use, Dictionary<string, string> question, CancellationToken cancellationToken)
     {
         var options = servers[backEndId];
-        var scope = use == CredentialUse.Mail ? $"{Identity} {options.MailScope}" : options.CalendarScope ?? throw new CredentialRefusedException("Nobody has asked for the calendars.");
+        var scope = use == CredentialUse.Mail ? $"{Identity} {options.MailScope}" : options.GraphScope ?? throw new CredentialRefusedException("Nobody has asked for more than mail.");
         question["client_id"] = options.ClientId;
         question["scope"] = scope;
         question["client_secret"] = readSecret(options.ClientSecretFile) ?? throw new BackEndUnavailableException($"The file of {options.ClientSecretFile.Key} can no longer be read.");

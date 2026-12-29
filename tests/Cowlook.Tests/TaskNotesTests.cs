@@ -1,5 +1,5 @@
 using Cowlook.Contracts;
-using Cowlook.Server.Services.Groupware;
+using Cowlook.Core.Calendar;
 using Xunit;
 
 namespace Cowlook.Tests;

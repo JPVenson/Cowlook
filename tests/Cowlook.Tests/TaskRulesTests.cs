@@ -210,6 +210,10 @@ public sealed class TaskRulesTests
         // The day before at nine.
         var series = Detail(Task("a", due: "2026-12-30") with { IsRecurring = true }, recurrence: TaskRepetition.Create("weekly", Day("2026-12-30")));
         Assert.Equal(900, Assert.Single(TaskChanges.SetReminder(series, at, Berlin).Reminders!).MinutesBefore);
+
+        // Where only the next one exists, its reminder is a time, and nothing has to be turned into a distance.
+        Assert.NotNull(Assert.Single(TaskChanges.SetReminder(series, at, Berlin, isRolling: true).Reminders!).At);
+        Assert.Null(TaskChanges.SetRecurrence(single with { Reminders = [new("k", "display", null, false, new(2026, 12, 30, 8, 0, 0, TimeSpan.Zero))] }, new(new("daily")), new(2026, 12, 30), Berlin, isRolling: true).Reminders);
         Assert.Equal(at, TaskReminders.TimeOf(new("k", "display", 900, false, null), series.Summary.Due, null, Berlin));
 
         // A single task that begins to repeat gets the distance, and one that loses its date the time.

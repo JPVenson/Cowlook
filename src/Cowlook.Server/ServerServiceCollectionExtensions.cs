@@ -207,7 +207,7 @@ internal static class ServerServiceCollectionExtensions
     public static IServiceCollection AddGroupware(this IServiceCollection services, CowlookOptions cowlook, MailServers servers)
     {
         services.AddCowlookDav([.. servers.Linkable.Prepend(servers.Own).Where(server => server.Dav is not null).Select(server => KeyValuePair.Create(server.Id, ToDavOptions(server, server.Dav!)))]);
-        services.AddMicrosoftCalendars(servers);
+        services.AddMicrosoftGraph(servers);
         services.AddSingleton(new OutboundGuard(OwnHosts(cowlook, servers.Own), cowlook.Content.AdditionalDeniedNetworks, allowedNetworks: cowlook.Content.AllowedCalendarNetworks));
         services.AddExternalCalendars(provider => provider.GetRequiredService<OutboundGuard>().ConnectAsync);
         services.AddSingleton<CalendarFeedClient>();

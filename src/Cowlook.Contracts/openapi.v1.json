@@ -33433,6 +33433,10 @@
           "canLeave": {
             "type": "boolean",
             "default": false
+          },
+          "isRolling": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

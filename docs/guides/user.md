@@ -71,7 +71,7 @@ If your administrator offers other mail servers, you can read a mailbox you have
 The folders of the other mailbox stand below your own. A new message leaves from the mailbox you are looking at; choose another address in the **From** field to change that. To bring a message into the other mailbox, drag it onto a folder there, or choose **Move to > Find folder…**; many messages take a while, and cowlook shows how far it is. 
 If the other server has calendars, task lists and contacts, and your administrator has set them up, they appear below your own, each group under the address of its mailbox. Invitations are answered in the calendar of the mailbox they came to. New events, tasks and contacts go to your own calendar, list and address book until you choose another one in its menu (**Use for new events**). An event moves to the other mailbox when you choose a calendar there in its form, a task with **Move to** in its menu, a contact with **Move to** on its card. A meeting with other people stays where it was arranged, because they would get a cancellation. If mail works and the calendar list has a red mark, the app password is probably for mail only; make one for calendars too and enter it with **Password…**.
 
-**Outlook.com, Hotmail and Live** want no password here. First switch on IMAP in the settings of Outlook.com: **Mail > Forwarding and IMAP > Let devices and apps use IMAP**. Then choose **Outlook.com** as the server in cowlook and **Sign in at Outlook.com**: you sign in at Microsoft, agree, and come back. Mail and calendars appear; task lists and contacts stay there. If cowlook says that the provider does not let programs into the mailbox, IMAP is still off, or it was switched on only a moment ago. To take the consent back, remove the mailbox here and cowlook in your Microsoft account under **Privacy > Apps and services**.
+**Outlook.com, Hotmail and Live** want no password here. First switch on IMAP in the settings of Outlook.com: **Mail > Forwarding and IMAP > Let devices and apps use IMAP**. Then choose **Outlook.com** as the server in cowlook and **Sign in at Outlook.com**: you sign in at Microsoft, agree, and come back. Mail, calendars, contacts and the lists of Microsoft To Do appear. If cowlook says that the provider does not let programs into the mailbox, IMAP is still off, or it was switched on only a moment ago. To take the consent back, remove the mailbox here and cowlook in your Microsoft account under **Privacy > Apps and services**.
 
 If the provider does not accept the password any more, cowlook asks you for the new one and does not try the old one again. **Remove** takes the mailbox out of cowlook; it stays as it is at the provider.
 
@@ -89,7 +89,7 @@ Press **?** for all keyboard shortcuts.
 
 ## What cowlook cannot do yet
 
-Task lists and contacts of Outlook.com. Mailboxes at other providers that do not accept a password from other programs, such as Gmail without an app password. Moving a meeting with other people from one mailbox to another.
+Pictures of contacts and distribution lists of Outlook.com. Mailboxes at other providers that do not accept a password from other programs, such as Gmail without an app password. Moving a meeting with other people from one mailbox to another.
 
 ## Something is wrong
 

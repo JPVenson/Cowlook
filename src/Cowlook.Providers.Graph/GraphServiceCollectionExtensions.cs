@@ -1,6 +1,7 @@
 using System.Net.Http;
 using Cowlook.Core.Calendar;
 using Cowlook.Core.Configuration;
+using Cowlook.Core.Contacts;
 using Cowlook.Core.Credentials;
 using Cowlook.Core.Diagnostics;
 using Cowlook.Core.Providers;
@@ -25,14 +26,14 @@ public static class GraphServiceCollectionExtensions
             CreateHttp(TimeSpan.FromSeconds(20), MaxAnswerBytes), readSecret, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<OAuthClient>>()));
     }
 
-    /// <summary>Calendars at Microsoft Graph, beside those of all other servers. Their factory has to be registered before.</summary>
-    public static IServiceCollection AddMicrosoftCalendars(this IServiceCollection services, MailServers servers)
+    /// <summary>Calendars, contacts and tasks at Microsoft Graph, beside those of all other servers. Their factory has to be registered before.</summary>
+    public static IServiceCollection AddMicrosoftGraph(this IServiceCollection services, MailServers servers)
     {
         var others = services.Single(service => service.ServiceType == typeof(IGroupwareProviderFactory));
         var addresses = servers.Linkable.Where(server => server.Graph is not null).ToDictionary(server => server.Id, server => server.Graph!, StringComparer.Ordinal);
         services.Remove(others);
         return services.AddSingleton<IGroupwareProviderFactory>(provider => new GraphProviderFactory((IGroupwareProviderFactory)others.ImplementationFactory!(provider), addresses,
-            CreateHttp(TimeSpan.FromSeconds(60), MaxPageBytes), provider.GetRequiredService<ICalendarObjectParser>(), provider.GetRequiredService<ITimeZoneCatalog>(), provider.GetService<IProtocolTrace>()));
+            CreateHttp(TimeSpan.FromSeconds(60), MaxPageBytes), provider.GetRequiredService<ICalendarObjectParser>(), provider.GetRequiredService<IContactCardParser>(), provider.GetRequiredService<ITimeZoneCatalog>(), provider.GetService<IProtocolTrace>()));
     }
 
     private static HttpClient CreateHttp(TimeSpan timeout, int maxBytes) => new(new SocketsHttpHandler

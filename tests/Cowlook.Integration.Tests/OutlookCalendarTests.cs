@@ -29,7 +29,7 @@ public sealed class OutlookCalendarTests(CowlookServer server)
         using var client = await OpenAsync(server);
         var (account, calendar) = await LinkAsync(client);
         Assert.Equal(("Calendar", true, true, false, false), (calendar.Name, calendar.CanWrite, calendar.CanInvite, calendar.HoldsTasks, calendar.IsDefault));
-        await EventuallyAsync(async () => (await ListAsync(client)).Select(item => item.Title).SequenceEqual(["Already there", "Second", "Third"]));
+        await OutlookAccount.EventuallyAsync(async () => (await ListAsync(client)).Select(item => item.Title).SequenceEqual(["Already there", "Second", "Third"]));
         var first = (await ListAsync(client))[0];
         Assert.Equal(("2027-01-04T09:00:00", "W. Europe Standard Time", "Europe/Berlin"), (first.DisplayStart, (string?)server.Graph.Find(_other, "Already there")!["start"]!["timeZone"], first.Start.Zone));
 
@@ -99,7 +99,7 @@ public sealed class OutlookCalendarTests(CowlookServer server)
         await server.Mail.DeliverAsync(_other, "INBOX", letter);
         (await client.Browser.PostAsync($"api/v1/accounts/{account.AccountId.Value}/actions/sync", null, _token)).Dispose();
         var message = Guid.Empty;
-        await EventuallyAsync(async () => (message = await server.Services.InScopeAsync(client.User.Scope, services => services.GetRequiredService<CowlookDbContext>().MessageDetails
+        await OutlookAccount.EventuallyAsync(async () => (message = await server.Services.InScopeAsync(client.User.Scope, services => services.GetRequiredService<CowlookDbContext>().MessageDetails
             .Where(row => row.InternetMessageId == letter.MessageId).Select(row => row.MessageId).FirstOrDefaultAsync(_token))) != Guid.Empty);
 
         // The message is here before the service has entered the meeting. Making it here would invite everybody again.
@@ -139,10 +139,6 @@ public sealed class OutlookCalendarTests(CowlookServer server)
         await SynchronizeAsync(account);
         await client.DeleteAsync($"calendars/{made.Id}");
         Assert.Equal(["POST calendars name", "PATCH calendars name", "DELETE calendars"], server.Graph.Changes.Where(change => change.Address == _other).Select(change => change.Change));
-
-        // Lists of tasks are somewhere else at Microsoft.
-        using var refused = await client.SendAsync("POST", "calendars", new(Guid.CreateVersion7(), account.AccountId.Value, "Things", HoldsEvents: false), Contract.CalendarCreateRequest);
-        await refused.AssertProblemAsync(422, ProblemCodes.UnsupportedByAccount);
     }
 
     private string LastChange() => server.Graph.Changes.Last(change => change.Address == _other).Change;
@@ -158,16 +154,8 @@ public sealed class OutlookCalendarTests(CowlookServer server)
 
     private async Task<(AccountScope Account, CalendarSummary Calendar)> LinkAsync(GroupwareClient client)
     {
-        using var response = await client.SendAsync("POST", "accounts/actions/authorize", new("outlook"), Contract.AccountAuthorizeRequest);
-        var address = (await client.ReadAsync(response, Contract.AccountAuthorizeResponse)).RedirectUrl;
-        Assert.Contains("graph.microsoft.com%2FCalendars.ReadWrite", address, StringComparison.Ordinal);
-        using var back = await client.Browser.GetAsync(new Uri(server.Identity.Agree(address, _other)).PathAndQuery, _token);
-        Assert.Equal("/mail?linked=ok", back.Headers.Location?.OriginalString);
-        var account = (await client.GetAsync("accounts", Contract.AccountListResponse)).Items.Single(account => account.Address == _other);
-        Assert.True(account.Capabilities.Calendar);
-        CalendarSummary? calendar = null;
-        await EventuallyAsync(async () => (calendar = (await client.GetAsync("calendars", Contract.CalendarListResponse)).Items.FirstOrDefault(item => item.AccountId == account.Id && item.IsLoaded)) is not null);
-        return (new(client.User.Scope.PrincipalId, new(account.Id)), calendar!);
+        var account = await OutlookAccount.LinkAsync(server, client, _other);
+        return (account.Scope, (await account.ReadCalendarsAsync()).Single(calendar => calendar.HoldsEvents));
     }
 
     private Task SynchronizeAsync(AccountScope account) => server.Services.GetRequiredService<IGroupwareEngine>().SynchronizeAsync(account, _token);
@@ -176,13 +164,4 @@ public sealed class OutlookCalendarTests(CowlookServer server)
         new EventCreateRequest(Guid.CreateVersion7(), calendar.Id, draft, "Europe/Berlin"), Contract.EventCreateRequest, Contract.EventChangeResponse)).Event;
 
     private static async Task<IReadOnlyList<EventSummary>> ListAsync(GroupwareClient client) => (await client.QueryAsync("2027-01-01T00:00:00Z", "2027-02-01T00:00:00Z")).Items;
-
-    private static async Task EventuallyAsync(Func<Task<bool>> condition)
-    {
-        for (var attempt = 0; !await condition(); attempt++)
-        {
-            Assert.True(attempt < 150, "It has not happened in time.");
-            await Task.Delay(200, TestContext.Current.CancellationToken);
-        }
-    }
 }

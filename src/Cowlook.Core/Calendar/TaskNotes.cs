@@ -1,13 +1,13 @@
 using System.Text.RegularExpressions;
 using Cowlook.Contracts;
 
-namespace Cowlook.Server.Services.Groupware;
+namespace Cowlook.Core.Calendar;
 
 /// <summary>
 /// Keeps the steps of a task as the last lines of its description: <c>- [ ] Buy paint</c>. Every calendar program shows them there
 /// and none removes them, which is not true for a property of our own.
 /// </summary>
-internal static partial class TaskNotes
+public static partial class TaskNotes
 {
     public static (string? Notes, IReadOnlyList<TaskStep> Steps) Split(string? description)
     {

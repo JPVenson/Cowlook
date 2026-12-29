@@ -3,7 +3,7 @@ using Cowlook.Core.Providers;
 
 namespace Cowlook.Providers.Graph;
 
-/// <summary>Nobody has asked the person for their contacts, so there are no address books.</summary>
+/// <summary>The operator does not want contacts, so there are no address books.</summary>
 internal sealed class WithoutContacts : IContactsProvider
 {
     public static readonly WithoutContacts Instance = new();

@@ -166,6 +166,10 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 155 | WP-220 | Does "Always move" ask for a sender or for a conversation? | For the sender, as in Outlook on the web. There is one rule for each folder, and an address leaves the rule of its former folder | One rule for each sender, which soon makes a long list |
 | 156 | WP-220 | What happens to a command somebody takes out of the command bar? | It moves behind "More actions", so nobody has to look for it in the settings | It is gone, as in Outlook |
 | 157 | WP-220 | Can the commands be put into another order? | No. The order is the same for everybody, so that a description of cowlook fits | Moving them by hand |
+| 158 | WP-604 | Outlook.com has no field for a fax number or a fourth mail address. What happens to them? | They become lines at the end of the notes, so nothing gets lost and everybody can read them | Refusing the contact, or leaving them out without a word |
+| 159 | WP-604 | Does cowlook read the pictures of contacts at Outlook.com? | No, each is a request of its own. A picture somebody brings along is stored there | Reading them all, which would take hundreds of requests at the beginning |
+| 160 | WP-604 | How does a repeating task of Microsoft To Do look? | As there: one at a time, the next one appears when it is done | Working out the later ones here, which could not be completed there |
+| 161 | WP-604 | "Flagged emails" is a list in Microsoft To Do. Is it shown? | No, cowlook shows the flagged messages of every mailbox in one place already | Showing the same messages twice |
 
 ## Where the build contradicts the decision log
 

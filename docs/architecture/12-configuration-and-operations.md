@@ -208,7 +208,7 @@ A back end with `"Type": "outlook"`. People can add mailboxes of Outlook.com, Ho
 |---|---|---|
 | `OAuth2:ClientId` | none, required | "Application (client) ID" of the registration. |
 | `OAuth2:ClientSecretFile` | `secrets/{id}-oauth.secret` | The value of the client secret. The server reads it, not the broker. |
-| `Graph:Calendars` | `true` | `false` asks for mail only. |
+| `Graph:Calendars`, `Graph:Contacts`, `Graph:Tasks` | `true` | What people are asked for beside mail. With `false` for all three it is mail only. Whoever has agreed before one of them was switched on has to sign in again. |
 | `DisplayName` | `Outlook.com` | What people see when they choose. |
 | `OAuth2:Authority`, `Graph:BaseUrl`, `Imap:*`, `Smtp:*` | the addresses Microsoft names | Only if Microsoft changes them. https addresses that end with `/`. |
 | `Tls:TrustAnchorFile`, `Rules:AllowedRedirectDomains` | as in 4.5a | |

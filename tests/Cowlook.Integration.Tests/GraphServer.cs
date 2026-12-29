@@ -6,10 +6,10 @@ using Microsoft.AspNetCore.Http;
 namespace Cowlook.Integration.Tests;
 
 /// <summary>
-/// Stands in for the calendars of Microsoft Graph, as the documentation describes them: it gives only the members that were asked for, in
+/// Stands in for Microsoft Graph, as the documentation describes them: it gives only the members that were asked for, in
 /// pages, with times in UTC, keeps changed and cancelled occurrences beside their series, and refuses what the real one refuses.
 /// </summary>
-internal sealed class GraphServer(IdentityServer identity) : IAsyncDisposable
+internal sealed partial class GraphServer(IdentityServer identity) : IAsyncDisposable
 {
     private const string Times = "yyyy-MM-ddTHH:mm:ss";
     private const string Utc = "yyyy-MM-ddTHH:mm:ssZ";
@@ -59,6 +59,8 @@ internal sealed class GraphServer(IdentityServer identity) : IAsyncDisposable
     private Mailbox MailboxOf(string address) => _mailboxes.GetOrAdd(address, _ =>
     {
         var mailbox = new Mailbox();
+        mailbox.Lists["list"] = NewList("list", "Tasks", "defaultList");
+        mailbox.Lists["flagged"] = NewList("flagged", "Flagged Emails", "flaggedEmails");
         mailbox.Calendars["main"] = new() { ["id"] = "main", ["name"] = "Calendar", ["hexColor"] = "", ["canEdit"] = true, ["isDefaultCalendar"] = true, ["isRemovable"] = false, ["owner"] = new JsonObject { ["address"] = address, ["name"] = "Olive" } };
         return mailbox;
     });
@@ -72,11 +74,11 @@ internal sealed class GraphServer(IdentityServer identity) : IAsyncDisposable
             return;
         }
 
-        var body = http.Request.ContentLength > 0 ? (JsonObject)(await JsonNode.ParseAsync(http.Request.Body))! : null;
+        var body = http.Request.ContentLength > 0 && http.Request.HasJsonContentType() ? (JsonObject)(await JsonNode.ParseAsync(http.Request.Body))! : null;
         var (status, answer) = Answer(address, http.Request, http.Request.Path.Value!["/v1.0/me/".Length..].Split('/'), body);
         if (http.Request.Method != "GET" && status < 300)
         {
-            Changes.Enqueue((address, $"{http.Request.Method} {string.Join('/', http.Request.Path.Value!.Split('/').Where((_, index) => index is 3 or > 4))} {string.Join(',', body?.Select(member => member.Key) ?? [])}".TrimEnd()));
+            Changes.Enqueue((address, $"{http.Request.Method} {string.Join('/', DescribePath(http.Request.Path.Value!.Split('/')[3..]))} {string.Join(',', body?.Select(member => member.Key) ?? [])}".TrimEnd()));
         }
 
         if (answer is string code)
@@ -91,6 +93,9 @@ internal sealed class GraphServer(IdentityServer identity) : IAsyncDisposable
             await http.Response.WriteAsJsonAsync(json);
         }
     }
+
+    /// <summary>Without the ids, which nobody can know.</summary>
+    private static IEnumerable<string> DescribePath(string[] path) => Words.Contains(path[0]) ? path.Where(Words.Contains) : path.Where((_, index) => index != 1);
 
     private static Task RefuseAsync(HttpContext http, int status, string code)
     {
@@ -139,7 +144,7 @@ internal sealed class GraphServer(IdentityServer identity) : IAsyncDisposable
                 case ("PATCH" or "DELETE", ["events", var key]) when key.Split('.') is [var master, var day] && mailbox.Events.TryGetValue(master, out var item):
                     return ChangeOccurrence(item, day, request.Method == "DELETE" ? null : body, request);
                 default:
-                    return (404, "ErrorItemNotFound");
+                    return AnswerEntries(mailbox, request, path, body);
             }
         }
     }
@@ -287,11 +292,11 @@ internal sealed class GraphServer(IdentityServer identity) : IAsyncDisposable
             .Where(item => ToUtc(item["start"]!) < to && ToUtc(item["end"]!) > from)];
     }
 
-    private static JsonObject Page(HttpRequest request, JsonObject[] items)
+    private static JsonObject Page(HttpRequest request, JsonObject[] items, Func<JsonObject, HttpRequest, JsonObject>? show = null)
     {
         const int size = 2;
         var skip = int.TryParse(request.Query["$skiptoken"], out var given) ? given : 0;
-        var page = new JsonObject { ["value"] = new JsonArray([.. items.Skip(skip).Take(size).Select(item => Show(item, request))]) };
+        var page = new JsonObject { ["value"] = new JsonArray([.. items.Skip(skip).Take(size).Select(item => (show ?? Show)(item, request))]) };
         if (items.Length > skip + size)
         {
             page["@odata.nextLink"] = $"{request.Scheme}://{request.Host}{request.Path}?{string.Join('&', request.Query.Where(pair => pair.Key != "$skiptoken").Select(pair => $"{pair.Key}={Uri.EscapeDataString(pair.Value!)}"))}&$skiptoken={skip + size}";
@@ -352,5 +357,9 @@ internal sealed class GraphServer(IdentityServer identity) : IAsyncDisposable
     {
         public Dictionary<string, JsonObject> Calendars { get; } = [];
         public Dictionary<string, JsonObject> Events { get; } = [];
+        public Dictionary<string, JsonObject> Folders { get; } = [];
+        public Dictionary<string, JsonObject> Contacts { get; } = [];
+        public Dictionary<string, JsonObject> Lists { get; } = [];
+        public Dictionary<string, JsonObject> Tasks { get; } = [];
     }
 }
