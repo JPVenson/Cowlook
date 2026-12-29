@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -17,6 +18,15 @@ internal sealed class ModestServer : IDisposable
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly Func<EndpointOptions> _target;
     private readonly string[] _hidden;
+
+    /// <summary>If it is set, nobody signs in with a password. Whoever has a valid token gets in.</summary>
+    public Func<string, string, bool>? TakesToken { get; init; }
+
+    /// <summary>Addresses for which the server has no time, and says that this will pass (RFC 5530).</summary>
+    public ConcurrentDictionary<string, bool> Busy { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Addresses whose owner has not switched on IMAP.</summary>
+    public ConcurrentDictionary<string, bool> Closed { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public ModestServer(Func<EndpointOptions> target, params string[] hidden)
     {
@@ -54,7 +64,7 @@ internal sealed class ModestServer : IDisposable
         {
             await far.ConnectAsync(_target().Host, _target().Port);
             using var end = new CancellationTokenSource();
-            var questions = near.GetStream().CopyToAsync(far.GetStream(), end.Token);
+            var questions = AskAsync(near.GetStream(), far.GetStream(), end.Token);
             var answers = AnswerAsync(far.GetStream(), near.GetStream(), end.Token);
             await Task.WhenAny(questions, answers);
             await end.CancelAsync();
@@ -64,6 +74,40 @@ internal sealed class ModestServer : IDisposable
         {
             // One side has gone.
         }
+    }
+
+    /// <summary>Passes the questions on. Until somebody has signed in it reads them, and shows a password in place of the token.</summary>
+    private async Task AskAsync(NetworkStream from, NetworkStream to, CancellationToken cancellationToken)
+    {
+        for (var isIn = false; !isIn;)
+        {
+            var line = new StringBuilder();
+            var one = new byte[1];
+            while (line.Length == 0 || line[^1] != '\n')
+            {
+                if (await from.ReadAsync(one, cancellationToken) == 0)
+                {
+                    return;
+                }
+
+                line.Append((char)one[0]);
+            }
+
+            if (line.ToString().TrimEnd().Split(' ') is not [var tag, "AUTHENTICATE", var mechanism, var secret])
+            {
+                await to.WriteAsync(Encoding.Latin1.GetBytes(line.ToString()), cancellationToken);
+                continue;
+            }
+
+            var parts = Encoding.UTF8.GetString(Convert.FromBase64String(secret)).Split('\u0001', '\0');
+            var user = mechanism == "XOAUTH2" ? parts[0]["user=".Length..] : parts[1];
+            isIn = !Busy.ContainsKey(user) && !Closed.ContainsKey(user) && (TakesToken is null || (mechanism == "XOAUTH2" && TakesToken(user, parts[1]["auth=Bearer ".Length..])));
+            await (isIn
+                ? to.WriteAsync(Encoding.Latin1.GetBytes(TakesToken is null ? line.ToString() : $"{tag} AUTHENTICATE PLAIN {Convert.ToBase64String(Encoding.UTF8.GetBytes($"\0{user}\0{MailServer.Password}"))}\r\n"), cancellationToken)
+                : from.WriteAsync(Encoding.Latin1.GetBytes($"{tag} NO {(Busy.ContainsKey(user) ? "[UNAVAILABLE] Temporary authentication failure." : "AUTHENTICATE failed.")}\r\n"), cancellationToken));
+        }
+
+        await from.CopyToAsync(to, cancellationToken);
     }
 
     private async Task AnswerAsync(NetworkStream from, NetworkStream to, CancellationToken cancellationToken)
@@ -98,7 +142,8 @@ internal sealed class ModestServer : IDisposable
 
         var bracket = text.IndexOf(']', StringComparison.Ordinal);
         var end = bracket > 0 ? text[bracket..] : "\r\n";
-        var words = (bracket > 0 ? text[..bracket] : text.TrimEnd()).Split(' ').Where(word => !_hidden.Contains(word, StringComparer.OrdinalIgnoreCase));
+        var words = (bracket > 0 ? text[..bracket] : text.TrimEnd()).Split(' ').Where(word => !_hidden.Contains(word, StringComparer.OrdinalIgnoreCase))
+            .Select(word => TakesToken is not null && word.Equals("AUTH=PLAIN", StringComparison.OrdinalIgnoreCase) ? "AUTH=XOAUTH2" : word);
         return Encoding.Latin1.GetBytes(string.Join(' ', words) + end);
     }
 }

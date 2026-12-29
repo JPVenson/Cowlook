@@ -18,5 +18,8 @@ internal sealed class PendingAuthorizationEntityConfiguration : IEntityTypeConfi
         builder.Property(row => row.IsSharedComputer).HasColumnName("is_shared_computer");
         builder.Property(row => row.CorrelationHash).HasColumnName("correlation_hash");
         builder.Property(row => row.ExpiresAt).HasColumnName("expires_at");
+        builder.Property(row => row.PrincipalId).HasColumnName("principal_id");
+        builder.Property(row => row.AccountId).HasColumnName("account_id");
+        builder.Property(row => row.ProtectedVerifier).HasColumnName("protected_verifier");
     }
 }

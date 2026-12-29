@@ -346,7 +346,7 @@ public sealed class ClientTests(CowlookServer server)
             var api = new ApiClient(http, _session);
             Mail = new MailService(new HttpMailRepository(api), _session, TimeProvider.System);
             Settings = new SettingsService(new HttpSettingsRepository(api), _session);
-            Accounts = new AccountService(new HttpAccountRepository(api), _session);
+            Accounts = new AccountService(new HttpAccountRepository(api), _session, this);
             Session = new SessionService(new HttpSessionRepository(api), Mail, Accounts, Settings, _session);
             Reading = new ReadingService(new HttpMailRepository(api), _session);
             Senders = new SenderService(new HttpSenderRepository(api), _session);
@@ -383,6 +383,8 @@ public sealed class ClientTests(CowlookServer server)
         public bool HasLeft { get; private set; }
 
         public void Leave(string address) => HasLeft = true;
+
+        public void Visit(string address) => HasLeft = true;
 
         public void Reload() => HasLeft = true;
 

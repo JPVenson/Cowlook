@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net.Sockets;
+using System.Text.RegularExpressions;
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Credentials;
 using Cowlook.Core.Diagnostics;
@@ -17,7 +18,7 @@ namespace Cowlook.Providers.Imap;
 /// A command that was cancelled halfway leaves MailKit without a usable connection, so tokens reach MailKit only while it
 /// connects and while it waits. Every failure of the protocol closes the connection; the caller opens a new one.
 /// </remarks>
-internal sealed class ImapMailStore(ServerConnectors connectors, IProtocolTrace? trace) : Core.Mail.IMailStore
+internal sealed partial class ImapMailStore(ServerConnectors connectors, IProtocolTrace? trace) : Core.Mail.IMailStore
 {
     private const MessageSummaryItems ListItems = MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.InternalDate
         | MessageSummaryItems.Size | MessageSummaryItems.Envelope | MessageSummaryItems.BodyStructure | MessageSummaryItems.References;
@@ -46,6 +47,8 @@ internal sealed class ImapMailStore(ServerConnectors connectors, IProtocolTrace?
     /// <summary>The server tells everything that has changed since a folder was open last. Without that, messages that are gone show only by their number.</summary>
     private bool TellsRemovals => _client.Capabilities.Contains(ImapCapability.QuickResync);
 
+    private ImapTrace Trace => (ImapTrace)_client.ProtocolLogger;
+
     private bool HasChangeNumbers => TellsRemovals || _client.Capabilities.Contains(ImapCapability.CondStore);
 
     public async Task ConnectAsync(BackEndCredential credential, CancellationToken cancellationToken)
@@ -53,11 +56,15 @@ internal sealed class ImapMailStore(ServerConnectors connectors, IProtocolTrace?
         var connector = connectors.Get(credential.BackEndId);
         var endpoint = connector.Server.Imap.Endpoint;
         var stream = await connector.OpenAsync(endpoint, Silence, cancellationToken);
-        ((ImapTrace)_client.ProtocolLogger).Writer = trace?.Open(credential.UserName, "imap");
+        Trace.Writer = trace?.Open(credential.UserName, "imap");
         try
         {
             await _client.ConnectAsync(stream, endpoint.Host, endpoint.Port, SecureSocketOptions.None, cancellationToken);
-            if (_client.AuthenticationMechanisms.Contains("PLAIN"))
+            if (credential.IsToken)
+            {
+                await _client.AuthenticateAsync(new SaslMechanismOAuth2(credential.UserName, credential.Password), cancellationToken);
+            }
+            else if (_client.AuthenticationMechanisms.Contains("PLAIN"))
             {
                 await _client.AuthenticateAsync(new SaslMechanismPlain(credential.UserName, credential.Password), cancellationToken);
             }
@@ -66,11 +73,18 @@ internal sealed class ImapMailStore(ServerConnectors connectors, IProtocolTrace?
                 await _client.AuthenticateAsync(credential.UserName, credential.Password, cancellationToken);
             }
 
+            Trace.IsSigningIn = false;
             if (TellsRemovals)
             {
                 // Once, and before any folder is opened. Otherwise MailKit refuses it.
                 await _client.EnableAsync(ImapFeatures.QuickResync, cancellationToken);
             }
+        }
+        catch (AuthenticationException exception) when (BusyAnswer().IsMatch(Trace.LastAnswer))
+        {
+            // It says nothing about the credential, so nobody has to enter another one.
+            await CloseAsync();
+            throw new BackEndUnavailableException($"{endpoint.Host}:{endpoint.Port} lets nobody in at the moment: {exception.Message}", exception);
         }
         catch (AuthenticationException exception)
         {
@@ -670,4 +684,10 @@ internal sealed class ImapMailStore(ServerConnectors connectors, IProtocolTrace?
             // It is gone either way.
         }
     }
+
+    /// <summary>
+    /// A refusal that will pass (RFC 5530), and the sentence with which Exchange lets somebody in and yet not to the mailbox.
+    /// </summary>
+    [GeneratedRegex(@"^\S+ (?:NO|BAD) (?:\[(?:UNAVAILABLE|INUSE|LIMIT|SERVERBUG)\]|User is authenticated but not connected)", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex BusyAnswer();
 }

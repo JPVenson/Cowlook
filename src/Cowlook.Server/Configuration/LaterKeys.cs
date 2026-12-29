@@ -10,7 +10,7 @@ internal static class LaterKeys
     [
         ("R1.1", ["Features:Rules"]),
         ("R1.2", ["Features:Calendar"]),
-        ("R3", ["SignIn:OpenIdConnect:**", "BackEnds:*:Graph:**"]),
+        ("R3", ["SignIn:OpenIdConnect:**", "BackEnds:*:Graph:**", "BackEnds:*:OAuth2:Scopes:**"]),
         ("R2", ["SignIn:**", "Accounts:**", "Retention:AttentionRequiredGrace", "BackEnds:*:Enabled", "BackEnds:*:Domains:**",
             "BackEnds:*:LoginNameFormat", "BackEnds:*:CaseSensitiveLocalPart", "BackEnds:*:RecipientDelimiter", "BackEnds:*:Linkable",
             "BackEnds:*:AcceptPrimaryCredentials", "BackEnds:*:Rules:SpamHeader:**", "BackEnds:*:Credentials:WorkWhileSignedOut",

@@ -54,6 +54,8 @@ public sealed partial class IsolationTests(CowlookServer server)
             await services.GetRequiredService<IAccountCredentialRepository>().ListAsync(scope, _token),
         ["IAccountCredentialRepository.FindAsync(AccountScope)"] = async (services, scope, victim) =>
             await services.GetRequiredService<IAccountCredentialRepository>().FindAsync(new(scope.PrincipalId, victim.Account), _token),
+        ["IAccountCredentialRepository.ReplaceSecretAsync(AccountScope)"] = async (services, scope, victim) =>
+            await services.GetRequiredService<IAccountCredentialRepository>().ReplaceSecretAsync(new(scope.PrincipalId, victim.Account), "entered-victim", [1], _token),
         ["IAccountCredentialRepository.DeleteAsync(AccountScope)"] = (services, scope, victim) =>
             RunAsync(services.GetRequiredService<IAccountCredentialRepository>().DeleteAsync(new(scope.PrincipalId, victim.Account), _token)),
         ["IAccountCredentialRepository.NoteRefusedAsync(AccountScope)"] = async (services, scope, victim) =>

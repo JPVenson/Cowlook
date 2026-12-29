@@ -454,6 +454,12 @@
           "Cowlook.Core": "[1.0.0, )"
         }
       },
+      "cowlook.providers.graph": {
+        "type": "Project",
+        "dependencies": {
+          "Cowlook.Core": "[1.0.0, )"
+        }
+      },
       "cowlook.providers.imap": {
         "type": "Project",
         "dependencies": {
@@ -492,6 +498,7 @@
           "Cowlook.Cryptography": "[1.0.0, )",
           "Cowlook.Persistence": "[1.0.0, )",
           "Cowlook.Providers.Dav": "[1.0.0, )",
+          "Cowlook.Providers.Graph": "[1.0.0, )",
           "Cowlook.Providers.Imap": "[1.0.0, )",
           "Cowlook.Providers.Mailcow": "[1.0.0, )",
           "Cowlook.Providers.Sieve": "[1.0.0, )",

@@ -11,6 +11,10 @@ public interface IAccountCredentialRepository
 
     void Add(AccountCredentialDto credential);
 
+    /// <summary>The provider has given another refresh token in place of the one that was just used.</summary>
+    /// <returns>False if the person has agreed anew meanwhile, or the account is gone.</returns>
+    Task<bool> ReplaceSecretAsync(AccountScope scope, string grantId, byte[] protectedSecret, CancellationToken cancellationToken);
+
     /// <summary>Forgets the password.</summary>
     Task DeleteAsync(AccountScope scope, CancellationToken cancellationToken);
 

@@ -198,6 +198,11 @@ internal sealed partial class CowlookOptionsBinder(
             return ReadLinkableBackEnd(section, id);
         }
 
+        if (type == "outlook")
+        {
+            return ReadOutlook(section, id);
+        }
+
         if (type == "imap" && isDevelopment)
         {
             return ReadPlainBackEnd(section, id, imapPort: 143, smtpPort: 25, sievePort: 4190);
@@ -207,7 +212,7 @@ internal sealed partial class CowlookOptionsBinder(
         {
             var release = type switch { "imap" => "R2", "graph" => "R3", _ => null };
             reader.Report(release is null ? "CFG204" : "CFG302", $"{section}:Type",
-                release is null ? "must be mailcow or imap" : type == "imap" ? "signing in with a back end of type \"imap\" needs release R2; with Linkable people can add accounts of it"
+                release is null ? "must be mailcow, imap or outlook" : type == "graph" ? "accounts of Outlook.com have the type \"outlook\"; Microsoft 365 needs release R3" : type == "imap" ? "signing in with a back end of type \"imap\" needs release R2; with Linkable people can add accounts of it"
                     : $"back-end type \"{type}\" needs release {release}");
 
             // Its other keys follow the rules of that type, which this build does not know.
@@ -272,6 +277,43 @@ internal sealed partial class CowlookOptionsBinder(
         {
             IsLinkable = true, Dav = ReadForeignDav(section)
         };
+    }
+
+    /// <summary>
+    /// Outlook.com, Hotmail and Live (architecture/13). Its addresses are those Microsoft names; they can be set in case they change. The
+    /// operator has registered cowlook there, and people agree in the browser.
+    /// </summary>
+    private BackEndOptions ReadOutlook(string section, string id)
+    {
+        reader.Boolean($"{section}:Linkable", true);
+        string[] choices = isDevelopment ? ["Tls", "StartTls", "None"] : ["Tls", "StartTls"];
+        var imap = ReadForeignEndpoint($"{section}:Imap", "outlook.office365.com", "Tls", [.. choices.Where(choice => choice != "StartTls")], _ => 993);
+        var smtp = ReadForeignEndpoint($"{section}:Smtp", "smtp-mail.outlook.com", "StartTls", choices, security => security == TransportSecurity.Tls ? 465 : 587);
+        return new(id, "outlook", reader.Text($"{section}:DisplayName", "Outlook.com", maxLength: 64)!, imap.Host, new Uri("https://outlook.live.com/"),
+            AllowedUsers: null, reader.FilePath($"{section}:Tls:TrustAnchorFile", fallback: null), new("", new("", ""), new("", ""), id), new(imap, MaxConnections: 0), smtp,
+
+            // It takes any sender and refuses only the finished message, so nothing but the own address is offered.
+            new IdentityOptions(AllowFreeFormFrom: false, AllowUnenforcedSenders: false, AddSenderHeader: false),
+            new(null, reader.List($"{section}:Rules:AllowedRedirectDomains", ConfigurationReader.ParseDomain)))
+        {
+            IsLinkable = true, Dav = null, SavesSentCopies = true,
+            OAuth = new(reader.Text($"{section}:OAuth2:ClientId", fallback: null, isRequired: true) ?? "", reader.Secret($"{section}:OAuth2:ClientSecretFile", $"{rootDirectory}/secrets/{id}-oauth.secret")!,
+                ReadService($"{section}:OAuth2:Authority", "https://login.microsoftonline.com/consumers/oauth2/v2.0/"),
+                "https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send", CalendarScope: null)
+        };
+    }
+
+    /// <summary>A service that gets tokens, so only the own machine may do without TLS.</summary>
+    private Uri ReadService(string key, string usual)
+    {
+        var url = reader.Url(key, new(usual))!;
+        if ((url.Scheme == Uri.UriSchemeHttps || (isDevelopment && url.IsLoopback)) && url.AbsolutePath.EndsWith('/') && url.Query.Length == 0 && url.Fragment.Length == 0 && url.UserInfo.Length == 0)
+        {
+            return url;
+        }
+
+        reader.Report("CFG204", key, "must be an https address that ends with /");
+        return new(usual);
     }
 
     private EndpointOptions ReadForeignEndpoint(string section, string hostname, string security, string[] choices, Func<TransportSecurity, int> portOf)

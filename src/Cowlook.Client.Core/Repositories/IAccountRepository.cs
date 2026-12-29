@@ -11,6 +11,9 @@ public interface IAccountRepository
 
     Task<IReadOnlyList<AccountSummary>> LinkAsync(AccountLinkRequest request, CancellationToken cancellationToken);
 
+    /// <returns>Where the browser goes, so that the person can agree there.</returns>
+    Task<string> AuthorizeAsync(AccountAuthorizeRequest request, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<AccountSummary>> SetPasswordAsync(Guid accountId, AccountPasswordRequest request, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<AccountSummary>> UnlinkAsync(Guid accountId, CancellationToken cancellationToken);

@@ -100,6 +100,12 @@
           "Cowlook.Core": "[1.0.0, )"
         }
       },
+      "cowlook.providers.graph": {
+        "type": "Project",
+        "dependencies": {
+          "Cowlook.Core": "[1.0.0, )"
+        }
+      },
       "cowlook.providers.imap": {
         "type": "Project",
         "dependencies": {

@@ -20,6 +20,10 @@ internal sealed class FakeTab : INavigator, ILiveService
     {
     }
 
+    public void Visit(string address)
+    {
+    }
+
     public void Reload()
     {
     }

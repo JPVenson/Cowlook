@@ -17,8 +17,16 @@ internal sealed partial class ImapTrace : IProtocolLogger
     private readonly Side _client = new(), _server = new();
     private string? _signInTag;
 
+    public bool IsSigningIn { get; set; } = true;
+
     /// <summary>Null as long as nobody wants to know. It is set before the connection is made.</summary>
     public ITraceWriter? Writer { get; set; }
+
+    /// <summary>
+    /// The last answer of the server. MailKit makes one kind of failure of every refused sign-in, and whether the server was only busy
+    /// shows nowhere else.
+    /// </summary>
+    public string LastAnswer { get; private set; } = "";
 
     /// <summary>MailKit tells here where a password is. This class leaves out all that is said while signing in.</summary>
     public IAuthenticationSecretDetector? AuthenticationSecretDetector { get; set; }
@@ -38,6 +46,11 @@ internal sealed partial class ImapTrace : IProtocolLogger
 
     public void LogServer(byte[] buffer, int offset, int count)
     {
+        if (IsSigningIn)
+        {
+            LastAnswer = Encoding.UTF8.GetString(buffer, offset, Math.Min(count, MaxLine));
+        }
+
         if (Writer is { } writer)
         {
             _server.Read(buffer.AsSpan(offset, count), (text, isFirst) => ShowServer(text, isFirst), writer.WriteServer);

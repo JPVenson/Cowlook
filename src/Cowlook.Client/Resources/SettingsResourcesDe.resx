@@ -167,4 +167,15 @@
   <data name="Accounts.problem.invalid" xml:space="preserve"><value>Das ist keine E-Mail-Adresse.</value></data>
   <data name="Accounts.brings.all" xml:space="preserve"><value>Kalender, Aufgabenlisten und Kontakte kommen mit diesem Postfach mit.</value></data>
   <data name="Accounts.brings.mail" xml:space="preserve"><value>Dieser Server bringt nur E-Mail.</value></data>
+  <data name="Accounts.redirect" xml:space="preserve"><value>Sie melden sich in diesem Fenster bei {0} an und stimmen zu, dass cowlook dort Ihre E-Mail lesen und senden darf. Ihr Passwort bleibt bei {0}.</value></data>
+  <data name="Accounts.redirect.imap" xml:space="preserve"><value>Schalten Sie vorher in den Einstellungen von {0} IMAP ein: E-Mail &gt; Weiterleitung und IMAP &gt; Geräten und Apps die Verwendung von IMAP erlauben.</value></data>
+  <data name="Accounts.redirect.go" xml:space="preserve"><value>Bei {0} anmelden</value></data>
+  <data name="Accounts.redirect.again" xml:space="preserve"><value>Erneut anmelden…</value></data>
+  <data name="Accounts.fix.redirect" xml:space="preserve"><value>Erneut anmelden</value></data>
+  <data name="Accounts.state.redirect" xml:space="preserve"><value>Der Anbieter verlangt, dass Sie sich erneut anmelden.</value></data>
+  <data name="Accounts.done" xml:space="preserve"><value>Das Postfach ist jetzt hier. Seine Nachrichten kommen nach und nach.</value></data>
+  <data name="Accounts.problem.state" xml:space="preserve"><value>Das hat zu lange gedauert oder wurde in einem anderen Browser begonnen. Bitte beginnen Sie von vorn.</value></data>
+  <data name="Accounts.problem.consent" xml:space="preserve"><value>Sie haben nicht allem zugestimmt, was cowlook braucht. Es wurde nichts hinzugefügt.</value></data>
+  <data name="Accounts.problem.closed" xml:space="preserve"><value>Der Anbieter kennt Sie, lässt aber keine Programme in das Postfach. Schalten Sie dort in den Einstellungen IMAP ein (E-Mail &gt; Weiterleitung und IMAP), warten Sie einige Minuten und versuchen Sie es erneut.</value></data>
+  <data name="Accounts.problem.other" xml:space="preserve"><value>Sie haben sich mit einem anderen Postfach angemeldet als dem, das es brauchte. Es wurde nichts geändert.</value></data>
 </root>

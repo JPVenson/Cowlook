@@ -1,4 +1,5 @@
 using Cowlook.Contracts;
+using Cowlook.Core.Configuration;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +8,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Cowlook.Server.Controllers;
 
 [Route(Routes.ApiPrefix + "/" + Routes.Accounts)]
-public sealed class AccountsController(IAccountService accounts, IAccountLinkService links) : ApiControllerBase
+public sealed class AccountsController(IAccountService accounts, IAccountLinkService links, IAccountAuthorizationService authorizations, SecurityOptions security) : ApiControllerBase
 {
     [HttpGet]
     public async Task<AccountListResponse> ListAsync(CancellationToken cancellationToken) =>
@@ -23,6 +24,15 @@ public sealed class AccountsController(IAccountService accounts, IAccountLinkSer
     {
         await links.LinkAsync(Scope, request, cancellationToken);
         return await ListAsync(cancellationToken);
+    }
+
+    /// <summary>For a server whose <c>signIn</c> is <c>redirect</c>. The browser goes to the address in the answer.</summary>
+    [HttpPost("/" + Routes.ApiPrefix + "/" + Routes.AccountAuthorize), EnableRateLimiting(RateLimits.Write), Problems(ProblemCodes.NotFound)]
+    public async Task<AccountAuthorizeResponse> AuthorizeAsync([FromBody] AccountAuthorizeRequest request, CancellationToken cancellationToken)
+    {
+        var started = await authorizations.StartAsync(Scope, request, CorrelationCookie.Read(HttpContext, security, CorrelationCookie.ForLinking), cancellationToken);
+        CorrelationCookie.Append(HttpContext, security, started.Correlation, CorrelationCookie.ForLinking);
+        return new(started.Address.AbsoluteUri);
     }
 
     [HttpPost("{accountId:guid}/" + Routes.AccountPassword), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Connect), TakesBody]

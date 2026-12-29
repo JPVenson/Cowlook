@@ -6,7 +6,14 @@
     {
         <div class="cl-settings-entry cl-linked" @key="account.Id" data-cl-account="@account.Address" data-cl-state="@account.Connection.State">
             <div><strong>@account.Address</strong><small class="@(account.Connection.State == "attentionRequired" ? "cl-danger" : "")">@StateOf(account)</small></div>
-            <button type="button" data-cl-command="settings.account.password" @onclick="() => Open(account)">@Text["Accounts.password.change"]</button>
+            @if (IsRedirect(account))
+            {
+                <button type="button" data-cl-command="settings.account.authorize" disabled="@isBusy" @onclick="() => RunAsync(() => Accounts.AuthorizeAsync(account.BackendId, account.Id))">@Text["Accounts.redirect.again"]</button>
+            }
+            else
+            {
+                <button type="button" data-cl-command="settings.account.password" @onclick="() => Open(account)">@Text["Accounts.password.change"]</button>
+            }
             <button type="button" data-cl-command="settings.account.remove" disabled="@isBusy" @onclick="() => RemoveAsync(account)">@Text["Remove"]</button>
         </div>
         @if (form == account.Id)
@@ -33,6 +40,18 @@
                 <div class="cl-settings-field"><span>@Text["Accounts.server"]</span><strong>@Accounts.Servers[0].Name</strong></div>
             }
             <p class="cl-settings-note" data-cl-note="brings">@Text[Chosen is { HasCalendars: true } ? "Accounts.brings.all" : "Accounts.brings.mail"]</p>
+            @if (Chosen is { SignIn: "redirect" } chosen)
+            {
+                <p class="cl-settings-note">@Text.Format("Accounts.redirect", chosen.Name)</p>
+                <p class="cl-settings-note">@Text.Format("Accounts.redirect.imap", chosen.Name)</p>
+                @Problem()
+                <p>
+                    <button type="button" class="cl-primary" data-cl-command="settings.account.authorize" disabled="@isBusy" @onclick="() => RunAsync(() => Accounts.AuthorizeAsync(chosen.Id, null))" @ref="first">@Text.Format("Accounts.redirect.go", chosen.Name)</button>
+                    <button type="button" data-cl-command="settings.account.cancel" disabled="@isBusy" @onclick="Close">@Text["Cancel"]</button>
+                </p>
+            }
+            else
+            {
             <label class="cl-settings-field"><span>@Text["Accounts.address"]</span><input type="email" data-cl-field="address" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="320" disabled="@isBusy" @bind="address" @bind:event="oninput" @ref="first" /></label>
             <label class="cl-settings-field"><span>@Text["Accounts.password"]</span><input type="password" data-cl-field="password" autocomplete="new-password" maxlength="1024" disabled="@isBusy" @bind="password" @bind:event="oninput" /></label>
             <label class="cl-settings-field"><span>@Text["Accounts.userName"]</span><input type="text" data-cl-field="userName" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="320" placeholder="@Text["Accounts.userName.hint"]" disabled="@isBusy" @bind="userName" @bind:event="oninput" /></label>
@@ -42,6 +61,7 @@
                 <button type="submit" class="cl-primary" data-cl-command="settings.account.add" disabled="@(isBusy || address.Trim().Length == 0 || password.Length == 0)">@Text[isBusy ? "Accounts.checking" : "Accounts.add"]</button>
                 <button type="button" data-cl-command="settings.account.cancel" disabled="@isBusy" @onclick="Close">@Text["Cancel"]</button>
             </p>
+            }
         </form>
     }
     else if (Accounts.Servers.Count > 0)
@@ -51,6 +71,10 @@
     @if (form is null)
     {
         @Problem()
+        @if (isDone)
+        {
+            <p class="cl-settings-note" role="status" data-cl-note="linked">@Text["Accounts.done"]</p>
+        }
     }
 }
 @{

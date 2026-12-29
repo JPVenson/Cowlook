@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Cowlook.Contracts;
+using Cowlook.Core.Configuration;
 using Cowlook.Core.Credentials;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
@@ -14,7 +15,7 @@ namespace Cowlook.Server.Services.Compose;
 /// that matters is the first byte of the message: before it a repetition is harmless, after it nothing is repeated without somebody deciding it.
 /// </summary>
 internal sealed partial class SendJob(
-    IOutboxRepository outbox, IDraftRepository drafts, IIdentityRepository identities, IAccountRepository accounts, IPeopleRepository people, IBackEndCredentialProvider credentials, IMailTransport transport, RefusedCredentials refusals, IMailboxEngine engine, MessageBuilder builder, SentCopies copies, DraftCopier copier, ComposeFiles files,
+    IOutboxRepository outbox, IDraftRepository drafts, IIdentityRepository identities, IAccountRepository accounts, IPeopleRepository people, IBackEndCredentialProvider credentials, MailServers servers, IMailTransport transport, RefusedCredentials refusals, IMailboxEngine engine, MessageBuilder builder, SentCopies copies, DraftCopier copier, ComposeFiles files,
     IAuditRepository audit, IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher, IServiceScopeFactory scopes, TimeProvider clock, ILogger<SendJob> logger)
 {
     private static readonly TimeSpan[] Pauses =
@@ -34,7 +35,20 @@ internal sealed partial class SendJob(
             return;
         }
 
-        if (await credentials.FindAsync(account, CancellationToken.None) is not { } credential)
+        BackEndCredential? credential;
+        try
+        {
+            credential = await credentials.FindAsync(account, CancellationToken.None);
+        }
+        catch (BackEndUnavailableException exception)
+        {
+            // The provider that gives out access tokens. Nothing has begun yet.
+            await StoreAsync(account, item with { State = SendStates.Waiting, Attempts = item.Attempts + 1, NextAttemptAt = clock.GetUtcNow() + PauseAfter(item.Attempts + 1), Problem = ProblemCodes.ProviderUnreachable, Detail = exception.Message },
+                SendStates.Scheduled, SendStates.Waiting);
+            return;
+        }
+
+        if (credential is null)
         {
             await FailAsync(account, item, ProblemCodes.AccessEnded, null);
             return;
@@ -177,7 +191,11 @@ internal sealed partial class SendJob(
         {
             await engine.RunAsync(account, JobPriority.Delivery, async (store, services) =>
             {
-                await copies.StoreAsync(store, services, account, item);
+                if (!await SavesByItselfAsync(account))
+                {
+                    await copies.StoreAsync(store, services, account, item);
+                }
+
                 var repository = services.GetRequiredService<IMessageRepository>();
                 if (draft?.SourceId is { } source && await repository.ListTargetsAsync(scope, [source], CancellationToken.None) is [var target])
                 {
@@ -302,6 +320,9 @@ internal sealed partial class SendJob(
 
     private async Task<bool> IsOwnAddressAsync(AccountScope account, string address) => (await accounts.ListAsync(new(account.PrincipalId), CancellationToken.None))
         .Any(own => own.Id == account.AccountId && own.Address.Equals(address, StringComparison.OrdinalIgnoreCase));
+
+    private async Task<bool> SavesByItselfAsync(AccountScope account) => (await accounts.ListAsync(new(account.PrincipalId), CancellationToken.None))
+        .Any(own => own.Id == account.AccountId && servers.Find(own.BackEndId) is { SavesSentCopies: true });
 
     private static TimeSpan PauseAfter(int attempts) => Pauses[Math.Clamp(attempts - 1, 0, Pauses.Length - 1)];
 

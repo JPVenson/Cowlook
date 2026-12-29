@@ -31,6 +31,12 @@ internal sealed class FakeSubmission : IDisposable
 
     public int Port { get; }
 
+    /// <summary>If it is set, a valid token gets somebody in and no password.</summary>
+    public Func<string, string, bool>? TakesToken { get; init; }
+
+    /// <summary>Told of every message that was taken, as a server is that files it by itself.</summary>
+    public Func<string, string, Task>? Accepted { get; init; }
+
     /// <summary>Everything a session handed over completely, by sender.</summary>
     public ConcurrentQueue<(string UserName, string From, string[] Recipients, string Data)> Received { get; } = new();
 
@@ -71,13 +77,28 @@ internal sealed class FakeSubmission : IDisposable
                     await ReplyAsync($"250-fake\r\n250-SIZE {_maxSize}\r\n250 STARTTLS");
                     break;
                 case "EHLO":
-                    await ReplyAsync($"250-fake\r\n250-SIZE {_maxSize}\r\n250-AUTH PLAIN LOGIN\r\n250 8BITMIME");
+                    await ReplyAsync($"250-fake\r\n250-SIZE {_maxSize}\r\n250-AUTH {(TakesToken is null ? "PLAIN" : "XOAUTH2")} LOGIN\r\n250 8BITMIME");
                     break;
                 case "STARTTLS" when _certificate is not null:
                     await ReplyAsync(_answer);
                     var secure = new SslStream(stream);
                     await secure.AuthenticateAsServerAsync(_certificate);
                     (stream, reader) = (secure, new StreamReader(secure, Encoding.Latin1));
+                    break;
+                case "AUTH" when TakesToken is { } takes:
+                    var parts = Encoding.UTF8.GetString(Convert.FromBase64String(line.Split(' ')[2])).Split('\u0001');
+                    userName = parts[0]["user=".Length..];
+                    if (line.Split(' ')[1] == "XOAUTH2" && takes(userName, parts[1]["auth=Bearer ".Length..]))
+                    {
+                        SignIns.Enqueue(userName);
+                        await ReplyAsync("235 2.7.0 Authentication successful");
+                        break;
+                    }
+
+                    // The explanation comes first and wants an answer.
+                    await ReplyAsync($"334 {Convert.ToBase64String("""{"status":"401"}"""u8)}");
+                    await reader.ReadLineAsync();
+                    await ReplyAsync("535 5.7.3 Authentication unsuccessful");
                     break;
                 case "AUTH":
                     userName = Encoding.UTF8.GetString(Convert.FromBase64String(line.Split(' ')[2])).Split('\0')[1];
@@ -114,6 +135,7 @@ internal sealed class FakeSubmission : IDisposable
                     }
 
                     Received.Enqueue((userName, from, [.. recipients], data.ToString()));
+                    await (Accepted?.Invoke(userName, data.ToString()) ?? Task.CompletedTask);
                     if (recipients.Any(recipient => recipient.EndsWith("@broken.test", StringComparison.Ordinal)))
                     {
                         return;

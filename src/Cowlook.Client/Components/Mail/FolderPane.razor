@@ -44,7 +44,7 @@
             </div>
             @if (account.Connection.State == "attentionRequired")
             {
-                <button class="cl-account-problem" data-cl-command="folder.account.fix" @onclick="@(() => Shell.OpenSettings("account"))"><Icon Name="important" />@Text["Accounts.fix"]</button>
+                <button class="cl-account-problem" data-cl-command="folder.account.fix" @onclick="@(() => Shell.OpenSettings("account"))"><Icon Name="important" />@Text[account.Connection.Action == "redirect" ? "Accounts.fix.redirect" : "Accounts.fix"]</button>
             }
         }
     @foreach (var (folder, depth, hasChildren, gapBefore, gapAfter) in WithGaps(folders))

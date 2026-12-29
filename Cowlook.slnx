@@ -6,6 +6,7 @@
   <Project Path="src/Cowlook.Cryptography/Cowlook.Cryptography.csproj" />
   <Project Path="src/Cowlook.Persistence/Cowlook.Persistence.csproj" />
   <Project Path="src/Cowlook.Providers.Dav/Cowlook.Providers.Dav.csproj" />
+  <Project Path="src/Cowlook.Providers.Graph/Cowlook.Providers.Graph.csproj" />
   <Project Path="src/Cowlook.Providers.Imap/Cowlook.Providers.Imap.csproj" />
   <Project Path="src/Cowlook.Providers.Mailcow/Cowlook.Providers.Mailcow.csproj" />
   <Project Path="src/Cowlook.Providers.Sieve/Cowlook.Providers.Sieve.csproj" />

@@ -374,35 +374,43 @@ internal sealed partial class AccountActor : IAsyncDisposable
 
     private async Task<IMailStore> OpenAsync()
     {
-        await using var scope = _scopes.CreateAsyncScope();
-        var services = scope.ServiceProvider;
-        services.GetRequiredService<DataScope>().Bind(new SystemScope(Scope));
-        var credential = await services.GetRequiredService<IBackEndCredentialProvider>().FindAsync(Scope, _stop.Token)
-            ?? throw new CredentialRefusedException("There is no app password for this account any more.");
-        if (!await _refusals.MayTryAsync(Scope, credential, _stop.Token))
+        for (var isRetry = false; ; isRetry = true)
         {
-            throw new CredentialRefusedException("The mail server has refused the app password, and nobody has confirmed it since.");
-        }
+            await using var scope = _scopes.CreateAsyncScope();
+            var services = scope.ServiceProvider;
+            services.GetRequiredService<DataScope>().Bind(new SystemScope(Scope));
+            var credential = await services.GetRequiredService<IBackEndCredentialProvider>().FindAsync(Scope, _stop.Token)
+                ?? throw new CredentialRefusedException("There is no app password for this account any more.");
+            if (!await _refusals.MayTryAsync(Scope, credential, _stop.Token))
+            {
+                throw new CredentialRefusedException("The mail server has refused the app password, and nobody has confirmed it since.");
+            }
 
-        var store = _stores.Create();
-        try
-        {
-            await store.ConnectAsync(credential, _stop.Token);
-            return store;
-        }
-        catch (CredentialRefusedException)
-        {
-            await store.DisposeAsync();
+            var store = _stores.Create();
+            try
+            {
+                await store.ConnectAsync(credential, _stop.Token);
+                return store;
+            }
+            catch (CredentialRefusedException)
+            {
+                await store.DisposeAsync();
 
-            // Asked at once, so that the sessions of somebody whose access has ended do not go on for minutes.
-            _refusals.Note(credential);
-            await _refusals.MayTryAsync(Scope, credential, _stop.Token);
-            throw;
-        }
-        catch
-        {
-            await store.DisposeAsync();
-            throw;
+                // Asked at once, so that the sessions of somebody whose access has ended do not go on for minutes.
+                _refusals.Note(credential);
+                await _refusals.MayTryAsync(Scope, credential, _stop.Token);
+                if (!credential.IsToken || isRetry)
+                {
+                    throw;
+                }
+
+                // An access token can end before its time. The next one shows whether that was the reason.
+            }
+            catch
+            {
+                await store.DisposeAsync();
+                throw;
+            }
         }
     }
 

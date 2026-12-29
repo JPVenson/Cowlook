@@ -13,6 +13,7 @@ public static class Routes
     public const string AccountStorage = "storage";
     public const string AccountSync = "actions/sync";
     public const string AccountPassword = "actions/reauthenticate";
+    public const string AccountAuthorize = "accounts/actions/authorize";
 
     /// <summary>Mail servers people may add accounts of.</summary>
     public const string BackEnds = "back-ends";

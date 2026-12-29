@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Security.Cryptography;
-using System.Text;
 using Cowlook.Contracts;
 using Cowlook.Core.Broker;
 using Cowlook.Core.Configuration;
@@ -18,10 +16,10 @@ internal sealed partial class MailcowSignInService(
     public async Task<StartedSignIn> StartAsync(
         string? returnPath, bool isSharedComputer, string? correlation, CancellationToken cancellationToken)
     {
-        var state = CreateSecret();
-        correlation = correlation is { Length: 64 } ? correlation : CreateSecret();
+        var state = OneTimeSecret.Create();
+        correlation = correlation is { Length: OneTimeSecret.Length } ? correlation : OneTimeSecret.Create();
         await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
-        pending.Add(Hash(state), new(backEnd.Id, IsLocalPath(returnPath) ? returnPath! : "/", isSharedComputer, Hash(correlation),
+        pending.Add(OneTimeSecret.Hash(state), new(backEnd.Id, IsLocalPath(returnPath) ? returnPath! : "/", isSharedComputer, OneTimeSecret.Hash(correlation),
             clock.GetUtcNow() + TimeLimit));
         await transaction.CommitAsync(cancellationToken);
 
@@ -56,16 +54,13 @@ internal sealed partial class MailcowSignInService(
 
     private async Task<PendingAuthorizationDto?> TakeAsync(string? state, string? correlation, CancellationToken cancellationToken)
     {
-        if (state is not { Length: 64 } || correlation is not { Length: 64 }
-            || await pending.TakeAsync(Hash(state), cancellationToken) is not { } authorization)
+        if (state is not { Length: OneTimeSecret.Length } || correlation is not { Length: OneTimeSecret.Length }
+            || await pending.TakeAsync(OneTimeSecret.Hash(state), cancellationToken) is not { } authorization)
         {
             return null;
         }
 
-        return authorization.BackEndId == backEnd.Id && clock.GetUtcNow() < authorization.ExpiresAt
-            && CryptographicOperations.FixedTimeEquals(Hash(correlation), authorization.CorrelationHash.Span)
-                ? authorization
-                : null;
+        return authorization.BackEndId == backEnd.Id && clock.GetUtcNow() < authorization.ExpiresAt && OneTimeSecret.Matches(correlation, authorization.CorrelationHash) ? authorization : null;
     }
 
     private async Task<BrokerSignIn> RedeemAsync(string code, CancellationToken cancellationToken)
@@ -86,9 +81,6 @@ internal sealed partial class MailcowSignInService(
     private static bool IsLocalPath(string? path) => path is { Length: > 0 and <= 1024 } && path[0] == '/'
         && !path.StartsWith("//", StringComparison.Ordinal) && !path.Contains('\\', StringComparison.Ordinal) && !path.Any(char.IsControl);
 
-    private static string CreateSecret() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-
-    private static byte[] Hash(string secret) => SHA256.HashData(Encoding.UTF8.GetBytes(secret));
 
     [LoggerMessage(520, LogLevel.Error, "The broker cannot be used for a sign-in.", EventName = "BrokerUnavailable")]
     private partial void LogBroker(Exception exception);

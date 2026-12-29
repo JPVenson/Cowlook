@@ -167,4 +167,15 @@
   <data name="Accounts.problem.invalid" xml:space="preserve"><value>This is not an email address.</value></data>
   <data name="Accounts.brings.all" xml:space="preserve"><value>Calendars, task lists and contacts come along with this mailbox.</value></data>
   <data name="Accounts.brings.mail" xml:space="preserve"><value>This server brings mail only.</value></data>
+  <data name="Accounts.redirect" xml:space="preserve"><value>You sign in at {0} in this window and agree that cowlook may read and send your mail there. Your password stays with {0}.</value></data>
+  <data name="Accounts.redirect.imap" xml:space="preserve"><value>Before that, switch on IMAP in the settings of {0}: Mail &gt; Forwarding and IMAP &gt; Let devices and apps use IMAP.</value></data>
+  <data name="Accounts.redirect.go" xml:space="preserve"><value>Sign in at {0}</value></data>
+  <data name="Accounts.redirect.again" xml:space="preserve"><value>Sign in again…</value></data>
+  <data name="Accounts.fix.redirect" xml:space="preserve"><value>Sign in again</value></data>
+  <data name="Accounts.state.redirect" xml:space="preserve"><value>The provider wants you to sign in again.</value></data>
+  <data name="Accounts.done" xml:space="preserve"><value>The mailbox is here now. Its messages arrive bit by bit.</value></data>
+  <data name="Accounts.problem.state" xml:space="preserve"><value>That took too long, or was begun in another browser. Please start again.</value></data>
+  <data name="Accounts.problem.consent" xml:space="preserve"><value>You have not agreed to everything cowlook needs, so nothing was added.</value></data>
+  <data name="Accounts.problem.closed" xml:space="preserve"><value>The provider knows you but does not let programs into the mailbox. Switch on IMAP in its settings (Mail &gt; Forwarding and IMAP), wait a few minutes and try again.</value></data>
+  <data name="Accounts.problem.other" xml:space="preserve"><value>You have signed in with another mailbox than the one that needed it. Nothing was changed.</value></data>
 </root>

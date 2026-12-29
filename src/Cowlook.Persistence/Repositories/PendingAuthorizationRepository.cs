@@ -14,7 +14,10 @@ internal sealed class PendingAuthorizationRepository(CowlookDbContext database) 
             ReturnPath = authorization.ReturnPath,
             IsSharedComputer = authorization.IsSharedComputer,
             CorrelationHash = authorization.CorrelationHash.ToArray(),
-            ExpiresAt = authorization.ExpiresAt
+            ExpiresAt = authorization.ExpiresAt,
+            PrincipalId = authorization.PrincipalId,
+            AccountId = authorization.AccountId,
+            ProtectedVerifier = authorization.ProtectedVerifier
         });
 
     public async Task<PendingAuthorizationDto?> TakeAsync(ReadOnlyMemory<byte> stateHash, CancellationToken cancellationToken)
@@ -24,7 +27,7 @@ internal sealed class PendingAuthorizationRepository(CowlookDbContext database) 
             .FromSql($"DELETE FROM auth.pending_authorization WHERE state_hash = {hash} RETURNING *")
             .AsNoTracking().ToArrayAsync(cancellationToken);
         return rows is [var row]
-            ? new(row.BackEndId, row.ReturnPath, row.IsSharedComputer, row.CorrelationHash, row.ExpiresAt)
+            ? new(row.BackEndId, row.ReturnPath, row.IsSharedComputer, row.CorrelationHash, row.ExpiresAt, row.PrincipalId, row.AccountId, row.ProtectedVerifier)
             : null;
     }
 

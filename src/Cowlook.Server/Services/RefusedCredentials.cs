@@ -9,9 +9,9 @@ namespace Cowlook.Server.Services;
 /// <summary>
 /// App passwords a mail server has refused. None of them is tried again before the broker has said that mailcow still knows it,
 /// because every refusal brings cowlook closer to being banned (D-13). The password of an added account is not tried again at all, because
-/// nobody but its owner can say whether it is still right.
+/// nobody but its owner can say whether it is still right. An access token is replaced a few times, because it can end before its time.
 /// </summary>
-internal sealed partial class RefusedCredentials(IBroker broker, MailServers servers, SystemScopeRunner runner, ILogger<RefusedCredentials> logger)
+internal sealed partial class RefusedCredentials(IBroker broker, MailServers servers, AccountTokens tokens, SystemScopeRunner runner, ILogger<RefusedCredentials> logger)
 {
     private readonly ConcurrentDictionary<string, bool> _refused = new(StringComparer.Ordinal);
 
@@ -24,6 +24,17 @@ internal sealed partial class RefusedCredentials(IBroker broker, MailServers ser
         if (!_refused.ContainsKey(grantId))
         {
             return true;
+        }
+
+        if (credential.IsToken)
+        {
+            if (await tokens.DiscardAsync(account.AccountId, credential, cancellationToken) is { } ended)
+            {
+                await runner.RunAsync<IAccountLinkService>(new SystemScope(account), links => links.NoteRefusedAsync(account, ended, cancellationToken));
+            }
+
+            _refused.TryRemove(grantId, out _);
+            return false;
         }
 
         if (credential.BackEndId != servers.Own.Id)

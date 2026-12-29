@@ -27,6 +27,7 @@
     <ProjectReference Include="../Cowlook.Cryptography/Cowlook.Cryptography.csproj" />
     <ProjectReference Include="../Cowlook.Persistence/Cowlook.Persistence.csproj" />
     <ProjectReference Include="../Cowlook.Providers.Dav/Cowlook.Providers.Dav.csproj" />
+    <ProjectReference Include="../Cowlook.Providers.Graph/Cowlook.Providers.Graph.csproj" />
     <ProjectReference Include="../Cowlook.Providers.Imap/Cowlook.Providers.Imap.csproj" />
     <ProjectReference Include="../Cowlook.Providers.Mailcow/Cowlook.Providers.Mailcow.csproj" />
     <ProjectReference Include="../Cowlook.Providers.Sieve/Cowlook.Providers.Sieve.csproj" />

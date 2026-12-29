@@ -51,6 +51,11 @@ internal static class ConfigurationReport
                 + $" | {(server.Filters.Endpoint is { } sieve ? $"sieve {sieve.Host}:{sieve.Port}" : "no rules")} | {(server.Dav is { } dav ? $"dav {dav.BaseUrl}" : "no calendars")}");
         }
 
+        foreach (var server in options.LinkableServers.Where(server => server.OAuth is not null))
+        {
+            output.WriteLine($"  redirect address to register for {server.Id}: {hosting.PublicUrl}auth/link/{server.Id}/callback");
+        }
+
         output.WriteLine($"Version check: {(!options.Updates.IsEnabled ? "off" : options.Updates.Image is { } image ? $"daily at {image}" : "off, because this build names no image")}");
         var insecure = InsecureSwitches(options);
         output.WriteLine($"Insecure settings: {(insecure.Count == 0 ? "none" : string.Join(", ", insecure))}");

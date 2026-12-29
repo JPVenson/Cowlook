@@ -36,6 +36,13 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
 
     internal FakeSubmission PartnerSubmission { get; } = new(maxSize: 10_000_000);
 
+    /// <summary>In the place of Outlook.com: no passwords, only tokens of its sign-in service, and it files what it sends under an id of its own.</summary>
+    internal IdentityServer Identity { get; } = new();
+
+    internal ModestServer OutlookMail { get; }
+
+    internal FakeSubmission OutlookSubmission { get; }
+
     public DavServer Calendars { get; } = new();
 
     public DavServer PartnerCalendars { get; } = new();
@@ -46,17 +53,27 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         // The clock of a WSL machine can step back by seconds, and then it waits in vain. DisposeAsync does the same job.
         TestcontainersSettings.ResourceReaperEnabled = false;
         _postgres = CreatePostgres();
+        OutlookMail = new(() => MailServer.Current.Imap, "QRESYNC", "CONDSTORE", "ESEARCH", "LIST-STATUS", "PREVIEW", "PREVIEW=FUZZY") { TakesToken = Identity.Takes };
+        OutlookSubmission = new() { TakesToken = Identity.Takes, Accepted = FileSentAsync };
+    }
+
+    private async Task FileSentAsync(string user, string data)
+    {
+        var message = await MimeKit.MimeMessage.LoadAsync(new MemoryStream(System.Text.Encoding.Latin1.GetBytes(data)));
+        message.MessageId = $"{Guid.NewGuid():N}@prod.outlook.example";
+        await Mail.DeliverAsync(user, "Sent", message);
     }
 
     public async ValueTask InitializeAsync()
     {
-        await Task.WhenAll(StartPostgresAsync(), Mail.StartAsync(), Calendars.StartAsync(), PartnerCalendars.StartAsync(isOwn: false));
+        await Task.WhenAll(StartPostgresAsync(), Mail.StartAsync(), Calendars.StartAsync(), PartnerCalendars.StartAsync(isOwn: false), Identity.StartAsync());
 
         // What a set-up script would create. Every server of this process finds it through the variable.
         Directory.CreateDirectory(Path.Combine(_root, "keys"));
         Directory.CreateDirectory(Path.Combine(_root, "secrets"));
         await File.WriteAllTextAsync(Path.Combine(_root, "secrets", "db.password"), Password);
         await File.WriteAllTextAsync(Path.Combine(_root, "secrets", "broker.token"), new string('t', 32));
+        await File.WriteAllTextAsync(Path.Combine(_root, "secrets", "outlook-oauth.secret"), IdentityServer.Secret);
         Environment.SetEnvironmentVariable("COWLOOK_ROOT_DIRECTORY", _root);
         Environment.SetEnvironmentVariable("COWLOOK_CONFIG_FILE", "");
 
@@ -97,6 +114,9 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         PartnerSubmission.Dispose();
         await Calendars.DisposeAsync();
         await PartnerCalendars.DisposeAsync();
+        OutlookMail.Dispose();
+        OutlookSubmission.Dispose();
+        await Identity.DisposeAsync();
         Directory.Delete(_root, recursive: true);
     }
 
@@ -119,7 +139,10 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         ("Cowlook:BackEnds:partner:Imap:Security", "Tls"),
         ("Cowlook:BackEnds:partner:Smtp:Security", "Tls"),
         ("Cowlook:BackEnds:plain:Imap:Security", "Tls"),
-        ("Cowlook:BackEnds:plain:Smtp:Security", "Tls")
+        ("Cowlook:BackEnds:plain:Smtp:Security", "Tls"),
+        ("Cowlook:BackEnds:outlook:Imap:Security", "Tls"),
+        ("Cowlook:BackEnds:outlook:Smtp:Security", "Tls"),
+        ("Cowlook:BackEnds:outlook:OAuth2:Authority", "https://sign-in.example/")
     ];
 
     /// <summary>Where another server keeps its files. Whoever cleans up looks at everything there.</summary>
@@ -195,6 +218,15 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         }
 
         builder.UseSetting("Cowlook:BackEnds:partner:Dav:BaseUrl", PartnerCalendars.BaseUrl.AbsoluteUri);
+        builder.UseSetting("Cowlook:BackEnds:outlook:Type", "outlook");
+        builder.UseSetting("Cowlook:BackEnds:outlook:OAuth2:ClientId", IdentityServer.ClientId);
+        builder.UseSetting("Cowlook:BackEnds:outlook:OAuth2:Authority", Identity.Address.AbsoluteUri);
+        builder.UseSetting("Cowlook:BackEnds:outlook:Imap:Host", "127.0.0.1");
+        builder.UseSetting("Cowlook:BackEnds:outlook:Imap:Port", $"{OutlookMail.Endpoint.Port}");
+        builder.UseSetting("Cowlook:BackEnds:outlook:Imap:Security", "None");
+        builder.UseSetting("Cowlook:BackEnds:outlook:Smtp:Host", "127.0.0.1");
+        builder.UseSetting("Cowlook:BackEnds:outlook:Smtp:Port", $"{OutlookSubmission.Port}");
+        builder.UseSetting("Cowlook:BackEnds:outlook:Smtp:Security", "None");
         builder.ConfigureTestServices(services =>
         {
             services.ConfigureDbContext<CowlookDbContext>(options => options.AddInterceptors(new OwnerConditionInterceptor()));

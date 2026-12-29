@@ -102,6 +102,11 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData("""{"BackEnds":{"other":{"Type":"imap","Linkable":true,"Hostname":"mail.example.net","Tls":{"TrustAnchorFile":"/nonexistent"}}}}""", "CFG421", "Cowlook:BackEnds:other:Tls:TrustAnchorFile")]
     [InlineData("""{"BackEnds":{"other":{"Type":"imap","Linkable":true,"Hostname":"mail.example.net","Dav":{"BaseUrl":"http://dav.example.net/"}}}}""", "CFG204", "Cowlook:BackEnds:other:Dav:BaseUrl")]
     [InlineData("""{"BackEnds":{"mailcow":{"Linkable":true}}}""", "CFG302", "Cowlook:BackEnds:mailcow:Linkable")]
+
+    [InlineData("""{"BackEnds":{"outlook":{"Type":"outlook","OAuth2":{"ClientId":"id","ClientSecretFile":"/nonexistent"}}}}""", "CFG400", "Cowlook:BackEnds:outlook:OAuth2:ClientSecretFile")]
+    [InlineData("""{"BackEnds":{"outlook":{"Type":"outlook","OAuth2":{"ClientId":"id","ClientSecretFile":"/etc/hostname","ClientSecret":"canary-secret"}}}}""", "CFG410", "Cowlook:BackEnds:outlook:OAuth2:ClientSecret")]
+    [InlineData("""{"BackEnds":{"outlook":{"Type":"outlook","OAuth2":{"ClientId":"id","ClientSecretFile":"/etc/hostname","Authority":"http://sign-in.example/"}}}}""", "CFG204", "Cowlook:BackEnds:outlook:OAuth2:Authority")]
+
     [InlineData("""{"Hosting":{"PublicUrl":"http://webmail.example.org/"}}""", "CFG321", "Cowlook:Hosting:PublicUrl")]
     [InlineData("""{"Security":{"AllowInsecureCookies":true}}""", "CFG330", "Cowlook:Security:AllowInsecureCookies")]
     [InlineData("""{"Broker":{"Address":"http://localhost:8082"}}""", "CFG330", "Cowlook:Broker:Address")]
@@ -304,6 +309,21 @@ public sealed class ConfigurationTests : IDisposable
 
         Assert.False(_check.Run(out _, Merge("""{"BackEnds":{"other":{"Type":"imap","Linkable":true,"Imap":{"Host":"imap.example.com"}}}}""")));
         Assert.Equal(("CFG203", "Cowlook:BackEnds:other:Hostname"), Assert.Single(_check.Errors.Select(error => (error.Code, error.Key))));
+    }
+
+    [Fact]
+    public void Outlook_needs_only_what_the_operator_has_registered()
+    {
+        Assert.True(_check.Run(out var options, Merge("""{"BackEnds":{"outlook":{"Type":"outlook","OAuth2":{"ClientId":"3f9a","ClientSecretFile":"/etc/hostname"}}}}""")), _check.Output);
+        var server = Assert.Single(options.LinkableServers);
+        Assert.Equal(("outlook", "Outlook.com", true, true), (server.Type, server.DisplayName, server.IsLinkable, server.SavesSentCopies));
+        Assert.Equal((new EndpointOptions("outlook.office365.com", 993) { ServerName = "outlook.office365.com" }, new EndpointOptions("smtp-mail.outlook.com", 587) { ServerName = "smtp-mail.outlook.com", Security = TransportSecurity.StartTls }),
+            (server.Imap.Endpoint, server.Smtp));
+        Assert.Equal((new Uri("https://login.microsoftonline.com/consumers/oauth2/v2.0/"), "3f9a"), (server.OAuth!.Authority, server.OAuth.ClientId));
+        Assert.Contains("redirect address to register for outlook: https://webmail.example.org/auth/link/outlook/callback", _check.Output);
+
+        Assert.False(_check.Run(out _, Merge("""{"BackEnds":{"outlook":{"Type":"outlook","OAuth2":{"ClientSecretFile":"/etc/hostname"}}}}""")));
+        Assert.Equal(("CFG203", "Cowlook:BackEnds:outlook:OAuth2:ClientId"), Assert.Single(_check.Errors.Select(error => (error.Code, error.Key))));
     }
 
     [Fact]

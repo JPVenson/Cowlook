@@ -5,19 +5,21 @@ using Cowlook.Core.Repositories;
 
 namespace Cowlook.Server.Services;
 
-/// <summary>The app password of the own mail server, or the password somebody has entered for an account they have added.</summary>
+/// <summary>The app password of the own mail server, or for an account somebody has added the password they have entered or a token of its provider.</summary>
 internal sealed class AccountCredentialProvider(
     IAccountRepository accounts, IAppPasswordRepository appPasswords, IAccountCredentialRepository entered, AppPasswordProtector appPasswordProtector, AccountPasswordProtector passwordProtector,
-    MailServers servers) : IBackEndCredentialProvider
+    AccountTokens tokens, MailServers servers) : IBackEndCredentialProvider
 {
-    public async Task<BackEndCredential?> FindAsync(AccountScope scope, CancellationToken cancellationToken)
+    public async Task<BackEndCredential?> FindAsync(AccountScope scope, CancellationToken cancellationToken, CredentialUse use)
     {
         if ((await accounts.ListAsync(new(scope.PrincipalId), cancellationToken)).FirstOrDefault(account => account.Id == scope.AccountId) is not { } account)
         {
             return null;
         }
 
-        return account.BackEndId == servers.Own.Id ? await FindAppPasswordAsync(account, cancellationToken) : await FindEnteredAsync(account, cancellationToken);
+        return account.BackEndId == servers.Own.Id ? await FindAppPasswordAsync(account, cancellationToken)
+            : servers.Find(account.BackEndId)?.OAuth is not null ? await tokens.FindAsync(account, use, cancellationToken)
+            : await FindEnteredAsync(account, cancellationToken);
     }
 
     private async Task<BackEndCredential?> FindAppPasswordAsync(AccountDto account, CancellationToken cancellationToken)

@@ -9,10 +9,11 @@ public sealed class AccountService : IAccountService
 
     private readonly IAccountRepository _repository;
     private readonly ClientSession _session;
+    private readonly INavigator _navigator;
 
-    public AccountService(IAccountRepository repository, ClientSession session)
+    public AccountService(IAccountRepository repository, ClientSession session, INavigator navigator)
     {
-        (_repository, _session) = (repository, session);
+        (_repository, _session, _navigator) = (repository, session, navigator);
         session.Ended += () => (Accounts, Servers) = ([], []);
     }
 
@@ -23,6 +24,7 @@ public sealed class AccountService : IAccountService
     public bool HasSeveral => Accounts.Count > 1;
     public IReadOnlyList<AccountSummary> WithRules => [.. Accounts.Where(account => account.Capabilities.Rules)];
     public IReadOnlyList<LinkableServer> Servers { get; private set; } = [];
+    public string? LinkResult { get; set; }
 
     public AccountSummary? Find(Guid? accountId) => Accounts.FirstOrDefault(account => account.Id == accountId);
 
@@ -53,6 +55,20 @@ public sealed class AccountService : IAccountService
     }
 
     public Task<string?> LinkAsync(AccountLinkRequest request) => RunAsync(token => _repository.LinkAsync(request, token));
+
+    public async Task<string?> AuthorizeAsync(string backEndId, Guid? accountId)
+    {
+        try
+        {
+            _navigator.Visit(await _repository.AuthorizeAsync(new(backEndId, accountId), _session.Lifetime));
+            return null;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return (exception as ApiException)?.Problem?.Code ?? Offline;
+        }
+    }
 
     public Task<string?> SetPasswordAsync(Guid accountId, string password) => RunAsync(token => _repository.SetPasswordAsync(accountId, new(password), token));
 

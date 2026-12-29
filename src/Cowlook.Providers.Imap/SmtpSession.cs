@@ -62,13 +62,20 @@ internal sealed class SmtpSession(Stream stream, ITraceWriter? trace) : IAsyncDi
     public async Task OpenAsync(BackEndCredential credential, string ownName, CancellationToken cancellationToken, Func<Stream, CancellationToken, Task<Stream>>? secure = null)
     {
         await GreetAsync(ownName, cancellationToken, secure);
-        if (!Extensions.Any(extension => extension.StartsWith("AUTH ", StringComparison.Ordinal) && extension.Split(' ').Contains("PLAIN")))
+        var mechanism = credential.IsToken ? "XOAUTH2" : "PLAIN";
+        if (!Extensions.Any(extension => extension.StartsWith("AUTH ", StringComparison.Ordinal) && extension.Split(' ').Contains(mechanism)))
         {
             throw new BackEndUnavailableException("The mail server does not offer to sign in, and without it nothing is sent.");
         }
 
-        var secret = Convert.ToBase64String(Encoding.UTF8.GetBytes($"\0{credential.UserName}\0{credential.Password}"));
-        var reply = await CommandAsync($"AUTH PLAIN {secret}", cancellationToken);
+        var secret = credential.IsToken ? $"user={credential.UserName}\u0001auth=Bearer {credential.Password}\u0001\u0001" : $"\0{credential.UserName}\0{credential.Password}";
+        var reply = await CommandAsync($"AUTH {mechanism} {Convert.ToBase64String(Encoding.UTF8.GetBytes(secret))}", cancellationToken);
+        if (credential.IsToken && reply.Code == 334)
+        {
+            // It explains why, and gives the verdict only after an answer to that.
+            reply = await CommandAsync("", cancellationToken);
+        }
+
         if (reply.Code == 535)
         {
             throw new CredentialRefusedException("The mail server refused the credential for sending.");

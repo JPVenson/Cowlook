@@ -8,6 +8,8 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(SignOutResponse))]
 [JsonSerializable(typeof(AccountListResponse))]
 [JsonSerializable(typeof(AccountLinkRequest))]
+[JsonSerializable(typeof(AccountAuthorizeRequest))]
+[JsonSerializable(typeof(AccountAuthorizeResponse))]
 [JsonSerializable(typeof(AccountPasswordRequest))]
 [JsonSerializable(typeof(LinkableServerList))]
 [JsonSerializable(typeof(MailboxStorage))]

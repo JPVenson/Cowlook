@@ -33,7 +33,7 @@ internal sealed class AccountLinkService(
     private static readonly TimeSpan LongestCheck = TimeSpan.FromSeconds(25);
 
     public IReadOnlyList<LinkableServer> ListServers() =>
-        [.. servers.Linkable.Select(server => new LinkableServer(server.Id, server.DisplayName, server.Filters.Endpoint is not null, server.Dav is not null))];
+        [.. servers.Linkable.Select(server => new LinkableServer(server.Id, server.DisplayName, server.Filters.Endpoint is not null, server.Dav is not null, server.OAuth is null ? "password" : "redirect"))];
 
     public async Task LinkAsync(PrincipalScope scope, AccountLinkRequest request, CancellationToken cancellationToken)
     {
@@ -44,7 +44,7 @@ internal sealed class AccountLinkService(
             return;
         }
 
-        var server = servers.Linkable.FirstOrDefault(server => server.Id == request.BackendId) ?? throw new ResourceNotFoundException("back end");
+        var server = servers.Linkable.FirstOrDefault(server => server.Id == request.BackendId && server.OAuth is null) ?? throw new ResourceNotFoundException("back end");
         var address = request.Address.Trim();
         if (!AddressPattern.IsAddress(address))
         {
@@ -57,24 +57,47 @@ internal sealed class AccountLinkService(
             throw new RequestRefusedException(ProblemCodes.AlreadyExists);
         }
 
+        var credential = new BackEndCredential(login, request.Password, NewGrant(), server.Id);
+        await AddAsync(scope, known, new(new(request.Id), scope.PrincipalId, server.Id, server.Type, login, address,
+            known.FirstOrDefault(account => account.IsPrimary)?.DisplayName, IsPrimary: false, CreatedAt: clock.GetUtcNow()), credential, request.Password, cancellationToken);
+    }
+
+    public async Task AcceptAsync(PrincipalScope scope, Guid? accountId, string backEndId, OAuthGrant grant, CancellationToken cancellationToken)
+    {
+        var known = await accounts.ListAsync(scope, cancellationToken);
+        var server = servers.Linkable.First(server => server.Id == backEndId);
+        var (address, refreshToken) = (grant.Address!, grant.RefreshToken!);
+        var credential = new BackEndCredential(address, grant.AccessToken, NewGrant(), server.Id) { IsToken = true };
+        var account = known.FirstOrDefault(account => account.BackEndId == server.Id && account.Subject.Equals(address, StringComparison.OrdinalIgnoreCase));
+        if (accountId is not null && account?.Id.Value != accountId)
+        {
+            throw new RequestRefusedException(AccountLinkResults.OtherAccount);
+        }
+
+        // Whoever adds a mailbox a second time means the one that is here.
+        await (account is not null ? ReplaceAsync(scope, account, credential, refreshToken, cancellationToken)
+            : AddAsync(scope, known, new(AccountId.New(), scope.PrincipalId, server.Id, server.Type, address, address, grant.Name ?? known.FirstOrDefault(account => account.IsPrimary)?.DisplayName,
+                IsPrimary: false, CreatedAt: clock.GetUtcNow()), credential, refreshToken, cancellationToken));
+    }
+
+    /// <param name="secret">What is stored: the password, or the refresh token behind the credential.</param>
+    private async Task AddAsync(PrincipalScope scope, IReadOnlyList<AccountDto> known, AccountDto added, BackEndCredential credential, string secret, CancellationToken cancellationToken)
+    {
         if (known.Count(account => !account.IsPrimary) >= MaxLinked)
         {
             throw new RequestRefusedException(ProblemCodes.LimitExceeded, $"More than {MaxLinked} added accounts are not possible.");
         }
 
-        var credential = new BackEndCredential(login, request.Password, NewGrant(), server.Id);
-        await CheckAsync(scope, credential, address, cancellationToken);
+        await CheckAsync(scope, credential, added.Address, cancellationToken);
         var now = clock.GetUtcNow();
-        var added = new AccountDto(new(request.Id), scope.PrincipalId, server.Id, server.Type, login, address,
-            known.FirstOrDefault(account => account.IsPrimary)?.DisplayName, IsPrimary: false, CreatedAt: now);
         try
         {
             await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
             await changes.AdvanceAsync(scope, StateTypes.Account, cancellationToken);
             accounts.Add(added);
             changes.Add(added.Scope);
-            credentials.Add(new(added.Scope, credential.GrantId, protector.Protect(request.Password), now));
-            audit.Add(new(now, AuditEvents.AccountLinked, server.Id, scope.PrincipalId, added.Id, Detail: address));
+            credentials.Add(new(added.Scope, credential.GrantId, protector.Protect(secret), now));
+            audit.Add(new(now, AuditEvents.AccountLinked, added.BackEndId, scope.PrincipalId, added.Id, Detail: added.Address));
             await transaction.CommitAsync(cancellationToken);
         }
         catch (DuplicateKeyException)
@@ -91,14 +114,23 @@ internal sealed class AccountLinkService(
     {
         var account = (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == accountId && !account.IsPrimary)
             ?? throw new ResourceNotFoundException("account");
-        var credential = new BackEndCredential(account.Subject, password, NewGrant(), account.BackEndId);
+        if (servers.Find(account.BackEndId)?.OAuth is not null)
+        {
+            throw new ResourceNotFoundException("account");
+        }
+
+        await ReplaceAsync(scope, account, new(account.Subject, password, NewGrant(), account.BackEndId), password, cancellationToken);
+    }
+
+    private async Task ReplaceAsync(PrincipalScope scope, AccountDto account, BackEndCredential credential, string secret, CancellationToken cancellationToken)
+    {
         await CheckAsync(scope, credential, account.Address, cancellationToken);
         var now = clock.GetUtcNow();
         await using (var transaction = await unitOfWork.BeginAsync(cancellationToken))
         {
             await changes.AdvanceAsync(scope, StateTypes.Account, cancellationToken);
             await credentials.DeleteAsync(account.Scope, cancellationToken);
-            credentials.Add(new(account.Scope, credential.GrantId, protector.Protect(password), now));
+            credentials.Add(new(account.Scope, credential.GrantId, protector.Protect(secret), now));
             audit.Add(new(now, AuditEvents.AccountPasswordChanged, account.BackEndId, scope.PrincipalId, account.Id));
             await transaction.CommitAsync(cancellationToken);
         }
@@ -171,6 +203,10 @@ internal sealed class AccountLinkService(
                 // The name to sign in with is right, but the address belongs to somebody else.
                 throw new RequestRefusedException(ProblemCodes.SenderNotGranted, probe.Reply);
             }
+        }
+        catch (CredentialRefusedException exception) when (credential.IsToken)
+        {
+            throw new RequestRefusedException(AccountLinkResults.MailboxClosed, exception.Message);
         }
         catch (CredentialRefusedException exception)
         {

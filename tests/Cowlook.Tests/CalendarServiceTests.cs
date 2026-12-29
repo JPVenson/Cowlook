@@ -335,6 +335,10 @@ public sealed class CalendarServiceTests : IDisposable
         {
         }
 
+        public void Visit(string address)
+        {
+        }
+
         public void Reload()
         {
         }

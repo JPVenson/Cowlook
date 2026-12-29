@@ -25,6 +25,9 @@ internal sealed class AccountCredentialRepository(CowlookDbContext database) : I
         RefusedAt = credential.RefusedAt
     });
 
+    public async Task<bool> ReplaceSecretAsync(AccountScope scope, string grantId, byte[] protectedSecret, CancellationToken cancellationToken) =>
+        await Of(scope).Where(row => row.GrantId == grantId).ExecuteUpdateAsync(set => set.SetProperty(row => row.ProtectedSecret, protectedSecret), cancellationToken) != 0;
+
     public Task DeleteAsync(AccountScope scope, CancellationToken cancellationToken) => Of(scope).ExecuteDeleteAsync(cancellationToken);
 
     public async Task<bool> NoteRefusedAsync(AccountScope scope, string grantId, DateTimeOffset now, CancellationToken cancellationToken) =>

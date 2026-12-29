@@ -10,6 +10,7 @@ using Cowlook.Core.Broker;
 using Cowlook.Core.Repositories;
 using Cowlook.Cryptography;
 using Cowlook.Providers.Dav;
+using Cowlook.Providers.Graph;
 using Cowlook.Providers.Imap;
 using Cowlook.Providers.Mailcow;
 using Cowlook.Providers.Sieve;
@@ -66,6 +67,9 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IBootstrapService, BootstrapService>();
         services.AddSingleton<AppPasswordProtector>();
         services.AddSingleton<AccountPasswordProtector>();
+        services.AddSingleton<AuthorizationProtector>();
+        services.AddSingleton<AccountTokens>();
+        services.AddScoped<IAccountAuthorizationService, AccountAuthorizationService>();
         services.AddScoped<IBackEndCredentialProvider, AccountCredentialProvider>();
         services.AddScoped<IAccessService, AccessService>();
         services.AddSingleton(options.Retention);
@@ -99,6 +103,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton(servers);
         services.AddSingleton(backEnd);
         services.AddImapProvider(servers);
+        services.AddMicrosoftAccounts(servers, options.Hosting, SecretReader.TryRead);
         services.AddSingleton(options.Diagnostics);
         services.AddSingleton<ProtocolTrace>();
         services.AddSingleton<IProtocolTrace>(provider => provider.GetRequiredService<ProtocolTrace>());

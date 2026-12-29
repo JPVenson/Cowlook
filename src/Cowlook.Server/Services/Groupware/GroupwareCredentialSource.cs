@@ -1,6 +1,7 @@
 using Cowlook.Core.Broker;
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Credentials;
+using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Providers;
 
@@ -55,8 +56,21 @@ internal sealed partial class GroupwareCredentialSource(AccountScope scope, stri
         return services;
     }
 
-    private Task<BackEndCredential?> FindAsync(IServiceProvider services, CancellationToken cancellationToken) =>
-        services.GetRequiredService<IBackEndCredentialProvider>().FindAsync(scope, cancellationToken);
+    private async Task<BackEndCredential?> FindAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await services.GetRequiredService<IBackEndCredentialProvider>().FindAsync(scope, cancellationToken, CredentialUse.Calendar);
+        }
+        catch (BackEndUnavailableException exception)
+        {
+            throw new ProviderException(ProviderErrorKind.Unreachable, exception.Message, innerException: exception);
+        }
+        catch (CredentialRefusedException exception)
+        {
+            throw new ProviderException(ProviderErrorKind.AuthenticationFailed, exception.Message, innerException: exception);
+        }
+    }
 
     [LoggerMessage(722, LogLevel.Warning, "The refused access of account {AccountId} cannot be checked: {Reason}")]
     private partial void LogBroker(Guid accountId, string reason);

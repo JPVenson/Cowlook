@@ -11,7 +11,7 @@ public sealed partial class LinkedAccounts : IDisposable
 {
     private string address = "", password = "", userName = "", server = "";
     private string? problem;
-    private bool isBusy, wantsFocus;
+    private bool isBusy, wantsFocus, isDone;
 
     /// <summary>The account whose password is asked for, the empty id for a new one, or null.</summary>
     private Guid? form;
@@ -34,9 +34,14 @@ public sealed partial class LinkedAccounts : IDisposable
     {
         Accounts.Changed += Refresh;
 
-        // Whoever comes here because an account needs a password finds the field at once.
-        if (Linked.FirstOrDefault(account => account.Connection.State == "attentionRequired") is { } waiting)
+        if (Accounts.LinkResult is { } result)
         {
+            // Said once. The browser was away meanwhile, and this is where it had left.
+            (Accounts.LinkResult, isDone, problem) = (null, result == AccountLinkResults.Done, result == AccountLinkResults.Done ? null : result);
+        }
+        else if (Linked.FirstOrDefault(account => account.Connection is { State: "attentionRequired", Action: not "redirect" }) is { } waiting)
+        {
+            // Whoever comes here because an account needs a password finds the field at once.
             Open(waiting);
         }
 
@@ -59,7 +64,9 @@ public sealed partial class LinkedAccounts : IDisposable
         server = Accounts.Servers is [var only, ..] ? only.Id : "";
     }
 
-    private void Close() => (form, address, password, userName, problem) = (null, "", "", "", null);
+    private void Close() => (form, address, password, userName, problem, isDone) = (null, "", "", "", null, false);
+
+    private bool IsRedirect(AccountSummary account) => account.Connection.Action == "redirect" || Accounts.Servers.Any(choice => choice.Id == account.BackendId && choice.SignIn == "redirect");
 
     private Task AddAsync() => RunAsync(() => Accounts.LinkAsync(new(newId, server, address.Trim(), password, userName.Trim() is { Length: > 0 } name ? name : null)));
 
@@ -87,6 +94,7 @@ public sealed partial class LinkedAccounts : IDisposable
 
     private string StateOf(AccountSummary account) => account.Connection switch
     {
+        { State: "attentionRequired", Action: "redirect" } => Text["Accounts.state.redirect"],
         { State: "attentionRequired" } => Text["Accounts.state.password"],
         { State: "unavailable", Action: "contactAdministrator" } => Text["Accounts.state.gone"],
         { State: "unavailable" } => Text["Accounts.state.unavailable"],
@@ -101,6 +109,10 @@ public sealed partial class LinkedAccounts : IDisposable
         ProblemCodes.SenderNotGranted => "Accounts.problem.address",
         ProblemCodes.LimitExceeded => "Accounts.problem.many",
         ProblemCodes.RateLimited => "Accounts.problem.wait",
+        AccountLinkResults.StateInvalid => "Accounts.problem.state",
+        AccountLinkResults.ConsentMissing => "Accounts.problem.consent",
+        AccountLinkResults.MailboxClosed => "Accounts.problem.closed",
+        AccountLinkResults.OtherAccount => "Accounts.problem.other",
         ProblemCodes.BadRequest or ProblemCodes.ValidationFailed => "Accounts.problem.invalid",
         _ => "UpdateError"
     }];

@@ -124,6 +124,19 @@ public sealed partial class Shell : IAsyncDisposable
             await Categories.LoadAsync();
             _ = Photos.LoadAsync();
             showsAgenda = Settings.ShowsAgenda && await HasRoomForAgendaAsync();
+            TakeLinkResult();
+        }
+    }
+
+    /// <summary>Somebody comes back from a provider that was asked for a mailbox. The settings say what came of it, and the address forgets it.</summary>
+    private void TakeLinkResult()
+    {
+        const string name = $"?{AccountLinkResults.Parameter}=";
+        if (Navigation.ToAbsoluteUri(Navigation.Uri).Query is { } query && query.StartsWith(name, StringComparison.Ordinal))
+        {
+            Accounts.LinkResult = Uri.UnescapeDataString(query[name.Length..]);
+            Navigation.NavigateTo("mail", replace: true);
+            OpenSettings("account", null);
         }
     }
 

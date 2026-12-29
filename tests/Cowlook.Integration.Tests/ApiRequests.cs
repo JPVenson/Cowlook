@@ -28,6 +28,7 @@ internal static partial class ApiRequests
         ["getBackEnds"] = new("GET back-ends"),
         ["postAccounts"] = new("""POST accounts {"id":"01a2b409-7ef6-7305-877e-000000000007","backendId":"plain","address":"another@example.test","password":"integration-only"}""", Ok),
         ["postAccountPassword"] = new("""POST accounts/{linkedAccountId}/actions/reauthenticate {"password":"integration-only"}""", Ok),
+        ["postAccountAuthorize"] = new("""POST accounts/actions/authorize {"backendId":"outlook","accountId":"{outlookAccountId}"}""", Ok),
         ["deleteAccount"] = new("DELETE accounts/{linkedAccountId}", Ok, IgnoresUnknown: true),
         ["getAccountStorage"] = new("GET accounts/{accountId}/storage"),
         ["postAccountSync"] = new("POST accounts/{accountId}/actions/sync", HttpStatusCode.NoContent),
@@ -267,11 +268,16 @@ internal static partial class ApiRequests
         var keys = await ReadAsync(browser.PostAsJsonAsync("api/v1/keys/actions/create", new("Own", "own@example.org", "correct horse"), CowlookJsonContext.Default.KeyCreateRequest, token), CowlookJsonContext.Default.KeyList);
         var linked = new AccountLinkRequest(Guid.CreateVersion7(), "plain", $"{Guid.NewGuid():N}@example.test", MailServer.Password);
         await ReadAsync(browser.PostAsJsonAsync("api/v1/accounts", linked, CowlookJsonContext.Default.AccountLinkRequest, token), CowlookJsonContext.Default.AccountListResponse);
+        var address = $"{Guid.NewGuid():N}@example.test";
+        var away = await ReadAsync(browser.PostAsJsonAsync("api/v1/accounts/actions/authorize", new("outlook"), CowlookJsonContext.Default.AccountAuthorizeRequest, token), CowlookJsonContext.Default.AccountAuthorizeResponse);
+        (await browser.GetAsync(new Uri(IdentityServer.Current.Agree(away.RedirectUrl, address)).PathAndQuery, token)).Dispose();
+        var outlook = (await browser.GetFromJsonAsync("api/v1/accounts", CowlookJsonContext.Default.AccountListResponse, token))!.Items.Single(account => account.Address == address);
         var options = await ReadAsync(browser.PutAsJsonAsync("api/v1/identities", new(null, inbox.AccountId, "alias@example.test"), CowlookJsonContext.Default.IdentityRequest, token), CowlookJsonContext.Default.SenderOptions);
         return new()
         {
             ["accountId"] = inbox.AccountId,
             ["linkedAccountId"] = linked.Id,
+            ["outlookAccountId"] = outlook.Id,
             ["inboxId"] = inbox.Id,
             ["parentId"] = folders.Single(folder => folder.Role == "archive").Id,
             ["folderId"] = own.Id,

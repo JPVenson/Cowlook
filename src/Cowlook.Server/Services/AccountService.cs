@@ -33,10 +33,11 @@ internal sealed class AccountService(
     {
         var activity = engine.GetActivity(account.Id);
         var isOwn = account.BackEndId == servers.Own.Id;
+        var remedy = server?.OAuth is null ? "enterPassword" : "redirect";
         var connection = isOwn ? new ConnectionSummary(activity.Connection, activity.Reason, Since: activity.Since)
             : server is null ? new("unavailable", "back-end-fault", "contactAdministrator")
-            : entered is null ? new("attentionRequired", "credential-missing", "enterPassword")
-            : entered.RefusedAt is { } refusedAt ? new("attentionRequired", "credential-rejected", "enterPassword", refusedAt)
+            : entered is null ? new("attentionRequired", "credential-missing", remedy)
+            : entered.RefusedAt is { } refusedAt ? new("attentionRequired", "credential-rejected", remedy, refusedAt)
             : new(activity.Connection, activity.Reason, Since: activity.Since);
         return new(account.Id.Value, account.BackEndId, account.BackEndType, account.Address, account.DisplayName, account.IsPrimary, account.IsPrimary ? "signIn" : "linked",
             new CapabilitySet(FreeFormFrom: server?.Identities.AllowFreeFormFrom == true, Rules: server?.Filters.Endpoint is not null, Calendar: server?.Dav is not null),

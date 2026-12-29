@@ -23,6 +23,10 @@ internal sealed class FileChecks(
         foreach (var server in options.LinkableServers)
         {
             CheckTrustAnchor($"Cowlook:BackEnds:{server.Id}:Tls:TrustAnchorFile", server.TrustAnchorFile);
+            if (server.OAuth is { } consent && process != ConfigurationProcess.Broker)
+            {
+                CheckSecret(consent.ClientSecretFile);
+            }
         }
 
         if (process == ConfigurationProcess.Broker)

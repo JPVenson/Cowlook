@@ -363,6 +363,8 @@ public sealed class ClientServiceTests : IDisposable
 
         public void Leave(string address) => Destination = address;
 
+        public void Visit(string address) => Destination = address;
+
         public void Reload() => Destination = "reload";
     }
 

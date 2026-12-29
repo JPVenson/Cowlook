@@ -103,6 +103,28 @@ public sealed class LinkedAccountTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_server_that_has_no_time_says_nothing_about_the_password()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var request = new AccountLinkRequest(Guid.CreateVersion7(), "partner", _other, MailServer.Password);
+        await LinkAsync(browser, request);
+        var account = new AccountScope(user.Scope.PrincipalId, new(request.Id));
+        var engine = server.Services.GetRequiredService<IMailboxEngine>();
+        server.PartnerMail.Busy[_other] = true;
+        await engine.DropAsync(account);
+        engine.RequestSync(account);
+        await EventuallyAsync(async () => (await FindAccountAsync(browser, request.Id)).Connection.State == "unavailable");
+
+        server.PartnerMail.Busy.Clear();
+        await EventuallyAsync(async () =>
+        {
+            engine.RequestSync(account);
+            return (await FindAccountAsync(browser, request.Id)).Connection.State == "active";
+        });
+    }
+
+    [Fact]
     public async Task A_refused_password_is_not_tried_again_until_the_person_enters_another_one()
     {
         var user = await TestUser.SignInAsync(server);

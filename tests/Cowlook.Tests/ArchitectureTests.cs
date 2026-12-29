@@ -94,7 +94,7 @@ public sealed partial class ArchitectureTests
                 continue;
             }
 
-            if (controller == typeof(MailcowSignInController))
+            if (controller == typeof(MailcowSignInController) || controller == typeof(AccountLinkController))
             {
                 // The browser navigates there. The single-use state protects the answer (D-69), and both ways are limited.
                 Assert.NotNull(controller.GetCustomAttribute<EnableRateLimitingAttribute>());
