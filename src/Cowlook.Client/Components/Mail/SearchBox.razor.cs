@@ -89,6 +89,8 @@ public sealed partial class SearchBox
                 isOpen = false;
                 break;
             case "Escape":
+                // What was typed last may not have arrived yet, and the suggestions for an empty field would open with it.
+                isOpen = false;
                 await ValueChanged.InvokeAsync("");
                 break;
         }
