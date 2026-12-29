@@ -222,7 +222,9 @@ Days are those of the person. `after:` and `before:` also take days that move al
 
 after R1: operators in the text and the Refine panel. The text is sent as typed; the server parses it. Supported operators follow the reference vocabulary (R11 2.1) where cowlook has the data: `from:`, `to:`, `cc:`, `subject:`, `hasattachment:yes`, `read:no`, `category:`, `received:` with a date or a range, quotation marks for phrases, upper-case `AND`, `OR`, `NOT`. Unknown operators are treated as text. The Refine panel is a popover below the box with From, To, Subject, Keywords, date from and to, Has attachments, Unread only, Flagged only, and Search and Clear buttons; its fields are sent as structured refiners in addition to the text.
 
-Hit highlighting in subject and preview is after R1. It is produced by the client by splitting plain text; no markup from the server is inserted (D-45).
+**Today** the words of a search are marked in sender, subject and preview, whatever part of a message they are meant for, and without regard to case and accents, as the server finds them. The client splits the plain text for it; no markup from the server is inserted (D-45). Words of one letter are not marked. The text of an open message has no marks.
+
+**Today** a search in a folder that has others below it can include those: "Subfolders too" beside the choice of the folder. A search folder remembers it.
 
 **Search folders** (**today**). "Save as search folder" beside the choice of the folder keeps the search under a name: its text, what was chosen in the filter, and whether it looks everywhere or in one folder. It then stands in a section of its own above the folders (7.1), up to 30 of them, and a click runs the search again. The box shows its text, so everybody sees what it does and can change it for once. Its menu has Rename, "Use the current search", Move up, Move down and Delete, which removes no message. If its folder is gone, all folders are searched. These searches are kept in the settings of the person, unlike the history, because they have asked for it.
 The number beside such a search says how many unread messages it finds. The server counts all of them in one request (`messages/count`), at most every two seconds while mail is changing. It does not ask the mail server for that, so words that stand only in the text of a message do not count. A search for read messages has no number.
@@ -411,7 +413,7 @@ Messages move between accounts like between folders: by dragging, with the key a
 2. **One root per account** (D-03). The header shows the account label (the mailbox address by default), a chevron and a status indicator (7.9). R1 has one account per principal (D-12); the root is still shown and starts expanded. In R2 the primary account starts expanded and the others collapsed.
 3. Inside an account: standard folders in fixed order (7.2), then the user's folders, then "Shared with me" when the account sees shared mailboxes (7.8), then the quota line (7.9).
 
-An "Add account" link is not built: accounts come from configuration (REQ-AUTH-03); account linking arrives with R2 in `ui-04` (D-12). A merged "all accounts" node is later (D-03).
+An "Add account" link is not built: accounts come from configuration (REQ-AUTH-03); account linking arrives with R2 in `ui-04` (D-12). **Today** "All inboxes" stands above everything else for whoever has several mailboxes: one list of the messages in all inboxes, each row with the address of its mailbox, and the number of unread ones together. It shows single messages and no conversations. The own inbox counts as the open folder, so a new message leaves from there.
 
 The tree is rendered from a flattened list of the visible nodes through `Virtualize`, as plain HTML rows with tree roles, so that mailboxes with thousands of folders stay cheap (D-31, D-73).
 
@@ -486,6 +488,8 @@ Row, left to right: indentation by level, chevron when the folder has children, 
 **Empty folder.** After confirmation, Deleted Items and Junk Email are emptied permanently, including the subfolders of Deleted Items. Any other folder is emptied by moving its messages to Deleted Items. It shows a progress toast (10.3).
 
 **Mark all as read** marks every message of the folder as read. Undo is after R1.
+
+**Today** "Export all messages" in the menu of a folder gives one ZIP file with a file for each message, named by its time and subject and dated like it. It is written while it is sent, so a large folder takes its time and needs no room on the server; if it breaks off, the browser says that the download failed. Messages somebody deletes meanwhile are left out. Folders below it are not in it. As long as cowlook has not read all messages of the folder, the export is refused.
 
 ### 7.7 Drag and drop, and the alternatives
 
@@ -890,6 +894,8 @@ The well sits directly under the info bars and above the body. **Today** a click
 - **Today** a card with contacts (`.vcf`) or events (`.ics`) has a button below it: "Add to contacts…" or "Add to calendar…". It opens the dialog for importing with this file (`ui-05`, 3.6; `ui-06`, 3.6), and only there the bytes pass through the application. An invitation has its own card instead (9.6).
 - **Today** an attached message opens above the message: subject, sender, recipients, date, its files, and the text in the same protected frame. One in it opens in the same way, and closing it leads back. A file that ends in `.eml` counts as a message, because many programs, cowlook too, attach them like that. Nobody has checked the header of such a message, so no sender in it is trusted and pictures from the Internet need a click every time. It cannot be answered; it can be saved. Saving to cloud storage, opening in a desktop application and dragging a card to the desktop are not built.
 
+**Today** the files in a `winmail.dat`, the container in which Outlook sends attachments to people it takes for users of Exchange, stand in its place, also messages that are attached in it. A container that holds nothing but the text of the message, that is broken or larger than 40 MB is shown as the file it is.
+
 ### 9.8 Body host and original colours
 
 Sequence for showing a message:
@@ -1100,15 +1106,15 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Layout below 640 px (phone) | must | R1.0 | must | 3.3, D-120 |
 | Search: box, scopes Current folder and All folders, results | must | R1.0 | must | 4 |
 | Search scope All accounts | must | R2 | must | needs several accounts |
-| Search scope with subfolders | new | after R1 | later | 4.3 |
+| Search scope with subfolders | new | **today** | later | 4.4 |
 | Search suggestions (history, people) | after R1 | after R1 | later | 4.2 |
-| Search operators and Refine panel, hit highlighting | after R1 | after R1 | later | 4.4 |
+| Search operators and Refine panel, hit highlighting (**today** built, 4.4) | after R1 | after R1 | later | 4.4 |
 | Search tab in the bar; result tabs for files, events, people; relevance block | later | after R1 | later | |
 | Favorites: add, remove, reorder by menu | must | R1.0 | must | 7.1, 7.5 |
 | Favorites: reorder by drag; account suffix | must | after R1, R2 | later, must | 7.7; suffix needs several accounts |
 | Account roots with stored expansion state | must | R1.0 | must | one account in R1 |
 | Several accounts stacked in the folder pane | must | R2 | must | D-03, D-12 |
-| Merged "all accounts" inbox | after R1 | after R2 | later | D-03: not a requirement |
+| Merged "all accounts" inbox | after R1 | **today** | later | 7.1; D-03: not a requirement |
 | Standard folder mapping, localised names, icons | must | R1.0 | must | 7.2 |
 | Counts, tooltip with both numbers | must | R1.0 | must | 7.3 |
 | Folder context menu: subfolder, rename, delete, empty, mark all read, favourite | must | R1.0 | must | 7.5, 7.6 |

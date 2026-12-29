@@ -671,6 +671,40 @@ async function checkColour(page, screenshot) {
 }
 
 // First what cowlook knows, then what the mail server finds in the texts. A broken answer can be repeated.
+// A search in a folder and what is below it, with its words marked, and a folder as one file.
+async function checkSearchPlaces(page, screenshot) {
+    const folders = (await call(page, "GET", "folders")).items, inbox = folders.find(folder => folder.role === "inbox" && !folder.isShared), stamp = Date.now();
+    const parent = await call(page, "POST", "folders", {accountId: inbox.accountId, parentId: null, name: `Cabinet ${stamp}`});
+    const child = await call(page, "POST", "folders", {accountId: inbox.accountId, parentId: parent.id, name: "Drawer"});
+    const [message] = (await call(page, "POST", "messages/query", {scope: {folderIds: [inbox.id]}, filter: {subject: "harbour project"}})).items.map(item => item.message);
+    await call(page, "POST", "messages/batch", {target: {messageIds: [message.id], sourceFolderId: inbox.id}, action: {type: "copy", folderId: child.id}});
+    await page.reload();
+    const place = name => page.locator(".cl-folder", {hasText: name}).first();
+    await place(`Cabinet ${stamp}`).locator(".cl-folder-open").click();
+    await page.locator(".cl-list h1", {hasText: `Cabinet ${stamp}`}).waitFor();
+    const search = page.locator("input[type=search]").first();
+    await search.fill("harb subject:project");
+    await page.locator('[data-cl-scope="subfolders"]').click();
+    const hit = row(page, "Harbour project");
+    await hit.locator(".cl-place", {hasText: "Drawer"}).waitFor();
+    assert.equal(await page.locator(".cl-row:not(.cl-placeholder)").count(), 1);
+    assert.deepEqual(await hit.locator(".cl-subject mark, .cl-other-lines .cl-truncate mark").allInnerTexts(), ["Harb", "project"]);
+    await screenshot("search-subfolders");
+    await search.fill("");
+    await search.press("Escape");
+
+    const drawer = place("Drawer");
+    await drawer.hover();
+    await drawer.locator('[data-cl-command="folder.menu"]').click();
+    const [archive] = await Promise.all([page.waitForEvent("download"), command(page, "folder.export").click()]);
+    assert.equal(archive.suggestedFilename(), "Drawer.zip");
+    const file = require("node:fs").readFileSync(await archive.path());
+    assert.deepEqual([file.subarray(0, 2).toString(), file.includes("Harbour project"), file.length > 300], ["PK", true, true]);
+    await call(page, "DELETE", `folders/${parent.id}?permanent=true`);
+    await page.reload();
+    await row(page, "Harbour project").waitFor();
+}
+
 async function checkSearch(page, screenshot) {
     const search = page.locator("input[type=search]").first();
     await page.route("**/api/v1/messages/query", route => route.fulfill({contentType: "application/json", body: "{"}), {times: 1});
@@ -1732,6 +1766,16 @@ async function checkOtherMailbox(page, screenshot) {
         await row(page, name).waitFor({state: "detached"});
     };
     await list(1, other);
+
+    // Both inboxes in one list. A row says whose it is.
+    await command(page, "mail.allInboxes.open").click();
+    await page.locator(".cl-list-header h1", {hasText: /^All inboxes$/}).waitFor();
+    for (const whose of [other, address]) await page.locator(".cl-row .cl-place", {hasText: whose}).first().waitFor();
+    assert.equal(await page.locator('.cl-folder [aria-current="page"]').count(), 1);
+    await screenshot("all-inboxes");
+    await page.locator(".cl-row", {has: page.locator(".cl-place", {hasText: other})}).first().click();
+    await page.locator(".cl-card").first().waitFor();
+    await list(1, other);
     const wandering = (await page.locator(".cl-row:not(.cl-placeholder) .cl-subject").first().innerText()).trim();
     await moveAcross(wandering, 1);
     await list(0, "Inbox");
@@ -2244,7 +2288,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
+            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),

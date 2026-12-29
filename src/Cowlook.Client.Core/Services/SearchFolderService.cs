@@ -84,7 +84,7 @@ public sealed class SearchFolderService : ISearchFolderService
     private MessageCountQuery? ToQuery(SavedSearch search)
     {
         var filter = new ListView(search.Search).ToFilter() ?? new();
-        var folders = _mail.Folders.Any(folder => folder.Id == search.FolderId) ? [search.FolderId!.Value] : _mail.SearchedFolders;
+        var folders = _mail.Folders.Any(folder => folder.Id == search.FolderId) ? search.WithSubfolders ? FolderOrder.Within(_mail.Folders, search.FolderId!.Value) : [search.FolderId!.Value] : _mail.SearchedFolders;
         return filter.IsUnread == false || folders.Count == 0 ? null : new(new(folders), filter with { IsUnread = true, IsInBody = false });
     }
 

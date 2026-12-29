@@ -4,7 +4,7 @@ namespace Cowlook.Rendering.Mime;
 
 /// <summary>
 /// Decides what of a message is its body, what is an attachment, and which images belong to the HTML. HTML wins over plain
-/// text; an embedded message is always an attachment; an Outlook container (winmail.dat) is an ordinary file.
+/// text; an embedded message is always an attachment; an Outlook container (winmail.dat) is an ordinary file, whose content is listed in its place.
 /// </summary>
 internal sealed class BodySelection
 {

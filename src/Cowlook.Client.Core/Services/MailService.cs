@@ -51,10 +51,19 @@ public sealed class MailService : IMailService
     public IReadOnlyList<Guid> SearchedFolders =>
         [.. Folders.Where(folder => folder.IsSelectable && folder.Role is not ("junk" or "trash")).Select(folder => folder.Id).Take(MaxSearchedFolders)];
     public ListView View { get; private set; } = new();
+
+    /// <summary>What the list shows, by its folders.</summary>
+    private IReadOnlyList<Guid> ShownFolders => View switch
+    {
+        { IsSearch: true, IsEverywhere: true } => SearchedFolders,
+        { IsAllInboxes: true } => [.. Folders.Where(folder => folder is { Role: "inbox", IsSelectable: true }).Select(folder => folder.Id)],
+        { IsSearch: true, WithSubfolders: true } when Folder is { } folder => [.. FolderOrder.Within(Folders, folder.Id).Take(MaxSearchedFolders)],
+        _ => Folder is { } folder ? [folder.Id] : []
+    };
     public bool HasConversations => _wantsConversations && !IsAcrossFolders;
     public int? Total { get; private set; }
     public bool IsComplete { get; private set; } = true;
-    public bool IsAcrossFolders => View is { IsSearch: true, IsEverywhere: true };
+    public bool IsAcrossFolders => View is { IsAllInboxes: true } or { IsSearch: true, IsEverywhere: true } or { IsSearch: true, WithSubfolders: true };
     public bool IsSearchingBodies => View.IsInBody && _queryState is null;
     public bool HasBodySearchFailed => View.IsInBody && _queryState is not null && !_wasBodySearched;
     public bool IsApplyingAction { get; private set; }
@@ -133,7 +142,7 @@ public sealed class MailService : IMailService
 
     public async Task<int> CountSinceAsync(DateTimeOffset time, IReadOnlySet<Guid> known)
     {
-        if (Folder is not { } folder || View.IsSearch)
+        if (Folder is null || View.IsSearch)
         {
             return 0;
         }
@@ -141,7 +150,7 @@ public sealed class MailService : IMailService
         try
         {
             // The oldest first, so that those of the same second are on the page.
-            var window = await _repository.QueryAsync(new(new([folder.Id]), (View.ToFilter() ?? new()) with { After = time }, new("receivedAt", false), HasConversations, Limit: PageSize),
+            var window = await _repository.QueryAsync(new(new(ShownFolders), (View.ToFilter() ?? new()) with { After = time }, new("receivedAt", false), HasConversations, Limit: PageSize),
                 _session.Lifetime);
             return window.Total - window.Items.Count(row => known.Contains(row.Message.Id));
         }
@@ -265,7 +274,7 @@ public sealed class MailService : IMailService
         }
 
         var filter = View.ToFilter() ?? new();
-        var list = new MessageListTarget(new(IsAcrossFolders ? SearchedFolders : [folder.Id]), filter with { Before = filter.Before < until ? filter.Before : until },
+        var list = new MessageListTarget(new(ShownFolders), filter with { Before = filter.Before < until ? filter.Before : until },
             HasConversations, except.Count == 0 ? null : [.. except]);
         (IsApplyingAction, HasWriteError, _undo) = (true, false, []);
         Changed?.Invoke();
@@ -439,6 +448,8 @@ public sealed class MailService : IMailService
         }
     }
 
+    public string GetExportAddress(Guid folderId) => _repository.GetExportAddress(folderId);
+
     public Task EmptyFolderAsync(Guid folderId) => RunAsync(cancellationToken => _repository.EmptyFolderAsync(folderId, cancellationToken));
 
     public Task RecoverAsync() => HasReadError ? ShowAsync(View) : Task.CompletedTask;
@@ -544,7 +555,7 @@ public sealed class MailService : IMailService
 
         try
         {
-            var window = await _repository.QueryAsync(new(new(IsAcrossFolders ? SearchedFolders : [folder.Id]), View.ToFilter(), new(View.SortBy, View.IsDescending), HasConversations,
+            var window = await _repository.QueryAsync(new(new(ShownFolders), View.ToFilter(), new(View.SortBy, View.IsDescending), HasConversations,
                 View.SortBy == "receivedAt" ? "date" : "none", _zone.Id, Position: position, Limit: PageSize), _session.Lifetime);
             if (generation != _generation)
             {

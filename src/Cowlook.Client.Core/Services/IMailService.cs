@@ -146,6 +146,9 @@ public interface IMailService
 
     Task DeleteFolderAsync(Guid folderId);
 
+    /// <inheritdoc cref="Repositories.IMailRepository.GetExportAddress"/>
+    string GetExportAddress(Guid folderId);
+
     Task EmptyFolderAsync(Guid folderId);
 
     /// <summary>How full the own mailbox is. Null if nobody can tell now.</summary>

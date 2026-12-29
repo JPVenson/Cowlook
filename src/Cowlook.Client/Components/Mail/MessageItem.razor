@@ -5,7 +5,7 @@
            @onclick:stopPropagation @onkeydown:stopPropagation @onchange="Toggle"
            aria-label="@string.Format(Text["SelectMessage"], Subject)" />
     <Avatar Name="@Person" Address="@Address" />
-    <span class="cl-first-line cl-truncate @Lines[0].Class">@Lines[0].Text</span>
+    <span class="cl-first-line cl-truncate @Lines[0].Class"><HitText Line="@Lines[0].Text" Words="Words" /></span>
     <span class="cl-time">
         @if (Message.Importance == "high")
         {
@@ -45,7 +45,7 @@
                         title="@Text[IsOpen ? "HideConversation" : "ShowConversation"]" aria-label="@string.Format(Text["MessagesInConversation"], thread.TotalCount)"
                         @onclick="OpenChanged" @onclick:stopPropagation @onkeydown:stopPropagation>@(thread.MessageCount > 1 ? thread.MessageCount : null)<Icon Name="@(IsOpen ? "expand" : "chevron")" /></button>
             }
-            @Lines[1].Text
+            <HitText Line="@Lines[1].Text" Words="Words" />
         </span>
         <span class="cl-preview-line">
             @foreach (var category in Labels)
@@ -56,7 +56,7 @@
             {
                 <span class="cl-place">@Place</span>
             }
-            @Message.Preview
+            <HitText Line="@(Message.Preview ?? "")" Words="Words" />
         </span>
     </span>
     <RowActions Kind="row" IsUnread="IsUnread" IsFlagged="IsFlagged" IsPinned="IsPinned" Act="Act" MoveWanted="MoveWanted" />

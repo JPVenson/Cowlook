@@ -23,6 +23,9 @@ public sealed partial class FolderPane : IDisposable
 
     [Parameter] public EventCallback<SavedSearch> SearchSelected { get; set; }
 
+    /// <summary>The inboxes of all mailboxes in one list.</summary>
+    [Parameter] public EventCallback AllInboxesSelected { get; set; }
+
     /// <summary>Messages were dropped on this folder.</summary>
     [Parameter] public EventCallback<Guid> Dropped { get; set; }
     [Parameter] public EventCallback OutboxOpened { get; set; }
@@ -48,7 +51,9 @@ public sealed partial class FolderPane : IDisposable
 
     private SavedSearch? OpenSearch => Settings.SavedSearches.FirstOrDefault(search => Mail.View.Shows(search, Mail.Folder?.Id));
 
-    private bool IsOpen(FolderSummary folder) => folder.Id == Mail.Folder?.Id && OpenSearch is null;
+    private bool IsOpen(FolderSummary folder) => folder.Id == Mail.Folder?.Id && OpenSearch is null && !Mail.View.IsAllInboxes;
+
+    private IReadOnlyList<FolderSummary> Inboxes => [.. Mail.Folders.Where(folder => folder is { Role: "inbox", IsShared: false })];
 
     private bool IsClosed(AccountSummary account) => Settings.CollapsedFolders.Contains(account.Id);
 
@@ -150,7 +155,7 @@ public sealed partial class FolderPane : IDisposable
     private IReadOnlyList<MenuItem> ItemsOf(SavedSearch search) =>
     [
         new("savedSearch.rename", Text["Rename"], () => Ask(new(Text["Rename"], null, Text["Save"], true, search.Name, name => ReplaceAsync(search, search with { Name = name }))), "compose"),
-        new("savedSearch.replace", Text["SavedSearch.replace"], () => ReplaceAsync(search, search with { Search = Mail.View.ToSearch(Text.IsGerman), FolderId = Mail.View.IsEverywhere ? null : Mail.Folder?.Id }),
+        new("savedSearch.replace", Text["SavedSearch.replace"], () => ReplaceAsync(search, search with { Search = Mail.View.ToSearch(Text.IsGerman), FolderId = Mail.View.IsEverywhere ? null : Mail.Folder?.Id, WithSubfolders = Mail.View is { IsEverywhere: false, WithSubfolders: true } }),
             "search", IsDisabled: !Mail.View.IsSearch || search == OpenSearch),
         new("savedSearch.up", Text["MoveUp"], () => MoveSearchAsync(search, -1), IsDisabled: search == Settings.SavedSearches[0], StartsGroup: true),
         new("savedSearch.down", Text["MoveDown"], () => MoveSearchAsync(search, 1), IsDisabled: search == Settings.SavedSearches[^1]),
@@ -186,6 +191,7 @@ public sealed partial class FolderPane : IDisposable
             new("folder.orderDown", Text["MoveDown"], () => PlaceAsync(folder, place + 1), IsDisabled: place >= level.Count - 1),
             new("folder.orderByName", Text["FoldersByName"], () => Mail.SortFoldersByNameAsync(folder.Id), IsDisabled: !level.Any(other => other.IsPlaced)),
             new("folder.share", Text["Share.menu"], () => Share(folder), "people", IsDisabled: folder.IsShared || !folder.IsSelectable || folder.Role == "snoozed" || Accounts.Find(folder.AccountId) is { IsPrimary: false }, StartsGroup: true),
+            MenuItem.ForFile("folder.export", Text["ExportFolder"], Mail.GetExportAddress(folder.Id)) with { IsDisabled = folder.Total == 0 || !folder.IsSelectable },
             new("folder.empty", Text["EmptyFolder"], () => Ask(new(Text["EmptyFolder"], string.Format(Text.Culture, Text[isBin ? "EmptyFolderForGood" : "EmptyFolderToTrash"], Text.FolderName(folder)),
                 Text["EmptyFolder"], false, "", _ => Mail.EmptyFolderAsync(folder.Id))), "trash", IsDisabled: folder.Total == 0 || folder.IsShared, StartsGroup: true),
             new("folder.delete", Text["DeleteFolder"], () => AskDeleteAsync(folder), "trash", IsDisabled: !isOwn)

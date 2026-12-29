@@ -22,6 +22,9 @@ public sealed partial class MessageItem
     /// <summary>The name of the folder, where rows come from many.</summary>
     [Parameter] public string? Place { get; set; }
 
+    /// <summary>What somebody searches for.</summary>
+    [Parameter] public IReadOnlyList<string> Words { get; set; } = [];
+
     /// <summary>In Sent and Drafts the recipients are the interesting people.</summary>
     [Parameter] public bool ShowsRecipients { get; set; }
     [Parameter] public bool IsActive { get; set; }

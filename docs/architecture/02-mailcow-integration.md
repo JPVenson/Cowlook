@@ -483,11 +483,12 @@ This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 a
 | Compose templates | **today** built | Those of SOGo stay in their folder as ordinary messages |
 | Labels | **today** built, as categories | The keyword on the message is the same |
 | Print, view source, download message, download all attachments | R1.0 | |
-| Export a folder as archive | later | SOGo until then |
+| Export a folder as archive | **today** built | `ui-02` 7.6 |
 | Read receipts | built | `ui-03` 10.2; tried between two people of the test server |
 | S/MIME: checking signatures, decrypting, keeping certificates | **today** built (WP-221), with OpenPGP, which SOGo 5 has not | `ui-02` 9.11. SOGo stores the private key in the clear; here a passphrase protects it. A certificate in SOGo has to be added here once more |
 | S/MIME: signing and encrypting while writing | **today** built (WP-221), with OpenPGP | `ui-03` 10.5 |
-| Outlook attachment container (`winmail.dat`), contact card viewer | later | Can be downloaded |
+| Outlook attachment container (`winmail.dat`) | **today** built | `ui-02` 9.7 |
+| Contact card viewer | later | A card can be added to the contacts |
 | Work in folders and mailboxes shared by others | R1.0 | |
 | Grant folder rights to others | **today** built (WP-506) | `ui-02` 7.8 |
 | External IMAP accounts added by the user | dropped in this form | R2 brings several accounts, with servers declared by the operator |

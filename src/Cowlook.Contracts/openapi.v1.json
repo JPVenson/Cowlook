@@ -20713,6 +20713,10 @@
                                     "string"
                                   ],
                                   "format": "uuid"
+                                },
+                                "withSubfolders": {
+                                  "type": "boolean",
+                                  "default": false
                                 }
                               }
                             }
@@ -32376,6 +32380,10 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "withSubfolders": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

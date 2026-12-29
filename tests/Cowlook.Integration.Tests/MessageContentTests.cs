@@ -85,6 +85,32 @@ public sealed class MessageContentTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_folder_leaves_as_one_archive_without_what_is_gone_by_then()
+    {
+        var letters = Enumerable.Range(1, 4).Select(number => MailServer.Letter(number < 3 ? "Same: subject" : $"Letter {number}")).ToArray();
+        var user = await TestUser.SignInAsync(server, letters);
+        var stranger = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        using var plain = user.OpenBrowser(server, withApiHeaders: false);
+        var inbox = (await browser.GetFromJsonAsync("api/v1/folders", Contract.FolderListResponse, _token))!.Items.Single(folder => folder.Role == "inbox").Id;
+
+        // Somebody has deleted one on the phone, and cowlook has not looked since.
+        await server.Mail.ExecuteAsync($"doveadm expunge -u {user.Address} mailbox INBOX HEADER Subject 'Letter 4'");
+        using var answer = await plain.GetAsync($"api/v1/folders/{inbox}/export", HttpCompletionOption.ResponseHeadersRead, _token);
+        Assert.Equal((HttpStatusCode.OK, "Inbox.zip", null), (answer.StatusCode, answer.Content.Headers.ContentDisposition!.FileNameStar, answer.Content.Headers.ContentLength));
+        Assert.Contains("sandbox", Assert.Single(answer.Headers.GetValues("Content-Security-Policy")), StringComparison.Ordinal);
+        await using var zip = new ZipArchive(new MemoryStream(await answer.Content.ReadAsByteArrayAsync(_token)), ZipArchiveMode.Read);
+        Assert.Equal(["Letter 3.eml", "Same_ subject.eml", "Same_ subject.eml"], zip.Entries.Select(entry => entry.FullName[16..].Replace(" (1)", "", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+        Assert.Equal(3, zip.Entries.Select(entry => entry.FullName).Distinct().Count());
+        await using var content = await zip.GetEntry(zip.Entries.Single(entry => entry.FullName.EndsWith("Letter 3.eml", StringComparison.Ordinal)).FullName)!.OpenAsync(_token);
+        Assert.Equal((letters[2].MessageId, "Letter 3"), await MimeMessage.LoadAsync(content, _token) is var message ? (message.MessageId, message.Subject) : default);
+
+        using var other = stranger.OpenBrowser(server, withApiHeaders: false);
+        using var refused = await other.GetAsync($"api/v1/folders/{inbox}/export", _token);
+        Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+    }
+
+    [Fact]
     public async Task Files_of_somebody_else_do_not_exist_and_other_sites_cannot_ask_for_any()
     {
         var letter = MailServer.Letter("Private");

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Cowlook.Core.Rendering;
 using Cowlook.Rendering.Mime;
 
@@ -48,6 +49,12 @@ internal sealed class MessageSource
 
     public Stream? OpenPart(string partId)
     {
+        if (partId.Split(OutlookContainer.Separator) is [var container, var number])
+        {
+            return _structure.All().FirstOrDefault(node => node.PartId == container && OutlookContainer.Is(node)) is { } outer && int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var index)
+                && OutlookContainer.Read(_message, outer).ElementAtOrDefault(index) is { } file ? new MemoryStream(file.Content, writable: false) : null;
+        }
+
         var node = _structure.All().FirstOrDefault(node => node.PartId == partId && node.Kind != MimeNodeKind.Multipart);
         return node is null ? null : PartContent.Open(_message, node);
     }
@@ -55,15 +62,25 @@ internal sealed class MessageSource
     /// <summary>Lists what is left beside the body. Before it was rendered, the images of a related group count as shown.</summary>
     public MessageContent ToContent(RenderedBody? body) => new()
     {
-        Attachments = [.. _selection.Attachments.Select(node => new MessageAttachment(
-            node.PartId, AttachmentName.Create(node), MediaTypeOf(node), PartContent.EstimateSize(node), node.Headers.ContentId,
-            body is null ? _selection.Related.Contains(node) && !node.IsAttachment : body.InlinePartIds.Contains(node.PartId),
-            node.Kind == MimeNodeKind.Message))],
+        Attachments = [.. _selection.Attachments.SelectMany(node => Describe(node, body))],
         Invitation = _selection.Invitation,
         IsSigned = _selection.IsSigned,
         IsEncrypted = _selection.IsEncrypted,
         IsTruncated = _structure.IsTruncated
     };
+
+    /// <summary>A container of Outlook is replaced by what is in it.</summary>
+    private IEnumerable<MessageAttachment> Describe(MimeNode node, RenderedBody? body)
+    {
+        if (OutlookContainer.Is(node) && OutlookContainer.Read(_message, node) is { Count: > 0 } files)
+        {
+            return files.Select((file, index) => new MessageAttachment(string.Create(CultureInfo.InvariantCulture, $"{node.PartId}{OutlookContainer.Separator}{index}"), file.Name, MediaTypeOf(file.MediaType),
+                file.Content.Length, ContentId: null, IsInline: false, file.IsMessage));
+        }
+
+        return [new(node.PartId, AttachmentName.Create(node), MediaTypeOf(node.MediaType), PartContent.EstimateSize(node), node.Headers.ContentId,
+            body is null ? _selection.Related.Contains(node) && !node.IsAttachment : body.InlinePartIds.Contains(node.PartId), node.Kind == MimeNodeKind.Message)];
+    }
 
     private BodyPart ReadBody(MimeNode node)
     {
@@ -75,8 +92,8 @@ internal sealed class MessageSource
             node.Parameter("delsp")?.Equals("yes", StringComparison.OrdinalIgnoreCase) == true);
     }
 
-    private static string MediaTypeOf(MimeNode node) =>
-        node.MediaType.Length <= 127 && node.MediaType.All(c => char.IsAsciiLetterOrDigit(c) || c is '/' or '-' or '+' or '.' or '_')
-            ? node.MediaType
+    private static string MediaTypeOf(string declared) =>
+        declared.Length <= 127 && declared.All(c => char.IsAsciiLetterOrDigit(c) || c is '/' or '-' or '+' or '.' or '_')
+            ? declared
             : "application/octet-stream";
 }

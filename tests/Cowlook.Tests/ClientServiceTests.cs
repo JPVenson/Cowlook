@@ -464,6 +464,7 @@ public sealed class ClientServiceTests : IDisposable
         public Task<FolderSummary> CreateFolderAsync(FolderCreateRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<FolderSummary> ChangeFolderAsync(Guid id, FolderChangeRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task DeleteFolderAsync(Guid id, Guid? parentId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public string GetExportAddress(Guid folderId) => $"{folderId}";
         public Task EmptyFolderAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task MarkFolderReadAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task SynchroniseAsync(Guid accountId, CancellationToken cancellationToken) => throw new NotSupportedException();

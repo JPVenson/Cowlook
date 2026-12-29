@@ -6,7 +6,7 @@
             <input type="checkbox" checked="@(Selection.Count > 0 && Selection.Count >= Mail.Total)"
                    @onchange="ToggleAll" aria-label="@Text["SelectAll"]" />
         </label>
-        <h1 class="cl-truncate" tabindex="-1" @ref="title">@(SavedSearch is { } named ? named.Name : Mail.IsAcrossFolders ? Text["SearchResults"] : Mail.Folder is null ? "" : Text.FolderName(Mail.Folder))@if (!Mail.IsAcrossFolders && Accounts.HasSeveral && Accounts.Find(Mail.Folder?.AccountId) is { } whose) {<small> · @whose.Address</small>}</h1>
+        <h1 class="cl-truncate" tabindex="-1" @ref="title">@(SavedSearch is { } named ? named.Name : Mail.View.IsSearch && Mail.IsAcrossFolders ? Text["SearchResults"] : Mail.View.IsAllInboxes ? Text["AllInboxes"] : Mail.Folder is null ? "" : Text.FolderName(Mail.Folder))@if (!Mail.IsAcrossFolders && Accounts.HasSeveral && Accounts.Find(Mail.Folder?.AccountId) is { } whose) {<small> · @whose.Address</small>}</h1>
         <Menu Label="@Text["Filter"]" Icon="filter" Command="mail.filterMenu" Items="FilterItems" />
         <Menu Label="@Text["Sort"]" Icon="sort" Command="mail.sort" Items="SortItems" />
     </div>
@@ -29,7 +29,11 @@
     {
         <div class="cl-search-scope" role="radiogroup" aria-label="@Text["SearchIn"]">
             <label><input type="radio" name="search-scope" checked="@Mail.View.IsEverywhere" @onchange="() => SearchInAsync(true)" />@Text["AllFolders"]</label>
-            <label><input type="radio" name="search-scope" checked="@(!Mail.View.IsEverywhere)" @onchange="() => SearchInAsync(false)" />@(Mail.Folder is null ? "" : Text.FolderName(Mail.Folder))</label>
+            <label><input type="radio" name="search-scope" checked="@(Mail.View is { IsEverywhere: false, WithSubfolders: false })" @onchange="() => SearchInAsync(false)" />@(Mail.View.IsAllInboxes ? Text["AllInboxes"] : Mail.Folder is null ? "" : Text.FolderName(Mail.Folder))</label>
+            @if (!Mail.View.IsAllInboxes && Mail.Folders.Any(folder => folder.ParentId == Mail.Folder?.Id))
+            {
+                <label><input type="radio" name="search-scope" data-cl-scope="subfolders" checked="@(Mail.View is { IsEverywhere: false, WithSubfolders: true })" @onchange="() => SearchInAsync(false, withSubfolders: true)" />@Text["WithSubfolders"]</label>
+            }
             @if (Mail.IsSearchingBodies)
             {
                 <span role="status">@Text["SearchingBodies"]</span>
@@ -118,7 +122,7 @@
                     }
                     else if (entry.Row is { } row)
                     {
-                        <MessageItem @key="row.RowId" Row="row" ShowsRecipients="ShowsRecipients" Place="@PlaceOf(row)" IsActive="row.RowId == Reading.RowId" IsSelected="Selection.Contains(row.RowId)" IsOpen="Mail.IsConversationOpen(row.RowId)" OpenChanged="() => Mail.ToggleConversationAsync(row.RowId)"
+                        <MessageItem @key="row.RowId" Row="row" Words="Hits" ShowsRecipients="ShowsRecipients" Place="@PlaceOf(row)" IsActive="row.RowId == Reading.RowId" IsSelected="Selection.Contains(row.RowId)" IsOpen="Mail.IsConversationOpen(row.RowId)" OpenChanged="() => Mail.ToggleConversationAsync(row.RowId)"
                                      Opened="() => Opened.InvokeAsync(row)" SelectionChanged="isRange => Select(row.RowId, isRange)"
                                      Act="action => ActOn.InvokeAsync((row.RowId, action))" MoveWanted="@(() => MoveAsync(row))" DragStarted="DragStarted" MenuWanted="args => OpenMenu(row, args)" WindowWanted="() => OpenWindowAsync(row)" />
                     }

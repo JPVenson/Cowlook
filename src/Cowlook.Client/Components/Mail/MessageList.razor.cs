@@ -83,7 +83,24 @@ public sealed partial class MessageList : IAsyncDisposable
     /// <summary>The one of the list of folders that is open.</summary>
     private SavedSearch? SavedSearch => Settings.SavedSearches.FirstOrDefault(saved => Mail.View.Shows(saved, Mail.Folder?.Id));
 
-    private bool CanSaveSearch => SavedSearch is null && Settings.SavedSearches.Count < Contracts.SavedSearch.MaxCount && Mail.View.ToSearch(Text.IsGerman).Length <= Contracts.SavedSearch.MaxSearchLength;
+    /// <summary>What is marked in the rows. Worked out once for each search and not for each row.</summary>
+    private IReadOnlyList<string> Hits
+    {
+        get
+        {
+            if (hits.Of != Mail.View.Search)
+            {
+                hits = (Mail.View.Search, SearchHits.WordsOf(Mail.View));
+            }
+
+            return hits.Words;
+        }
+    }
+
+    private (string Of, IReadOnlyList<string> Words) hits = ("", []);
+
+    /// <summary>There is no word for "all inboxes" in a saved search.</summary>
+    private bool CanSaveSearch => SavedSearch is null && Mail.View is not { IsAllInboxes: true, IsEverywhere: false } && Settings.SavedSearches.Count < Contracts.SavedSearch.MaxCount && Mail.View.ToSearch(Text.IsGerman).Length <= Contracts.SavedSearch.MaxSearchLength;
 
     /// <summary>Only a first guess. The list measures its rows.</summary>
     private float RowHeight => (Settings.Density, Settings.PreviewLines) switch
@@ -237,7 +254,8 @@ public sealed partial class MessageList : IAsyncDisposable
 
     /// <summary>In which folder a hit lies, if that is not clear anyway.</summary>
     private string? PlaceOf(MessageRow row) =>
-        Mail.IsAcrossFolders && Mail.Folders.FirstOrDefault(folder => folder.Id == row.Message.FolderId) is { } folder ? Text.FolderName(folder) : null;
+        Mail.View is { IsAllInboxes: true } and not { IsSearch: true, IsEverywhere: true } ? Accounts.Find(row.Message.AccountId)?.Address
+        : Mail.IsAcrossFolders && Mail.Folders.FirstOrDefault(folder => folder.Id == row.Message.FolderId) is { } folder ? Text.FolderName(folder) : null;
 
     /// <summary>A message of a conversation is often in another folder, such as an own answer.</summary>
     private string? PlaceOf(MessageSummary message) =>
@@ -258,16 +276,16 @@ public sealed partial class MessageList : IAsyncDisposable
         await FocusRowAsync(rowId);
     }
 
-    private async Task SearchInAsync(bool isEverywhere)
+    private async Task SearchInAsync(bool isEverywhere, bool withSubfolders = false)
     {
-        await Mail.ShowAsync(Mail.View with { IsEverywhere = isEverywhere, IsInBody = false });
+        await Mail.ShowAsync(Mail.View with { IsEverywhere = isEverywhere, WithSubfolders = withSubfolders, IsInBody = false });
         Mail.ExtendSearch();
     }
 
     private void RepeatSearch()
     {
         Mail.StopSearch();
-        _ = SearchInAsync(Mail.View.IsEverywhere);
+        _ = SearchInAsync(Mail.View.IsEverywhere, Mail.View.WithSubfolders);
     }
 
     private void OpenMenu(MessageRow row, MouseEventArgs args)

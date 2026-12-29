@@ -13,7 +13,9 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Send from any of your addresses.** Click the address in **From** and choose one, or just type it. cowlook asks the mail server whether you may use it before the message leaves. Replies go out from the address the message came to.
 - **Take a message back.** After you press Send there are some seconds to undo it. How many is up to you: **Settings > Mail > Compose and reply**. **Schedule send**, in the arrow beside Send, keeps it until the time you choose.
 - **Write beside your mail.** The button with the arrow, next to the cross of a message you are writing, moves it into a window of its own. It closes when you send, and you can undo it in the main window.
-- **Find something.** Type in the search field at the top. You can narrow it: `from:ann`, `subject:invoice`, `after:7d` for the last seven days, `before:2026-12-01`, `has:attachment`.
+- **Find something.** Type in the search field at the top. You can narrow it: `from:ann`, `subject:invoice`, `after:7d` for the last seven days, `before:2026-12-01`, `has:attachment`. Below the field you choose where to look: everywhere, in this folder, or in its subfolders too.
+- **See all inboxes at once.** With several mailboxes, **All inboxes** at the top of the folders shows them in one list.
+- **Take a folder with you.** **Export all messages** in the menu of a folder saves it as one file, for example for an archive on your computer.
 - **Keep a search.** **Save as search folder**, below the search field, puts it above your folders under a name you choose. It always shows what fits at that moment, for example `is:unread to:me`, and says how many of them are unread. Deleting it there deletes no mail.
 - **Put it off.** **Snooze** takes a message out of the inbox and brings it back at the time you choose.
 - **Something never arrived?** It may have been held back by the spam filter. If your administrator offers it, **Settings > Accounts > Quarantine** shows what was. Read it there without risk, and choose **Deliver** only if you expected it.

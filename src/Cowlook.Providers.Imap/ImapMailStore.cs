@@ -664,6 +664,11 @@ internal sealed partial class ImapMailStore(ServerConnectors connectors, IProtoc
         {
             throw new FolderChangedException(path, exception);
         }
+        catch (MessageNotFoundException)
+        {
+            // Another program has deleted or moved it a moment ago.
+            throw new ResourceNotFoundException("message");
+        }
         catch (Exception exception) when (exception is ImapCommandException or CommandException)
         {
             throw new BackEndRefusedException(exception.Message, exception);

@@ -792,7 +792,7 @@ The rules and the generated isolation suite are in `03`, section 11; the storage
 | MIME header length | 256 KiB; with the library's 32 KiB a letter to 500 people could not be read back | |
 | Body parts for display | 3.5 | 3.8 |
 | Nested `message/rfc822` preview | 3 levels | download |
-| Outlook container (`winmail.dat`) | not converted in R1 | offered as a file |
+| Outlook container (`winmail.dat`) | **today** its files are listed in its place, at most 200 and 40 MB; a broken one is offered as a file | their names are cleaned like those of every sender, and their types come from their bytes |
 | Calendar part of a mail (R1.2), read when the user opens the message (D-111) | 256 KiB; line model with limits (`09`, 8.3) | treated as an ordinary attachment |
 | Recurrence expansion (R1.2) | `09`, section 8.3 | truncated expansion |
 | DAV XML | DTD prohibited, no resolver, size cap, streamed (`09`) | synchronisation error |

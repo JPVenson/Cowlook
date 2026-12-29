@@ -17,6 +17,18 @@
             </div>
         }
     }
+    @if (Accounts.HasSeveral && Inboxes is { Count: > 1 } inboxes)
+    {
+        <div class="cl-folder">
+            <button class="cl-folder-open" data-cl-command="mail.allInboxes.open" aria-current="@(Mail.View.IsAllInboxes && OpenSearch is null ? "page" : null)" @onclick="AllInboxesSelected">
+                <Icon Name="inbox" /><span class="cl-truncate">@Text["AllInboxes"]</span>
+                @if (inboxes.Sum(folder => folder.Unread) is > 0 and var unread)
+                {
+                    <span class="cl-count">@unread <span class="cl-sr-only">@Text["Unread"]</span></span>
+                }
+            </button>
+        </div>
+    }
     @if (Settings.SavedSearches.Count > 0)
     {
         <h2 class="cl-favourites-title">@Text["SavedSearches"]</h2>

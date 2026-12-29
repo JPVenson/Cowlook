@@ -1,0 +1,18 @@
+@if (Words.Count == 0)
+{
+    @Line
+}
+else
+{
+    @foreach (var (piece, isHit) in SearchHits.Split(Line, Words))
+    {
+        @if (isHit)
+        {
+            <mark>@piece</mark>
+        }
+        else
+        {
+            @piece
+        }
+    }
+}

@@ -19,6 +19,8 @@ public sealed class HttpMailRepository(ApiClient api) : IMailRepository
     public Task DeleteFolderAsync(Guid id, Guid? parentId, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Delete, $"{Routes.Folders}/{id}{(parentId is null ? "" : $"?parentId={parentId}")}", cancellationToken);
 
+    public string GetExportAddress(Guid folderId) => $"/{Routes.ApiPrefix}/{Routes.Folders}/{folderId}/export";
+
     public Task EmptyFolderAsync(Guid id, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Post, $"{Routes.Folders}/{id}/{Routes.FolderEmpty}", cancellationToken);
 

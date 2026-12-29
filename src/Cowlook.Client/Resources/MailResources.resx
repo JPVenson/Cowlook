@@ -351,4 +351,7 @@
   <data name="Actions.message.hint" xml:space="preserve"><value>They stand beside "Reply", "Reply all" and "Forward".</value></data>
   <data name="Actions.read" xml:space="preserve"><value>Mark as read or unread</value></data>
   <data name="Actions.reset" xml:space="preserve"><value>Back to the usual choice</value></data>
+  <data name="AllInboxes" xml:space="preserve"><value>All inboxes</value></data>
+  <data name="WithSubfolders" xml:space="preserve"><value>Subfolders too</value></data>
+  <data name="ExportFolder" xml:space="preserve"><value>Export all messages</value></data>
 </root>

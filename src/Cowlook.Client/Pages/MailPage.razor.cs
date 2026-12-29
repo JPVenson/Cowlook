@@ -438,7 +438,12 @@ public sealed partial class MailPage : IAsyncDisposable
         }
     }
 
-    private async Task SelectFolderAsync(Guid id)
+    private Task SelectFolderAsync(Guid id) => LeaveListAsync(() => Mail.SelectFolderAsync(id));
+
+    /// <summary>The own inbox counts as the open folder, so new mail leaves from there.</summary>
+    private Task SelectAllInboxesAsync() => LeaveListAsync(() => Mail.ShowAsync(new(IsAllInboxes: true), Mail.Folders.FirstOrDefault(folder => folder.Role == "inbox")?.Id));
+
+    private async Task LeaveListAsync(Func<Task> open)
     {
         panel = null;
         reading = false;
@@ -446,7 +451,7 @@ public sealed partial class MailPage : IAsyncDisposable
         await Writer.ParkAsync();
         Reading.Close();
         focusAfterRender = () => list?.FocusTitleAsync() ?? ValueTask.CompletedTask;
-        await Mail.SelectFolderAsync(id);
+        await open();
     }
 
     private async Task SelectSearchAsync(SavedSearch search)
@@ -460,7 +465,7 @@ public sealed partial class MailPage : IAsyncDisposable
         await Writer.ParkAsync();
         Reading.Close();
         focusAfterRender = () => list?.FocusTitleAsync() ?? ValueTask.CompletedTask;
-        await Mail.ShowAsync(new(search.Search, IsEverywhere: folder is null), folder?.Id);
+        await Mail.ShowAsync(new(search.Search, IsEverywhere: folder is null, WithSubfolders: folder is not null && search.WithSubfolders), folder?.Id);
         Mail.ExtendSearch();
     }
 
@@ -469,7 +474,7 @@ public sealed partial class MailPage : IAsyncDisposable
 
     private async Task SaveSearchAsync(string name)
     {
-        var search = new SavedSearch(Guid.CreateVersion7(), name, Mail.View.ToSearch(Text.IsGerman), Mail.View.IsEverywhere ? null : Mail.Folder?.Id);
+        var search = new SavedSearch(Guid.CreateVersion7(), name, Mail.View.ToSearch(Text.IsGerman), Mail.View.IsEverywhere ? null : Mail.Folder?.Id, Mail.View is { IsEverywhere: false, WithSubfolders: true });
         Close();
         await Settings.SetSavedSearchesAsync([.. Settings.SavedSearches, search]);
         await SelectSearchAsync(search);

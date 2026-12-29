@@ -170,6 +170,9 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 159 | WP-604 | Does cowlook read the pictures of contacts at Outlook.com? | No, each is a request of its own. A picture somebody brings along is stored there | Reading them all, which would take hundreds of requests at the beginning |
 | 160 | WP-604 | How does a repeating task of Microsoft To Do look? | As there: one at a time, the next one appears when it is done | Working out the later ones here, which could not be completed there |
 | 161 | WP-604 | "Flagged emails" is a list in Microsoft To Do. Is it shown? | No, cowlook shows the flagged messages of every mailbox in one place already | Showing the same messages twice |
+| 162 | WP-114 | Does "All inboxes" show conversations? | No, single messages like a search, because an action needs to know the folder of each message | One row for each conversation, as in a folder |
+| 163 | WP-205 | What happens to the container when the files of a `winmail.dat` are shown? | It is not listed any more. Nobody can do anything with it, and "Save message" still has it | Showing both |
+| 164 | WP-202 | Does the export of a folder include the folders below it? | No, one file for each folder, so that it is clear what is in it | The whole branch in one file |
 
 ## Where the build contradicts the decision log
 

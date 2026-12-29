@@ -14,6 +14,9 @@ public interface IMailRepository
 
     Task DeleteFolderAsync(Guid id, Guid? parentId, CancellationToken cancellationToken);
 
+    /// <summary>Where the browser gets all messages of a folder as one file.</summary>
+    string GetExportAddress(Guid folderId);
+
     Task EmptyFolderAsync(Guid id, CancellationToken cancellationToken);
 
     Task MarkFolderReadAsync(Guid id, CancellationToken cancellationToken);

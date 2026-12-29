@@ -351,4 +351,7 @@
   <data name="Actions.message.hint" xml:space="preserve"><value>Sie stehen neben „Antworten“, „Allen antworten“ und „Weiterleiten“.</value></data>
   <data name="Actions.read" xml:space="preserve"><value>Als gelesen oder ungelesen markieren</value></data>
   <data name="Actions.reset" xml:space="preserve"><value>Zurück zur üblichen Auswahl</value></data>
+  <data name="AllInboxes" xml:space="preserve"><value>Alle Posteingänge</value></data>
+  <data name="WithSubfolders" xml:space="preserve"><value>Auch Unterordner</value></data>
+  <data name="ExportFolder" xml:space="preserve"><value>Alle Nachrichten exportieren</value></data>
 </root>
