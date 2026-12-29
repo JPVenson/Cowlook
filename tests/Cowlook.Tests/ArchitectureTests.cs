@@ -133,6 +133,20 @@ public sealed partial class ArchitectureTests
         });
     }
 
+    /// <summary>
+    /// A section is made anew when it gets another delegate, and what a person was typing is gone. In markup with variables that happens
+    /// with every rendering, so a section is always all there is in its component.
+    /// </summary>
+    [Fact]
+    public void Sections_are_components_of_their_own()
+    {
+        var root = RepositoryRoot();
+        var sections = ComponentProjects.SelectMany(project => Directory.EnumerateFiles(Path.Combine(root, "src", project), "*.razor", SearchOption.AllDirectories))
+            .Select(path => (Path: path, Markup: File.ReadAllText(path).Trim())).Where(file => file.Markup.Contains("<SectionContent", StringComparison.Ordinal)).ToArray();
+        Assert.NotEmpty(sections);
+        Assert.All(sections, file => Assert.True(file.Markup.StartsWith("<SectionContent", StringComparison.Ordinal) && file.Markup.EndsWith("</SectionContent>", StringComparison.Ordinal), file.Path));
+    }
+
     [Fact]
     public void Browser_assemblies_have_no_transitive_server_dependencies()
     {

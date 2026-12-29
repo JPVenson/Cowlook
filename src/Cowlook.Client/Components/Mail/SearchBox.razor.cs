@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Components.Web;
 namespace Cowlook.Client.Components.Mail;
 
 /// <summary>The search field with what was searched for before, people, and conditions people may not know.</summary>
+/// <remarks>It fills its part of the head itself, for the reason given at <see cref="Common.SearchField"/>.</remarks>
 public sealed partial class SearchBox
 {
     private static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(180);

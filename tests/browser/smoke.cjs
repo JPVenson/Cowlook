@@ -748,9 +748,12 @@ async function checkAsNew(page, screenshot) {
 async function checkSearch(page, screenshot) {
     const search = page.locator("input[type=search]").first();
     await page.route("**/api/v1/messages/query", route => route.fulfill({contentType: "application/json", body: "{"}), {times: 1});
+    await search.focus();
+    await page.evaluate(() => document.activeElement.toggleAttribute("data-journey", true));
     await search.fill("coast");
     await command(page, "mail.retry").click();
     await row(page, "This week on the coast").waitFor();
+    assert.equal(await page.locator("input[type=search][data-journey]").count(), 1, "the search field was made anew while somebody used it");
     await search.fill("finished subject:minutes");
     await row(page, "Minutes of the December meeting").locator(".cl-place").waitFor();
     await search.fill("");
