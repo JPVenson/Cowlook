@@ -1490,7 +1490,9 @@ async function checkAgenda(page, engine, screenshot) {
     const event = page.locator(".cl-agenda-pane .cl-event", {hasText: title});
     const file = {name: "events.ics", mimeType: "text/calendar", buffer: Buffer.from(["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Smoke//EN", "BEGIN:VEVENT", `UID:${title}`, "DTSTAMP:20261201T080000Z",
         `SUMMARY:${title}`, `DTSTART:${tomorrow}T110000Z`, `DTEND:${tomorrow}T120000Z`, "END:VEVENT", "END:VCALENDAR", ""].join("\r\n"))};
-    // A file that misses its goal stays out of the way.
+    // A file that misses its goal stays out of the way. Tasks have no use for files.
+    await command(page, "module.tasks").click();
+    await page.locator(".cl-task-board").waitFor();
     const misses = await dropFiles(page, "body", [{name: "events.ics", type: "text/calendar", text: file.buffer.toString()}]);
     assert.deepEqual(misses, {isTaken: true, isWelcome: false});
     await command(page, "module.calendar").click();
