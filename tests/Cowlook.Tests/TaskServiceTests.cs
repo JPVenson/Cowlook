@@ -225,6 +225,41 @@ public sealed class TaskServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_task_that_is_typed_while_its_list_is_being_made_goes_into_that_list()
+    {
+        await _tasks.OpenAsync();
+        var gate = _store.Hold();
+        var making = _tasks.CreateListAsync("Garden", "#107c10");
+        var id = _tasks.Lists.Single(list => list.Name == "Garden").CalendarId;
+        var showing = _tasks.ShowAsync(TaskPlace.List(id));
+        Assert.Equal((id, true), (_tasks.TargetList!.CalendarId, _tasks.IsLoaded));
+        var adding = _tasks.AddAsync(new("Dig"));
+        Assert.Equal((id, "Dig"), (Assert.Single(_tasks.Open).CalendarId, _tasks.Open[0].Title));
+        gate.SetResult();
+        await Task.WhenAll(making, showing);
+        Assert.True(await adding);
+        Assert.Equal((id, id, "Dig"), (_tasks.Place.ListId, Assert.Single(_tasks.Open).CalendarId, _tasks.Open[0].Title));
+    }
+
+    [Fact]
+    public async Task Without_its_list_a_task_is_not_put_anywhere_else()
+    {
+        await _tasks.OpenAsync();
+        var gate = _store.Hold();
+        var making = _tasks.CreateListAsync("Garden", "#107c10");
+        var id = _tasks.Lists.Single(list => list.Name == "Garden").CalendarId;
+        var showing = _tasks.ShowAsync(TaskPlace.List(id));
+        var adding = _tasks.AddAsync(new("Dig"));
+        _store.Refusal = new(HttpStatusCode.ServiceUnavailable, new("", "", 503, "provider-unreachable", "trace"));
+        gate.SetResult();
+        await Task.WhenAll(making, showing);
+        Assert.False(await adding);
+        await _tasks.ShowAsync(TaskPlace.All);
+        Assert.Empty(_tasks.Open);
+        Assert.DoesNotContain(_tasks.Lists, list => list.CalendarId == id);
+    }
+
+    [Fact]
     public async Task A_list_that_is_being_deleted_does_not_come_back_with_an_answer_from_before()
     {
         await _tasks.OpenAsync();
@@ -368,9 +403,19 @@ public sealed class TaskServiceTests : IDisposable
         public async Task<TaskWindow> QueryAsync(TaskQuery query, CancellationToken cancellationToken)
         {
             await (_readGate?.Task ?? Task.CompletedTask);
+            Require(query.CalendarIds ?? []);
             var found = _tasks.Select(task => task.Summary).Where(task => (query.Status == "any" || !task.IsCompleted) && (query.CalendarIds?.Contains(task.CalendarId) ?? true)
                 && new TaskPlace(query.View).Contains(task, query.Today)).OrderBy(task => task.IsCompleted).ToList();
             return new([.. found.Skip(query.Position).Take(query.Limit)], found.Count, found.Count(task => task.IsCompleted), query.Position, []);
+        }
+
+        /// <summary>The server refuses a list it does not have.</summary>
+        private void Require(IEnumerable<Guid> lists)
+        {
+            if (lists.Any(id => _lists.All(list => list.Id != id)))
+            {
+                throw new ApiException(HttpStatusCode.NotFound, new("", "", 404, ProblemCodes.NotFound, "trace"));
+            }
         }
 
         public Task<TaskDetail> GetAsync(Guid id, CancellationToken cancellationToken) => _tasks.Find(task => task.Summary.TaskId == id) is { } found
@@ -379,6 +424,7 @@ public sealed class TaskServiceTests : IDisposable
         public async Task<TaskDetail> CreateAsync(TaskCreateRequest request, CancellationToken cancellationToken)
         {
             await WriteAsync();
+            Require([request.CalendarId]);
             var draft = request.Task;
             Put(TaskRulesTests.Task(draft.Title) with { TaskId = request.Id, CalendarId = request.CalendarId, Due = draft.Due, Importance = draft.Importance, MyDay = draft.MyDay });
             return _tasks[^1];

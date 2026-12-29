@@ -28,6 +28,9 @@ public sealed class TaskService : ITaskService
     /// <summary>Lists made here. The server calls them unread until it compares them for the first time, but they are known to be empty.</summary>
     private readonly HashSet<Guid> _made = [];
 
+    /// <summary>Lists the server is still making. It does not know them yet, which must not look as if they were deleted.</summary>
+    private readonly Dictionary<Guid, TaskCompletionSource> _making = [];
+
     // What the server has said last.
     private IReadOnlyList<TaskSummary> _rows = [];
     private IReadOnlyList<TaskSummary> _candidates = [];
@@ -235,7 +238,11 @@ public sealed class TaskService : ITaskService
         var id = Guid.CreateVersion7();
         var row = new TaskSummary(id, null, target.CalendarId, target.AccountId, task.Title, "notStarted", false, null, draft.Importance, null, due, task.Recurrence is not null,
             reminder is not null, task.Notes is { Length: > 0 }, 0, 0, draft.MyDay, null, [], null, _clock.GetUtcNow(), target.CanWrite, "");
-        return await WriteAsync([new(row, known => known) { IsNew = true }], token => _repository.CreateAsync(new(id, target.CalendarId, draft), token));
+        return await WriteAsync([new(row, known => known) { IsNew = true }], async token =>
+        {
+            await WaitForListAsync(target.CalendarId);
+            await _repository.CreateAsync(new(id, target.CalendarId, draft), token);
+        });
     }
 
     public Task<bool> ChangeAsync(TaskSummary task, TaskChangeRequest change) =>
@@ -305,7 +312,11 @@ public sealed class TaskService : ITaskService
     }
 
     public Task MoveAsync(TaskSummary task, Guid listId) => listId == task.CalendarId ? Task.CompletedTask
-        : WriteAsync([new(task, row => row with { CalendarId = listId, SortOrder = null })], token => _repository.MoveAsync(task.TaskId, listId, token));
+        : WriteAsync([new(task, row => row with { CalendarId = listId, SortOrder = null })], async token =>
+        {
+            await WaitForListAsync(listId);
+            await _repository.MoveAsync(task.TaskId, listId, token);
+        });
 
     public Task DeleteAsync(TaskSummary task)
     {
@@ -335,13 +346,28 @@ public sealed class TaskService : ITaskService
         }
 
         var id = Guid.CreateVersion7();
+        var made = new TaskCompletionSource();
         _made.Add(id);
+        _making[id] = made;
         if (await WriteListAsync(id, list => list ?? new(id, account.AccountId, name, color ?? "#69797e", null, IsDefault: false, CanWrite: true, CanManage: true, 0),
-            token => _repository.CreateListAsync(new(id, account.AccountId, name, color, HoldsEvents: false), token)))
+            async token =>
+            {
+                try
+                {
+                    await _repository.CreateListAsync(new(id, account.AccountId, name, color, HoldsEvents: false), token);
+                }
+                finally
+                {
+                    _making.Remove(id);
+                    made.SetResult();
+                }
+            }))
         {
             await ShowAsync(TaskPlace.List(id));
         }
     }
+
+    private Task WaitForListAsync(Guid? listId) => listId is { } id && _making.TryGetValue(id, out var made) ? made.Task : Task.CompletedTask;
 
     public Task ChangeListAsync(Guid listId, CalendarChangeRequest change) => WriteListAsync(listId,
         list => list is null ? null : list with { Name = change.Name ?? list.Name, Color = change.Color ?? list.Color, IsDefault = change.IsDefaultTaskList ?? list.IsDefault },
@@ -404,6 +430,18 @@ public sealed class TaskService : ITaskService
     private async Task LoadAsync()
     {
         var (generation, place, today) = (_generation, Place, Today);
+        if (place.ListId is { } making && _making.ContainsKey(making))
+        {
+            // It is empty, and somebody can begin to write in it.
+            (IsLoaded, HasReadError) = (true, false);
+            Publish();
+            await WaitForListAsync(making);
+            if (generation != _generation)
+            {
+                return;
+            }
+        }
+
         var answered = _pending.Where(change => change.IsAnswered).ToHashSet();
         try
         {
