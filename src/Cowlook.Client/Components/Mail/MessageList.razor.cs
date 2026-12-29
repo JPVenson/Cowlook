@@ -20,6 +20,7 @@ public sealed partial class MessageList : IAsyncDisposable
     /// <summary>The server takes no more messages as files of a new one.</summary>
     private const int MostAttached = 50;
 
+    [Inject] private IFilingService Filing { get; set; } = default!;
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private IFilterService Rules { get; set; } = default!;
@@ -291,7 +292,12 @@ public sealed partial class MessageList : IAsyncDisposable
             new("mail.move", $"{Text["MoveTo"]}…", () => ChooseFolderAsync(row, "move", "MoveTo", "Move"), "move"),
             new("mail.copy", $"{Text["CopyTo"]}…", () => ChooseFolderAsync(row, "copy", "CopyTo", "Copy"), IsDisabled: isMany && Selection.IsWholeList),
             Mail.Folder?.Role == "junk" ? new("mail.notJunk", Text["NotJunk"], () => ActAsync(row, new("markNotJunk")), "inbox") : new("mail.junk", Text["MarkJunk"], () => ActAsync(row, new("markJunk")), "junk"),
-            .. isMany ? Array.Empty<MenuItem>() : [new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(message), "filter", IsDisabled: message.From is null || !Accounts.HasRules(message.AccountId), StartsGroup: true)]
+            .. isMany ? Array.Empty<MenuItem>() :
+            [
+                new("mail.message.always", $"{Text["AlwaysMove"]}…", () => FilingDialogs.AlwaysMoveAsync(Filing, Shell, Text, Mail.Folders, message), "move", IsDisabled: message.From is null || !Accounts.HasRules(message.AccountId), StartsGroup: true),
+                new("mail.message.ignore", $"{Text["Ignore"]}…", () => FilingDialogs.IgnoreAsync(Filing, Shell, Text, message), "mute", IsDisabled: !Accounts.HasRules(message.AccountId)),
+                new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(message), "filter", IsDisabled: message.From is null || !Accounts.HasRules(message.AccountId))
+            ]
         ]);
     }
 

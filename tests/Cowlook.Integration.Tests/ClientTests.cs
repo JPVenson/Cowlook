@@ -119,6 +119,40 @@ public sealed class ClientTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task Search_folders_count_and_an_ignored_conversation_gets_a_rule_the_server_accepts()
+    {
+        var question = MailServer.Letter("Budget");
+        var answer = MailServer.Letter("Re: Budget", from: "Anna <anna@example.org>");
+        answer.InReplyTo = question.MessageId;
+        answer.References.Add(question.MessageId!);
+        var user = await TestUser.SignInAsync(server, question, answer, MailServer.Letter("Budget party", from: "Anna <anna@example.org>"));
+        using var tab = new Tab(user.OpenBrowser(server, withApiHeaders: false));
+        await tab.Session.LoadAsync();
+        await tab.Mail.ReadAsync(0, 50, _token);
+        var inbox = tab.Mail.Folder!.Id;
+        MessageCountQuery[] lists =
+        [
+            new(new([inbox]), new(Text: "budget", IsUnread: true)), new(new([inbox]), new(From: "anna@example.org", Subject: "party")),
+            new(new([inbox]), new(IsUnread: false)), new(new([inbox, Guid.CreateVersion7()])), new(new())
+        ];
+        Assert.Equal([3, 1, 0, null, null], await tab.MailRepository.CountAsync(lists, _token));
+
+        var last = tab.Mail.LoadedRows.Single(row => row.Thread!.MessageCount == 2).Message;
+        var detail = await tab.MailRepository.GetAsync(last.Id, _token);
+        Assert.Equal((answer.MessageId, question.MessageId), (detail.InternetMessageId, Assert.Single(detail.References)));
+
+        var filing = new FilingService(tab.MailRepository, tab.Mail, tab.Filters, tab.ClientSession);
+        Assert.True(await filing.IgnoreAsync(last, "Ignored"));
+        Assert.Equal([question.MessageId!, answer.MessageId!], Assert.Single(tab.Filters.Rules!.Items).Conditions[0].Values!);
+        Assert.True(filing.IsIgnored(detail));
+        await tab.Mail.ReadAsync(0, 50, _token);
+        Assert.Equal(["Budget party"], tab.Mail.LoadedRows.Select(row => row.Message.Subject));
+        Assert.True(await filing.StopIgnoringAsync(last));
+        await tab.Mail.ReadAsync(0, 50, _token);
+        Assert.Equal((2, 0), (tab.Mail.Total!.Value, tab.Filters.Rules!.Items.Count));
+    }
+
+    [Fact]
     public async Task A_conversation_opens_with_all_its_messages_and_follows_changes()
     {
         var question = MailServer.Letter("Budget");
@@ -344,7 +378,8 @@ public sealed class ClientTests(CowlookServer server)
             _http = http;
             _session = new(this);
             var api = new ApiClient(http, _session);
-            Mail = new MailService(new HttpMailRepository(api), _session, TimeProvider.System);
+            MailRepository = new HttpMailRepository(api);
+            Mail = new MailService(MailRepository, _session, TimeProvider.System);
             Settings = new SettingsService(new HttpSettingsRepository(api), _session);
             Accounts = new AccountService(new HttpAccountRepository(api), _session, this);
             Session = new SessionService(new HttpSessionRepository(api), Mail, Accounts, Settings, _session);
@@ -363,6 +398,8 @@ public sealed class ClientTests(CowlookServer server)
             Flagged = new FlaggedMailService(new HttpMailRepository(api), Mail, Live, _session);
         }
 
+        public HttpMailRepository MailRepository { get; }
+        public ClientSession ClientSession => _session;
         public MailService Mail { get; }
         public AccountService Accounts { get; }
         public SettingsService Settings { get; }

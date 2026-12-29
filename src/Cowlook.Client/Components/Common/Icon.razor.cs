@@ -86,6 +86,7 @@ public sealed partial class Icon
         "keyboard" => "M3 6h18q1 0 1 1v10q0 1-1 1H3q-1 0-1-1V7q0-1 1-1ZM6 10h.1M10 10h.1M14 10h.1M18 10h.1M7 14h10",
         "tag" => "M3 4v7l10 10 8-8L11 3H4q-1 0-1 1Zm5 4h.1",
         "template" => "M5 3h14v18H5ZM8 8h8M8 12h8M8 16h5",
+        "mute" => "M9 17H4l2-3V10a6 6 0 0 1 9.5-4.9M18 10v2M10 20h4M4 4l16 16",
         "sweep" => "M14 3 9 12M6 11l9 5-3 5-8-4ZM17 20h4",
         "block" => "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM6 6l12 12",
         "view" => "M4 4h16q1 0 1 1v14q0 1-1 1H4q-1 0-1-1V5q0-1 1-1ZM9 4v16M9 12h12",

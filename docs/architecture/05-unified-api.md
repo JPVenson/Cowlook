@@ -553,6 +553,7 @@ actions answer with the number of messages. There is no `usage`; the client find
 | Method | Path | Purpose | Class | Delivery |
 |---|---|---|---|---|
 | POST | `messages/query` | Window query (3.7, example 7.2). | read | R1.0 |
+| POST | `messages/count` | Numbers of messages of up to 30 lists, each with `scope` and `filter`, for search folders. The mail server is not asked. A list with an unknown folder has `null`. | read | R1.0 |
 | POST | `messages/get` | Messages by id (`ids`, `view`); answers `items` and `notFound`. | read | R1.0 |
 | GET | `messages/{messageId}` | One message; `?view=summary` or `detail` (default). | read | R1.0 |
 | GET | `messages/{messageId}/body` | The rendered body as a rendition (below); `?format=text` forces plain text. May fetch from the back end. | read | R1.0 |

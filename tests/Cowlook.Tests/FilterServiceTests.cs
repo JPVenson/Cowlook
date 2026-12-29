@@ -137,7 +137,7 @@ public sealed class FilterServiceTests : IDisposable
 
     private IEnumerable<string> Names => _filters.Rules!.Items.Select(rule => rule.Name);
 
-    private static ApiException Refusal(string code, params FieldError[] errors) =>
+    internal static ApiException Refusal(string code, params FieldError[] errors) =>
         new(HttpStatusCode.UnprocessableEntity, new("", "", 422, code, "", Errors: errors));
 
     private RuleEntry RuleOf(string name) => _filters.Rules!.Items.Single(rule => rule.Name == name);
@@ -148,7 +148,7 @@ public sealed class FilterServiceTests : IDisposable
         return _filters.LoadAsync();
     }
 
-    private sealed class FakeFilterRepository : IFilterRepository
+    internal sealed class FakeFilterRepository : IFilterRepository
     {
         private int _version;
         private TaskCompletionSource? _held;
@@ -218,7 +218,7 @@ public sealed class FilterServiceTests : IDisposable
 
         public Task<ForwardingDocument> SaveForwardingAsync(Guid accountId, ForwardingUpdate update, string etag, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        private void Store(IReadOnlyList<RuleEntry> items) => Rules = new(Guid.Empty, $"v{++_version}", "none", new("sieve", RuleStates.Managed, "cowlook", "cowlook"),
+        public void Store(IReadOnlyList<RuleEntry> items) => Rules = new(Guid.Empty, $"v{++_version}", "none", new("sieve", RuleStates.Managed, "cowlook", "cowlook"),
             false, [.. items.Select(rule => rule with { Id = rule.Id ?? Guid.NewGuid() })], null, false, [], [], new([], [], true, true, 500, 10, null));
     }
 }

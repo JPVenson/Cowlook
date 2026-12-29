@@ -16,6 +16,11 @@ public sealed class MessagesController(
     public Task<MessageWindow> QueryAsync([FromBody] MessageQuery query, CancellationToken cancellationToken) =>
         messages.QueryAsync(Scope, query, cancellationToken);
 
+    /// <summary>How many messages several lists have, for the numbers beside search folders.</summary>
+    [HttpPost(Routes.MessageCount), RequestSizeLimit(512 * 1024)]
+    [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
+    public Task<MessageCounts> CountAsync([FromBody] MessageCountRequest request, CancellationToken cancellationToken) => messages.CountAsync(Scope, request, cancellationToken);
+
     [HttpPost(Routes.MessageList), RequestSizeLimit(32 * 1024)]
     [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
     public async Task<MessageListResponse> ListAsync([FromBody] MessageIdList request, CancellationToken cancellationToken) =>

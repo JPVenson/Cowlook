@@ -39,6 +39,8 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(SharedCalendarRequest))]
 [JsonSerializable(typeof(MessageQuery))]
 [JsonSerializable(typeof(MessageWindow))]
+[JsonSerializable(typeof(MessageCountRequest))]
+[JsonSerializable(typeof(MessageCounts))]
 [JsonSerializable(typeof(MessageIdList))]
 [JsonSerializable(typeof(MessageListResponse))]
 [JsonSerializable(typeof(MessageDetail))]

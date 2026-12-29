@@ -70,14 +70,37 @@ public sealed class FilterService : IFilterService, IDisposable
         Changed?.Invoke();
     }
 
-    public async Task<bool> BlockSenderAsync(string address, string ruleName)
+    public async Task<bool> IgnoreAsync(IReadOnlyCollection<string> messageIds, string ruleName)
     {
-        if (Rules is null)
+        if (!await PrepareAsync())
         {
-            await LoadAsync();
+            return false;
         }
 
-        if (!CanEdit)
+        // First in the list, so that no other rule files the message before.
+        var known = Rules!.Items.FirstOrDefault(FilingRules.Ignores);
+        var changed = FilingRules.WithIds(known ?? FilingRules.CreateIgnoring(ruleName),
+            [.. (known is null ? [] : FilingRules.IdsOf(known)).Union(FilingRules.Clean(messageIds), StringComparer.Ordinal)]);
+        return changed is not null && await (known is null ? SaveRulesAsync([changed, .. Rules.Items]) : SaveRuleAsync(changed));
+    }
+
+    public async Task<bool> StopIgnoringAsync(IReadOnlyCollection<string> messageIds)
+    {
+        if (!await PrepareAsync())
+        {
+            return false;
+        }
+
+        var ids = FilingRules.Clean(messageIds).ToHashSet(StringComparer.Ordinal);
+        return await SaveRulesAsync([.. Rules!.Items.Select(rule => FilingRules.Ignores(rule) ? FilingRules.WithIds(rule, [.. FilingRules.IdsOf(rule).Where(id => !ids.Contains(id))]) : rule).OfType<RuleEntry>()]);
+    }
+
+    public async Task<bool> MoveSenderAsync(string address, Guid folderId, string ruleName) =>
+        await PrepareAsync() && await SaveRulesAsync(FilingRules.MoveSender(Rules!.Items, address, folderId, ruleName));
+
+    public async Task<bool> BlockSenderAsync(string address, string ruleName)
+    {
+        if (!await PrepareAsync())
         {
             return false;
         }
@@ -276,6 +299,17 @@ public sealed class FilterService : IFilterService, IDisposable
         }
 
         return [.. (Rules?.Items ?? []).Where(rule => rule.Actions.Any(action => action.FolderId is { } id && folders.Contains(id))).Select(rule => rule.Name)];
+    }
+
+    /// <returns>Whether the rules are known and cowlook may change them.</returns>
+    private async Task<bool> PrepareAsync()
+    {
+        if (Rules is null)
+        {
+            await LoadAsync();
+        }
+
+        return CanEdit;
     }
 
     /// <summary>Whether both say the same, apart from what only the server can know.</summary>

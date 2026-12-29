@@ -13,6 +13,9 @@ public interface IMailService
 
     IReadOnlyList<FolderSummary> Folders { get; }
     FolderSummary? Folder { get; }
+
+    /// <summary>Where a search through all folders looks: everywhere but in Junk and Trash.</summary>
+    IReadOnlyList<Guid> SearchedFolders { get; }
     ListView View { get; }
 
     /// <summary>One row for each conversation. A search through all folders shows single messages.</summary>
@@ -112,8 +115,9 @@ public interface IMailService
     /// <param name="address">Of the sender.</param>
     /// <param name="keepsLatest">Keep the newest message.</param>
     /// <param name="olderThan">Take only what is older, or null for everything.</param>
+    /// <param name="folderId">Another folder than the open one.</param>
     /// <returns>How many messages it was.</returns>
-    Task<int> SweepAsync(string address, MessageAction action, bool keepsLatest, DateTimeOffset? olderThan);
+    Task<int> SweepAsync(string address, MessageAction action, bool keepsLatest, DateTimeOffset? olderThan, Guid? folderId = null);
 
     Task RefreshFoldersAsync();
 

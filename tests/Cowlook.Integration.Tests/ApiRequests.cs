@@ -60,6 +60,7 @@ internal static partial class ApiRequests
         ["postBusyTimes"] = new("""POST busy-times/query {"accountId":"{accountId}","people":["ben@example.test"],"from":"2026-12-28","to":"2026-12-30","zone":"Europe/Berlin"}""", Refusal: HttpStatusCode.UnprocessableEntity),
         ["postSharedCalendars"] = new("""POST shared-calendars {"accountId":"{accountId}","owner":"ben@example.test","key":"personal"}""", Refusal: HttpStatusCode.UnprocessableEntity),
         ["postMessageWindow"] = new("""POST messages/query {"scope":{"folderIds":["{inboxId}"]}}"""),
+        ["postMessageCount"] = new("""POST messages/count {"lists":[{"scope":{"folderIds":["{inboxId}"]},"filter":{"isUnread":true}}]}""", IgnoresUnknown: true),
         ["postMessageList"] = new("""POST messages/get {"ids":["{messageId}"]}""", IgnoresUnknown: true),
         ["getMessage"] = new("GET messages/{messageId}"),
         ["getMessageBody"] = new("GET messages/{messageId}/body"),

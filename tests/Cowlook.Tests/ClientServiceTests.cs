@@ -437,6 +437,15 @@ public sealed class ClientServiceTests : IDisposable
             return Query(LastQuery = query);
         }
 
+        public Func<IReadOnlyList<MessageCountQuery>, IReadOnlyList<int?>> Count { get; set; } = lists => [.. lists.Select(_ => (int?)0)];
+        public List<IReadOnlyList<MessageCountQuery>> Counted { get; } = [];
+
+        public Task<IReadOnlyList<int?>> CountAsync(IReadOnlyList<MessageCountQuery> lists, CancellationToken cancellationToken)
+        {
+            Counted.Add(lists);
+            return Task.FromResult(Count(lists));
+        }
+
         public Task<MessageBatchResponse> ApplyAsync(MessageBatchRequest request, CancellationToken cancellationToken)
         {
             LastBatch = request;
@@ -459,7 +468,9 @@ public sealed class ClientServiceTests : IDisposable
         public Task MarkFolderReadAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task SynchroniseAsync(Guid accountId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<MessageSummary>> ListAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<MessageDetail> GetAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Func<Guid, MessageDetail> Detail { get; set; } = _ => throw new NotSupportedException();
+
+        public Task<MessageDetail> GetAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(Detail(id));
         public Func<Guid, MessageBody> Body { get; set; } = _ => throw new NotSupportedException();
 
         public Task<MessageBody> GetBodyAsync(Guid id, bool showRemote, bool asText, CancellationToken cancellationToken) => Task.FromResult(Body(id));

@@ -8,6 +8,9 @@ public interface IMessageListService
     /// <exception cref="Core.Errors.ResourceNotFoundException">A folder does not exist or belongs to somebody else.</exception>
     Task<MessageWindow> QueryAsync(PrincipalScope scope, MessageQuery query, CancellationToken cancellationToken);
 
+    /// <summary>How many messages several lists have.</summary>
+    Task<MessageCounts> CountAsync(PrincipalScope scope, MessageCountRequest request, CancellationToken cancellationToken);
+
     /// <summary>The messages of everything a list shows.</summary>
     /// <exception cref="Core.Errors.ResourceNotFoundException">A folder does not exist or belongs to somebody else.</exception>
     Task<IReadOnlyList<MessageId>> ResolveAsync(PrincipalScope scope, MessageListTarget target, CancellationToken cancellationToken);

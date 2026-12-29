@@ -27,7 +27,7 @@ internal sealed class ApiDocument(JsonNode root)
         public bool NeedsSession => Node["security"] is not null;
 
         /// <summary>Reads are GET and the queries that need a body.</summary>
-        public bool IsRead => Method == "GET" || Path.EndsWith("/query", StringComparison.Ordinal) || Path.EndsWith("/search", StringComparison.Ordinal) || Path.EndsWith("/get", StringComparison.Ordinal);
+        public bool IsRead => Method == "GET" || Path.EndsWith("/query", StringComparison.Ordinal) || Path.EndsWith("/search", StringComparison.Ordinal) || Path.EndsWith("/get", StringComparison.Ordinal) || Path.EndsWith("/count", StringComparison.Ordinal);
 
         public JsonNode? Body => Resolve(Node["requestBody"]?["content"]?["application/json"]?["schema"]);
 

@@ -5,8 +5,8 @@ namespace Cowlook.Client.Core.Services;
 
 public sealed class FlaggedMailService : IFlaggedMailService
 {
-    /// <summary>The API takes no more folders in one question, and gives no more rows in one answer.</summary>
-    private const int MostFolders = 200, LongestPage = 200;
+    /// <summary>The API gives no more rows in one answer.</summary>
+    private const int LongestPage = 200;
     private const int FirstRows = 100;
 
     private readonly IMailRepository _repository;
@@ -133,8 +133,8 @@ public sealed class FlaggedMailService : IFlaggedMailService
     private async Task LoadAsync()
     {
         var writing = _writing.ToHashSet();
-        Guid[] folders = [.. _mail.Folders.Where(folder => folder.IsSelectable && folder.Role is not ("junk" or "trash")).Select(folder => folder.Id).Take(MostFolders)];
-        if (folders.Length == 0)
+        var folders = _mail.SearchedFolders;
+        if (folders.Count == 0)
         {
             // Right after the first sign-in no folder is known yet. The stream tells when that changes.
             return;

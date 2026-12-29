@@ -80,6 +80,11 @@ public sealed partial class IsolationTests(CowlookServer server)
             await CommitAsync(services, () => services.GetRequiredService<IFolderRepository>().ReplaceAllAsync(new(scope.PrincipalId, victim.Account), [], 666, Now, _token));
             return null;
         },
+        ["IMessageRepository.CountAsync(PrincipalScope)"] = async (services, scope, victim) =>
+        {
+            Assert.Equal(0, await Messages(services).CountAsync(scope, [victim.Folder], new(), _token));
+            return null;
+        },
         ["IMessageRepository.ListPlacesAsync(PrincipalScope)"] = async (services, scope, victim) =>
             await Messages(services).ListPlacesAsync(scope, [victim.Folder], new(), MessageSortKey.ReceivedAt, _token),
         ["IMessageRepository.ListAsync(PrincipalScope)"] = async (services, scope, victim) => await Messages(services).ListAsync(scope, [victim.Message], _token),

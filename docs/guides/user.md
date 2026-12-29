@@ -14,7 +14,7 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Take a message back.** After you press Send there are some seconds to undo it. How many is up to you: **Settings > Mail > Compose and reply**. **Schedule send**, in the arrow beside Send, keeps it until the time you choose.
 - **Write beside your mail.** The button with the arrow, next to the cross of a message you are writing, moves it into a window of its own. It closes when you send, and you can undo it in the main window.
 - **Find something.** Type in the search field at the top. You can narrow it: `from:ann`, `subject:invoice`, `after:7d` for the last seven days, `before:2026-12-01`, `has:attachment`.
-- **Keep a search.** **Save as search folder**, below the search field, puts it above your folders under a name you choose. It always shows what fits at that moment, for example `is:unread to:me`. Deleting it there deletes no mail.
+- **Keep a search.** **Save as search folder**, below the search field, puts it above your folders under a name you choose. It always shows what fits at that moment, for example `is:unread to:me`, and says how many of them are unread. Deleting it there deletes no mail.
 - **Put it off.** **Snooze** takes a message out of the inbox and brings it back at the time you choose.
 - **Something never arrived?** It may have been held back by the spam filter. If your administrator offers it, **Settings > Accounts > Quarantine** shows what was. Read it there without risk, and choose **Deliver** only if you expected it.
 - **Pictures from the Internet are not loaded**, because they tell the sender that you have read the message. Allow them once, or always for one sender.
@@ -26,7 +26,8 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Write encrypted.** With a key of your own, a new message has **Encrypt** and **Sign**. cowlook needs a public key of everybody you write to. If somebody has sent you a signed message, it often brings the key along, and **Add the key** keeps it. Give your own with **Save public key** in the settings. The subject always stays readable.
 - **Do several things at once.** Make a **quick step** under **Settings > Mail > Quick steps**, for example "mark as read, categorize, move to Projects". It is then in the menu with the lightning in the command bar, and the first nine have the keys **Ctrl+Shift+1** to **9**. **Undo** takes the whole step back.
 - **Give important mail a colour.** Under **Settings > Mail > Conditional formatting** you choose a colour for messages by their sender or subject, for those sent only to you, or for those marked as important.
-- **Clean up.** **Sweep** moves or deletes everything from one sender, now or whenever something new arrives.
+- **Clean up.** **Sweep** deletes what one sender has sent: everything, all but the newest, or what is old. **Move to > Always move messages of this sender** also puts what is still to come into a folder.
+- **Leave a conversation.** **Ignore conversation** in the menu of a message puts it into the trash, and every later answer too. To take it back, open one of its messages in the trash and choose the entry again.
 
 ## Rules, automatic replies, forwarding
 

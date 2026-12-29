@@ -28,6 +28,12 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
         return await rows.Select(toPlace).ToArrayAsync(cancellationToken);
     }
 
+    public Task<int> CountAsync(PrincipalScope scope, IReadOnlyCollection<FolderId> folderIds, MessageFilterDto filter, CancellationToken cancellationToken)
+    {
+        var folders = folderIds.Select(id => id.Value).ToArray();
+        return Apply(filter, InScope(scope).Where(row => folders.Contains(row.FolderId) && !row.IsDeleted)).CountAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<MessageDto>> ListAsync(
         PrincipalScope scope, IReadOnlyCollection<MessageId> ids, CancellationToken cancellationToken)
     {

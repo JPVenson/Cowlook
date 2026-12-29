@@ -224,7 +224,8 @@ after R1: operators in the text and the Refine panel. The text is sent as typed;
 
 Hit highlighting in subject and preview is after R1. It is produced by the client by splitting plain text; no markup from the server is inserted (D-45).
 
-**Search folders** (**today**). "Save as search folder" beside the choice of the folder keeps the search under a name: its text, what was chosen in the filter, and whether it looks everywhere or in one folder. It then stands in a section of its own above the folders (7.1), up to 30 of them, and a click runs the search again. The box shows its text, so everybody sees what it does and can change it for once. Its menu has Rename, "Use the current search", Move up, Move down and Delete, which removes no message. If its folder is gone, all folders are searched. These searches are kept in the settings of the person, unlike the history, because they have asked for it. There is no number of unread messages, which would take a search for each of them with every new message.
+**Search folders** (**today**). "Save as search folder" beside the choice of the folder keeps the search under a name: its text, what was chosen in the filter, and whether it looks everywhere or in one folder. It then stands in a section of its own above the folders (7.1), up to 30 of them, and a click runs the search again. The box shows its text, so everybody sees what it does and can change it for once. Its menu has Rename, "Use the current search", Move up, Move down and Delete, which removes no message. If its folder is gone, all folders are searched. These searches are kept in the settings of the person, unlike the history, because they have asked for it.
+The number beside such a search says how many unread messages it finds. The server counts all of them in one request (`messages/count`), at most every two seconds while mail is changing. It does not ask the mail server for that, so words that stand only in the text of a message do not count. A search for read messages has no number.
 
 ### 4.5 Search sequence
 
@@ -722,7 +723,7 @@ Rendered from the command registry, in this order, with separators between the b
 3. Junk (submenu: Mark as junk or Not junk, Block sender), Rules (submenu: Create rule, Manage rules; R1.1)
 4. View (submenu: Open in new window, Message details, View source), Print, Download
 
-Commands that need one message are disabled for a multiple selection. The menu of a draft contains Continue editing, Delete, Copy to folder (after R1) and Pin. Snooze, ignore, reporting to a vendor, recall, policies, translation and "find related" are not built (section 12). Responding to an invitation from the menu is later.
+Commands that need one message are disabled for a multiple selection. The menu of a draft contains Continue editing, Delete, Copy to folder (after R1) and Pin. **Today** "Always move messages of this sender" and "Ignore conversation" (8.15) stand above "Create a rule". Reporting to a vendor, recall, policies, translation and "find related" are not built (section 12). Responding to an invitation from the menu is later.
 
 ### 8.12 The list and the windowed query
 
@@ -775,11 +776,13 @@ These were planned for later or not at all and are built.
 | **Category** | Menu "Categorize", also for several rows; the chip in the open message has a button to take it off; the chip filter in the list header | A keyword at the mail server. Colours and names belong to the person and are edited in the settings, 50 at most. The first five are those of SOGo and Thunderbird, so labels from there appear by themselves. Whoever deletes a category keeps the keyword at the messages |
 | **Snooze** | Menu with later today, this evening, tomorrow, the weekend, Monday, or a time of one's own, at most a year ahead | The message goes to the folder "Snoozed" and comes back at the top of its old folder, unread and with its marks, also in other programs (`architecture/04-providers-and-mail-sync.md` 10.7). Taking it out of the folder by hand ends the snooze |
 | **Sweep** | Menu for one message: move everything of this sender in this folder to Deleted Items; all but the newest; or what is older than ten days. Asks first | Exactly this address, in this folder only, at most 20,000 messages. It is no rule and does nothing for later mail |
+| **Ignore conversation** | Menu of a message or of a row; asks first. In the trash the same entry of the open message is ticked and takes it back | All messages of the conversation go to Deleted Items, except those in Sent Items and Drafts. A rule "Ignored conversations" at the top of the list sends every later answer there as well, also while nobody has cowlook open. It knows the answers by the ids in `References` and `In-Reply-To`. Taking it back moves the conversation to the Inbox. The rule holds 500 ids; the oldest are given up first |
+| **Always move** | "Always move messages of this sender" in the menu Move to and in the menu of a message; asks for the folder | One rule for each folder grows by the address, and each address stands in one of them only. What this sender has in the folder of the message moves at once |
 | **Block sender** | Menu of a message; asks first | One rule "Blocked senders" at the top of the list grows by the address and sends their mail to Junk Email; the open message goes there at once. If another program's filter is active, the rules page opens instead and says what is in the way |
 
 | **Quick steps** | A menu in the command bar and in the menu of a message; Ctrl+Shift+1 to 9 for the first nine; made under Settings > Mail > Quick steps (`ui-04`, 12.7) | Several actions under one name, done one after the other for the ticked or the open messages, and taken back together with one "Undo". Not for a whole list. A step whose folder or category is gone, or that is not allowed in this folder, does nothing |
 
-"Always move" and ignoring a conversation are not built.
+The rules of the last three are known by what they do, not by their name. Whoever changes more than the name or the addresses makes a rule of their own of it, and the next time a new one is made. If another program's filter is active, the rules page opens and nothing moves.
 
 ## 9. Reading pane
 
@@ -1117,7 +1120,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Drag folders | after R1 | after R1 | later | 7.7 |
 | Shared mailboxes under "Shared with me": show and work in them | after R1 | R1.0 | must | D-12; 7.8 |
 | Sharing and permission dialogs, adding a shared mailbox by hand | - | after R1 | later | |
-| Search folders | later | **today** | later | 4.4; without a number of unread messages |
+| Search folders | later | **today** | later | 4.4 |
 | Groups, public folders, online archive, retention policies | omit | - | omit | |
 | "Add account" link | omit | - | omit | linking UI comes with R2 in `ui-04` |
 | Outbox node and view | new | R1.0 | must | 7.2; content in `ui-03` 12.6 |
@@ -1150,7 +1153,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Importance and replied or forwarded markers | new | after R1, R1.0 | later, must | 8.5 |
 | Invitation marker in the list | new | R1.0 | must | 8.5 |
 | Responding to invitations from list or context menu | - | after R1 | later | |
-| Snooze, sweep (**today** built, 8.15), ignore conversation | later | after R1 | later | |
+| Snooze, sweep, ignore conversation, always move (**today** built, 8.15) | later | after R1 | later | |
 | Archive | must | R1.0 | must | |
 | Junk, Not junk | must | R1.0 | must | moves; 3.6 |
 | Block sender (**today** built, 8.15) | after R1 | after R1 | later | lists in `ui-04` |

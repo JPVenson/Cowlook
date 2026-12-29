@@ -9,6 +9,9 @@ public interface IMessageRepository
     Task<IReadOnlyList<MessagePlaceDto>> ListPlacesAsync(PrincipalScope scope, IReadOnlyCollection<FolderId> folderIds,
         MessageFilterDto filter, MessageSortKey sort, CancellationToken cancellationToken);
 
+    /// <summary>How many messages of the folders fulfil the conditions.</summary>
+    Task<int> CountAsync(PrincipalScope scope, IReadOnlyCollection<FolderId> folderIds, MessageFilterDto filter, CancellationToken cancellationToken);
+
     /// <summary>Messages by id, in no particular order. An id that is unknown or belongs to somebody else is missing.</summary>
     Task<IReadOnlyList<MessageDto>> ListAsync(PrincipalScope scope, IReadOnlyCollection<MessageId> ids, CancellationToken cancellationToken);
 

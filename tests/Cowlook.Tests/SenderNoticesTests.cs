@@ -37,5 +37,5 @@ public sealed class SenderNoticesTests
     }
 
     private static MessageDetail Detail(string replyTo) => new(new(Guid.CreateVersion7(), Guid.Empty, Guid.Empty, Guid.Empty, "mail", "Hello", new("Ann", "ann@example.org"), [], 0,
-        DateTimeOffset.UnixEpoch, null, 1, "", false, false, false, false, false, false, "normal", false, false, []), [], [], [], [new(null, replyTo)], null, null);
+        DateTimeOffset.UnixEpoch, null, 1, "", false, false, false, false, false, false, "normal", false, false, []), [], [], [], [new(null, replyTo)], null, null, []);
 }

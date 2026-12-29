@@ -20,6 +20,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;
     [Inject] private IFilterService Filters { get; set; } = default!;
+    [Inject] private IFilingService Filing { get; set; } = default!;
     [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
@@ -68,6 +69,9 @@ public sealed partial class MessageCard : IAsyncDisposable
     /// <summary>A receipt the person has to decide about. One to somebody else than the sender is never sent without a question.</summary>
     private ReceiptRequest? AskingReceipt => Body?.Info.Receipt is { } request && (Settings.Receipts == "ask" || hasReceiptFailed || (Settings.Receipts == "always" && !request.IsFromSender)) ? request : null;
 
+    /// <summary>Answers to this message are thrown away.</summary>
+    private bool IsIgnored => Body is { } body && Filing.IsIgnored(body.Message);
+
     private bool IsInJunk => Mail.Folders.FirstOrDefault(folder => folder.Id == Message.FolderId)?.Role == "junk";
 
     private bool IsExternal => Message.From is { } from && SenderNotices.IsExternal(from, Senders.Options);
@@ -84,6 +88,8 @@ public sealed partial class MessageCard : IAsyncDisposable
         new("mail.message.task", Text["Todo.FromMail"], CreateTaskAsync, "tasks", IsDisabled: taskState == "Working"),
         new("mail.message.event", Text["Calendar.FromMail"], CreateEventAsync, "calendar"),
         new("mail.message.block", Text["BlockSender"], BlockAsync, "block", IsDisabled: Message.From is null || !Accounts.HasRules(Message.AccountId), StartsGroup: true),
+        new("mail.message.always", $"{Text["AlwaysMove"]}…", () => FilingDialogs.AlwaysMoveAsync(Filing, Shell, Text, Mail.Folders, Message), "move", IsDisabled: Message.From is null || !Accounts.HasRules(Message.AccountId)),
+        new("mail.message.ignore", Text["Ignore"], () => IsIgnored ? Filing.StopIgnoringAsync(Message) : FilingDialogs.IgnoreAsync(Filing, Shell, Text, Message), "mute", IsChecked: IsIgnored, IsDisabled: !Accounts.HasRules(Message.AccountId)),
         new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(Message), "filter", IsDisabled: Message.From is null || !Accounts.HasRules(Message.AccountId)),
         new("mail.message.window", Text["OpenInWindow"], OpenWindowAsync, "window", StartsGroup: true),
         new("mail.message.print", Text["Print"], PrintAsync, "print", IsDisabled: Body is null),

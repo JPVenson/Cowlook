@@ -450,6 +450,85 @@ async function checkQuarantine(page, screenshot) {
     await command(page, "settings.close").click();
 }
 
+async function checkFiling(page, screenshot) {
+    const {id: account} = (await call(page, "GET", "accounts")).items[0];
+    const folders = (await call(page, "GET", "folders")).items.filter(folder => !folder.isShared);
+    const [inbox, trash, sent] = ["inbox", "trash", "sent"].map(role => folders.find(folder => folder.role === role));
+    const find = async (folder, subject) => (await call(page, "POST", "messages/query", {scope: {folderIds: [folder.id]}, filter: {subject}})).items.map(item => item.message);
+    const until = async (check, what) => { for (let left = 60; !await check(); left--) { assert.ok(left > 0, what); await page.waitForTimeout(500); } };
+    const rules = async () => (await call(page, "GET", `accounts/${account}/rules`)).items;
+    const names = async () => (await rules()).map(rule => rule.name);
+    const before = await names(), quiet = `Quiet ${Date.now()}`, bills = `Bills ${Date.now()}`;
+
+    // The number beside a search folder follows the mail, although nobody opens it.
+    const searches = [{id: crypto.randomUUID(), name: "Quiet ones", search: `subject:"${quiet}"`, folderId: null}];
+    await call(page, "PATCH", "settings", {mail: {folders: {searches}}});
+    await page.reload();
+    const folder = page.locator('.cl-folder:has([data-cl-command="mail.savedSearch.open"])', {hasText: "Quiet ones"});
+    await folder.waitFor();
+    assert.equal(await folder.locator(".cl-count").count(), 0);
+    await sendToMyself(page, quiet, "<p>Who is in?</p>");
+    await row(page, quiet).waitFor({timeout: 30000});
+    await folder.locator(".cl-count", {hasText: /^1/}).waitFor();
+
+    // An ignored conversation goes to the trash, and the mail server sends every answer after it.
+    await row(page, quiet).click({button: "right"});
+    await screenshot("filing-menu");
+    await command(page, "mail.message.ignore").click();
+    await screenshot("ignore-conversation");
+    await command(page, "dialog.confirm").click();
+    await row(page, quiet).waitFor({state: "detached"});
+    await folder.locator(".cl-count").waitFor({state: "detached"});
+    assert.deepEqual(await names(), ["Ignored conversations", ...before]);
+    const answer = async () => {
+        const [message] = await find(sent, quiet);
+        const {id, from, subject} = await call(page, "POST", "drafts", {mode: "reply", messageId: message.id});
+        const {etag} = await call(page, "PUT", `drafts/${id}`, {from, to: [{name: null, address}], cc: [], bcc: [], subject, html: "<p>Me</p>"});
+        await call(page, "POST", `drafts/${id}/actions/send`, {etag, undoSeconds: 0, sendAt: null});
+    };
+    await answer();
+    await until(async () => (await find(trash, quiet)).length === 2, "The answer is not in the trash.");
+    assert.equal((await find(inbox, quiet)).length, 0);
+
+    // The message says so itself, and there it is taken back.
+    await page.locator('.cl-folder [data-cl-role="trash"]').first().click();
+    await row(page, quiet).click();
+    await command(page, "mail.message.more").first().click();
+    const entry = command(page, "mail.message.ignore");
+    assert.equal(await entry.getAttribute("aria-checked"), "true");
+    await entry.click();
+    await until(async () => (await find(inbox, quiet)).length === 2, "The conversation is not back.");
+    assert.deepEqual(await names(), before);
+    await page.locator('.cl-folder [data-cl-role="inbox"]').first().click();
+
+    // Mail of a sender always goes to the same folder.
+    const written = async folder => (await call(page, "POST", "messages/query", {scope: {folderIds: [folder.id]}, filter: {from: address}, limit: 200})).items.map(item => item.message.id);
+    const own = await written(inbox);
+    await sendToMyself(page, bills, "<p>One</p>");
+    await row(page, bills).click({timeout: 30000});
+    await command(page, "mail.move").click();
+    await command(page, "mail.move.always").click();
+    await page.locator('[data-cl-command="folder.choose"]', {hasText: /^Archive$/}).click();
+    await screenshot("always-move");
+    await command(page, "dialog.confirm").click();
+    await row(page, bills).waitFor({state: "detached"});
+    assert.deepEqual(await names(), ["To Archive", ...before]);
+    await sendToMyself(page, bills, "<p>Two</p>");
+    const archive = folders.find(candidate => candidate.role === "archive");
+    await until(async () => (await find(archive, bills)).length === 2, "The second message is not in the archive.");
+
+    // What else had come from there goes back to its place.
+    const moved = (await written(archive)).filter(id => own.includes(id));
+    if (moved.length) await call(page, "POST", "messages/batch", {target: {messageIds: moved, sourceFolderId: archive.id}, action: {type: "move", folderId: inbox.id}});
+    const {items, etag} = await call(page, "GET", `accounts/${account}/rules`);
+    await call(page, "PUT", `accounts/${account}/rules`, {items: items.filter(rule => rule.name !== "To Archive")}, {"If-Match": etag});
+    const found = await find(archive, bills);
+    await call(page, "POST", "messages/batch", {target: {messageIds: found.map(message => message.id), sourceFolderId: archive.id}, action: {type: "delete", isPermanent: true}});
+    for (const subject of [quiet, bills]) await deleteForGood(page, subject);
+    await page.reload();
+    await row(page, "Harbour project").waitFor();
+}
+
 async function checkArriving(page, screenshot) {
     const button = command(page, "mail.showNew"), list = page.locator(".cl-rows");
     const first = () => list.evaluate(box => [...box.querySelectorAll("[data-cl-row]")].find(row => row.getBoundingClientRect().bottom > box.getBoundingClientRect().top).dataset.clRow);
@@ -2072,7 +2151,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
+            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),

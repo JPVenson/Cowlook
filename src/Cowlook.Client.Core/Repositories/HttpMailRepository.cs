@@ -31,6 +31,9 @@ public sealed class HttpMailRepository(ApiClient api) : IMailRepository
     public Task<MessageWindow> QueryAsync(MessageQuery query, CancellationToken cancellationToken) => api.SendAsync(
         HttpMethod.Post, Routes.MessageWindow, query, CowlookJsonContext.Default.MessageQuery, CowlookJsonContext.Default.MessageWindow, cancellationToken);
 
+    public async Task<IReadOnlyList<int?>> CountAsync(IReadOnlyList<MessageCountQuery> lists, CancellationToken cancellationToken) => (await api.SendAsync(
+        HttpMethod.Post, Routes.MessageCount, new(lists), CowlookJsonContext.Default.MessageCountRequest, CowlookJsonContext.Default.MessageCounts, cancellationToken)).Counts;
+
     public async Task<IReadOnlyList<MessageSummary>> ListAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken) => (await api.SendAsync(
         HttpMethod.Post, Routes.MessageList, new(ids), CowlookJsonContext.Default.MessageIdList, CowlookJsonContext.Default.MessageListResponse, cancellationToken)).Items;
 

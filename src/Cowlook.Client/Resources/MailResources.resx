@@ -332,4 +332,13 @@
   <data name="SavedSearch.replace" xml:space="preserve"><value>Use the current search</value></data>
   <data name="SavedSearch.delete" xml:space="preserve"><value>Delete search folder</value></data>
   <data name="SearchLastWeek" xml:space="preserve"><value>Last seven days</value></data>
+  <data name="AlwaysMove" xml:space="preserve"><value>Always move messages of this sender</value></data>
+  <data name="AlwaysMove.question" xml:space="preserve"><value>Always move messages from {0} to</value></data>
+  <data name="AlwaysMove.confirm" xml:space="preserve"><value>Always move</value></data>
+  <data name="AlwaysMove.rule" xml:space="preserve"><value>To {0}</value></data>
+  <data name="Ignore" xml:space="preserve"><value>Ignore conversation</value></data>
+  <data name="Ignore.question" xml:space="preserve"><value>Ignore this conversation?</value></data>
+  <data name="Ignore.hint" xml:space="preserve"><value>It goes to the trash, and so does every answer that is still to come. What you have written yourself stays. To take it back, open one of the messages in the trash and choose "Ignore conversation" once more.</value></data>
+  <data name="Ignore.confirm" xml:space="preserve"><value>Ignore</value></data>
+  <data name="Ignore.rule" xml:space="preserve"><value>Ignored conversations</value></data>
 </root>

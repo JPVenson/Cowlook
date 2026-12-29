@@ -332,4 +332,13 @@
   <data name="SavedSearch.replace" xml:space="preserve"><value>Aktuelle Suche übernehmen</value></data>
   <data name="SavedSearch.delete" xml:space="preserve"><value>Suchordner löschen</value></data>
   <data name="SearchLastWeek" xml:space="preserve"><value>Letzte sieben Tage</value></data>
+  <data name="AlwaysMove" xml:space="preserve"><value>Nachrichten dieses Absenders immer verschieben</value></data>
+  <data name="AlwaysMove.question" xml:space="preserve"><value>Nachrichten von {0} immer verschieben nach</value></data>
+  <data name="AlwaysMove.confirm" xml:space="preserve"><value>Immer verschieben</value></data>
+  <data name="AlwaysMove.rule" xml:space="preserve"><value>Nach {0}</value></data>
+  <data name="Ignore" xml:space="preserve"><value>Unterhaltung ignorieren</value></data>
+  <data name="Ignore.question" xml:space="preserve"><value>Diese Unterhaltung ignorieren?</value></data>
+  <data name="Ignore.hint" xml:space="preserve"><value>Sie wandert in den Papierkorb, und mit ihr jede Antwort, die noch kommt. Was Sie selbst geschrieben haben, bleibt. Um das zurückzunehmen, öffnen Sie eine der Nachrichten im Papierkorb und wählen Sie noch einmal „Unterhaltung ignorieren“.</value></data>
+  <data name="Ignore.confirm" xml:space="preserve"><value>Ignorieren</value></data>
+  <data name="Ignore.rule" xml:space="preserve"><value>Ignorierte Unterhaltungen</value></data>
 </root>

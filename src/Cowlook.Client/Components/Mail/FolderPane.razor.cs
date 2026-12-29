@@ -15,6 +15,7 @@ public sealed partial class FolderPane : IDisposable
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private IFilterService Filters { get; set; } = default!;
     [Inject] private IAccountService Accounts { get; set; } = default!;
+    [Inject] private ISearchFolderService SearchFolders { get; set; } = default!;
 
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
@@ -96,6 +97,7 @@ public sealed partial class FolderPane : IDisposable
         Outbox.Changed -= Refresh;
         Settings.Changed -= Refresh;
         Accounts.Changed -= Refresh;
+        SearchFolders.Changed -= Refresh;
     }
 
     protected override void OnInitialized()
@@ -104,6 +106,8 @@ public sealed partial class FolderPane : IDisposable
         Outbox.Changed += Refresh;
         Settings.Changed += Refresh;
         Accounts.Changed += Refresh;
+        SearchFolders.Changed += Refresh;
+        _ = SearchFolders.RefreshAsync();
     }
 
     private static string IconOf(FolderSummary folder) => folder.Role == "snoozed" ? "clock" : folder.Role ?? (folder is { IsShared: true, Name: "INBOX" } ? "inbox" : folder is { IsShared: true, ParentId: null } ? "person" : "folder");

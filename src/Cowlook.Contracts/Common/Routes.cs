@@ -41,6 +41,7 @@ public static class Routes
     public const string Messages = "messages";
     public const string MessageWindow = "messages/query";
     public const string MessageList = "messages/get";
+    public const string MessageCount = "messages/count";
     public const string MessageBatch = "messages/batch";
     public const string MessageBody = "body";
     public const string MessageHeaders = "headers";

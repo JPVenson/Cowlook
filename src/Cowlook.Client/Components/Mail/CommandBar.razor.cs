@@ -14,6 +14,8 @@ public sealed partial class CommandBar : IDisposable
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private ISelectionService Selection { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
+    [Inject] private IFilingService Filing { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
@@ -51,6 +53,8 @@ public sealed partial class CommandBar : IDisposable
                 .. targets.Recent.Select((folder, index) => ToItem(folder, 0, index == 0)),
                 .. targets.Others.Select((folder, index) => ToItem(folder, targets.IsComplete ? DepthOf(folder) : 0, index == 0)),
                 new("mail.move.new", $"{Text["NewFolder"]}…", NameFolder, "plus", StartsGroup: true),
+                .. Targets is [{ Message: { From: not null } message }] && Accounts.HasRules(message.AccountId)
+                    ? [new MenuItem("mail.move.always", $"{Text["AlwaysMove"]}…", () => FilingDialogs.AlwaysMoveAsync(Filing, Shell, Text, Mail.Folders, message), "filter")] : Array.Empty<MenuItem>(),
                 new("mail.copy", $"{Text["CopyTo"]}…", () => ChooseFolderAsync("copy", "CopyTo", "Copy"), "copy", IsDisabled: Selection.IsWholeList)
             ];
 

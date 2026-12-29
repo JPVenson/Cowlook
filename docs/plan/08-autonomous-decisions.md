@@ -161,6 +161,9 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 150 | WP-220 | Where do quick steps run? | In the browser, as single changes one after the other. After a failure the rest is left, and "Undo" takes back what was done | One request with several actions, which would need its own rules for half-done work |
 | 151 | WP-220 | Which key does a quick step have? | The first nine have Ctrl+Shift+1 to 9 in the order of the list, as in Outlook | A key chosen for each step |
 | 152 | WP-220 | Who decides which colour a message has? | The browser, from what the list shows anyway. "Only to me" means that there is no other recipient, because the list knows only the first three | The server, with a query for each colour |
+| 153 | WP-204 | Who counts the unread messages of a search folder? | The server, for all of them in one request, from what cowlook has stored. Hits only the mail server can find do not count | Running every search completely, which can take seconds each |
+| 154 | WP-220 | How is a conversation ignored? | By a rule at the mail server that looks for the ids of its messages in later answers. It works without cowlook, for every program, and can be seen among the rules | A list of cowlook's own, applied when it synchronises. Until then the answer would be in the inbox and on the phone |
+| 155 | WP-220 | Does "Always move" ask for a sender or for a conversation? | For the sender, as in Outlook on the web. There is one rule for each folder, and an address leaves the rule of its former folder | One rule for each sender, which soon makes a long list |
 
 ## Where the build contradicts the decision log
 

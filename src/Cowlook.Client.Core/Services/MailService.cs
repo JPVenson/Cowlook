@@ -48,6 +48,8 @@ public sealed class MailService : IMailService
 
     public IReadOnlyList<FolderSummary> Folders { get; private set; } = [];
     public FolderSummary? Folder { get; private set; }
+    public IReadOnlyList<Guid> SearchedFolders =>
+        [.. Folders.Where(folder => folder.IsSelectable && folder.Role is not ("junk" or "trash")).Select(folder => folder.Id).Take(MaxSearchedFolders)];
     public ListView View { get; private set; } = new();
     public bool HasConversations => _wantsConversations && !IsAcrossFolders;
     public int? Total { get; private set; }
@@ -303,9 +305,9 @@ public sealed class MailService : IMailService
         Changed?.Invoke();
     }
 
-    public async Task<int> SweepAsync(string address, MessageAction action, bool keepsLatest, DateTimeOffset? olderThan)
+    public async Task<int> SweepAsync(string address, MessageAction action, bool keepsLatest, DateTimeOffset? olderThan, Guid? folderId = null)
     {
-        if (Folder is not { } folder)
+        if ((folderId is null ? Folder : Folders.FirstOrDefault(other => other.Id == folderId)) is not { } folder)
         {
             return 0;
         }
@@ -445,9 +447,6 @@ public sealed class MailService : IMailService
         Task.WhenAll(Folders.Select(folder => folder.AccountId).Distinct().Select(account => _repository.SynchroniseAsync(account, cancellationToken))));
 
     public Task MarkFolderReadAsync(Guid folderId) => RunAsync(cancellationToken => _repository.MarkFolderReadAsync(folderId, cancellationToken));
-
-    private IReadOnlyList<Guid> SearchedFolders =>
-        [.. Folders.Where(folder => folder.IsSelectable && folder.Role is not ("junk" or "trash")).Select(folder => folder.Id).Take(MaxSearchedFolders)];
 
     private Task StartListAsync(ListView view)
     {

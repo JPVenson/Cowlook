@@ -25,6 +25,10 @@
             <div @key="@($"search-{search.Id}")" class="cl-folder">
                 <button class="cl-folder-open" data-cl-command="mail.savedSearch.open" title="@search.Search" aria-current="@(search == OpenSearch ? "page" : null)" @onclick="() => SearchSelected.InvokeAsync(search)">
                     <Icon Name="search" /><span class="cl-truncate">@search.Name</span>
+                    @if (SearchFolders.CountUnread(search.Id) is > 0 and var unread)
+                    {
+                        <span class="cl-count">@unread <span class="cl-sr-only">@Text["Unread"]</span></span>
+                    }
                 </button>
                 <Menu Label="@Text.Format("FolderActions", search.Name)" Icon="more" Command="savedSearch.menu" ButtonClass="cl-icon-button cl-folder-more" Items="ItemsOf(search)" />
             </div>

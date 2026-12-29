@@ -24,6 +24,9 @@ public interface IMailRepository
 
     Task<MessageWindow> QueryAsync(MessageQuery query, CancellationToken cancellationToken);
 
+    /// <returns>One number for each list, or null where a folder is gone.</returns>
+    Task<IReadOnlyList<int?>> CountAsync(IReadOnlyList<MessageCountQuery> lists, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<MessageSummary>> ListAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken);
 
     Task<MessageDetail> GetAsync(Guid id, CancellationToken cancellationToken);

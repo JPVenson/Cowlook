@@ -23,6 +23,9 @@ internal sealed class MessageListService(
 {
     private const int MaxPreviews = 100;
     private const int MaxSenders = 5;
+
+    /// <summary>A long list grows with every answer, and only its ends help to find the conversation.</summary>
+    private const int MaxReferences = 20;
     private static readonly TimeSpan OrderLifetime = TimeSpan.FromMinutes(5);
 
     public async Task<MessageWindow> QueryAsync(PrincipalScope scope, MessageQuery query, CancellationToken cancellationToken)
@@ -40,6 +43,19 @@ internal sealed class MessageListService(
             ? DateGroups.Create(order.Rows, sort.PinnedFirst, DateGroups.FindZone(query.Zone), Enum.Parse<DayOfWeek>(query.FirstDayOfWeek, ignoreCase: true), clock.GetUtcNow())
             : null;
         return new(order.State, order.Rows.Count, position, isAnchorFound, rows, groups, isComplete, order.WasBodySearched);
+    }
+
+    public async Task<MessageCounts> CountAsync(PrincipalScope scope, MessageCountRequest request, CancellationToken cancellationToken)
+    {
+        var known = (await ListFoldersAsync(scope, cancellationToken)).Select(folder => folder.Id).ToHashSet();
+        var counts = new List<int?>();
+        foreach (var list in request.Lists)
+        {
+            FolderId[] wanted = [.. (list.Scope.FolderIds ?? []).Select(id => new FolderId(id))];
+            counts.Add(wanted.Length != 0 && known.IsSupersetOf(wanted) ? await messages.CountAsync(scope, wanted, ToFilter(list.Filter), cancellationToken) : null);
+        }
+
+        return new(counts);
     }
 
     public async Task<IReadOnlyList<MessageId>> ResolveAsync(PrincipalScope scope, MessageListTarget target, CancellationToken cancellationToken)
@@ -73,7 +89,7 @@ internal sealed class MessageListService(
         await messages.FindDetailAsync(scope, new(id), cancellationToken) is not { } detail ? null : new(
             detail.Message.ToSummary(), detail.To.ToAddresses(), detail.Cc.ToAddresses(), detail.Bcc.ToAddresses(), detail.ReplyTo.ToAddresses(),
             detail.Sender is null || detail.Sender.Address.Equals(detail.Message.From?.Address, StringComparison.OrdinalIgnoreCase) ? null : detail.Sender.ToAddress(),
-            detail.InternetMessageId, Guid.TryParse(detail.DraftKey?.Split('.')[0], out var draft) ? draft : null);
+            detail.InternetMessageId, detail.References.Count > MaxReferences ? [detail.References[0], .. detail.References.TakeLast(MaxReferences - 1)] : detail.References, Guid.TryParse(detail.DraftKey?.Split('.')[0], out var draft) ? draft : null);
 
     public async Task<ThreadResponse?> FindThreadAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
     {
@@ -90,10 +106,12 @@ internal sealed class MessageListService(
     private async Task<FolderDto[]> FindFoldersAsync(PrincipalScope scope, MessageScope wanted, CancellationToken cancellationToken)
     {
         var ids = (wanted.FolderIds ?? []).Select(id => new FolderId(id)).ToHashSet();
-        var owned = (await accounts.ListAsync(scope, cancellationToken)).Select(account => account.Id).ToArray();
-        var found = (await folders.ListAsync(scope, owned, cancellationToken)).Where(folder => ids.Contains(folder.Id)).ToArray();
+        var found = (await ListFoldersAsync(scope, cancellationToken)).Where(folder => ids.Contains(folder.Id)).ToArray();
         return ids.Count != 0 && found.Length == ids.Count ? found : throw new ResourceNotFoundException("folder");
     }
+
+    private async Task<IReadOnlyList<FolderDto>> ListFoldersAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
+        await folders.ListAsync(scope, [.. (await accounts.ListAsync(scope, cancellationToken)).Select(account => account.Id)], cancellationToken);
 
     private async Task<MessageOrder> GetOrderAsync(
         PrincipalScope scope, MessageQuery query, IReadOnlyList<FolderDto> scoped, CancellationToken cancellationToken)

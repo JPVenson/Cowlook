@@ -86,6 +86,20 @@ public interface IFilterService
     /// <returns>Whether it is in force.</returns>
     Task<bool> BlockSenderAsync(string address, string ruleName);
 
+    /// <summary>Throws answers to these messages away from now on, with a rule that grows with every conversation somebody ignores.</summary>
+    /// <param name="messageIds">As the header of a message has them.</param>
+    /// <param name="ruleName">For the rule, if there is none yet.</param>
+    /// <returns>Whether it is in force.</returns>
+    Task<bool> IgnoreAsync(IReadOnlyCollection<string> messageIds, string ruleName);
+
+    /// <returns>Whether answers to these messages arrive again.</returns>
+    Task<bool> StopIgnoringAsync(IReadOnlyCollection<string> messageIds);
+
+    /// <summary>Puts mail of somebody into a folder from now on. There is one rule for each folder, and each sender goes to one.</summary>
+    /// <param name="ruleName">For the rule, if there is none yet for this folder.</param>
+    /// <returns>Whether it is in force.</returns>
+    Task<bool> MoveSenderAsync(string address, Guid folderId, string ruleName);
+
     /// <summary>Names of the rules that put mail into a folder or into one below it.</summary>
     Task<IReadOnlyList<string>> FindRulesUsingAsync(Guid folderId);
 }
