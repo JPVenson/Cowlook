@@ -12,7 +12,7 @@ internal sealed class CalendarRepository(CowlookDbContext database) : ICalendarR
     public async Task<IReadOnlyList<CalendarDto>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken)
     {
         var rows = await InScope(scope).Include(row => row.Preference).AsNoTracking()
-            .OrderBy(row => row.Account!.SortOrder).ThenBy(row => row.AccountId).ThenBy(row => row.Preference!.SortOrder).ThenBy(row => row.Name)
+            .OrderByDescending(row => row.Account!.IsPrimary).ThenBy(row => row.Account!.SortOrder).ThenBy(row => row.Account!.CreatedAt).ThenBy(row => row.AccountId).ThenBy(row => row.Preference!.SortOrder).ThenBy(row => row.Name)
             .ThenBy(row => row.Id).ToArrayAsync(cancellationToken);
         return [.. rows.Select(row => new CalendarDto(new(row.Id), new(row.AccountId),
             new(row.Container?.RemoteKey ?? "", row.Name, row.Description, row.ServerColor, row.OwnerAddress, row.Access, row.Kind, row.Contents,

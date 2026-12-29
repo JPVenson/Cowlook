@@ -6,6 +6,7 @@ using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Repositories;
 using Cowlook.Server.Services.Compose;
+using Cowlook.Server.Services.Groupware;
 using Cowlook.Server.Services.Operations;
 using Cowlook.Server.Services.Sync;
 using Microsoft.Extensions.Caching.Memory;
@@ -14,7 +15,7 @@ namespace Cowlook.Server.Services;
 
 internal sealed class AccountLinkService(
     IAccountRepository accounts, IAccountCredentialRepository credentials, IChangeScopeRepository changes, IAuditRepository audit, IUnitOfWork unitOfWork, AccountPasswordProtector protector,
-    MailServers servers, IMailStoreFactory stores, IMailTransport transport, SenderEnforcement enforcement, IMailboxEngine engine, AccountCleaner cleaner, ChangePublisher publisher, IMemoryCache cache,
+    MailServers servers, IMailStoreFactory stores, IMailTransport transport, SenderEnforcement enforcement, IMailboxEngine engine, IGroupwareEngine groupware, AccountCleaner cleaner, ChangePublisher publisher, IMemoryCache cache,
     TimeProvider clock) : IAccountLinkService
 {
     /// <summary>Each of them has two connections while the person is here.</summary>
@@ -32,7 +33,7 @@ internal sealed class AccountLinkService(
     private static readonly TimeSpan LongestCheck = TimeSpan.FromSeconds(25);
 
     public IReadOnlyList<LinkableServer> ListServers() =>
-        [.. servers.Linkable.Select(server => new LinkableServer(server.Id, server.DisplayName, server.Filters.Endpoint is not null))];
+        [.. servers.Linkable.Select(server => new LinkableServer(server.Id, server.DisplayName, server.Filters.Endpoint is not null, server.Dav is not null))];
 
     public async Task LinkAsync(PrincipalScope scope, AccountLinkRequest request, CancellationToken cancellationToken)
     {
@@ -82,6 +83,7 @@ internal sealed class AccountLinkService(
         }
 
         engine.RequestSync(added.Scope);
+        groupware.NoteAccount(scope);
         await publisher.PublishAsync(scope, StateTypes.Account, cancellationToken);
     }
 
@@ -104,6 +106,7 @@ internal sealed class AccountLinkService(
         // Connections with the former password end, and what was waiting for the new one begins.
         await engine.DropAsync(account.Scope);
         engine.RequestSync(account.Scope);
+        groupware.NoteAccount(scope);
         await publisher.PublishAsync(scope, StateTypes.Account, cancellationToken);
     }
 

@@ -125,7 +125,8 @@ public interface ITaskService
     Task DeleteAsync(TaskSummary task);
 
     /// <summary>Creates a list and opens it.</summary>
-    Task CreateListAsync(string name, string? color);
+    /// <param name="accountId">Null for the own account.</param>
+    Task CreateListAsync(string name, string? color, Guid? accountId = null);
 
     Task ChangeListAsync(Guid listId, CalendarChangeRequest change);
 

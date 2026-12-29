@@ -32,6 +32,7 @@
             {
                 <div class="cl-settings-field"><span>@Text["Accounts.server"]</span><strong>@Accounts.Servers[0].Name</strong></div>
             }
+            <p class="cl-settings-note" data-cl-note="brings">@Text[Chosen is { HasCalendars: true } ? "Accounts.brings.all" : "Accounts.brings.mail"]</p>
             <label class="cl-settings-field"><span>@Text["Accounts.address"]</span><input type="email" data-cl-field="address" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="320" disabled="@isBusy" @bind="address" @bind:event="oninput" @ref="first" /></label>
             <label class="cl-settings-field"><span>@Text["Accounts.password"]</span><input type="password" data-cl-field="password" autocomplete="new-password" maxlength="1024" disabled="@isBusy" @bind="password" @bind:event="oninput" /></label>
             <label class="cl-settings-field"><span>@Text["Accounts.userName"]</span><input type="text" data-cl-field="userName" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="320" placeholder="@Text["Accounts.userName.hint"]" disabled="@isBusy" @bind="userName" @bind:event="oninput" /></label>

@@ -114,7 +114,8 @@ internal sealed class RigInstallation : IAsyncDisposable
             ("Cowlook:BackEnds:other:Hostname", Mailcow.Host), ("Cowlook:BackEnds:other:Tls:TrustAnchorFile", TrustAnchor),
             ("Cowlook:BackEnds:other:Imap:Port", "993"), ("Cowlook:BackEnds:other:Imap:Security", "Tls"),
             ("Cowlook:BackEnds:other:Smtp:Port", "587"), ("Cowlook:BackEnds:other:Smtp:Security", "StartTls"),
-            ("Cowlook:BackEnds:other:Sieve:Host", Mailcow.Host), ("Cowlook:BackEnds:other:Sieve:Port", "4190"), ("Cowlook:BackEnds:other:Sieve:Security", "StartTls")
+            ("Cowlook:BackEnds:other:Sieve:Host", Mailcow.Host), ("Cowlook:BackEnds:other:Sieve:Port", "4190"), ("Cowlook:BackEnds:other:Sieve:Security", "StartTls"),
+            ("Cowlook:BackEnds:other:Dav:BaseUrl", $"https://{Mailcow.Host}/SOGo/dav/")
         ];
         (_environment["ASPNETCORE_ENVIRONMENT"], _environment["COWLOOK_ROOT_DIRECTORY"], _environment["COWLOOK_CONFIG_FILE"]) = ("Development", _root, "");
         foreach (var (key, value) in settings)

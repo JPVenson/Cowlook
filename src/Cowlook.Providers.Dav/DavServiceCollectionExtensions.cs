@@ -1,6 +1,7 @@
 using System.Net.Http;
 using Cowlook.Core.Calendar;
 using Cowlook.Core.Contacts;
+using Cowlook.Core.Diagnostics;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Providers;
 using Cowlook.Providers.Dav.Calendars;
@@ -18,18 +19,23 @@ namespace Cowlook.Providers.Dav;
 public static class DavServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers calendars, tasks and address books of one server: <see cref="IGroupwareProviderFactory"/>, the readers and
+    /// Registers calendars, tasks and address books of some servers: <see cref="IGroupwareProviderFactory"/>, the readers and
     /// editors of calendar objects and contacts, and the occurrence builder. All are singletons and safe for parallel use.
     /// </summary>
+    /// <param name="servers">By the id of the back end, the own one first.</param>
     /// <exception cref="ArgumentException">An option is not usable, for example an address without TLS.</exception>
-    public static IServiceCollection AddCowlookDav(this IServiceCollection services, DavOptions options)
+    public static IServiceCollection AddCowlookDav(this IServiceCollection services, IReadOnlyList<KeyValuePair<string, DavOptions>> servers)
     {
         services.AddLogging();
         services.TryAddSingleton(TimeProvider.System);
-        services.AddSingleton(options.Validate());
-        services.AddSingleton<DavClient>();
-        services.AddSingleton<IGroupwareProviderFactory, GroupwareProviderFactory>();
-        services.AddSingleton<IMailServerProbe, DavProbe>();
+        var valid = servers.Select((server, index) => (server.Key, Options: server.Value.Validate(), Label: index == 0 ? "" : $" {server.Key}")).ToArray();
+        var options = valid.ToDictionary(server => server.Key, server => server.Options, StringComparer.Ordinal);
+        services.AddSingleton<IGroupwareProviderFactory>(provider => new GroupwareProviderFactory(options, provider.GetRequiredService<CalendarObjectParser>(),
+            provider.GetRequiredService<ILogger<DavClient>>(), provider.GetService<IProtocolTrace>()));
+        foreach (var server in valid)
+        {
+            services.AddSingleton<IMailServerProbe>(new DavProbe(server.Options, server.Label));
+        }
 
         services.AddSingleton<TimeZoneCatalog>();
         services.AddSingleton<ITimeZoneCatalog>(provider => provider.GetRequiredService<TimeZoneCatalog>());

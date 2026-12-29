@@ -124,16 +124,21 @@ public sealed class ContactService : IContactService
         Changed?.Invoke();
     }
 
-    public async Task<bool> CreateBookAsync(string name)
+    public async Task<bool> CreateBookAsync(string name, Guid? accountId = null)
     {
         if (Books is not [var first, ..])
         {
             return false;
         }
 
-        // It belongs to the account of the others. Several accounts for one person come later (WP-504).
         var id = Guid.CreateVersion7();
-        var isMade = await ChangeBookAsync(async token => Books = [.. Books, await _repository.CreateBookAsync(new(id, first.AccountId, name), token)]);
+        var account = accountId ?? first.AccountId;
+        var isMade = await ChangeBookAsync(async token =>
+        {
+            var made = await _repository.CreateBookAsync(new(id, account, name), token);
+            var place = Books.Index().Where(entry => entry.Item.AccountId == account).Select(entry => entry.Index + 1).LastOrDefault(Books.Count);
+            Books = [.. Books.Take(place), made, .. Books.Skip(place)];
+        });
         if (isMade)
         {
             await ShowAsync(id, "");

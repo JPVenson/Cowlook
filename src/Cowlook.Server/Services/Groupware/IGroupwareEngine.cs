@@ -22,4 +22,7 @@ internal interface IGroupwareEngine
     Task SynchronizeAsync(AccountScope scope, CancellationToken cancellationToken);
 
     GroupwareActivity GetActivity(AccountId accountId);
+
+    /// <summary>Somebody who is here has got another account, or a new password for one.</summary>
+    void NoteAccount(PrincipalScope scope);
 }

@@ -12,6 +12,7 @@ public sealed partial class CalendarPane
 {
     [Inject] private ICalendarService Service { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public DateOnly Date { get; set; }
     [Parameter] public IReadOnlyList<DateOnly> Visible { get; set; } = [];
@@ -29,17 +30,27 @@ public sealed partial class CalendarPane
 
     private CalendarSummary? colouring;
 
+    /// <summary>Says which mailbox it is about, unless there is only one.</summary>
+    private string? Failure => Service.Accounts.Where(account => account.State == "failed").ToArray() switch
+    {
+        [] => null,
+        var failed when Service.Accounts.Count == 1 => Text["Calendar.NotConnected"],
+        var failed => $"{Text["Calendar.NotConnected"]} ({string.Join(", ", failed.Select(account => Accounts.Find(account.AccountId)?.Address).OfType<string>())})"
+    };
+
     private CalendarSourceSummary? SourceOf(CalendarSummary calendar) => calendar.SourceId is { } id ? Service.Sources.FirstOrDefault(source => source.Id == id) : null;
 
     /// <summary>Two servers can have calendars of the same name. One from the web already has the name the person gave it.</summary>
     private static string? HostOf(CalendarSourceSummary? source) => source is { Kind: "server" } ? source.Host : null;
 
     private string NameOf(CalendarSummary calendar) =>
-        string.Join(", ", new[] { calendar.Name, calendar.Owner ?? HostOf(SourceOf(calendar)), calendar.CanWrite ? null : Text["Calendar.ReadOnly"] }.Where(part => part is not null));
+        string.Join(", ", new[] { Accounts.NameIn(calendar.AccountId, calendar.Name), calendar.Owner ?? HostOf(SourceOf(calendar)), calendar.CanWrite ? null : Text["Calendar.ReadOnly"] }.Where(part => part is not null));
 
-    private List<MenuItem> ItemsOf(CalendarSummary calendar, int index)
+    private List<MenuItem> ItemsOf(CalendarSummary calendar)
     {
         var swatch = Swatch.Match(calendar.Color);
+        var neighbours = Service.Calendars.Where(other => other.AccountId == calendar.AccountId).Select(other => other.Id).ToList();
+        var index = neighbours.IndexOf(calendar.Id);
         var items = new List<MenuItem> { new("calendar.calendar.only", Text["Calendar.ShowOnly"], () => Service.ShowOnlyAsync(calendar.Id)) };
         if (calendar is { CanWrite: true, IsDefault: false })
         {
@@ -48,7 +59,7 @@ public sealed partial class CalendarPane
 
         items.Add(new("calendar.calendar.reminders", Text["Calendar.ItsReminders"], () => Service.ChangeCalendarAsync(calendar.Id, new(RemindersEnabled: !calendar.RemindersEnabled)), IsChecked: calendar.RemindersEnabled));
         items.Add(new("calendar.calendar.up", Text["Calendar.MoveUp"], () => Service.MoveCalendarAsync(calendar.Id, -1), IsDisabled: index == 0));
-        items.Add(new("calendar.calendar.down", Text["Calendar.MoveDown"], () => Service.MoveCalendarAsync(calendar.Id, 1), IsDisabled: index == Service.Calendars.Count - 1));
+        items.Add(new("calendar.calendar.down", Text["Calendar.MoveDown"], () => Service.MoveCalendarAsync(calendar.Id, 1), IsDisabled: index == neighbours.Count - 1));
         items.Add(new("calendar.calendar.rename", Text["Calendar.Rename"], () => Renamed.InvokeAsync(calendar), "compose"));
         if (calendar.CanShare)
         {

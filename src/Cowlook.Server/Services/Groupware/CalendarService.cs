@@ -177,9 +177,9 @@ internal sealed class CalendarService(
     private async Task<CalendarDto> FindAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
         (await calendars.ListAsync(scope, cancellationToken)).FirstOrDefault(calendar => calendar.Id.Value == id) ?? throw new ResourceNotFoundException("calendar");
 
-    /// <summary>Added accounts are for mail only.</summary>
+    /// <summary>Without the added accounts that are for mail only.</summary>
     private async Task<IReadOnlyList<AccountDto>> ListAccountsAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
-        [.. (await accounts.ListAsync(scope, cancellationToken)).Where(account => account.BackEndId == servers.Own.Id)];
+        [.. (await accounts.ListAsync(scope, cancellationToken)).Where(account => servers.Find(account.BackEndId)?.Dav is not null)];
 
     private async Task<AccountScope> FindAccountAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
         (await ListAccountsAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == id)?.Scope ?? throw new ResourceNotFoundException("account");

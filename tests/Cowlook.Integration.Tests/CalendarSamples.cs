@@ -4,10 +4,10 @@ namespace Cowlook.Integration.Tests;
 internal static class CalendarSamples
 {
     /// <summary>A calendar with an event and a task, and an address book with a contact, made by another program.</summary>
-    public static async Task FillAsync(string user, string eventUid, string taskUid, string contactUid)
+    public static async Task FillAsync(string user, string eventUid, string taskUid, string contactUid, DavServer? at = null)
     {
-        var dav = DavServer.Current;
-        await CreateCalendarAsync(user, "private");
+        var dav = at ?? DavServer.Current;
+        await CreateCalendarAsync(user, "private", at);
         await dav.PutAsync(user, $"{user}/private/event.ics", Event(eventUid, "Private event"));
         await dav.PutAsync(user, $"{user}/private/task.ics", $"""
             BEGIN:VCALENDAR
@@ -21,13 +21,13 @@ internal static class CalendarSamples
             END:VCALENDAR
 
             """);
-        await CreateBookAsync(user, "book");
+        await CreateBookAsync(user, "book", at);
         await dav.PutAsync(user, $"{user}/book/contact.vcf", Contact(contactUid, "Private Person"), "text/vcard; charset=utf-8");
     }
 
-    public static async Task CreateCalendarAsync(string user, string name)
+    public static async Task CreateCalendarAsync(string user, string name, DavServer? at = null)
     {
-        using var response = await DavServer.Current.SendAsync(user, "MKCALENDAR", $"{user}/{name}/", $"""
+        using var response = await (at ?? DavServer.Current).SendAsync(user, "MKCALENDAR", $"{user}/{name}/", $"""
             <?xml version="1.0" encoding="utf-8"?>
             <C:mkcalendar xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
               <D:set><D:prop><D:displayname>{name}</D:displayname></D:prop></D:set>
@@ -36,9 +36,9 @@ internal static class CalendarSamples
         response.EnsureSuccessStatusCode();
     }
 
-    public static async Task CreateBookAsync(string user, string name)
+    public static async Task CreateBookAsync(string user, string name, DavServer? at = null)
     {
-        using var response = await DavServer.Current.SendAsync(user, "MKCOL", $"{user}/{name}/", $"""
+        using var response = await (at ?? DavServer.Current).SendAsync(user, "MKCOL", $"{user}/{name}/", $"""
             <?xml version="1.0" encoding="utf-8"?>
             <D:mkcol xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:carddav">
               <D:set><D:prop><D:resourcetype><D:collection/><C:addressbook/></D:resourcetype><D:displayname>{name}</D:displayname></D:prop></D:set>

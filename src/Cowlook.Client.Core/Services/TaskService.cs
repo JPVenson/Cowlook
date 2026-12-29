@@ -338,9 +338,9 @@ public sealed class TaskService : ITaskService
         });
     }
 
-    public async Task CreateListAsync(string name, string? color)
+    public async Task CreateListAsync(string name, string? color, Guid? accountId = null)
     {
-        if (_accounts.FirstOrDefault(account => account.CanCreateCalendars) is not { } account)
+        if (_accounts.FirstOrDefault(account => account.CanCreateCalendars && (accountId is null || account.AccountId == accountId)) is not { } account)
         {
             return;
         }

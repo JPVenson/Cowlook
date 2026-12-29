@@ -1,0 +1,10 @@
+@if (Address is { } address)
+{
+    <div class="cl-account-heading" data-cl-account="@address">
+        <h3 class="cl-truncate" title="@address">@address</h3>
+        @if (Added.HasDelegate)
+        {
+            <button type="button" class="cl-icon-button" data-cl-command="@Command" title="@AddLabel: @address" aria-label="@AddLabel: @address" @onclick="() => Added.InvokeAsync(AccountId)"><Icon Name="plus" /></button>
+        }
+    </div>
+}

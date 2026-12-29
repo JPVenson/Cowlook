@@ -146,7 +146,7 @@ internal sealed class DavSession(DavClient client, DavProfile profile, Groupware
 
     private async Task<DavHomes> ReadFixedHomesAsync(CancellationToken cancellationToken)
     {
-        var principal = DavPath.Normalize(client.BaseUrl.AbsolutePath, client.BaseUrl) + DavPath.Encode(account.Address) + "/";
+        var principal = DavPath.Normalize(client.BaseUrl.AbsolutePath, client.BaseUrl) + DavPath.Encode(account.UserName ?? account.Address) + "/";
         var answer = await FindPropertiesAsync(principal, 0, [DavNames.UserAddresses], cancellationToken);
         return new(principal, [principal + "Calendar/"], [principal + "Contacts/"], ReadAddresses(answer));
     }

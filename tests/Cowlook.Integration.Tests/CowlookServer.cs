@@ -38,6 +38,8 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
 
     public DavServer Calendars { get; } = new();
 
+    public DavServer PartnerCalendars { get; } = new();
+
     public CowlookServer()
     {
         // The library starts a helper that removes containers of crashed runs, and waits for its log by wall-clock time.
@@ -48,7 +50,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
 
     public async ValueTask InitializeAsync()
     {
-        await Task.WhenAll(StartPostgresAsync(), Mail.StartAsync(), Calendars.StartAsync());
+        await Task.WhenAll(StartPostgresAsync(), Mail.StartAsync(), Calendars.StartAsync(), PartnerCalendars.StartAsync(isOwn: false));
 
         // What a set-up script would create. Every server of this process finds it through the variable.
         Directory.CreateDirectory(Path.Combine(_root, "keys"));
@@ -94,6 +96,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         PartnerMail.Dispose();
         PartnerSubmission.Dispose();
         await Calendars.DisposeAsync();
+        await PartnerCalendars.DisposeAsync();
         Directory.Delete(_root, recursive: true);
     }
 
@@ -114,7 +117,9 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         ("Cowlook:BackEnds:mailcow:Hostname", "mailcow.example"),
         ("Cowlook:BackEnds:mailcow:OAuth2:ClientId", "client"),
         ("Cowlook:BackEnds:partner:Imap:Security", "Tls"),
-        ("Cowlook:BackEnds:partner:Smtp:Security", "Tls")
+        ("Cowlook:BackEnds:partner:Smtp:Security", "Tls"),
+        ("Cowlook:BackEnds:plain:Imap:Security", "Tls"),
+        ("Cowlook:BackEnds:plain:Smtp:Security", "Tls")
     ];
 
     /// <summary>Where another server keeps its files. Whoever cleans up looks at everything there.</summary>
@@ -175,14 +180,21 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("Cowlook:BackEnds:mailcow:Sieve:Port", $"{Mail.Sieve.Port}");
         builder.UseSetting("Cowlook:BackEnds:mailcow:Dav:BaseUrl", Calendars.BaseUrl.AbsoluteUri);
         builder.UseSetting("Cowlook:BackEnds:mailcow:Dav:MaxConcurrentRequests", "20");
-        builder.UseSetting("Cowlook:BackEnds:partner:Type", "imap");
-        builder.UseSetting("Cowlook:BackEnds:partner:Linkable", "true");
-        builder.UseSetting("Cowlook:BackEnds:partner:DisplayName", "Partner Mail");
-        builder.UseSetting("Cowlook:BackEnds:partner:Hostname", "127.0.0.1");
-        builder.UseSetting("Cowlook:BackEnds:partner:Imap:Port", $"{PartnerMail.Endpoint.Port}");
-        builder.UseSetting("Cowlook:BackEnds:partner:Imap:Security", "None");
-        builder.UseSetting("Cowlook:BackEnds:partner:Smtp:Port", $"{PartnerSubmission.Port}");
-        builder.UseSetting("Cowlook:BackEnds:partner:Smtp:Security", "None");
+
+        // The same mailboxes twice: once with calendars, once with mail only.
+        foreach (var (id, name) in new[] { ("partner", "Partner Mail"), ("plain", "Plain Mail") })
+        {
+            builder.UseSetting($"Cowlook:BackEnds:{id}:Type", "imap");
+            builder.UseSetting($"Cowlook:BackEnds:{id}:Linkable", "true");
+            builder.UseSetting($"Cowlook:BackEnds:{id}:DisplayName", name);
+            builder.UseSetting($"Cowlook:BackEnds:{id}:Hostname", "127.0.0.1");
+            builder.UseSetting($"Cowlook:BackEnds:{id}:Imap:Port", $"{PartnerMail.Endpoint.Port}");
+            builder.UseSetting($"Cowlook:BackEnds:{id}:Imap:Security", "None");
+            builder.UseSetting($"Cowlook:BackEnds:{id}:Smtp:Port", $"{PartnerSubmission.Port}");
+            builder.UseSetting($"Cowlook:BackEnds:{id}:Smtp:Security", "None");
+        }
+
+        builder.UseSetting("Cowlook:BackEnds:partner:Dav:BaseUrl", PartnerCalendars.BaseUrl.AbsoluteUri);
         builder.ConfigureTestServices(services =>
         {
             services.ConfigureDbContext<CowlookDbContext>(options => options.AddInterceptors(new OwnerConditionInterceptor()));

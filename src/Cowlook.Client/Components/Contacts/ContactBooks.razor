@@ -11,8 +11,9 @@
             <Icon Name="people" /><span class="cl-truncate">@Text["Person.All"]</span>
         </button>
     </div>
-    @foreach (var book in Contacts.Books)
+    @foreach (var (index, book) in Contacts.Books.Index())
     {
+        <AccountHeading @key="(book.Id, true)" Of="Contacts.Books.Select(other => other.AccountId)" Index="index" AddLabel="@Text["Person.NewBook"]" Command="people.book.newIn" Added="AskForNameIn" />
         <div class="cl-folder" data-cl-files-into="@(book.CanWrite ? book.Id : null)" @key="book.Id">
             <button class="cl-folder-open" data-cl-command="people.book" data-cl-book="@book.Kind" aria-current="@(Contacts.BookId == book.Id ? "page" : null)" @onclick="() => Select.InvokeAsync(book.Id)">
                 <Icon Name="@(book.Kind == "directory" ? "building" : "book")" /><span class="cl-truncate">@NameOf(book) @if (book.Owner is not null) { <small class="cl-owner">@book.Owner</small> }</span>

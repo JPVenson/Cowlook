@@ -270,7 +270,7 @@ internal sealed partial class CowlookOptionsBinder(
                 reader.Boolean($"{section}:Identities:SenderHeader", false)),
             new(sieve, reader.List($"{section}:Rules:AllowedRedirectDomains", ConfigurationReader.ParseDomain)))
         {
-            IsLinkable = true
+            IsLinkable = true, Dav = ReadForeignDav(section)
         };
     }
 
@@ -294,6 +294,18 @@ internal sealed partial class CowlookOptionsBinder(
         {
             Dav = ReadDav(section, new($"http://{hostname}:5232/"), isSogo: false)
         };
+    }
+
+    /// <summary>Not every mail server has calendars, so their address has to be named. SOGo is known by its path, and everything else follows the standards.</summary>
+    private DavEndpointOptions? ReadForeignDav(string section)
+    {
+        if (reader.Find($"{section}:Dav:BaseUrl") is null)
+        {
+            return null;
+        }
+
+        var dav = ReadDav(section, new($"https://{Placeholder.Host}/"), isSogo: false);
+        return dav with { IsSogo = dav.BaseUrl.AbsolutePath.EndsWith("/SOGo/dav/", StringComparison.OrdinalIgnoreCase) };
     }
 
     private DavEndpointOptions ReadDav(string section, Uri fallback, bool isSogo)

@@ -9,7 +9,7 @@
             <select @bind="Edit.CalendarId" data-cl-field="calendar">
                 @foreach (var calendar in Writable)
                 {
-                    <option value="@calendar.Id">@calendar.Name</option>
+                    <option value="@calendar.Id">@Accounts.NameIn(calendar.AccountId, calendar.Name)</option>
                 }
             </select></label>
     }

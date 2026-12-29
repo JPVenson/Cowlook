@@ -26,7 +26,7 @@ internal static partial class ApiRequests
         ["getSession"] = new("GET session"),
         ["getAccounts"] = new("GET accounts"),
         ["getBackEnds"] = new("GET back-ends"),
-        ["postAccounts"] = new("""POST accounts {"id":"01a2b409-7ef6-7305-877e-000000000007","backendId":"partner","address":"another@example.test","password":"integration-only"}""", Ok),
+        ["postAccounts"] = new("""POST accounts {"id":"01a2b409-7ef6-7305-877e-000000000007","backendId":"plain","address":"another@example.test","password":"integration-only"}""", Ok),
         ["postAccountPassword"] = new("""POST accounts/{linkedAccountId}/actions/reauthenticate {"password":"integration-only"}""", Ok),
         ["deleteAccount"] = new("DELETE accounts/{linkedAccountId}", Ok, IgnoresUnknown: true),
         ["getAccountStorage"] = new("GET accounts/{accountId}/storage"),
@@ -265,7 +265,7 @@ internal static partial class ApiRequests
 
         await ReadAsync(browser.PutAsJsonAsync("api/v1/signatures", new(null, inbox.AccountId, "Own", "<p>Own</p>"), CowlookJsonContext.Default.SignatureRequest, token), CowlookJsonContext.Default.SenderOptions);
         var keys = await ReadAsync(browser.PostAsJsonAsync("api/v1/keys/actions/create", new("Own", "own@example.org", "correct horse"), CowlookJsonContext.Default.KeyCreateRequest, token), CowlookJsonContext.Default.KeyList);
-        var linked = new AccountLinkRequest(Guid.CreateVersion7(), "partner", $"{Guid.NewGuid():N}@example.test", MailServer.Password);
+        var linked = new AccountLinkRequest(Guid.CreateVersion7(), "plain", $"{Guid.NewGuid():N}@example.test", MailServer.Password);
         await ReadAsync(browser.PostAsJsonAsync("api/v1/accounts", linked, CowlookJsonContext.Default.AccountLinkRequest, token), CowlookJsonContext.Default.AccountListResponse);
         var options = await ReadAsync(browser.PutAsJsonAsync("api/v1/identities", new(null, inbox.AccountId, "alias@example.test"), CowlookJsonContext.Default.IdentityRequest, token), CowlookJsonContext.Default.SenderOptions);
         return new()

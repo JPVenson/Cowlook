@@ -17,6 +17,7 @@ public sealed partial class ContactImportDialog : IDisposable
     private bool isBusy, isGone, focusesConfirm;
 
     [Inject] private IContactService Contacts { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
     /// <summary>The address book the files were dropped on.</summary>

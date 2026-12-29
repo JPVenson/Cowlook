@@ -26,12 +26,12 @@ public sealed class LinkedAccountTests(CowlookServer server)
     {
         var user = await TestUser.SignInAsync(server);
         using var browser = user.OpenBrowser(server);
-        Assert.Contains(new LinkableServer("partner", "Partner Mail", HasRules: false), ((await browser.GetFromJsonAsync("api/v1/back-ends", CowlookJsonContext.Default.LinkableServerList, _token))!.Items));
+        Assert.Contains(new LinkableServer("partner", "Partner Mail", HasRules: false, HasCalendars: true), ((await browser.GetFromJsonAsync("api/v1/back-ends", CowlookJsonContext.Default.LinkableServerList, _token))!.Items));
         await server.Mail.DeliverAsync(_other, "INBOX", MailServer.Letter("From the other side"));
 
         var request = new AccountLinkRequest(Guid.CreateVersion7(), "partner", _other, MailServer.Password);
         var listed = await LinkAsync(browser, request);
-        Assert.Equal([(user.Address, true, "signIn", true, true), (_other, false, "linked", false, false)],
+        Assert.Equal([(user.Address, true, "signIn", true, true), (_other, false, "linked", false, true)],
             listed.Select(account => (account.Address, account.IsPrimary, account.Origin, account.Capabilities.Rules, account.Capabilities.Calendar)));
         Assert.Equal((request.Id, "Partner Mail", new AccountLinks()), (listed[1].Id, listed[1].ServerName, listed[1].Links));
 
@@ -305,7 +305,7 @@ public sealed class LinkedAccountTests(CowlookServer server)
     {
         var user = await TestUser.SignInAsync(server);
         using var browser = user.OpenBrowser(server);
-        var request = new AccountLinkRequest(Guid.CreateVersion7(), "partner", _other, MailServer.Password);
+        var request = new AccountLinkRequest(Guid.CreateVersion7(), "plain", _other, MailServer.Password);
         await LinkAsync(browser, request);
         using (var rules = await browser.GetAsync($"api/v1/accounts/{request.Id}/rules", _token))
         {
@@ -328,12 +328,13 @@ public sealed class LinkedAccountTests(CowlookServer server)
     }
 
     [Fact]
-    public async Task The_password_of_an_added_mailbox_never_reaches_the_calendar_server()
+    public async Task The_password_of_an_added_mailbox_without_calendars_reaches_no_calendar_server()
     {
         var user = await TestUser.SignInAsync(server);
         using var browser = user.OpenBrowser(server);
-        var request = new AccountLinkRequest(Guid.CreateVersion7(), "partner", _other, MailServer.Password);
+        var request = new AccountLinkRequest(Guid.CreateVersion7(), "plain", _other, MailServer.Password);
         await LinkAsync(browser, request);
+        Assert.False((await FindAccountAsync(browser, request.Id)).Capabilities.Calendar);
         var inbox = await FindFolderAsync(browser, request.Id, "inbox");
         foreach (var (method, path, body) in new (string, string, string?)[]
         {
@@ -355,6 +356,7 @@ public sealed class LinkedAccountTests(CowlookServer server)
         await user.SynchronizeCalendarsAsync(server);
         Assert.True(await DavServer.Current.HasSeenAsync(user.Address));
         Assert.False(await DavServer.Current.HasSeenAsync(_other));
+        Assert.False(await server.PartnerCalendars.HasSeenAsync(_other));
     }
 
     private static async Task<T> ReadAsync<T>(Task<HttpResponseMessage> call, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type)

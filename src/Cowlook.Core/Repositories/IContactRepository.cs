@@ -16,7 +16,8 @@ public interface IContactRepository
         CancellationToken cancellationToken);
 
     /// <summary>New contacts belong to this one from now on. The choice survives a purge of the cache.</summary>
-    Task SetDefaultBookAsync(AccountScope scope, AddressBookId id, CancellationToken cancellationToken);
+    /// <param name="id">Null if the default is in another account.</param>
+    Task SetDefaultBookAsync(AccountScope scope, AddressBookId? id, CancellationToken cancellationToken);
 
     /// <param name="checkpoint">Null makes the next pass compare everything.</param>
     /// <param name="comparedAt">Null keeps the stored time.</param>

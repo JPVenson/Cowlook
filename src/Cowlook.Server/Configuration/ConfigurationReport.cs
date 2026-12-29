@@ -48,7 +48,7 @@ internal static class ConfigurationReport
         {
             output.WriteLine($"Accounts can be added of {server.Id} [{server.DisplayName}]");
             output.WriteLine($"  imap {server.Imap.Endpoint.Host}:{server.Imap.Endpoint.Port} | smtp {server.Smtp.Host}:{server.Smtp.Port} ({server.Smtp.Security})"
-                + $" | {(server.Filters.Endpoint is { } sieve ? $"sieve {sieve.Host}:{sieve.Port}" : "no rules")}");
+                + $" | {(server.Filters.Endpoint is { } sieve ? $"sieve {sieve.Host}:{sieve.Port}" : "no rules")} | {(server.Dav is { } dav ? $"dav {dav.BaseUrl}" : "no calendars")}");
         }
 
         output.WriteLine($"Version check: {(!options.Updates.IsEnabled ? "off" : options.Updates.Image is { } image ? $"daily at {image}" : "off, because this build names no image")}");

@@ -23,6 +23,9 @@ public interface IAccountService
 
     AccountSummary? Find(Guid? accountId);
 
+    /// <summary>The name of a calendar, a list or an address book among those of all accounts. Those of the own one need no more than their name.</summary>
+    string NameIn(Guid accountId, string name);
+
     /// <summary>Whether rules can be made for messages of an account.</summary>
     bool HasRules(Guid? accountId);
 

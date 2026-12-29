@@ -36,8 +36,9 @@
             <button class="cl-icon-button" data-cl-command="tasks.list.new" title="@Text["Todo.NewList"]" aria-label="@Text["Todo.NewList"]" @onclick="AskForList"><Icon Name="plus" /></button>
         }
     </div>
-    @foreach (var list in Tasks.Lists)
+    @foreach (var (index, list) in Tasks.Lists.Index())
     {
+        <AccountHeading @key="(list.CalendarId, true)" Of="Tasks.Lists.Select(other => other.AccountId)" Index="index" AddLabel="@Text["Todo.NewList"]" Command="tasks.list.newIn" Added="AskForListIn" />
         <div @key="list.CalendarId" class="cl-folder @(dropTarget == list.CalendarId ? "cl-drop" : "")"
              @ondragenter="() => dropTarget = list.CanWrite ? list.CalendarId : null" @ondragenter:preventDefault @ondragover:preventDefault @ondrop="() => DropAsync(list)" @ondrop:preventDefault>
             <button class="cl-folder-open" data-cl-command="tasks.list.open" title="@(list.Owner is null ? list.Name : $"{list.Name} · {Text.Format("Todo.SharedBy", list.Owner)}")"

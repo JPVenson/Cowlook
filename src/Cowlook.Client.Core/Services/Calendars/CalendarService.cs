@@ -160,8 +160,14 @@ public sealed class CalendarService : ICalendarService
 
     public Task MoveCalendarAsync(Guid calendarId, int offset)
     {
-        CalendarSummary[] others = [.. Calendars.Where(calendar => calendar.Id != calendarId)];
-        var index = Calendars.Index().First(entry => entry.Item.Id == calendarId).Index + offset;
+        if (FindCalendar(calendarId) is not { } moved)
+        {
+            return Task.CompletedTask;
+        }
+
+        CalendarSummary[] all = [.. Calendars.Where(calendar => calendar.AccountId == moved.AccountId)];
+        CalendarSummary[] others = [.. all.Where(calendar => calendar.Id != calendarId)];
+        var index = all.Index().First(entry => entry.Item.Id == calendarId).Index + offset;
         if (index < 0 || index > others.Length)
         {
             return Task.CompletedTask;
@@ -172,12 +178,12 @@ public sealed class CalendarService : ICalendarService
         return ChangeCalendarAsync(calendarId, new(SortOrder: (before + after) / 2));
     }
 
-    public async Task<bool> CreateCalendarAsync(string name, string? color)
+    public async Task<bool> CreateCalendarAsync(string name, string? color, Guid? accountId = null)
     {
         HasListError = false;
         try
         {
-            if (Accounts.FirstOrDefault(account => account.CanCreateCalendars) is not { } account)
+            if (Accounts.FirstOrDefault(account => account.CanCreateCalendars && (accountId is null || account.AccountId == accountId)) is not { } account)
             {
                 return false;
             }
@@ -550,8 +556,8 @@ public sealed class CalendarService : ICalendarService
         {
             var answer = await _repository.ListAsync(_session.Lifetime);
             var wereVisible = Calendars.Where(calendar => calendar.IsVisible).Select(calendar => calendar.Id).ToHashSet();
-            Calendars = Order(answer.Items.Where(calendar => calendar.HoldsEvents));
             (Accounts, Sources) = (answer.Accounts, answer.Sources);
+            Calendars = Order(answer.Items.Where(calendar => calendar.HoldsEvents));
             (HasCalendars, HasListError) = (true, false);
             Notify();
             if (_months.Count > 0 && Calendars.Any(calendar => calendar.IsVisible && !wereVisible.Contains(calendar.Id)))
@@ -702,7 +708,12 @@ public sealed class CalendarService : ICalendarService
         return [.. items.Where(item => item.Start < to && (item.End > from || item.Start >= from)).Order(Comparer<CalendarItem>.Create(CalendarItem.Compare))];
     }
 
-    private static IReadOnlyList<CalendarSummary> Order(IEnumerable<CalendarSummary> calendars) => [.. calendars.OrderBy(calendar => calendar.SortOrder)];
+    /// <summary>Each account has its own order, and the accounts stand one below the other.</summary>
+    private IReadOnlyList<CalendarSummary> Order(IEnumerable<CalendarSummary> calendars)
+    {
+        var accounts = Accounts.Select(account => account.AccountId).ToList();
+        return [.. calendars.OrderBy(calendar => accounts.IndexOf(calendar.AccountId)).ThenBy(calendar => calendar.SortOrder)];
+    }
 
     private void Replace(CalendarSummary calendar)
     {

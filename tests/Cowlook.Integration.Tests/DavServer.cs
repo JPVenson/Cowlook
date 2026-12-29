@@ -15,6 +15,7 @@ public sealed partial class DavServer : IAsyncDisposable
 {
     private const int Port = 5232;
     private const string Image = "cowlook-test-radicale:latest";
+    private static readonly Lazy<Task> Built = new(() => BuildAsync(Path.Combine(MailServer.FindRepository(), "deploy", "dev", "radicale")));
 
     // Radicale closes every connection after its answer without saying so.
     private readonly HttpClient _http = new(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.Zero });
@@ -23,15 +24,16 @@ public sealed partial class DavServer : IAsyncDisposable
     /// <summary>Somebody with one calendar, who is no user of cowlook.</summary>
     public const string Stranger = "stranger@elsewhere.test";
 
-    /// <summary>The one of the shared server. All servers of a run use it.</summary>
+    /// <summary>The one of the own back end. All servers of a run use it.</summary>
     public static DavServer Current { get; private set; } = null!;
 
     /// <summary>Under the name of this machine, because cowlook sends a password without TLS nowhere else.</summary>
     public Uri BaseUrl => new($"http://127.0.0.1:{_container!.GetMappedPublicPort(Port)}/");
 
-    public async Task StartAsync()
+    /// <param name="isOwn">False for the one of another mail server, whose accounts people add to theirs.</param>
+    public async Task StartAsync(bool isOwn = true)
     {
-        await BuildAsync(Path.Combine(MailServer.FindRepository(), "deploy", "dev", "radicale"));
+        await Built.Value;
         _container = new ContainerBuilder(Image).WithName($"cowlook-integration-dav-{Guid.NewGuid():N}")
             .WithResourceMapping(Encoding.UTF8.GetBytes("""
                 [server]
@@ -46,7 +48,6 @@ public sealed partial class DavServer : IAsyncDisposable
                 """), FilePath.Of("/etc/radicale/config"))
             .WithPortBinding(Port, assignRandomHostPort: true).Build();
         await _container.StartAsync();
-        Current = this;
         for (var attempt = 0; ; attempt++)
         {
             try
@@ -60,7 +61,11 @@ public sealed partial class DavServer : IAsyncDisposable
             }
         }
 
-        await CalendarSamples.CreateCalendarAsync(Stranger, "elsewhere");
+        if (isOwn)
+        {
+            Current = this;
+            await CalendarSamples.CreateCalendarAsync(Stranger, "elsewhere");
+        }
     }
 
     public async ValueTask DisposeAsync()

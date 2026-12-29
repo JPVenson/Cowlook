@@ -57,7 +57,7 @@ internal sealed class ScriptedServer : IAsyncDisposable
         options = (change is null ? options : change(options)).Validate();
         var client = new DavClient(options, NullLogger<DavClient>.Instance);
         _clients.Add(client);
-        return new GroupwareProviderFactory(client, options, Samples.Parser).Open(new("me@example.org", Credentials));
+        return GroupwareProviderFactory.Open(client, options, Samples.Parser, new("me@example.org", Credentials));
     }
 
     public async ValueTask DisposeAsync()

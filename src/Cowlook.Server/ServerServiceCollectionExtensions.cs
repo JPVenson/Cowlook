@@ -198,21 +198,10 @@ internal static class ServerServiceCollectionExtensions
     }
 
     /// <summary>Calendars, tasks, contacts and reminders, and the engine that keeps them up to date.</summary>
-    public static IServiceCollection AddGroupware(this IServiceCollection services, CowlookOptions cowlook, BackEndOptions backEnd)
+    public static IServiceCollection AddGroupware(this IServiceCollection services, CowlookOptions cowlook, MailServers servers)
     {
-        var options = new DavOptions
-        {
-            BaseUrl = backEnd.Dav.BaseUrl, Dialect = backEnd.Dav.IsSogo ? DavDialect.Sogo : DavDialect.Generic, MaxConcurrentRequests = backEnd.Dav.MaxConcurrentRequests
-        };
-        if (backEnd.TrustAnchorFile is { } file)
-        {
-            var roots = new X509Certificate2Collection();
-            roots.ImportFromPemFile(file);
-            options = options with { TrustedRoots = roots };
-        }
-
-        services.AddCowlookDav(options);
-        services.AddSingleton(new OutboundGuard(OwnHosts(cowlook, backEnd), cowlook.Content.AdditionalDeniedNetworks, allowedNetworks: cowlook.Content.AllowedCalendarNetworks));
+        services.AddCowlookDav([.. servers.Linkable.Prepend(servers.Own).Where(server => server.Dav is not null).Select(server => KeyValuePair.Create(server.Id, ToDavOptions(server, server.Dav!)))]);
+        services.AddSingleton(new OutboundGuard(OwnHosts(cowlook, servers.Own), cowlook.Content.AdditionalDeniedNetworks, allowedNetworks: cowlook.Content.AllowedCalendarNetworks));
         services.AddExternalCalendars(provider => provider.GetRequiredService<OutboundGuard>().ConnectAsync);
         services.AddSingleton<CalendarFeedClient>();
         services.AddSingleton<CalendarSourceProtector>();
@@ -244,7 +233,19 @@ internal static class ServerServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Hosts that have clients of their own here. Nobody else sends this server there.</summary>
+    private static DavOptions ToDavOptions(BackEndOptions server, DavEndpointOptions dav)
+    {
+        var options = new DavOptions { BaseUrl = dav.BaseUrl, Dialect = dav.IsSogo ? DavDialect.Sogo : DavDialect.Generic, MaxConcurrentRequests = dav.MaxConcurrentRequests };
+        if (server.TrustAnchorFile is not { } file)
+        {
+            return options;
+        }
+
+        var roots = new X509Certificate2Collection();
+        roots.ImportFromPemFile(file);
+        return options with { TrustedRoots = roots };
+    }
+
     /// <summary>Puts a layer over the store that keeps the text of messages unreadable that will be encrypted.</summary>
     private static void ProtectDrafts(IServiceCollection services)
     {
@@ -254,9 +255,13 @@ internal static class ServerServiceCollectionExtensions
             (IDraftRepository)ActivatorUtilities.CreateInstance(provider, inner.ImplementationType!), provider.GetRequiredService<IDataProtectionProvider>()));
     }
 
+    /// <summary>
+    /// Hosts that have clients of their own here. Nobody else sends this server there. The calendars of other servers are not among them:
+    /// somebody can have a calendar there without adding a mailbox.
+    /// </summary>
     private static string[] OwnHosts(CowlookOptions options, BackEndOptions backEnd) =>
     [
-        options.Hosting.PublicUrl.Host, backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Dav.BaseUrl.Host, options.Broker.Address.Host,
+        options.Hosting.PublicUrl.Host, backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Dav!.BaseUrl.Host, options.Broker.Address.Host,
         .. options.LinkableServers.Prepend(backEnd).SelectMany(server => new[] { server.Imap.Endpoint, server.Smtp, server.Filters.Endpoint }).OfType<EndpointOptions>().Select(endpoint => endpoint.Host)
     ];
 

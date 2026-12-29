@@ -100,6 +100,7 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData("""{"BackEnds":{"other":{"Type":"imap","Linkable":true,"Hostname":"mail.example.net","Smtp":{"Security":"None"}}}}""", "CFG204", "Cowlook:BackEnds:other:Smtp:Security")]
     [InlineData("""{"BackEnds":{"other":{"Type":"imap","Linkable":true,"Hostname":"mail.example.net","Domains":["example.net"]}}}""", "CFG302", "Cowlook:BackEnds:other:Domains:0")]
     [InlineData("""{"BackEnds":{"other":{"Type":"imap","Linkable":true,"Hostname":"mail.example.net","Tls":{"TrustAnchorFile":"/nonexistent"}}}}""", "CFG421", "Cowlook:BackEnds:other:Tls:TrustAnchorFile")]
+    [InlineData("""{"BackEnds":{"other":{"Type":"imap","Linkable":true,"Hostname":"mail.example.net","Dav":{"BaseUrl":"http://dav.example.net/"}}}}""", "CFG204", "Cowlook:BackEnds:other:Dav:BaseUrl")]
     [InlineData("""{"BackEnds":{"mailcow":{"Linkable":true}}}""", "CFG302", "Cowlook:BackEnds:mailcow:Linkable")]
     [InlineData("""{"Hosting":{"PublicUrl":"http://webmail.example.org/"}}""", "CFG321", "Cowlook:Hosting:PublicUrl")]
     [InlineData("""{"Security":{"AllowInsecureCookies":true}}""", "CFG330", "Cowlook:Security:AllowInsecureCookies")]
@@ -282,12 +283,19 @@ public sealed class ConfigurationTests : IDisposable
     {
         Assert.True(_check.Run(out var options, Merge("""
             {"BackEnds":{
-                "other":{"Type":"imap","Linkable":true,"DisplayName":"Other Mail","Hostname":"mail.example.net","Sieve":{"Host":"filter.example.net"}},
-                "split":{"Type":"imap","Linkable":true,"Imap":{"Host":"imap.example.com"},"Smtp":{"Host":"smtp.example.com","Security":"Tls"}}
+                "other":{"Type":"imap","Linkable":true,"DisplayName":"Other Mail","Hostname":"mail.example.net","Sieve":{"Host":"filter.example.net"},"Dav":{"BaseUrl":"https://mail.example.net/SOGo/dav/"}},
+                "split":{"Type":"imap","Linkable":true,"Imap":{"Host":"imap.example.com"},"Smtp":{"Host":"smtp.example.com","Security":"Tls"}},
+                "third":{"Type":"imap","Linkable":true,"Hostname":"mail.example.com","Dav":{"BaseUrl":"https://dav.example.com:8443/","MaxConcurrentRequests":2}}
             }}
             """)), _check.Output);
         Assert.Equal("mailcow", options.BackEnd!.Id);
-        Assert.Equal(["other", "split"], options.LinkableServers.Select(server => server.Id));
+        Assert.Equal(["other", "split", "third"], options.LinkableServers.Select(server => server.Id));
+
+        // Without an address there are no calendars, and SOGo is known by its path.
+        Assert.Equal([new(new("https://mail.example.net/SOGo/dav/"), IsSogo: true, MaxConcurrentRequests: 4), null, new(new("https://dav.example.com:8443/"), IsSogo: false, MaxConcurrentRequests: 2)],
+            options.LinkableServers.Select(server => server.Dav));
+        Assert.Contains("dav https://dav.example.com:8443/", _check.Output);
+        Assert.Contains("no calendars", _check.Output);
         var (other, split) = (options.LinkableServers[0], options.LinkableServers[1]);
         Assert.Equal((new EndpointOptions("mail.example.net", 993) { ServerName = "mail.example.net" }, new EndpointOptions("mail.example.net", 587) { ServerName = "mail.example.net", Security = TransportSecurity.StartTls },
             new EndpointOptions("filter.example.net", 4190) { ServerName = "filter.example.net", Security = TransportSecurity.StartTls }), (other.Imap.Endpoint, other.Smtp, other.Filters.Endpoint));

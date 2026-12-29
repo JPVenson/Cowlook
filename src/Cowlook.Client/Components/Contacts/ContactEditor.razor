@@ -171,7 +171,7 @@
             <select value="@BookId" @onchange="args => BookChosen.InvokeAsync(Guid.Parse((string)args.Value!))">
                 @foreach (var book in Books)
                 {
-                    <option value="@book.Id">@(book.Kind == "collected" ? Text["Person.Kind.collected"] : book.Name)</option>
+                    <option value="@book.Id">@Accounts.NameIn(book.AccountId, book.Kind == "collected" ? Text["Person.Kind.collected"] : book.Name)</option>
                 }
             </select>
         </label>

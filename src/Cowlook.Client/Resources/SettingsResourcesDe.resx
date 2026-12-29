@@ -139,7 +139,7 @@
   <data name="Keys.Do.lookUp" xml:space="preserve"><value>Suchen</value></data>
   <data name="Accounts.which" xml:space="preserve"><value>Konto</value></data>
   <data name="Accounts.title" xml:space="preserve"><value>Weitere Postfächer</value></data>
-  <data name="Accounts.lede" xml:space="preserve"><value>Postfächer, die Sie anderswo haben, stehen in der Ordnerliste unter Ihrem eigenen. Kalender und Kontakte bleiben die Ihres eigenen Postfachs.</value></data>
+  <data name="Accounts.lede" xml:space="preserve"><value>Postfächer, die Sie anderswo haben, stehen in der Ordnerliste unter Ihrem eigenen. Hat ihr Server Kalender, Aufgabenlisten und Kontakte, stehen auch diese unter Ihren eigenen.</value></data>
   <data name="Accounts.new" xml:space="preserve"><value>Postfach hinzufügen</value></data>
   <data name="Accounts.server" xml:space="preserve"><value>Mailserver</value></data>
   <data name="Accounts.address" xml:space="preserve"><value>E-Mail-Adresse</value></data>
@@ -165,4 +165,6 @@
   <data name="Accounts.problem.many" xml:space="preserve"><value>Mehr Postfächer sind nicht möglich.</value></data>
   <data name="Accounts.problem.wait" xml:space="preserve"><value>Das Passwort war zu oft falsch. Warten Sie eine Viertelstunde, damit der Mailserver nicht alle hier aussperrt.</value></data>
   <data name="Accounts.problem.invalid" xml:space="preserve"><value>Das ist keine E-Mail-Adresse.</value></data>
+  <data name="Accounts.brings.all" xml:space="preserve"><value>Kalender, Aufgabenlisten und Kontakte kommen mit diesem Postfach mit.</value></data>
+  <data name="Accounts.brings.mail" xml:space="preserve"><value>Dieser Server bringt nur E-Mail.</value></data>
 </root>

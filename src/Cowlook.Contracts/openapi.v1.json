@@ -15261,7 +15261,7 @@
             }
           },
           "422": {
-            "description": "`provider-refused`, `unsupported-by-account`",
+            "description": "`limit-exceeded`, `provider-refused`, `unsupported-by-account`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -27118,7 +27118,8 @@
         "required": [
           "id",
           "name",
-          "hasRules"
+          "hasRules",
+          "hasCalendars"
         ],
         "type": "object",
         "properties": {
@@ -27129,6 +27130,9 @@
             "type": "string"
           },
           "hasRules": {
+            "type": "boolean"
+          },
+          "hasCalendars": {
             "type": "boolean"
           }
         }

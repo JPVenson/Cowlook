@@ -17,17 +17,18 @@ internal sealed class ContactRepository(CowlookDbContext database) : IContactRep
     public async Task<IReadOnlyList<AddressBookDto>> ListBooksAsync(PrincipalScope scope, CancellationToken cancellationToken)
     {
         var rows = await database.AddressBooks.Where(row => row.Account!.PrincipalId == scope.PrincipalId.Value)
-            .OrderBy(row => row.Account!.SortOrder).ThenBy(row => row.AccountId)
+            .OrderByDescending(row => row.Account!.IsPrimary).ThenBy(row => row.Account!.SortOrder).ThenBy(row => row.Account!.CreatedAt).ThenBy(row => row.AccountId)
             .Select(row => new
             {
                 Book = row, row.Container!.RemoteKey, IsDefault = row.Container.Role == ContainerEntity.Default,
                 Count = database.Contacts.Count(contact => contact.AccountId == row.AccountId && contact.AddressBookId == row.Id && contact.Kind != null)
             }).AsNoTracking().ToArrayAsync(cancellationToken);
+        var accounts = rows.Select(row => row.Book.AccountId).Distinct().ToList();
         return [.. rows.Select(row => new AddressBookDto(new(row.Book.Id), new(row.Book.AccountId),
                 new(row.RemoteKey, row.Book.Name, row.Book.Kind, row.Book.IsWritable, row.Book.CardVersion, row.IsDefault,
                     row.Book.OwnerAddress, row.Book.Capabilities), row.Count,
                 StoredCheckpoint.Read(row.Book.Checkpoint), row.Book.ComparedAt))
-            .OrderBy(book => book.Listed.Kind).ThenBy(book => book.Listed.Name, StringComparer.OrdinalIgnoreCase).ThenBy(book => book.Id.Value)];
+            .OrderBy(book => accounts.IndexOf(book.AccountId.Value)).ThenBy(book => book.Listed.Kind).ThenBy(book => book.Listed.Name, StringComparer.OrdinalIgnoreCase).ThenBy(book => book.Id.Value)];
     }
 
     public async Task ReplaceBooksAsync(AccountScope scope, IReadOnlyList<ListedAddressBookDto> books, IReadOnlyDictionary<string, AddressBookId> ids, DateTimeOffset now,
@@ -66,16 +67,19 @@ internal sealed class ContactRepository(CowlookDbContext database) : IContactRep
         await database.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task SetDefaultBookAsync(AccountScope scope, AddressBookId id, CancellationToken cancellationToken)
+    public async Task SetDefaultBookAsync(AccountScope scope, AddressBookId? id, CancellationToken cancellationToken)
     {
         var containers = await BooksOf(scope).AsTracking().Select(row => row.Container!).ToListAsync(cancellationToken);
-        var chosen = containers.Find(container => container.Id == id.Value) ?? throw new ResourceNotFoundException("address book");
+        var chosen = id is { } wanted ? containers.Find(container => container.Id == wanted.Value) ?? throw new ResourceNotFoundException("address book") : null;
         containers.ForEach(container => container.Role = null);
 
         // A role is unique, so the one gives it up before the other gets it.
         await database.SaveChangesAsync(cancellationToken);
-        chosen.Role = ContainerEntity.Default;
-        await database.SaveChangesAsync(cancellationToken);
+        if (chosen is not null)
+        {
+            chosen.Role = ContainerEntity.Default;
+            await database.SaveChangesAsync(cancellationToken);
+        }
     }
 
     public async Task SetCheckpointAsync(

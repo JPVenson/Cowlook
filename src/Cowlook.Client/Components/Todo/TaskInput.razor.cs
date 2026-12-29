@@ -20,6 +20,7 @@ public sealed partial class TaskInput
     private ElementReference input;
 
     [Inject] private ITaskService Tasks { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
@@ -31,7 +32,7 @@ public sealed partial class TaskInput
     private TaskListSummary? Target => Tasks.Lists.FirstOrDefault(list => list.CalendarId == listId) ?? Tasks.TargetList;
 
     private IReadOnlyList<MenuItem> ListItems =>
-        [.. Tasks.Lists.Where(list => list.CanWrite).Select(list => new MenuItem("tasks.add.list.choose", list.Name, () => ChooseList(list.CalendarId), Colour: list.Color, IsChecked: list.CalendarId == Target?.CalendarId))];
+        [.. Tasks.Lists.Where(list => list.CanWrite).Select(list => new MenuItem("tasks.add.list.choose", Accounts.NameIn(list.AccountId, list.Name), () => ChooseList(list.CalendarId), Colour: list.Color, IsChecked: list.CalendarId == Target?.CalendarId))];
 
     public ValueTask FocusAsync() => input.FocusAsync();
 

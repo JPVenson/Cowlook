@@ -3,9 +3,9 @@
     <section class="cl-calendar-list" role="group" aria-label="@Text["Calendar.Calendars"]">
         <header>
             <h2>@Text["Calendar.Calendars"]</h2>
-            @if (Service.Accounts.Any(account => account.State == "failed"))
+            @if (Failure is { } failure)
             {
-                <span class="cl-danger" title="@Text["Calendar.NotConnected"]" role="img" aria-label="@Text["Calendar.NotConnected"]"><Icon Name="important" /></span>
+                <span class="cl-danger" title="@failure" role="img" aria-label="@failure"><Icon Name="important" /></span>
             }
             @if (Service.Accounts.Count != 0)
             {
@@ -24,6 +24,7 @@
         {
             var swatch = Swatch.Match(calendar.Color);
             var source = SourceOf(calendar);
+            <AccountHeading @key="(calendar.Id, true)" Of="Service.Calendars.Select(other => other.AccountId)" Index="index" />
             <div class="cl-calendar-entry" data-cl-calendar="@calendar.Name" data-cl-files-into="@(calendar.CanWrite ? calendar.Id : null)" data-cl-swatch="@swatch" style="@(swatch is null ? Swatch.Style(calendar.Color) : null)" @key="calendar.Id">
                 <button type="button" role="checkbox" aria-checked="@(calendar.IsVisible ? "true" : "false")" data-cl-command="calendar.calendar.toggle" title="@NameOf(calendar)"
                         aria-label="@NameOf(calendar)" @onclick="() => Service.SetVisibleAsync(calendar.Id, !calendar.IsVisible)">
@@ -43,7 +44,7 @@
                 {
                     <span class="cl-danger cl-source-problem" title="@Text.Describe(source)" role="img" aria-label="@Text.Describe(source)"><Icon Name="important" /></span>
                 }
-                <Menu Label="@Text.Say("CalendarOptions", calendar.Name)" Icon="more" Command="calendar.calendar.more" Items="ItemsOf(calendar, index)" />
+                <Menu Label="@Text.Say("CalendarOptions", calendar.Name)" Icon="more" Command="calendar.calendar.more" Items="ItemsOf(calendar)" />
             </div>
         }
         @foreach (var source in Service.Sources.Where(source => Service.Calendars.All(calendar => calendar.SourceId != source.Id)))

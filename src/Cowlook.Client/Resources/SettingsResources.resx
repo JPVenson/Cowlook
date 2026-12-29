@@ -139,7 +139,7 @@
   <data name="Keys.Do.lookUp" xml:space="preserve"><value>Look</value></data>
   <data name="Accounts.which" xml:space="preserve"><value>Account</value></data>
   <data name="Accounts.title" xml:space="preserve"><value>Other mailboxes</value></data>
-  <data name="Accounts.lede" xml:space="preserve"><value>Mailboxes you have elsewhere stand below your own in the list of folders. Calendars and contacts stay those of your own mailbox.</value></data>
+  <data name="Accounts.lede" xml:space="preserve"><value>Mailboxes you have elsewhere stand below your own in the list of folders. If their server has calendars, task lists and contacts, these stand below your own as well.</value></data>
   <data name="Accounts.new" xml:space="preserve"><value>Add a mailbox</value></data>
   <data name="Accounts.server" xml:space="preserve"><value>Mail server</value></data>
   <data name="Accounts.address" xml:space="preserve"><value>Email address</value></data>
@@ -165,4 +165,6 @@
   <data name="Accounts.problem.many" xml:space="preserve"><value>There cannot be more mailboxes.</value></data>
   <data name="Accounts.problem.wait" xml:space="preserve"><value>That was the wrong password too many times. Wait a quarter of an hour, so that the mail server does not shut out everybody here.</value></data>
   <data name="Accounts.problem.invalid" xml:space="preserve"><value>This is not an email address.</value></data>
+  <data name="Accounts.brings.all" xml:space="preserve"><value>Calendars, task lists and contacts come along with this mailbox.</value></data>
+  <data name="Accounts.brings.mail" xml:space="preserve"><value>This server brings mail only.</value></data>
 </root>

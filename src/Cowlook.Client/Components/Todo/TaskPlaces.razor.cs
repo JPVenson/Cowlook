@@ -71,8 +71,12 @@ public sealed partial class TaskPlaces : IDisposable
             IsChecked: string.Equals(list.Color, colour.Colour, StringComparison.OrdinalIgnoreCase) ? true : null))
     ];
 
-    private Task AskForList() => Ask(new(Text["Todo.NewList"], Text["Create"], "", name =>
-        Tasks.CreateListAsync(name, TaskColours.All[Tasks.Lists.Count % TaskColours.All.Count].Colour)));
+    private Task AskForList() => AskForListIn(null);
+
+    private Task AskForListIn(Guid accountId) => AskForListIn((Guid?)accountId);
+
+    private Task AskForListIn(Guid? accountId) => Ask(new(Text["Todo.NewList"], Text["Create"], "", name =>
+        Tasks.CreateListAsync(name, TaskColours.All[Tasks.Lists.Count % TaskColours.All.Count].Colour, accountId)));
 
     private async Task LeaveAsync(TaskListSummary list)
     {

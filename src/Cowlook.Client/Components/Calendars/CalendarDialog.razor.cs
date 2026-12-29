@@ -15,6 +15,7 @@ public sealed partial class CalendarDialog
 {
 
     [Inject] private ICalendarService Service { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
     /// <summary>Set to give an existing source another address or password.</summary>
@@ -39,7 +40,7 @@ public sealed partial class CalendarDialog
     private bool isBusy, isGone, isRefused, focuses = true;
     private ElementReference addressInput, nameInput, userInput, passwordInput, confirmButton, closeButton;
     private IReadOnlyList<LocalFile> files = [];
-    private Guid target;
+    private Guid target, account;
     private ImportProgress? progress;
     private ImportOutcome? outcome;
 
@@ -48,6 +49,9 @@ public sealed partial class CalendarDialog
     private string Title => Text[IsForFiles ? "Calendar.Import.title" : Source is null ? "Calendar.AddCalendar" : kind == "web" ? "Calendar.Source.changeAddress" : "Calendar.Source.changePassword"];
 
     private IReadOnlyList<string> Kinds => [.. Service.Accounts.Any(account => account.CanCreateCalendars) ? ["own"] : Array.Empty<string>(), .. Service.SharingAccount is null ? Array.Empty<string>() : ["colleague"], "web", "server", .. Targets.Count == 0 ? Array.Empty<string>() : ["file"]];
+
+    /// <summary>Mailboxes whose server makes calendars.</summary>
+    private IReadOnlyList<AccountSummary> Places => [.. Service.Accounts.Where(account => account.CanCreateCalendars).Select(account => Accounts.Find(account.AccountId)).OfType<AccountSummary>()];
 
     private IReadOnlyList<CalendarSummary> Targets => [.. Service.Calendars.Where(calendar => calendar.CanWrite)];
 
@@ -66,6 +70,7 @@ public sealed partial class CalendarDialog
     {
         Choose(Source?.Kind ?? (IsForFiles ? "file" : Colleague is not null && Service.SharingAccount is not null ? "colleague" : Kinds[0]));
         userName = Source?.UserName ?? "";
+        account = Places is [var place, ..] ? place.Id : default;
         if (Given is { } file)
         {
             Take([file]);
@@ -107,7 +112,7 @@ public sealed partial class CalendarDialog
         }
 
         var code = kind == "own"
-            ? await Service.CreateCalendarAsync(name.Trim(), Swatch.Suggest(Service.Calendars.Select(calendar => calendar.Color))) ? null : EventResult.NoAnswer
+            ? await Service.CreateCalendarAsync(name.Trim(), Swatch.Suggest(Service.Calendars.Select(calendar => calendar.Color)), account == default ? null : account) ? null : EventResult.NoAnswer
             : Source is { } source
                 ? await Service.ChangeSourceAsync(source.Id, kind == "web" ? new(Address: address.Trim()) : new(UserName: userName.Trim(), Password: password))
                 : await Service.AddSourceAsync(id, kind, address.Trim(), kind == "web" && name.Trim() is { Length: > 0 } chosen ? chosen : null, kind == "server" ? userName.Trim() : null, kind == "server" ? password : null);

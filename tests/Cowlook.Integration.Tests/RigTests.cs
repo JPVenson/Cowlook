@@ -102,6 +102,14 @@ public sealed class RigTests(CowlookServer server)
             Assert.Equal(request.Id, (await FindAsync("sent", isAdded: true)).AccountId);
             using var rules = await browser.GetAsync($"api/v1/accounts/{request.Id}/rules", _token);
             Assert.Equal(HttpStatusCode.OK, rules.StatusCode);
+
+            // Its calendars come from the same server with the same password, and invitations leave under its address.
+            var calendar = await FindCalendarAsync();
+            Assert.Equal((true, "server"), (calendar.CanInvite, calendar.Scheduling.OrganizerMail));
+            var made = await SendAsync("events", new(Guid.CreateVersion7(), calendar.Id, new(new("zoned", "2027-01-04T12:00:00", "Europe/Berlin"), new("zoned", "2027-01-04T13:00:00", "Europe/Berlin"), subject), "Europe/Berlin"),
+                contract.EventCreateRequest, contract.EventChangeResponse);
+            Assert.Equal((request.Id, subject), (made.Event.Summary.AccountId, made.Event.Summary.Title));
+            (await browser.DeleteAsync($"api/v1/events/{made.Event.Summary.EventId}", _token)).EnsureSuccessStatusCode().Dispose();
         }
         finally
         {
@@ -112,6 +120,21 @@ public sealed class RigTests(CowlookServer server)
             }
 
             (await browser.DeleteAsync($"api/v1/accounts/{request.Id}", _token)).Dispose();
+        }
+
+        async Task<CalendarSummary> FindCalendarAsync()
+        {
+            for (var attempt = 0; attempt < 75; attempt++)
+            {
+                if ((await browser.GetFromJsonAsync("api/v1/calendars", contract.CalendarListResponse, _token))!.Items.FirstOrDefault(calendar => calendar.AccountId == request.Id && calendar.CanWrite) is { } calendar)
+                {
+                    return calendar;
+                }
+
+                await Task.Delay(400, _token);
+            }
+
+            throw new TimeoutException("The calendars of the added mailbox have not come.");
         }
 
         async Task<MessageSummary> FindAsync(string role, bool isAdded)

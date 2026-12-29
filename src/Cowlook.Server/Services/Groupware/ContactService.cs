@@ -64,6 +64,13 @@ internal sealed class ContactService(
 
         if (request.IsDefault == true && !book.Listed.IsDefault)
         {
+            // The other accounts first, so that there are never two.
+            foreach (var other in (await contacts.ListBooksAsync(scope, cancellationToken)).Where(other => other.Listed.IsDefault && other.AccountId != book.AccountId).ToArray())
+            {
+                var its = new AccountScope(scope.PrincipalId, other.AccountId);
+                await store.ChangeAsync(its, StateTypes.AddressBook, null, _ => contacts.SetDefaultBookAsync(its, null, cancellationToken), cancellationToken);
+            }
+
             var account = new AccountScope(scope.PrincipalId, book.AccountId);
             await store.ChangeAsync(account, StateTypes.AddressBook, null, _ => contacts.SetDefaultBookAsync(account, book.Id, cancellationToken), cancellationToken);
         }

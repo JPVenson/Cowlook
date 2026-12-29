@@ -1311,6 +1311,28 @@ async function checkOtherMailbox(page, screenshot) {
     if (await command(page, "dialog.confirm").isVisible()) await command(page, "dialog.confirm").click();
     await page.locator(".cl-compose").waitFor({state: "detached"});
 
+    // Its calendars, lists and address books stand below the own ones, each under the address of its mailbox.
+    const heading = page.locator(`.cl-account-heading[data-cl-account="${other}"]`);
+    await command(page, "module.calendar").click();
+    await heading.waitFor();
+    await screenshot("other-mailbox-calendar");
+    await command(page, "calendar.calendar.add").click();
+    assert.deepEqual(await page.locator('.cl-calendar-dialog [data-cl-field="account"] option').allInnerTexts(), [address, other]);
+    await command(page, "dialog.cancel").click();
+    await command(page, "calendar.event.new").click();
+    const choices = page.locator('.cl-event-form [data-cl-field="calendar"] option, .cl-event-dialog [data-cl-field="calendar"] option');
+    await choices.first().waitFor({state: "attached"});
+    assert.ok((await choices.allInnerTexts()).some(name => name.endsWith(`(${other})`)));
+    await page.keyboard.press("Escape");
+    await command(page, "module.tasks").click();
+    await heading.waitFor();
+    await screenshot("other-mailbox-tasks");
+    await command(page, "module.people").click();
+    await heading.waitFor();
+    await screenshot("other-mailbox-people");
+    await command(page, "module.mail").click();
+    await section.waitFor();
+
     // Closed, it takes one line.
     await section.locator('[data-cl-command="folder.account.toggle"]').click();
     await page.waitForFunction(() => document.querySelectorAll('.cl-folder [data-cl-role="inbox"]').length === 1);

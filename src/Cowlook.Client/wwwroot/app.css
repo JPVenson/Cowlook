@@ -716,6 +716,8 @@ body { margin: 0; }
 .cl-folders .cl-account-title h2 { flex: 1; min-inline-size: 0; margin-inline: 0; }
 .cl-folders .cl-account-title h2 button { inline-size: 100%; justify-content: flex-start; gap: 6px; padding-inline: 6px; font-size: 14px; font-weight: 650; }
 .cl-account-title h2 .cl-icon { flex: none; inline-size: 12px; block-size: 12px; }
+.cl-account-heading { display: flex; align-items: center; min-block-size: 32px; margin-block-start: 6px; padding-inline-start: 8px; }
+.cl-account-heading h3 { flex: 1; min-inline-size: 0; margin: 0; color: var(--cl-muted); font-size: 12px; font-weight: 600; }
 .cl-folders button.cl-account-problem { inline-size: 100%; justify-content: flex-start; gap: 8px; margin-block-end: 6px; color: var(--cl-danger); font-weight: 600; text-align: start; }
 .cl-folder small { color: var(--cl-muted); font-weight: 400; }
 .cl-overlay > section.cl-folder-dialog { inline-size: 420px; }

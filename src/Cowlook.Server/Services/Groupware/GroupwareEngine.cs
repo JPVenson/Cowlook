@@ -24,16 +24,29 @@ internal sealed partial class GroupwareEngine(
     private readonly ConcurrentDictionary<PrincipalId, DateTimeOffset> _presence = new();
     private readonly ConcurrentDictionary<PrincipalId, Task> _activations = new();
 
+    /// <summary>People with an account that does not work yet, or not any more, although their others may.</summary>
+    private readonly ConcurrentDictionary<PrincipalId, bool> _waiting = new();
+
     public void NotePresence(PrincipalScope scope)
     {
         _presence[scope.PrincipalId] = clock.GetUtcNow();
-        if (_actors.Running.All(actor => actor.Scope.PrincipalId != scope.PrincipalId))
+        if (_waiting.ContainsKey(scope.PrincipalId) || _actors.Running.All(actor => actor.Scope.PrincipalId != scope.PrincipalId))
         {
             _activations.GetOrAdd(scope.PrincipalId, _ => Task.Run(() => ActivateAsync(scope)));
         }
     }
 
-    public void Drop(AccountScope scope) => _ = _actors.StopAsync(scope.AccountId);
+    public void NoteAccount(PrincipalScope scope)
+    {
+        _waiting[scope.PrincipalId] = true;
+        NotePresence(scope);
+    }
+
+    public void Drop(AccountScope scope)
+    {
+        _waiting[scope.PrincipalId] = true;
+        _ = _actors.StopAsync(scope.AccountId);
+    }
 
     public Task<T> RunAsync<T>(AccountScope scope, Func<IGroupwareProviders, IServiceProvider, Task<T>> work, CancellationToken cancellationToken) =>
         GetActor(scope).RunAsync(work, cancellationToken);
@@ -69,19 +82,18 @@ internal sealed partial class GroupwareEngine(
 
     private async Task ActivateAsync(PrincipalScope scope)
     {
+        // First, so that an account that comes meanwhile is found by the next one.
+        _waiting.TryRemove(scope.PrincipalId, out _);
         try
         {
             await using var services = scopes.CreateAsyncScope();
             services.ServiceProvider.GetRequiredService<DataScope>().Bind(scope);
             foreach (var account in await services.ServiceProvider.GetRequiredService<IAccountRepository>().ListAsync(scope, CancellationToken.None))
             {
-                if (account.BackEndId != servers.Own.Id)
+                if (servers.Find(account.BackEndId)?.Dav is not null)
                 {
-                    // Added accounts are for mail only.
-                    continue;
+                    _actors.GetOrStart(account.Scope);
                 }
-
-                _actors.GetOrStart(account.Scope);
             }
         }
         catch (DbException exception)

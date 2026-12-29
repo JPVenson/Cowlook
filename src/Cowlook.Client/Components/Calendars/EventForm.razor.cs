@@ -23,6 +23,7 @@ public sealed partial class EventForm : IAsyncDisposable
 
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private ICalendarService Calendar { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private ISessionService Session { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;

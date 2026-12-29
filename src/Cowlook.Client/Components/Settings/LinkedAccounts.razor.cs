@@ -24,6 +24,8 @@ public sealed partial class LinkedAccounts : IDisposable
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
 
+    private LinkableServer? Chosen => Accounts.Servers.FirstOrDefault(choice => choice.Id == server) ?? (Accounts.Servers is [var only] ? only : null);
+
     private IReadOnlyList<AccountSummary> Linked => [.. Accounts.Accounts.Where(account => !account.IsPrimary)];
 
     public void Dispose() => Accounts.Changed -= Refresh;

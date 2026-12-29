@@ -23,6 +23,10 @@
                 <small>@Text[$"Calendar.Add.{kind}.address"]</small>
             </label>
         }
+        @if (kind == "own")
+        {
+            <AccountSelect Items="Places" Selected="account" Changed="chosen => account = chosen" />
+        }
         @if (kind is "own" or "web" && Source is null)
         {
             <label class="cl-field">
@@ -42,9 +46,9 @@
                 <small>@Text["Calendar.Add.password.hint"]</small>
             </label>
         }
-        @if (kind == "colleague" && Service.SharingAccount is { } account)
+        @if (kind == "colleague" && Service.SharingAccount is { } sharing)
         {
-            <SharedCalendarPicker AccountId="account" Owner="@Colleague" />
+            <SharedCalendarPicker AccountId="sharing" Owner="@Colleague" />
         }
         @if (kind == "file")
         {
@@ -61,7 +65,7 @@
                 <select data-cl-field="calendar" disabled="@isBusy" @bind="target">
                     @foreach (var calendar in Targets)
                     {
-                        <option value="@calendar.Id">@calendar.Name</option>
+                        <option value="@calendar.Id">@Accounts.NameIn(calendar.AccountId, calendar.Name)</option>
                     }
                 </select>
             </label>

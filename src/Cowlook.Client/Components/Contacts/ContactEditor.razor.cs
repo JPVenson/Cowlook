@@ -24,6 +24,7 @@ public sealed partial class ContactEditor : IAsyncDisposable
     private RecipientField? members;
 
     [Inject] private IJSRuntime Script { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public ContactForm Form { get; set; } = default!;
     [Parameter] public bool IsNew { get; set; }

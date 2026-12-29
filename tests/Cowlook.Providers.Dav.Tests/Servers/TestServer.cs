@@ -58,7 +58,7 @@ internal sealed class TestServer : IDisposable
         new(_client, DavProfile.For(Options.Dialect), new(address, new TestCredentials(address, password)));
 
     public IGroupwareProviders Open(string address, string password) =>
-        new GroupwareProviderFactory(_client, Options, Samples.Parser).Open(new(address, new TestCredentials(address, password)));
+        GroupwareProviderFactory.Open(_client, Options, Samples.Parser, new(address, new TestCredentials(address, password)));
 
     public void Dispose() => _client.Dispose();
 

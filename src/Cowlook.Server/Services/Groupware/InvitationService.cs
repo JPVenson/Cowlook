@@ -187,10 +187,10 @@ internal sealed class InvitationService(
         var known = (await calendars.ListAsync(scope, cancellationToken)).Where(calendar => calendar.AccountId == account.AccountId).ToList();
         if (wanted is { } id)
         {
-            // An answer has to reach the organiser, and only the own server is known to see to that.
+            // An answer has to reach the organiser, and only the server of the mailbox is known to see to that.
             var chosen = known.Find(calendar => calendar.Id.Value == id) ?? throw new ResourceNotFoundException("calendar");
             return chosen.Listed.Kind != Model.CalendarKind.External ? chosen
-                : throw new GroupwareRefusedException(ProblemCodes.UnsupportedByAccount, "An invitation belongs into a calendar of the own server.");
+                : throw new GroupwareRefusedException(ProblemCodes.UnsupportedByAccount, "An invitation belongs into a calendar of the mailbox.");
         }
 
         var usable = known.Where(calendar => calendar.Listed.Contents.HasFlag(Model.CalendarContents.Events) && calendar.Listed.CanAnswer()).ToList();
@@ -224,9 +224,18 @@ internal sealed class InvitationService(
         var detail = await messages.FindAsync(scope, messageId, cancellationToken) ?? throw new ResourceNotFoundException("message");
         var text = await ReadPartAsync(scope, messageId, cancellationToken) ?? throw new ResourceNotFoundException("invitation");
 
-        // Only the own server has calendars. What somebody was invited to elsewhere can be put into them, but SOGo answers for its own addresses only.
-        var account = (await accounts.ListAsync(scope, cancellationToken)).First(account => account.BackEndId == servers.Own.Id).Scope;
-        var info = await groupware.FindAsync(account, cancellationToken) ?? new([], null, Model.SchedulingMode.None, Model.SchedulingMode.None, false);
+        // The calendars belong to the mailbox the message came to. If it has none, the event can be put into the own ones, but their server answers for its own addresses only.
+        var known = await accounts.ListAsync(scope, cancellationToken);
+        var own = known.First(account => account.BackEndId == servers.Own.Id).Scope;
+        var account = known.First(account => account.Id.Value == detail.Summary.AccountId) is var place && servers.Find(place.BackEndId)?.Dav is not null ? place.Scope : own;
+        var info = await groupware.FindAsync(account, cancellationToken);
+        if (info is null && account != own)
+        {
+            // Its calendars have never been read, perhaps because the password is good for mail only.
+            (account, info) = (own, await groupware.FindAsync(own, cancellationToken));
+        }
+
+        info ??= new([], null, Model.SchedulingMode.None, Model.SchedulingMode.None, false);
         var role = (await folders.FindAsync(scope, new(detail.Summary.FolderId), cancellationToken))?.Role;
         var content = parser.Parse(text, Model.ParseLimits.Mail);
         var item = content.Events.FirstOrDefault(part => part.RecurrenceId is null) ?? content.Events.FirstOrDefault();

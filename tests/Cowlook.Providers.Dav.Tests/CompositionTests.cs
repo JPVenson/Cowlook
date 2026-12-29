@@ -12,7 +12,7 @@ public sealed class CompositionTests
     public void One_call_registers_everything()
     {
         using var services = new ServiceCollection()
-            .AddCowlookDav(new() { BaseUrl = new("https://mail.example.org/SOGo/dav") })
+            .AddCowlookDav([Server("own", "https://mail.example.org/SOGo/dav"), Server("other", "https://dav.example.net/")])
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
         Assert.NotNull(services.GetRequiredService<ICalendarObjectParser>());
         Assert.NotNull(services.GetRequiredService<ICalendarObjectEditor>());
@@ -21,10 +21,19 @@ public sealed class CompositionTests
         Assert.NotNull(services.GetRequiredService<OccurrenceBuilder>());
         Assert.NotNull(services.GetRequiredService<IContactCardParser>());
         Assert.NotNull(services.GetRequiredService<IContactCardEditor>());
-        var providers = services.GetRequiredService<IGroupwareProviderFactory>().Open(new("me@example.org", new TestCredentials("me@example.org", "x")));
+        var providers = services.GetRequiredService<IGroupwareProviderFactory>().Open("other", new("me@example.org", new TestCredentials("me@example.org", "x")));
         Assert.NotNull(providers.Calendars);
         Assert.NotNull(providers.Contacts);
-        Assert.Throws<ArgumentException>(() => new ServiceCollection().AddCowlookDav(new() { BaseUrl = new("http://mail.example.org/") }));
+        Assert.Throws<ArgumentException>(() => new ServiceCollection().AddCowlookDav([Server("own", "http://mail.example.org/")]));
+    }
+
+    [Fact]
+    public void A_server_without_calendars_gets_no_client()
+    {
+        using var services = new ServiceCollection().AddCowlookDav([Server("own", "https://mail.example.org/SOGo/dav")]).BuildServiceProvider();
+        var factory = services.GetRequiredService<IGroupwareProviderFactory>();
+        Assert.Equal(ProviderErrorKind.NotSupported,
+            Assert.Throws<ProviderException>(() => factory.Open("other", new("me@example.org", new TestCredentials("me@example.org", "x")))).Kind);
     }
 
     [Fact]
@@ -36,4 +45,6 @@ public sealed class CompositionTests
     public void A_credential_does_not_print_its_secret() =>
         Assert.DoesNotContain("s3cret", $"{new GroupwareCredential("me@example.org", "s3cret")} {new GroupwareAccount("me@example.org", new TestCredentials("a", "s3cret"))}",
             StringComparison.Ordinal);
+
+    private static KeyValuePair<string, DavOptions> Server(string id, string address) => new(id, new() { BaseUrl = new(address) });
 }

@@ -26,6 +26,9 @@ internal sealed partial class MailboxEngine(
     private readonly ConcurrentDictionary<PrincipalId, DateTimeOffset> _presence = new();
     private readonly ConcurrentDictionary<PrincipalId, Task> _activations = new();
 
+    /// <summary>People with an account that does not work any more, although their others may.</summary>
+    private readonly ConcurrentDictionary<PrincipalId, bool> _waiting = new();
+
     public void NotePresence(PrincipalScope scope)
     {
         var now = clock.GetUtcNow();
@@ -36,7 +39,7 @@ internal sealed partial class MailboxEngine(
             follower.NotePresence(scope);
         }
 
-        if (isNew || _actors.Running.All(actor => actor.Scope.PrincipalId != scope.PrincipalId))
+        if (isNew || _waiting.ContainsKey(scope.PrincipalId) || _actors.Running.All(actor => actor.Scope.PrincipalId != scope.PrincipalId))
         {
             _activations.GetOrAdd(scope.PrincipalId, _ => Task.Run(() => ActivateAsync(scope)));
         }
@@ -58,6 +61,7 @@ internal sealed partial class MailboxEngine(
             follower.Drop(scope);
         }
 
+        _waiting[scope.PrincipalId] = true;
         return _actors.StopAsync(scope.AccountId);
     }
 
@@ -133,6 +137,8 @@ internal sealed partial class MailboxEngine(
 
     private async Task ActivateAsync(PrincipalScope scope)
     {
+        // First, so that an account that stops meanwhile is found by the next one.
+        _waiting.TryRemove(scope.PrincipalId, out _);
         try
         {
             foreach (var account in await ListAccountsAsync(scope, CancellationToken.None))

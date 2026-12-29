@@ -81,7 +81,8 @@ public interface ICalendarService
     /// <param name="offset">-1 for one place up, 1 for one down.</param>
     Task MoveCalendarAsync(Guid calendarId, int offset);
 
-    Task<bool> CreateCalendarAsync(string name, string? color);
+    /// <param name="accountId">Null for the own one.</param>
+    Task<bool> CreateCalendarAsync(string name, string? color, Guid? accountId = null);
 
     Task<bool> DeleteCalendarAsync(Guid calendarId);
 

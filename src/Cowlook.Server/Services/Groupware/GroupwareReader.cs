@@ -86,6 +86,7 @@ internal sealed class GroupwareReader(
             remote = await provider.ListCalendarsAsync(cancellationToken);
         }
 
+        var others = await ReadOthersAsync(services => services.GetRequiredService<ICalendarRepository>().ListAsync(_principal, cancellationToken), calendar => calendar.AccountId, cancellationToken);
         var serverDefault = FindDefault(remote);
         var listed = remote.Select(calendar => new ListedCalendarDto(calendar.Key, calendar.Name, calendar.Description, calendar.Color, calendar.OwnerAddress,
             calendar.Access, calendar.Kind, calendar.Contents, calendar.Capabilities, calendar == serverDefault)).ToList();
@@ -97,14 +98,21 @@ internal sealed class GroupwareReader(
             {
                 var isStored = await services.GetRequiredService<GroupwareStore>().TryReplaceListAsync(account, StateTypes.Calendar, position, async () =>
                 {
-                    await repository.ReplaceAllAsync(account, listed, FindIds(listed.Select(calendar => calendar.RemoteKey), id => new CalendarId(id)), SuggestPreferences(listed, known), clock.GetUtcNow(), cancellationToken);
-                    await FollowAsync(repository, known, cancellationToken);
+                    await repository.ReplaceAllAsync(account, listed, FindIds(listed.Select(calendar => calendar.RemoteKey), id => new CalendarId(id)), SuggestPreferences(listed, [.. known, .. others.Items]), clock.GetUtcNow(), cancellationToken);
+                    await FollowAsync(repository, known, others, cancellationToken);
                 }, cancellationToken);
                 if (!isStored)
                 {
                     return null;
                 }
 
+                known = await repository.ListAsync(_principal, cancellationToken);
+            }
+            else if (FindDefaults(known, others) is var (forEvents, forTasks)
+                && (forEvents != known.FirstOrDefault(calendar => calendar.Preference.IsDefault)?.Id || forTasks != known.FirstOrDefault(calendar => calendar.Preference.IsDefaultTaskList)?.Id))
+            {
+                // The account that had the default is gone.
+                await services.GetRequiredService<GroupwareStore>().ChangeAsync(account, StateTypes.Calendar, null, _ => FollowAsync(repository, known, others, cancellationToken), cancellationToken);
                 known = await repository.ListAsync(_principal, cancellationToken);
             }
 
@@ -154,11 +162,10 @@ internal sealed class GroupwareReader(
     }
 
     /// <summary>Takes over a colour that another program has set, and sees to it that there is one default calendar.</summary>
-    private async Task FollowAsync(ICalendarRepository repository, IReadOnlyList<CalendarDto> before, CancellationToken cancellationToken)
+    private async Task FollowAsync(ICalendarRepository repository, IReadOnlyList<CalendarDto> before, OtherAccounts<CalendarDto> others, CancellationToken cancellationToken)
     {
         var calendars = await repository.ListAsync(_principal, cancellationToken);
-        var forEvents = Choose(calendars, CalendarContents.Events, preference => preference.IsDefault);
-        var forTasks = Choose(calendars, CalendarContents.Tasks, preference => preference.IsDefaultTaskList);
+        var (forEvents, forTasks) = FindDefaults(calendars, others);
         foreach (var calendar in calendars)
         {
             var old = before.FirstOrDefault(other => other.Id == calendar.Id)?.Listed.Color;
@@ -174,10 +181,21 @@ internal sealed class GroupwareReader(
         }
     }
 
-    private static CalendarId? Choose(IReadOnlyList<CalendarDto> calendars, CalendarContents contents, Func<CalendarPreferenceDto, bool> isChosen)
+    /// <summary>
+    /// A person has one default calendar for all accounts together. It belongs to the account they sign in with until they choose one of
+    /// an added account.
+    /// </summary>
+    private static (CalendarId? ForEvents, CalendarId? ForTasks) FindDefaults(IReadOnlyList<CalendarDto> calendars, OtherAccounts<CalendarDto> others)
     {
-        var usable = calendars.Where(calendar => calendar.Listed.Contents.HasFlag(contents) && calendar.Listed.Capabilities.HasFlag(CalendarCapabilities.WriteEvents)).ToList();
-        return (usable.Find(calendar => isChosen(calendar.Preference)) ?? usable.Find(calendar => calendar.Listed.IsServerDefault) ?? usable.FirstOrDefault())?.Id;
+        return (Choose(CalendarContents.Events, preference => preference.IsDefault), Choose(CalendarContents.Tasks, preference => preference.IsDefaultTaskList));
+
+        CalendarId? Choose(CalendarContents contents, Func<CalendarPreferenceDto, bool> isChosen)
+        {
+            var usable = calendars.Where(calendar => calendar.Listed.Contents.HasFlag(contents) && calendar.Listed.Capabilities.HasFlag(CalendarCapabilities.WriteEvents)).ToList();
+            var chosen = usable.Find(calendar => isChosen(calendar.Preference));
+            return (chosen ?? (!others.IsPrimary || others.Items.Any(calendar => isChosen(calendar.Preference)) ? null
+                : usable.Find(calendar => calendar.Listed.IsServerDefault) ?? usable.FirstOrDefault()))?.Id;
+        }
     }
 
     private async Task<GroupwareAccountDto> ReadAccountAsync(ICalendarProvider provider, CancellationToken cancellationToken)
@@ -294,12 +312,17 @@ internal sealed class GroupwareReader(
     /// The present one, because the person may have chosen it, otherwise the server's own choice. An address book that is added later never
     /// takes its place.
     /// </summary>
-    private static string? FindDefaultBook(IReadOnlyList<RemoteAddressBook> remote, IReadOnlyList<AddressBookDto> known)
+    private static string? FindDefaultBook(IReadOnlyList<RemoteAddressBook> remote, IReadOnlyList<AddressBookDto> known, OtherAccounts<AddressBookDto> others)
     {
         if (known.FirstOrDefault(book => book.Listed.IsDefault)?.Listed.RemoteKey is { } present
             && remote.Any(book => book.Key == present && book is { IsWritable: true, Kind: AddressBookKind.Personal or AddressBookKind.Shared }))
         {
             return present;
+        }
+
+        if (!others.IsPrimary || others.Items.Any(book => book.Listed.IsDefault))
+        {
+            return null;
         }
 
         var usable = remote.Where(book => book is { IsWritable: true, Kind: AddressBookKind.Personal }).ToList();
@@ -312,12 +335,13 @@ internal sealed class GroupwareReader(
         for (var attempt = 0; attempt < ListAttempts; attempt++)
         {
             var position = await InScopeAsync(services => services.GetRequiredService<GroupwareStore>().GetListPositionAsync(account, StateTypes.AddressBook, cancellationToken));
+            var others = await ReadOthersAsync(services => services.GetRequiredService<IContactRepository>().ListBooksAsync(_principal, cancellationToken), book => book.AccountId, cancellationToken);
             var remote = await provider.ListAddressBooksAsync(cancellationToken);
             var books = await InScopeAsync(async services =>
             {
                 var repository = services.GetRequiredService<IContactRepository>();
                 var known = await repository.ListBooksAsync(_principal, cancellationToken);
-                var usual = FindDefaultBook(remote, known);
+                var usual = FindDefaultBook(remote, known, others);
                 var listed = remote.Select(book => new ListedAddressBookDto(book.Key, book.Name, book.Kind, book.IsWritable, book.CardVersion, book.Key == usual,
                     book.OwnerAddress, book.Capabilities)).ToList();
                 if (known.Select(book => book.Listed).ToHashSet().SetEquals(listed))
@@ -385,6 +409,15 @@ internal sealed class GroupwareReader(
         }
     }
 
+    /// <summary>What the other accounts of the person have. Only their choices are looked at, because those are made for all accounts together.</summary>
+    private async Task<OtherAccounts<T>> ReadOthersAsync<T>(Func<IServiceProvider, Task<IReadOnlyList<T>>> read, Func<T, AccountId> accountOf, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<DataScope>().Bind(_principal);
+        var known = await scope.ServiceProvider.GetRequiredService<IAccountRepository>().ListAsync(_principal, cancellationToken);
+        return new(known.Any(other => other.Id == account.AccountId && other.IsPrimary), [.. (await read(scope.ServiceProvider)).Where(item => accountOf(item) != account.AccountId)]);
+    }
+
     /// <summary>One unit of work with one connection, which is given back before the server is asked again.</summary>
     private async Task<T> InScopeAsync<T>(Func<IServiceProvider, Task<T>> work)
     {
@@ -392,6 +425,9 @@ internal sealed class GroupwareReader(
         scope.ServiceProvider.GetRequiredService<DataScope>().Bind(new SystemScope(account));
         return await work(scope.ServiceProvider);
     }
+
+    /// <param name="IsPrimary">Whether the account that is read is the one the person signs in with.</param>
+    private sealed record OtherAccounts<T>(bool IsPrimary, IReadOnlyList<T> Items);
 
     private sealed class CacheView(GroupwareReader reader, Func<IServiceProvider, Task<IReadOnlyList<CachedObjectVersion>>> read) : ICachedObjectView
     {

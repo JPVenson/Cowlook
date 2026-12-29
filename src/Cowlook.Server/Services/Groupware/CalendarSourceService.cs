@@ -21,7 +21,7 @@ internal sealed partial class CalendarSourceService(
 
     public async Task<CalendarSourceSummary> CreateAsync(PrincipalScope scope, CalendarSourceCreateRequest request, CancellationToken cancellationToken)
     {
-        var account = (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == request.AccountId && account.BackEndId == servers.Own.Id)?.Scope
+        var account = (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == request.AccountId && servers.Find(account.BackEndId)?.Dav is not null)?.Scope
             ?? throw new ResourceNotFoundException("account");
         var known = await sources.ListAsync(scope, cancellationToken);
         if (known.FirstOrDefault(source => source.Id == request.Id) is { } existing)

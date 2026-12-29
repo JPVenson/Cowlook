@@ -77,8 +77,9 @@ public interface IContactService
     Task<bool> DeleteBookAsync(Guid bookId);
 
     /// <summary>Creates an address book and opens it.</summary>
+    /// <param name="accountId">Null for the own account.</param>
     /// <returns>Whether it exists now.</returns>
-    Task<bool> CreateBookAsync(string name);
+    Task<bool> CreateBookAsync(string name, Guid? accountId = null);
 
     /// <summary>For something outside the page of people that needs the address books.</summary>
     Task LoadBooksAsync();

@@ -1,3 +1,4 @@
+using Cowlook.Client.Core.Services;
 using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -12,6 +13,7 @@ public sealed partial class QuickEventForm
     private ElementReference title;
 
     [Inject] private ICalendarService Service { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public EventEdit Edit { get; set; } = default!;
     [Parameter] public EventCallback Closed { get; set; }

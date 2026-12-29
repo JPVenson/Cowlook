@@ -71,7 +71,9 @@ public sealed partial class ContactBooks : IDisposable
         return items;
     }
 
-    private Task AskForName() => Ask(new(Text["Person.NewBook"], Text["Create"], "", null, Contacts.CreateBookAsync));
+    private Task AskForName() => Ask(new(Text["Person.NewBook"], Text["Create"], "", null, name => Contacts.CreateBookAsync(name)));
+
+    private Task AskForNameIn(Guid accountId) => Ask(new(Text["Person.NewBook"], Text["Create"], "", null, name => Contacts.CreateBookAsync(name, accountId)));
 
     private Task Ask(Question question)
     {

@@ -26,6 +26,8 @@ public sealed class AccountService : IAccountService
 
     public AccountSummary? Find(Guid? accountId) => Accounts.FirstOrDefault(account => account.Id == accountId);
 
+    public string NameIn(Guid accountId, string name) => Find(accountId) is { IsPrimary: false } account ? $"{name} ({account.Address})" : name;
+
     public bool HasRules(Guid? accountId) => Find(accountId) is { Capabilities.Rules: true };
 
     public void Show(IReadOnlyList<AccountSummary> accounts)

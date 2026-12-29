@@ -16,7 +16,7 @@
             <select data-cl-field="book" disabled="@isBusy" @bind="target">
                 @foreach (var book in Books)
                 {
-                    <option value="@book.Id">@(book.Kind == "collected" ? Text["Person.Kind.collected"] : book.Name)</option>
+                    <option value="@book.Id">@Accounts.NameIn(book.AccountId, book.Kind == "collected" ? Text["Person.Kind.collected"] : book.Name)</option>
                 }
             </select>
         </label>

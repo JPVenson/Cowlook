@@ -22,9 +22,12 @@ public sealed record BackEndOptions(
     /// <summary>False for the mail server of the development environment and for servers of added accounts.</summary>
     public bool IsMailcow => Type == "mailcow";
 
-    /// <summary>Nobody signs in to cowlook with it. People add accounts of it to theirs, for mail only.</summary>
+    /// <summary>Nobody signs in to cowlook with it. People add accounts of it to theirs.</summary>
     public bool IsLinkable { get; init; }
 
-    /// <summary>Calendars, tasks and address books. Without a word about it, those of the SOGo that comes with mailcow.</summary>
-    public DavEndpointOptions Dav { get; init; } = new(new($"https://{Hostname}/SOGo/dav/"), IsSogo: true, MaxConcurrentRequests: 4);
+    /// <summary>
+    /// Calendars, tasks and address books. Without a word about it, those of the SOGo that comes with mailcow. Null for a server of added
+    /// accounts that has mail only.
+    /// </summary>
+    public DavEndpointOptions? Dav { get; init; } = new(new($"https://{Hostname}/SOGo/dav/"), IsSogo: true, MaxConcurrentRequests: 4);
 }
