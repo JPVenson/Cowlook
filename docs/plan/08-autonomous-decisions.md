@@ -5,7 +5,7 @@
 The owner asked on 2026-12-27 for continued implementation overnight, until about 7:00 local time (taken as 06:00 UTC), first of
 the planned features, then of a to-do module and further comfort features after outlook.com, with best guesses where something is
 unclear. This page lists those guesses. Each names what would change if the owner decides otherwise. Everything was signed
-and merged into `main` on 2026-12-28, as 31 commits from 6b77a46 to f908cf4.
+and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 
 | # | Package | Question | Decision taken | If you decide otherwise |
 |---|---|---|---|---|
