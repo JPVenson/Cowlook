@@ -1443,6 +1443,78 @@ async function checkComfort(page, screenshot) {
 }
 
 // Dark, German, compact, and on a phone. No page is wider than the screen.
+// Keys for signed and encrypted mail: made, locked, unlocked, saved and deleted. No message for such a key can be written here yet, so the
+// answer of the server gets the protection of one.
+async function checkKeys(page, screenshot) {
+    const openKeys = async () => {
+        await command(page, "settings.open").click();
+        await page.locator('[data-cl-category="mail"]').click();
+        await page.locator('[data-cl-page="keys"]').click();
+        await command(page, "settings.key.create").waitFor();
+    };
+    const fill = (name, value) => page.locator(`.cl-key-form [data-cl-field="${name}"]`).fill(value);
+    for (const {id} of (await call(page, "GET", "keys")).items) await call(page, "DELETE", `keys/${id}`);
+    await openKeys();
+    await command(page, "settings.key.create").click();
+    await fill("name", "Smoke Größe");
+    await fill("passphrase", "correct horse");
+    await fill("passphraseAgain", "correct hors");
+    await command(page, "settings.key.save").click();
+    await page.locator('.cl-key-form [role="alert"]').waitFor();
+    await screenshot("key-form");
+    await fill("passphraseAgain", "correct horse");
+    await command(page, "settings.key.save").click();
+    const key = page.locator(".cl-key", {hasText: "Smoke Größe"});
+    await key.waitFor();
+    assert.match(await key.innerText(), /OpenPGP · Ed25519/);
+    await command(page, "settings.key.lock").click();
+    await command(page, "settings.key.unlock").click();
+    await fill("passphrase", "correct horse");
+    await command(page, "settings.key.save").click();
+    await command(page, "settings.key.lock").waitFor();
+    await command(page, "settings.key.export").click();
+    await fill("passphrase", "correct horse");
+    const [file] = await Promise.all([page.waitForEvent("download"), command(page, "settings.key.save").click()]);
+    assert.equal(file.suggestedFilename(), "alice@example.test.asc");
+    await screenshot("keys");
+    await command(page, "settings.close").click();
+
+    await page.evaluate(() => {
+        const original = window.fetch;
+        window.endKeys = () => window.fetch = original;
+        window.protection = "locked";
+        window.fetch = async (address, options) => {
+            const path = new URL(address.url ?? address, location.href).pathname;
+            if (path.endsWith("/actions/unlock")) window.protection = "opened";
+            const response = await original(address, options);
+            if (!path.endsWith("/body")) return response;
+            const body = await response.json();
+            const isLocked = window.protection === "locked";
+            const ids = (await (await original("api/v1/keys", options)).json()).items.map(item => item.id);
+            body.info.protection = {kind: "openpgp", encryption: window.protection, keyIds: isLocked ? ids : [], subject: isLocked ? null : "The quay",
+                signatures: isLocked ? [] : [{verdict: "altered", name: "Dana Okafor", address: "dana@example.org", fingerprint: "0123456789ABCDEF"}]};
+            return new Response(JSON.stringify(body), {status: 200, headers: response.headers});
+        };
+    });
+    await row(page, "Lunch on Friday?").click();
+    await page.locator('[data-cl-protection="locked"]').waitFor();
+    await screenshot("message-locked");
+    await page.locator('[data-cl-protection] [data-cl-field="passphrase"]').fill("correct horse");
+    await page.keyboard.press("Enter");
+    await page.locator('[data-cl-protection="opened"]', {hasText: "The quay"}).waitFor();
+    await page.locator('[data-cl-signature="altered"]').waitFor();
+    await screenshot("message-altered");
+    await page.evaluate(() => window.endKeys());
+    await command(page, "mail.close").click();
+    await openKeys();
+    await command(page, "settings.key.delete").click();
+    await command(page, "dialog.confirm").click();
+    await key.waitFor({state: "detached"});
+    await command(page, "settings.close").click();
+    await page.reload();
+    await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
+}
+
 async function checkAppearance(page, screenshot) {
     await call(page, "PATCH", "settings", {appearance: {theme: "dark"}, general: {language: "de"}, mail: {list: {density: "compact"}}});
     await page.reload();
@@ -1518,7 +1590,7 @@ async function run(engine) {
             "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
-            "view settings": () => checkViewSettings(page, screenshot), appearance: () => checkAppearance(page, screenshot)
+            "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)
         };
         const wanted = process.env.STEPS?.split(",");
         for (const [name, check] of Object.entries(steps).filter(([name]) => !wanted || wanted.includes(name))) {

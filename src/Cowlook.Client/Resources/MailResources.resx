@@ -303,4 +303,24 @@
   <data name="NewAboveOne" xml:space="preserve"><value>1 new message</value></data>
   <data name="NewAbove" xml:space="preserve"><value>{0:N0} new messages</value></data>
   <data name="RenameFolder" xml:space="preserve"><value>Rename the folder</value></data>
+  <data name="Protection.opened" xml:space="preserve"><value>This message was encrypted, and your key has opened it.</value></data>
+  <data name="Protection.locked" xml:space="preserve"><value>This message is encrypted. Enter the passphrase of your key to read it.</value></data>
+  <data name="Protection.noKey" xml:space="preserve"><value>This message is encrypted, and none of your keys opens it. You can add one under Settings &gt; Mail &gt; Signing and encryption.</value></data>
+  <data name="Protection.failed" xml:space="preserve"><value>This message is encrypted, and what came out of it is damaged or not protected against changes. It is not shown.</value></data>
+  <data name="Protection.subject" xml:space="preserve"><value>Its real subject: {0}</value></data>
+  <data name="Signature.confirmed" xml:space="preserve"><value>Signed by {0}. The message is unchanged.</value></data>
+  <data name="Signature.unconfirmed" xml:space="preserve"><value>Signed with a key of {0} ({1}), and unchanged since. Nobody vouches that the key is genuine.</value></data>
+  <data name="Signature.otherAddress" xml:space="preserve"><value>Signed by {0} ({1}), who is not the sender of this message.</value></data>
+  <data name="Signature.altered" xml:space="preserve"><value>The signature does not fit. Somebody has changed this message on its way.</value></data>
+  <data name="Signature.unknownKey" xml:space="preserve"><value>This message is signed with a key that cowlook does not know, so the signature says nothing.</value></data>
+  <data name="Signature.expired" xml:space="preserve"><value>Signed with a key of {0} that had already ended.</value></data>
+  <data name="Signature.unreadable" xml:space="preserve"><value>This message is signed, but the signature cannot be read.</value></data>
+  <data name="Signature.issuer" xml:space="preserve"><value>issued by {0}</value></data>
+  <data name="Signature.at" xml:space="preserve"><value>signed on {0}</value></data>
+  <data name="Keys.Unlock" xml:space="preserve"><value>Unlock</value></data>
+  <data name="Keys.Passphrase" xml:space="preserve"><value>Passphrase</value></data>
+  <data name="Keys.Problem.passphrase-wrong" xml:space="preserve"><value>The passphrase or the password is wrong.</value></data>
+  <data name="Keys.Problem.key-unusable" xml:space="preserve"><value>There is no key in this file that can be used here. For a key of your own it has to hold the private half as well.</value></data>
+  <data name="Keys.Problem.limit-exceeded" xml:space="preserve"><value>There are too many keys.</value></data>
+  <data name="Protection.images" xml:space="preserve"><value>Pictures from the Internet are never loaded in a message that came encrypted, because their addresses could give its text away.</value></data>
 </root>

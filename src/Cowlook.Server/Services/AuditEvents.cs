@@ -51,4 +51,9 @@ internal static class AuditEvents
     public const string PrincipalRemoved = "principal.removed";
 
     public const string FilterReleased = "rules.released";
+
+    /// <summary>A key for signed or encrypted mail. The reason says whose, the detail which one.</summary>
+    public const string KeyAdded = "key.added";
+    public const string KeyRemoved = "key.removed";
+    public const string KeyExported = "key.exported";
 }

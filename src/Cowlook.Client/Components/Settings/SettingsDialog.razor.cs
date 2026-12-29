@@ -22,6 +22,7 @@ public sealed partial class SettingsDialog
         new("reading", "SettingsReading", MailCategory, ["reading", "pane", "position"]),
         new("categories", "SettingsCategoriesPage", MailCategory, ["category", "label", "kategorie", "etikett", "colour", "farbe"]),
         new("compose", "SettingsCompose", MailCategory, ["compose", "signature", "signatur", "sender", "absender", "undo", "bcc", "reply"]),
+        new("keys", "Keys.Title", MailCategory, ["s/mime", "smime", "pgp", "gpg", "openpgp", "key", "certificate", "sign", "encrypt", "schluessel", "zertifikat", "signieren", "verschluesseln"]),
         new("calendar", "Calendar", CalendarCategory, ["calendar", "kalender", "week", "woche", "reminder", "erinnerung", "work", "arbeit"]),
         new("appearance", "SettingsAppearance", General, ["theme", "light", "dark"]),
         new("notifications", "SettingsNotifications", General, ["notification", "benachrichtigung", "desktop"]),

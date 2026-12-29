@@ -96,7 +96,8 @@ internal static class PgpKeys
         var ends = ExpiryOf(primary, users);
         return new(KeyKinds.OpenPgp, FingerprintOf(primary), mailboxes.Select(mailbox => mailbox.Name).FirstOrDefault(name => !string.IsNullOrWhiteSpace(name)) ?? users.FirstOrDefault() ?? "",
             [.. mailboxes.Select(mailbox => mailbox.Address.ToLowerInvariant()).Distinct(StringComparer.Ordinal)], AlgorithmOf(primary), Issuer: null,
-            new(DateTime.SpecifyKind(primary.CreationTime, DateTimeKind.Utc)), ends, FindSigningKey(ring, now) is not null, FindEncryptionKey(ring, now) is not null, ring.GetEncoded());
+            new(DateTime.SpecifyKind(primary.CreationTime, DateTimeKind.Utc)), ends, FindSigningKey(ring, now) is not null, FindEncryptionKey(ring, now) is not null, ring.GetEncoded(),
+            [.. ring.GetPublicKeys().Where(key => key.IsMasterKey || FindBinding(primary, key) is not null).Select(key => key.KeyId)]);
     }
 
     public static string FingerprintOf(PgpPublicKey key) => Convert.ToHexString(key.GetFingerprint());

@@ -1,0 +1,39 @@
+using Cowlook.Contracts;
+
+namespace Cowlook.Client.Core.Services;
+
+/// <summary>Keys for signed and encrypted mail. A passphrase goes to the server for one request and is kept nowhere here.</summary>
+public interface IKeyService
+{
+    event Action? Changed;
+
+    IReadOnlyList<KeyInfo> Items { get; }
+
+    /// <summary>False until the first answer.</summary>
+    bool IsLoaded { get; }
+
+    /// <summary>Why the last change was refused: a code of <see cref="ProblemCodes"/>, or empty if there was no answer. Null if it was not.</summary>
+    string? Problem { get; }
+
+    Task LoadAsync();
+
+    /// <summary>Adds an own key from a file.</summary>
+    Task<bool> ImportOwnAsync(byte[] file, string password, string passphrase);
+
+    /// <summary>Adds public keys of other people.</summary>
+    Task<bool> ImportOthersAsync(byte[] file);
+
+    Task<bool> CreateAsync(string name, string address, string passphrase);
+
+    /// <summary>Opens an own key for this session. Messages that wait for it are read again.</summary>
+    Task<bool> UnlockAsync(Guid id, string passphrase);
+
+    Task<bool> LockAsync(Guid id);
+
+    Task<bool> ConfirmAsync(Guid id, bool isConfirmed);
+
+    Task<bool> DeleteAsync(Guid id);
+
+    /// <returns>The key under its passphrase, or null.</returns>
+    Task<KeyFile?> ExportAsync(Guid id, string passphrase);
+}

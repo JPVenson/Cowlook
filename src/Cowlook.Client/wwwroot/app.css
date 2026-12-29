@@ -156,6 +156,10 @@ body { margin: 0; }
 .cl-folder.cl-drop { outline: 2px dashed var(--cl-accent); outline-offset: -2px; }
 /* The place between two folders while one is dragged. It is taller than the line it shows, because nobody hits two pixels. */
 .cl-folder-gap { position: absolute; inset-inline-end: 0; inset-block-start: -7px; block-size: 13px; z-index: 2; }
+.cl-unlock { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 8px; }
+.cl-unlock input { flex: 0 1 260px; padding: 6px 10px; border: 1px solid var(--cl-border); border-radius: var(--cl-small); background: var(--cl-surface); }
+.cl-notice > .cl-icon + div { flex: 1; min-inline-size: 0; }
+.cl-notice > div > small { display: block; color: var(--cl-muted); overflow-wrap: anywhere; }
 .cl-folder-gap.cl-folder-gap-last { inset-block: auto -6px; }
 .cl-folder-gap.cl-drop { background: linear-gradient(var(--cl-accent), var(--cl-accent)) center / 100% 2px no-repeat; box-shadow: none; }
 .cl-folders button.cl-folder-toggle { position: absolute; inset-inline-start: inherit; margin-inline-start: -8px; padding: 0; min-inline-size: 24px; inline-size: 24px; min-block-size: 24px; z-index: 1; }

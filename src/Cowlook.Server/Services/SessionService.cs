@@ -4,13 +4,14 @@ using Cowlook.Contracts;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
 using Cowlook.Core.Sessions;
+using Cowlook.Server.Services.Keys;
 using Cowlook.Server.Services.Sync;
 
 namespace Cowlook.Server.Services;
 
 internal sealed class SessionService(
     ISessionRepository sessions, IAppPasswordRepository passwords, IAuditRepository audit, IUnitOfWork unitOfWork, DataScope dataScope,
-    SessionPolicy policy, ChangeHub hub, TimeProvider clock) : ISessionService
+    SessionPolicy policy, ChangeHub hub, CurrentSession current, UnlockedKeys unlocked, TimeProvider clock) : ISessionService
 {
     public async Task<CreatedSession> CreateAsync(PrincipalScope scope, SessionRequest request, CancellationToken cancellationToken)
     {
@@ -54,6 +55,7 @@ internal sealed class SessionService(
         }
 
         dataScope.Bind(session.Scope);
+        current.Bind(session.Id);
         var now = clock.GetUtcNow();
         if (policy.FindExpiry(session, now) is { } reason)
         {
@@ -77,6 +79,7 @@ internal sealed class SessionService(
         await sessions.EndAsync(session.Scope, session.Id, SignInReasons.SignedOut, now, cancellationToken);
         audit.Add(new(now, AuditEvents.SessionEnded, SignInReasons.SignedOut, session.PrincipalId, SessionId: session.Id));
         await transaction.CommitAsync(cancellationToken);
+        unlocked.Forget(session.Id);
         hub.Publish(session.PrincipalId, new(EndedSession: session.Id.Value, EndReason: SignInReasons.SignedOut));
     }
 
@@ -88,6 +91,7 @@ internal sealed class SessionService(
         await passwords.WithdrawAsync(scope, atOnce: false, cancellationToken);
         audit.Add(new(now, AuditEvents.SessionEnded, SignInReasons.SignedOut, scope.PrincipalId));
         await transaction.CommitAsync(cancellationToken);
+        unlocked.Forget(scope.PrincipalId);
         hub.Publish(scope.PrincipalId, new(EndReason: SignInReasons.SignedOut));
     }
 

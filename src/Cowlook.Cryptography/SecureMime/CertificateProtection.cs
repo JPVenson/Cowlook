@@ -58,7 +58,7 @@ internal static class CertificateProtection
 
     public static async Task<MimeEntity> SealAsync(MimeEntity body, OwnKey? signer, IReadOnlyList<ReadOnlyMemory<byte>> recipients, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        using var ring = new CertificateRing(new([], (_, _) => Task.FromResult<ReadOnlyMemory<byte>?>(null)), new HashSet<TrustAnchor>());
+        using var ring = new CertificateRing(new([], (_, _) => Task.FromResult<byte[]?>(null)), new HashSet<TrustAnchor>());
         if (signer is not null)
         {
             var chain = Certificates.Read(signer.PublicData);

@@ -23,6 +23,8 @@ public sealed partial class IsolationTests(CowlookServer server)
             [User.Scope.PrincipalId.Value, Account.Value, Folder.Value, Session.Value, Message.Value, Thread.Value, Draft.Id, Operation.Id, Identity.Id, Signature.Id, .. Groupware.Ids];
     }
 
+    private static StoredKeyDto PrivateKey { get; } = new(Guid.CreateVersion7(), "openpgp", "0123456789ABCDEF", "Private", ["private@example.org"], "Ed25519", null, Now, null, [1], [42], [2], false, Now);
+
     /// <summary>One attack per repository method. The first test fails when a method has none.</summary>
     private Dictionary<string, Func<IServiceProvider, PrincipalScope, Victim, Task<object?>>> Attacks => new(GroupwareAttacks)
     {
@@ -98,6 +100,11 @@ public sealed partial class IsolationTests(CowlookServer server)
             new(scope.PrincipalId, victim.Account), victim.Folder, [1], 666, _token)),
         ["IMessageRepository.SetPreviewsAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Messages(services).SetPreviewsAsync(
             new(scope.PrincipalId, victim.Account), victim.Folder, new Dictionary<long, string> { [1] = "stolen" }, 666, _token)),
+        ["IKeyRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) => await services.GetRequiredService<IKeyRepository>().ListAsync(scope, _token),
+        ["IKeyRepository.FindByKeyIdAsync(PrincipalScope)"] = async (services, scope, _) => await services.GetRequiredService<IKeyRepository>().FindByKeyIdAsync(scope, PrivateKey.KeyIds[0], _token),
+        ["IKeyRepository.PutAsync(PrincipalScope)"] = (services, scope, _) => TryCommitAsync(services, () => services.GetRequiredService<IKeyRepository>().PutAsync(
+            scope, PrivateKey with { Id = Guid.CreateVersion7(), Name = "stolen" }, _token)),
+        ["IKeyRepository.DeleteAsync(PrincipalScope)"] = (services, scope, _) => RunAsync(services.GetRequiredService<IKeyRepository>().DeleteAsync(scope, PrivateKey.Id, _token)),
         ["ITrustedSenderRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) =>
         {
             Assert.DoesNotContain("friend@example.org", await services.GetRequiredService<ITrustedSenderRepository>().ListAsync(scope, _token));
@@ -318,6 +325,7 @@ public sealed partial class IsolationTests(CowlookServer server)
                 await Identities(services).PutSignatureAsync(account.Scope, signature, _token);
                 await People(services).NoteUsedAsync(user.Scope, [new("Secret", "secret@example.org")], Now, _token);
                 await services.GetRequiredService<ITrustedSenderRepository>().PutAsync(user.Scope, "friend@example.org", Now, _token);
+                await services.GetRequiredService<IKeyRepository>().PutAsync(user.Scope, PrivateKey, _token);
                 await services.GetRequiredService<IRuleVersionRepository>().PutAsync(
                     account.Scope, new("sha256:1", null, null, []), Now, _token);
                 await transaction.CommitAsync(_token);
@@ -368,6 +376,7 @@ public sealed partial class IsolationTests(CowlookServer server)
             await database.Sessions.AsNoTracking().ToListAsync(_token),
             await database.AppPasswords.AsNoTracking().ToListAsync(_token),
             await database.TrustedSenders.AsNoTracking().ToListAsync(_token),
+            await database.Keys.AsNoTracking().ToListAsync(_token),
             await database.RuleVersions.AsNoTracking().ToListAsync(_token),
             await database.Containers.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
             await database.Messages.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),

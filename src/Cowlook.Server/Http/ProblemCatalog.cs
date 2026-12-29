@@ -48,6 +48,8 @@ internal static class ProblemCatalog
             [ProblemCodes.ExceptionsAffected] = (StatusCodes.Status409Conflict, false),
             [ProblemCodes.RecurrenceUnsupported] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.CredentialsRefused] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.PassphraseWrong] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.KeyUnusable] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.NoCalendar] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.NoContacts] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.InternalError] = (StatusCodes.Status500InternalServerError, false)

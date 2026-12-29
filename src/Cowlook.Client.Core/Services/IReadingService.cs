@@ -30,6 +30,9 @@ public interface IReadingService
     /// <summary>Fetches a body again, this time with pictures from the Internet or as plain text.</summary>
     Task ReloadBodyAsync(Guid messageId, bool showRemote = false, bool asText = false);
 
+    /// <summary>Signed and encrypted messages are read again when they are shown, because the keys have changed.</summary>
+    void ForgetProtected();
+
     /// <summary>Shows pictures of this sender from now on.</summary>
     /// <summary>Senders whose pictures are always shown.</summary>
     Task<IReadOnlyList<string>> ListTrustedSendersAsync();

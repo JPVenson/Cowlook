@@ -19,6 +19,11 @@ public static class Routes
 
     /// <summary>Below a mail folder.</summary>
     public const string FolderShares = "shares";
+    public const string Keys = "keys";
+    public const string KeyCreate = "keys/actions/create";
+    public const string KeyUnlock = "actions/unlock";
+    public const string KeyLock = "actions/lock";
+    public const string KeyExport = "actions/export";
     public const string Messages = "messages";
     public const string MessageWindow = "messages/query";
     public const string MessageList = "messages/get";

@@ -56,6 +56,16 @@ public sealed class ReadingService : IReadingService
         Changed?.Invoke();
     }
 
+    public void ForgetProtected()
+    {
+        foreach (var (id, _) in _bodies.Where(entry => entry.Value.Body?.Info.Protection is not null).ToArray())
+        {
+            _bodies.Remove(id);
+        }
+
+        Changed?.Invoke();
+    }
+
     public async Task RecoverAsync()
     {
         foreach (var (id, _) in _bodies.Where(entry => entry.Value.HasError).ToArray())

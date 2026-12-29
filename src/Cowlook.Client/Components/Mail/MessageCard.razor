@@ -87,7 +87,11 @@
         }
         @if (Body is { } body)
         {
-            @if (body.Info.IsSigned || body.Info.IsEncrypted)
+            @if (body.Info.Protection is { } protection)
+            {
+                <ProtectionNotice Protection="protection" />
+            }
+            else if (body.Info.IsSigned || body.Info.IsEncrypted)
             {
                 <p class="cl-notice">@Text[body.Info.IsEncrypted ? "IsEncrypted" : "IsSigned"]</p>
             }
@@ -151,11 +155,18 @@
             @if (body.Info is { RemoteImages: > 0, AreRemoteImagesShown: false })
             {
                 <p class="cl-notice">
-                    <span>@Text["ImagesBlocked"]</span>
-                    <button data-cl-command="mail.showImages" @onclick="() => Reading.ReloadBodyAsync(Message.Id, showRemote: true)">@Text["ShowImages"]</button>
-                    @if (Message.From is { } from && !IsInJunk)
+                    @if (body.Info.Protection is { Encryption: not "none" })
                     {
-                        <button data-cl-command="mail.trustSender" @onclick="() => Reading.TrustSenderAsync(Message)">@string.Format(Text["AlwaysShowFrom"], from.Address)</button>
+                        <span>@Text["Protection.images"]</span>
+                    }
+                    else
+                    {
+                        <span>@Text["ImagesBlocked"]</span>
+                        <button data-cl-command="mail.showImages" @onclick="() => Reading.ReloadBodyAsync(Message.Id, showRemote: true)">@Text["ShowImages"]</button>
+                        @if (Message.From is { } from && !IsInJunk)
+                        {
+                            <button data-cl-command="mail.trustSender" @onclick="() => Reading.TrustSenderAsync(Message)">@string.Format(Text["AlwaysShowFrom"], from.Address)</button>
+                        }
                     }
                 </p>
             }
@@ -166,7 +177,10 @@
             }
             @if (body.Info.State == "empty")
             {
-                <div class="cl-body cl-no-text">@Text["NoText"]</div>
+                @if (!IsClosed)
+                {
+                    <div class="cl-body cl-no-text">@Text["NoText"]</div>
+                }
             }
             else
             {

@@ -93,4 +93,41 @@
   <data name="Link.settings" xml:space="preserve"><value>Alles andere</value></data>
   <data name="Link.settings.hint" xml:space="preserve"><value>Aliasse, weitere Geräte, Import aus einem anderen Postfach.</value></data>
   <data name="JunkLinks" xml:space="preserve"><value>Nachrichten, die der Spamfilter aussortiert hat. Seine Einstellungen sind in mailcow:</value></data>
+  <data name="Keys.Title" xml:space="preserve"><value>Signieren und Verschlüsseln</value></data>
+  <data name="Keys.Lede" xml:space="preserve"><value>Mit einem Schlüssel lesen Sie Nachrichten, die für Sie verschlüsselt wurden, mit S/MIME oder OpenPGP. cowlook bewahrt ihn verschlüsselt auf, mit einem Kennwort, das cowlook nicht speichert. Einmal entsperrt bleibt er offen, bis Sie sich abmelden oder ihn eine Stunde lang nicht verwendet haben.</value></data>
+  <data name="Keys.Own" xml:space="preserve"><value>Ihre Schlüssel</value></data>
+  <data name="Keys.NoneOwn" xml:space="preserve"><value>Sie haben hier noch keinen Schlüssel.</value></data>
+  <data name="Keys.Import" xml:space="preserve"><value>Schlüssel aus einer Datei hinzufügen</value></data>
+  <data name="Keys.Create" xml:space="preserve"><value>OpenPGP-Schlüssel erstellen</value></data>
+  <data name="Keys.Export" xml:space="preserve"><value>Als Datei speichern</value></data>
+  <data name="Keys.Lock" xml:space="preserve"><value>Sperren</value></data>
+  <data name="Keys.IsLocked" xml:space="preserve"><value>gesperrt</value></data>
+  <data name="Keys.IsUnlocked" xml:space="preserve"><value>entsperrt</value></data>
+  <data name="Keys.Until" xml:space="preserve"><value>bis {0}</value></data>
+  <data name="Keys.Ended" xml:space="preserve"><value>abgelaufen am {0}</value></data>
+  <data name="Keys.Others" xml:space="preserve"><value>Schlüssel anderer Personen</value></data>
+  <data name="Keys.OthersLede" xml:space="preserve"><value>Mit dem öffentlichen Schlüssel einer Person kann cowlook prüfen, was sie signiert hat. Vergleichen Sie den Fingerabdruck mit ihr, zum Beispiel am Telefon, bevor Sie ihn bestätigen.</value></data>
+  <data name="Keys.Confirmed" xml:space="preserve"><value>Ich habe den Fingerabdruck verglichen</value></data>
+  <data name="Keys.ImportOthers" xml:space="preserve"><value>Öffentliche Schlüssel aus einer Datei hinzufügen</value></data>
+  <data name="Keys.Form.import" xml:space="preserve"><value>Ihren Schlüssel hinzufügen</value></data>
+  <data name="Keys.Form.create" xml:space="preserve"><value>OpenPGP-Schlüssel erstellen</value></data>
+  <data name="Keys.Form.others" xml:space="preserve"><value>Öffentliche Schlüssel hinzufügen</value></data>
+  <data name="Keys.Form.unlock" xml:space="preserve"><value>Schlüssel entsperren</value></data>
+  <data name="Keys.Form.export" xml:space="preserve"><value>Schlüssel als Datei speichern</value></data>
+  <data name="Keys.Do.import" xml:space="preserve"><value>Hinzufügen</value></data>
+  <data name="Keys.Do.create" xml:space="preserve"><value>Schlüssel erstellen</value></data>
+  <data name="Keys.Do.others" xml:space="preserve"><value>Hinzufügen</value></data>
+  <data name="Keys.Do.unlock" xml:space="preserve"><value>Entsperren</value></data>
+  <data name="Keys.Do.export" xml:space="preserve"><value>Speichern</value></data>
+  <data name="Keys.File" xml:space="preserve"><value>Datei mit dem Schlüssel</value></data>
+  <data name="Keys.FilePassword" xml:space="preserve"><value>Kennwort der Datei</value></data>
+  <data name="Keys.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Keys.Address" xml:space="preserve"><value>E-Mail-Adresse</value></data>
+  <data name="Keys.PassphraseHint" xml:space="preserve"><value>Mindestens 8 Zeichen. Niemand kann es wiederherstellen. Ohne das Kennwort sind die verschlüsselten Nachrichten verloren.</value></data>
+  <data name="Keys.PassphraseAgain" xml:space="preserve"><value>Kennwort noch einmal</value></data>
+  <data name="Keys.PassphraseDiffers" xml:space="preserve"><value>Die beiden Kennwörter stimmen nicht überein.</value></data>
+  <data name="Keys.NoFile" xml:space="preserve"><value>Wählen Sie zuerst eine Datei.</value></data>
+  <data name="Keys.DeleteQuestion" xml:space="preserve"><value>Den Schlüssel von {0} löschen?</value></data>
+  <data name="Keys.DeleteOwn" xml:space="preserve"><value>Damit verschlüsselte Nachrichten können hier nicht mehr gelesen werden. Speichern Sie ihn vorher als Datei, wenn Sie keine andere Kopie haben.</value></data>
+  <data name="Keys.DeleteOther" xml:space="preserve"><value>Signaturen dieses Schlüssels können dann nicht mehr geprüft werden.</value></data>
 </root>

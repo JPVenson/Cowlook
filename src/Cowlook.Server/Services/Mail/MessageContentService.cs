@@ -1,12 +1,14 @@
 using System.IO.Compression;
 using Cowlook.Contracts;
 using Cowlook.Core.Configuration;
+using Cowlook.Core.Cryptography;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Rendering;
 using Cowlook.Core.Repositories;
 using Cowlook.Server.Services.Compose;
+using Cowlook.Server.Services.Keys;
 using Cowlook.Server.Services.Sync;
 
 namespace Cowlook.Server.Services.Mail;
@@ -15,7 +17,7 @@ internal sealed class MessageContentService(
     IMessageRepository messages, ITrustedSenderRepository trusted, IMessageListService lists, IMailboxEngine engine, MessageCache cache, RenderPool renderer,
     IMessageReader reader, RemoteImageAddress remoteImages, IFolderRepository folders,
     HostingOptions hosting, ContentOptions content, ComposeFiles files,
-    BackEndOptions backEnd, RemoteImageClient outbound, ReceiptFinder receipts) : IMessageContentService
+    BackEndOptions backEnd, RemoteImageClient outbound, ReceiptFinder receipts, MessageOpener opener) : IMessageContentService
 {
     private const long MaxArchive = 1L << 30;
     private const int MaxText = 1024 * 1024;
@@ -32,41 +34,53 @@ internal sealed class MessageContentService(
         await using var raw = await OpenAsync(scope, id, cancellationToken);
         var isTrusted = detail.Summary.From is { } from && await trusted.ContainsAsync(scope, from.Address.ToLowerInvariant(), cancellationToken);
         var isJunk = isTrusted && (await folders.FindAsync(scope, new(detail.Summary.FolderId), cancellationToken))?.Role == FolderRoles.Junk;
-        var isShown = content.RemoteContentEnabled && (showRemote || (isTrusted && !isJunk));
-        var rendered = await RenderAsync(scope, id, within: "", () => OpenAsync(scope, id, CancellationToken.None), isShown, asText, cancellationToken);
+        var (readable, opened) = await OpenReadableAsync(scope, id, cancellationToken);
+        Stream? next = readable;
+        await using var owned = readable;
+
+        // The address of a picture could carry the decrypted text away, so a message that came encrypted never loads any.
+        var isShown = content.RemoteContentEnabled && opened.Encryption == EncryptionState.None && (showRemote || (isTrusted && !isJunk));
+        var rendered = await RenderAsync(scope, id, within: "", async () =>
+        {
+            // The second attempt needs a stream of its own, because the first one may still read.
+            var first = Interlocked.Exchange(ref next, null);
+            return first ?? (await OpenReadableAsync(scope, id, CancellationToken.None)).Readable;
+        }, isShown, asText, cancellationToken);
         var headers = await RawHeaders.ReadAsync(raw, cancellationToken);
         return new(detail,
             Describe(rendered, isShown) with
             {
                 IsTrustedSender = isTrusted, IsForged = ListHeaders.IsForged(headers, backEnd.Hostname), Unsubscribe = ListHeaders.ReadUnsubscribe(headers),
-                Receipt = await receipts.FindAsync(scope, detail, headers, cancellationToken)
+                Receipt = await receipts.FindAsync(scope, detail, headers, cancellationToken),
+                Protection = await opener.DescribeAsync(scope, opened, detail.Summary.From?.Address, cancellationToken)
             },
             rendered.Body.Html, rendered.Body.Text, ListAttachments(rendered, within: ""));
     }
 
     public async Task<AttachedMessage> GetAttachedAsync(PrincipalScope scope, Guid id, string partId, bool showRemote, CancellationToken cancellationToken)
     {
-        await using var message = await OpenAttachedAsync(cancellationToken);
+        var (attached, isSecret) = await OpenAttachedAsync(cancellationToken);
+        await using var message = attached;
         var letterhead = reader.ReadLetterhead(message);
-        var isShown = content.RemoteContentEnabled && showRemote;
+        var isShown = content.RemoteContentEnabled && showRemote && !isSecret;
         var within = $"{partId}{Inside}";
-        var rendered = await RenderAsync(scope, id, within, () => OpenAttachedAsync(CancellationToken.None), isShown, asText: false, cancellationToken);
+        var rendered = await RenderAsync(scope, id, within, async () => (await OpenAttachedAsync(CancellationToken.None)).Message, isShown, asText: false, cancellationToken);
         return new(letterhead.From?.ToAddress(), letterhead.To.ToAddresses(), letterhead.Cc.ToAddresses(), letterhead.Subject, letterhead.Date, Describe(rendered, isShown),
             rendered.Body.Html, ListAttachments(rendered, within));
 
-        async Task<FileStream> OpenAttachedAsync(CancellationToken token)
+        async Task<(Stream Message, bool IsSecret)> OpenAttachedAsync(CancellationToken token)
         {
-            var (around, last) = await OpenAroundAsync(scope, id, partId, token);
+            var (around, last, isSecret) = await OpenAroundAsync(scope, id, partId, token);
             await using (around)
             {
-                return await ExtractAsync(around, last, token);
+                return (await ExtractAsync(around, last, isSecret, token), isSecret);
             }
         }
     }
 
     /// <param name="within">What the ids of the parts begin with, for a message that is attached to the one with this id.</param>
     private Task<RenderedMessage> RenderAsync(
-        PrincipalScope scope, Guid id, string within, Func<Task<FileStream>> open, bool isShown, bool asText, CancellationToken cancellationToken)
+        PrincipalScope scope, Guid id, string within, Func<Task<Stream>> open, bool isShown, bool asText, CancellationToken cancellationToken)
     {
         var images = $"{hosting.PublicUrl}{Routes.ApiPrefix}/images/";
         return renderer.RenderAsync(scope.PrincipalId, open, new RenderOptions
@@ -96,7 +110,7 @@ internal sealed class MessageContentService(
     private static bool IsMessage(MessageAttachment attachment) => attachment.IsMessage || attachment.Name.EndsWith(".eml", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Opens the message a part lies in, which can be attached to another one, and says where in it the part is.</summary>
-    private async Task<(FileStream Message, string PartId)> OpenAroundAsync(PrincipalScope scope, Guid id, string partId, CancellationToken cancellationToken)
+    private async Task<(Stream Message, string PartId, bool IsSecret)> OpenAroundAsync(PrincipalScope scope, Guid id, string partId, CancellationToken cancellationToken)
     {
         var steps = partId.Split(Inside);
         if (steps.Length > MaxLayers)
@@ -104,18 +118,19 @@ internal sealed class MessageContentService(
             throw new ResourceNotFoundException("attachment");
         }
 
-        var message = await OpenAsync(scope, id, cancellationToken);
+        var (message, opened) = await OpenReadableAsync(scope, id, cancellationToken);
+        var isSecret = opened.Encryption != EncryptionState.None;
         foreach (var step in steps[..^1])
         {
             await using var around = message;
-            message = await ExtractAsync(around, step, cancellationToken);
+            message = await ExtractAsync(around, step, isSecret, cancellationToken);
         }
 
-        return (message, steps[^1]);
+        return (message, steps[^1], isSecret);
     }
 
     /// <summary>Copies an attached message to a file of its own, because reading it goes back and forth.</summary>
-    private async Task<FileStream> ExtractAsync(FileStream around, string partId, CancellationToken cancellationToken)
+    private async Task<Stream> ExtractAsync(Stream around, string partId, bool isSecret, CancellationToken cancellationToken)
     {
         if (reader.Read(around).Attachments.FirstOrDefault(attachment => attachment.PartId == partId) is not { } attachment || !IsMessage(attachment)
             || reader.OpenPart(around, partId) is not { } part)
@@ -124,7 +139,7 @@ internal sealed class MessageContentService(
         }
 
         await using var original = part;
-        var copy = files.CreateTemporary();
+        var copy = CreateBuffer(isSecret);
         try
         {
             await original.CopyToAsync(copy, cancellationToken);
@@ -176,12 +191,12 @@ internal sealed class MessageContentService(
             return await OpenRawAsync(scope, id, cancellationToken);
         }
 
-        var (raw, last) = await OpenAroundAsync(scope, id, partId, cancellationToken);
+        var (raw, last, isSecret) = await OpenAroundAsync(scope, id, partId, cancellationToken);
         try
         {
             var attachment = reader.Read(raw).Attachments.FirstOrDefault(attachment => attachment.PartId == last);
             return attachment is null || reader.OpenPart(raw, last) is not { } part ? throw new ResourceNotFoundException("attachment")
-                : new(new OwningStream(part, raw), FileNames.Clean(attachment.Name));
+                : new(new OwningStream(part, raw), FileNames.Clean(attachment.Name), isSecret);
         }
         catch
         {
@@ -193,10 +208,9 @@ internal sealed class MessageContentService(
     public async Task<MessageFile> OpenArchiveAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
     {
         var detail = await lists.FindAsync(scope, id, cancellationToken) ?? throw new ResourceNotFoundException("message");
-        await using var raw = await OpenAsync(scope, id, cancellationToken);
-
-        // On the disk of the data and not in the directory for temporary files, which is in memory and small in a container.
-        var target = files.CreateTemporary();
+        var (raw, opened) = await OpenReadableAsync(scope, id, cancellationToken);
+        await using var owned = raw;
+        var target = CreateBuffer(opened.Encryption != EncryptionState.None);
         try
         {
             await using (var archive = await ZipArchive.CreateAsync(target, ZipArchiveMode.Create, leaveOpen: true, entryNameEncoding: null, cancellationToken))
@@ -227,6 +241,16 @@ internal sealed class MessageContentService(
             throw;
         }
     }
+
+    /// <summary>
+    /// On the disk of the data and not in the directory for temporary files, which is in memory and small in a container. What came encrypted
+    /// stays in memory, and there is a limit for its size.
+    /// </summary>
+    private Stream CreateBuffer(bool isSecret) => isSecret ? new MemoryStream() : files.CreateTemporary();
+
+    /// <summary>The message as it can be read: decrypted if it was encrypted and the key is unlocked.</summary>
+    private async Task<(Stream Readable, OpenedMessage Opened)> OpenReadableAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
+        await opener.OpenAsync(scope, await OpenAsync(scope, id, cancellationToken), cancellationToken);
 
     private async Task<FileStream> OpenAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
     {

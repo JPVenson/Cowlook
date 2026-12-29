@@ -15,13 +15,16 @@ internal sealed class PgpRing : OpenPgpContext
     {
         _keys = keys;
         _own = [.. keys.Own.Where(key => key.Kind == KeyKinds.OpenPgp).Select(key => (key, new PgpPublicKeyRing(key.PublicData.ToArray()),
-            key.Secret is { } secret ? new PgpSecretKeyRing(secret.ToArray()) : null))];
+            key.Secret is { } secret ? new PgpSecretKeyRing(secret) : null))];
         AutoKeyRetrieve = false;
         DefaultEncryptionAlgorithm = EncryptionAlgorithm.Aes256;
     }
 
     /// <summary>Own keys that would have helped but are locked.</summary>
     public HashSet<Guid> Missing { get; } = [];
+
+    /// <summary>The error did not come from the message but from the place where the keys are, so nothing can be said about the message.</summary>
+    public bool HasLookupFailed { get; private set; }
 
     /// <summary>Keys without a password, see <see cref="PgpKeys.RemovePassword"/>.</summary>
     protected override string GetPasswordForKey(PgpSecretKey key) => "";
@@ -59,7 +62,18 @@ internal sealed class PgpRing : OpenPgpContext
             return own;
         }
 
-        return await _keys.OthersAsync(keyId, cancellationToken) is { } found ? new(found.ToArray()) : null;
+        byte[]? found;
+        try
+        {
+            found = await _keys.OthersAsync(keyId, cancellationToken);
+        }
+        catch
+        {
+            HasLookupFailed = true;
+            throw;
+        }
+
+        return found is null ? null : new(found);
     }
 
     protected override PgpPublicKeyRing? GetPublicKeyRing(long keyId, CancellationToken cancellationToken) => throw new NotSupportedException();

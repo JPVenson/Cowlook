@@ -93,4 +93,41 @@
   <data name="Link.settings" xml:space="preserve"><value>Everything else</value></data>
   <data name="Link.settings.hint" xml:space="preserve"><value>Aliases, other devices, import from another mailbox.</value></data>
   <data name="JunkLinks" xml:space="preserve"><value>Messages the spam filter has sorted out. Its settings are in mailcow:</value></data>
+  <data name="Keys.Title" xml:space="preserve"><value>Signing and encryption</value></data>
+  <data name="Keys.Lede" xml:space="preserve"><value>With a key you can read mail that was encrypted for you, with S/MIME or OpenPGP. cowlook keeps the key encrypted with a passphrase that it does not store. Once unlocked it stays open until you sign out or have not used it for an hour.</value></data>
+  <data name="Keys.Own" xml:space="preserve"><value>Your keys</value></data>
+  <data name="Keys.NoneOwn" xml:space="preserve"><value>You have no key here yet.</value></data>
+  <data name="Keys.Import" xml:space="preserve"><value>Add a key from a file</value></data>
+  <data name="Keys.Create" xml:space="preserve"><value>Make an OpenPGP key</value></data>
+  <data name="Keys.Export" xml:space="preserve"><value>Save as a file</value></data>
+  <data name="Keys.Lock" xml:space="preserve"><value>Lock</value></data>
+  <data name="Keys.IsLocked" xml:space="preserve"><value>locked</value></data>
+  <data name="Keys.IsUnlocked" xml:space="preserve"><value>unlocked</value></data>
+  <data name="Keys.Until" xml:space="preserve"><value>until {0}</value></data>
+  <data name="Keys.Ended" xml:space="preserve"><value>ended on {0}</value></data>
+  <data name="Keys.Others" xml:space="preserve"><value>Keys of other people</value></data>
+  <data name="Keys.OthersLede" xml:space="preserve"><value>With the public key of somebody cowlook can check what they have signed. Compare the fingerprint with them, for example by phone, before you confirm it.</value></data>
+  <data name="Keys.Confirmed" xml:space="preserve"><value>I have compared the fingerprint</value></data>
+  <data name="Keys.ImportOthers" xml:space="preserve"><value>Add public keys from a file</value></data>
+  <data name="Keys.Form.import" xml:space="preserve"><value>Add your key</value></data>
+  <data name="Keys.Form.create" xml:space="preserve"><value>Make an OpenPGP key</value></data>
+  <data name="Keys.Form.others" xml:space="preserve"><value>Add public keys</value></data>
+  <data name="Keys.Form.unlock" xml:space="preserve"><value>Unlock the key</value></data>
+  <data name="Keys.Form.export" xml:space="preserve"><value>Save the key as a file</value></data>
+  <data name="Keys.Do.import" xml:space="preserve"><value>Add</value></data>
+  <data name="Keys.Do.create" xml:space="preserve"><value>Make the key</value></data>
+  <data name="Keys.Do.others" xml:space="preserve"><value>Add</value></data>
+  <data name="Keys.Do.unlock" xml:space="preserve"><value>Unlock</value></data>
+  <data name="Keys.Do.export" xml:space="preserve"><value>Save</value></data>
+  <data name="Keys.File" xml:space="preserve"><value>File with the key</value></data>
+  <data name="Keys.FilePassword" xml:space="preserve"><value>Password of the file</value></data>
+  <data name="Keys.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Keys.Address" xml:space="preserve"><value>Mail address</value></data>
+  <data name="Keys.PassphraseHint" xml:space="preserve"><value>At least 8 characters. Nobody can recover it, so without it the encrypted mail is lost.</value></data>
+  <data name="Keys.PassphraseAgain" xml:space="preserve"><value>Passphrase once more</value></data>
+  <data name="Keys.PassphraseDiffers" xml:space="preserve"><value>The two passphrases are not the same.</value></data>
+  <data name="Keys.NoFile" xml:space="preserve"><value>Choose a file first.</value></data>
+  <data name="Keys.DeleteQuestion" xml:space="preserve"><value>Delete the key of {0}?</value></data>
+  <data name="Keys.DeleteOwn" xml:space="preserve"><value>Mail that was encrypted for it can no longer be read here. Save it as a file first if you have no other copy.</value></data>
+  <data name="Keys.DeleteOther" xml:space="preserve"><value>Signatures of this key can no longer be checked.</value></data>
 </root>

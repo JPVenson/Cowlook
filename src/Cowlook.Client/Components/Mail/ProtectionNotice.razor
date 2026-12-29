@@ -1,0 +1,30 @@
+@if (Protection.Encryption != "none")
+{
+    <div class="cl-notice @(Protection.Encryption is "failed" or "noKey" ? "cl-warning" : "")" data-cl-protection="@Protection.Encryption">
+        <Icon Name="lock" />
+        <div>
+            <span>@Text[$"Protection.{Protection.Encryption}"] @(Protection.Subject is { } subject ? Text.Format("Protection.subject", subject) : "")</span>
+            @if (Protection.Encryption == "locked")
+            {
+                <form class="cl-unlock" @onsubmit="UnlockAsync">
+                    <input type="password" autocomplete="off" maxlength="200" aria-label="@Text["Keys.Passphrase"]" placeholder="@Text["Keys.Passphrase"]" data-cl-field="passphrase" @bind="passphrase" @bind:event="oninput" />
+                    <button type="submit" data-cl-command="mail.unlock" disabled="@(isBusy || passphrase.Length == 0)">@Text["Keys.Unlock"]</button>
+                </form>
+                @if (Keys.Problem is { } problem && hasTried)
+                {
+                    <p class="cl-field-error" role="alert">@Text.KeyProblem(problem)</p>
+                }
+            }
+        </div>
+    </div>
+}
+@foreach (var signature in Protection.Signatures)
+{
+    <div class="cl-notice @(signature.Verdict is "confirmed" or "unconfirmed" ? "" : "cl-warning")" role="@(signature.Verdict == "altered" ? "alert" : null)" data-cl-signature="@signature.Verdict">
+        <Icon Name="@(signature.Verdict switch { "confirmed" => "check", "unconfirmed" => "help", _ => "important" })" />
+        <div>
+            <span>@Text.Format($"Signature.{signature.Verdict}", signature.Name ?? signature.Address ?? "", signature.Address ?? "")</span>
+            <small>@Details(signature)</small>
+        </div>
+    </div>
+}

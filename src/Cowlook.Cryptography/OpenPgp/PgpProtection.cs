@@ -15,7 +15,7 @@ internal static class PgpProtection
         {
             return Judge(await signed.VerifyAsync(ring, cancellationToken), now);
         }
-        catch (Exception exception) when (Broken.Matches(exception))
+        catch (Exception exception) when (!ring.HasLookupFailed && Broken.Matches(exception))
         {
             return [new(SignatureState.Unreadable, KeyKinds.OpenPgp, null, null, false, null)];
         }
@@ -72,7 +72,7 @@ internal static class PgpProtection
             var signatures = await block.VerifyToAsync(ring, text, cancellationToken);
             return (new(EncryptionState.None, CreateText(text.ToReadable(), part), Judge(signatures, now)), false);
         }
-        catch (Exception exception) when (Broken.Matches(exception))
+        catch (Exception exception) when (!ring.HasLookupFailed && Broken.Matches(exception))
         {
             return (null, false);
         }
@@ -80,11 +80,11 @@ internal static class PgpProtection
 
     public static async Task<MimeEntity> SealAsync(MimeEntity body, OwnKey? signer, IReadOnlyList<ReadOnlyMemory<byte>> recipients, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        using var ring = new PgpRing(new(signer is null ? [] : [signer], (_, _) => Task.FromResult<ReadOnlyMemory<byte>?>(null)));
+        using var ring = new PgpRing(new(signer is null ? [] : [signer], (_, _) => Task.FromResult<byte[]?>(null)));
         PgpSecretKey? key = null;
         if (signer is not null)
         {
-            var secret = new PgpSecretKeyRing((signer.Secret ?? throw new KeyException(KeyProblem.NoSecret)).ToArray());
+            var secret = new PgpSecretKeyRing(signer.Secret ?? throw new KeyException(KeyProblem.NoSecret));
             key = PgpKeys.FindSigningKey(new(signer.PublicData.ToArray()), now) is { } wanted && secret.GetSecretKey(wanted.KeyId) is { IsPrivateKeyEmpty: false } found
                 ? found : throw new KeyException(KeyProblem.Unusable);
         }
@@ -113,7 +113,7 @@ internal static class PgpProtection
         {
             return new(ring.Missing.Count > 0 ? EncryptionState.Locked : EncryptionState.NoKey, null, []);
         }
-        catch (Exception exception) when (Broken.Matches(exception) || exception is UnauthorizedAccessException)
+        catch (Exception exception) when (!ring.HasLookupFailed && (Broken.Matches(exception) || exception is UnauthorizedAccessException))
         {
             return new(EncryptionState.Failed, null, []);
         }

@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using System.Text.Json.Serialization.Metadata;
 using Cowlook.Contracts;
+using Cowlook.Core.Cryptography;
+using Cowlook.Cryptography;
 using Cowlook.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +16,9 @@ namespace Cowlook.Integration.Tests;
 internal static partial class ApiRequests
 {
     private const HttpStatusCode Ok = HttpStatusCode.OK;
+
+    /// <summary>The public half of a key somebody else has.</summary>
+    private static readonly byte[] SampleKey = CreateSampleKey();
 
     public static readonly IReadOnlyDictionary<string, ApiRequest> All = new Dictionary<string, ApiRequest>
     {
@@ -78,6 +83,14 @@ internal static partial class ApiRequests
         ["postMessageUnsubscribe"] = new("POST messages/{messageId}/actions/unsubscribe", Refusal: HttpStatusCode.UnprocessableEntity),
         ["getCategories"] = new("GET categories"),
         ["putCategories"] = new("""PUT categories {"items":[{"keyword":"team","name":"Team","color":"#0F6CBD"}]}""", Ok),
+        ["getKeys"] = new("GET keys"),
+        ["postKeys"] = new($$"""POST keys {"file":"{{Convert.ToBase64String(SampleKey)}}"}""", Ok),
+        ["postKeyCreate"] = new("""POST keys/actions/create {"name":"Ann","address":"ann@example.org","passphrase":"correct horse"}""", Ok),
+        ["postKeyUnlock"] = new("""POST keys/{keyId}/actions/unlock {"passphrase":"correct horse"}""", Ok),
+        ["postKeyLock"] = new("POST keys/{keyId}/actions/lock", Ok, IgnoresUnknown: true),
+        ["postKeyExport"] = new("""POST keys/{keyId}/actions/export {"passphrase":"correct horse"}""", Ok),
+        ["patchKey"] = new("""PATCH keys/{keyId} {"isConfirmed":true}""", Ok),
+        ["deleteKey"] = new("DELETE keys/{keyId}", Ok, IgnoresUnknown: true),
         ["getTrustedSenders"] = new("GET trusted-senders"),
         ["postTrustedSenders"] = new("""POST trusted-senders {"address":"ben@example.org"}""", Ok),
         ["deleteTrustedSender"] = new("DELETE trusted-senders/ben@example.org", Ok),
@@ -243,6 +256,7 @@ internal static partial class ApiRequests
         }
 
         await ReadAsync(browser.PutAsJsonAsync("api/v1/signatures", new(null, inbox.AccountId, "Own", "<p>Own</p>"), CowlookJsonContext.Default.SignatureRequest, token), CowlookJsonContext.Default.SenderOptions);
+        var keys = await ReadAsync(browser.PostAsJsonAsync("api/v1/keys/actions/create", new("Own", "own@example.org", "correct horse"), CowlookJsonContext.Default.KeyCreateRequest, token), CowlookJsonContext.Default.KeyList);
         var options = await ReadAsync(browser.PutAsJsonAsync("api/v1/identities", new(null, inbox.AccountId, "alias@example.test"), CowlookJsonContext.Default.IdentityRequest, token), CowlookJsonContext.Default.SenderOptions);
         return new()
         {
@@ -258,6 +272,7 @@ internal static partial class ApiRequests
             ["unknownOperationId"] = unknown.Id,
             ["identityId"] = options.Identities.Single(identity => identity.Origin == "user").Id!.Value,
             ["signatureId"] = options.Signatures[0].Id,
+            ["keyId"] = keys.Items.Single(key => key.IsOwn).Id,
             ["threadId"] = message.ThreadId
         };
 
@@ -271,6 +286,12 @@ internal static partial class ApiRequests
 
         Task<OutboxItem> SendAsync(Draft written, int undoSeconds, DateTimeOffset? sendAt = null) => ReadAsync(
             browser.PostAsJsonAsync($"api/v1/drafts/{written.Id}/actions/send", new(written.Etag, undoSeconds, sendAt), CowlookJsonContext.Default.SendRequest, token), CowlookJsonContext.Default.OutboxItem);
+    }
+
+    private static byte[] CreateSampleKey()
+    {
+        using var services = new ServiceCollection().AddCowlookCryptography().BuildServiceProvider();
+        return services.GetRequiredService<IKeyLibrary>().Create("Ben", "ben@example.org", DateTimeOffset.UtcNow, null).Description.PublicData.ToArray();
     }
 
     private static async Task<T> ReadAsync<T>(Task<HttpResponseMessage> request, JsonTypeInfo<T> type)

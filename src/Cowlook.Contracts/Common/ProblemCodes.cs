@@ -73,6 +73,8 @@ public static class ProblemCodes
     public const string CredentialsRefused = "credentials-refused";
 
     /// <summary>There is something at the address, but no calendar.</summary>
+    public const string PassphraseWrong = "passphrase-wrong";
+    public const string KeyUnusable = "key-unusable";
     public const string NoCalendar = "no-calendar";
 
     /// <summary>There is no contact in the file.</summary>

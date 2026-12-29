@@ -60,6 +60,13 @@
 .cl-settings-entry input { padding: 9px 10px; border: 1px solid var(--cl-border); border-radius: var(--cl-small); background: var(--cl-alt); }
 .cl-settings-entry input[type="color"] { flex: none; inline-size: 40px; block-size: 34px; padding: 3px; }
 .cl-settings-entry em { font-style: normal; font-size: 12px; color: var(--cl-muted); }
+.cl-key { flex-wrap: wrap; }
+.cl-key > div { flex: 1 1 260px; display: grid; gap: 2px; min-inline-size: 0; overflow-wrap: anywhere; }
+.cl-key .cl-fingerprint { font-family: ui-monospace, monospace; }
+.cl-key label { display: flex; align-items: center; gap: 8px; }
+.cl-key label input { flex: none; }
+.cl-key-form { max-inline-size: 460px; margin-block-start: 20px; }
+.cl-key-form input:not([type="file"]) { inline-size: 100%; padding: 9px 10px; border: 1px solid var(--cl-border); border-radius: var(--cl-small); background: var(--cl-alt); }
 .cl-settings-entry button, .cl-settings-add { color: var(--cl-accent); }
 .cl-settings-form { border: 1px solid var(--cl-stroke); border-radius: var(--cl-radius); }
 .cl-settings-form .cl-settings-field { margin: 12px 14px; }

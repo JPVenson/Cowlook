@@ -28,7 +28,7 @@ internal sealed partial class RenderPool : IDisposable
     /// Opens the message. The work gets a stream of its own, because after a time-out it still goes on. A message can be large, so nobody
     /// reads it into memory.
     /// </param>
-    public async Task<RenderedMessage> RenderAsync(PrincipalId person, Func<Task<FileStream>> open, RenderOptions options, CancellationToken cancellationToken)
+    public async Task<RenderedMessage> RenderAsync(PrincipalId person, Func<Task<Stream>> open, RenderOptions options, CancellationToken cancellationToken)
     {
         using var share = await _shares.AcquireAsync(person, 1, cancellationToken);
         await _slots.WaitAsync(cancellationToken);
@@ -56,7 +56,7 @@ internal sealed partial class RenderPool : IDisposable
         _shares.Dispose();
     }
 
-    private Task<RenderedMessage> RunAsync(FileStream message, RenderOptions options) => Task.Run(() =>
+    private Task<RenderedMessage> RunAsync(Stream message, RenderOptions options) => Task.Run(() =>
     {
         using (message)
         {

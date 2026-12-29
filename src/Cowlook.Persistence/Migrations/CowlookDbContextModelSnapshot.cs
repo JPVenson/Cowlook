@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228214421_AddFolderPositions";
+    public override string LastMigrationId => "20261229063913_AddKeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1160,6 +1160,87 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("identity", "core");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.KeyEntity", b =>
+            {
+                b.Property<Guid>("PrincipalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("principal_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("AddedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("added_at");
+
+                b.PrimitiveCollection<string[]>("Addresses")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("addresses");
+
+                b.Property<string>("Algorithm")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("algorithm");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<string>("Fingerprint")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("fingerprint")
+                    .UseCollation("C");
+
+                b.Property<bool>("IsConfirmed")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_confirmed");
+
+                b.Property<string>("Issuer")
+                    .HasColumnType("text")
+                    .HasColumnName("issuer");
+
+                b.PrimitiveCollection<long[]>("KeyIds")
+                    .IsRequired()
+                    .HasColumnType("bigint[]")
+                    .HasColumnName("key_ids");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("name");
+
+                b.Property<byte[]>("ProtectedSecret")
+                    .HasColumnType("bytea")
+                    .HasColumnName("secret_protected");
+
+                b.Property<byte[]>("PublicData")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("public_data");
+
+                b.HasKey("PrincipalId", "Id");
+
+                b.HasIndex("PrincipalId", "Fingerprint")
+                    .IsUnique();
+
+                b.ToTable("key", "core", t =>
+                    {
+                        t.HasCheckConstraint("CK_key_kind", "kind IN ('smime', 'openpgp')");
+                    });
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.MessageDetailEntity", b =>
             {
                 b.Property<Guid>("AccountId")
@@ -2146,6 +2227,15 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.KeyEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.PrincipalEntity", null)
+                    .WithMany()
+                    .HasForeignKey("PrincipalId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.MessageDetailEntity", b =>

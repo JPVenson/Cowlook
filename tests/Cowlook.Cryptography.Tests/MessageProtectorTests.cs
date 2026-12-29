@@ -64,6 +64,63 @@ public sealed class MessageProtectorTests : IDisposable
         var ann = Make(KeyKinds.OpenPgp, "ann@example.org");
         var signature = Assert.Single((await OpenAsync(await SealAsync(new(KeyKinds.OpenPgp, ann, [])), [], null)).Opened.Signatures);
         Assert.Equal((SignatureState.UnknownKey, 16), (signature.State, signature.KeyId!.Length));
+
+        // The same inside of an encrypted message, which has to open nevertheless.
+        var ben = Make(KeyKinds.OpenPgp, "ben@example.org");
+        var closed = await SealAsync(new(KeyKinds.OpenPgp, ann, [ben.PublicData]));
+
+        var (opened, text) = await OpenAsync(closed, [ben], null);
+        Assert.Equal((EncryptionState.Opened, SignatureState.UnknownKey), (opened.Encryption, Assert.Single(opened.Signatures).State));
+        Assert.Contains("Kais", Decode(text), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(KeyKinds.OpenPgp)]
+    [InlineData(KeyKinds.SecureMime)]
+    public async Task A_key_that_was_exported_still_opens_and_signs(string kind)
+    {
+        var ann = Make(kind, "ann@example.org");
+        var copy = ToOwn(Assert.Single(_library.ReadPairs(_library.Export(kind, ann.PublicData, ann.Secret!, "between two programs"), "between two programs")));
+        var (opened, text) = await OpenAsync(await SealAsync(new(kind, copy, [ann.PublicData])), [copy], ann);
+        Assert.Equal((EncryptionState.Opened, SignatureState.Valid), (opened.Encryption, Assert.Single(opened.Signatures).State));
+        Assert.Contains("Kais", Decode(text), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(KeyKinds.OpenPgp)]
+    [InlineData(KeyKinds.SecureMime)]
+    public async Task Files_go_along(string kind)
+    {
+        var letter = MimeKit.MimeMessage.Load(new MemoryStream(Encoding.UTF8.GetBytes(Letter)), _token);
+        letter.Body = new MimeKit.Multipart("mixed")
+        {
+            new MimeKit.TextPart("html") { Text = "<p>The harbour at night</p><img src=\"https://pictures.example.org/one.png\" width=\"200\" height=\"100\">" },
+            new MimeKit.MimePart("text", "plain") { FileName = "Plan.txt", Content = new MimeKit.MimeContent(new MemoryStream(Encoding.UTF8.GetBytes("secret plan"))) }
+        };
+        using var source = new MemoryStream();
+        await letter.WriteToAsync(source, _token);
+        using var target = new MemoryStream();
+        var (ann, ben) = (Make(kind, "ann@example.org"), Make(kind, "ben@example.org"));
+        await _protector.SealAsync(source, new(kind, ann, [ben.PublicData]), target, _token);
+
+        // As a mail server hands it out: written once more by another program.
+        using var delivered = new MemoryStream();
+        await MimeKit.MimeMessage.Load(new MemoryStream(target.ToArray()), _token).WriteToAsync(delivered, _token);
+        using var readable = new MemoryStream();
+        var opened = await _protector.OpenAsync(delivered, new([ben], (_, _) => Task.FromResult<byte[]?>(null)), readable, _token);
+        Assert.Equal(EncryptionState.Opened, opened.Encryption);
+        var clear = MimeKit.MimeMessage.Load(new MemoryStream(readable.ToArray()), _token);
+        Assert.Contains("harbour at night", clear.HtmlBody, StringComparison.Ordinal);
+        Assert.Equal("Plan.txt", ((MimeKit.MimePart)clear.Attachments.Single()).FileName);
+    }
+
+    [Fact]
+    public async Task An_error_of_the_store_is_no_fault_of_the_message()
+    {
+        var ann = Make(KeyKinds.OpenPgp, "ann@example.org");
+        var message = await SealAsync(new(KeyKinds.OpenPgp, ann, []));
+        var ring = new KeyRing([], (_, _) => throw new InvalidOperationException("The store is gone."));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _protector.OpenAsync(new MemoryStream(Encoding.UTF8.GetBytes(message)), ring, new MemoryStream(), _token));
     }
 
     [Fact]
@@ -191,7 +248,7 @@ public sealed class MessageProtectorTests : IDisposable
     private async Task<(OpenedMessage Opened, string Readable)> OpenAsync(string message, IReadOnlyList<OwnKey> own, OwnKey? sender)
     {
         using var readable = new MemoryStream();
-        var opened = await _protector.OpenAsync(new MemoryStream(Encoding.UTF8.GetBytes(message)), new(own, (_, _) => Task.FromResult(sender?.PublicData)), readable, _token);
+        var opened = await _protector.OpenAsync(new MemoryStream(Encoding.UTF8.GetBytes(message)), new(own, (_, _) => Task.FromResult(sender?.PublicData.ToArray())), readable, _token);
         return (opened, Encoding.UTF8.GetString(readable.ToArray()));
     }
 

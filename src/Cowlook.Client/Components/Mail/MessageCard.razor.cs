@@ -58,7 +58,11 @@ public sealed partial class MessageCard : IAsyncDisposable
     private MessageBody? Body { get; set; }
     private bool HasError { get; set; }
 
-    private IReadOnlyList<AttachmentSummary> Files => [.. Body?.Attachments.Where(attachment => !attachment.IsInline) ?? []];
+    /// <summary>A message for a locked key consists of technical parts, which help nobody who can open it here.</summary>
+    private IReadOnlyList<AttachmentSummary> Files => Body?.Info.Protection is { Encryption: "locked" } ? [] : [.. Body?.Attachments.Where(attachment => !attachment.IsInline) ?? []];
+
+    /// <summary>It is encrypted and could not be opened, so nobody knows whether it has a text.</summary>
+    private bool IsClosed => Body?.Info.Protection is { Encryption: "locked" or "noKey" or "failed" };
 
     /// <summary>A receipt the person has to decide about. One to somebody else than the sender is never sent without a question.</summary>
     private ReceiptRequest? AskingReceipt => Body?.Info.Receipt is { } request && (Settings.Receipts == "ask" || hasReceiptFailed || (Settings.Receipts == "always" && !request.IsFromSender)) ? request : null;

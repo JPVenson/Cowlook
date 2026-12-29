@@ -50,7 +50,10 @@ public sealed class ContentController(
 
     [HttpGet("images/parts/{messageId:guid}/{partId}")]
     public Task<IActionResult> GetInlineImageAsync(Guid messageId, string partId, CancellationToken cancellationToken) => SendAsync(async () =>
-        new SafeFileResult((await messages.OpenPartAsync(Scope, messageId, partId, cancellationToken)).Content, downloadName: null, TimeSpan.FromDays(1)));
+    {
+        var file = await messages.OpenPartAsync(Scope, messageId, partId, cancellationToken);
+        return new SafeFileResult(file.Content, downloadName: null, file.IsSecret ? null : TimeSpan.FromDays(1));
+    });
 
     [HttpGet("images/drafts/{draftId:guid}/{attachmentId:guid}")]
     public Task<IActionResult> GetDraftImageAsync(Guid draftId, Guid attachmentId, CancellationToken cancellationToken) => SendAsync(async () =>

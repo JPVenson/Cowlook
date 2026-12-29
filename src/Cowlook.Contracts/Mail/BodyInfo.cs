@@ -10,6 +10,7 @@ namespace Cowlook.Contracts;
 /// <param name="Links">Links that lead somewhere else than they say.</param>
 /// <param name="IsForged">The mail server found that the message does not come from the domain it names.</param>
 /// <param name="Unsubscribe">Null if the message does not say.</param>
+/// <param name="Protection">Null for a message that is neither signed nor encrypted as a whole.</param>
 public sealed record BodyInfo(
     string State,
     bool HasOwnColours,
@@ -23,4 +24,5 @@ public sealed record BodyInfo(
     bool IsTrustedSender,
     bool IsForged = false,
     UnsubscribeOption? Unsubscribe = null,
-    ReceiptRequest? Receipt = null);
+    ReceiptRequest? Receipt = null,
+    MessageProtection? Protection = null);

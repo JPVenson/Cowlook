@@ -107,6 +107,13 @@ internal sealed class MailText(string language, string fallback, string timeForm
     /// <summary>A text with values in it.</summary>
     public string Format(string key, params object?[] values) => string.Format(Culture, this[key], values);
 
+    /// <summary>In groups, because people compare it with their eyes.</summary>
+    public static string Fingerprint(string value) => string.Join(' ', value.Chunk(4).Select(group => new string(group)));
+
+    /// <summary>Why a key could not be added, unlocked or saved.</summary>
+    /// <param name="code">Of <see cref="ProblemCodes"/>, or empty if there was no answer.</param>
+    public string KeyProblem(string code) => this[code is ProblemCodes.PassphraseWrong or ProblemCodes.KeyUnusable or ProblemCodes.LimitExceeded ? $"Keys.Problem.{code}" : "UpdateError"];
+
     public string TaskProblem(string code) => (IsGerman ? TasksGerman : TasksEnglish).GetString($"Todo.Problem.{code}", CultureInfo.InvariantCulture) ?? this["Todo.Problem.other"];
 
     public string ContactProblem(string code) => (IsGerman ? ContactsGerman : ContactsEnglish).GetString($"Person.Problem.{code}", CultureInfo.InvariantCulture) ?? this["Person.Problem.other"];

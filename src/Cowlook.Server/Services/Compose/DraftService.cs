@@ -270,8 +270,10 @@ internal sealed partial class DraftService(
         var attachments = new List<DraftAttachmentDto>(pictures);
         if (mode == "forward")
         {
+            // A draft lies readable in the mailbox. What came encrypted goes on only as it came.
             var body = await contents.GetBodyAsync(scope, original.Message.Id.Value, showRemote: false, asText: false, cancellationToken);
-            attachments.AddRange(body.Attachments.Where(attachment => !attachment.IsInline).Select(attachment =>
+            var isSecret = body.Info.Protection is { Encryption: not "none" };
+            attachments.AddRange(isSecret ? (await AttachMessagesAsync(scope, [original.Message.Id.Value], cancellationToken)).Files : body.Attachments.Where(attachment => !attachment.IsInline).Select(attachment =>
                 new DraftAttachmentDto(Guid.CreateVersion7(), attachment.Name, attachment.MediaType, attachment.Size, null, original.Message.Id, attachment.PartId)));
         }
 
@@ -327,8 +329,12 @@ internal sealed partial class DraftService(
             }
         });
         var body = await contents.GetBodyAsync(scope, original.Message.Id.Value, showRemote: false, asText: false, cancellationToken);
-        var attachments = await KeepFilesAsync(scope, account, [.. body.Attachments.Where(attachment => !attachment.IsInline).Select(attachment =>
-            new DraftAttachmentDto(Guid.CreateVersion7(), attachment.Name, attachment.MediaType, attachment.Size, null, original.Message.Id, attachment.PartId)), .. pictures], cancellationToken);
+
+        // An encrypted draft of another program is kept whole, as a file, because the copy of this one takes its place.
+        IEnumerable<DraftAttachmentDto> parts = body.Info.Protection is { Encryption: not "none" } ? (await AttachMessagesAsync(scope, [original.Message.Id.Value], cancellationToken)).Files
+            : body.Attachments.Where(attachment => !attachment.IsInline).Select(attachment =>
+                new DraftAttachmentDto(Guid.CreateVersion7(), attachment.Name, attachment.MediaType, attachment.Size, null, original.Message.Id, attachment.PartId));
+        var attachments = await KeepFilesAsync(scope, account, [.. parts, .. pictures], cancellationToken);
         return await AddAsync(account, "edit", null, null, original.References, original.Message.From ?? new(null, ""), original.To, original.Cc, original.Message.Subject ?? "",
             QuoteElement().Replace(quote.Html, "$1"), original.Message.Importance, attachments, id, null, cancellationToken,
             new(target.Path, target.UidValidity, target.Uid, Revision: 1), original.Bcc);

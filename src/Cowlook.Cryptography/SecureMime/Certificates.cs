@@ -79,7 +79,7 @@ internal static class Certificates
         var usage = certificate.GetKeyUsageFlags();
         return new(KeyKinds.SecureMime, FingerprintOf(certificate), certificate.GetCommonName() is { Length: > 0 } name ? name : addresses.FirstOrDefault() ?? "", addresses, AlgorithmOf(certificate),
             certificate.IsSelfSigned() ? null : IssuerOf(certificate), new(DateTime.SpecifyKind(certificate.NotBefore, DateTimeKind.Utc)), new DateTimeOffset(DateTime.SpecifyKind(certificate.NotAfter, DateTimeKind.Utc)),
-            isValid && Allows(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.NonRepudiation), isValid && Allows(X509KeyUsageFlags.KeyEncipherment | X509KeyUsageFlags.KeyAgreement), Write(chain));
+            isValid && Allows(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.NonRepudiation), isValid && Allows(X509KeyUsageFlags.KeyEncipherment | X509KeyUsageFlags.KeyAgreement), Write(chain), []);
 
         bool Allows(X509KeyUsageFlags wanted) => usage == X509KeyUsageFlags.None || (usage & wanted) != 0;
     }

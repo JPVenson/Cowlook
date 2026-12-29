@@ -448,6 +448,11 @@
         "resolved": "11.0.1",
         "contentHash": "Wv979ZuULHO6tPZKue5W5BHfDUQ5CraE5R5YlcFyzruqTssOT4ePSmo1Y6aTCHZu3WF6LukqeXQ+OOKwsgvxXg=="
       },
+      "System.Security.Cryptography.Pkcs": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag=="
+      },
       "Testcontainers": {
         "type": "Transitive",
         "resolved": "4.17.0",
@@ -539,6 +544,13 @@
           "NodaTime": "[3.3.7, )"
         }
       },
+      "cowlook.cryptography": {
+        "type": "Project",
+        "dependencies": {
+          "Cowlook.Core": "[1.0.0, )",
+          "MimeKit.Cryptography": "[5.2.0, )"
+        }
+      },
       "cowlook.persistence": {
         "type": "Project",
         "dependencies": {
@@ -588,6 +600,7 @@
           "Cowlook.Client": "[1.0.0, )",
           "Cowlook.Contracts": "[1.0.0, )",
           "Cowlook.Core": "[1.0.0, )",
+          "Cowlook.Cryptography": "[1.0.0, )",
           "Cowlook.Persistence": "[1.0.0, )",
           "Cowlook.Providers.Dav": "[1.0.0, )",
           "Cowlook.Providers.Imap": "[1.0.0, )",
@@ -696,6 +709,17 @@
         "requested": "[5.2.0, )",
         "resolved": "5.2.0",
         "contentHash": "70fuALKkNl9z/fpuRfIv7EkCsE27c649E0crdYlRiTBQiI5r/m55gDgoXMzi8XRO88s5D+6LOVsXoPkeODWvaQ=="
+      },
+      "MimeKit.Cryptography": {
+        "type": "CentralTransitive",
+        "requested": "[5.2.0, )",
+        "resolved": "5.2.0",
+        "contentHash": "v9qljcqzZ+smIpAHgWIOif2dkJ3zpj4qEOkkUj3N9SOZ+6K5CDdw3o4E2E6YX9mLEtva2J1XqViNi4kNqVvDRQ==",
+        "dependencies": {
+          "BouncyCastle.Cryptography": "2.7.0",
+          "MimeKit.Core": "5.2.0",
+          "System.Security.Cryptography.Pkcs": "10.0.16"
+        }
       },
       "NodaTime": {
         "type": "CentralTransitive",
