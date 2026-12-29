@@ -217,7 +217,7 @@ Hover preview and week numbers are after R1. The navigator needs no server data 
 - Name, colour, order and visibility are changed as for every calendar and stay in cowlook. Reminders are off for a calendar from the web and on for those of a server.
 - Nobody can be invited from there, and an invitation from the mail is never stored there. A meeting in such a calendar can be read but not answered, and not moved to another server.
 
-Not built: a list of holidays to choose from. The calendar of a colleague is in 11.8.
+Not built: a list of holidays to choose from (row 167 of `../plan/08-autonomous-decisions.md`). The calendar of a colleague is in 11.8.
 
 ## 4. Views and navigation
 

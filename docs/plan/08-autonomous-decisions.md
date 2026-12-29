@@ -175,6 +175,7 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 164 | WP-202 | Does the export of a folder include the folders below it? | No, one file for each folder, so that it is clear what is in it | The whole branch in one file |
 | 165 | WP-202 | When has an imported message arrived? | On the day it was written, as its header says, and it counts as read | The time of the file, which programs write in their own zone, or now |
 | 166 | WP-411 | Where can a reminder be sent by mail? | In own calendars at SOGo, which mailcow lets look for them every minute. The mail goes to the person only | In every calendar, although most servers would send nothing; or a mail of cowlook's own, which would need it to run for everybody all the time |
+| 167 | WP-411 | Is there a list of holidays to choose from? | Not yet. The free lists that were looked at (Thunderbird) end with a year and are not kept up to date: the German one stops on 2026-12-31. A calendar from the web can be subscribed to by its address | Ship such a list, and show no holidays from January on; or compute them, which needs the rules of every country and state |
 
 ## Where the build contradicts the decision log
 
