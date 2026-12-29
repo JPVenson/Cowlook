@@ -606,7 +606,18 @@ public sealed class MailService : IMailService
         try
         {
             var answer = await _repository.ApplyAsync(request, _session.Lifetime);
-            _undo = isByItself ? _undo : CreateUndo(request, answer);
+            var results = answer.Results.ToList();
+            while (answer is { Remaining: > 0, Results.Count: > 0 })
+            {
+                // Into another mailbox every message goes by itself, and that takes several requests. What has moved is not in the folder any more.
+                Progress = (results.Count, results.Count + answer.Remaining);
+                Changed?.Invoke();
+                answer = await _repository.ApplyAsync(request, _session.Lifetime);
+                results.AddRange(answer.Results);
+            }
+
+            _undo = isByItself ? _undo : CreateUndo(request, answer with { Results = results });
+            HasWriteError = answer.Remaining > 0;
             Reload();
         }
         catch (Exception exception) when (RequestFailure.Matches(exception))
@@ -617,7 +628,7 @@ public sealed class MailService : IMailService
         }
         finally
         {
-            IsApplyingAction = false;
+            (IsApplyingAction, Progress) = (false, null);
             Changed?.Invoke();
         }
     }

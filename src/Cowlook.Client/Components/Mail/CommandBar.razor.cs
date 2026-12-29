@@ -40,12 +40,8 @@ public sealed partial class CommandBar : IDisposable
     {
         get
         {
-            if (MovingWithin is not { } account)
-            {
-                return [new("mail.move.elsewhere", Text["Accounts.moveElsewhere"], () => Task.CompletedTask, IsDisabled: true)];
-            }
-
-            var targets = MoveTargets.Choose([.. Mail.Folders.Where(folder => folder.AccountId == account)], Settings.MoveTargets, Mail.Folder?.Id);
+            // The folders of the same mailbox. Those of another one are behind "Find a folder", because the menu would get twice as long.
+            var targets = MoveTargets.Choose([.. Mail.Folders.Where(folder => folder.AccountId == MovingWithin)], Settings.MoveTargets, Mail.Folder?.Id);
             return
             [
                 new("mail.move.find", $"{Text["FindFolder"]}…", () => ChooseFolderAsync("move", "MoveTo", "Move"), "search"),
@@ -60,13 +56,8 @@ public sealed partial class CommandBar : IDisposable
         }
     }
 
-    /// <summary>The account of everything that is chosen, or null if it is more than one. Nothing moves from one to another.</summary>
-    private Guid? MovingWithin => Targets.Select(row => row.Message.AccountId).Distinct().ToArray() switch
-    {
-        [] => Mail.Folder?.AccountId,
-        [var one] => one,
-        _ => null
-    };
+    /// <summary>The mailbox of what is chosen. If it is from several, that of the folder on the screen.</summary>
+    private Guid? MovingWithin => Targets.Select(row => row.Message.AccountId).Distinct().ToArray() is [var one] ? one : Mail.Folder?.AccountId;
 
     private IReadOnlyList<MenuItem> CategoryItems =>
     [
@@ -127,7 +118,7 @@ public sealed partial class CommandBar : IDisposable
 
     private async Task ChooseFolderAsync(string action, string title, string confirm)
     {
-        if (await Shell.ChooseFolderAsync(new(Text[title], Text[confirm], [], AccountId: MovingWithin)) is { FolderId: { } folder })
+        if (await Shell.ChooseFolderAsync(new(Text[title], Text[confirm], [], FirstAccountId: Mail.Folder?.AccountId)) is { FolderId: { } folder })
         {
             await ActAsync(new(action, FolderId: folder));
         }

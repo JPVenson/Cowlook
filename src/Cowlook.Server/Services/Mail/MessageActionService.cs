@@ -9,9 +9,12 @@ namespace Cowlook.Server.Services.Mail;
 
 internal sealed class MessageActionService(
     IMessageRepository messages, IMessageListService lists, IFolderRepository folders, IDraftRepository drafts, ISnoozeRepository snoozes, IUnitOfWork unitOfWork,
-    IMailboxEngine engine, TimeProvider clock) : IMessageActionService
+    IMailboxEngine engine, MessageTransfer transfer, TimeProvider clock) : IMessageActionService
 {
     private const int ChunkSize = 200;
+
+    /// <summary>A copy cannot be asked for again, because nobody could tell what is done. So it has to fit into one request.</summary>
+    private const int MostCopied = 100;
     private static readonly TimeSpan LongestSnooze = TimeSpan.FromDays(366);
 
     /// <summary>A long list is done in several requests, so that the person sees how far it is and nothing in between gives up (D-108).</summary>
@@ -32,17 +35,46 @@ internal sealed class MessageActionService(
                 .Where(member => source is null || member.FolderId == source).Select(member => member.Id)];
         var targets = await messages.ListTargetsAsync(scope, ids, cancellationToken);
         var results = new List<MessageResult>();
+        var into = await FindTargetAsync(scope, action, cancellationToken);
+        var (started, left) = (clock.GetTimestamp(), 0);
 
         // A message that has left the folder in the meantime counts as done (D-121).
         foreach (var group in targets.Where(target => !isRelocation || target.FolderId == source).GroupBy(target => (target.Account, target.FolderId, target.Path, target.UidValidity)))
         {
+            if (into is not null && into.AccountId != group.Key.Account.AccountId)
+            {
+                var done = await TransferAsync(scope, action, into, [.. group], started, cancellationToken);
+                results.AddRange(ToResults([.. done], null));
+                left += group.Count() - done.Count;
+                continue;
+            }
+
             foreach (var chunk in group.Chunk(ChunkSize))
             {
                 results.AddRange(await ApplyAsync(scope, action, chunk, cancellationToken));
             }
         }
 
-        return new(ids.Length, results);
+        return new(ids.Length - left, results, left);
+    }
+
+    /// <summary>The folder of a move or a copy, which can be one of another mailbox. Null for every other action.</summary>
+    private async Task<FolderDto?> FindTargetAsync(PrincipalScope scope, MessageAction action, CancellationToken cancellationToken) =>
+        action is not { Type: "move" or "copy", FolderId: { } id } ? null
+            : await folders.FindAsync(scope, new(id), cancellationToken) is { IsSelectable: true } folder ? folder : throw new ResourceNotFoundException("folder");
+
+    /// <returns>What was done in the time one request may take.</returns>
+    private async Task<IReadOnlyList<MessageTargetDto>> TransferAsync(
+        PrincipalScope scope, MessageAction action, FolderDto into, MessageTargetDto[] chunk, long started, CancellationToken cancellationToken)
+    {
+        var isMove = action.Type == "move";
+        if (!isMove && chunk.Length > MostCopied)
+        {
+            throw new RequestRefusedException(ProblemCodes.LimitExceeded, $"At most {MostCopied} messages can be copied into another mailbox at once.");
+        }
+
+        var source = await folders.FindAsync(scope, chunk[0].FolderId, cancellationToken) ?? throw new ResourceNotFoundException("folder");
+        return await transfer.RunAsync(scope, source, into, chunk, isMove, () => !isMove || clock.GetElapsedTime(started) < LongestRun, cancellationToken);
     }
 
     private async Task<MessageBatchResponse> ApplyAsync(PrincipalScope scope, MessageAction action, MessageListTarget list, CancellationToken cancellationToken)
@@ -56,11 +88,18 @@ internal sealed class MessageActionService(
         var ids = await lists.ResolveAsync(scope, list, cancellationToken);
         var targets = (await messages.ListTargetsAsync(scope, ids, cancellationToken)).Where(target => IsNeeded(action, target)).ToList();
         var (started, done) = (clock.GetTimestamp(), ids.Count - targets.Count);
+        var into = await FindTargetAsync(scope, action, cancellationToken);
         foreach (var chunk in targets.GroupBy(target => (target.Account, target.FolderId, target.Path, target.UidValidity)).SelectMany(group => group.Chunk(ChunkSize)))
         {
             if (done > ids.Count - targets.Count && clock.GetElapsedTime(started) > LongestRun)
             {
                 break;
+            }
+
+            if (into is not null && into.AccountId != chunk[0].Account.AccountId)
+            {
+                done += (await TransferAsync(scope, action, into, chunk, started, cancellationToken)).Count;
+                continue;
             }
 
             await ApplyAsync(scope, action, chunk, cancellationToken);

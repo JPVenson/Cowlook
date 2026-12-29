@@ -719,8 +719,9 @@ body { margin: 0; }
 .cl-folders button.cl-account-problem { inline-size: 100%; justify-content: flex-start; gap: 8px; margin-block-end: 6px; color: var(--cl-danger); font-weight: 600; text-align: start; }
 .cl-folder small { color: var(--cl-muted); font-weight: 400; }
 .cl-overlay > section.cl-folder-dialog { inline-size: 420px; }
-.cl-folder-choices { display: grid; align-content: start; block-size: min(46dvh, 380px); overflow: auto; border: 1px solid var(--cl-stroke); border-radius: var(--cl-small); padding: 4px; }
+.cl-folder-choices { display: grid; align-content: start; grid-auto-rows: max-content; block-size: min(46dvh, 380px); overflow: auto; border: 1px solid var(--cl-stroke); border-radius: var(--cl-small); padding: 4px; }
 .cl-folder-choices button { justify-content: flex-start; font-weight: 400; }
+.cl-folder-choices h3 { margin: 10px 12px 4px; font-size: 13px; }
 .cl-folder-choices button[aria-selected="true"] { background: var(--cl-selected); font-weight: 600; }
 .cl-notice a { color: var(--cl-accent); }
 .cl-overlay.cl-viewer { z-index: 35; background: #000000e8; outline: 0; }

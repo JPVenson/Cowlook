@@ -1,3 +1,4 @@
+using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
@@ -24,6 +25,23 @@ public sealed partial class FolderDialog
     /// <summary>Null for the top level.</summary>
     [Parameter] public EventCallback<Guid?> Confirmed { get; set; }
     [Parameter] public EventCallback Cancelled { get; set; }
+
+    [Inject] private IAccountService Accounts { get; set; } = default!;
+
+    /// <summary>With folders of several mailboxes the first one of each has its address above it.</summary>
+    private IEnumerable<(FolderSummary Folder, int Depth, string? Heading)> WithHeadings
+    {
+        get
+        {
+            var hasSeveral = Folders.Select(folder => folder.AccountId).Distinct().Skip(1).Any();
+            Guid? before = null;
+            foreach (var (folder, depth) in Lines)
+            {
+                yield return (folder, depth, hasSeveral && folder.AccountId != before ? Accounts.Find(folder.AccountId)?.Address : null);
+                before = folder.AccountId;
+            }
+        }
+    }
 
     private IEnumerable<(FolderSummary Folder, int Depth)> Lines
     {

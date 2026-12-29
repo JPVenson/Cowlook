@@ -311,7 +311,7 @@ public sealed partial class MessageList : IAsyncDisposable
 
     private async Task ChooseFolderAsync(MessageRow row, string action, string title, string confirm)
     {
-        if (await Shell.ChooseFolderAsync(new(Text[title], Text[confirm], [], AccountId: row.Message.AccountId)) is { FolderId: { } folder })
+        if (await Shell.ChooseFolderAsync(new(Text[title], Text[confirm], [], FirstAccountId: row.Message.AccountId)) is { FolderId: { } folder })
         {
             await ActAsync(row, new(action, FolderId: folder));
         }

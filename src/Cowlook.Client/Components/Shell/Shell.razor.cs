@@ -244,7 +244,9 @@ public sealed partial class Shell : IAsyncDisposable
             excluded.UnionWith(Mail.Folders.Where(folder => folder.ParentId is { } parent && excluded.Contains(parent)).Select(folder => folder.Id));
         }
 
-        return [.. Mail.Folders.Where(folder => !excluded.Contains(folder.Id) && (asked.AccountId is null || folder.AccountId == asked.AccountId))];
+        return [.. Mail.Folders.Where(folder => !excluded.Contains(folder.Id) && (asked.AccountId is null || folder.AccountId == asked.AccountId)
+                && (asked.FirstAccountId is null || folder.AccountId == asked.FirstAccountId || folder.Role != "drafts"))
+            .OrderBy(folder => asked.FirstAccountId is { } first && folder.AccountId != first)];
     }
 
     private void Answer(bool isYes)

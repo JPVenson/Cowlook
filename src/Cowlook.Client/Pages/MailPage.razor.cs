@@ -325,11 +325,6 @@ public sealed partial class MailPage : IAsyncDisposable
         }
 
         dragged = null;
-        if (Mail.FindRow(rowId) is { } row && Mail.Folders.FirstOrDefault(folder => folder.Id == folderId)?.AccountId != row.Message.AccountId)
-        {
-            Shell.Report(Text["Accounts.moveElsewhere"]);
-            return Task.CompletedTask;
-        }
 
         if (!Selection.Contains(rowId))
         {

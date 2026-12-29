@@ -6,8 +6,12 @@
         {
             <button type="button" role="option" aria-selected="@(isTop ? "true" : "false")" data-cl-command="folder.choose.top" @onclick="() => (isTop, chosen) = (true, null)"><Icon Name="move" /><span>@Text["TopLevel"]</span></button>
         }
-        @foreach (var (folder, depth) in Lines)
+        @foreach (var (folder, depth, heading) in WithHeadings)
         {
+            @if (heading is not null)
+            {
+                <h3 class="cl-truncate" role="presentation">@heading</h3>
+            }
             <button type="button" role="option" aria-selected="@(chosen == folder.Id ? "true" : "false")" disabled="@(!folder.IsSelectable)" data-cl-command="folder.choose" @key="folder.Id"
                     style="padding-inline-start: @(12 + depth * 16)px" @onclick="() => (isTop, chosen) = (false, folder.Id)" @ondblclick="ConfirmAsync">
                 <Icon Name="@(folder.Role ?? "folder")" /><span class="cl-truncate">@Text.FolderName(folder)</span>

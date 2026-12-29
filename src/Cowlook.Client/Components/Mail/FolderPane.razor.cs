@@ -235,9 +235,8 @@ public sealed partial class FolderPane : IDisposable
 
     private void Enter(FolderSummary folder) => (dropTarget, dropPlace, showsGaps) = (folder.IsSelectable && CanDrop(folder) ? folder.Id : null, null, draggedFolder is not null);
 
-    /// <summary>Nothing moves from one account to another. In the results of a search the page knows better what is dragged.</summary>
-    private bool CanDrop(FolderSummary folder) => (draggedFolder is { } id ? Mail.Folders.FirstOrDefault(other => other.Id == id)?.AccountId : Mail.IsAcrossFolders ? null : Mail.Folder?.AccountId) is not { } account
-        || account == folder.AccountId;
+    /// <summary>Messages go into every mailbox, folders stay in theirs.</summary>
+    private bool CanDrop(FolderSummary folder) => draggedFolder is not { } id || Mail.Folders.FirstOrDefault(other => other.Id == id)?.AccountId == folder.AccountId;
 
     private void EndDrag() => (draggedFolder, dropTarget, dropPlace, showsGaps) = (null, null, null, false);
 

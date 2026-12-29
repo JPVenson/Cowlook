@@ -1260,18 +1260,35 @@ async function checkOtherMailbox(page, screenshot) {
     await page.locator(".cl-rules").waitFor();
     await command(page, "settings.close").click();
 
-    // The pane has both, and what is moved stays in its mailbox.
+    // The pane has both, and a message goes from one mailbox to the other and back.
     await section.waitFor();
-    const inbox = page.locator('.cl-folder:has([data-cl-role="inbox"])').nth(1);
-    await inbox.locator(".cl-folder-open").click();
-    await page.locator(".cl-list-header h1", {hasText: other}).waitFor();
-    await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
-    await page.locator(".cl-row:not(.cl-placeholder)").first().click({button: "right"});
-    await page.locator('.cl-context-menu [data-cl-command="mail.move"]').click();
-    await page.locator(".cl-folder-choices button").first().waitFor();
-    const places = await page.locator(".cl-folder-choices button").allInnerTexts();
-    assert.equal(places.filter(name => name.trim() === "Archive").length, 1, places.join());
-    await command(page, "dialog.cancel").click();
+    const inboxes = page.locator('.cl-folder:has([data-cl-role="inbox"])');
+    const list = async (index, heading) => {
+        await inboxes.nth(index).locator(".cl-folder-open").click();
+        await page.locator(".cl-list-header h1", {hasText: heading}).waitFor();
+        await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
+    };
+    const moveAcross = async (name, step) => {
+        await row(page, name).click({button: "right"});
+        await page.locator('.cl-context-menu [data-cl-command="mail.move"]').click();
+        await page.locator(".cl-folder-choices h3", {hasText: other}).waitFor();
+        assert.equal(await page.locator(".cl-folder-choices h3").count(), 2);
+        await screenshot(`other-mailbox-move-${step}`);
+
+        // The mailbox on the screen comes first, and nothing goes into the drafts of the other one.
+        assert.equal(await page.locator(".cl-folder-choices button", {hasText: /^\s*Drafts\s*$/}).count(), 1);
+        await page.locator(".cl-folder-choices button", {hasText: /^\s*Inbox\s*$/}).nth(1).click();
+        await command(page, "dialog.confirm").click();
+        await row(page, name).waitFor({state: "detached"});
+    };
+    await list(1, other);
+    const wandering = (await page.locator(".cl-row:not(.cl-placeholder) .cl-subject").first().innerText()).trim();
+    await moveAcross(wandering, 1);
+    await list(0, "Inbox");
+    await row(page, wandering).waitFor();
+    await moveAcross(wandering, 2);
+    await list(1, other);
+    await row(page, wandering).waitFor();
     await screenshot("other-mailbox");
 
     // A new message begins in the mailbox on the screen, and another sender takes it to the other one.

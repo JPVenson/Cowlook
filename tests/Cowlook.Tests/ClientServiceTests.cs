@@ -255,6 +255,29 @@ public sealed class ClientServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Messages_go_on_into_another_mailbox_until_all_are_there()
+    {
+        _repository.Query = query => Task.FromResult(FakeMailRepository.Window(query, 3, "row"));
+        await OpenAsync();
+        var (progress, asked) = (new List<(int, int)?>(), 0);
+        var (ids, from) = (_mail.LoadedRows.Select(row => row.RowId).ToArray(), _mail.Folder!.Id);
+        var answers = new Queue<MessageBatchResponse>([new(2, [new(ids[0], null, from), new(ids[1], null, from)], 1), new(1, [new(ids[2], null, from)])]);
+        _repository.Next = () => { asked++; return answers.Dequeue(); };
+        _mail.Changed += () => progress.Add(_mail.Progress);
+        await _mail.ApplyAsync(ids, new("move", FolderId: Guid.CreateVersion7()));
+        Assert.Equal(2, asked);
+        Assert.Equal([(2, 3)], progress.OfType<(int, int)>().Distinct());
+
+        // Nothing here knows the messages by their new ids, so there is no way back with one key.
+        Assert.Equal((false, false, null), (_mail.CanUndo, _mail.IsApplyingAction, _mail.Progress));
+
+        // A mailbox that takes nothing any more is not asked for ever.
+        (asked, _repository.Next) = (0, () => { asked++; return new(0, [], 3); });
+        await _mail.ApplyAsync(ids, new("move", FolderId: Guid.CreateVersion7()));
+        Assert.Equal((1, true), (asked, _mail.HasWriteError));
+    }
+
+    [Fact]
     public async Task A_conversation_opens_in_the_list_and_a_closed_group_is_passed_over()
     {
         _repository.Groups = [new("today", 0, 2), new("yesterday", 2, 2), new("lastWeek", 4, 2)];

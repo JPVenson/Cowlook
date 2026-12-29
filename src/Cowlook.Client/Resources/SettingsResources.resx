@@ -158,7 +158,6 @@
   <data name="Accounts.fix" xml:space="preserve"><value>Enter the password again</value></data>
   <data name="Accounts.toggle" xml:space="preserve"><value>Show or hide the folders of {0}</value></data>
   <data name="Accounts.newFolder" xml:space="preserve"><value>New folder in {0}</value></data>
-  <data name="Accounts.moveElsewhere" xml:space="preserve"><value>Messages can only be moved within one mailbox.</value></data>
   <data name="Accounts.problem.password" xml:space="preserve"><value>The mail server does not accept this address with this password. Many providers want an app password here.</value></data>
   <data name="Accounts.problem.known" xml:space="preserve"><value>This mailbox is here already.</value></data>
   <data name="Accounts.problem.unreachable" xml:space="preserve"><value>The mail server does not answer. Try again later.</value></data>

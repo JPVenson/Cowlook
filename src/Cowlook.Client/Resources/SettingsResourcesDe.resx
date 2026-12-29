@@ -158,7 +158,6 @@
   <data name="Accounts.fix" xml:space="preserve"><value>Passwort neu eingeben</value></data>
   <data name="Accounts.toggle" xml:space="preserve"><value>Ordner von {0} ein- oder ausblenden</value></data>
   <data name="Accounts.newFolder" xml:space="preserve"><value>Neuer Ordner in {0}</value></data>
-  <data name="Accounts.moveElsewhere" xml:space="preserve"><value>E-Mails lassen sich nur innerhalb eines Postfachs verschieben.</value></data>
   <data name="Accounts.problem.password" xml:space="preserve"><value>Der Mailserver nimmt diese Adresse mit diesem Passwort nicht an. Viele Anbieter verlangen hier ein App-Passwort.</value></data>
   <data name="Accounts.problem.known" xml:space="preserve"><value>Dieses Postfach ist schon hier.</value></data>
   <data name="Accounts.problem.unreachable" xml:space="preserve"><value>Der Mailserver antwortet nicht. Versuchen Sie es später noch einmal.</value></data>

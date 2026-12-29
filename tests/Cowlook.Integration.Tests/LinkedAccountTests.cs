@@ -212,6 +212,78 @@ public sealed class LinkedAccountTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_message_moves_into_another_mailbox_as_it_is_and_with_its_marks()
+    {
+        // Signed mail is worth nothing any more if a single byte changes on the way.
+        var letter = MailServer.Letter("Moves", "Line one\r\n.\r\nGrüße  \r\n\r\nend");
+        letter.Headers.Add("X-Odd", "  spaces   stay ");
+        var user = await TestUser.SignInAsync(server, letter, MailServer.Letter("Stays"));
+        using var browser = user.OpenBrowser(server);
+        var request = new AccountLinkRequest(Guid.CreateVersion7(), "partner", _other, MailServer.Password);
+        await LinkAsync(browser, request);
+        var (own, other) = (await FindFolderAsync(browser, user.Account.AccountId.Value, "inbox"), await FindFolderAsync(browser, request.Id, "archive"));
+        var before = (await ListAsync(browser, own)).Single(row => row.Message.Subject == "Moves").Message;
+        foreach (var action in new MessageAction[] { new("setFlagged"), new("setPinned"), new("categorize", Category: "$label1"), new("setRead") })
+        {
+            await ApplyAsync(browser, new(MessageIds: [before.Id]), action);
+        }
+
+        var bytes = await browser.GetByteArrayAsync($"api/v1/messages/{before.Id}/raw", _token);
+        var answer = await ApplyAsync(browser, new(MessageIds: [before.Id], SourceFolderId: own), new("move", FolderId: other));
+        Assert.Equal((1, 0, null), (answer.Done, answer.Remaining, Assert.Single(answer.Results).FolderId));
+        Assert.Equal(["Stays"], await ListSubjectsAsync(browser, own));
+        await EventuallyAsync(async () => await ListAsync(browser, other) is [{ Message: { IsFlagged: true, IsPinned: true, IsUnread: false } }]);
+        var after = Assert.Single(await ListAsync(browser, other)).Message;
+        Assert.Equal((before.ReceivedAt, request.Id), (after.ReceivedAt, after.AccountId));
+        Assert.Contains("$label1", after.Categories);
+        Assert.Equal(bytes, await browser.GetByteArrayAsync($"api/v1/messages/{after.Id}/raw", _token));
+        Assert.Equal((1, 1), (await server.Mail.CountAsync(user.Address, "INBOX"), await server.Mail.CountAsync(_other, "Archive")));
+
+        // The same request again, as after a lost answer, and then back as a copy.
+        await ApplyAsync(browser, new(MessageIds: [before.Id], SourceFolderId: own), new("move", FolderId: other));
+        Assert.Equal(1, await server.Mail.CountAsync(_other, "Archive"));
+        await ApplyAsync(browser, new(MessageIds: [after.Id]), new("copy", FolderId: own));
+        Assert.Equal((2, 1), (await server.Mail.CountAsync(user.Address, "INBOX"), await server.Mail.CountAsync(_other, "Archive")));
+
+        // Everything a list shows goes along too.
+        await EventuallyAsync(async () => (await ListAsync(browser, own)).Count == 2);
+        answer = await ApplyAsync(browser, new(List: new(new([own]))), new("move", FolderId: other));
+        Assert.Equal((2, 0), (answer.Done, answer.Remaining));
+        Assert.Equal((0, 3), (await server.Mail.CountAsync(user.Address, "INBOX"), await server.Mail.CountAsync(_other, "Archive")));
+    }
+
+    [Fact]
+    public async Task A_message_that_does_not_arrive_in_the_other_mailbox_stays_where_it_is()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("Precious"));
+        using var browser = user.OpenBrowser(server);
+        var request = new AccountLinkRequest(Guid.CreateVersion7(), "partner", _other, MailServer.Password);
+        await LinkAsync(browser, request);
+        var own = await FindFolderAsync(browser, user.Account.AccountId.Value, "inbox");
+        var message = Assert.Single(await ListAsync(browser, own)).Message.Id;
+        var target = await ReadAsync(browser.PostAsJsonAsync("api/v1/folders", new(request.Id, null, "Shelf"), CowlookJsonContext.Default.FolderCreateRequest, _token), CowlookJsonContext.Default.FolderSummary);
+
+        // Somebody deletes the folder with another program, and cowlook does not know yet.
+        using (var other = await server.Mail.OpenAsync(_other))
+        {
+            await (await other.GetFolderAsync("Shelf", _token)).DeleteAsync(_token);
+        }
+
+        using (var response = await browser.PostAsJsonAsync("api/v1/messages/batch", new(new(MessageIds: [message], SourceFolderId: own), new("move", FolderId: target.Id)), CowlookJsonContext.Default.MessageBatchRequest, _token))
+        {
+            Assert.False(response.IsSuccessStatusCode);
+        }
+
+        Assert.Equal(1, await server.Mail.CountAsync(user.Address, "INBOX"));
+
+        // A draft has its files and its sender here, so it changes the mailbox with the sender only.
+        var drafts = await FindFolderAsync(browser, request.Id, "drafts");
+        using var refused = await browser.PostAsJsonAsync("api/v1/messages/batch", new(new(MessageIds: [message], SourceFolderId: own), new("move", FolderId: drafts)), CowlookJsonContext.Default.MessageBatchRequest, _token);
+        await refused.AssertProblemAsync(422, ProblemCodes.UnsupportedByAccount);
+        Assert.Equal(1, await server.Mail.CountAsync(user.Address, "INBOX"));
+    }
+
+    [Fact]
     public async Task A_draft_has_one_copy_even_if_the_server_does_not_say_where_it_is()
     {
         var user = await TestUser.SignInAsync(server);
@@ -309,6 +381,9 @@ public sealed class LinkedAccountTests(CowlookServer server)
         using var response = await browser.PostAsJsonAsync("api/v1/accounts", request, CowlookJsonContext.Default.AccountLinkRequest, _token);
         await response.AssertProblemAsync((int)response.StatusCode, code);
     }
+
+    private Task<MessageBatchResponse> ApplyAsync(HttpClient browser, MessageTarget target, MessageAction action) =>
+        ReadAsync(browser.PostAsJsonAsync("api/v1/messages/batch", new(target, action), CowlookJsonContext.Default.MessageBatchRequest, _token), CowlookJsonContext.Default.MessageBatchResponse);
 
     private async Task<AccountSummary> FindAccountAsync(HttpClient browser, Guid id) =>
         (await browser.GetFromJsonAsync("api/v1/accounts", CowlookJsonContext.Default.AccountListResponse, _token))!.Items.Single(account => account.Id == id);

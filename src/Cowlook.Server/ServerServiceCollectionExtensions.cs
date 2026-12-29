@@ -125,6 +125,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddHostedService(provider => provider.GetRequiredService<MailboxEngine>());
         services.AddScoped<IMessageListService, MessageListService>();
         services.AddScoped<IMessageActionService, MessageActionService>();
+        services.AddScoped<MessageTransfer>();
         services.AddScoped<IFolderCommandService, FolderCommandService>();
         services.AddScoped<IFolderOrderService, FolderOrderService>();
         services.AddScoped<IFolderSharingService, FolderSharingService>();
