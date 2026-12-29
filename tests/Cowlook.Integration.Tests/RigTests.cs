@@ -46,7 +46,7 @@ public sealed class RigTests(CowlookServer server)
         // The server must not see the secrets of the broker.
         (string, string)[] hidden = [("Cowlook:BackEnds:mailcow:OAuth2:ClientSecretFile", "/nowhere/secret"), ("Cowlook:BackEnds:mailcow:MailcowApi:KeyFile", "/nowhere/key")];
         (code, output) = await rig.RunAsync("check-config --probe", hidden);
-        Assert.True(code == 0 && output.Contains("Result: all 9 work.", StringComparison.Ordinal) && output.Contains("smtp other", StringComparison.Ordinal), output);
+        Assert.True(code == 0 && output.Contains("Result: all 10 work.", StringComparison.Ordinal) && output.Contains("smtp other", StringComparison.Ordinal), output);
 
         (code, output) = await rig.RunAsync("check-config --broker --probe", await rig.WriteOtherSecretAsync("Cowlook:BackEnds:mailcow:OAuth2:ClientSecretFile", "not-the-secret-of-this-client"));
         Assert.True(code == 69 && output.Contains("W PRB521", StringComparison.Ordinal) && !output.Contains("PRB520", StringComparison.Ordinal), output);
