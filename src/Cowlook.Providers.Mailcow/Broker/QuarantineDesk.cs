@@ -16,7 +16,10 @@ internal sealed class QuarantineDesk(IMailcowApi api, TimeProvider clock) : IDis
 
     /// <summary>A message is held in memory as a whole. The broker has to go on whatever somebody opens.</summary>
     private readonly SemaphoreSlim _readings = new(2);
-    private (DateTimeOffset At, IReadOnlyList<MailcowQuarantineItem> Items)? _known;
+    private Answer? _known;
+
+    /// <summary>Counts what was released and deleted. A list that was asked for before that is out of date when it comes.</summary>
+    private int _changes;
 
     public void Dispose()
     {
@@ -80,7 +83,7 @@ internal sealed class QuarantineDesk(IMailcowApi api, TimeProvider clock) : IDis
         }
         finally
         {
-            _known = null;
+            Interlocked.Increment(ref _changes);
         }
     }
 
@@ -94,18 +97,20 @@ internal sealed class QuarantineDesk(IMailcowApi api, TimeProvider clock) : IDis
         await _turn.WaitAsync(cancellationToken);
         try
         {
-            if (_known is { } known && clock.GetUtcNow() - known.At < Lifetime)
+            var changes = Volatile.Read(ref _changes);
+            if (_known is not { } known || known.Changes != changes || clock.GetUtcNow() - known.At >= Lifetime)
             {
-                return known.Items;
+                _known = known = new(clock.GetUtcNow(), changes, await api.ListQuarantineAsync(cancellationToken));
             }
 
-            var items = await api.ListQuarantineAsync(cancellationToken);
-            _known = (clock.GetUtcNow(), items);
-            return items;
+            return known.Items;
         }
         finally
         {
             _turn.Release();
         }
     }
+
+    /// <param name="Changes">How many changes there had been when it was asked for.</param>
+    private sealed record Answer(DateTimeOffset At, int Changes, IReadOnlyList<MailcowQuarantineItem> Items);
 }

@@ -60,12 +60,25 @@ internal sealed class FakeMailcowApi : IMailcowApi
     public Task<IReadOnlyDictionary<string, string>> ListAliasDomainsAsync(CancellationToken cancellationToken) =>
         Answer<IReadOnlyDictionary<string, string>>("alias-domains", () => AliasDomains);
 
-    // QuarantineTests ask the real one.
-    public Task<IReadOnlyList<MailcowQuarantineItem>> ListQuarantineAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+    public List<MailcowQuarantineItem> Held { get; } = [];
+
+    /// <summary>Holds back the answers to calls about the quarantine. What they say is what was true when they were asked.</summary>
+    public Queue<Task> Delays { get; } = [];
+
+    public async Task<IReadOnlyList<MailcowQuarantineItem>> ListQuarantineAsync(CancellationToken cancellationToken)
+    {
+        MailcowQuarantineItem[] items = [.. Held];
+        await (Delays.TryDequeue(out var delay) ? delay : Task.CompletedTask);
+        return items;
+    }
 
     public Task<byte[]?> ReadQuarantinedAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-    public Task ReleaseQuarantinedAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public async Task ReleaseQuarantinedAsync(int id, CancellationToken cancellationToken)
+    {
+        await (Delays.TryDequeue(out var delay) ? delay : Task.CompletedTask);
+        Held.RemoveAll(item => item.Message.Id == id);
+    }
 
     public Task DeleteQuarantinedAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
 
