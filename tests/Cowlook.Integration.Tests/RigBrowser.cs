@@ -8,7 +8,7 @@ namespace Cowlook.Integration.Tests;
 /// <summary>What a person does on the pages of the real mailcow of scripts/mailcow-rig.sh.</summary>
 internal sealed partial class RigBrowser(HttpMessageHandler handler) : IDisposable
 {
-    private const string Password = "rig-only-Passw0rd";
+    public const string Password = "rig-only-Passw0rd";
     private const string SecondFactorSecret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 
     private readonly HttpClient _http = new(handler) { BaseAddress = RigInstallation.Mailcow, DefaultRequestHeaders = { { "User-Agent", "Mozilla/5.0 rig" } } };

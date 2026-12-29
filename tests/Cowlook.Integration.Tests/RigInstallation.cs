@@ -107,7 +107,14 @@ internal sealed class RigInstallation : IAsyncDisposable
             ("Cowlook:BackEnds:mailcow:Dav:BaseUrl", new Uri(Mailcow, "SOGo/dav/").AbsoluteUri), ("Cowlook:BackEnds:mailcow:Dav:MaxConcurrentRequests", "4"),
             ("Cowlook:BackEnds:mailcow:OAuth2:ClientId", (string)client["client_id"]!),
             ("Cowlook:BackEnds:mailcow:Tls:TrustAnchorFile", TrustAnchor),
-            ("Cowlook:BackEnds:mailcow:Credentials:AppPassword:InstanceLabel", _label)
+            ("Cowlook:BackEnds:mailcow:Credentials:AppPassword:InstanceLabel", _label),
+
+            // The same server once more as one of somebody else, with the ways that are usual there.
+            ("Cowlook:BackEnds:other:Type", "imap"), ("Cowlook:BackEnds:other:Linkable", "true"),
+            ("Cowlook:BackEnds:other:Hostname", Mailcow.Host), ("Cowlook:BackEnds:other:Tls:TrustAnchorFile", TrustAnchor),
+            ("Cowlook:BackEnds:other:Imap:Port", "993"), ("Cowlook:BackEnds:other:Imap:Security", "Tls"),
+            ("Cowlook:BackEnds:other:Smtp:Port", "587"), ("Cowlook:BackEnds:other:Smtp:Security", "StartTls"),
+            ("Cowlook:BackEnds:other:Sieve:Host", Mailcow.Host), ("Cowlook:BackEnds:other:Sieve:Port", "4190"), ("Cowlook:BackEnds:other:Sieve:Security", "StartTls")
         ];
         (_environment["ASPNETCORE_ENVIRONMENT"], _environment["COWLOOK_ROOT_DIRECTORY"], _environment["COWLOOK_CONFIG_FILE"]) = ("Development", _root, "");
         foreach (var (key, value) in settings)

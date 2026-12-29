@@ -46,7 +46,7 @@ public sealed class RigTests(CowlookServer server)
         // The server must not see the secrets of the broker.
         (string, string)[] hidden = [("Cowlook:BackEnds:mailcow:OAuth2:ClientSecretFile", "/nowhere/secret"), ("Cowlook:BackEnds:mailcow:MailcowApi:KeyFile", "/nowhere/key")];
         (code, output) = await rig.RunAsync("check-config --probe", hidden);
-        Assert.True(code == 0 && output.Contains("Result: all 6 work.", StringComparison.Ordinal), output);
+        Assert.True(code == 0 && output.Contains("Result: all 9 work.", StringComparison.Ordinal) && output.Contains("smtp other", StringComparison.Ordinal), output);
 
         (code, output) = await rig.RunAsync("check-config --broker --probe", await rig.WriteOtherSecretAsync("Cowlook:BackEnds:mailcow:OAuth2:ClientSecretFile", "not-the-secret-of-this-client"));
         Assert.True(code == 69 && output.Contains("W PRB521", StringComparison.Ordinal) && !output.Contains("PRB520", StringComparison.Ordinal), output);
@@ -69,6 +69,73 @@ public sealed class RigTests(CowlookServer server)
         Assert.True(code == 0, output);
         Assert.Matches(@"^1 app passwords removed, \d+ mailboxes looked at\.", output);
         Assert.Equal(others, await rig.ListAppPasswordsAsync("plain@rig.test"));
+    }
+
+    /// <summary>With the password of the mailbox and through the ports for mail programs, as at any provider.</summary>
+    [Fact]
+    public async Task A_mailbox_is_added_with_its_password_and_sends_over_a_connection_that_begins_readable()
+    {
+        var contract = CowlookJsonContext.Default;
+        var subject = $"Added {Guid.NewGuid():N}";
+        await using var rig = await RigInstallation.StartAsync(server);
+        var (browser, principal) = await SignInAsync(rig, "plain@rig.test");
+        using var _ = browser;
+        browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+        var request = new AccountLinkRequest(Guid.CreateVersion7(), "other", "alias@rig.test", "not-the-password");
+        using (var refused = await browser.PostAsJsonAsync("api/v1/accounts", request, contract.AccountLinkRequest, _token))
+        {
+            await refused.AssertProblemAsync(422, ProblemCodes.CredentialsRefused);
+        }
+
+        await SendAsync("accounts", request with { Password = RigBrowser.Password }, contract.AccountLinkRequest, contract.AccountListResponse);
+        try
+        {
+            var draft = await SendAsync("drafts", new("new", AccountId: request.Id), contract.DraftSeed, contract.Draft);
+            Assert.Equal("alias@rig.test", draft.From.Address);
+            using (var saved = await browser.PutAsJsonAsync($"api/v1/drafts/{draft.Id}", new(draft.From, [new(null, "plain@rig.test")], [], [], subject, "<p>Hello</p>"), contract.DraftContent, _token))
+            {
+                draft = (await saved.Content.ReadFromJsonAsync(contract.Draft, _token))!;
+            }
+
+            await SendAsync($"drafts/{draft.Id}/actions/send", new(draft.Etag, 0), contract.SendRequest, contract.OutboxItem);
+            Assert.Equal("alias@rig.test", (await FindAsync("inbox", isAdded: false)).From?.Address);
+            Assert.Equal(request.Id, (await FindAsync("sent", isAdded: true)).AccountId);
+            using var rules = await browser.GetAsync($"api/v1/accounts/{request.Id}/rules", _token);
+            Assert.Equal(HttpStatusCode.OK, rules.StatusCode);
+        }
+        finally
+        {
+            foreach (var (role, isAdded) in new[] { ("inbox", false), ("sent", true) })
+            {
+                var message = await FindAsync(role, isAdded);
+                await SendAsync("messages/batch", new(new(MessageIds: [message.Id], SourceFolderId: message.FolderId), new("delete", IsPermanent: true)), contract.MessageBatchRequest, contract.MessageBatchResponse);
+            }
+
+            (await browser.DeleteAsync($"api/v1/accounts/{request.Id}", _token)).Dispose();
+        }
+
+        async Task<MessageSummary> FindAsync(string role, bool isAdded)
+        {
+            for (var attempt = 0; attempt < 150; attempt++)
+            {
+                var folder = (await browser.GetFromJsonAsync("api/v1/folders", contract.FolderListResponse, _token))!.Items.FirstOrDefault(folder => folder.Role == role && !folder.IsShared && folder.AccountId == request.Id == isAdded);
+                if (folder is not null && (await SendAsync("messages/query", new(new([folder.Id]), new(Subject: subject)), contract.MessageQuery, contract.MessageWindow)).Items is [var row, ..])
+                {
+                    return row.Message;
+                }
+
+                await Task.Delay(400, _token);
+            }
+
+            throw new TimeoutException($"There is no message in {role}.");
+        }
+
+        async Task<TAnswer> SendAsync<TRequest, TAnswer>(string path, TRequest body, JsonTypeInfo<TRequest> requestType, JsonTypeInfo<TAnswer> answerType)
+        {
+            using var response = await browser.PostAsJsonAsync($"api/v1/{path}", body, requestType, _token);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+            return (await response.Content.ReadFromJsonAsync(answerType, _token))!;
+        }
     }
 
     [Fact]
