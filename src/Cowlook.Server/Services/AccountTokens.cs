@@ -45,6 +45,8 @@ internal sealed class AccountTokens(IOAuthClient provider, IServiceScopeFactory 
 
             if (!holder.Tokens.TryGetValue(use, out var token) || token.ExpiresAt - Margin <= clock.GetUtcNow())
             {
+                // One that was good until its end has worked, so earlier refusals do not count any more.
+                holder.Refusals = token is not null && use == CredentialUse.Mail ? 0 : holder.Refusals;
                 if (await RenewAsync(account, stored, use) is not { } grant)
                 {
                     return null;

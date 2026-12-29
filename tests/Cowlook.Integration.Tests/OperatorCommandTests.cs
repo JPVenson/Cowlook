@@ -35,7 +35,7 @@ public sealed class OperatorCommandTests(CowlookServer server)
         var (checkCode, connections) = await cowlook.RunAsync("check-config", "--probe");
         Assert.True(checkCode == 0, connections);
         Assert.Matches(@"ok +database +PostgreSQL, schema \d+_\w+\n", connections);
-        Assert.EndsWith("Result: all 8 work.\n", connections, StringComparison.Ordinal);
+        Assert.EndsWith("Result: all 9 work.\n", connections, StringComparison.Ordinal);
         Assert.Equal((69, true), (await cowlook.RunAsync("app-password", "sweep")) is var (sweepCode, answer) ? (sweepCode, answer.Contains("No broker", StringComparison.Ordinal)) : default);
         Assert.Equal((69, true), (await cowlook.RunAsync("status")) is var (code, text) ? (code, text.Contains("No server", StringComparison.Ordinal)) : default);
         Assert.Equal(1, (await cowlook.RunAsync("healthcheck")).ExitCode);

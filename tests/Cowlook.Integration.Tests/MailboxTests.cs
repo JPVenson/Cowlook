@@ -183,6 +183,9 @@ public sealed class MailboxTests(CowlookServer server)
         await worker.RunAsync(_token);
         Assert.Equal(["Later"], await SubjectsAsync(waiting));
         clock.Advance(TimeSpan.FromHours(3));
+
+        // Three hours without a sign of life, and the engine lets go of the mailbox in the middle of this.
+        host.Services.GetRequiredService<IMailboxEngine>().NotePresence(user.Scope);
         await worker.RunAsync(_token);
         await user.SynchronizeAsync(host);
         Assert.Empty(await SubjectsAsync(waiting));
