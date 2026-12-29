@@ -153,6 +153,9 @@ and merged into `main` on 2026-12-28, as 31 commits from 6b77a46 to f908cf4.
 | 142 | WP-204 | Do search folders show how many messages are unread? | No. That would take one search for each of them with every new message | Counting them in the background |
 | 143 | WP-504 | Do meetings with attendees move to another mailbox? | No. The one server would cancel them and the other would invite again | Moving them and suppressing the messages, which SOGo offers no reliable way for |
 | 144 | WP-504 | What about an entry that moves to another account? | It gets a new id, which the client names, so a request can be repeated. The original goes only if nobody has changed it meanwhile | The same id in both accounts, which could meet a synchronisation of the other account half-way |
+| 145 | WP-223 | How can `docker run … setup` write files and check, although the image has no shell? | As a verb of the program, with the files of `deploy/` built in. So the image alone is enough for an installation | A second image with a shell, or a script that is fetched |
+| 146 | WP-223 | Does the set-up start the containers too? | No. That needs the Docker socket, and whoever has it is root on the host. It ends with the command to type | Mounting the socket |
+| 147 | WP-223 | What becomes of `setup.sh`? | It stays, because it sees free networks and ports and starts cowlook itself. A test keeps the results of both the same | Removing it, so that there is only one way |
 
 ## Where the build contradicts the decision log
 

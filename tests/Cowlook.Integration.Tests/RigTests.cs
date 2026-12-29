@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -13,6 +14,7 @@ using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services;
+using Cowlook.Server.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -69,6 +71,45 @@ public sealed class RigTests(CowlookServer server)
         Assert.True(code == 0, output);
         Assert.Matches(@"^1 app passwords removed, \d+ mailboxes looked at\.", output);
         Assert.Equal(others, await rig.ListAppPasswordsAsync("plain@rig.test"));
+    }
+
+    /// <summary>The verb <c>setup</c> with the network it finds here. scripts/install-test.sh tries it in its container.</summary>
+    [Fact, UnsupportedOSPlatform("windows")]
+    public async Task The_set_up_finds_mailcow_and_ends_when_every_connection_works()
+    {
+        await using var rig = await RigInstallation.StartAsync(server);
+        var client = (await rig.CallAsync("get/oauth2-client/all"))!.AsArray()[^1]!;
+        var root = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, $"setup-{Guid.NewGuid():N}")).FullName;
+        try
+        {
+            var address = (await Dns.GetHostAddressesAsync(RigInstallation.Mailcow.Host, _token))[0];
+            var place = await MailcowFinder.LocateAsync(RigInstallation.Mailcow.Host, address);
+            Assert.Equal((true, true, $"{address}"), (place.IsHere, place.ServesPages, place.Address));
+            Assert.False((await MailcowFinder.LocateAsync("mail.example.test", address)).IsHere);
+
+            // First nobody trusts the authority of the test server, and the key is wrong.
+            string[] answers = [RigInstallation.Mailcow.Host, "webmail.rig.test", "Rig", "own", "cowlook", "no", "yes", "yes", (string)client["client_id"]!, (string)client["client_secret"]!, "not-a-key", "", "k", "rig-rig-rig-rig-rig"];
+            using var input = new MemoryStream(Encoding.UTF8.GetBytes(string.Join('\n', answers) + "\n"));
+            using var output = new StringWriter();
+            var files = new SetupFiles(root, installedAt: root);
+            var checks = 0;
+            var setup = new SetupCommand(files, new(input, output, isTyped: false, _ => null), _ => Task.FromResult(place), (_, _) => true, () =>
+            {
+                if (++checks == 1)
+                {
+                    File.Copy(RigInstallation.TrustAnchor, Path.Combine(root, SetupFiles.Authority));
+                }
+
+                return SetupCheck.RunAsync(files, output);
+            }, address, null, null);
+            Assert.True(await setup.RunToEndAsync() == 0, $"{output}");
+            Assert.Equal(3, checks);
+            Assert.Matches("PRB512 imap[^~]*config/ca.pem is there[^~]*PRB520 mailcow API[^~]*Result: all 6 work", $"{output}");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     /// <summary>With the password of the mailbox and through the ports for mail programs, as at any provider.</summary>

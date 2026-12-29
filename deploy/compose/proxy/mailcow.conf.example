@@ -1,4 +1,4 @@
-# cowlook behind mailcow's nginx. setup.sh makes proxy/cowlook.conf out of it.
+# cowlook behind mailcow's nginx. The set-up makes proxy/cowlook.conf out of it.
 server {
     include /etc/nginx/conf.d/listen_plain.active;       # written by mailcow at every start
     include /etc/nginx/conf.d/listen_ssl.active;

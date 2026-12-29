@@ -12,14 +12,23 @@ For administrators of a mailcow server. Read section 1 before the installation, 
 
 **Steps**
 
-1. Unpack `cowlook-<version>.tar.gz` in `/opt`, so that the files lie in `/opt/cowlook`.
-2. Run `./setup.sh` there. It asks for the names, finds mailcow and free networks, and writes the files.
-3. It then tells you what to enter in mailcow's administration: an OAuth2 app and a read-write API key. Paste the client ID, the client secret and the key when it asks. Secrets are not shown and never appear in a command line.
-4. It checks every connection and says what is wrong and where. Correct it, press Enter, and it checks again. When all is well it starts cowlook.
-5. Follow what it prints about your reverse proxy. The finished server block is in `proxy/cowlook.conf`.
+1. Run the set-up of the image. It asks for the names, makes keys and passwords, and writes everything into `/opt/cowlook`:
+
+   ```bash
+   docker run --rm -it --user 0 -v /opt/cowlook:/opt/cowlook <image> setup
+   ```
+
+2. It then tells you what to enter in mailcow's administration: an OAuth2 app and a read-write API key. Paste the client ID, the client secret and the key when it asks. Secrets are not shown and never appear in a command line.
+3. It tries every connection and says what is wrong and where. Correct it, press Enter, and it tries again. It ends when everything works.
+4. Start cowlook: `cd /opt/cowlook && docker compose up -d --wait`. If Docker says that a pool overlaps, a network is taken: change it in `.env`, and the first one in `TrustedProxies` of `config/cowlook.json` too.
+5. Follow what the set-up has printed about your reverse proxy. The finished server block is in `proxy/cowlook.conf`.
 6. Open cowlook **in a private window** and sign in **with a mailbox**. You are still signed in at mailcow as administrator, and an administrator has no mailbox.
 
-You can run `./setup.sh` again at any time. It keeps every setting and secret and goes on with what is missing.
+You can run the set-up again at any time. It keeps every setting and secret, goes on with what is missing, and checks every connection.
+
+**Another way:** a release also has `cowlook-<version>.tar.gz`. Unpacked in `/opt`, its `./setup.sh` asks the same on the host itself. It also finds free networks and starts cowlook at the end. `./setup.sh --check` only checks.
+
+**If your mailcow has a certificate of an authority of your own**, put the certificate of that authority into `/opt/cowlook/config/ca.pem`; the set-up takes it from there.
 
 **The API key can change everything in mailcow.** mailcow has no key with fewer rights. Use one that nothing else uses, keep its list of allowed addresses short, and never tick "Skip IP check for API". cowlook keeps it in a process of its own that never opens mail.
 
@@ -85,22 +94,22 @@ With `"Graph": { "Calendars": false }` cowlook asks for mail only; leave out `Ca
 ## 4. Updates
 
 - **Corrections** (1.0.3 to 1.0.4): `docker compose pull && docker compose up -d`.
-- **A new minor version** (1.0 to 1.1): read its notes, make a backup, change the tag in `.env`, `docker compose pull`, `./setup.sh --check`, `docker compose up -d`.
+- **A new minor version** (1.0 to 1.1): read its notes, make a backup, change the tag in `.env`, `docker compose pull`, run the set-up of the new image, `docker compose up -d`. If the set-up says that there is a `compose.yaml.new`, compare it with your `compose.yaml` first.
 - cowlook looks once a day whether there is a newer version, and says so in `status` and the log. It never updates itself.
-- **After every update of mailcow** run `./setup.sh --check`.
+- **After every update of mailcow** run the set-up again. It changes nothing and tries every connection.
 
 There is no way back to an older version once the database has changed, except through the backup.
 
 ## 5. When something is wrong
 
-Begin with `status`, then `./setup.sh --check`, and for one person `diagnose <address>`.
+Begin with `status`, then run the set-up again, and for one person `diagnose <address>`.
 
 | What people see | What it usually is |
 |---|---|
 | Error 502 | cowlook does not run, or the proxy does not reach it. `docker compose ps`, then `docker compose logs cowlook` |
 | mailcow says "Please login as mailbox owner" | They are signed in at mailcow as administrator. Use a private window |
-| mailcow shows an error instead of the question whether to allow cowlook | The redirect address in the OAuth2 app differs from the one `setup.sh` shows. Every character counts |
-| Nobody can sign in, others keep working | The API key was deleted or its address list does not fit. `setup.sh --check` prints the address mailcow saw |
+| mailcow shows an error instead of the question whether to allow cowlook | The redirect address in the OAuth2 app differs from the one the set-up shows. Every character counts |
+| Nobody can sign in, others keep working | The API key was deleted or its address list does not fit. The set-up prints the address mailcow saw when you run it again |
 | Somebody was signed out | Their password was changed, or the app password was deleted in mailcow |
 | New mail shows only after a reload | The proxy holds back the event stream: switch its buffering off |
 | Mail shows up two minutes late for some, and `status` says that all connections were taken | More people than `Imap:MaxConnections` allows. Raise it, and Dovecot's limit with it |

@@ -613,6 +613,7 @@ Processes: `serve` (default) runs the server, `broker` the broker. The other ver
 
 | Verb | Service | Purpose |
 |---|---|---|
+| `setup` | a container of its own | **Today.** Makes keys and files of an installation, asks, and ends when every connection works (02, 3.9). Exit code 0, 69 if somebody stopped before that, 64 if it was started without a directory |
 | `check-config` | both | 6.3 |
 | `status` | server | What the public status hides: broker, mailcow, free space, connections, waiting sends, back-fill, age of the last dump, newer version |
 | `diagnose <address>` | server | One mailbox: grant, sessions, account state, last error per protocol, outbox, capabilities; no mail content. The first thing to ask for when somebody reports a problem. |
@@ -741,7 +742,7 @@ Procedure:
 
 1. Read the release notes when the minor version changes.
 2. Run a backup now (7.7).
-3. `docker compose pull`, then `setup.sh --check` with the new image; resolve its findings.
+3. `docker compose pull`, then `setup.sh --check`, or the verb `setup` of the new image (02, 3.9); resolve its findings.
 4. `docker compose up -d`. Migration progress is logged and readiness turns positive at the end; the proxy answers 502 meanwhile.
 5. Verify: the summary, `status`, one sign-in.
 

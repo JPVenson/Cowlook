@@ -9,10 +9,16 @@ using Cowlook.Server.Http;
 using Cowlook.Server.Logging;
 using Cowlook.Server.Management;
 using Cowlook.Server.Services.Operations;
+using Cowlook.Server.Setup;
 
 if (OperatorCommand.TryParse(args, out var command) && command is not null)
 {
     return await new ManagementClient(StartupArguments.FindRootDirectory(), Console.Out, Console.Error).RunAsync(command);
+}
+
+if (args is ["setup"] && !OperatingSystem.IsWindows())
+{
+    return await SetupCommand.RunAsync();
 }
 
 if (StartupArguments.Parse(args) is not { } arguments)

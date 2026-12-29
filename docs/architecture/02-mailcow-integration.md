@@ -313,6 +313,26 @@ What stays: mail, calendars and contacts, which were never moved, and the Sieve 
 
 `setup.sh --check` runs only step 5, for example after an update of mailcow.
 
+### 3.9 The set-up inside the image (**today**)
+
+`docker run --rm -it --user 0 -v /opt/cowlook:/opt/cowlook <image> setup` does the same with nothing but the image. The files of `deploy/compose` and `deploy/backup` are part of the program, which writes them into the mounted directory; `scripts/install-test.sh` compares the result with that of `setup.sh`, owners included.
+
+| Step | What it does |
+|---|---|
+| 1 Prepare | Directories with their owners, the password of the database, the token between server and broker. Nothing that is there is replaced. A changed `compose.yaml` stays, and the one of this version is written as `compose.yaml.new` |
+| 2 Ask | The questions of `setup.sh`. Where mailcow is it finds out by itself: if the ports 443 and 993 of the host show a certificate for mailcow's name, it is this host. If both show the same certificate it proposes mailcow's nginx as the proxy |
+| 3 Show | What to create in mailcow, then client ID, client secret and API key; the last two are not shown |
+| 4 Check | The probes of `check-config --probe` for server and broker, each with its own secrets only. After a failure it says what to do and takes another client, another key, or all answers again. A certificate of an authority of one's own is taken from `config/ca.pem` |
+| 5 End | With exit code 0 only when everything works. It prints `docker compose up` and what the reverse proxy needs |
+
+1. **It starts no containers and wants no Docker socket**, because whoever has that is root on the host. So it does not see the networks and ports of the host: it takes 172.30.0.0/24 and 172.30.1.0/24, others with `COWLOOK_SUBNET` and `BROKER_SUBNET`, and Docker says at the start if one of them is taken. `setup.sh` runs on the host, finds free ones and starts cowlook as well.
+2. Root is needed inside the container to give files to the users of the other containers, and to write mailcow's address into its own `/etc/hosts`, so that the check takes the way the services will take (`extra_hosts`). Without `--user 0` or without a directory it says how to start it.
+3. The check calls mailcow's API from this container. Behind a proxy of one's own on the same host mailcow sees its address and not that of the broker, so the allow-list needs both for the moment; the text says so.
+4. Database and broker are not checked, because they do not run yet.
+5. Started again it asks for nothing that is there and checks again, for example after an update of mailcow. Without a terminal the answers come from the variables of `setup.sh`, and the two secrets of mailcow from their files.
+
+Tried in a terminal against the test mailcow with a certificate nobody trusts, a wrong key and their correction; the installation it wrote was started and led to mailcow's sign-in.
+
 ## 4. Entry points and navigation
 
 ### 4.1 How users reach cowlook

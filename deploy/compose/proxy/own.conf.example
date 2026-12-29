@@ -1,4 +1,4 @@
-# cowlook behind nginx on this host. setup.sh makes proxy/cowlook.conf out of it. Change the paths of the certificate.
+# cowlook behind nginx on this host. The set-up makes proxy/cowlook.conf out of it. Change the paths of the certificate.
 server {
     listen 80;
     listen [::]:80;

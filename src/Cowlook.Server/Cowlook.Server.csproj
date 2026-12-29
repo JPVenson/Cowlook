@@ -18,6 +18,11 @@
   <ItemGroup Condition="'$(CowlookImage)' != ''">
     <AssemblyMetadata Include="Image" Value="$(CowlookImage)" />
   </ItemGroup>
+  <!-- What the verb "setup" writes. The image alone is enough for an installation. -->
+  <ItemGroup>
+    <EmbeddedResource Include="../../deploy/compose/**/*" Exclude="../../deploy/compose/setup.sh" LogicalName="setup/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" Visible="false" />
+    <EmbeddedResource Include="../../deploy/backup/*" LogicalName="setup/bin/%(Filename)%(Extension)" Visible="false" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />

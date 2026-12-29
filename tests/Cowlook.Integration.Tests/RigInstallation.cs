@@ -14,7 +14,7 @@ namespace Cowlook.Integration.Tests;
 internal sealed class RigInstallation : IAsyncDisposable
 {
     public static readonly Uri Mailcow = new("https://mail.rig.test/");
-    private const string TrustAnchor = "/mnt/mailcow-rig/opt/rig-ca/ca.pem";
+    public const string TrustAnchor = "/mnt/mailcow-rig/opt/rig-ca/ca.pem";
     private const string Token = "a-token-between-server-and-broker-only";
 
     private readonly string _label = $"rig-{Guid.NewGuid():N}";

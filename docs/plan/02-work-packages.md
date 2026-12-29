@@ -97,6 +97,7 @@ with real mail, and nothing was measured on the reference devices.
 | WP-602, WP-603, WP-604 | done except | Mailboxes of Outlook.com beside the own one: consent, tokens, mail through IMAP and SMTP, calendars through Microsoft Graph (13, section 0). Tried against stand-ins only. Missing: a try with a real account (WP-601), rules, automatic replies, contacts, Microsoft To Do, signing in to cowlook with it. |
 | WP-221 | done except | Library for S/MIME and OpenPGP, tried in both directions with `gpg` and `openssl`; own keys under a passphrase; keys of other people by file, from a message and from the directory of a domain; checking, decrypting (U2, 9.11), signing and encrypting (U3, 10.5), also for attached messages. Missing: a certificate of a real authority, a key directory in the Internet, a message to and from Outlook and Thunderbird. |
 | WP-222 | done (2026-12-29) | mailcow's quarantine in the settings, not in the first plan (02, 5.5; U4, 12.6): list, preview as text, release and deletion, for the own mailbox and only if the operator allows it. Tried on mailcow. |
+| WP-223 | done (2026-12-29) | `docker run … setup`: keys, questions, files and connection check out of the image alone (owner, 2026-12-29; 02, 3.9). Tried in a terminal against mailcow. |
 
 ### Layering pass, 2026-12-27
 
@@ -185,6 +186,7 @@ string. Values that contain a secret are now concealed everywhere.
 | WP-220 | Comfort beyond the plan: categories, snooze, sweep, blocking, templates | M | 203, 304 | U2, 8.15 | - | Labels and snoozed messages look right in another program |
 | WP-221 | Signed and encrypted mail with S/MIME and OpenPGP: read, then write (owner, 2026-12-28) | L | 205, 210 | U2, 9.11 | - | A message of `gpg` and one of `openssl` open; one of cowlook opens in both |
 | WP-222 | mailcow's quarantine in the settings (**today** built, 02, 5.5) | S | 207 | 02, U4 | REQ-UI-04 | Nobody can see, release or delete a message of somebody else |
+| WP-223 | Set-up inside the image: `docker run … setup` (owner, 2026-12-29; **today** built, 02, 3.9) | M | 002, 216 | 02, 12 | REQ-DEP-01 | It ends only when every connection works, and what it wrote starts |
 
 ## M3 Rules: delivery R1.1
 

@@ -42,6 +42,25 @@ before=$(digest)
 sudo ./setup.sh < /dev/null > /dev/null
 [[ $(digest) == "$before" ]] || { echo 'A second set-up changed something.' >&2; exit 1; }
 
+# The image alone makes the same installation, with the same owners. It has no shell, so this is the program itself.
+image=$(sed -n 's/^COWLOOK_IMAGE=//p' .env)
+other=$root/by-image
+mkdir "$other"
+status=0
+output=$(sudo docker run --rm "$image" setup 2>&1) || status=$?
+[[ $status == 64 && $output == *"--volume /opt/cowlook:/opt/cowlook $image setup"* ]] || { echo "Without a directory it said ($status): $output"; exit 1; } >&2
+answers=(mail.cowlook.invalid '' 'Say "hi" \ & more' host-gateway own no '' yes a-client-id a-secret-of-enough-length a-key-of-enough-length s)
+status=0
+output=$(printf '%s\n' "${answers[@]}" | sudo docker run --rm --interactive --user 0 --volume "$other:/opt/cowlook" \
+    --env "COWLOOK_SUBNET=$(sed -n 's/^COWLOOK_SUBNET=//p' .env)" --env "BROKER_SUBNET=$(sed -n 's/^BROKER_SUBNET=//p' .env)" "$image" setup) || status=$?
+[[ $status == 69 && $output == *'https://webmail.cowlook.invalid/auth/oauth/mailcow/callback'* && $output == *'PRB51'* && $output == *'Stopped.'* ]] \
+    || { echo "The set-up of the image went wrong ($status):"; echo "$output"; exit 1; } >&2
+for name in .env config/cowlook.json compose.yaml bin init proxy/cowlook.conf secrets/broker/mailcow-oauth.secret secrets/broker/mailcow-api.key; do
+    sudo diff --recursive "$name" "$other/$name"
+done
+owners() { sudo sh -c "cd '$1' && stat --format '%u:%g %a %n' backup broker config config/cowlook.json data keys secrets secrets/* secrets/*/*"; }
+diff <(owners "$PWD") <(owners "$other")
+
 # It is healthy only with a first backup.
 compose up --detach --wait --wait-timeout 120
 compose exec -T cowlook-db psql -U postgres -d cowlook -qc "INSERT INTO audit.event (at, name) VALUES (now(), 'install.test')"

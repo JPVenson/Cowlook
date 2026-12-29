@@ -13,6 +13,7 @@ internal sealed record StartupArguments(
 {
     public const string Usage = $"""
         Usage: Cowlook.Server [serve] [--config <file>]
+               Cowlook.Server setup
                Cowlook.Server broker [--config <file>]
                Cowlook.Server check-config [--config <file>] [--broker] [--probe] [--print] [--strict]
                Cowlook.Server migrate [--config <file>] [--status]

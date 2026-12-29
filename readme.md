@@ -21,7 +21,26 @@ dotnet restore Cowlook.slnx --locked-mode
 COWLOOK_TEST_PLATFORMS=linux/amd64 scripts/release.sh 0.1.0 registry.example.org/cowlook
 ```
 
-**2. Create `/opt/cowlook/compose.yaml`:**
+**2. Set it up.** You need root on a host with Docker Compose, a DNS name for cowlook, and an administrator of mailcow.
+
+```bash
+docker run --rm -it --user 0 -v /opt/cowlook:/opt/cowlook registry.example.org/cowlook:0.1 setup
+```
+
+It makes the keys and passwords, asks for the names, says what to create in mailcow's administration, and writes everything to `/opt/cowlook`, `compose.yaml` included. Then it tries every connection, helps to correct what is wrong, and ends when all of them work. You can run it again at any time: it keeps what is there and checks again.
+
+**3. Start it:**
+
+```bash
+cd /opt/cowlook && docker compose up -d --wait
+```
+
+**4. Pass `https://webmail.example.org` to port 8480.** The finished nginx block is in `proxy/cowlook.conf`. Open cowlook in a private window and sign in with a mailbox.
+
+<details>
+<summary>By hand, with a small compose file</summary>
+
+**1. Create `/opt/cowlook/compose.yaml`:**
 
 ```yaml
 services:
@@ -64,20 +83,20 @@ networks:
     ipam: { config: [{ subnet: 172.30.0.0/24 }] }      # its gateway is the trusted proxy below
 ```
 
-**3. Create `/opt/cowlook/config/cowlook.json`:**
+**2. Create `/opt/cowlook/config/cowlook.json`:**
 
 ```json
 {
   "Cowlook": {
     "Hosting": { "PublicUrl": "https://webmail.example.org/", "TrustedProxies": [ "172.30.0.1" ] },
     "BackEnds": {
-      "mailcow": { "Type": "mailcow", "Hostname": "mail.example.org", "OAuth2": { "ClientId": "from step 4" } }
+      "mailcow": { "Type": "mailcow", "Hostname": "mail.example.org", "OAuth2": { "ClientId": "from step 3" } }
     }
   }
 }
 ```
 
-**4. In mailcow's administration** create an OAuth2 app with the redirect address `https://webmail.example.org/auth/oauth/mailcow/callback`, and a read-write API key that allows the address of this host. Then, as root in `/opt/cowlook`:
+**3. In mailcow's administration** create an OAuth2 app with the redirect address `https://webmail.example.org/auth/oauth/mailcow/callback`, and a read-write API key that allows the address of this host. Then, as root in `/opt/cowlook`:
 
 ```bash
 mkdir -p secrets/server secrets/broker keys data broker
@@ -89,16 +108,14 @@ chown -R 1654:1654 secrets keys data broker && chmod -R go= secrets keys data br
 chown 999 secrets/server/db.password && chmod g+r secrets/server/db.password      # the database reads it too
 ```
 
-**5. Check and start:**
+**4. Check and start:**
 
 ```bash
 docker compose run --rm cowlook-broker check-config --broker --probe
 docker compose up -d
 ```
 
-Pass `https://webmail.example.org` to port 8480 with [this nginx block](deploy/compose/proxy/own.conf.example), open it in a private window, and sign in with a mailbox.
-
-**Easier, and better for real use:** step 1 also makes `artifacts/release/cowlook-0.1.0.tar.gz`. Unpack it in `/opt` and run `./setup.sh`. It asks for the names, finds mailcow, does steps 2 to 5, and adds daily backups, health checks and separate networks.
+</details>
 
 ## More
 

@@ -1,4 +1,4 @@
-# cowlook beside a mailcow server. "setup.sh" prepares this directory, "docker compose up -d" starts it.
+# cowlook beside a mailcow server. The set-up prepares this directory, "docker compose up -d" starts it.
 name: cowlook
 
 x-common: &common

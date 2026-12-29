@@ -39,7 +39,15 @@ internal static class ConnectionCheck
         return results.All(result => result.Problem is null) ? ExitCodes.Success : ExitCodes.Unavailable;
     }
 
-    internal static void Write(TextWriter output, IReadOnlyCollection<ServiceProbe> results)
+    /// <summary>Only mailcow and the other servers, without what runs beside this process.</summary>
+    public static async Task<IReadOnlyList<ServiceProbe>> ProbeServersAsync(IServiceCollection services)
+    {
+        await using var provider = services.BuildServiceProvider();
+        return [.. (await Task.WhenAll(provider.GetServices<IMailServerProbe>().Select(probe => probe.ProbeAsync(CancellationToken.None)))).SelectMany(results => results)];
+    }
+
+    /// <param name="endsProcess">Whether the exit code follows from it.</param>
+    internal static void Write(TextWriter output, IReadOnlyCollection<ServiceProbe> results, bool endsProcess = true)
     {
         output.WriteLine("Connections:");
         foreach (var result in results.OrderBy(result => result.Problem is null).ThenBy(CodeOf, StringComparer.Ordinal))
@@ -50,7 +58,7 @@ internal static class ConnectionCheck
         }
 
         var failed = results.Count(result => result.Problem is not null);
-        output.WriteLine(failed == 0 ? $"Result: all {results.Count} work." : $"Result: {failed} of {results.Count} do not work (exit code {ExitCodes.Unavailable}).");
+        output.WriteLine(failed == 0 ? $"Result: all {results.Count} work." : $"Result: {failed} of {results.Count} do not work{(endsProcess ? $" (exit code {ExitCodes.Unavailable})" : "")}.");
     }
 
     /// <summary>The id is part of every account, so another one makes everybody a new person.</summary>
