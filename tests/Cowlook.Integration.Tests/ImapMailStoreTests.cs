@@ -122,6 +122,19 @@ public sealed class ImapMailStoreTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_server_that_keeps_every_folder_below_the_inbox_shows_them_and_gets_new_ones_there()
+    {
+        using var modest = new ModestServer(() => Mail.Imap, [.. ModestServer.Usual, "SPECIAL-USE"]) { KeepsAllBelowInbox = true };
+        await using var store = await Mail.ConnectAsync(_me, modest.Endpoint);
+        Assert.Equal("INBOX/Gesendet", await store.CreateFolderAsync(null, "Gesendet", _token));
+        Assert.Equal("INBOX/Gesendet/2025", await store.CreateFolderAsync("INBOX/Gesendet", "2025", _token));
+        await Mail.DeliverAsync(_me, "INBOX", MailServer.Letter("one"));
+        var folders = await store.ListFoldersAsync(_token);
+        Assert.Equal([("INBOX", null), ("INBOX/Gesendet", "INBOX"), ("INBOX/Gesendet/2025", "INBOX/Gesendet")], folders.Select(folder => (folder.Path, folder.ParentPath)).Order());
+        Assert.Equal((FolderRoles.Inbox, 1), folders.Where(folder => folder.Path == "INBOX").Select(folder => (folder.SpecialUse, folder.Total)).Single());
+    }
+
+    [Fact]
     public async Task Many_arrivals_come_in_steps_and_none_is_lost()
     {
         await using var store = await Mail.ConnectAsync(_me);

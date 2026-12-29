@@ -581,8 +581,9 @@ The Inbox is the server's INBOX. For Drafts, Sent, Trash, Junk and Archive the f
 
 MailKit's special-folder helper is not used (D-15).
 
-**Today** rule 3 comes first and the usual names follow, in English and German; rules 1 and 2 are missing. A missing folder is created
-when it is needed for the first time, Junk included.
+**Today** rule 3 comes first and the usual names follow (`UsualFolderNames`): what mail programs and providers call these folders in about 25 languages, compared without case, accents, spaces and hyphens, at the top level first and then
+directly below the inbox. Words that could just as well be a folder of somebody's own, such as "Bin" or "Bulk", are not among them. Of several folders with a usual name the one with the name cowlook would create wins. Rules 1 and 2 are missing. A missing folder is created
+when it is needed for the first time, Junk included, where the server wants folders to be: some servers (Courier, older Cyrus) keep every folder below the inbox and say so in `NAMESPACE`.
 
 ### 8.4 Checkpoint
 

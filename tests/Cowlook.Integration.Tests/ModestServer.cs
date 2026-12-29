@@ -22,6 +22,9 @@ internal sealed class ModestServer : IDisposable
     /// <summary>If it is set, nobody signs in with a password. Whoever has a valid token gets in.</summary>
     public Func<string, string, bool>? TakesToken { get; init; }
 
+    /// <summary>Says that every folder of a person belongs below the inbox, as Courier and older Cyrus servers want it (RFC 2342).</summary>
+    public bool KeepsAllBelowInbox { get; init; }
+
     /// <summary>Addresses for which the server has no time, and says that this will pass (RFC 5530).</summary>
     public ConcurrentDictionary<string, bool> Busy { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -135,6 +138,11 @@ internal sealed class ModestServer : IDisposable
     private byte[] Hide(byte[] line)
     {
         var text = Encoding.Latin1.GetString(line);
+        if (KeepsAllBelowInbox && text.StartsWith("* NAMESPACE ", StringComparison.Ordinal))
+        {
+            return "* NAMESPACE ((\"INBOX/\" \"/\")) NIL NIL\r\n"u8.ToArray();
+        }
+
         if (!text.Contains("CAPABILITY ", StringComparison.Ordinal))
         {
             return line;

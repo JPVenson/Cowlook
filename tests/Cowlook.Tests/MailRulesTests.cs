@@ -55,6 +55,30 @@ public sealed class MailRulesTests
         Assert.Equal(["inbox", "sent", "trash", null, null, null, null, null], resolved.Select(folder => folder.Role));
     }
 
+    [Fact]
+    public void Servers_that_do_not_say_what_a_folder_is_for_are_understood_by_its_name()
+    {
+        // As a mailbox looks that several programs have used, in the language of each. The first of two names for the same is not chosen by chance.
+        Assert.Equal(["Gesendete Objekte sent", "Brouillons drafts", "Corbeille trash", "Courrier indesirable junk", "ARCHIVES archive"],
+            RolesOf(Folder("Envoyés"), Folder("Gesendete Objekte"), Folder("Brouillons"), Folder("Corbeille"), Folder("Courrier indesirable"), Folder("ARCHIVES"), Folder("Rechnungen")));
+        Assert.Equal(["Отправленные sent", "Корзина trash", "迷惑メール junk"], RolesOf(Folder("Отправленные"), Folder("Корзина"), Folder("迷惑メール"), Folder("Kunden/Kopie robocze", parent: "Kunden")));
+
+        // Some servers keep everything below the inbox. A folder further down belongs to the person.
+        Assert.Equal(["INBOX/Sent sent", "INBOX/Papierkorb trash"],
+            RolesOf(Folder("INBOX/Sent", parent: "INBOX"), Folder("INBOX/Papierkorb", parent: "INBOX"), Folder("INBOX/Projekt/Archiv", parent: "INBOX/Projekt")));
+        Assert.Equal(["Gelöscht trash"], RolesOf(Folder("INBOX/Trash", parent: "INBOX"), Folder("Gelöscht")));
+
+        // What the server says counts more than any name, and the name of the folder cowlook creates more than the others.
+        Assert.Equal(["Ablage trash"], RolesOf(Folder("Trash"), Folder("Ablage", FolderRoles.Trash)));
+        Assert.Equal(["Trash trash"], RolesOf(Folder("Papierkorb"), Folder("Trash")));
+
+        static IEnumerable<string> RolesOf(params RemoteFolder[] folders)
+        {
+            var roles = FolderRoleResolver.Resolve([Folder("INBOX", FolderRoles.Inbox), .. folders]).ToDictionary(folder => folder.Path, folder => folder.Role);
+            return folders.Where(folder => roles[folder.Path] is not null).Select(folder => $"{folder.Path} {roles[folder.Path]}");
+        }
+    }
+
     private static MessagePlaceDto Place(string at, bool isPinned = false) => new(new(Guid.NewGuid()), new(Guid.NewGuid()), new(Guid.NewGuid()), DateTimeOffset.Parse(at, CultureInfo.InvariantCulture), isPinned);
 
     private static RemoteFolder Folder(string path, string? specialUse = null, string? parent = null, bool isShared = false) =>

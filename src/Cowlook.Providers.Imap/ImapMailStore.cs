@@ -127,6 +127,13 @@ internal sealed partial class ImapMailStore(ServerConnectors connectors, IProtoc
             }
         }
 
+        if (_client.Inbox is { } inbox && result.All(known => known.Path != inbox.FullName))
+        {
+            // Where every folder belongs below the inbox, the list has what is below it and not the inbox itself.
+            await inbox.StatusAsync(items, CancellationToken.None);
+            result.Insert(0, ToFolder(inbox, isShared: false));
+        }
+
         return (IReadOnlyList<RemoteFolder>)result;
     });
 
