@@ -78,6 +78,11 @@ internal sealed record SettingDefinition(string Key, string Default, Func<JsonEl
         value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 and <= 64 } id
             && (id == "auto" || (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) && zone.HasIanaId)) ? id : null);
 
+    /// <summary>An address of the web, or an empty text for none.</summary>
+    public static SettingDefinition WebAddress(string key) => new(key, "", value =>
+        value.ValueKind == JsonValueKind.String && value.GetString()?.Trim() is { Length: <= 500 } text
+            && (text.Length == 0 || (Uri.TryCreate(text, UriKind.Absolute, out var address) && address.Scheme is "https" or "http" && address.Host.Length != 0)) ? text : null);
+
     /// <summary>Some of the choices, kept in their order and separated by commas.</summary>
     public static SettingDefinition Part(string key, IReadOnlyList<string> choices, IReadOnlyList<string> fallback, int minimum = 0) => new(key, string.Join(',', fallback), value =>
     {

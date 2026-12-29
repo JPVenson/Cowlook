@@ -174,6 +174,47 @@ public sealed class EventEditTests
     }
 
     [Fact]
+    public void An_online_meeting_is_the_place_as_long_as_there_is_no_other()
+    {
+        var address = MeetingAddress.Create("https://meet.example.org/{id}", null)!;
+        Assert.Matches("^https://meet\\.example\\.org/[a-z2-9]{20}$", address);
+        Assert.NotEqual(address, MeetingAddress.Create("https://meet.example.org/{id}", null));
+        Assert.Equal("https://meet.example.net/room", MeetingAddress.Create("", "https://meet.example.net/room"));
+        Assert.Null(MeetingAddress.Create("", null));
+
+        var edit = EventEdit.Create(CalendarId, new(2026, 12, 14, 9, 0, 0), new(2026, 12, 14, 9, 30, 0), false, Zone, 15);
+        edit.SetMeeting(address);
+        Assert.Equal((address, address), (edit.Location, edit.ToDraft().JoinUrl));
+        edit.SetMeeting(null);
+        Assert.Equal(("", null), (edit.Location, edit.ToDraft().JoinUrl));
+        edit.Location = "Room 1";
+        edit.SetMeeting(address);
+        Assert.Equal("Room 1", edit.Location);
+    }
+
+    [Fact]
+    public void Links_and_categories_are_sent_only_when_they_change()
+    {
+        var detail = Detail(Event("2026-12-14T09:00", "2026-12-14T10:00") with { Categories = ["Travel"], JoinUrl = "https://meet.example.org/a" }) with
+        {
+            Attachments = [new("Plan", null, "https://example.org/plan", null), new("notes.txt", "text/plain", null, 5, "f1")]
+        };
+        var edit = EventEdit.Open(detail, "all", Zone, 15);
+        Assert.Equal(new(), edit.ToPatch());
+        Assert.Equal(("https://example.org/plan", "f1"), (Assert.Single(edit.Links).Address, Assert.Single(edit.Files).FileId));
+        edit.Links = [];
+        edit.Categories = ["Travel", "Important"];
+        edit.SetMeeting(null);
+        var patch = edit.ToPatch();
+        Assert.Equal((0, 2, ""), (patch.Links!.Count, patch.Categories!.Count, patch.JoinUrl));
+        Assert.True(edit.CollidesWith(detail with { Summary = detail.Summary with { Categories = [] } }));
+        Assert.False(edit.CollidesWith(detail with { Summary = detail.Summary with { Title = "Other" } }));
+
+        var copy = EventEdit.Duplicate(detail, CalendarId, keepsPeople: false, Zone, 15).ToDraft();
+        Assert.Equal(("Travel", "https://meet.example.org/a", "Plan"), (Assert.Single(copy.Categories!), copy.JoinUrl, Assert.Single(copy.Links!).Name));
+    }
+
+    [Fact]
     public void Addresses_of_the_calendar_can_be_read_back()
     {
         Assert.Equal("calendar/workweek/2026-12-14", CalendarAddress.Of(CalendarView.WorkWeek, new(2026, 12, 14)));

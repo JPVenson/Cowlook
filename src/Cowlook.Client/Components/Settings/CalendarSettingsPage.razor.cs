@@ -13,6 +13,7 @@ public sealed partial class CalendarSettingsPage
     private static readonly int[] Scales = [60, 30, 15];
 
     [Inject] private ISettingsService Settings { get; set; } = default!;
+    [Inject] private ISessionService Session { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter] public EventCallback Changed { get; set; }
 

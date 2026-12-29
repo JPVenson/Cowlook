@@ -29,6 +29,10 @@ public sealed class EventEdit
         Description = original?.Description ?? "";
         IsPrivate = original?.Summary.Classification is "private" or "confidential";
         Recurrence = original?.Recurrence;
+        Categories = original?.Summary.Categories ?? [];
+        JoinUrl = original?.Summary.JoinUrl;
+        Links = LinksOf(original);
+        Files = [.. original?.Attachments.Where(file => file.Link is null) ?? []];
         Required = People("required");
         Optional = People("optional");
         (_zoneBefore, _before, _reminderBefore, _mailBefore) = (zone, moment, Reminder, MailReminder);
@@ -84,6 +88,16 @@ public sealed class EventEdit
     /// <summary>What another program made and the form cannot show. It stays.</summary>
     public IReadOnlyList<ReminderSummary> OtherReminders => [.. _original?.Reminders.Where(reminder => reminder != Shown(Display) && reminder != Shown(Mail)) ?? []];
     public bool IsPrivate { get; set; }
+
+    /// <summary>Names, because calendars know no others.</summary>
+    public IReadOnlyList<string> Categories { get; set; }
+
+    /// <summary>Where people meet online.</summary>
+    public string? JoinUrl { get; private set; }
+    public IReadOnlyList<EventLink> Links { get; set; }
+
+    /// <summary>Files inside of the event. Another program has put them there, and they stay.</summary>
+    public IReadOnlyList<EventAttachment> Files { get; private init; }
     public Recurrence? Recurrence { get; set; }
     public IReadOnlyList<MailAddress> Required { get; set; }
     public IReadOnlyList<MailAddress> Optional { get; set; }
@@ -95,7 +109,7 @@ public sealed class EventEdit
     public bool IsValid => IsEndValid && (Recurrence?.Until is not { } until || until >= StartDate);
     public bool StopsRepeating => _original?.Recurrence is not null && CanRepeat && Recurrence is null;
     public bool HasChanges => IsNew
-        ? Title.Trim().Length > 0 || Location.Trim().Length > 0 || Description.Trim().Length > 0 || HasAttendees
+        ? JoinUrl is not null || Links.Count > 0 || Title.Trim().Length > 0 || Location.Trim().Length > 0 || Description.Trim().Length > 0 || HasAttendees
         : ChangesCalendar || ChangesEvent;
 
     /// <summary>Only the time of day is different, so occurrences that were changed can follow.</summary>
@@ -136,6 +150,7 @@ public sealed class EventEdit
         return new(Guid.CreateVersion7(), calendarId, "all", original: null, seen._before, seen.Zone, defaultReminder)
         {
             Title = seen.Title, Location = seen.Location, Description = seen.Description, IsPrivate = seen.IsPrivate, ShowAs = seen.ShowAs, Reminder = seen.Reminder, MailReminder = seen.MailReminder,
+            Categories = seen.Categories, JoinUrl = seen.JoinUrl, Links = seen.Links,
             Required = keepsPeople ? seen.Required : [], Optional = keepsPeople ? seen.Optional : [], _hasOwnShowAs = true, _hasOwnReminder = true
         };
     }
@@ -190,9 +205,17 @@ public sealed class EventEdit
 
     public void SetReminder(int? minutes) => (Reminder, _hasOwnReminder) = (minutes, true);
 
+    /// <summary>The address is the place too, if there is none yet, because many programs show nothing else.</summary>
+    /// <param name="address">Null takes it away.</param>
+    public void SetMeeting(string? address)
+    {
+        Location = address is null ? Location == JoinUrl ? "" : Location : Location.Trim().Length == 0 ? address : Location;
+        JoinUrl = address;
+    }
+
     public EventDraft ToDraft() => new(
         StartTimeOf(), EndTimeOf(), TextOrNull(Title), TextOrNull(Location), TextOrNull(Description), ShowAs, IsPrivate ? "private" : "normal",
-        Reminders: Written() is { Count: > 0 } reminders ? reminders : null, Recurrence: Recurrence, Attendees: HasAttendees ? Attendees() : null);
+        Categories: Categories.Count > 0 ? Categories : null, JoinUrl: JoinUrl, Links: Links.Count > 0 ? Links : null, Reminders: Written() is { Count: > 0 } reminders ? reminders : null, Recurrence: Recurrence, Attendees: HasAttendees ? Attendees() : null);
 
     /// <summary>Only what is different, so that everything another program has changed meanwhile survives.</summary>
     public EventPatch ToPatch()
@@ -209,6 +232,9 @@ public sealed class EventEdit
             Changed(Description, original.Description),
             ShowAs == original.Summary.ShowAs ? null : ShowAs,
             IsPrivate == (original.Summary.Classification is "private" or "confidential") ? null : IsPrivate ? "private" : "normal",
+            Categories: Categories.SequenceEqual(original.Summary.Categories, StringComparer.Ordinal) ? null : Categories,
+            JoinUrl: JoinUrl == original.Summary.JoinUrl ? null : JoinUrl ?? "",
+            Links: Links.SequenceEqual(LinksOf(original)) ? null : Links,
             Reminders: (Reminder, MailReminder) == (_reminderBefore, _mailBefore) ? null : [.. OtherReminders.Select(other => new ReminderDraft(other.Key)), .. Written()],
             Recurrence: !CanRepeat || Recurrence is null || IsSame(Recurrence, original.Recurrence) ? null : Recurrence,
             Attendees: hasOtherPeople ? Attendees() : null);
@@ -227,6 +253,9 @@ public sealed class EventEdit
             || (patch.Description is not null && old.Description != now.Description)
             || (patch.ShowAs is not null && old.Summary.ShowAs != now.Summary.ShowAs)
             || (patch.Classification is not null && old.Summary.Classification != now.Summary.Classification)
+            || (patch.Categories is not null && !old.Summary.Categories.SequenceEqual(now.Summary.Categories, StringComparer.Ordinal))
+            || (patch.JoinUrl is not null && old.Summary.JoinUrl != now.Summary.JoinUrl)
+            || (patch.Links is not null && !LinksOf(old).SequenceEqual(LinksOf(now)))
             || (patch.Reminders is not null && !old.Reminders.SequenceEqual(now.Reminders))
             || (patch.Attendees is not null && !old.Attendees.Select(person => (person.Address, person.Role)).SequenceEqual(now.Attendees.Select(person => (person.Address, person.Role))))
             || ((patch.Recurrence is not null || StopsRepeating) && (old.Recurrence is null ? now.Recurrence is not null : !IsSame(old.Recurrence, now.Recurrence)));
@@ -238,6 +267,8 @@ public sealed class EventEdit
     /// <summary>The two of the form. One that has not changed stays exactly as it is.</summary>
     private IReadOnlyList<ReminderDraft> Written() => [.. new[] { (Action: Display, Now: Reminder, Before: _reminderBefore), (Action: Mail, Now: MailReminder, Before: _mailBefore) }
         .Where(entry => entry.Now is not null).Select(entry => entry.Now == entry.Before && Shown(entry.Action) is { } same ? new ReminderDraft(same.Key) : new ReminderDraft(MinutesBefore: entry.Now, Action: entry.Action))];
+
+    private static IReadOnlyList<EventLink> LinksOf(EventDetail? detail) => [.. detail?.Attachments.Where(file => file.Link is not null).Select(file => new EventLink(file.Link!, file.Name)) ?? []];
 
     private static string? TextOrNull(string text) => text.Trim() is { Length: > 0 } trimmed ? trimmed : null;
 

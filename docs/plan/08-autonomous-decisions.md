@@ -180,6 +180,9 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 169 | WP-411 | How many connections may notices cost? | Mailboxes of people who want them stay connected as long as nobody else needs the connection. Otherwise they are looked at every 15 minutes, like all others | Always connected, which could take the connections from people who are here |
 | 170 | WP-411 | Is there anything without the server? | No. Installed as an application cowlook still loads everything from the server | Keep mail in the browser, which would have to be protected and removed there |
 | 171 | WP-411 | Whose birthdays, and in which language? | Everybody in any address book of the person, each once. The words are in the language in which the calendar was added, because the server writes them | Only the own address book; or a new text with every change of the language |
+| 172 | WP-408 | How does cowlook make online meetings? | It makes an address with a secret name for a server the operator or the person names. That fits Jitsi Meet and similar | An account at a provider, with rights for cowlook there |
+| 173 | WP-408 | Can files be put into an event? | Links can; files inside of an event are shown and saved only. Each of them would be sent to every phone with every change of the event | Files up to some size |
+| 174 | WP-408 | What does forwarding an event send? | A message with the event as a file, without people and personal marks | An invitation in the name of the organiser, as Outlook does; other programs refuse it or answer to the wrong person |
 
 ## Where the build contradicts the decision log
 

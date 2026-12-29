@@ -5,6 +5,7 @@ namespace Cowlook.Contracts;
 /// <param name="WorkDays"><c>monday</c> to <c>sunday</c>, at least one.</param>
 /// <param name="TimeScaleMinutes">60, 30 or 15: how far the lines of a day are apart.</param>
 /// <param name="DefaultReminderMinutes">Of a new event with a time. -1 for none.</param>
+/// <param name="MeetingUrl">Where this person meets others online, or an empty text for what the operator offers. <c>{id}</c> in it stands for a new name each time.</param>
 public sealed record CalendarSettings(
     string FirstDayOfWeek,
     IReadOnlyList<string> WorkDays,
@@ -12,4 +13,5 @@ public sealed record CalendarSettings(
     int TimeScaleMinutes,
     int DefaultReminderMinutes,
     bool ShowDeclined,
-    bool ShowWeekNumbers);
+    bool ShowWeekNumbers,
+    string MeetingUrl = "");

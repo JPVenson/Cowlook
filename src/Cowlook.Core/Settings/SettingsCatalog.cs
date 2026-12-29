@@ -50,6 +50,7 @@ public static class SettingsCatalog
     public const string DefaultReminder = "calendar.defaultReminderMinutes";
     public const string ShowDeclined = "calendar.showDeclined";
     public const string ShowWeekNumbers = "calendar.showWeekNumbers";
+    public const string MeetingUrl = "calendar.meetingUrl";
     public const string ShowsAgenda = "viewState.mail.showsAgenda";
     public const string MoveTargets = "viewState.mail.moveTargets";
     public const string CalendarView = "viewState.calendar.view";
@@ -104,6 +105,7 @@ public static class SettingsCatalog
         SettingDefinition.Integer(DefaultReminder, fallback: 15, minimum: -1, maximum: 10_080),
         SettingDefinition.Boolean(ShowDeclined, fallback: false),
         SettingDefinition.Boolean(ShowWeekNumbers, fallback: false),
+        SettingDefinition.WebAddress(MeetingUrl),
         SettingDefinition.Boolean(ShowsAgenda, fallback: false),
         SettingDefinition.Ids(MoveTargets, maximum: 5),
         SettingDefinition.Choice(CalendarView, "week", "day", "workWeek", "month", "agenda"),

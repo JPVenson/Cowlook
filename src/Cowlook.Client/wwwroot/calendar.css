@@ -367,3 +367,16 @@
     .cl-busy-line b { forced-color-adjust: none; background: CanvasText; }
     .cl-navigator td button[aria-current], .cl-day-number[aria-current], .cl-day-head[aria-current] { outline: 2px solid Highlight; }
 }
+
+/* What belongs to an event: links, files, categories. */
+.cl-event-link { display: flex; align-items: center; gap: 6px; min-block-size: 32px; min-inline-size: 0; }
+.cl-event-link > a { min-inline-size: 0; }
+.cl-event-link small { flex: none; color: var(--cl-muted); }
+.cl-event-new-link { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto; gap: 8px; margin-block: 4px; }
+.cl-event-labels { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-block-size: 32px; }
+.cl-event-label { flex: none; inline-size: 8px; block-size: 8px; margin-block-start: 4px; border-radius: 50%; background: var(--color); box-shadow: 0 0 0 1px var(--cl-surface); }
+.cl-peek-files { display: flex; gap: 12px; margin-block: 10px; }
+.cl-peek-files > .cl-icon { flex: none; margin-block-start: 6px; color: var(--cl-muted); }
+.cl-peek-files > div { flex: 1; min-inline-size: 0; }
+@media (max-width: 639px) { .cl-event-new-link { grid-template-columns: minmax(0, 1fr); } }
+.cl-peek-files .cl-event-link { min-block-size: 28px; }

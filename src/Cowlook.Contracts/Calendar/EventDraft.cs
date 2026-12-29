@@ -6,6 +6,8 @@ namespace Cowlook.Contracts;
 /// <param name="End">Exclusive and of the same kind as the start.</param>
 /// <param name="ShowAs">Null means <c>free</c> for whole days and <c>busy</c> for everything else.</param>
 /// <param name="Attendees">Needs a calendar with <see cref="CalendarSummary.CanInvite"/>. The server sends the invitations.</param>
+/// <param name="JoinUrl">Where people meet online.</param>
+/// <param name="Links">Pages and files on the web. Needs a calendar with <see cref="CalendarSummary.CanLink"/>, as <paramref name="JoinUrl"/> does.</param>
 public sealed record EventDraft(
     [Required] EventTime Start,
     [Required] EventTime End,
@@ -17,4 +19,6 @@ public sealed record EventDraft(
     [ItemCount(50)] IReadOnlyList<string>? Categories = null,
     [ItemCount(20)] IReadOnlyList<ReminderDraft>? Reminders = null,
     Recurrence? Recurrence = null,
-    [ItemCount(500)] IReadOnlyList<AttendeeDraft>? Attendees = null);
+    [ItemCount(500)] IReadOnlyList<AttendeeDraft>? Attendees = null,
+    [StringLength(1000)] string? JoinUrl = null,
+    [ItemCount(20)] IReadOnlyList<EventLink>? Links = null);

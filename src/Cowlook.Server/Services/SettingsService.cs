@@ -82,7 +82,8 @@ internal sealed class SettingsService(
                 int.Parse(Value(SettingsCatalog.TimeScale), CultureInfo.InvariantCulture),
                 int.Parse(Value(SettingsCatalog.DefaultReminder), CultureInfo.InvariantCulture),
                 bool.Parse(Value(SettingsCatalog.ShowDeclined)),
-                bool.Parse(Value(SettingsCatalog.ShowWeekNumbers))),
+                bool.Parse(Value(SettingsCatalog.ShowWeekNumbers)),
+                Value(SettingsCatalog.MeetingUrl)),
             new ViewState(new CalendarViewState(
                 Value(SettingsCatalog.CalendarView), int.Parse(Value(SettingsCatalog.CalendarDayCount), CultureInfo.InvariantCulture),
                 bool.Parse(Value(SettingsCatalog.WebCalendarNoticeSeen)), bool.Parse(Value(SettingsCatalog.CalendarIsSplit))),

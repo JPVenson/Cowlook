@@ -1,9 +1,11 @@
+using System.Text;
 using Cowlook.Contracts;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Providers;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Mail;
 using NodaTime;
 using Model = Cowlook.Core.Calendar;
 
@@ -11,7 +13,7 @@ namespace Cowlook.Server.Services.Groupware;
 
 internal sealed class EventService(
     ICalendarRepository calendars, ICalendarItemRepository items, IGroupwareAccountRepository groupware, IAccountRepository accounts, IGroupwareEngine engine,
-    CalendarObjectWriter writer, CalendarTransfer transfer, ObjectIndexer objects, Model.ICalendarObjectEditor editor, Model.OccurrenceBuilder occurrences, TimeProvider clock) : IEventService
+    CalendarObjectWriter writer, CalendarTransfer transfer, ObjectIndexer objects, Model.ICalendarObjectEditor editor, Model.ICalendarObjectParser parser, Model.OccurrenceBuilder occurrences, TimeProvider clock) : IEventService
 {
     private const int MaxRows = 5_000;
 
@@ -119,6 +121,8 @@ internal sealed class EventService(
                 ShowAs = draft.ShowAs is { } showAs ? GroupwareInput.ToValue<Model.ShowAs>(showAs) : start.Kind == Model.TimeKind.Date ? Model.ShowAs.Free : Model.ShowAs.Busy,
                 Classification = GroupwareInput.ToValue<Model.Classification>(draft.Classification),
                 Categories = draft.Categories ?? [],
+                JoinUrl = GroupwareInput.ToWebAddress(draft.JoinUrl, "/event/joinUrl"),
+                Links = GroupwareInput.ToLinks(draft.Links ?? [], "/event/links"),
                 Reminders = reminders,
                 Recurrence = recurrence,
                 Attendees = attendees,
@@ -248,7 +252,7 @@ internal sealed class EventService(
             content.IsRecurring ? content.Events.Count(other => other.RecurrenceId is not null) + series!.Recurrence!.ExcludedDates.Count : 0,
             !content.Marks.HasFlag(Model.CalendarObjectMarks.HasSeveralRules) && !content.Marks.HasFlag(Model.CalendarObjectMarks.HasSeveralUids),
             content.Marks.HasFlag(Model.CalendarObjectMarks.ZoneFallback),
-            [.. item.Attachments.Select(attachment => new EventAttachment(attachment.FileName, attachment.MediaType, attachment.Uri, attachment.InlineLength))]);
+            [.. item.Attachments.Select(attachment => new EventAttachment(attachment.FileName, attachment.MediaType, attachment.Uri, attachment.InlineLength, attachment.InlineId))]);
     }
 
     private async Task<CurrentState> DescribeCurrentAsync(IServiceProvider services, PrincipalScope scope, CalendarObjectDto current, string? key, DateTimeZone zone)
@@ -376,6 +380,8 @@ internal sealed class EventService(
             ShowAs = set.ShowAs is { } showAs ? GroupwareInput.ToValue<Model.ShowAs>(showAs) : null,
             Classification = set.Classification is { } classification ? GroupwareInput.ToValue<Model.Classification>(classification) : null,
             Categories = set.Categories,
+            JoinUrl = GroupwareInput.ToChange(set.JoinUrl is { Length: > 0 } ? GroupwareInput.ToWebAddress(set.JoinUrl, "/set/joinUrl") : set.JoinUrl),
+            Links = set.Links is { } links ? GroupwareInput.ToLinks(links, "/set/links") : null,
             Reminders = set.Reminders is { } reminders ? GroupwareInput.ToReminders(reminders, Model.ReminderAnchor.Start, "/set/reminders", CanMail(calendar)) : null,
             Recurrence = GroupwareInput.ChangeIf(request.StopRepeating || set.Recurrence is not null,
                 request.StopRepeating || set.Recurrence is not { } recurrence ? null : GroupwareInput.ToRecurrence(recurrence, "/set/recurrence")),
@@ -395,7 +401,7 @@ internal sealed class EventService(
             return;
         }
 
-        var isPrivate = patch is { Times: null, Title: null, Location: null, Description: null, Recurrence: null, Attendees: null, Status: null };
+        var isPrivate = patch is { Times: null, Title: null, Location: null, Description: null, Recurrence: null, Attendees: null, Status: null, JoinUrl: null, Links: null };
         if (!isPrivate || extent == "following")
         {
             throw new GroupwareRefusedException(ProblemCodes.PermissionDenied, "Only the organiser can change this meeting.");
@@ -431,6 +437,25 @@ internal sealed class EventService(
 
     private async Task<CalendarDto> FindCalendarAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
         (await calendars.ListAsync(scope, cancellationToken)).FirstOrDefault(calendar => calendar.Id.Value == id) ?? throw new ResourceNotFoundException("calendar");
+
+    public async Task<MessageFile> OpenFileAsync(PrincipalScope scope, Guid id, string fileId, CancellationToken cancellationToken) =>
+        parser.ReadAttachment((await FindAsync(scope, id, cancellationToken)).Raw, fileId) is { } file
+            ? new(new MemoryStream(file.Content), FileNames.Clean(file.Name ?? "file")) : throw new ResourceNotFoundException("file");
+
+    public async Task<MessageFile> CopyAsync(PrincipalScope scope, Guid id, string? occurrenceKey, CancellationToken cancellationToken)
+    {
+        var item = await FindAsync(scope, id, cancellationToken);
+        var title = objects.Parse(item.Raw).Events.FirstOrDefault()?.Title ?? "";
+        try
+        {
+            var text = editor.CreateCopy(item.Raw, occurrenceKey, new(Instant.FromDateTimeOffset(clock.GetUtcNow()), []));
+            return new(new MemoryStream(Encoding.UTF8.GetBytes(text)), FileNames.Clean($"{(string.IsNullOrWhiteSpace(title) ? "event" : title)}.ics"));
+        }
+        catch (Model.CalendarEditException)
+        {
+            throw new ResourceNotFoundException("occurrence");
+        }
+    }
 
     private async Task<CalendarObjectDto> FindAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
         await items.FindAsync(scope, new(id), cancellationToken) is { IsTask: false } item ? item : throw new ResourceNotFoundException("event");

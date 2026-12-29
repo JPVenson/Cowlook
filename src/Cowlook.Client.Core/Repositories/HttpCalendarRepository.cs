@@ -23,6 +23,8 @@ public sealed class HttpCalendarRepository(ApiClient api) : ICalendarRepository
         $"{Routes.Calendars}/{id}/{Routes.CalendarImport}?zone={Uri.EscapeDataString(zone)}&start={start}", new ByteArrayContent(file) { Headers = { ContentType = new("text/calendar") } },
         CowlookJsonContext.Default.ImportResponse, cancellationToken);
 
+    public string GetFileAddress(Guid eventId, string fileId) => $"/{Routes.ApiPrefix}/{Routes.Events}/{eventId}/files/{fileId}";
+
     public string GetExportAddress(Guid id) => $"/{Routes.ApiPrefix}/{Routes.Calendars}/{id}/export";
 
     public Task<CalendarSourceSummary> AddSourceAsync(CalendarSourceCreateRequest request, CancellationToken cancellationToken) => api.SendAsync(

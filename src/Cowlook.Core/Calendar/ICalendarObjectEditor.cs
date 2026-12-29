@@ -70,6 +70,13 @@ public interface ICalendarObjectEditor
     string TakeFromMessage(string raw, bool keepsPeople);
 
     /// <summary>
+    /// Makes a text somebody else may have: without the people, reminders, categories and notes of programs, and without a word on how private
+    /// it is.
+    /// </summary>
+    /// <param name="occurrenceKey">The only occurrence that is passed on, as an event of its own, or null for everything.</param>
+    string CreateCopy(string raw, string? occurrenceKey, EditContext context);
+
+    /// <summary>
     /// For a server that tells attendees itself, but only of one change per write: SOGo passes on the last occurrence that differs and
     /// forgets a new time of the series. A second write in which the series alone differs makes it hand over everything.
     /// </summary>

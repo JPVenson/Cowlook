@@ -30,6 +30,10 @@ internal sealed record ItemPatch
 
     public IReadOnlyList<string>? Categories { get; init; }
 
+    public Change<string?>? JoinUrl { get; init; }
+
+    public IReadOnlyList<LinkDraft>? Links { get; init; }
+
     public IReadOnlyList<ReminderDraft>? Reminders { get; init; }
 
     public Change<RecurrenceDraft?>? Recurrence { get; init; }
@@ -48,6 +52,8 @@ internal sealed record ItemPatch
         ShowAs = patch.ShowAs,
         Classification = patch.Classification,
         EventStatus = patch.Status,
+        JoinUrl = patch.JoinUrl,
+        Links = patch.Links,
         Categories = patch.Categories,
         Reminders = patch.Reminders,
         Recurrence = patch.Recurrence,
@@ -78,6 +84,8 @@ internal sealed record ItemPatch
         Location = draft.Location,
         Description = draft.Description,
         ShowAs = draft.ShowAs,
+        JoinUrl = draft.JoinUrl is null ? null : new(draft.JoinUrl),
+        Links = draft.Links,
         Classification = draft.Classification,
         Categories = draft.Categories,
         Reminders = draft.Reminders,

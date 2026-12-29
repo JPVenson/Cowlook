@@ -1,3 +1,4 @@
+using Cowlook.Client.Core.Services;
 using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -13,6 +14,7 @@ public sealed partial class EventBlock
     private bool isChanged = true;
     private (CalendarItem, CalendarSummary?, string, string, string, bool, bool, bool, bool, MailText) drawn;
 
+    [Inject] private ICategoryService Categories { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public CalendarItem Item { get; set; } = default!;
     [Parameter] public CalendarSummary? Calendar { get; set; }
@@ -46,7 +48,7 @@ public sealed partial class EventBlock
 
     /// <summary>In a list there is room to name the calendar as well.</summary>
     private string? SecondLine => Shape == "row" ? string.Join(" · ", new[] { Item.Event.Location, Calendar?.Name }.Where(part => !string.IsNullOrEmpty(part))) : Item.Event.Location;
-    private string Tooltip => string.Join("\n", new[] { Text.TitleOf(Item.Event), Text.When(Item), Item.Event.Location }.Where(line => !string.IsNullOrEmpty(line)));
+    private string Tooltip => string.Join("\n", new[] { Text.TitleOf(Item.Event), Text.When(Item), Item.Event.Location, string.Join(", ", Item.Event.Categories) }.Where(line => !string.IsNullOrEmpty(line)));
 
     /// <summary>Most of the time the calendar is drawn anew for one event among many.</summary>
     protected override bool ShouldRender() => isChanged;

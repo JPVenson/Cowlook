@@ -1,5 +1,6 @@
 namespace Cowlook.Contracts;
 
-/// <param name="Link">An external address. Null if the file lies inside the event, where it can only be named.</param>
+/// <param name="Link">An external address. Null if the file lies inside the event.</param>
 /// <param name="Size">Approximate number of bytes of such a file.</param>
-public sealed record EventAttachment(string? Name, string? MediaType, string? Link, long? Size);
+/// <param name="FileId">Of a file inside of the event, to download it.</param>
+public sealed record EventAttachment(string? Name, string? MediaType, string? Link, long? Size, string? FileId = null);

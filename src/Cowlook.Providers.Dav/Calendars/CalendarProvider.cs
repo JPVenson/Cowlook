@@ -263,7 +263,7 @@ internal sealed class CalendarProvider(DavSession session, DavOptions options, C
         }
 
         var result = sharing | CalendarCapabilities.WriteEvents | CalendarCapabilities.ServerColor | CalendarCapabilities.FreeFormRecurrence
-            | CalendarCapabilities.ExtraDates | CalendarCapabilities.Classification;
+            | CalendarCapabilities.ExtraDates | CalendarCapabilities.Classification | CalendarCapabilities.Attachments;
         if (Session.Profile.KeepsFloatingTimes)
         {
             result |= CalendarCapabilities.FloatingTimes;

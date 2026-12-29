@@ -11,6 +11,9 @@ internal sealed class SeriesEditor
 {
     private static readonly string[] RecurrenceProperties = ["RRULE", "RDATE", "EXDATE", "EXRULE"];
 
+    /// <summary>What says something about a person and is nobody else's business.</summary>
+    private static readonly string[] PersonalProperties = ["ORGANIZER", "ATTENDEE", "CATEGORIES", "CLASS", "PRIORITY", "CONTACT", "COMMENT", "REQUEST-STATUS"];
+
     /// <summary>What an organiser has to know about the event for which another time is suggested.</summary>
     private static readonly string[] ProposalProperties = ["UID", "RECURRENCE-ID", "SEQUENCE", "SUMMARY", "LOCATION", "ORGANIZER", "DTSTART", "DTEND", "DURATION"];
 
@@ -349,6 +352,29 @@ internal sealed class SeriesEditor
             {
                 component.RemoveAll("ORGANIZER", "ATTENDEE");
             }
+        }
+
+        Refresh();
+    }
+
+    /// <summary>Leaves only what somebody else may know, of one occurrence or of everything.</summary>
+    public void PassOn(string? key)
+    {
+        if (key is not null)
+        {
+            var target = FindException(key) is { } known ? known.Component : CreateException(FindOccurrence(key)).Component;
+            _calendar.Components.Where(CalendarObject.IsItem).ToList().ForEach(_calendar.Remove);
+            _calendar.Add(target);
+            target.RemoveAll([.. RecurrenceProperties, "RECURRENCE-ID"]);
+        }
+
+        _calendar.Lines.Where(line => line.Name is not ("VERSION" or "CALSCALE")).ToList().ForEach(_calendar.Remove);
+        _calendar.Set(ContentLine.Create("PRODID", CalendarObject.ProductId));
+        foreach (var component in _calendar.Components.Where(CalendarObject.IsItem).ToList())
+        {
+            component.Components.Where(part => part.Name == "VALARM").ToList().ForEach(component.Remove);
+            component.Lines.Where(line => PersonalProperties.Contains(line.Name) || (line.Name.StartsWith("X-", StringComparison.Ordinal) && !ItemReader.JoinProperties.Contains(line.Name)
+                && line.Name is not "X-ALT-DESC")).ToList().ForEach(component.Remove);
         }
 
         Refresh();

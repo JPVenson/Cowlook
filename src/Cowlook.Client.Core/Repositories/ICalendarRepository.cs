@@ -20,6 +20,8 @@ public interface ICalendarRepository
     /// <summary>Where the browser gets the calendar as a file.</summary>
     string GetExportAddress(Guid id);
 
+    string GetFileAddress(Guid eventId, string fileId);
+
     Task<CalendarSourceSummary> AddSourceAsync(CalendarSourceCreateRequest request, CancellationToken cancellationToken);
 
     Task<CalendarSourceSummary> ChangeSourceAsync(Guid id, CalendarSourceChangeRequest request, CancellationToken cancellationToken);

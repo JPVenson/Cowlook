@@ -441,4 +441,13 @@ Planned so far: {1}
   <data name="Calendar.Country.gb" xml:space="preserve"><value>United Kingdom</value></data>
   <data name="Calendar.Holidays.name" xml:space="preserve"><value>Holidays: {0}</value></data>
   <data name="Calendar.Birthdays.name" xml:space="preserve"><value>Birthdays</value></data>
+  <data name="Calendar.Online.add" xml:space="preserve"><value>Add an online meeting</value></data>
+  <data name="Calendar.Online.remove" xml:space="preserve"><value>Remove the online meeting</value></data>
+  <data name="Calendar.Online.setting" xml:space="preserve"><value>Online meetings</value></data>
+  <data name="Calendar.Online.hint" xml:space="preserve"><value>Where you meet others, for example a room of Jitsi Meet. {id} stands for a new, secret name each time.</value></data>
+  <data name="Calendar.Link.add" xml:space="preserve"><value>Add a link</value></data>
+  <data name="Calendar.Link.remove" xml:space="preserve"><value>Remove link</value></data>
+  <data name="Calendar.Link.address" xml:space="preserve"><value>Address of the page or file</value></data>
+  <data name="Calendar.Link.name" xml:space="preserve"><value>Name (optional)</value></data>
+  <data name="Calendar.File" xml:space="preserve"><value>File</value></data>
 </root>

@@ -416,6 +416,7 @@ public sealed class ConfigurationTests : IDisposable
             ["Ui:ProductName"] = "cowlook",
             ["Ui:HelpUrl"] = "(not set)",
             ["Ui:DefaultCulture"] = "en",
+            ["Ui:MeetingUrl"] = "(not set)",
             ["Updates:Check"] = "true",
             ["Updates:Image"] = "(not set)",
             ["Notifications:Push"] = "true",

@@ -14,7 +14,7 @@ namespace Cowlook.Server.Controllers;
 [Route(Routes.ApiPrefix), ContentEndpoint, EnableRateLimiting(RateLimits.Content)]
 public sealed class ContentController(
     IMessageContentService messages, IRemoteImageService remoteImages, IDraftService drafts, IContactService contacts, IOutboxService outbox, IExportService exports,
-    IFolderExportService folders) : ControllerBase
+    IFolderExportService folders, IEventService events) : ControllerBase
 {
     private PrincipalScope Scope => SessionCookie.FindSession(HttpContext)!.Scope;
 
@@ -39,6 +39,14 @@ public sealed class ContentController(
     public Task<IActionResult> GetOutboxMessageAsync(Guid operationId, CancellationToken cancellationToken) => SendAsync(async () =>
     {
         var file = await outbox.OpenMessageAsync(Scope, operationId, cancellationToken);
+        return new SafeFileResult(file.Content, file.Name);
+    });
+
+    /// <summary>A file that lies inside of an event.</summary>
+    [HttpGet(Routes.Events + "/{eventId:guid}/files/{fileId}")]
+    public Task<IActionResult> GetEventFileAsync(Guid eventId, string fileId, CancellationToken cancellationToken) => SendAsync(async () =>
+    {
+        var file = await events.OpenFileAsync(Scope, eventId, fileId, cancellationToken);
         return new SafeFileResult(file.Content, file.Name);
     });
 

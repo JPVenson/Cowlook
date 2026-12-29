@@ -1363,6 +1363,69 @@ async function checkSplitView(page, screenshot) {
     await command(page, "module.mail").click();
 }
 
+// What belongs to an event besides its time: where to meet online, categories and links. Then it is passed on.
+async function checkEventExtras(page, engine, screenshot) {
+    await call(page, "PATCH", "settings", {calendar: {meetingUrl: "https://meet.example.org/{id}"}});
+    const title = `Extras ${engine} ${Date.now()}`;
+    await page.goto(`${base}calendar`);
+    await page.locator(".cl-calendar-entry").first().waitFor();
+    await command(page, "calendar.event.new").click();
+    await page.locator(".cl-event-form, .cl-quick-form").first().waitFor();
+    if (await page.locator(".cl-event-form").count() === 0) await command(page, "calendar.event.moreOptions").click();
+    const form = page.locator(".cl-event-form");
+    await form.locator('[data-cl-field="title"]').fill(title);
+    await command(page, "calendar.event.addMeeting").click();
+    const place = await form.locator('[data-cl-field="location"]').inputValue();
+    assert.match(place, /^https:\/\/meet\.example\.org\/[a-z2-9]{20}$/);
+    await form.locator('[data-cl-field="location"]').fill("Room 7");
+    await command(page, "calendar.event.categorize").click();
+    await page.locator('[data-cl-command="calendar.category.Important"]').click();
+    await form.locator('.cl-label[data-cl-label="Important"]').waitFor();
+    await command(page, "calendar.event.addLink").click();
+    await form.locator('[data-cl-field="linkAddress"]').fill("example.org/agenda");
+    await form.locator('[data-cl-field="linkName"]').fill("Agenda");
+    await page.keyboard.press("Enter");
+    await form.getByRole("link", {name: "Agenda"}).waitFor();
+    await screenshot("event-extras");
+    await command(page, "calendar.event.save").click();
+    await form.waitFor({state: "detached"});
+
+    const block = page.locator(".cl-event", {hasText: title}).first();
+    await block.waitFor();
+    assert.equal(await block.locator(".cl-event-label").count(), 1);
+    await block.click();
+    const card = page.locator(".cl-peek");
+    await card.getByRole("link", {name: "Agenda"}).waitFor();
+    assert.equal(await card.getByRole("link", {name: "Agenda"}).getAttribute("href"), "https://example.org/agenda");
+    assert.equal(await card.getByRole("link", {name: "Join online"}).getAttribute("href"), place);
+    await screenshot("event-extras-card");
+    await command(page, "calendar.event.forward").click();
+    await page.locator(".cl-compose .cl-file, .cl-compose [data-cl-attachment]", {hasText: ".ics"}).first().waitFor();
+    assert.equal(await page.inputValue("#cl-subject"), title);
+    await page.frameLocator(".cl-editor-frame").locator("body").getByText("Room 7").waitFor();
+    await screenshot("event-forward");
+    await command(page, "compose.discard").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+
+    // A category alone is something to save.
+    await page.goto(`${base}calendar`);
+    await block.waitFor();
+    await block.dblclick();
+    await form.waitFor();
+    assert.equal(await command(page, "calendar.event.save").isDisabled(), true);
+    await command(page, "calendar.event.removeCategory").click();
+    await command(page, "calendar.event.save").click();
+    await form.waitFor({state: "detached"});
+    await block.locator(".cl-event-label").waitFor({state: "detached"});
+    await block.click();
+    await command(page, "calendar.event.delete").click();
+    await page.locator(".cl-text-dialog").waitFor({timeout: 1500}).then(() => command(page, "dialog.confirm").click()).catch(() => {});
+    await block.waitFor({state: "detached"});
+    await call(page, "PATCH", "settings", {calendar: null});
+    await page.goto(`${base}mail`);
+    await row(page, "Harbour project").waitFor();
+}
+
 async function checkCalendarSources(page, screenshot) {
     const {items, sources} = await call(page, "GET", "calendars");
     for (const source of sources) await call(page, "DELETE", `calendar-sources/${source.id}`);
@@ -2446,7 +2509,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

@@ -19,6 +19,8 @@ internal static class EventComparison
             || (patch.ShowAs is not null && before.ShowAs != after.ShowAs)
             || (patch.Classification is not null && before.Classification != after.Classification)
             || (patch.Status is not null && before.Status != after.Status)
+            || (patch.JoinUrl is not null && before.JoinUrl != after.JoinUrl)
+            || (patch.Links is not null && !before.Attachments.SequenceEqual(after.Attachments))
             || (patch.Categories is not null && !before.Categories.SequenceEqual(after.Categories))
             || (patch.Reminders is not null && !before.Reminders.SequenceEqual(after.Reminders))
             || (patch.Attendees is not null && !before.Attendees.Select(person => person.Address).SequenceEqual(after.Attendees.Select(person => person.Address)))

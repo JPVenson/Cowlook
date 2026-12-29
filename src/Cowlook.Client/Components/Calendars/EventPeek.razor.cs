@@ -1,4 +1,5 @@
 using Cowlook.Client.Components.Common;
+using Cowlook.Client.Core.Services;
 using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -15,6 +16,7 @@ public sealed partial class EventPeek
     private string? loaded;
 
     [Inject] private ICalendarService Service { get; set; } = default!;
+    [Inject] private ICategoryService Categories { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public CalendarItem Item { get; set; } = default!;
     [Parameter, EditorRequired] public string Anchor { get; set; } = "";
@@ -29,6 +31,9 @@ public sealed partial class EventPeek
 
     /// <summary>Somebody wants to ask the organiser for another time.</summary>
     [Parameter] public EventCallback Proposed { get; set; }
+
+    /// <summary>Somebody wants to send the event to others who are not in it.</summary>
+    [Parameter] public EventCallback Forwarded { get; set; }
     [Parameter] public EventCallback<KeyboardEventArgs> KeyPressed { get; set; }
 
     private EventDetail? Detail { get; set; }

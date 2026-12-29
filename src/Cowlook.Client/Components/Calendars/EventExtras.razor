@@ -1,0 +1,57 @@
+@if (Edit.JoinUrl is { } join)
+{
+    <div class="cl-form-row"><Icon Name="link" />
+        <div class="cl-event-link">
+            <a href="@join" target="_blank" rel="noopener noreferrer" class="cl-truncate">@join</a>
+            <button type="button" class="cl-icon-button" data-cl-command="calendar.event.removeMeeting" title="@Text["Calendar.Online.remove"]" aria-label="@Text["Calendar.Online.remove"]" @onclick="RemoveMeeting"><Icon Name="close" /></button>
+        </div>
+    </div>
+}
+@if (CanLink && Edit.JoinUrl is null && HasMeetings)
+{
+    <div class="cl-form-row"><Icon Name="link" />
+        <div><button type="button" class="cl-link" data-cl-command="calendar.event.addMeeting" @onclick="AddMeeting">@Text["Calendar.Online.add"]</button></div>
+    </div>
+}
+<div class="cl-form-row"><Icon Name="tag" />
+    <div class="cl-event-labels">
+        @foreach (var name in Edit.Categories)
+        {
+            <span class="cl-label" style="@Text.StyleOf(Categories, name)" data-cl-label="@name">@name<button type="button" data-cl-command="calendar.event.removeCategory" aria-label="@Text.Format("RemoveLabel", name)" @onclick="() => Toggle(name)"><Icon Name="close" /></button></span>
+        }
+        <Menu Label="@Text["Categorize"]" ButtonClass="cl-link" ShowsLabel Command="calendar.event.categorize" Items="CategoryItems" />
+    </div>
+</div>
+@if (CanLink || Edit.Links.Count + Edit.Files.Count > 0)
+{
+    <div class="cl-form-row"><Icon Name="attachment" />
+        <div>
+            @foreach (var link in Edit.Links)
+            {
+                <div class="cl-event-link" @key="link.Address">
+                    <a href="@link.Address" target="_blank" rel="noopener noreferrer" class="cl-truncate">@(link.Name ?? link.Address)</a>
+                    @if (CanLink)
+                    {
+                        <button type="button" class="cl-icon-button" data-cl-command="calendar.event.removeLink" title="@Text["Calendar.Link.remove"]" aria-label="@($"{Text["Calendar.Link.remove"]}: {link.Name ?? link.Address}")" @onclick="() => RemoveLink(link)"><Icon Name="close" /></button>
+                    }
+                </div>
+            }
+            @foreach (var file in Edit.Files)
+            {
+                <EventFile EventId="Edit.EventId" File="file" />
+            }
+            @if (isAdding)
+            {
+                <div class="cl-event-new-link" @onkeydown="HandleKey" @onkeydown:stopPropagation="keepsKey" @onkeydown:preventDefault="keepsKey">
+                    <input type="url" inputmode="url" maxlength="2048" autocomplete="off" spellcheck="false" placeholder="https://…" aria-label="@Text["Calendar.Link.address"]" data-cl-field="linkAddress" @bind="address" @bind:event="oninput" @ref="addressInput" />
+                    <input maxlength="255" autocomplete="off" placeholder="@Text["Calendar.Link.name"]" aria-label="@Text["Calendar.Link.name"]" data-cl-field="linkName" @bind="name" @bind:event="oninput" />
+                    <button type="button" data-cl-command="calendar.event.confirmLink" disabled="@(Address is null)" @onclick="AddLink">@Text["Calendar.Add.confirm"]</button>
+                </div>
+            }
+            else if (CanLink)
+            {
+                <button type="button" class="cl-link" data-cl-command="calendar.event.addLink" @onclick="BeginLink">@Text["Calendar.Link.add"]</button>
+            }
+        </div>
+    </div>
+}

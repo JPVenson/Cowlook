@@ -20,7 +20,7 @@ namespace Cowlook.Server.Services.Compose;
 internal sealed partial class DraftService(
     IDraftRepository drafts, IMessageRepository messages, IAccountRepository accounts, ISenderService senders, IMessageContentService contents,
     IQuoteRenderer quotes, IOutgoingHtmlSanitizer sanitizer, IPlainTextConverter plain, ComposeFiles files, StorageGuard storage, DraftCopier copier, IUnitOfWork unitOfWork, IChangeScopeRepository changes,
-    ChangePublisher publisher, HostingOptions hosting, IStringLocalizer<QuoteTexts> texts, IInvitationService invitations, TimeProvider clock) : IDraftService
+    ChangePublisher publisher, HostingOptions hosting, IStringLocalizer<QuoteTexts> texts, IInvitationService invitations, IEventService events, TimeProvider clock) : IDraftService
 {
     /// <summary>The copy in the mailbox follows much sooner if nothing is wrong.</summary>
     private static readonly TimeSpan UsualDelay = TimeSpan.FromMinutes(2);
@@ -42,9 +42,21 @@ internal sealed partial class DraftService(
             var signature = options.Signatures.FirstOrDefault(signature => signature.Id == sender.SignatureForNew)?.Html;
             var (messagesToAttach, subject) = await AttachMessagesAsync(scope, seed.AttachedMessageIds ?? [], cancellationToken);
             var attached = await BringAlongAsync(scope, account.AccountId, messagesToAttach, cancellationToken);
-            return await AddAsync(account, "new", null, null, [], new(sender.DisplayName, sender.Address),
+            var copy = seed.EventId is { } eventId ? await events.CopyAsync(scope, eventId, seed.OccurrenceKey, cancellationToken) : null;
+            var draft = await AddAsync(account, "new", null, null, [], new(sender.DisplayName, sender.Address),
                 proposal is not null ? [proposal.Organizer] : [.. (seed.To ?? []).Select(address => new RemoteAddress(address.Name, address.Address))], [], seed.Subject ?? subject,
                 (string.IsNullOrWhiteSpace(seed.Text) ? "" : plain.ToHtml(seed.Text)) + (signature is null ? EmptyLine : $"{EmptyLine}{EmptyLine}{Mark(signature, seed)}"), 0, attached, null, null, cancellationToken, isPlainText: seed.IsPlainText, proposal: proposal?.Text, signs: seed.Signs);
+            if (copy is null)
+            {
+                return draft;
+            }
+
+            await using (copy.Content)
+            {
+                await AddFileAsync(scope, draft.Id, copy.Name, "text/calendar", isInline: false, copy.Content, cancellationToken);
+            }
+
+            return await GetAsync(scope, draft.Id, cancellationToken);
         }
 
         var original = await messages.FindDetailAsync(scope, new(messageId), cancellationToken) ?? throw new ResourceNotFoundException("message");

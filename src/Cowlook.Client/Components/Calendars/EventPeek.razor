@@ -54,6 +54,14 @@
         {
             <p><Icon Name="link" /><a href="@meeting" target="_blank" rel="noopener noreferrer">@Text["Calendar.Join"]</a></p>
         }
+        @if (Event.Categories.Count > 0)
+        {
+            <p><Icon Name="tag" /><span>@foreach (var name in Event.Categories) { <span class="cl-label" style="@Text.StyleOf(Categories, name)">@name</span> }</span></p>
+        }
+        @if (Detail is { Attachments.Count: > 0 })
+        {
+            <div class="cl-peek-files"><Icon Name="attachment" /><div>@foreach (var file in Detail.Attachments) { <EventFile EventId="Event.EventId" File="file" /> }</div></div>
+        }
         @if (Calendar is not null)
         {
             <p><span class="cl-dot" data-cl-swatch="@Swatch.Match(Color)" style="@(Swatch.Match(Color) is null ? Swatch.Style(Color) : null)"></span><span>@Calendar.Name @if (!Calendar.CanWrite) { <small>@Text["Calendar.ReadOnly"]</small> }</span></p>
@@ -91,6 +99,10 @@
         @if (Event.CanEdit)
         {
             <button type="button" data-cl-command="calendar.event.changeTime" @onclick="TimeRequested">@Text["Calendar.ChangeTime"]</button>
+        }
+        @if (Forwarded.HasDelegate)
+        {
+            <button type="button" data-cl-command="calendar.event.forward" @onclick="Forwarded">@Text["Forward"]</button>
         }
         <button type="button" data-cl-command="calendar.event.open" @onclick="Opened">@Text["Calendar.Open"]</button>
     </footer>

@@ -44,6 +44,47 @@ public sealed class EventEditTests
     }
 
     [Fact]
+    public void Links_and_the_place_to_meet_online_have_lines_of_their_own()
+    {
+        const string file = "ATTACH;FMTTYPE=text/plain;ENCODING=BASE64;VALUE=BINARY;FILENAME=notes.txt:SGVsbG8=";
+        var raw = Series.Replace("LOCATION:Raum 1", $"LOCATION:Raum 1\r\nATTACH:https://example.org/old\r\nATTACH:https://example.org/kept\r\n{file}\r\nX-GOOGLE-CONFERENCE:https://meet.example/abc", StringComparison.Ordinal);
+        var item = Samples.ReadEvent(raw);
+        Assert.Equal("https://meet.example/abc", item.JoinUrl);
+        var changed = Samples.Editor.UpdateEvent(raw, new() { JoinUrl = "https://meet.example.org/x", Links = [new("https://example.org/kept", null), new("https://example.org/new?a=1,2", "The plan")] }, ExceptionHandling.Fail, Samples.Context);
+        var after = Samples.ReadEvent(changed);
+        Assert.Equal("https://meet.example.org/x", after.JoinUrl);
+        Assert.Equal([("https://example.org/kept", null), (null, "notes.txt"), ("https://example.org/new?a=1,2", "The plan")], after.Attachments.Select(attachment => (attachment.Uri, attachment.FileName)));
+        Assert.DoesNotContain("X-GOOGLE-CONFERENCE", changed, StringComparison.Ordinal);
+        Assert.Contains(file, changed, StringComparison.Ordinal);
+
+        var inside = Samples.Parser.ReadAttachment(changed, after.Attachments[1].InlineId!)!;
+        Assert.Equal(("notes.txt", "Hello"), (inside.Name, System.Text.Encoding.UTF8.GetString(inside.Content)));
+        Assert.Null(Samples.Parser.ReadAttachment(changed, "somethingelse"));
+        Assert.Null(Samples.ReadEvent(Samples.Editor.UpdateEvent(changed, new() { JoinUrl = new(null), Links = [] }, ExceptionHandling.Fail, Samples.Context)).JoinUrl);
+    }
+
+    [Fact]
+    public void A_copy_for_others_says_nothing_about_people()
+    {
+        var raw = Series.Replace("LOCATION:Raum 1", "LOCATION:Raum 1\r\nORGANIZER:mailto:boss@example.org\r\nATTENDEE:mailto:me@example.org\r\nCLASS:PRIVATE\r\nX-MOZ-GENERATION:3\r\nCONFERENCE:https://meet.example/abc", StringComparison.Ordinal);
+        var all = Samples.Editor.CreateCopy(raw, null, Samples.Context);
+        foreach (var hidden in new[] { "boss@", "me@example", "CLASS", "CATEGORIES", "VALARM", "X-MOZ", "X-WR-CALNAME" })
+        {
+            Assert.DoesNotContain(hidden, all, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(2, Samples.Parser.Parse(all, ParseLimits.Stored).Events.Count());
+        Assert.Contains("RRULE:", all, StringComparison.Ordinal);
+        var item = Samples.ReadEvent(all);
+        Assert.Equal(("Team", "Raum 1", "https://meet.example/abc"), (item.Title, item.Location, item.JoinUrl));
+
+        var one = Samples.Editor.CreateCopy(raw, OccurrenceKey.Format(EventTime.Zoned(new(2027, 4, 5, 9, 0), DateTimeZoneProviders.Tzdb[Berlin])), Samples.Context);
+        var single = Assert.Single(Samples.Parser.Parse(one, ParseLimits.Stored).Events);
+        Assert.Equal((new LocalDateTime(2027, 4, 5, 9, 0), null, null), (single.Start.Nominal, single.Recurrence, single.RecurrenceId));
+        Assert.DoesNotContain("RECURRENCE-ID", one, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_edit_without_a_difference_returns_the_same_text()
     {
         var item = Samples.ReadEvent(Series);

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Cowlook.Contracts;
 using Cowlook.Core.Repositories;
 using Cowlook.Persistence;
+using Cowlook.Server.Services.Compose;
 using Cowlook.Server.Services.Groupware;
 using Cowlook.Server.Services.Sync;
 using Microsoft.EntityFrameworkCore;
@@ -106,6 +107,58 @@ public sealed class CalendarTests(CowlookServer server)
         await stop.CancelAsync();
         await passes;
         Assert.Equal(client.Calendar.Id, Assert.Single((await client.GetAsync("calendars", Contract.CalendarListResponse)).Items).Id);
+    }
+
+    [Fact]
+    public async Task Links_categories_and_the_online_meeting_are_kept_and_go_along_when_an_event_is_forwarded()
+    {
+        using var client = await OpenAsync(server);
+        Assert.True(client.Calendar.CanLink);
+        var created = await client.CreateEventAsync(new(At("2027-01-04T10:00:00"), At("2027-01-04T11:00:00"), "Review", "Room 2", Categories: ["Travel"], Classification: "private",
+            Reminders: [new(MinutesBefore: 15)], JoinUrl: "https://meet.example.org/abc", Links: [new("https://example.org/plan", "The plan")]));
+        Assert.Equal(("https://meet.example.org/abc", "Travel"), (created.Summary.JoinUrl, Assert.Single(created.Summary.Categories)));
+        Assert.Equal(("The plan", "https://example.org/plan"), Assert.Single(created.Attachments) is var link ? (link.Name, link.Link) : default);
+        var id = created.Summary.EventId;
+        foreach (var wrong in new EventPatch[] { new(JoinUrl: "javascript:alert(1)"), new(Links: [new("file:///etc/passwd")]) })
+        {
+            using var refused = await client.SendAsync("PATCH", $"events/{id}", new(wrong, "Europe/Berlin"), Contract.EventChangeRequest);
+            await refused.AssertProblemAsync(400, ProblemCodes.ValidationFailed);
+        }
+
+        var draft = await client.SendAsync("POST", "drafts", new("new", Subject: "Review", Text: "See you there", EventId: id), Contract.DraftSeed, Contract.Draft);
+        var file = Assert.Single(draft.Attachments);
+        Assert.Equal(("Review.ics", "text/calendar"), (file.Name, file.MediaType));
+        var text = await server.Services.InScopeAsync(client.User.Scope, async services =>
+        {
+            await using var content = (await services.GetRequiredService<IDraftService>().OpenFileAsync(client.User.Scope, draft.Id, file.Id, _token)).Content;
+            return await new StreamReader(content).ReadToEndAsync(_token);
+        });
+        Assert.Contains("SUMMARY:Review", text, StringComparison.Ordinal);
+        Assert.Contains("CONFERENCE", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("VALARM", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("PRIVATE", text, StringComparison.Ordinal);
+
+        var changed = await client.ChangeEventAsync(id, new(new(Categories: [], JoinUrl: "", Links: []), "Europe/Berlin"));
+        Assert.Equal((null, 0, 0), (changed.Event.Summary.JoinUrl, changed.Event.Attachments.Count, changed.Event.Summary.Categories.Count));
+    }
+
+    [Fact]
+    public async Task A_file_inside_of_an_event_can_be_saved_by_its_owner_only()
+    {
+        using var client = await OpenAsync(server);
+        using var other = await OpenAsync(server);
+        const string text = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Phone//EN\r\nBEGIN:VEVENT\r\nUID:with-file\r\nDTSTAMP:20261201T080000Z\r\nDTSTART:20270104T090000Z\r\nDTEND:20270104T100000Z\r\nSUMMARY:With a file\r\n"
+            + "ATTACH;FMTTYPE=text/html;ENCODING=BASE64;VALUE=BINARY;FILENAME=notes.html:PGI+SGVsbG88L2I+\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        await DavServer.Current.PutAsync(client.User.Address, $"{await client.FindCalendarPathAsync()}with-file.ics", text);
+        await client.SynchronizeAsync();
+        var row = Assert.Single((await client.QueryAsync("2027-01-04T00:00:00Z", "2027-01-05T00:00:00Z")).Items);
+        var detail = await client.GetAsync($"events/{row.EventId}?zone=UTC", Contract.EventDetail);
+        var file = Assert.Single(detail.Attachments);
+        using var saved = await client.Browser.GetAsync($"api/v1/events/{row.EventId}/files/{file.FileId}", _token);
+        Assert.Equal(("application/octet-stream", "<b>Hello</b>"), (saved.Content.Headers.ContentType!.MediaType, await saved.Content.ReadAsStringAsync(_token)));
+        Assert.Contains("notes.html", saved.Content.Headers.ContentDisposition!.ToString(), StringComparison.Ordinal);
+        using var refused = await other.Browser.GetAsync($"api/v1/events/{row.EventId}/files/{file.FileId}", _token);
+        Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
     }
 
     [Fact]
@@ -348,7 +401,7 @@ public sealed class CalendarTests(CowlookServer server)
     public async Task An_event_is_found_by_everything_somebody_remembers_of_it()
     {
         using var client = await OpenAsync(server);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Europe/Berlin")); // where the search takes place
         await client.CreateEventAsync(Draft(-400, "Müllers Umzug", "Straße am Hafen"));
         await client.CreateEventAsync(Draft(40, "Visit", "Harbour", "Bring the müller contract"));
         var weekly = await client.CreateEventAsync(Draft(-70, "Muller calls", repeats: new(new("daily", Interval: 7))));

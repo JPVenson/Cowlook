@@ -94,6 +94,9 @@ public interface ICalendarService
     /// <summary>Where the browser gets a calendar with its events and tasks as a file.</summary>
     string GetExportAddress(Guid calendarId);
 
+    /// <summary>Where the browser gets a file that lies inside of an event.</summary>
+    string GetFileAddress(Guid eventId, string fileId);
+
     /// <summary>Adds calendars from the web or from another server. The server reads them once first, which can take a while.</summary>
     /// <param name="id">The same for every attempt of the same wish.</param>
     /// <param name="kind"><c>web</c> or <c>server</c>.</param>

@@ -1,0 +1,15 @@
+<div class="cl-event-link">
+    @if (File.Link is { } link && IsWeb(link))
+    {
+        <a href="@link" target="_blank" rel="noopener noreferrer" class="cl-truncate">@(File.Name ?? link)</a>
+    }
+    else if (File.FileId is { } id)
+    {
+        <a href="@Service.GetFileAddress(EventId, id)" download="@(File.Name ?? "")" class="cl-truncate" data-cl-command="calendar.event.file">@(File.Name ?? Text["Calendar.File"])</a>
+        <small>@Text.Size(File.Size ?? 0)</small>
+    }
+    else
+    {
+        <span class="cl-truncate">@(File.Name ?? File.Link ?? Text["Calendar.File"])</span>
+    }
+</div>

@@ -81,6 +81,7 @@
             <div class="cl-form-row"><Icon Name="repeat" /><RecurrenceEditor Value="Edit.Recurrence" ValueChanged="value => Edit.Recurrence = value" Start="Edit.StartDate" FirstDay="FirstDay" /></div>
         }
         <div class="cl-form-row"><Icon Name="place" /><input maxlength="255" placeholder="@Text["Calendar.Location"]" aria-label="@Text["Calendar.Location"]" data-cl-field="location" @bind="Edit.Location" @bind:event="oninput" /></div>
+        <EventExtras Edit="Edit" CanLink="@(Calendar.FindCalendar(Edit.CalendarId)?.CanLink == true)" Changed="StateHasChanged" />
         <div class="cl-form-row"><Icon Name="bell" />
             <div>
                 <select data-cl-field="reminder" aria-label="@Text["Calendar.Reminder"]" value="@(Edit.Reminder?.ToString(CultureInfo.InvariantCulture) ?? "")" @onchange="TakeReminder">

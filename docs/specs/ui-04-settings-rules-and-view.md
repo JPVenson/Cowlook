@@ -352,6 +352,7 @@ On mailcow the From row is always visible. With `showFrom` off it is hidden and 
 | `calendar.workDays` | array of weekday names, at least one | Monday to Friday | View | R1.2 |
 | `calendar.workingHours.start`, `calendar.workingHours.end` | string `HH:mm`, wall clock in the display zone, end after start | `08:00`, `17:00` | View | R1.2 |
 | `calendar.timeScaleMinutes` | int: 60, 30, 15; after R1 also 10, 6, 5 | 30 | View; calendar View tab | R1.2 |
+| `calendar.meetingUrl` | address, at most 500 signs; `{id}` becomes a new name each time | empty: what the operator offers | Calendar | **today** built |
 | `calendar.defaultReminderMinutes` | int or null for none: 0, 5, 10, 15, 30, 60, 120, 720, 1440, 10080 | 15 | Events and invitations | R1.2 |
 | `calendar.defaultCalendarId` | string, or null for the default calendar of the primary account | null | Events and invitations | R1.2 |
 | `calendar.showDeclined` | bool | `false` | Events and invitations | R1.2 |

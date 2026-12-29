@@ -21,6 +21,10 @@ public sealed record EventDraft
 
     public IReadOnlyList<string> Categories { get; init; } = [];
 
+    public string? JoinUrl { get; init; }
+
+    public IReadOnlyList<LinkDraft> Links { get; init; } = [];
+
     public IReadOnlyList<ReminderDraft> Reminders { get; init; } = [];
 
     public RecurrenceDraft? Recurrence { get; init; }

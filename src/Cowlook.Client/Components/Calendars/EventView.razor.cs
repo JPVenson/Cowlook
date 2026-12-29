@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Cowlook.Client.Core.Services;
 using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -14,6 +15,7 @@ public sealed partial class EventView
     private ElementReference close;
 
     [Inject] private ICalendarService Service { get; set; } = default!;
+    [Inject] private ICategoryService Categories { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public EventDetail Detail { get; set; } = default!;
     [Parameter] public EventCallback Closed { get; set; }

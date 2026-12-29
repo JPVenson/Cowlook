@@ -123,6 +123,14 @@ internal static class GroupwareInput
     public static int ToPriority(string importance) => importance switch { "high" => 1, "low" => 9, _ => 0 };
 
     /// <summary>A change of text: null leaves it, an empty text clears it.</summary>
+    /// <summary>Only the web. Whoever clicks an address of an event must not start anything on their computer.</summary>
+    public static string? ToWebAddress(string? text, string pointer) => text is null ? null
+        : Uri.TryCreate(text.Trim(), UriKind.Absolute, out var address) && (address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp) ? address.AbsoluteUri
+        : throw GroupwareRefusedException.Invalid(pointer, "This is no address of the web.");
+
+    public static IReadOnlyList<Model.LinkDraft> ToLinks(IReadOnlyList<EventLink> links, string pointer) =>
+        [.. links.Select((link, index) => new Model.LinkDraft(ToWebAddress(link.Address, $"{pointer}/{index}/address")!, string.IsNullOrWhiteSpace(link.Name) ? null : link.Name.Trim())).DistinctBy(link => link.Address)];
+
     public static Model.Change<string?>? ToChange(string? text) => ChangeIf(text is not null, string.IsNullOrEmpty(text) ? null : text);
 
     /// <summary>

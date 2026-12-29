@@ -7,4 +7,5 @@ public sealed record CalendarSettingsPatch(
     int? TimeScaleMinutes = null,
     int? DefaultReminderMinutes = null,
     bool? ShowDeclined = null,
-    bool? ShowWeekNumbers = null);
+    bool? ShowWeekNumbers = null,
+    string? MeetingUrl = null);

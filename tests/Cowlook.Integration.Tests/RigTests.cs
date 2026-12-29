@@ -673,6 +673,34 @@ public sealed class RigTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task What_belongs_to_an_event_survives_at_the_server()
+    {
+        await using var rig = await RigInstallation.StartAsync(server);
+        var contract = CowlookJsonContext.Default;
+        var (browser, principal) = await SignInAsync(rig, "plain@rig.test");
+        using var _ = browser;
+        browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+        using var refreshed = await browser.PostAsync("api/v1/calendars/actions/refresh", null, _token);
+        var calendar = (await browser.GetFromJsonAsync("api/v1/calendars", contract.CalendarListResponse, _token))!.Items.First(item => item is { CanLink: true, IsDefault: true });
+        var id = Guid.CreateVersion7();
+        using var made = await browser.PostAsJsonAsync("api/v1/events", new(id, calendar.Id, new(new("zoned", "2027-02-01T10:00:00", "Europe/Berlin"), new("zoned", "2027-02-01T11:00:00", "Europe/Berlin"), "Extras",
+            Categories: ["Travel", "Über, alles"], JoinUrl: "https://meet.example.org/abc", Links: [new("https://example.org/plan?a=1&b=2", "The; plan"), new("https://example.org/map")]), "UTC"), contract.EventCreateRequest, _token);
+        Assert.True(made.IsSuccessStatusCode, await made.Content.ReadAsStringAsync(_token));
+        try
+        {
+            using var again = await browser.PostAsync("api/v1/calendars/actions/refresh", null, _token);
+            var stored = (await browser.GetFromJsonAsync($"api/v1/events/{id}?zone=UTC", contract.EventDetail, _token))!;
+            Assert.Equal(["Travel", "Über, alles"], stored.Summary.Categories);
+            Assert.Equal("https://meet.example.org/abc", stored.Summary.JoinUrl);
+            Assert.Equal([("https://example.org/plan?a=1&b=2", "The plan"), ("https://example.org/map", null)], stored.Attachments.Select(file => (file.Link, file.Name)));
+        }
+        finally
+        {
+            using var gone = await browser.DeleteAsync($"api/v1/events/{id}", CancellationToken.None);
+        }
+    }
+
+    [Fact]
     public async Task An_address_book_is_shared_with_a_colleague_who_adds_changes_and_leaves_it()
     {
         const string Owner = "plain@rig.test", Colleague = "alias@rig.test";

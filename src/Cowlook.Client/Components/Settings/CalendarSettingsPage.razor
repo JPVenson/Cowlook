@@ -35,6 +35,9 @@
                 <option value="@minutes">@Text.Reminder(minutes, false)</option>
             }
         </select></label>
+    <label class="cl-settings-field"><span>@Text["Calendar.Online.setting"]</span>
+        <input type="url" inputmode="url" maxlength="500" autocomplete="off" spellcheck="false" data-cl-setting="meetingUrl" placeholder="@(Session.Ui.MeetingUrl ?? "https://meet.example.org/{id}")" value="@Calendar.MeetingUrl" @onchange="@(args => SaveAsync(new(MeetingUrl: (args.Value as string)?.Trim() ?? "")))" />
+        <small>@Text["Calendar.Online.hint"]</small></label>
     <div class="cl-settings-stacked-radios">
         <label><input type="checkbox" data-cl-setting="showWeekNumbers" checked="@Calendar.ShowWeekNumbers" @onchange="args => SaveAsync(new(ShowWeekNumbers: args.Value is true))" />@Text["Calendar.ShowWeekNumbers"]</label>
         <label><input type="checkbox" data-cl-setting="showDeclined" checked="@Calendar.ShowDeclined" @onchange="args => SaveAsync(new(ShowDeclined: args.Value is true))" />@Text["Calendar.ShowDeclined"]</label>

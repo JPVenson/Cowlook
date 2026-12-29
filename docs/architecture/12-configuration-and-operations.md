@@ -350,6 +350,7 @@ Later: `Calendar:Subscriptions:*` (enabled, 20 per person, refresh 3 h, 10 MiB),
 | `Ui:ProductName` | text | `cowlook` | Header, window title, start page. The About dialog always names cowlook. |
 | `Ui:HelpUrl` | URL | none | Without it the command is hidden. |
 | `Ui:DefaultCulture` | `en` or `de` | `en` | Used when the browser asks for no shipped language (D-41, Q7). |
+| `Ui:MeetingUrl` | URL with `{id}` | none | Where people meet online, for example `https://meet.example.org/{id}`. cowlook puts a name nobody can guess in place of `{id}` and asks that server nothing. People can choose another one for themselves. |
 | `Features:Rules`, `Features:Calendar` | boolean | `true` | R1.1, R1.2. `false` removes the module for every account; the client learns it through capability flags, the API refuses its calls. |
 | `Updates:Check` | boolean | `true` | Once a day the server asks the registry of its image for the tags and writes a notice to log and status if one of them is a newer version (D-117, 7.8). Nothing about the installation is sent. The set-up script asks. |
 | `Updates:Image` | image without a tag | the image this build was published as | As after `image:` in the Compose file, for example `ghcr.io/owner/cowlook`; without a host it is Docker Hub. For an installation that takes its images from a registry of its own. A build that was published nowhere has no default, and then nobody is asked. The registry has to show its tags to everybody; an account cannot be configured. |

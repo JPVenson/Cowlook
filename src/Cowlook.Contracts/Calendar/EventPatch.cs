@@ -7,6 +7,7 @@ namespace Cowlook.Contracts;
 /// <param name="Recurrence">Not for a single occurrence. To make a series a single event, see <see cref="EventChangeRequest.StopRepeating"/>.</param>
 /// <param name="Reminders">The whole list.</param>
 /// <param name="Attendees">The whole list. The answers of people who stay are kept.</param>
+/// <param name="Links">The whole list. Files that lie inside of the event stay.</param>
 public sealed record EventPatch(
     EventTime? Start = null,
     EventTime? End = null,
@@ -18,4 +19,6 @@ public sealed record EventPatch(
     [ItemCount(50)] IReadOnlyList<string>? Categories = null,
     [ItemCount(20)] IReadOnlyList<ReminderDraft>? Reminders = null,
     Recurrence? Recurrence = null,
-    [ItemCount(500)] IReadOnlyList<AttendeeDraft>? Attendees = null);
+    [ItemCount(500)] IReadOnlyList<AttendeeDraft>? Attendees = null,
+    [StringLength(1000)] string? JoinUrl = null,
+    [ItemCount(20)] IReadOnlyList<EventLink>? Links = null);

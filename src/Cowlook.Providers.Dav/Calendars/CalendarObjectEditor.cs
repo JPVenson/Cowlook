@@ -75,6 +75,13 @@ internal sealed class CalendarObjectEditor(ITimeZoneCatalog catalog, RecurrenceE
         return editor.Write();
     }
 
+    public string CreateCopy(string raw, string? occurrenceKey, EditContext context)
+    {
+        var editor = Open(raw, context);
+        editor.PassOn(occurrenceKey);
+        return editor.Write();
+    }
+
     public string? RepeatSeries(string before, string stored, EditContext context)
     {
         if (ContentDocument.Read(before, ParseLimits.Stored, out _) is not { } old || ContentDocument.Read(stored, ParseLimits.Stored, out _) is not { } now)

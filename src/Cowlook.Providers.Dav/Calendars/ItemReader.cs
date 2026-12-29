@@ -12,7 +12,7 @@ namespace Cowlook.Providers.Dav.Calendars;
 internal static class ItemReader
 {
     // Properties in which programs store the link to an online meeting, the standard one first.
-    private static readonly string[] JoinProperties =
+    public static readonly string[] JoinProperties =
         ["CONFERENCE", "X-MICROSOFT-SKYPETEAMSMEETINGURL", "X-GOOGLE-CONFERENCE", "X-ZOOM-JOIN-URL", "X-MICROSOFT-ONLINEMEETINGEXTERNALLINK"];
 
     /// <returns>Null if the item has no UID, or an event has no start.</returns>
@@ -251,15 +251,18 @@ internal static class ItemReader
     private static int? ReadNumber(ContentLine? line) =>
         int.TryParse(line?.Value.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) ? number : null;
 
-    private static AttachmentRef ReadAttachment(ContentLine line)
+    public static AttachmentRef ReadAttachment(ContentLine line)
     {
         var isInline = string.Equals(line.Parameter("VALUE"), "BINARY", StringComparison.OrdinalIgnoreCase)
             || line.Parameter("ENCODING") is not null;
         return new(!isInline && IsWebLink(line.Value.Trim()) ? line.Value.Trim() : null, line.Parameter("FMTTYPE"),
             line.Parameter("FILENAME") ?? line.Parameter("X-FILENAME") ?? line.Parameter("X-ORACLE-FILENAME"),
-            isInline ? line.Value.Length / 4L * 3 : null);
+            isInline ? line.Value.Length / 4L * 3 : null, isInline ? NameOf(line) : null);
     }
 
-    private static bool IsWebLink(string? text) =>
+    /// <summary>A name for a file inside of the text that stays the same as long as the file does.</summary>
+    public static string NameOf(ContentLine attachment) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(attachment.Value)))[..24];
+
+    public static bool IsWebLink(string? text) =>
         Uri.TryCreate(text, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
 }

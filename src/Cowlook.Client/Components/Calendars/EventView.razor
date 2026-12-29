@@ -30,6 +30,14 @@
             <div class="cl-form-row"><Icon Name="place" /><div>@location</div></div>
         }
         <div class="cl-form-row"><Icon Name="calendar" /><div>@Service.FindCalendar(Event.CalendarId)?.Name · @Text.ShowAs(Event.ShowAs)</div></div>
+        @if (Event.JoinUrl is { Length: > 0 } join && join != Event.Location)
+        {
+            <div class="cl-form-row"><Icon Name="link" /><EventFile EventId="Event.EventId" File="@(new(Text["Calendar.Join"], null, join, null))" /></div>
+        }
+        @if (Event.Categories.Count > 0)
+        {
+            <div class="cl-form-row"><Icon Name="tag" /><div>@foreach (var name in Event.Categories) { <span class="cl-label" style="@Text.StyleOf(Categories, name)">@name</span> }</div></div>
+        }
         @if (Detail.Description is { Length: > 0 } notes)
         {
             <div class="cl-form-row"><Icon Name="drafts" /><div class="cl-event-notes">@foreach (var part in Parts(notes))
@@ -39,7 +47,7 @@
         }
         @if (Detail.Attachments.Count > 0)
         {
-            <div class="cl-form-row"><Icon Name="attachment" /><div>@foreach (var file in Detail.Attachments) { <p>@(file.Name ?? file.Link)</p> }</div></div>
+            <div class="cl-form-row"><Icon Name="attachment" /><div>@foreach (var file in Detail.Attachments) { <EventFile EventId="Event.EventId" File="file" /> }</div></div>
         }
         @if (Detail.Attendees.Count > 0)
         {

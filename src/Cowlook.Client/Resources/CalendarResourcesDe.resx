@@ -441,4 +441,13 @@ Bisher geplant: {1}
   <data name="Calendar.Country.gb" xml:space="preserve"><value>Vereinigtes Königreich</value></data>
   <data name="Calendar.Holidays.name" xml:space="preserve"><value>Feiertage: {0}</value></data>
   <data name="Calendar.Birthdays.name" xml:space="preserve"><value>Geburtstage</value></data>
+  <data name="Calendar.Online.add" xml:space="preserve"><value>Online-Besprechung hinzufügen</value></data>
+  <data name="Calendar.Online.remove" xml:space="preserve"><value>Online-Besprechung entfernen</value></data>
+  <data name="Calendar.Online.setting" xml:space="preserve"><value>Online-Besprechungen</value></data>
+  <data name="Calendar.Online.hint" xml:space="preserve"><value>Wo Sie andere treffen, zum Beispiel ein Raum von Jitsi Meet. {id} steht jedes Mal für einen neuen, geheimen Namen.</value></data>
+  <data name="Calendar.Link.add" xml:space="preserve"><value>Link hinzufügen</value></data>
+  <data name="Calendar.Link.remove" xml:space="preserve"><value>Link entfernen</value></data>
+  <data name="Calendar.Link.address" xml:space="preserve"><value>Adresse der Seite oder Datei</value></data>
+  <data name="Calendar.Link.name" xml:space="preserve"><value>Name (optional)</value></data>
+  <data name="Calendar.File" xml:space="preserve"><value>Datei</value></data>
 </root>

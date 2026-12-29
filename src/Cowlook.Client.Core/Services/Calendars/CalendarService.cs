@@ -219,6 +219,8 @@ public sealed class CalendarService : ICalendarService
     public Task<ImportOutcome> ImportAsync(Guid calendarId, IReadOnlyList<LocalFile> files, Action<ImportProgress> progressed) =>
         FileImport.RunAsync(_session, files, (file, start) => _repository.ImportAsync(calendarId, file, Zone, start, _session.Lifetime), progressed, ProblemCodes.NoCalendar, EventResult.NoAnswer);
 
+    public string GetFileAddress(Guid eventId, string fileId) => _repository.GetFileAddress(eventId, fileId);
+
     public string GetExportAddress(Guid calendarId) => _repository.GetExportAddress(calendarId);
 
     public Task<string?> AddOwnSourceAsync(Guid id, string kind, string region, string name, string language) => AddSourceAsync(id, kind, region, name, null, null, language);

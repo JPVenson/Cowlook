@@ -430,6 +430,7 @@ public sealed partial class CalendarPage : IDisposable
             items.Add(new("calendar.event.duplicate", Text["Calendar.Duplicate"], () => DuplicateAsync(item), "copy", StartsGroup: !summary.CanEdit));
         }
 
+        items.Add(new("calendar.event.forward", Text["Forward"], () => ForwardAsync(item), "forward"));
         if (summary.CanEdit || (summary.HasAttendees && Calendar.FindCalendar(summary.CalendarId)?.CanWrite == true))
         {
             items.Add(new("calendar.event.delete", Text[summary is { HasAttendees: true, IsOrganizer: true } ? "Calendar.CancelMeeting" : summary.CanEdit ? "Calendar.Delete" : "Calendar.Remove"], () => DeleteAsync(item, null), "trash", StartsGroup: true));
@@ -487,6 +488,14 @@ public sealed partial class CalendarPage : IDisposable
         {
             LeaveForm(anchor);
         }
+    }
+
+    private async Task ForwardAsync(CalendarItem item)
+    {
+        ClosePanels();
+        Navigation.NavigateTo("mail");
+        await Compose.ParkAsync();
+        await Compose.OpenAsync(Text.Forwarded(item));
     }
 
     /// <summary>The form for messages is part of the mail page.</summary>

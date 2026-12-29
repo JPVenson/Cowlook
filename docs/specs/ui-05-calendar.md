@@ -589,7 +589,13 @@ Reference: R12 section 2.5. The arrangement of the reference changed in 2026 and
 | Private | Toggle button with Lock Closed | off | |
 | Description | Multi-line plain text | empty | An HTML description of another program is replaced when the text is edited; a note says so. |
 
-After R1: categories, several reminders, attachments (display), rich-text description, "Request responses", a side strip with the day's other events, Scheduling assistant (8.9). Omitted: creating online meetings, room finder.
+**What belongs to an event (today, `EventExtras`).** Below the place stand:
+
+1. **Online meeting.** "Add an online meeting" makes an address with a name nobody can guess (20 signs), for services that need no account to open a room, such as Jitsi Meet. The pattern with `{id}` comes from the operator (`Ui:MeetingUrl`) or from the person (Settings, Calendar, "Online meetings"); without either the command is missing. The address becomes the place too if there is none, because many programs show nothing else. It is stored as `CONFERENCE` (RFC 7986); "Join online" is on the card and in the reminder.
+2. **Categories.** Those of the person for messages (`ui-02`, 8.15), by their names, because calendars know nothing else. A name nobody has given a colour is grey. They are dots on the event and labels on its card.
+3. **Links and files.** "Add a link" takes an address of the web with a name. A file another program has put inside of an event can be saved, but not added or removed here. Links and online meetings are missing where the server cannot keep them (`canLink`), as in calendars of Outlook.com.
+
+After R1: several reminders, rich-text description, "Request responses", a side strip with the day's other events. Omitted: room finder.
 
 ### 8.3 Time rules
 
@@ -717,7 +723,7 @@ Later: with mode `client` (R2) these controls appear for the direction concerned
 3. From an occurrence of a series the scope prompt offers "This event" and "All events in the series".
 4. The answer is applied optimistically: Accept removes the dashed outline, Decline hides the event unless declined events are shown. The write follows 7.8.
 5. **"Suggest another time…"** stands beside the answers in the card in mail, in the peek card and in the read view, for a meeting that is not over and has an organiser who can be written to; not for a single date of a series whose other dates are unknown. The dialog is that of "Change time". "Write to the organiser" opens an ordinary message to the organiser with both times in its text; a line above the text says that it carries the suggestion. Nothing is sent and the own answer stays as it is until the message is sent by hand.
-6. Forwarding a meeting and delegating an invitation are later. Following a meeting is omitted.
+6. **Today** "Forward" on the card and in the menu of an event begins a message with its title, time and place, and the event as a file. In the file there is nothing about the people, the owner's reminders and categories, or how private it is. Whoever gets it adds it with one click (`ui-02`, 9.7), but does not become an attendee; only the organiser can invite. Delegating an invitation is later. Following a meeting is omitted.
 
 ### 10.3 Invitation card in mail
 

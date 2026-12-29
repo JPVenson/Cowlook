@@ -21533,6 +21533,12 @@
                           "null",
                           "boolean"
                         ]
+                      },
+                      "meetingUrl": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
                       }
                     }
                   },
@@ -25325,6 +25331,10 @@
           },
           "showWeekNumbers": {
             "type": "boolean"
+          },
+          "meetingUrl": {
+            "type": "string",
+            "default": ""
           }
         }
       },
@@ -25678,6 +25688,10 @@
             "default": false
           },
           "canRemindByMail": {
+            "type": "boolean",
+            "default": false
+          },
+          "canLink": {
             "type": "boolean",
             "default": false
           }
@@ -27120,6 +27134,20 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "eventId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "occurrenceKey": {
+            "maxLength": 32,
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -27270,6 +27298,12 @@
               "integer"
             ],
             "format": "int64"
+          },
+          "fileId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -27539,6 +27573,40 @@
             "items": {
               "$ref": "#/components/schemas/AttendeeDraft"
             }
+          },
+          "joinUrl": {
+            "maxLength": 1000,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "links": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EventLink"
+            }
+          }
+        }
+      },
+      "EventLink": {
+        "required": [
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -27647,6 +27715,22 @@
             ],
             "items": {
               "$ref": "#/components/schemas/AttendeeDraft"
+            }
+          },
+          "joinUrl": {
+            "maxLength": 1000,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "links": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EventLink"
             }
           }
         }
@@ -31249,6 +31333,12 @@
                             "integer"
                           ],
                           "format": "int64"
+                        },
+                        "fileId": {
+                          "type": [
+                            "null",
+                            "string"
+                          ]
                         }
                       }
                     }
@@ -34635,6 +34725,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "meetingUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

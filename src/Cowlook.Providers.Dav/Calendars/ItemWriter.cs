@@ -60,10 +60,49 @@ internal sealed class ItemWriter(ContentComponent calendar, ContentComponent com
             }
         }
 
+        isRelevant |= ApplyLinks(patch);
         ApplyShowAs(patch.ShowAs);
         ApplyProgress(patch, context);
         ApplyReminders(patch.Reminders, context);
         ApplyAttendees(patch);
+        return isRelevant;
+    }
+
+    /// <summary>SOGo takes the quotes from a parameter and cuts it at the next sign with a meaning.</summary>
+    private static string? ToPlainName(string? name) =>
+        string.Join(' ', (name ?? "").Split([';', ',', ':', '"', ' '], StringSplitOptions.RemoveEmptyEntries)) is { Length: > 0 } plain ? plain : null;
+
+    /// <returns>Whether people who are invited have to know.</returns>
+    private bool ApplyLinks(ItemPatch patch)
+    {
+        var isRelevant = false;
+        if (patch.JoinUrl is { } join)
+        {
+            component.RemoveAll(ItemReader.JoinProperties);
+            if (join.Value is { } address)
+            {
+                component.Add(ContentLine.Create("CONFERENCE", address, ContentParameter.Create("VALUE", "URI"), ContentParameter.Create("FEATURE", "AUDIO,VIDEO")));
+            }
+
+            isRelevant = true;
+        }
+
+        if (patch.Links is { } links)
+        {
+            var known = component.FindAll("ATTACH").Select(line => (Line: line, ItemReader.ReadAttachment(line).Uri)).Where(entry => entry.Uri is not null).ToList();
+            foreach (var (line, _) in known.Where(entry => links.All(link => link.Address != entry.Uri)))
+            {
+                component.Remove(line);
+                isRelevant = true;
+            }
+
+            foreach (var link in links.Where(link => known.TrueForAll(entry => entry.Uri != link.Address)))
+            {
+                component.Add(ContentLine.Create("ATTACH", link.Address, ToPlainName(link.Name) is { } name ? [ContentParameter.Create("FILENAME", name)] : []));
+                isRelevant = true;
+            }
+        }
+
         return isRelevant;
     }
 

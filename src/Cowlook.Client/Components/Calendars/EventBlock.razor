@@ -21,6 +21,10 @@
         }
     </span>
     <span class="cl-event-icons" aria-hidden="true">
+        @foreach (var name in Item.Event.Categories.Take(3))
+        {
+            <span class="cl-event-label" style="@Text.StyleOf(Categories, name)"></span>
+        }
         @if (Item.Event.Classification != "normal")
         {
             <Icon Name="lock" />

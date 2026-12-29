@@ -20,7 +20,7 @@ internal sealed class BootstrapService(
         return new(session.Id.Value, new(principal.Id.Value, principal.Subject, principal.DisplayName), session.Authenticator,
             session.CreatedAt, session.AbsoluteExpiresAt, RevalidateSeconds, new(BuildInfo.Id, clock.GetUtcNow()), Features,
             new SessionLimits(MaxAttachmentsPerDraft: DraftLimits.MaxAttachments, MaxUploadBytes: hosting.MaxUploadSize), new UiInfo(ui.ProductName, HelpUrl: ui.HelpUrl?.AbsoluteUri,
-                Cultures: [ui.DefaultCulture, .. UiOptions.ShippedCultures.Where(culture => culture != ui.DefaultCulture)]));
+                Cultures: [ui.DefaultCulture, .. UiOptions.ShippedCultures.Where(culture => culture != ui.DefaultCulture)], MeetingUrl: ui.MeetingUrl?.OriginalString));
     }
 
     public async Task<BootstrapResponse> GetAsync(SessionDto session, CancellationToken cancellationToken)

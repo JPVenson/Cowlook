@@ -45,7 +45,7 @@ public sealed class CalendarParserTests
             new Attendee("urn:uuid:1234", null, AttendeeRole.Required, AttendeeKind.Individual, ResponseStatus.NeedsAction, false, null)
         ], item.Attendees);
         Assert.Equal("https://meet.example.com/abc", item.JoinUrl);
-        Assert.Equal([new AttachmentRef("https://files.example.com/1", "application/pdf", "a b.pdf", null), new AttachmentRef(null, null, null, 6)], item.Attachments);
+        Assert.Equal([new AttachmentRef("https://files.example.com/1", "application/pdf", "a b.pdf", null), new AttachmentRef(null, null, null, 6, "6a94721a1ca68b4ed1900eee")], item.Attachments);
         Assert.Equal([(ReminderAction.Display, ReminderAnchor.Start, (Duration?)Duration.FromMinutes(-15)), (ReminderAction.Email, ReminderAnchor.Start, null),
             (ReminderAction.Display, ReminderAnchor.End, Duration.FromHours(1))], item.Reminders.Select(r => (r.Action, r.Anchor, r.Offset)));
         Assert.Equal("alarm-2", item.Reminders[1].Key);

@@ -1,7 +1,7 @@
 @if (IsOpen && Reminders.Due.Count > 0)
 {
     <section class="cl-reminders" role="dialog" aria-label="@Text["Calendar.Reminders"]" @onkeydown="@(args => { if (args.Key == "Escape") IsOpen = false; })" @onkeydown:stopPropagation>
-        <header>
+        <header role="presentation">
             <Icon Name="bell" /><h2>@Text["Calendar.Reminders"]</h2>
             <button type="button" class="cl-icon-button" data-cl-command="reminders.close" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="() => IsOpen = false"><Icon Name="close" /></button>
         </header>

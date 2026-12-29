@@ -14,6 +14,8 @@ namespace Cowlook.Contracts;
 /// <param name="Signs">Begin with a signature by the own key.</param>
 /// <param name="IsPlainText">Begin without formatting. A draft that is there already stays as it is.</param>
 /// <param name="AccountId">Of a new message, for somebody with several accounts. Null for that of the attached messages, or the one the person signs in with.</param>
+/// <param name="EventId">An event that goes along as a file, without the people in it.</param>
+/// <param name="OccurrenceKey">The only occurrence of it that is meant.</param>
 public sealed record DraftSeed(
     [Required, AllowedValues("new", "reply", "replyAll", "forward", "asNew", "open")] string Mode,
     Guid? MessageId = null,
@@ -26,4 +28,6 @@ public sealed record DraftSeed(
     TimeProposal? Proposal = null,
     [MaxItems(50)] IReadOnlyList<Guid>? AttachedMessageIds = null,
     bool Signs = false,
-    Guid? AccountId = null);
+    Guid? AccountId = null,
+    Guid? EventId = null,
+    [StringLength(32)] string? OccurrenceKey = null);

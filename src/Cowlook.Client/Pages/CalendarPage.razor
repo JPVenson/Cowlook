@@ -89,7 +89,7 @@
 @if (Peeked is { } peeked && peekAnchor is not null)
 {
     <EventPeek Item="peeked" Anchor="@peekAnchor" Closed="ClosePeek" Edited="scope => EditAsync(peeked, scope)" Deleted="scope => DeleteAsync(peeked, scope)" Opened="() => ReadAsync(peeked)"
-               TimeRequested="() => ChangeTimeAsync(peeked)" Answered="answer => AnswerAsync(peeked.Event, answer)" Proposed="() => ProposeAsync(peeked)" KeyPressed="args => HandleEventKeyAsync(peeked, args)" @key="peekAnchor" />
+               TimeRequested="() => ChangeTimeAsync(peeked)" Answered="answer => AnswerAsync(peeked.Event, answer)" Proposed="() => ProposeAsync(peeked)" Forwarded="() => ForwardAsync(peeked)" KeyPressed="args => HandleEventKeyAsync(peeked, args)" @key="peekAnchor" />
 }
 @if (menuOf is { } target)
 {

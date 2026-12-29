@@ -56,7 +56,7 @@ internal static class GroupwareMapping
                 : new((account?.OrganizerMail ?? SchedulingMode.None).ToName(), (account?.Replies ?? SchedulingMode.None).ToName()),
             calendar.ComparedAt is not null, CalendarSourceKey.FindSource(listed.RemoteKey),
             CanShare: listed.Capabilities.HasFlag(CalendarCapabilities.Sharing), CanLeave: listed.Capabilities.HasFlag(CalendarCapabilities.Unsubscribe),
-            CanRemindByMail: listed.Capabilities.HasFlag(CalendarCapabilities.EmailReminders));
+            CanRemindByMail: listed.Capabilities.HasFlag(CalendarCapabilities.EmailReminders), CanLink: canWrite && listed.Capabilities.HasFlag(CalendarCapabilities.Attachments));
     }
 
     public static string ToAccessName(this CalendarAccess access) =>

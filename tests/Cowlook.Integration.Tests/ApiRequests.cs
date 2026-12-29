@@ -72,7 +72,7 @@ internal static partial class ApiRequests
         ["getAttachedMessage"] = new("GET messages/{messageId}/parts/9/message", Refusal: HttpStatusCode.NotFound),
         ["getAttachmentText"] = new("GET messages/{messageId}/parts/9/text", Refusal: HttpStatusCode.NotFound),
         ["getDrafts"] = new("GET drafts"),
-        ["postDrafts"] = new("""POST drafts {"mode":"new","accountId":"{accountId}","attachedMessageIds":["{messageId}"]}""", Ok),
+        ["postDrafts"] = new("""POST drafts {"mode":"new","accountId":"{accountId}","attachedMessageIds":["{messageId}"],"eventId":"{eventId}"}""", Ok),
         ["getDraft"] = new("GET drafts/{draftId}"),
         ["putDraft"] = new("""PUT drafts/{draftId} {"from":{"name":null,"address":"me@example.test"},"to":[],"cc":[],"bcc":[],"subject":"Changed","html":"<p>x</p>","accountId":"{accountId}"}""", Ok),
         ["deleteDraft"] = new("DELETE drafts/{draftId}", HttpStatusCode.NoContent, IgnoresUnknown: true),

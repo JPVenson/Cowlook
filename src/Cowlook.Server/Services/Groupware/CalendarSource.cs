@@ -34,7 +34,7 @@ internal sealed partial class CalendarSource(
 
     /// <summary>What cowlook does with calendars of another server. It invites nobody from there and leaves the calendars themselves alone.</summary>
     private const CalendarCapabilities Usable = CalendarCapabilities.WriteEvents | CalendarCapabilities.FloatingTimes | CalendarCapabilities.FreeFormRecurrence
-        | CalendarCapabilities.ExtraDates | CalendarCapabilities.ShowAsExtended | CalendarCapabilities.Classification | CalendarCapabilities.Categories;
+        | CalendarCapabilities.ExtraDates | CalendarCapabilities.ShowAsExtended | CalendarCapabilities.Classification | CalendarCapabilities.Categories | CalendarCapabilities.Attachments;
 
     private readonly string _prefix = CalendarSourceKey.PrefixOf(id);
     private readonly SemaphoreSlim _gate = new(1);

@@ -1,3 +1,4 @@
+using Cowlook.Client.Core.Services;
 using System.Globalization;
 using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Contracts;
@@ -171,6 +172,21 @@ internal static class CalendarText
                 Zone = zone
             });
     }
+
+    /// <summary>The message with which somebody passes an event on. The event itself goes along as a file.</summary>
+    public static DraftSeed Forwarded(this MailText text, CalendarItem item)
+    {
+        var summary = item.Event;
+        var lines = new[] { text.TitleOf(summary), text.When(item), summary.Location, summary.JoinUrl == summary.Location ? null : summary.JoinUrl };
+        return new("new", Subject: text.TitleOf(summary), Text: string.Join('\n', lines.Where(line => !string.IsNullOrWhiteSpace(line))), EventId: summary.EventId, OccurrenceKey: summary.OccurrenceKey);
+    }
+
+    /// <summary>The label of the person with this name. Calendars know categories by nothing else.</summary>
+    public static Category? FindCategory(this MailText text, ICategoryService categories, string name) =>
+        categories.Items.FirstOrDefault(category => text.CategoryName(category).Equals(name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The colour of a category for the style sheet, or that of the text if nobody has given it one.</summary>
+    public static string StyleOf(this MailText text, ICategoryService categories, string name) => $"--color: {text.FindCategory(categories, name)?.Color ?? "var(--cl-muted)"}";
 
     public static string Number(this MailText text, int value) => value.ToString(text.Culture);
 

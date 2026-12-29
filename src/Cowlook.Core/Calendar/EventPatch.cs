@@ -21,6 +21,12 @@ public sealed record EventPatch
 
     public IReadOnlyList<string>? Categories { get; init; }
 
+    /// <summary>Where people meet online.</summary>
+    public Change<string?>? JoinUrl { get; init; }
+
+    /// <summary>The whole list of links. Files that lie inside of the event stay.</summary>
+    public IReadOnlyList<LinkDraft>? Links { get; init; }
+
     /// <summary>The whole list. An entry with the key of an existing reminder keeps that reminder untouched.</summary>
     public IReadOnlyList<ReminderDraft>? Reminders { get; init; }
 

@@ -20,6 +20,21 @@ internal sealed class CalendarObjectParser(ITimeZoneCatalog catalog) : ICalendar
         }
     }
 
+    public AttachedFile? ReadAttachment(string raw, string id)
+    {
+        try
+        {
+            var line = ContentDocument.Read(raw, ParseLimits.Stored, out _)?.Root.Components.Where(component => component.Name == "VCALENDAR").SelectMany(calendar => calendar.Components)
+                .SelectMany(component => component.FindAll("ATTACH")).FirstOrDefault(line => ItemReader.ReadAttachment(line).InlineId == id);
+            return line is null ? null : new(ItemReader.ReadAttachment(line).FileName, Convert.FromBase64String(line.Value));
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // Strangers send these objects.
+            return null;
+        }
+    }
+
     public ParsedCalendarObject Parse(ContentDocument document)
     {
         var calendars = document.Root.Components.Where(component => component.Name == "VCALENDAR").ToList();

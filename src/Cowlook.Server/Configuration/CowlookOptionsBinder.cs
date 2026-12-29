@@ -41,7 +41,8 @@ internal sealed partial class CowlookOptionsBinder(
             new UiOptions(
                 reader.Text("Cowlook:Ui:ProductName", "cowlook", maxLength: 64)!,
                 reader.Url("Cowlook:Ui:HelpUrl", fallback: null),
-                reader.Choice("Cowlook:Ui:DefaultCulture", "en", [.. UiOptions.ShippedCultures])),
+                reader.Choice("Cowlook:Ui:DefaultCulture", "en", [.. UiOptions.ShippedCultures]),
+                reader.Url("Cowlook:Ui:MeetingUrl", fallback: null)),
             new SecurityOptions(
                 ForDevelopment("Cowlook:Security:AllowInsecureCookies", key => reader.Boolean(key, false)),
                 ForDevelopment("Cowlook:Security:Csp:ReportOnly", key => reader.Boolean(key, false))),
