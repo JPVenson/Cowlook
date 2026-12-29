@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="MimeKit.Cryptography" />
+    <ProjectReference Include="../Cowlook.Core/Cowlook.Core.csproj" />
+    <InternalsVisibleTo Include="Cowlook.Cryptography.Tests" />
+  </ItemGroup>
+</Project>

@@ -24,5 +24,6 @@
     <PackageVersion Include="AngleSharp.Css" Version="1.6.1" />
     <PackageVersion Include="HtmlSanitizer" Version="11.0.103" />
     <PackageVersion Include="MimeKit.Core" Version="5.2.0" />
+    <PackageVersion Include="MimeKit.Cryptography" Version="5.2.0" />
   </ItemGroup>
 </Project>

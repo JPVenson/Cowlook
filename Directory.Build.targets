@@ -9,7 +9,7 @@
                        Condition="'$(MSBuildProjectName)' == 'Cowlook.Client'" />
       <_AllowedProject Include="Cowlook.Contracts" Condition="'$(MSBuildProjectName)' == 'Cowlook.Core'" />
       <_AllowedProject Include="Cowlook.Core;Cowlook.Contracts"
-                       Condition="'$(MSBuildProjectName)' == 'Cowlook.Persistence' Or '$(MSBuildProjectName)' == 'Cowlook.Rendering' Or $(MSBuildProjectName.StartsWith('Cowlook.Providers.'))" />
+                       Condition="'$(MSBuildProjectName)' == 'Cowlook.Persistence' Or '$(MSBuildProjectName)' == 'Cowlook.Rendering' Or '$(MSBuildProjectName)' == 'Cowlook.Cryptography' Or $(MSBuildProjectName.StartsWith('Cowlook.Providers.'))" />
       <_AllowedProject Include="Cowlook.Providers.Imap;Cowlook.Providers.Sieve;Cowlook.Providers.Dav"
                        Condition="'$(MSBuildProjectName)' == 'Cowlook.Providers.Mailcow'" />
       <_InvalidProject Include="@(ProjectReference->'%(Filename)')" Exclude="@(_AllowedProject)"
