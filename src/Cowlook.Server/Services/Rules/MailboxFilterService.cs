@@ -108,6 +108,7 @@ internal sealed partial class MailboxFilterService(
         var account = await FindAsync(new(scope.PrincipalId), scope.AccountId.Value, cancellationToken);
         if (filters.FindOptions(account.BackEndId) is null)
         {
+            filters.NoteWithout(account.Id);
             return;
         }
 

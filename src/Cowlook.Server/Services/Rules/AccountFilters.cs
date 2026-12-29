@@ -16,6 +16,9 @@ internal sealed class AccountFilters(IServiceScopeFactory scopes, IFilterProvide
 
     private readonly ConcurrentDictionary<AccountId, AccountFilter> _filters = new();
 
+    /// <summary>Accounts of servers without filters. There is nothing to look at.</summary>
+    private readonly ConcurrentDictionary<AccountId, bool> _without = new();
+
     /// <summary>The filters of a server, or null if there are none.</summary>
     public FilterOptions? FindOptions(string backEndId) => servers.Find(backEndId) is { Filters: { Endpoint: not null } options } ? options : null;
 
@@ -38,7 +41,10 @@ internal sealed class AccountFilters(IServiceScopeFactory scopes, IFilterProvide
     }
 
     /// <summary>Whether nobody has asked the mail server since then.</summary>
-    public bool IsUnread(AccountId account, DateTimeOffset since) => !_filters.TryGetValue(account, out var filter) || filter.AskedAt < since;
+    public bool IsUnread(AccountId account, DateTimeOffset since) => !_without.ContainsKey(account) && (!_filters.TryGetValue(account, out var filter) || filter.AskedAt < since);
+
+    /// <summary>The server of the account has no filters, and it gets none before the next start.</summary>
+    public void NoteWithout(AccountId account) => _without[account] = true;
 
     /// <summary>Forgets what nobody has used for a while.</summary>
     public void Sweep()

@@ -44,18 +44,25 @@ internal sealed partial class FilterWatcher(
                 await Task.Delay(Gathering, stoppingToken);
             }
 
-            foreach (var scope in _requests.Keys)
-            {
-                _requests.TryRemove(scope, out _);
-                await RefreshAsync(scope, onlyIfUsed: true, stoppingToken);
-            }
-
+            await FollowFoldersAsync(stoppingToken);
             foreach (var scope in engine.ListPresentAccounts().Where(scope => filters.IsUnread(scope.AccountId, clock.GetUtcNow() - LookInterval)))
             {
                 await RefreshAsync(scope, onlyIfUsed: false, stoppingToken);
+
+                // Looking at everybody takes a while. Until a rule knows the new name of its folder it files nothing there, so that comes first.
+                await FollowFoldersAsync(stoppingToken);
             }
 
             filters.Sweep();
+        }
+    }
+
+    private async Task FollowFoldersAsync(CancellationToken cancellationToken)
+    {
+        foreach (var scope in _requests.Keys)
+        {
+            _requests.TryRemove(scope, out _);
+            await RefreshAsync(scope, onlyIfUsed: true, cancellationToken);
         }
     }
 
