@@ -36,8 +36,8 @@ public sealed class HttpTaskRepository(ApiClient api) : ITaskRepository
 
     public Task<TaskDetail> ReopenAsync(Guid id, string? occurrenceKey, CancellationToken cancellationToken) => SetCompletedAsync(id, Routes.TaskReopen, occurrenceKey, cancellationToken);
 
-    public Task MoveAsync(Guid id, Guid listId, CancellationToken cancellationToken) =>
-        api.PostAsync($"{Routes.Tasks}/{id}/{Routes.TaskMove}", new(listId), CowlookJsonContext.Default.ItemMoveRequest, cancellationToken);
+    public Task MoveAsync(Guid id, ItemMoveRequest request, CancellationToken cancellationToken) =>
+        api.PostAsync($"{Routes.Tasks}/{id}/{Routes.TaskMove}", request, CowlookJsonContext.Default.ItemMoveRequest, cancellationToken);
 
     public Task ArrangeAsync(TaskArrangeRequest request, CancellationToken cancellationToken) =>
         api.PostAsync(Routes.TaskOrder, request, CowlookJsonContext.Default.TaskArrangeRequest, cancellationToken);

@@ -104,7 +104,12 @@
                         {
                             <option value="@calendar.Id">@Accounts.NameIn(calendar.AccountId, calendar.Name)</option>
                         }
-                    </select></label>
+                    </select>
+                    @if (LeavesWithPeople)
+                    {
+                        <small class="cl-field-error" role="alert">@Text["Calendar.MeetingStays"]</small>
+                    }
+                </label>
                 <label class="cl-field"><span>@Text["Calendar.ShowAs"]</span>
                     <select data-cl-field="showAs" value="@Edit.ShowAs" @onchange="@(args => Edit.SetShowAs(args.Value as string ?? "busy"))">
                         @foreach (var value in ShowAsValues)

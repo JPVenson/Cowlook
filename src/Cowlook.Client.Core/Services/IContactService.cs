@@ -99,5 +99,8 @@ public interface IContactService
     /// <returns>Whether it is stored. After <c>state-mismatch</c> <see cref="Selected"/> is what the other one has stored.</returns>
     Task<bool> ChangeAsync(ContactDetail seen, ContactChangeRequest change, bool overwrites = false);
 
+    /// <summary>Puts a contact into another address book, also one of another mailbox.</summary>
+    Task<bool> MoveAsync(ContactSummary contact, AddressBookSummary target);
+
     Task<bool> DeleteAsync(ContactSummary contact);
 }

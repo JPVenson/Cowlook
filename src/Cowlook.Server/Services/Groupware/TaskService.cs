@@ -9,7 +9,7 @@ using Model = Cowlook.Core.Calendar;
 namespace Cowlook.Server.Services.Groupware;
 
 internal sealed class TaskService(
-    ICalendarRepository calendars, ICalendarItemRepository items, GroupwareStore store, CalendarObjectWriter writer, ObjectIndexer objects,
+    ICalendarRepository calendars, ICalendarItemRepository items, GroupwareStore store, CalendarObjectWriter writer, CalendarTransfer transfer, ObjectIndexer objects,
     Model.ICalendarObjectEditor editor, TimeProvider clock) : ITaskService
 {
     private static readonly string[] Views = ["myDay", "important", "planned", "assigned", "all"];
@@ -185,22 +185,15 @@ internal sealed class TaskService(
         }
     }
 
-    public async Task MoveAsync(PrincipalScope scope, Guid id, Guid calendarId, CancellationToken cancellationToken)
+    public async Task MoveAsync(PrincipalScope scope, Guid id, ItemMoveRequest request, CancellationToken cancellationToken)
     {
-        var item = await FindAsync(scope, id, cancellationToken);
-        var target = (await calendars.ListAsync(scope, cancellationToken)).FirstOrDefault(list => list.Id.Value == calendarId) ?? throw new ResourceNotFoundException("task list");
-        if (target.AccountId != item.AccountId)
-        {
-            throw new GroupwareRefusedException(ProblemCodes.UnsupportedByAccount, "The list belongs to another account.");
-        }
-
-        var known = (await items.ListTasksAsync(scope, [item.CalendarId], cancellationToken)).FirstOrDefault(task => task.Id == item.Id);
-        var account = new AccountScope(scope.PrincipalId, item.AccountId);
-        var moved = await writer.MoveAsync(account, item.Id, target.Id, cancellationToken);
-        if (known?.MyDay is not null && item.CalendarId != target.Id)
+        var item = await items.FindAsync(scope, new(id), cancellationToken);
+        var known = item is null ? null : (await items.ListTasksAsync(scope, [item.CalendarId], cancellationToken)).FirstOrDefault(task => task.Id == item.Id);
+        var moved = await transfer.MoveAsync(scope, id, isTask: true, request, cancellationToken);
+        if (known?.MyDay is not null && known.CalendarId != moved.CalendarId)
         {
             // My Day belongs to the task, the place by hand to the list it was in.
-            await SetPreferenceAsync(account, moved, known.MyDay, null, cancellationToken);
+            await SetPreferenceAsync(new(scope.PrincipalId, moved.AccountId), moved, known.MyDay, null, cancellationToken);
         }
     }
 

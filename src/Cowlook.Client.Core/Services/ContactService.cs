@@ -246,6 +246,27 @@ public sealed class ContactService : IContactService
         });
     }
 
+    public async Task<bool> MoveAsync(ContactSummary contact, AddressBookSummary target)
+    {
+        // It gets a new id there, and whoever looks at it goes on doing so.
+        var id = Guid.CreateVersion7();
+        return await WriteAsync(async token =>
+        {
+            await _repository.MoveAsync(contact.ContactId, new(target.Id, id), token);
+            if (_selection == contact.ContactId && Selected is { } seen)
+            {
+                (_selection, Selected, IsSelectedLoaded) = (id, seen with { Summary = seen.Summary with { ContactId = id, AddressBookId = target.Id, AccountId = target.AccountId } }, false);
+            }
+        }, () => { }) && await ReadAgainAsync();
+
+        async Task<bool> ReadAgainAsync()
+        {
+            Reload();
+            await LoadSelectedAsync();
+            return true;
+        }
+    }
+
     public async Task<bool> DeleteAsync(ContactSummary contact)
     {
         var before = (_selection, Selected, IsSelectedLoaded);

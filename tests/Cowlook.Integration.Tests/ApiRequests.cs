@@ -142,7 +142,7 @@ internal static partial class ApiRequests
             """, Ok),
         ["patchEvent"] = new("""PATCH events/{eventId} {"zone":"UTC","newEventId":"01a2b409-7ef6-7305-877e-000000000003","set":{"title":"Renamed","location":""}}""", Ok),
         ["deleteEvent"] = new("DELETE events/{eventId}?scope=all", HttpStatusCode.NotFound),
-        ["postEventMove"] = new("""POST events/{eventId}/actions/move-event {"calendarId":"{otherCalendarId}"}""", HttpStatusCode.NoContent),
+        ["postEventMove"] = new("""POST events/{eventId}/actions/move-event {"calendarId":"{otherCalendarId}","newId":"01a2b409-7ef6-7305-877e-000000000032","zone":"Europe/Berlin"}""", HttpStatusCode.NoContent),
         ["postEventRespond"] = new("""POST events/{invitedEventId}/actions/respond {"response":"accepted","zone":"UTC"}""", Ok),
         ["getInvitation"] = new("GET messages/{invitationMessageId}/invitation?zone=UTC"),
         ["postInvitationRespond"] = new("""POST messages/{invitationMessageId}/invitation/actions/respond {"response":"tentative","zone":"UTC","calendarId":"{calendarId}"}""", Ok),
@@ -158,7 +158,7 @@ internal static partial class ApiRequests
         ["postTaskComplete"] = new("POST tasks/{taskId}/actions/complete {}", Ok),
         ["postTaskReopen"] = new("POST tasks/{taskId}/actions/reopen {}", Ok),
         ["postTaskOrder"] = new("""POST tasks/actions/arrange {"tasks":[{"taskId":"{taskId}","sortOrder":3}]}""", HttpStatusCode.NoContent),
-        ["postTaskMove"] = new("""POST tasks/{taskId}/actions/move-task {"calendarId":"{otherCalendarId}"}""", HttpStatusCode.NoContent),
+        ["postTaskMove"] = new("""POST tasks/{taskId}/actions/move-task {"calendarId":"{otherCalendarId}","newId":"01a2b409-7ef6-7305-877e-000000000033"}""", HttpStatusCode.NoContent),
         ["deleteTask"] = new("DELETE tasks/{taskId}", HttpStatusCode.NotFound),
         ["getAddressBooks"] = new("GET address-books"),
         ["postAddressBooks"] = new("""POST address-books {"id":"01a2b409-7ef6-7305-877e-000000000006","accountId":"{accountId}","name":"New"}""", Ok),
@@ -174,6 +174,7 @@ internal static partial class ApiRequests
         ["getContact"] = new("GET contacts/{contactId}"),
         ["postContacts"] = new("""POST contacts {"id":"01a2b409-7ef6-7305-877e-000000000005","addressBookId":"{addressBookId}","contact":{"name":{"given":"New","family":"Person"}}}""", Ok),
         ["patchContact"] = new("""PATCH contacts/{contactId} {"company":"Renamed"}""", Ok),
+        ["postContactMove"] = new("""POST contacts/{contactId}/actions/move-contact {"addressBookId":"{addressBookId}","newId":"01a2b409-7ef6-7305-877e-000000000031"}""", HttpStatusCode.NoContent),
         ["deleteContact"] = new("DELETE contacts/{contactId}", HttpStatusCode.NotFound)
     };
 

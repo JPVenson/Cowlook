@@ -41,10 +41,10 @@ public sealed class EventsController(IEventService events) : ApiControllerBase
         return NoContent();
     }
 
-    [HttpPost(Routes.Events + "/{eventId:guid}/" + Routes.EventMove), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), GroupwareProblems, TakesBody]
+    [HttpPost(Routes.Events + "/{eventId:guid}/" + Routes.EventMove), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), GroupwareProblems, TakesBody, Problems(ProblemCodes.StateMismatch)]
     public async Task<IActionResult> MoveAsync(Guid eventId, [FromBody] ItemMoveRequest request, CancellationToken cancellationToken)
     {
-        await events.MoveAsync(Scope, eventId, request.CalendarId, cancellationToken);
+        await events.MoveAsync(Scope, eventId, request, cancellationToken);
         return NoContent();
     }
 

@@ -30,5 +30,7 @@ public interface IContactRepository
     /// <param name="etag">What the person was looking at, or null to change whatever is there.</param>
     Task<ContactDetail> ChangeAsync(Guid id, ContactChangeRequest change, string? etag, CancellationToken cancellationToken);
 
+    Task MoveAsync(Guid id, ContactMoveRequest request, CancellationToken cancellationToken);
+
     Task DeleteAsync(Guid id, CancellationToken cancellationToken);
 }

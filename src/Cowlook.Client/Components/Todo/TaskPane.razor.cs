@@ -25,6 +25,7 @@ public sealed partial class TaskPane : IDisposable
     private ElementReference host;
 
     [Inject] private ITaskService Tasks { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
@@ -49,8 +50,8 @@ public sealed partial class TaskPane : IDisposable
     /// <summary>The first of the reminders. Another program can have made several, and cowlook replaces all of them together.</summary>
     private DateTime? Reminder => Detail.Reminders.Select(reminder => TaskReminders.TimeOf(reminder, Summary.Due, Summary.Start, Tasks.Zone)).Where(time => time is not null).Min();
 
-    private IReadOnlyList<MenuItem> ListItems => [.. Tasks.Lists.Where(list => list.CanWrite && list.AccountId == Summary.AccountId)
-        .Select(list => new MenuItem("tasks.moveTo", list.Name, () => Tasks.MoveAsync(Summary, list.CalendarId), Colour: list.Color, IsChecked: list.CalendarId == Summary.CalendarId))];
+    private IReadOnlyList<MenuItem> ListItems => [.. Tasks.Lists.Where(list => list.CanWrite)
+        .Select(list => new MenuItem("tasks.moveTo", Accounts.NameIn(list.AccountId, list.Name), () => Tasks.MoveAsync(Summary, list.CalendarId), Colour: list.Color, IsChecked: list.CalendarId == Summary.CalendarId))];
 
     private IReadOnlyList<MenuItem> ImportanceItems => [.. Levels
         .Select(level => new MenuItem($"tasks.importance.{level}", Text[$"Todo.Importance.{level}"], () => Tasks.EditAsync(new(Importance: level)), IsChecked: level == Summary.Importance))];

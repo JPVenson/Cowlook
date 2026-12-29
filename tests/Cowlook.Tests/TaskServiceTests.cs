@@ -45,6 +45,20 @@ public sealed class TaskServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task The_pane_follows_a_task_into_another_mailbox_where_it_has_another_id()
+    {
+        var other = _store.AddOther("Partner");
+        var task = _store.Put(TaskRulesTests.Task("Paint", order: 1));
+        await _tasks.OpenAsync();
+        await _tasks.ShowAsync(TaskPlace.All);
+        await _tasks.SelectAsync(task);
+        await _tasks.MoveAsync(task, other);
+        var moved = Assert.Single(_tasks.Open);
+        Assert.NotEqual(task.TaskId, moved.TaskId);
+        Assert.Equal((other, moved.TaskId, true, null), (moved.CalendarId, _tasks.Selected?.Summary.TaskId, _tasks.IsSelectedLoaded, _tasks.Problem));
+    }
+
+    [Fact]
     public async Task What_the_server_refuses_disappears_again()
     {
         var task = _store.Put(TaskRulesTests.Task("Paint", order: 1));
@@ -356,6 +370,7 @@ public sealed class TaskServiceTests : IDisposable
 
         private readonly Guid _account = Guid.NewGuid();
         private readonly List<CalendarSummary> _lists = [];
+        private readonly Dictionary<Guid, Guid> _others = [];
         private readonly List<TaskDetail> _tasks = [];
         private TaskCompletionSource? _gate, _readGate;
         private int _version = 1;
@@ -393,7 +408,7 @@ public sealed class TaskServiceTests : IDisposable
         {
             await (_readGate?.Task ?? Task.CompletedTask);
             var open = _tasks.Where(task => !task.Summary.IsCompleted).Select(task => task.Summary).ToList();
-            return new([.. _lists.Select(list => new TaskListSummary(list.Id, _account, list.Name, list.Color, null, list.Id == Guid.Empty, true, true, open.Count(task => task.CalendarId == list.Id)))],
+            return new([.. _lists.Select(list => new TaskListSummary(list.Id, AccountOf(list.Id), list.Name, list.Color, null, list.Id == Guid.Empty, true, true, open.Count(task => task.CalendarId == list.Id)))],
                 Views.ToDictionary(view => view, view => open.Count(task => new TaskPlace(view).Contains(task, today))));
         }
 
@@ -447,7 +462,24 @@ public sealed class TaskServiceTests : IDisposable
 
         public Task<TaskDetail> ReopenAsync(Guid id, string? occurrenceKey, CancellationToken cancellationToken) => SetCompletedAsync(id, false);
 
-        public Task MoveAsync(Guid id, Guid listId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public async Task MoveAsync(Guid id, ItemMoveRequest request, CancellationToken cancellationToken)
+        {
+            await WriteAsync();
+            Require([request.CalendarId]);
+            Assert.Equal(_others.ContainsKey(request.CalendarId), request.NewId is not null);
+            Change(id, task => task with { Summary = task.Summary with { TaskId = request.NewId ?? id, CalendarId = request.CalendarId, AccountId = AccountOf(request.CalendarId) } });
+        }
+
+        /// <summary>A list of an added mailbox.</summary>
+        public Guid AddOther(string name)
+        {
+            var id = Guid.NewGuid();
+            _lists.Add(List(id, name));
+            _others[id] = Guid.NewGuid();
+            return id;
+        }
+
+        private Guid AccountOf(Guid listId) => _others.GetValueOrDefault(listId, _account);
 
         public async Task ArrangeAsync(TaskArrangeRequest request, CancellationToken cancellationToken)
         {

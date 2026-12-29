@@ -23,6 +23,23 @@ internal sealed class ContactWriter(IContactRepository contacts, GroupwareStore 
         await StoreAsync(account, book.Id, [indexer.Index(stored, new(id))]);
     }
 
+    /// <summary>Takes over a contact of another address book with everything in it. One from a try that was interrupted is replaced.</summary>
+    public async Task TakeOverAsync(Model.IContactsProvider provider, AccountScope account, AddressBookDto book, Guid id, string raw)
+    {
+        var result = await provider.CreateAsync(new(book.Listed.RemoteKey, id.ToString("D"), PayloadFormat.VCard, raw), CancellationToken.None);
+        if (result is { Outcome: WriteOutcome.AlreadyExists, Current: { } former } && former.Key.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase))
+        {
+            result = await provider.UpdateAsync(former with { Raw = raw }, CancellationToken.None);
+        }
+
+        if (result is not { Outcome: WriteOutcome.Applied or WriteOutcome.Unconfirmed, Current: { } stored })
+        {
+            throw new GroupwareRefusedException(ProblemCodes.AlreadyExists);
+        }
+
+        await StoreAsync(account, book.Id, [indexer.Index(stored, new(id))]);
+    }
+
     public Task StoreAsync(AccountScope account, AddressBookId book, IReadOnlyList<IndexedContactDto> stored) => store.ChangeAsync(account, StateTypes.Contact, [book.Value],
         change => contacts.ApplyAsync(account, book, stored, [], change, null, CancellationToken.None), CancellationToken.None);
 

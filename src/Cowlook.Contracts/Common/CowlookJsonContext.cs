@@ -100,6 +100,7 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(EventChangeResponse))]
 [JsonSerializable(typeof(EventAnswerRequest))]
 [JsonSerializable(typeof(ItemMoveRequest))]
+[JsonSerializable(typeof(ContactMoveRequest))]
 [JsonSerializable(typeof(InvitationCard))]
 [JsonSerializable(typeof(InvitationAnswerRequest))]
 [JsonSerializable(typeof(InvitationApplyRequest))]

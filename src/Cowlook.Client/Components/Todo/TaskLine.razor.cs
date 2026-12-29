@@ -17,6 +17,7 @@ public sealed partial class TaskLine
     private bool isStale = true;
 
     [Inject] private ITaskService Tasks { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public TaskSummary Task { get; set; } = default!;
 
@@ -83,9 +84,8 @@ public sealed partial class TaskLine
                 items.Add(new("tasks.moveDown", Text["Todo.MoveDown"], () => Moved.InvokeAsync(1), "low", IsDisabled: !CanMoveDown));
             }
 
-            // Only lists of the same account can take it.
-            items.AddRange(Tasks.Lists.Where(list => list.CanWrite && list.AccountId == Task.AccountId && list.CalendarId != Task.CalendarId).Select((list, index) =>
-                new MenuItem("tasks.moveTo", Text.Format("Todo.MoveTo", list.Name), () => ListChosen.InvokeAsync(list.CalendarId), Colour: list.Color, StartsGroup: index == 0)));
+            items.AddRange(Tasks.Lists.Where(list => list.CanWrite && list.CalendarId != Task.CalendarId).Select((list, index) =>
+                new MenuItem("tasks.moveTo", Text.Format("Todo.MoveTo", Accounts.NameIn(list.AccountId, list.Name)), () => ListChosen.InvokeAsync(list.CalendarId), Colour: list.Color, StartsGroup: index == 0)));
             items.Add(new("tasks.delete", Text["Todo.Delete"], () => Deleted.InvokeAsync(), "trash", StartsGroup: true));
             return items;
         }

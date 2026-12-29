@@ -22,6 +22,10 @@
         {
             <button data-cl-command="people.edit" disabled="@(Contacts.IsSaving || !Contacts.IsSelectedLoaded)" @onclick="Edited"><Icon Name="compose" />@Text["Person.Edit"]</button>
         }
+        @if (MoveItems.Count > 0)
+        {
+            <Menu Label="@Text["Person.MoveTo"]" Icon="move" Command="people.move" ShowsLabel Disabled="@(Contacts.IsSaving || !Contacts.IsSelectedLoaded)" Items="MoveItems" />
+        }
         @if (Summary.CanEdit)
         {
             <button data-cl-command="people.delete" disabled="@Contacts.IsSaving" @onclick="Deleted"><Icon Name="trash" />@Text["Person.Delete"]</button>

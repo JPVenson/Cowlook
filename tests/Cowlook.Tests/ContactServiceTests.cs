@@ -43,6 +43,25 @@ public sealed class ContactServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Whoever_looks_at_a_contact_goes_on_doing_so_when_it_moves()
+    {
+        _store.Fill(1);
+        await _contacts.OpenAsync();
+        var person = (await _contacts.ReadAsync(0, 1, _token)).Rows[0]!;
+        var target = _contacts.Books[0] with { Id = Guid.NewGuid(), AccountId = Guid.NewGuid() };
+        await _contacts.SelectAsync(person);
+        _store.Refusal = new(HttpStatusCode.ServiceUnavailable, new("", "", 503, ProblemCodes.ProviderUnreachable, "trace"));
+        Assert.False(await _contacts.MoveAsync(person, target));
+        Assert.Equal((person.ContactId, ProblemCodes.ProviderUnreachable), (_contacts.Selected?.Summary.ContactId, _contacts.Problem));
+
+        _store.Refusal = null;
+        Assert.True(await _contacts.MoveAsync(person, target));
+        Assert.Equal((target.Id, true, null), (_contacts.Selected?.Summary.AddressBookId, _contacts.IsSelectedLoaded, _contacts.Problem));
+        Assert.NotEqual(person.ContactId, _contacts.Selected?.Summary.ContactId);
+        Assert.Equal(_contacts.Selected?.Summary.ContactId, (await _contacts.ReadAsync(0, 1, _token)).Rows[0]!.ContactId);
+    }
+
+    [Fact]
     public async Task The_first_contact_of_an_empty_book_appears_by_itself()
     {
         await _contacts.OpenAsync();
@@ -266,6 +285,12 @@ public sealed class ContactServiceTests : IDisposable
 
             Change(person => ContactEdit.Apply(person, change));
             return _people[0];
+        }
+
+        public async Task MoveAsync(Guid id, ContactMoveRequest request, CancellationToken cancellationToken)
+        {
+            await WriteAsync();
+            Change(person => person with { Summary = person.Summary with { ContactId = request.NewId, AddressBookId = request.AddressBookId } });
         }
 
         public async Task DeleteAsync(Guid id, CancellationToken cancellationToken)

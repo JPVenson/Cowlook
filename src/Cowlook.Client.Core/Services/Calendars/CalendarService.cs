@@ -347,7 +347,8 @@ public sealed class CalendarService : ICalendarService
     public Task<EventResult> MoveToAsync(EventSummary target, Guid calendarId) =>
         WriteAsync(new(target.EventId, summary => summary with { CalendarId = calendarId }), target.Etag, async (_, _) =>
         {
-            await _repository.MoveEventAsync(target.EventId, calendarId, _session.Lifetime);
+            // At another server it is made anew, so it gets another id there.
+            await _repository.MoveEventAsync(target.EventId, FindCalendar(calendarId)?.AccountId == target.AccountId ? new(calendarId) : new(calendarId, Guid.CreateVersion7(), Zone), _session.Lifetime);
             return null;
         });
 

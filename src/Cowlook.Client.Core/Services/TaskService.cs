@@ -315,7 +315,19 @@ public sealed class TaskService : ITaskService
         : WriteAsync([new(task, row => row with { CalendarId = listId, SortOrder = null })], async token =>
         {
             await WaitForListAsync(listId);
-            await _repository.MoveAsync(task.TaskId, listId, token);
+            if (Lists.FirstOrDefault(list => list.CalendarId == listId)?.AccountId is not { } account || account == task.AccountId)
+            {
+                await _repository.MoveAsync(task.TaskId, new(listId), token);
+                return;
+            }
+
+            // At another server it is made anew, so it gets another id there. The pane goes on showing it.
+            var id = Guid.CreateVersion7();
+            await _repository.MoveAsync(task.TaskId, new(listId, id, Zone.Id), token);
+            if (_selection?.Id == task.TaskId && _detail is { } detail)
+            {
+                (_selection, _detail, IsSelectedLoaded) = ((id, _selection.Value.DoneKey), detail with { Summary = detail.Summary with { TaskId = id, CalendarId = listId, AccountId = account } }, false);
+            }
         });
 
     public Task DeleteAsync(TaskSummary task)

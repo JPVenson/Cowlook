@@ -24,7 +24,7 @@ target.
 | `GET`, `POST drafts`; `GET`, `PUT`, `DELETE drafts/{draftId}`; `POST .../attachments`, `.../actions/send`, `.../actions/store-copy`; `DELETE .../attachments/{attachmentId}` | 5.8, 5.9 |
 | `GET outbox`; `POST outbox/{operationId}/actions/cancel`, `reschedule`, `resolve`, `store-sent-copy`; `GET outbox/{operationId}/message` | 5.9 |
 | `GET senders`; `POST senders/actions/check`; `PUT identities`, `signatures`; `DELETE identities/{identityId}`, `signatures/{signatureId}` | 5.3 |
-| `GET people`; `DELETE people/{address}`; `GET`, `POST address-books`; `PATCH`, `DELETE address-books/{addressBookId}`; `GET`, `PUT`, `DELETE address-books/{addressBookId}/access`; `GET`, `POST shared-address-books`; `POST contacts/query`, `contacts`; `GET`, `PATCH`, `DELETE contacts/{contactId}`; `GET contacts/{contactId}/photo` | 5.17 |
+| `GET people`; `DELETE people/{address}`; `GET`, `POST address-books`; `PATCH`, `DELETE address-books/{addressBookId}`; `GET`, `PUT`, `DELETE address-books/{addressBookId}/access`; `GET`, `POST shared-address-books`; `POST contacts/query`, `contacts`; `GET`, `PATCH`, `DELETE contacts/{contactId}`; `POST .../actions/move-contact`; `GET contacts/{contactId}/photo` | 5.17 |
 | `GET`, `POST calendars`; `PATCH`, `DELETE calendars/{calendarId}`; `POST calendars/actions/refresh` | 5.14 |
 | `POST events/query`, `events/search`, `events`; `GET`, `PATCH`, `DELETE events/{eventId}`; `POST .../actions/respond`, `move-event` | 5.15 |
 | `GET reminders`; `POST reminders/actions/snooze`, `dismiss` | 5.16 |
@@ -437,7 +437,7 @@ does not mention waiting messages.
 
 **Today** these four are built for `imap`. `GET back-ends` answers `id`, `name`, `hasRules`, `hasCalendars`, `signIn` (`password` or `redirect`). For `redirect` there is `POST accounts/actions/authorize` with `backendId` and, for a new consent, `accountId`; the answer has `redirectUrl`, and the browser comes back to `/mail?linked=…` with `ok`, `state-invalid`, `consent-missing`, `mailbox-closed`, `other-account` or a problem code (13, section 0). The `connection` of such an account has the action `redirect` instead of `enterPassword`. `POST accounts` takes `id` (made by the client, so a repetition does no harm), `backendId`, `address`, `password` and `userName`? if the server wants another name;
 `POST accounts/{accountId}/actions/reauthenticate` takes `password`. All three writes answer with the list of accounts. Codes: `credentials-refused`, `already-exists`, `sender-not-granted` (the address is not that of the mailbox), `limit-exceeded`, `rate-limited`, `provider-unreachable`, and `policy-violation` for removing the account somebody signs in with.
-A draft has its account: `POST drafts` takes `accountId`, and a save with another `accountId` moves the draft there with its files. Calls about rules answer `unsupported-by-account` for a server without ManageSieve, calls about calendars and contacts for one without DAV, and calls about sharing folders for every added mailbox. Events, tasks and contacts do not move from one account to another.
+A draft has its account: `POST drafts` takes `accountId`, and a save with another `accountId` moves the draft there with its files. Calls about rules answer `unsupported-by-account` for a server without ManageSieve, calls about calendars and contacts for one without DAV, and calls about sharing folders for every added mailbox. Events, tasks and contacts move from one account to another too (09, 9.4a).
 
 An account has `id`, `backendId`, `backendType`, `address`, `displayName`, `isPrimary`, `origin` (`signIn`, `sameCredentials`, `linked`, `configured`), `accountKind` (`work`, `personal`; R3), `internalDomains` (12, 4.5), `quota` (`usedBytes`, `limitBytes`), `capabilities` and:
 
@@ -872,8 +872,8 @@ Each value is `server` (the back end sends), `client` (cowlook sends) or `none`.
 
 **Today** creating is `POST events` (`id`, `calendarId`, `event`, `zone`). Scope and occurrence are members and not parts of the path: `scope` is `all`, `this` or `following`, with
 `occurrenceKey`, in the body of `PATCH` and in the query of `DELETE` and `GET`. `PATCH` has the new values in `set` (missing = unchanged, empty = cleared), `newEventId`, `exceptions` (`fail`,
-`shift`, `drop`) and `stopRepeating`; it answers with `event` and, after `following`, the new series in `following`. `move-event` puts an event into another calendar of the
-account and keeps its id. A window (`items`, `isTruncated`, `loadingCalendarIds`) is at most 400 days and 5,000 rows. Every row carries `displayStart` and `displayEnd`, the
+`shift`, `drop`) and `stopRepeating`; it answers with `event` and, after `following`, the new series in `following`. `move-event` (`calendarId`) puts an event into another calendar of the
+account and keeps its id; into one of another account it takes `newId` and `zone` as well (09, 9.4a). A window (`items`, `isTruncated`, `loadingCalendarIds`) is at most 400 days and 5,000 rows. Every row carries `displayStart` and `displayEnd`, the
 wall-clock time in the zone of the request, so the browser needs no arithmetic with zones. A meeting of somebody else can be changed in `reminders`, `showAs`, `classification` and
 `categories` only. There is no occurrence resource, no `returnWindow`, no search and no free-busy.
 
@@ -996,7 +996,7 @@ Contacts are complete for one person: `POST contacts/query` answers a window wit
 of addresses, numbers, postal addresses and `webAddresses` are sent as a whole. A new web address is `http` or `https`; one another program has stored can be sent back as it came. `GET address-books` names the books with `kind` (`personal`, `shared`, `collected`, `directory`), `canWrite`, `isDefault`, the
 `owner` of a shared one, and what can be done with the book itself: `canRename`, `canDelete`, `canShare`, `canLeave`. `POST` creates one, `PATCH` with `name` renames it and with `isDefault: true` makes it the place for new contacts, `DELETE` deletes it with everybody in it, or takes
 a shared one out of the list. The own book, the one for new contacts and the directory cannot be deleted. `GET contacts/{contactId}/photo` is the picture; `photo` (JPEG or PNG, 64 KiB at most) sets it and `removePhoto` removes it. `GET contact-photos` lists the addresses whose owner has one, for the first 2,000 contacts with a picture. A distribution list is a contact
-of the kind `list` with `displayName`, `notes` and `members` (`name`, `address`; 200 at most) and nothing else; in a change `members` is the whole list. Members the address book does not have are added to it.
+of the kind `list` with `displayName`, `notes` and `members` (`name`, `address`; 200 at most) and nothing else; in a change `members` is the whole list. Members the address book does not have are added to it. `POST contacts/{contactId}/actions/move-contact` (`addressBookId`, `newId`) puts a contact into another address book, also one of another account; it gets the new id (09, 9.4a).
 
 `POST address-books/{addressBookId}/actions/import-contacts?start=` takes a `.vcf` file as its body and answers like the import of a calendar (`total`, `created`, `existing`, `failed`, `next`). A file without contacts gives 422 `no-contacts`.
 
@@ -1072,7 +1072,7 @@ A task list is a calendar with `holdsTasks`; it is created, renamed, coloured an
 | PATCH | `tasks/{taskId}` | The changed members, and `clear` for `start`, `due`, `recurrence`, `myDay`, `sortOrder`. `If-Match` optional |
 | POST | `tasks/{taskId}/actions/complete`, `reopen` | With `occurrenceKey` for one occurrence of a repeating task; without it the whole series ends |
 | POST | `tasks/actions/arrange` | The order by hand of up to 500 tasks: `tasks` with `taskId` and `sortOrder`. All of them or none; tasks that are gone are passed over, `not-found` if all are |
-| POST | `tasks/{taskId}/actions/move-task` | Into another list of the account |
+| POST | `tasks/{taskId}/actions/move-task` | Into another list (`calendarId`); into one of another account with `newId` and `zone` (09, 9.4a) |
 | DELETE | `tasks/{taskId}` | The whole series |
 
 - A repeating task is one row with the next open occurrence. Completed ones are rows of their own. Completing the same occurrence twice does nothing.

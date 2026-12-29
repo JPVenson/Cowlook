@@ -39,7 +39,7 @@ public interface ICalendarRepository
 
     Task DeleteEventAsync(Guid id, string scope, string? occurrenceKey, string? etag, CancellationToken cancellationToken);
 
-    Task MoveEventAsync(Guid id, Guid calendarId, CancellationToken cancellationToken);
+    Task MoveEventAsync(Guid id, ItemMoveRequest request, CancellationToken cancellationToken);
 
     Task<EventChangeResponse> RespondAsync(Guid id, EventAnswerRequest request, CancellationToken cancellationToken);
 }

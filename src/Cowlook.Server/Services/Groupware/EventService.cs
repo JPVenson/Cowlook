@@ -11,7 +11,7 @@ namespace Cowlook.Server.Services.Groupware;
 
 internal sealed class EventService(
     ICalendarRepository calendars, ICalendarItemRepository items, IGroupwareAccountRepository groupware, IAccountRepository accounts, IGroupwareEngine engine,
-    CalendarObjectWriter writer, ObjectIndexer objects, Model.ICalendarObjectEditor editor, Model.OccurrenceBuilder occurrences, TimeProvider clock) : IEventService
+    CalendarObjectWriter writer, CalendarTransfer transfer, ObjectIndexer objects, Model.ICalendarObjectEditor editor, Model.OccurrenceBuilder occurrences, TimeProvider clock) : IEventService
 {
     private const int MaxRows = 5_000;
 
@@ -184,17 +184,7 @@ internal sealed class EventService(
             (_, _) => false, (services, current) => DescribeCurrentAsync(services, scope, current, null, DateTimeZone.Utc), cancellationToken);
     }
 
-    public async Task MoveAsync(PrincipalScope scope, Guid id, Guid calendarId, CancellationToken cancellationToken)
-    {
-        var item = await FindAsync(scope, id, cancellationToken);
-        var target = await FindCalendarAsync(scope, calendarId, cancellationToken);
-        if (target.AccountId != item.AccountId)
-        {
-            throw new GroupwareRefusedException(ProblemCodes.UnsupportedByAccount, "The calendar belongs to another account.");
-        }
-
-        await writer.MoveAsync(new(scope.PrincipalId, item.AccountId), item.Id, target.Id, cancellationToken);
-    }
+    public Task MoveAsync(PrincipalScope scope, Guid id, ItemMoveRequest request, CancellationToken cancellationToken) => transfer.MoveAsync(scope, id, isTask: false, request, cancellationToken);
 
     public async Task<EventChangeResponse> AnswerAsync(PrincipalScope scope, Guid id, EventAnswerRequest request, CancellationToken cancellationToken)
     {

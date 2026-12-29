@@ -1,3 +1,4 @@
+using Cowlook.Client.Components.Common;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -14,6 +15,7 @@ public sealed partial class ContactCard
     private ElementReference name;
 
     [Inject] private IContactService Contacts { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public ContactDetail Contact { get; set; } = default!;
     [Parameter] public EventCallback<IReadOnlyList<MailAddress>> Write { get; set; }
@@ -24,6 +26,10 @@ public sealed partial class ContactCard
     private bool IsList => Summary.Kind == "list";
     private AddressBookSummary? Book => Contacts.Books.FirstOrDefault(book => book.Id == Summary.AddressBookId);
     private string Position => string.Join(" · ", new[] { Contact.JobTitle, Contact.Company }.Where(text => !string.IsNullOrEmpty(text) && text != Summary.DisplayName));
+
+    /// <summary>Other address books that can take the contact. A list stays with the people it names.</summary>
+    private IReadOnlyList<MenuItem> MoveItems => !Summary.CanEdit || IsList ? [] : [.. Contacts.Books.Where(book => book.CanWrite && book.Id != Summary.AddressBookId)
+        .Select(book => new MenuItem("people.moveTo", Accounts.NameIn(book.AccountId, book.Kind == "collected" ? Text["Person.Kind.collected"] : book.Name), () => Contacts.MoveAsync(Summary, book)))];
 
     /// <summary>Who gets a message: the preferred address, or everybody of a list.</summary>
     private IReadOnlyList<MailAddress> People => IsList

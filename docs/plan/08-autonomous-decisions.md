@@ -151,6 +151,8 @@ and merged into `main` on 2026-12-28, as 31 commits from 6b77a46 to f908cf4.
 | 140 | WP-222 | How is a held back message shown? | As text without pictures, links and files, and one with a virus cannot be delivered | Like every other message |
 | 141 | WP-204 | What is a search folder? | A search with a name, kept as the text somebody could type. The client runs it like every other search | A folder at the server with rules of its own, which would need an engine that keeps it up to date |
 | 142 | WP-204 | Do search folders show how many messages are unread? | No. That would take one search for each of them with every new message | Counting them in the background |
+| 143 | WP-504 | Do meetings with attendees move to another mailbox? | No. The one server would cancel them and the other would invite again | Moving them and suppressing the messages, which SOGo offers no reliable way for |
+| 144 | WP-504 | What about an entry that moves to another account? | It gets a new id, which the client names, so a request can be repeated. The original goes only if nobody has changed it meanwhile | The same id in both accounts, which could meet a synchronisation of the other account half-way |
 
 ## Where the build contradicts the decision log
 

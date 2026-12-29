@@ -19,7 +19,7 @@
 .cl-detail .cl-contact h2 { margin: 0; }
 .cl-contact > header p { color: var(--cl-muted); }
 .cl-contact-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 18px; }
-.cl-workspace .cl-contact-actions button:not(.cl-primary) { color: var(--cl-accent); border: 1px solid var(--cl-stroke); }
+.cl-workspace .cl-contact-actions > button:not(.cl-primary), .cl-workspace .cl-contact-actions > .cl-menu > button { color: var(--cl-accent); border: 1px solid var(--cl-stroke); }
 .cl-contact-actions button:disabled { opacity: .55; cursor: default; }
 .cl-contact dl { display: grid; gap: 14px; margin: 0; }
 .cl-contact dl > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 2px 14px; }

@@ -26,6 +26,13 @@ public sealed class ContactsController(IContactService contacts) : ApiController
     public Task<ContactDetail> ChangeAsync(Guid contactId, [FromBody] ContactChangeRequest request, CancellationToken cancellationToken) =>
         contacts.ChangeAsync(Scope, contactId, request, IfMatch.Read(Request), cancellationToken);
 
+    [HttpPost(Routes.Contacts + "/{contactId:guid}/" + Routes.ContactMove), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), GroupwareProblems, TakesBody, Problems(ProblemCodes.StateMismatch)]
+    public async Task<IActionResult> MoveAsync(Guid contactId, [FromBody] ContactMoveRequest request, CancellationToken cancellationToken)
+    {
+        await contacts.MoveAsync(Scope, contactId, request, cancellationToken);
+        return NoContent();
+    }
+
     [HttpDelete(Routes.Contacts + "/{contactId:guid}"), EnableRateLimiting(RateLimits.Write), GroupwareProblems, AcceptsIfMatch, Problems(ProblemCodes.StateMismatch)]
     public async Task<IActionResult> DeleteAsync(Guid contactId, CancellationToken cancellationToken)
     {

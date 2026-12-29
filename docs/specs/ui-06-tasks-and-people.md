@@ -127,6 +127,8 @@ Name with further parts on demand; any number of e-mail addresses and numbers wi
 
 **A distribution list** is made with the arrow beside "New contact" and has a form of its own: a name, the members and notes. The field for the members is the one of a message, with its suggestions; another list adds everybody in it. Whoever is not in the address book of the list yet is added to it as a contact, because SOGo drops members without one, and a list on another server names nobody else either. Deleting a list leaves its people alone.
 
+**Another address book.** "Move to" on the card offers the other address books somebody can write to, with the address of the mailbox behind those of added ones. The card goes on showing the contact. A distribution list has no such button.
+
 ### 3.5 Keys
 
 `N` new person, `/` search, Delete, Esc back to the list.

@@ -109,7 +109,25 @@ public sealed class RigTests(CowlookServer server)
             var made = await SendAsync("events", new(Guid.CreateVersion7(), calendar.Id, new(new("zoned", "2027-01-04T12:00:00", "Europe/Berlin"), new("zoned", "2027-01-04T13:00:00", "Europe/Berlin"), subject), "Europe/Berlin"),
                 contract.EventCreateRequest, contract.EventChangeResponse);
             Assert.Equal((request.Id, subject), (made.Event.Summary.AccountId, made.Event.Summary.Title));
-            (await browser.DeleteAsync($"api/v1/events/{made.Event.Summary.EventId}", _token)).EnsureSuccessStatusCode().Dispose();
+
+            // The event and a contact go to the own mailbox and back. SOGo gets each of them as a new one of somebody else.
+            var home = (await browser.GetFromJsonAsync("api/v1/calendars", contract.CalendarListResponse, _token))!.Items.First(item => item.AccountId != request.Id && item.IsDefault);
+            var books = (await browser.GetFromJsonAsync("api/v1/address-books", contract.AddressBookListResponse, _token))!.Items.Where(book => book is { CanWrite: true, Kind: "personal" }).ToList();
+            var (ownBook, otherBook) = (books.First(book => book.AccountId != request.Id), books.First(book => book.AccountId == request.Id));
+            var (eventId, contactId) = (made.Event.Summary.EventId, Guid.CreateVersion7());
+            await SendAsync("contacts", new(contactId, otherBook.Id, new(DisplayName: subject, Notes: "Note")), contract.ContactCreateRequest, contract.ContactDetail);
+            foreach (var (toCalendar, toBook) in new[] { (home, ownBook), (calendar, otherBook) })
+            {
+                eventId = await MoveAsync("events", eventId, "move-event", id => new(toCalendar.Id, id, "Europe/Berlin"), contract.ItemMoveRequest);
+                contactId = await MoveAsync("contacts", contactId, "move-contact", id => new(toBook.Id, id), contract.ContactMoveRequest);
+                var arrived = await browser.GetFromJsonAsync($"api/v1/events/{eventId}?zone=Europe/Berlin", contract.EventDetail, _token);
+                Assert.Equal((toCalendar.Id, subject, true), (arrived!.Summary.CalendarId, arrived.Summary.Title, arrived.Summary.CanEdit));
+                var person = await browser.GetFromJsonAsync($"api/v1/contacts/{contactId}", contract.ContactDetail, _token);
+                Assert.Equal((toBook.Id, subject, "Note"), (person!.Summary.AddressBookId, person.Summary.DisplayName, person.Notes));
+            }
+
+            (await browser.DeleteAsync($"api/v1/events/{eventId}", _token)).EnsureSuccessStatusCode().Dispose();
+            (await browser.DeleteAsync($"api/v1/contacts/{contactId}", _token)).EnsureSuccessStatusCode().Dispose();
         }
         finally
         {
@@ -120,6 +138,16 @@ public sealed class RigTests(CowlookServer server)
             }
 
             (await browser.DeleteAsync($"api/v1/accounts/{request.Id}", _token)).Dispose();
+        }
+
+        async Task<Guid> MoveAsync<TRequest>(string kind, Guid id, string action, Func<Guid, TRequest> create, JsonTypeInfo<TRequest> type)
+        {
+            var newId = Guid.CreateVersion7();
+            using var response = await browser.PostAsJsonAsync($"api/v1/{kind}/{id}/actions/{action}", create(newId), type, _token);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+            using var gone = await browser.GetAsync($"api/v1/{kind}/{id}?zone=Europe/Berlin", _token);
+            Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
+            return newId;
         }
 
         async Task<CalendarSummary> FindCalendarAsync()

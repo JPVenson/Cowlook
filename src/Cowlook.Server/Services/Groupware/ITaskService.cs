@@ -26,7 +26,7 @@ public interface ITaskService
     /// <exception cref="ResourceNotFoundException">There is none of these tasks any more.</exception>
     Task ArrangeAsync(PrincipalScope scope, IReadOnlyList<TaskPlacement> places, CancellationToken cancellationToken);
 
-    Task MoveAsync(PrincipalScope scope, Guid id, Guid calendarId, CancellationToken cancellationToken);
+    Task MoveAsync(PrincipalScope scope, Guid id, ItemMoveRequest request, CancellationToken cancellationToken);
 
     Task DeleteAsync(PrincipalScope scope, Guid id, string? ifMatch, CancellationToken cancellationToken);
 }

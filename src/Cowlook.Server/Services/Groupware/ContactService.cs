@@ -1,3 +1,4 @@
+using System.Text;
 using Cowlook.Contracts;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
@@ -12,7 +13,7 @@ namespace Cowlook.Server.Services.Groupware;
 
 internal sealed class ContactService(
     IContactRepository contacts, IAccountRepository accounts, IGroupwareEngine engine, GroupwareStore store, IServiceScopeFactory scopes, ObjectIndexer objects, ContactIndexer indexer,
-    Model.IContactCardEditor editor, TimeProvider clock) : IContactService
+    Model.IContactCardEditor editor, Model.IContactFileReader reader, TimeProvider clock) : IContactService
 {
     private const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#";
 
@@ -217,6 +218,53 @@ internal sealed class ContactService(
             }, Now());
         }, cancellationToken);
         return await GetAsync(scope, id, cancellationToken);
+    }
+
+    public async Task MoveAsync(PrincipalScope scope, Guid id, ContactMoveRequest request, CancellationToken cancellationToken)
+    {
+        var target = await FindBookAsync(scope, request.AddressBookId, cancellationToken);
+        if (await contacts.FindAsync(scope, new(id), cancellationToken) is not { } known)
+        {
+            // Sent once more after a lost answer.
+            _ = await contacts.FindAsync(scope, new(request.NewId), cancellationToken) is { } arrived && arrived.AddressBookId == target.Id ? arrived : throw new ResourceNotFoundException("contact");
+            return;
+        }
+
+        if (known.AddressBookId == target.Id)
+        {
+            return;
+        }
+
+        var source = await FindBookAsync(scope, known.AddressBookId.Value, cancellationToken);
+        CheckWritable(source);
+        CheckWritable(target);
+        if (known.Summary.Kind == Model.ContactKind.List)
+        {
+            throw new GroupwareRefusedException(ProblemCodes.UnsupportedByAccount, "A list stays with the people it names.");
+        }
+
+        // The copy comes first, so that nobody is lost if the way is interrupted.
+        var raw = target.Listed.CardVersion == source.Listed.CardVersion ? known.Raw! : reader.Read(Encoding.UTF8.GetBytes(known.Raw!), target.Listed.CardVersion)[0].Raw;
+        var account = new AccountScope(scope.PrincipalId, target.AccountId);
+        await engine.RunAsync(account, async (providers, services) =>
+        {
+            await services.GetRequiredService<ContactWriter>().TakeOverAsync(providers.Contacts, account, target, request.NewId, raw);
+            return true;
+        }, cancellationToken);
+        try
+        {
+            await DeleteAsync(scope, id, GroupwareMapping.ToEtag(known.Change), CancellationToken.None);
+        }
+        catch (GroupwareRefusedException exception) when (exception.Code == ProblemCodes.StateMismatch)
+        {
+            // Somebody has changed the original in between, so the copy is out of date and goes again.
+            await DeleteAsync(scope, request.NewId, null, CancellationToken.None);
+            throw;
+        }
+        catch (ResourceNotFoundException)
+        {
+            // It was deleted in between. Here it is where the person wants it.
+        }
     }
 
     public Task DeleteAsync(PrincipalScope scope, Guid id, string? ifMatch, CancellationToken cancellationToken) => WriteAsync(scope, new(id), ifMatch, _ => null, cancellationToken);

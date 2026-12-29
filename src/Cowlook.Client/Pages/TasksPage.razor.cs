@@ -164,7 +164,7 @@ public sealed partial class TasksPage : IDisposable
     {
         var task = dragged;
         dragged = null;
-        return task is null || Tasks.Lists.FirstOrDefault(list => list.CalendarId == listId)?.AccountId != task.AccountId ? Task.CompletedTask : Tasks.MoveAsync(task, listId);
+        return task is null ? Task.CompletedTask : Tasks.MoveAsync(task, listId);
     }
 
     /// <summary>The same letters as in mail. Text fields keep their keys to themselves.</summary>

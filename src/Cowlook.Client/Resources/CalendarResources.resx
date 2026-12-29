@@ -423,4 +423,5 @@ Planned so far: {1}
   <data name="Calendar.Invitation.suggested" xml:space="preserve"><value>{0} suggests this time. The meeting is planned for {1}.</value></data>
   <data name="Calendar.Invitation.suggestedNow" xml:space="preserve"><value>The meeting takes place at this time.</value></data>
   <data name="Calendar.Invitation.suggestedLate" xml:space="preserve"><value>The meeting has been changed since this suggestion.</value></data>
+  <data name="Calendar.MeetingStays" xml:space="preserve"><value>A meeting stays in its mailbox, because the others would get a cancellation.</value></data>
 </root>

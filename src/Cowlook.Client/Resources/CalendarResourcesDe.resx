@@ -423,4 +423,5 @@ Bisher geplant: {1}
   <data name="Calendar.Invitation.suggested" xml:space="preserve"><value>{0} schlägt diese Zeit vor. Geplant ist die Besprechung für {1}.</value></data>
   <data name="Calendar.Invitation.suggestedNow" xml:space="preserve"><value>Die Besprechung findet zu dieser Zeit statt.</value></data>
   <data name="Calendar.Invitation.suggestedLate" xml:space="preserve"><value>Die Besprechung wurde seit diesem Vorschlag geändert.</value></data>
+  <data name="Calendar.MeetingStays" xml:space="preserve"><value>Eine Besprechung bleibt in ihrem Postfach, weil die anderen sonst eine Absage bekämen.</value></data>
 </root>

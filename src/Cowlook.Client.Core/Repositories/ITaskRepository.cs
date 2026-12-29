@@ -32,7 +32,7 @@ public interface ITaskRepository
 
     Task ArrangeAsync(TaskArrangeRequest request, CancellationToken cancellationToken);
 
-    Task MoveAsync(Guid id, Guid listId, CancellationToken cancellationToken);
+    Task MoveAsync(Guid id, ItemMoveRequest request, CancellationToken cancellationToken);
 
     Task DeleteAsync(Guid id, CancellationToken cancellationToken);
 }

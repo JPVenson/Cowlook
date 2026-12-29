@@ -53,8 +53,8 @@ public sealed class HttpCalendarRepository(ApiClient api) : ICalendarRepository
     public Task DeleteEventAsync(Guid id, string scope, string? occurrenceKey, string? etag, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Delete, $"{Routes.Events}/{id}?scope={scope}{Key(occurrenceKey)}", etag, cancellationToken);
 
-    public Task MoveEventAsync(Guid id, Guid calendarId, CancellationToken cancellationToken) => api.PostAsync(
-        $"{Routes.Events}/{id}/{Routes.EventMove}", new ItemMoveRequest(calendarId), CowlookJsonContext.Default.ItemMoveRequest, cancellationToken);
+    public Task MoveEventAsync(Guid id, ItemMoveRequest request, CancellationToken cancellationToken) => api.PostAsync(
+        $"{Routes.Events}/{id}/{Routes.EventMove}", request, CowlookJsonContext.Default.ItemMoveRequest, cancellationToken);
 
     public Task<EventChangeResponse> RespondAsync(Guid id, EventAnswerRequest request, CancellationToken cancellationToken) => api.SendAsync(
         HttpMethod.Post, $"{Routes.Events}/{id}/{Routes.EventRespond}", request, CowlookJsonContext.Default.EventAnswerRequest,

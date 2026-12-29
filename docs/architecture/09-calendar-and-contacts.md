@@ -879,6 +879,20 @@ sequenceDiagram
 | Outcome unknown (time-out after the request was sent) | read the resource. If it holds the patched values, the write counts as applied; otherwise it is repeated once with the precondition |
 | Delete on SOGo | 5.4 |
 
+### 9.4a Moving to another account (**today**)
+
+Within an account an event or a task moves at its server and keeps its id. Between two accounts there is no such command, so cowlook makes a copy and then deletes the original. Contacts always go this way, also between two address books of one account.
+
+1. **The copy comes first.** Whatever breaks off leaves an entry twice and never loses one. The text goes over as it is, with everything cowlook does not know.
+2. The entry gets a new id there, which the client has chosen (`newId`). The same request once more after a lost answer finds it and answers the same. If a try that broke off has left a copy under this id, it is replaced by what the original says now. An entry with the same UID that was there before under another name is not touched; then the answer is `already-exists`.
+3. The original is deleted only if it is still the version that was copied. If somebody has changed it meanwhile, the copy goes again and the answer is `state-mismatch`.
+4. **A meeting stays**, because its server would write a cancellation to everybody and the other one a new invitation. The answer is `unsupported-by-account`; the form does not offer the calendars of other accounts, and says why if people are added afterwards. An organiser without attendees, whom some servers write into every event, is left out.
+5. Times without a zone get the one of the person (`zone`) if the other server does not know such times.
+6. "My Day" goes along with a task, its place by hand does not.
+7. A distribution list stays in its address book, because it names people there. A contact who leaves is missing in lists of the old one, as after a deletion.
+
+Tried with Radicale in both directions, and with calendars of the test mailcow.
+
 ### 9.5 Outages
 
 Editing in a browser without a connection is not part of R1. When the back end is unreachable a calendar command fails as retryable, nothing is written to the cache, and the browser rolls its optimistic change back. Calendar commands are not queued on the server (D-108).

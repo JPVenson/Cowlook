@@ -50,16 +50,18 @@ public sealed partial class EventForm : IAsyncDisposable
     private DateTime End => Edit.EndDate.ToDateTime(Edit.EndTime);
     private DayOfWeek FirstDay => Settings.Calendar.FirstDay(Text.Culture);
     private string Heading => Text[Edit.IsNew ? "Calendar.NewEvent" : "Calendar.EditEvent"];
-    private bool CanSave => Edit.IsValid && !IsSaving && (Edit.IsNew || Edit.HasChanges);
+    private bool CanSave => Edit.IsValid && !LeavesWithPeople && !IsSaving && (Edit.IsNew || Edit.HasChanges);
 
     /// <summary>A calendar of a colleague cannot invite, and neither can one occurrence get other people than its series.</summary>
     private bool CanInvite => Calendar.FindCalendar(Edit.CalendarId)?.CanInvite == true;
 
     private string SaveLabel => !Edit.HasAttendees ? "Calendar.Save" : Edit.IsNew ? "Calendar.Send" : End < Calendar.Now && Edit.Recurrence is null ? "Calendar.Save" : "Calendar.SendUpdate";
 
-    /// <summary>An event that exists can only change between calendars of its account.</summary>
+    /// <summary>A meeting stays with the mailbox it was arranged for, because its server would cancel it.</summary>
     private IReadOnlyList<CalendarSummary> Writable =>
-        [.. Calendar.Calendars.Where(calendar => (calendar.CanWrite && (Edit.Original?.AccountId ?? calendar.AccountId) == calendar.AccountId) || calendar.Id == Edit.CalendarId)];
+        [.. Calendar.Calendars.Where(calendar => (calendar.CanWrite && (!Edit.HasAttendees || (Edit.Original?.AccountId ?? calendar.AccountId) == calendar.AccountId)) || calendar.Id == Edit.CalendarId)];
+
+    private bool LeavesWithPeople => Edit is { HasAttendees: true, Original: { } original } && Calendar.FindCalendar(Edit.CalendarId) is { } chosen && chosen.AccountId != original.AccountId;
     private IEnumerable<string> ShowAsValues => SimpleShowAs.Contains(Edit.ShowAs) ? SimpleShowAs : [.. SimpleShowAs, Edit.ShowAs];
     private IEnumerable<int> Reminders => (Edit.IsAllDay ? CalendarText.DayReminders : CalendarText.TimedReminders).Union(Edit.Reminder is { } minutes ? [minutes] : []);
     private IReadOnlyList<string> Zones => zoneNames ??= [.. TimeZoneInfo.GetSystemTimeZones().Select(zone => zone.Id).Append(Calendar.Zone).Append(Edit.Zone).Distinct().Order(StringComparer.Ordinal)];

@@ -44,10 +44,10 @@ public sealed class TasksController(ITaskService tasks) : ApiControllerBase
         return NoContent();
     }
 
-    [HttpPost(Routes.Tasks + "/{taskId:guid}/" + Routes.TaskMove), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), GroupwareProblems, TakesBody]
+    [HttpPost(Routes.Tasks + "/{taskId:guid}/" + Routes.TaskMove), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), GroupwareProblems, TakesBody, Problems(ProblemCodes.StateMismatch)]
     public async Task<IActionResult> MoveAsync(Guid taskId, [FromBody] ItemMoveRequest request, CancellationToken cancellationToken)
     {
-        await tasks.MoveAsync(Scope, taskId, request.CalendarId, cancellationToken);
+        await tasks.MoveAsync(Scope, taskId, request, cancellationToken);
         return NoContent();
     }
 

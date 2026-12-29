@@ -23,7 +23,7 @@ public interface IEventService
     /// <param name="extent"><c>all</c>, <c>this</c> or <c>following</c>.</param>
     Task DeleteAsync(PrincipalScope scope, Guid id, string extent, string? occurrenceKey, string? ifMatch, CancellationToken cancellationToken);
 
-    Task MoveAsync(PrincipalScope scope, Guid id, Guid calendarId, CancellationToken cancellationToken);
+    Task MoveAsync(PrincipalScope scope, Guid id, ItemMoveRequest request, CancellationToken cancellationToken);
 
     /// <summary>Answers an invitation that is in the calendar.</summary>
     Task<EventChangeResponse> AnswerAsync(PrincipalScope scope, Guid id, EventAnswerRequest request, CancellationToken cancellationToken);

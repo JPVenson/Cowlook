@@ -26,6 +26,9 @@ public interface IContactService
     /// <param name="ifMatch">The version the change was built on, or null.</param>
     Task<ContactDetail> ChangeAsync(PrincipalScope scope, Guid id, ContactChangeRequest request, string? ifMatch, CancellationToken cancellationToken);
 
+    /// <summary>Puts a contact into another address book, also one of another account. A list stays with its people.</summary>
+    Task MoveAsync(PrincipalScope scope, Guid id, ContactMoveRequest request, CancellationToken cancellationToken);
+
     Task DeleteAsync(PrincipalScope scope, Guid id, string? ifMatch, CancellationToken cancellationToken);
 
     /// <summary>The picture of a contact. It comes from strangers, so only its bytes can say what it is.</summary>

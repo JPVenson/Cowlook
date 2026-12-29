@@ -1285,6 +1285,81 @@ async function checkListSharing(page, screenshot) {
 }
 
 // A mailbox of another server stands below the own one, and a message leaves from the one that is chosen.
+// An event, a task and a contact go to the other mailbox, each in the way of its module. They are made there anew, so they get other ids.
+async function checkMovesToOtherMailbox(page, other, account, screenshot) {
+    const name = `Wanderer ${Date.now()}`, title = page.locator(`.cl-event-form [data-cl-field="calendar"]`);
+    const id = () => page.evaluate(() => {
+        // The server wants version 7, which browsers do not make yet.
+        const id = crypto.randomUUID();
+        return `${id.slice(0, 14)}7${id.slice(15)}`;
+    });
+    const calendars = (await call(page, "GET", "calendars")).items;
+    const lists = (await call(page, "GET", `task-lists?today=2027-06-14`)).items;
+    const books = (await call(page, "GET", "address-books")).items;
+    const own = items => items.find(item => item.accountId !== account && item.canWrite);
+    const at = local => ({kind: "zoned", local, zone: "Europe/Berlin"});
+    const isMine = text => text?.startsWith("Wanderer ");
+
+    // What a run that was interrupted has left.
+    const readEvents = async () => (await call(page, "POST", "events/query", {start: "2027-06-14T00:00:00Z", end: "2027-06-20T00:00:00Z", zone: "Europe/Berlin"})).items;
+    const readTasks = async () => (await call(page, "POST", "tasks/query", {today: "2027-06-14"})).items;
+    for (const item of (await readEvents()).filter(item => isMine(item.title))) await call(page, "DELETE", `events/${item.eventId}`);
+    for (const item of (await readTasks()).filter(item => isMine(item.title))) await call(page, "DELETE", `tasks/${item.taskId}`);
+    for (const item of (await call(page, "POST", "contacts/query", {text: "Wanderer"})).items.filter(item => isMine(item.displayName))) await call(page, "DELETE", `contacts/${item.contactId}`);
+    await call(page, "POST", "events", {id: await id(), calendarId: own(calendars).id, zone: "Europe/Berlin", event: {title: name, start: at("2027-06-16T12:00:00"), end: at("2027-06-16T13:00:00")}});
+    await call(page, "POST", "tasks", {id: await id(), calendarId: own(lists).calendarId, task: {title: name}});
+    await call(page, "POST", "contacts", {id: await id(), addressBookId: own(books).id, contact: {displayName: name}});
+
+    await page.goto(`${base}calendar/week/2027-06-14`);
+    const event = page.locator(".cl-surface .cl-event:not(.cl-event-pending)", {hasText: name});
+    await event.dblclick();
+    await title.locator("option", {hasText: other}).first().waitFor({state: "attached"});
+    await title.selectOption(await title.locator("option", {hasText: other}).first().getAttribute("value"));
+    await screenshot("other-mailbox-event");
+    await command(page, "calendar.event.save").click();
+    await page.locator(".cl-event-form").waitFor({state: "detached"});
+    const find = async () => (await readEvents()).filter(item => item.title === name);
+    let found = [];
+    for (let attempt = 0; attempt < 60 && found[0]?.accountId !== account; attempt++) {
+        found = await find();
+        await page.waitForTimeout(100);
+    }
+    assert.deepEqual(found.map(item => item.accountId), [account]);
+    await event.waitFor();
+    await call(page, "DELETE", `events/${found[0].eventId}`);
+
+    await command(page, "module.tasks").click();
+    await command(page, "tasks.view.all").click();
+    const task = page.locator(".cl-task-board .cl-task", {hasText: name});
+    await task.click({button: "right"});
+    await page.locator('.cl-context-menu [data-cl-command="tasks.moveTo"]', {hasText: other}).first().click();
+    const query = async () => (await readTasks()).filter(item => item.title === name);
+    let tasks = [];
+    for (let attempt = 0; attempt < 60 && tasks[0]?.accountId !== account; attempt++) {
+        tasks = await query();
+        await page.waitForTimeout(100);
+    }
+    assert.deepEqual(tasks.map(item => item.accountId), [account]);
+    await task.waitFor();
+    await call(page, "DELETE", `tasks/${tasks[0].taskId}`);
+
+    await command(page, "module.people").click();
+    await page.locator(".cl-contact-row", {hasText: name}).click();
+    const card = page.locator("[data-cl-contact-card][aria-busy=false]");
+    await card.waitFor();
+    const before = await card.getAttribute("data-cl-contact-card");
+    await command(page, "people.move").click();
+    await page.locator(".cl-contact .cl-menu-list:popover-open").waitFor();
+    await screenshot("other-mailbox-contact");
+    await page.locator('[data-cl-command="people.moveTo"]', {hasText: other}).first().click();
+    await page.waitForFunction(before => ![before, undefined].includes(document.querySelector("[data-cl-contact-card][aria-busy=false]")?.dataset.clContactCard), before);
+    const moved = await call(page, "GET", `contacts/${await card.getAttribute("data-cl-contact-card")}`);
+    assert.deepEqual([moved.summary.displayName, moved.summary.accountId], [name, account]);
+    await command(page, "people.delete").click();
+    await command(page, "dialog.confirm").click();
+    await card.waitFor({state: "detached"});
+}
+
 async function checkOtherMailbox(page, screenshot) {
     const other = "bob@example.test", subject = `Smoke ${Date.now()}`;
     const section = page.locator(`.cl-account-title[data-cl-account="${other}"]`);
@@ -1379,6 +1454,10 @@ async function checkOtherMailbox(page, screenshot) {
     await command(page, "module.people").click();
     await heading.waitFor();
     await screenshot("other-mailbox-people");
+    await command(page, "module.mail").click();
+    await section.waitFor();
+
+    await checkMovesToOtherMailbox(page, other, account, screenshot);
     await command(page, "module.mail").click();
     await section.waitFor();
 
