@@ -50,6 +50,7 @@ public static class SettingsCatalog
     public const string CalendarView = "viewState.calendar.view";
     public const string WebCalendarNoticeSeen = "viewState.calendar.webCalendarNoticeSeen";
     public const string CalendarDayCount = "viewState.calendar.dayCount";
+    public const string CalendarIsSplit = "viewState.calendar.isSplit";
 
     internal static readonly IReadOnlyDictionary<string, SettingDefinition> Definitions = new[]
     {
@@ -97,7 +98,8 @@ public static class SettingsCatalog
         SettingDefinition.Ids(MoveTargets, maximum: 5),
         SettingDefinition.Choice(CalendarView, "week", "day", "workWeek", "month", "agenda"),
         SettingDefinition.Boolean(WebCalendarNoticeSeen, fallback: false),
-        SettingDefinition.Integer(CalendarDayCount, fallback: 1, minimum: 1, maximum: 7)
+        SettingDefinition.Integer(CalendarDayCount, fallback: 1, minimum: 1, maximum: 7),
+        SettingDefinition.Boolean(CalendarIsSplit, fallback: false)
     }.ToDictionary(definition => definition.Key, StringComparer.Ordinal);
 
     /// <summary>The user's choice, or the shipped default.</summary>

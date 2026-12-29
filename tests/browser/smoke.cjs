@@ -907,6 +907,65 @@ async function checkCalendar(page, engine, screenshot) {
 }
 
 // Calendars of another server are added, shown beside the own ones, and taken away again.
+async function checkSplitView(page, screenshot) {
+    const name = `Beside ${Date.now()}`, title = `Smoke ${name}`, day = "2027-06-15";
+    const isMine = calendar => calendar.name.startsWith("Beside ");
+    const removeAll = async () => {
+        for (const {id} of (await call(page, "GET", "calendars")).items.filter(isMine)) await call(page, "DELETE", `calendars/${id}`);
+        const {items} = await call(page, "POST", "events/query", {start: "2027-06-14T00:00:00Z", end: "2027-06-20T00:00:00Z", zone: "UTC"});
+        for (const {eventId} of items.filter(item => item.title.startsWith("Smoke "))) await call(page, "DELETE", `events/${eventId}`);
+    };
+    const newId = () => page.evaluate(() => crypto.randomUUID().replace(/^(.{14})./, "$17"));
+    const read = async () => (await call(page, "POST", "events/query", {start: "2027-06-14T00:00:00Z", end: "2027-06-20T00:00:00Z", zone: "UTC"})).items.filter(item => item.title === title);
+    await removeAll();
+    const own = (await call(page, "GET", "calendars")).items.find(calendar => calendar.isDefault), second = await newId();
+    await call(page, "POST", "calendars", {id: second, accountId: own.accountId, name, color: "#107c10"});
+    await call(page, "POST", "events", {id: await newId(), calendarId: own.id, zone: "UTC", event: {title, start: {kind: "zoned", local: `${day}T09:00:00`, zone: "UTC"}, end: {kind: "zoned", local: `${day}T10:00:00`, zone: "UTC"}}});
+    await page.goto(`${base}calendar/week/2027-06-14`);
+    const side = id => page.locator(`.cl-split > .cl-grid[data-cl-hours-of="${id}"]`);
+    const spot = async (id, hour) => {
+        const box = await side(id).locator(`.cl-day[data-cl-day="${day}"]`).boundingBox();
+        return [box.x + box.width / 2, box.y + box.height * hour / 24];
+    };
+    await page.locator(".cl-surface .cl-event", {hasText: title}).waitFor();
+    await command(page, "calendar.view.split").click();
+    await side(own.id).locator(".cl-event", {hasText: title}).waitFor();
+    assert.equal(await side(second).locator(".cl-event").count(), 0);
+
+    // The hours of both begin at the same height, also if only one of them has whole days.
+    const tops = await page.locator(".cl-split .cl-grid-body").evaluateAll(all => all.map(body => Math.round(body.getBoundingClientRect().top)));
+    assert.equal(new Set(tops).size, 1);
+    await page.waitForFunction(() => document.querySelector(".cl-split").scrollTop > 0);
+    await screenshot("calendar-split");
+
+    // Dropped into the other calendar an event belongs there, at the time it was dropped at.
+    await side(second).locator(`.cl-day[data-cl-day="${day}"]`).scrollIntoViewIfNeeded();
+    const from = await side(own.id).locator(".cl-event", {hasText: title}).boundingBox();
+    await page.mouse.move(from.x + 20, from.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(...await spot(second, 11.2), {steps: 8});
+    await page.mouse.up();
+    let moved = [];
+    for (let attempt = 0; attempt < 80 && moved[0]?.calendarId !== second; attempt++) {
+        moved = await read();
+        await page.waitForTimeout(100);
+    }
+    assert.deepEqual(moved.map(item => [item.calendarId, item.displayStart]), [[second, `${day}T11:00:00`]]);
+    await side(second).locator(".cl-event:not(.cl-event-pending)", {hasText: title}).waitFor();
+
+    // A new event goes into the calendar somebody has clicked into.
+    await page.mouse.click(...await spot(second, 14.2));
+    assert.equal(await page.locator('.cl-popover [data-cl-field="calendar"]').first().evaluate(select => select.selectedOptions[0].text.trim()), name);
+    await side(second).locator(".cl-selection").waitFor();
+    await page.keyboard.press("Escape");
+    await page.reload();
+    await side(second).locator(".cl-event", {hasText: title}).waitFor();
+    await command(page, "calendar.view.split").click();
+    await page.locator(".cl-split").waitFor({state: "detached"});
+    await removeAll();
+    await command(page, "module.mail").click();
+}
+
 async function checkCalendarSources(page, screenshot) {
     const {items, sources} = await call(page, "GET", "calendars");
     for (const source of sources) await call(page, "DELETE", `calendar-sources/${source.id}`);
@@ -1920,7 +1979,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

@@ -25,7 +25,7 @@ public sealed partial class AgendaPane : IDisposable
         EventCallback.Factory.Create<(EventBlock Block, MouseEventArgs Args)>(this, entry => Peek(entry.Block)),
         EventCallback.Factory.Create<(EventBlock Block, KeyboardEventArgs Args)>(this, entry => HandleEventKeyAsync(entry.Block.Item, entry.Args)),
         EventCallback.Factory.Create<DateOnly>(this, day => Navigation.NavigateTo(CalendarAddress.Of(CalendarView.Day, day))),
-        EventCallback.Factory.Create<DateOnly>(this, day => Navigation.NavigateTo(CalendarAddress.Of(CalendarView.Day, day))));
+        EventCallback.Factory.Create<(DateOnly Day, Guid? CalendarId)>(this, wanted => Navigation.NavigateTo(CalendarAddress.Of(CalendarView.Day, wanted.Day))));
 
     [Inject] private ICalendarService Calendar { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;

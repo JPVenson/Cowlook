@@ -34,7 +34,7 @@
             @foreach (var (index, count) in layout.Hidden.Index().Where(entry => entry.Item > 0))
             {
                 <button type="button" class="cl-more" style="grid-column: @(index + Offset); grid-row: @(Lanes + 1)" data-cl-command="calendar.showMore" data-cl-more="@EventTimes.Print(week[index])"
-                        aria-label="@Text.Say("MoreOn", count, Text.Date(week[index], "long"))" @onclick="() => Actions.More.InvokeAsync(week[index])">+@count <span>@Text["Calendar.More"]</span></button>
+                        aria-label="@Text.Say("MoreOn", count, Text.Date(week[index], "long"))" @onclick="() => Actions.More.InvokeAsync((week[index], null))">+@count <span>@Text["Calendar.More"]</span></button>
             }
         </div>
     }

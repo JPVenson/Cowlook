@@ -1,10 +1,10 @@
-<Popover Label="@Text.Date(Day, "long")" Anchor="@($"[data-cl-more='{EventTimes.Print(Day)}']")" Class="cl-day-popover" Closed="Closed" Left="Closed">
+<Popover Label="@Text.Date(Day, "long")" Anchor="@($"{(CalendarId is { } id ? $"[data-cl-hours-of='{id}'] " : "")}[data-cl-more='{EventTimes.Print(Day)}']")" Class="cl-day-popover" Closed="Closed" Left="Closed">
     <header>
         <h2>@Text.Date(Day, "weekdayDay")</h2>
         <button type="button" class="cl-icon-button" data-cl-command="calendar.closeDay" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="Closed"><Icon Name="close" /></button>
     </header>
     <div class="cl-day-items">
-        @foreach (var item in Items.Where(item => item.IsOn(Day)))
+        @foreach (var item in Items.Where(item => item.IsOn(Day) && (CalendarId is null || item.Event.CalendarId == CalendarId)))
         {
             <EventBlock Item="item" Calendar="Service.FindCalendar(item.Event.CalendarId)" Shape="@(item.IsBar ? "bar" : "chip")" Piece="-day" Actions="Actions" @key="item.Key" />
         }

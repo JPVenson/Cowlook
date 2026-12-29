@@ -82,7 +82,7 @@ internal sealed class SettingsService(
                 bool.Parse(Value(SettingsCatalog.ShowWeekNumbers))),
             new ViewState(new CalendarViewState(
                 Value(SettingsCatalog.CalendarView), int.Parse(Value(SettingsCatalog.CalendarDayCount), CultureInfo.InvariantCulture),
-                bool.Parse(Value(SettingsCatalog.WebCalendarNoticeSeen))),
+                bool.Parse(Value(SettingsCatalog.WebCalendarNoticeSeen)), bool.Parse(Value(SettingsCatalog.CalendarIsSplit))),
                 new MailViewState(bool.Parse(Value(SettingsCatalog.ShowsAgenda)), Ids(SettingsCatalog.MoveTargets)))),
             [.. settings.ExplicitValues.Keys.Order(StringComparer.Ordinal)]);
 

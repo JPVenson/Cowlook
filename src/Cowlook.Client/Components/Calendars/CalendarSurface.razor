@@ -11,6 +11,18 @@
     {
         <AgendaList Days="Days" Items="Items" Actions="Actions" Label="@Label" Today="@DateOnly.FromDateTime(Now)" SelectedKey="@SelectedKey" More="More" />
     }
+    else if (Split.Count > 0)
+    {
+        var parts = Split.Select(calendar => (Of: calendar, Items: Items.Where(item => item.Event.CalendarId == calendar.Id).ToList())).ToList();
+        var lanes = parts.Max(part => TimeGrid.CountLanes(part.Items, Days));
+        <div class="cl-split" data-cl-scroller>
+            @foreach (var (calendar, items) in parts)
+            {
+                <TimeGrid Of="calendar" Days="Days" Items="items" LaneCount="Math.Max(1, lanes)" Preferences="Preferences" Actions="Actions" Label="@Label" Now="Now" SelectedKey="@SelectedKey"
+                          Selection="@(Selection?.CalendarId is not { } chosen || chosen == calendar.Id ? Selection : null)" @key="calendar.Id" />
+            }
+        </div>
+    }
     else
     {
         <TimeGrid Days="Days" Items="Items" Preferences="Preferences" Actions="Actions" Label="@Label" Now="Now" Selection="Selection" SelectedKey="@SelectedKey" />

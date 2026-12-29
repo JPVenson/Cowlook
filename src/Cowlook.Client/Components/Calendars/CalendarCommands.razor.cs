@@ -34,6 +34,9 @@ public sealed partial class CalendarCommands
     /// <summary>A setting of the calendar was changed here.</summary>
     [Parameter] public EventCallback<CalendarSettingsPatch> Changed { get; set; }
 
+    /// <summary>With one calendar there is nothing to put beside it, and a month has no hours.</summary>
+    [Parameter] public bool CanSplit { get; set; }
+
     private IReadOnlyList<MenuItem> ViewItems =>
         [.. Views.Select(entry => new MenuItem($"calendar.view.{entry.Name}", Text[$"Calendar.View.{entry.Name}"], () => ViewChanged.InvokeAsync(entry.View), IsChecked: entry.View == View))];
 

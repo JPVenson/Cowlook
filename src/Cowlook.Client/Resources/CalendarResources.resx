@@ -424,4 +424,10 @@ Planned so far: {1}
   <data name="Calendar.Invitation.suggestedNow" xml:space="preserve"><value>The meeting takes place at this time.</value></data>
   <data name="Calendar.Invitation.suggestedLate" xml:space="preserve"><value>The meeting has been changed since this suggestion.</value></data>
   <data name="Calendar.MeetingStays" xml:space="preserve"><value>A meeting stays in its mailbox, because the others would get a cancellation.</value></data>
+  <data name="Calendar.Split" xml:space="preserve"><value>Split view</value></data>
+  <data name="Calendar.Split.hint" xml:space="preserve"><value>Show the calendars side by side</value></data>
+  <data name="Calendar.ReadOnlyTarget" xml:space="preserve"><value>You cannot add anything to this calendar.</value></data>
+  <data name="Calendar.MoveSeries.title" xml:space="preserve"><value>Move the whole series?</value></data>
+  <data name="Calendar.MoveSeries.text" xml:space="preserve"><value>Single occurrences cannot go to another calendar. The times stay as they are.</value></data>
+  <data name="Calendar.MoveSeries" xml:space="preserve"><value>Move series</value></data>
 </root>

@@ -20660,6 +20660,12 @@
                               "null",
                               "boolean"
                             ]
+                          },
+                          "isSplit": {
+                            "type": [
+                              "null",
+                              "boolean"
+                            ]
                           }
                         }
                       },
@@ -24752,6 +24758,12 @@
             "format": "int32"
           },
           "webCalendarNoticeSeen": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "isSplit": {
             "type": [
               "null",
               "boolean"

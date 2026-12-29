@@ -8,6 +8,10 @@
             <button type="button" data-cl-command="@($"calendar.view.{name}")" aria-pressed="@(view == View ? "true" : "false")" @onclick="() => ViewChanged.InvokeAsync(view)">@Text[$"Calendar.View.{name}"]</button>
         }
     </span>
+    @if (CanSplit)
+    {
+        <button type="button" class="cl-wide" data-cl-command="calendar.view.split" title="@Text["Calendar.Split.hint"]" aria-pressed="@(Settings.Calendar.IsSplit ? "true" : "false")" @onclick="() => Settings.SetCalendarAsync(null, new(IsSplit: !Settings.Calendar.IsSplit))"><Icon Name="split" /> <span>@Text["Calendar.Split"]</span></button>
+    }
     <span class="cl-narrow"><Menu Label="@Text[$"Calendar.View.{NameOf(View)}"]" Icon="calendar" ShowsLabel ButtonClass="" Command="calendar.view" Items="ViewItems" /></span>
     <span class="cl-command-end">
         <Menu Label="@Text[Service.Filter.IsOn ? "Calendar.FilterOn" : "Calendar.Filter"]" Icon="filter" ButtonClass="@(Service.Filter.IsOn ? "cl-icon-button cl-active" : "cl-icon-button")" Command="calendar.filter" Items="FilterItems" />

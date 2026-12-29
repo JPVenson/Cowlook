@@ -156,6 +156,8 @@ and merged into `main` on 2026-12-28, as 31 commits from 6b77a46 to f908cf4.
 | 145 | WP-223 | How can `docker run … setup` write files and check, although the image has no shell? | As a verb of the program, with the files of `deploy/` built in. So the image alone is enough for an installation | A second image with a shell, or a script that is fetched |
 | 146 | WP-223 | Does the set-up start the containers too? | No. That needs the Docker socket, and whoever has it is root on the host. It ends with the command to type | Mounting the socket |
 | 147 | WP-223 | What becomes of `setup.sh`? | It stays, because it sees free networks and ports and starts cowlook itself. A test keeps the results of both the same | Removing it, so that there is only one way |
+| 148 | WP-502 | Which names count as the usual folders of a server that does not say what they are for? | Those that programs and providers create, in about 25 languages; no word that could be a folder of somebody's own, because the trash can be emptied with one click | Asking the person for each folder |
+| 149 | WP-406 | What happens to a series that is dropped into another calendar in the split view? | It goes as a whole after a question and keeps its times | Taking one occurrence out of it, which other programs would show as a separate event |
 
 ## Where the build contradicts the decision log
 

@@ -148,7 +148,7 @@ The command bar is rendered from the command registry (D-37).
 | `calendar.filter` | Filter | | | | **today** built (4.4) |
 | `calendar.view.dayPane` | Day pane | | | | after R1 |
 | `calendar.print` | Print… | | | | **today** built (4.5), in the menu of the options |
-| `calendar.view.split` | Split view | | | | later |
+| `calendar.view.split` | Split view | | | | **today** built (4.1), beside the views |
 
 Exactly one view toggle is pressed. Commands that act on an event are listed in 7.7; they appear in context menus and the peek card, not in the bar.
 
@@ -231,7 +231,13 @@ Not built: a list of holidays to choose from. The calendar of a colleague is in 
 | Month | The whole weeks that cover the anchor's month, 4 to 6 rows | 1 month |
 | Agenda | A list grouped by day, from the anchor date forward | 1 week |
 
-All five are R1.2. Split view, one time grid per calendar, is later.
+All five are R1.2.
+
+**Today** "Split view" gives each visible calendar a time grid of its own, side by side, in Day, Work week and Week. Each has the name of its calendar in the colour of it above its days; the hours scroll together, and the lanes for whole days are equally high, so that the same hour is at the same height. A day is at least 72 pixels wide, and if there is no room for all calendars the whole scrolls sideways. The button is there from two visible calendars on and not on phones; the choice follows the person (`viewState.calendar.isSplit`).
+
+- A click or a drag in the hours of a calendar makes the event there. If it is read-only the event goes to the default calendar.
+- An event that is dropped in another calendar goes there, at the time it was dropped at; with the control key it stays and a copy is made there. A series goes as a whole after a question and keeps its times. A meeting with attendees does not go to a calendar of another mailbox (09, 9.4a). The end of an event stays in its own calendar.
+- "+N" opens the events of that calendar only.
 
 ### 4.2 Navigation, persistence and formats
 
@@ -756,7 +762,7 @@ A palette colour is the attribute `data-cl-swatch` on the card. A custom colour 
 
 ### 11.3 Overlay
 
-- All visible calendars share one surface (D-03). A calendar is identified by its colour, by the calendar line of the peek card and by the accessible name of each event.
+- All visible calendars share one surface (D-03), unless somebody splits it (4.1). A calendar is identified by its colour, by the calendar line of the peek card and by the accessible name of each event.
 - Events at the same time are ordered by the order of the calendar list.
 - The client requests occurrences only for visible calendars. Switching a calendar on shows what is cached and refreshes it (18.3).
 
@@ -1022,7 +1028,7 @@ This table is the scope of the calendar module. The SOGo parity table in 02, sec
 
 | Area | R1.2 | after R1 | R2, R3 | later | omit |
 |---|---|---|---|---|---|
-| Views | Day with 1 to 7 days, Work week, Week, Month, Agenda; Today, previous, next, range title | Filter, calendar search and print (built), month day pane, week numbers | | Split view | |
+| Views | Day with 1 to 7 days, Work week, Week, Month, Agenda; Today, previous, next, range title | Filter, calendar search and print (built), split view (built), month day pane, week numbers | | | |
 | Time grid | Time scale 60, 30, 15; working hours; current-time line; all-day lane; overlap | Time scale 10, 6, 5; additional time zones; slot cursor | | Working hours per day | Weather, work location |
 | Left pane | Month navigator; calendar list with show, hide, colour, order, default | Custom colour, rename, details, stored width, dragging | Several account groups (R2) | Export | User-defined groups, charms |
 | Add calendar | Link to SOGo | Blank calendar, subscribe from web, upload from file, from a person | | Holidays, birthdays | |

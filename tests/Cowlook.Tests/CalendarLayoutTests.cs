@@ -53,6 +53,16 @@ public sealed class CalendarLayoutTests
         Assert.Equal(expected, CalendarDays.WeekNumber(DateOnly.Parse(date, null), firstDay));
 
     [Fact]
+    public void An_event_that_is_dropped_in_another_calendar_goes_there_even_at_the_same_time()
+    {
+        var (item, other) = (CalendarSample.Item("2026-12-15T09:00", "2026-12-15T10:00"), Guid.NewGuid());
+        Assert.True(new EventMove(item, item.Start, item.End).IsNone);
+        var move = new EventMove(item, item.Start, item.End, CalendarId: other);
+        Assert.Equal((false, true, false, other), (move.IsNone, move.HasSameTime, move.ChangesDay, move.Moved.Event.CalendarId));
+        Assert.Equal((item.Event.CalendarId, 11), (new EventMove(item, item.Start.AddHours(2), item.End.AddHours(2)).Moved is var moved ? (moved.Event.CalendarId, moved.Start.Hour) : default));
+    }
+
+    [Fact]
     public void An_event_that_ends_at_midnight_stays_on_its_day()
     {
         Assert.Equal(Monday, Item("2026-12-14T22:00", "2026-12-15T00:00").LastDay);

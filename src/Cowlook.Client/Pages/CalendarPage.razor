@@ -5,7 +5,7 @@
 <NavigationLock OnBeforeInternalNavigation="HoldAsync" ConfirmExternalNavigation="@(form?.Edit.HasChanges == true)" />
 <div class="cl-calendar">
     <div class="cl-calendar-main" inert="@(form is not null || reading is not null)">
-        <CalendarCommands View="view" ViewChanged="ShowViewAsync" DayCount="dayCount" DayCountChanged="ShowDaysAsync" Created="BeginNew" Synchronised="SynchroniseAsync" Changed="ChangeSettingsAsync" Filtered="SetFilter" Printed="PrintAsync">
+        <CalendarCommands View="view" ViewChanged="ShowViewAsync" DayCount="dayCount" DayCountChanged="ShowDaysAsync" Created="BeginNew" Synchronised="SynchroniseAsync" Changed="ChangeSettingsAsync" Filtered="SetFilter" Printed="PrintAsync" CanSplit="CanSplit">
             <button type="button" class="cl-icon-button cl-wide" data-cl-command="view.toggleCalendarPane" title="@Text["Calendar.TogglePane"]" aria-label="@Text["Calendar.TogglePane"]" aria-expanded="@(showsPane ? "true" : "false")"
                     @onclick="() => showsPane = !showsPane"><Icon Name="menu" /></button>
             <button type="button" class="cl-icon-button cl-narrow" data-cl-command="view.openCalendarPane" title="@Text["Calendar.Calendars"]" aria-label="@Text["Calendar.Calendars"]" @onclick="() => OpenDrawer(true)" @ref="drawerButton"><Icon Name="menu" /></button>
@@ -57,7 +57,7 @@
                     {
                         <div class="cl-message-bar"><span>@Text["Calendar.Truncated"]</span></div>
                     }
-                    <CalendarSurface View="view" Days="days" Items="Shown" Preferences="Settings.Calendar" Actions="actions" Month="anchor.Month" Now="Calendar.Now" Label="@Title" Selection="selection" SelectedKey="@SelectedKey"
+                    <CalendarSurface View="view" Days="days" Items="Shown" Preferences="Settings.Calendar" Actions="actions" Month="anchor.Month" Now="Calendar.Now" Label="@Title" Selection="selection" SelectedKey="@SelectedKey" Split="@(IsSplit ? Side : [])"
                                      Capacity="capacity" CapacityChanged="FitAsync" Selected="SelectAsync" Moved="MoveAsync" More="ShowMoreAsync" @ref="surface" />
                 }
             </section>
@@ -80,7 +80,7 @@
 }
 @if (moreOf is { } full)
 {
-    <DayPopover Day="full" Items="Visible" Actions="actions" Closed="() => moreOf = null" />
+    <DayPopover Day="full.Day" CalendarId="full.CalendarId" Items="Visible" Actions="actions" Closed="() => moreOf = null" />
 }
 @if (quick is not null)
 {

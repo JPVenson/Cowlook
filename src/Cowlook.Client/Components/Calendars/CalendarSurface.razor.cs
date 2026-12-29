@@ -1,6 +1,7 @@
 using System.Globalization;
 using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Client.Services;
+using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -37,6 +38,9 @@ public sealed partial class CalendarSurface : IAsyncDisposable
     [Parameter] public SlotRange? Selection { get; set; }
     [Parameter] public string? SelectedKey { get; set; }
 
+    /// <summary>Calendars that have hours of their own, side by side. Empty if all of them share the same ones.</summary>
+    [Parameter] public IReadOnlyList<CalendarSummary> Split { get; set; } = [];
+
     /// <summary>How many days fit beside each other. Zero until it is known.</summary>
     [Parameter] public int Capacity { get; set; }
     [Parameter] public EventCallback<int> CapacityChanged { get; set; }
@@ -61,18 +65,25 @@ public sealed partial class CalendarSurface : IAsyncDisposable
     }
 
     /// <param name="start">Wall-clock time as in the API.</param>
+    /// <param name="calendar">Whose hours these are, or null if they are those of all.</param>
     [JSInvokable]
-    public Task SelectAsync(string start, string end, bool isAllDay, bool isDouble) =>
-        Selected.InvokeAsync((new(CalendarItem.Parse(start), CalendarItem.Parse(end), isAllDay), isDouble));
+    public Task SelectAsync(string start, string end, bool isAllDay, bool isDouble, Guid? calendar) =>
+        Selected.InvokeAsync((new(CalendarItem.Parse(start), CalendarItem.Parse(end), isAllDay, calendar), isDouble));
 
     /// <param name="isEnd">Only the end was moved.</param>
     /// <param name="isCopy">The control key was held when it was dropped.</param>
+    /// <param name="calendar">In whose hours it was dropped, or null if they are those of all.</param>
     [JSInvokable]
-    public Task MoveAsync(string key, int days, int minutes, bool isEnd, bool isCopy)
+    public Task MoveAsync(string key, int days, int minutes, bool isEnd, bool isCopy, Guid? calendar)
     {
         var by = new TimeSpan(days, 0, minutes, 0);
-        return Items.FirstOrDefault(item => item.Key == key) is { } item && by != TimeSpan.Zero
-            ? Moved.InvokeAsync(new(item, isEnd ? item.Start : item.Start + by, item.End + by, isCopy)) : Task.CompletedTask;
+        if (Items.FirstOrDefault(item => item.Key == key) is not { } item)
+        {
+            return Task.CompletedTask;
+        }
+
+        var move = new EventMove(item, isEnd ? item.Start : item.Start + by, item.End + by, isCopy, calendar == item.Event.CalendarId ? null : calendar);
+        return move.IsNone ? Task.CompletedTask : Moved.InvokeAsync(move);
     }
 
     [JSInvokable]

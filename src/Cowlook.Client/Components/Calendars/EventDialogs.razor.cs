@@ -97,6 +97,27 @@ public sealed partial class EventDialogs : IDisposable
         return (await ApplyAsync((exceptions, overwrites) => Calendar.MoveAsync(move, scope, exceptions, overwrites), !move.ChangesDay)).IsDone;
     }
 
+    /// <summary>Puts an event into another calendar, and to another time as well if it was dropped there. A series goes as a whole and keeps its times.</summary>
+    /// <returns>Whether the event is where it was put.</returns>
+    public async Task<bool> MoveToAsync(EventMove move, Guid calendarId)
+    {
+        var summary = move.Item.Event;
+        var refusal = Calendar.FindCalendar(calendarId) is not { CanWrite: true } target ? "Calendar.ReadOnlyTarget"
+            : summary.HasAttendees && target.AccountId != summary.AccountId ? "Calendar.MeetingStays" : null;
+        if (refusal is not null)
+        {
+            Tell(new(Text[refusal]));
+            return false;
+        }
+
+        if (summary.IsRecurring ? !await ConfirmAsync(Text["Calendar.MoveSeries.title"], Text["Calendar.MoveSeries.text"], Text["Calendar.MoveSeries"]) : !move.HasSameTime && !await MoveAsync(move with { CalendarId = null }))
+        {
+            return false;
+        }
+
+        return (await ApplyAsync((_, _) => Calendar.MoveToAsync(summary, calendarId))).IsDone;
+    }
+
     /// <summary>Changes one thing without the form. The attendees hear only of what concerns them, which is the title.</summary>
     public async Task<bool> ChangeAsync(CalendarItem item, EventPatch patch)
     {

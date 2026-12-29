@@ -97,9 +97,9 @@ export function stop(host) {
 }
 
 export function scrollTo(host, hour) {
-    const grid = host.querySelector(".cl-grid");
-    if (grid) {
-        grid.scrollTop = hour * parseFloat(getComputedStyle(grid).getPropertyValue("--cl-hour"));
+    const area = host.querySelector("[data-cl-scroller]"), grid = host.querySelector(".cl-grid");
+    if (area && grid) {
+        area.scrollTop = hour * parseFloat(getComputedStyle(grid).getPropertyValue("--cl-hour"));
     }
 }
 
@@ -113,6 +113,10 @@ export function holdArrows(host, isHeld) {
         state.holdsArrows = isHeld;
     }
 }
+
+/** The hours of one calendar if each has its own, otherwise everything. */
+const areaOf = (host, element) => element.closest("[data-cl-hours-of]") ?? host;
+const calendarOf = element => element.closest("[data-cl-hours-of]")?.dataset.clHoursOf ?? null;
 
 /** The day under the pointer, and the minute where the day has hours. */
 function cellAt(host, event, isWhole) {
@@ -164,10 +168,10 @@ function scroller(host) {
     };
 }
 
-function mark(host, from, to) {
+function mark(host, from, to, area = host) {
     for (const element of host.querySelectorAll("[data-cl-whole]")) {
         const day = dayOf(element.dataset.clDay);
-        element.classList.toggle("cl-drop", from !== null && day >= from && day <= to);
+        element.classList.toggle("cl-drop", from !== null && day >= from && day <= to && area.contains(element));
     }
 }
 
@@ -178,7 +182,7 @@ function select(host, from, event, isTouch, isDouble, callback) {
     const show = to => {
         if (from.isWhole) {
             range = [Math.min(from.day, to.day), Math.max(from.day, to.day) + dayLength];
-            mark(host, range[0], range[1] - dayLength);
+            mark(host, range[0], range[1] - dayLength, areaOf(host, from.element));
             return;
         }
         const [first, last] = hasMoved
@@ -212,7 +216,7 @@ function select(host, from, event, isTouch, isDouble, callback) {
             ghost?.remove();
             mark(host, null);
             if (isDone && range) {
-                callback.invokeMethodAsync("SelectAsync", print(range[0]), print(range[1]), from.isWhole, isDouble && !hasMoved);
+                callback.invokeMethodAsync("SelectAsync", print(range[0]), print(range[1]), from.isWhole, isDouble && !hasMoved, calendarOf(from.element));
             }
         }
     };
@@ -222,9 +226,11 @@ function move(host, block, from, event, isEnd, callback) {
     const edges = scroller(host);
     const data = block.dataset;
     const [first, last, begin, length] = [dayOf(data.clFirst), dayOf(data.clLast), +data.clStart, +data.clMinutes];
-    let ghost = null, by = null, hasMoved = false, isCopy = false;
+    let ghost = null, by = null, hasMoved = false, isCopy = false, target = null;
     const update = current => {
         const to = cellAt(host, current, from.isWhole);
+        // The end of an event stays in its own calendar, wherever the pointer is.
+        target = to && !isEnd ? calendarOf(to.element) : calendarOf(from.element);
         // With the control key (on a Mac the command key) the event stays where it is and gets a copy.
         isCopy = !isEnd && (current.ctrlKey || current.metaKey);
         block.classList.toggle("cl-dragged", !isCopy);
@@ -238,7 +244,7 @@ function move(host, block, from, event, isEnd, callback) {
         }
         if (from.isWhole) {
             by = {days: Math.round((to.day - from.day) / dayLength), minutes: 0};
-            mark(host, first + by.days * dayLength, last + by.days * dayLength);
+            mark(host, first + by.days * dayLength, last + by.days * dayLength, areaOf(host, to.element));
             return;
         }
         const snap = value => Math.round(value / from.step) * from.step;
@@ -255,7 +261,7 @@ function move(host, block, from, event, isEnd, callback) {
         ghost.removeAttribute("data-cl-anchor");
         const total = (isEnd ? 0 : by.days * 1440 + by.minutes);
         const [newStart, newEnd] = [start + total * minute, start + (length + by.days * 1440 + by.minutes) * minute];
-        const column = host.querySelector(`[data-cl-day="${print(isEnd ? to.day : newStart).slice(0, 10)}"]:not([data-cl-whole])`) ?? to.element;
+        const column = areaOf(host, isEnd ? from.element : to.element).querySelector(`[data-cl-day="${print(isEnd ? to.day : newStart).slice(0, 10)}"]:not([data-cl-whole])`) ?? to.element;
         const day = dayOf(column.dataset.clDay);
         ghost.style.insetInlineStart = "0";
         ghost.style.inlineSize = "100%";
@@ -288,8 +294,8 @@ function move(host, block, from, event, isEnd, callback) {
             const swallow = click => click.stopPropagation();
             host.addEventListener("click", swallow, {capture: true, once: true});
             setTimeout(() => host.removeEventListener("click", swallow, {capture: true}), 50);
-            if (isDone && by && (by.days || by.minutes)) {
-                callback.invokeMethodAsync("MoveAsync", data.clEvent, by.days, by.minutes, isEnd, isCopy);
+            if (isDone && by && (by.days || by.minutes || target !== calendarOf(from.element))) {
+                callback.invokeMethodAsync("MoveAsync", data.clEvent, by.days, by.minutes, isEnd, isCopy, target);
             }
         }
     };

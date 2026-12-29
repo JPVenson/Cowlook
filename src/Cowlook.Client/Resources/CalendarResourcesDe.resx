@@ -424,4 +424,10 @@ Bisher geplant: {1}
   <data name="Calendar.Invitation.suggestedNow" xml:space="preserve"><value>Die Besprechung findet zu dieser Zeit statt.</value></data>
   <data name="Calendar.Invitation.suggestedLate" xml:space="preserve"><value>Die Besprechung wurde seit diesem Vorschlag geändert.</value></data>
   <data name="Calendar.MeetingStays" xml:space="preserve"><value>Eine Besprechung bleibt in ihrem Postfach, weil die anderen sonst eine Absage bekämen.</value></data>
+  <data name="Calendar.Split" xml:space="preserve"><value>Geteilte Ansicht</value></data>
+  <data name="Calendar.Split.hint" xml:space="preserve"><value>Kalender nebeneinander zeigen</value></data>
+  <data name="Calendar.ReadOnlyTarget" xml:space="preserve"><value>In diesen Kalender können Sie nichts eintragen.</value></data>
+  <data name="Calendar.MoveSeries.title" xml:space="preserve"><value>Die ganze Serie verschieben?</value></data>
+  <data name="Calendar.MoveSeries.text" xml:space="preserve"><value>Einzelne Termine der Serie können nicht in einen anderen Kalender. Die Zeiten bleiben, wie sie sind.</value></data>
+  <data name="Calendar.MoveSeries" xml:space="preserve"><value>Serie verschieben</value></data>
 </root>

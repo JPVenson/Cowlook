@@ -358,7 +358,7 @@ The reminder default of 15 minutes is documented by Microsoft (R12 §2.5). Worki
 
 ### 5.6 Roaming view state without a settings page
 
-**Today** `viewState.calendar.view`, `viewState.calendar.dayCount`, `viewState.calendar.webCalendarNoticeSeen`, `viewState.mail.moveTargets` (up to five folder ids, 6.8 of `ui-02`) and `viewState.mail.showsAgenda` (bool, `false`; the agenda beside mail) exist. Whether the pane of the calendar is open is forgotten with the tab.
+**Today** `viewState.calendar.view`, `viewState.calendar.dayCount`, `viewState.calendar.isSplit` (bool, `false`; `ui-05` 4.1), `viewState.calendar.webCalendarNoticeSeen`, `viewState.mail.moveTargets` (up to five folder ids, 6.8 of `ui-02`) and `viewState.mail.showsAgenda` (bool, `false`; the agenda beside mail) exist. Whether the pane of the calendar is open is forgotten with the tab.
 
 These keys are written by the modules, not by settings pages, over the same update path. Their meaning is owned by `ui-02` (14.2) and `ui-05` (4.2).
 

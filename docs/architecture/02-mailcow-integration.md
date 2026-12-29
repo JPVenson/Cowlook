@@ -505,7 +505,7 @@ This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 a
 | Password, second factor | mailcow's page | Off in mailcow's SOGo already; cowlook links there |
 | **Calendar** | | |
 | Several calendars, colours, day, week and month views, recurrence with exceptions, time zones | R1.2 | "This and following" is *should* |
-| One column per calendar | later | Split view |
+| One column per calendar | yes | Split view (`../specs/ui-05-calendar.md`, 4.1) |
 | Private and confidential events | R1.2 for private | Confidential is preserved |
 | Invite, update, cancel; accept, decline, tentative in mail and calendar | R1.2 | D-27, D-111, G4 |
 | Delegate an invitation to someone else | later | |

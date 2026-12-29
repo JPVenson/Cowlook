@@ -32,13 +32,13 @@ public sealed partial class CalendarPage : IDisposable
     private CalendarAddress address = new();
     private double? wantedHour;
     private bool isRefreshing;
-    private bool showsPane = true, showsJump, hasScrolled, keepsPanels, isLeaving;
+    private bool showsPane = true, showsJump, hasScrolled, wasSplit, keepsPanels, isLeaving;
     private SlotRange? selection;
     private EventEdit? quick, continued;
     private EventResult? failure;
     private EventMove? moving;
     private bool isMovedByKeys;
-    private DateOnly? moreOf;
+    private (DateOnly Day, Guid? CalendarId)? moreOf;
     private string? peekKey, peekAnchor, focusKey;
     private MouseEventArgs menuAt = new();
     private CalendarItem? menuOf;
@@ -62,7 +62,7 @@ public sealed partial class CalendarPage : IDisposable
         EventCallback.Factory.Create<(EventBlock Block, MouseEventArgs Args)>(this, entry => ShowMenu(entry.Block, entry.Args)),
         EventCallback.Factory.Create<(EventBlock Block, KeyboardEventArgs Args)>(this, entry => HandleEventKeyAsync(entry.Block.Item, entry.Args)),
         EventCallback.Factory.Create<DateOnly>(this, OpenDay),
-        EventCallback.Factory.Create<DateOnly>(this, day => moreOf = day));
+        EventCallback.Factory.Create<(DateOnly Day, Guid? CalendarId)>(this, wanted => moreOf = wanted));
 
     [Inject] private ICalendarService Calendar { get; set; } = default!;
     [Inject] private IEventSearchService Search { get; set; } = default!;
@@ -102,7 +102,14 @@ public sealed partial class CalendarPage : IDisposable
     /// the service shows it there by itself.
     /// </summary>
     private IReadOnlyList<CalendarItem> Shown => moving is null || Calendar.Items.Any(item => item.IsPending && item.Key == moving.Item.Key) ? Visible
-        : [.. Visible.Where(item => item.Key != moving.Item.Key), moving.Item with { Start = moving.Start, End = moving.End }];
+        : [.. Visible.Where(item => item.Key != moving.Item.Key), moving.Moved];
+
+    /// <summary>The calendars that can stand side by side, in the order of the list.</summary>
+    private IReadOnlyList<CalendarSummary> Side => [.. Calendar.Calendars.Where(calendar => calendar is { IsVisible: true, HoldsEvents: true })];
+
+    /// <summary>A phone has no room for that.</summary>
+    private bool CanSplit => view is not (CalendarView.Month or CalendarView.Agenda) && capacity >= NarrowCapacity && Side.Count > 1;
+    private bool IsSplit => CanSplit && Settings.Calendar.IsSplit;
 
     private IReadOnlyList<CalendarItem> Visible => Calendar.Filter is { IsOn: true } filter ? [.. Calendar.Items.Where(item => filter.Matches(item.Event))] : Calendar.Items;
 
@@ -143,6 +150,12 @@ public sealed partial class CalendarPage : IDisposable
         {
             // Without a focus in the frame its keys reach nobody.
             await main.FocusAsync(preventScroll: true);
+        }
+
+        if (wasSplit != IsSplit)
+        {
+            // These are other hours, which begin at midnight.
+            (wasSplit, hasScrolled) = (IsSplit, false);
         }
 
         if (!hasScrolled && capacity > 0 && surface is not null && view is not (CalendarView.Month or CalendarView.Agenda))
@@ -511,7 +524,7 @@ public sealed partial class CalendarPage : IDisposable
         }
 
         moving = move;
-        await dialogs.MoveAsync(move);
+        await (move.CalendarId is { } target ? dialogs.MoveToAsync(move, target) : dialogs.MoveAsync(move));
         (moving, focusKey) = (null, move.Item.Key);
     }
 
@@ -567,7 +580,7 @@ public sealed partial class CalendarPage : IDisposable
     /// <summary>A copy that was dropped is there at once. With other people it waits in the form, because saving it invites them.</summary>
     private async Task DropCopyAsync(EventMove move)
     {
-        if (await CopyAsync(move.Item) is not { } copy)
+        if (await CopyAsync(move.Item, move.CalendarId) is not { } copy)
         {
             return;
         }
@@ -583,9 +596,9 @@ public sealed partial class CalendarPage : IDisposable
         await StoreNewAsync(copy);
     }
 
-    private async Task<EventEdit?> CopyAsync(CalendarItem item)
+    private async Task<EventEdit?> CopyAsync(CalendarItem item, Guid? calendarId = null)
     {
-        var target = Calendar.FindCalendar(item.Event.CalendarId) is { CanWrite: true } same ? same : Calendar.DefaultCalendar;
+        var target = Calendar.FindCalendar(calendarId ?? item.Event.CalendarId) is { CanWrite: true } wanted ? wanted : Calendar.DefaultCalendar;
         var detail = target is null ? null : await Calendar.GetAsync(item.Event.EventId, item.Event.OccurrenceKey);
         if (detail is null)
         {
@@ -698,7 +711,7 @@ public sealed partial class CalendarPage : IDisposable
             await EndMoveAsync();
         }
 
-        if (NewEdit(range.Start, range.End, range.IsAllDay) is not { } edit)
+        if (NewEdit(range.Start, range.End, range.IsAllDay, range.CalendarId) is not { } edit)
         {
             dialogs.Tell(new(Text["Calendar.NothingWritable"]));
             return;
@@ -712,10 +725,11 @@ public sealed partial class CalendarPage : IDisposable
             return;
         }
 
-        (quick, selection) = (edit, range);
+        (quick, selection) = (edit, range with { CalendarId = edit.CalendarId });
     }
 
-    private EventEdit? NewEdit(DateTime start, DateTime end, bool isAllDay) => Calendar.DefaultCalendar is { } target
+    /// <param name="calendarId">The one somebody has clicked into. If it is read-only, the event goes where new ones usually go.</param>
+    private EventEdit? NewEdit(DateTime start, DateTime end, bool isAllDay, Guid? calendarId = null) => (calendarId is { } id && Calendar.FindCalendar(id) is { CanWrite: true } wanted ? wanted : Calendar.DefaultCalendar) is { } target
         ? EventEdit.Create(target.Id, start, end, isAllDay, Calendar.Zone, Settings.Calendar.DefaultReminder) : null;
 
     private void BeginNew()
@@ -736,7 +750,7 @@ public sealed partial class CalendarPage : IDisposable
     }
 
     private void FollowQuick() => selection = quick is null ? null : new(quick.StartDate.ToDateTime(quick.IsAllDay ? TimeOnly.MinValue : quick.StartTime),
-        quick.IsAllDay ? quick.EndDate.AddDays(1).ToDateTime(TimeOnly.MinValue) : quick.EndDate.ToDateTime(quick.EndTime), quick.IsAllDay);
+        quick.IsAllDay ? quick.EndDate.AddDays(1).ToDateTime(TimeOnly.MinValue) : quick.EndDate.ToDateTime(quick.EndTime), quick.IsAllDay, quick.CalendarId);
 
     private async Task AbandonQuickAsync()
     {

@@ -623,7 +623,7 @@ Decisions: D-03, D-77, D-100 to D-118. Milestones: `../plan/01-roadmap.md`.
 | After R1 (D-114) | Blocked and safe sender lists, categories, subscribed web calendars, opening colleagues' calendars, free/busy, "run rule now", mapped colours for dark message bodies |
 | **R2** More servers | Generic IMAP, ManageSieve, CalDAV and CardDAV servers, sign-in form with split-key custody, several accounts per person (Q51). On demand: in-stack (D-118). |
 | **R3** Microsoft | Microsoft 365 and Outlook.com through Graph: mail, sending, rules, calendar; *should:* shared mailboxes |
-| Later | Split view, classic ribbon, encryption of the blob cache |
+| Later | Classic ribbon, encryption of the blob cache |
 
 R1 serves one mailcow server and one account per user. Contracts and provider interfaces support several accounts and providers from the start.
 
