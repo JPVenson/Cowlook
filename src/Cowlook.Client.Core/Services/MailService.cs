@@ -235,6 +235,7 @@ public sealed class MailService : IMailService
         var undo = new List<MessageBatchRequest>();
         foreach (var action in actions)
         {
+            _undo = [];
             await (IsAcrossFolders ? ApplyToMessagesAsync(messages, action) : ApplyAsync(rowIds, action));
 
             // The last change is taken back first.

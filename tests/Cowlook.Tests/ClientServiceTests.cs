@@ -216,6 +216,10 @@ public sealed class ClientServiceTests : IDisposable
         _repository.Next = () => _repository.Batches.Count == 1 ? new(1, [new(a, inbox, inbox)]) : throw new ApiException(HttpStatusCode.ServiceUnavailable, null);
         await _mail.ApplyAllAsync([_mail.LoadedRows[0].RowId], [new("setRead", true), new("setFlagged", true), new("archive")]);
         Assert.Equal((2, true, true), (_repository.Batches.Count, _mail.HasWriteError, _mail.CanUndo));
+        _repository.Batches.Clear();
+        _repository.Next = null;
+        await _mail.UndoAsync();
+        Assert.Equal(["setRead"], _repository.Batches.Select(batch => batch.Action.Type));
     }
 
     [Fact]
