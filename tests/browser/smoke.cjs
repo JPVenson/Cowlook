@@ -907,6 +907,48 @@ async function checkCalendar(page, engine, screenshot) {
 }
 
 // Calendars of another server are added, shown beside the own ones, and taken away again.
+async function checkQuickSteps(page, screenshot) {
+    const subject = `Smoke step ${Date.now()}`;
+    await deleteForGood(page, "Smoke step");
+    await openSettings(page, "mail", "quickSteps");
+    await command(page, "settings.quickStep.new").click();
+    await page.locator('[data-cl-field="name"]').fill("Done with it");
+    const kinds = page.locator('.cl-step-action [data-cl-field="kind"]');
+    await command(page, "settings.quickStep.addAction").click();
+    assert.equal(await command(page, "settings.quickStep.save").isEnabled(), false);
+    await kinds.nth(1).selectOption("archive");
+    await command(page, "settings.quickStep.addAction").click();
+    await kinds.nth(2).selectOption("flag");
+    await screenshot("quick-step");
+    await command(page, "settings.quickStep.save").click();
+
+    // What takes the message away has gone to the end.
+    await page.locator('[data-cl-step="Done with it"]', {hasText: "Mark as read · Flag · Archive"}).waitFor();
+    await screenshot("quick-steps");
+    await command(page, "settings.close").click();
+    await sendToMyself(page, subject, "<p>Text</p>");
+    await row(page, subject).waitFor({timeout: 30000});
+    await row(page, subject).click();
+    await page.keyboard.press("Control+Shift+Digit1");
+    await row(page, subject).waitFor({state: "detached"});
+    const folders = (await call(page, "GET", "folders")).items;
+    const find = async role => (await call(page, "POST", "messages/query", {scope: {folderIds: [folders.find(folder => folder.role === role).id]}, filter: {subject}})).items[0]?.message;
+    const filed = await find("archive");
+    assert.deepEqual([filed.isUnread, filed.isFlagged], [false, true]);
+
+    // One "Undo" takes everything back that the step has changed.
+    await command(page, "mail.undo").click();
+    await row(page, subject).waitFor();
+    assert.equal((await find("inbox")).isFlagged, false);
+    await row(page, subject).click({button: "right"});
+    await page.locator('.cl-context-menu [data-cl-command="mail.quickStep"]').click();
+    await page.locator('.cl-context-menu [data-cl-command="mail.quickStep.run"]', {hasText: "Done with it"}).click();
+    await row(page, subject).waitFor({state: "detached"});
+    const {id, folderId} = await find("archive");
+    await call(page, "POST", "messages/batch", {target: {messageIds: [id], sourceFolderId: folderId}, action: {type: "delete", isPermanent: true}});
+    await deleteForGood(page, "Smoke step");
+}
+
 async function checkSplitView(page, screenshot) {
     const name = `Beside ${Date.now()}`, title = `Smoke ${name}`, day = "2027-06-15";
     const isMine = calendar => calendar.name.startsWith("Beside ");
@@ -1977,7 +2019,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
+            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),

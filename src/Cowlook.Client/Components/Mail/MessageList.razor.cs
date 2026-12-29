@@ -44,6 +44,9 @@ public sealed partial class MessageList : IAsyncDisposable
     /// <summary>Applies to one row, whatever is ticked or open.</summary>
     [Parameter] public EventCallback<(Guid RowId, MessageAction Action)> ActOn { get; set; }
 
+    /// <summary>Somebody wants a quick step for one row, or for the ticked or open ones if there is no id.</summary>
+    [Parameter] public EventCallback<(Guid? RowId, QuickStep Step)> Run { get; set; }
+
     /// <summary>Somebody wants to answer or forward a message.</summary>
     [Parameter] public EventCallback<DraftSeed> Write { get; set; }
 
@@ -282,6 +285,7 @@ public sealed partial class MessageList : IAsyncDisposable
             new("mail.flag", Text[isFlagged ? "Unflag" : "Flag"], () => ActAsync(row, new("setFlagged", !isFlagged)), "flag"),
             new("mail.pin", Text[isPinned ? "Unpin" : "Pin"], () => ActAsync(row, new("setPinned", !isPinned)), "pin"),
             new("mail.categorize", $"{Text["Categorize"]}…", () => ChooseCategory(row, args), "tag"),
+            .. Settings.QuickSteps.Count == 0 || (isMany && Selection.IsWholeList) ? Array.Empty<MenuItem>() : [new("mail.quickStep", $"{Text["QuickSteps"]}…", () => ChooseStep(row, args), "steps")],
             new("mail.archive", Text["Archive"], () => ActAsync(row, new("archive")), "archive", StartsGroup: true),
             new("mail.trash", Text["Delete"], () => ActAsync(row, new("delete")), "trash"),
             new("mail.move", $"{Text["MoveTo"]}…", () => ChooseFolderAsync(row, "move", "MoveTo", "Move"), "move"),
@@ -314,6 +318,13 @@ public sealed partial class MessageList : IAsyncDisposable
             var isOn = row.Message.Categories.Contains(category.Keyword);
             return new MenuItem("mail.categorize.one", Text.CategoryName(category), () => ActAsync(row, new("categorize", !isOn, Category: category.Keyword)), IsChecked: isOn, Colour: category.Color);
         })]);
+        return Task.CompletedTask;
+    }
+
+    private Task ChooseStep(MessageRow row, MouseEventArgs args)
+    {
+        menu = new(args.ClientX, args.ClientY, [.. Settings.QuickSteps.Select(step => new MenuItem("mail.quickStep.run", step.Name,
+            () => Run.InvokeAsync((Selection.Contains(row.RowId) || row.RowId == Reading.RowId ? null : row.RowId, step)), "steps", IsDisabled: QuickSteps.ToActions(step, Mail.Folders, Categories.Items) is null))]);
         return Task.CompletedTask;
     }
 

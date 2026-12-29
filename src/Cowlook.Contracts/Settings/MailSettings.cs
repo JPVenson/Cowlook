@@ -1,4 +1,4 @@
 namespace Cowlook.Contracts;
 
 public sealed record MailSettings(ListSettings List, ReadingPaneSettings ReadingPane, ComposeSettings Compose, FolderSettings Folders, ReadingSettings Reading,
-    LayoutSettings Layout);
+    LayoutSettings Layout, IReadOnlyList<QuickStep> QuickSteps);

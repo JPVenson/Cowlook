@@ -198,4 +198,32 @@
   <data name="Quarantine.files" xml:space="preserve"><value>Anhänge</value></data>
   <data name="Quarantine.tooLarge" xml:space="preserve"><value>Die Nachricht ist zu groß, um hier angezeigt zu werden.</value></data>
   <data name="Quarantine.hint" xml:space="preserve"><value>Nachrichten werden als Text gezeigt, ohne Bilder und ohne ihre Dateien.</value></data>
+  <data name="QuickSteps" xml:space="preserve"><value>QuickSteps</value></data>
+  <data name="QuickSteps.lede" xml:space="preserve"><value>Erledigen Sie mehrere Dinge mit einer Nachricht auf einmal, zum Beispiel als gelesen markieren, kategorisieren und verschieben.</value></data>
+  <data name="QuickSteps.new" xml:space="preserve"><value>Neuer QuickStep</value></data>
+  <data name="QuickSteps.manage" xml:space="preserve"><value>QuickSteps verwalten</value></data>
+  <data name="QuickSteps.edit" xml:space="preserve"><value>Bearbeiten</value></data>
+  <data name="QuickSteps.name" xml:space="preserve"><value>Name</value></data>
+  <data name="QuickSteps.actions" xml:space="preserve"><value>Aktionen</value></data>
+  <data name="QuickSteps.action" xml:space="preserve"><value>Aktion</value></data>
+  <data name="QuickSteps.addAction" xml:space="preserve"><value>Aktion hinzufügen</value></data>
+  <data name="QuickSteps.removeAction" xml:space="preserve"><value>Aktion entfernen</value></data>
+  <data name="QuickSteps.chooseCategory" xml:space="preserve"><value>Kategorie auswählen</value></data>
+  <data name="QuickSteps.onePlace" xml:space="preserve"><value>Die Nachricht kann nur an einen Ort.</value></data>
+  <data name="QuickSteps.placeLast" xml:space="preserve"><value>Was die Nachricht aus dem Ordner nimmt, kommt zuletzt.</value></data>
+  <data name="QuickSteps.broken" xml:space="preserve"><value>Einen Ordner oder eine Kategorie dieses QuickSteps gibt es nicht mehr.</value></data>
+  <data name="QuickSteps.cannot" xml:space="preserve"><value>„{0}“ geht hier nicht.</value></data>
+  <data name="QuickSteps.deleteQuestion" xml:space="preserve"><value>Den QuickStep „{0}“ löschen?</value></data>
+  <data name="QuickSteps.markRead" xml:space="preserve"><value>Als gelesen markieren</value></data>
+  <data name="QuickSteps.markUnread" xml:space="preserve"><value>Als ungelesen markieren</value></data>
+  <data name="QuickSteps.flag" xml:space="preserve"><value>Kennzeichnen</value></data>
+  <data name="QuickSteps.unflag" xml:space="preserve"><value>Kennzeichnung entfernen</value></data>
+  <data name="QuickSteps.pin" xml:space="preserve"><value>Oben anheften</value></data>
+  <data name="QuickSteps.unpin" xml:space="preserve"><value>Nicht mehr anheften</value></data>
+  <data name="QuickSteps.categorize" xml:space="preserve"><value>Kategorisieren</value></data>
+  <data name="QuickSteps.copy" xml:space="preserve"><value>In einen Ordner kopieren</value></data>
+  <data name="QuickSteps.move" xml:space="preserve"><value>In einen Ordner verschieben</value></data>
+  <data name="QuickSteps.archive" xml:space="preserve"><value>Archivieren</value></data>
+  <data name="QuickSteps.delete" xml:space="preserve"><value>Löschen</value></data>
+  <data name="QuickSteps.markJunk" xml:space="preserve"><value>Als Spam markieren</value></data>
 </root>

@@ -141,6 +141,7 @@
 .cl-rules-empty strong { color: var(--cl-text); font-size: 15px; }
 .cl-rules-empty p { max-inline-size: 420px; }
 .cl-rule-list { margin: 0; padding: 0; list-style: none; border-block-start: 1px solid var(--cl-stroke); }
+.cl-settings-lede + .cl-rule-list, .cl-rule-list + p { margin-block-start: 14px; }
 .cl-rule-list > li { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 14px; padding: 12px 4px; border-block-end: 1px solid var(--cl-stroke); }
 .cl-rule-text { flex: 1 1 260px; min-inline-size: 0; padding-block-start: 5px; overflow-wrap: anywhere; }
 .cl-rule-text > p { margin-block-start: 3px; color: var(--cl-muted); font-size: 13px; }
@@ -148,6 +149,11 @@
 .cl-rule-text > p.cl-rule-warning { display: flex; align-items: flex-start; gap: 6px; color: var(--cl-danger); }
 .cl-rule-warning .cl-icon { inline-size: 16px; block-size: 16px; margin-block-start: 1px; }
 .cl-rule-buttons { display: flex; }
+.cl-rule-list kbd { align-self: center; padding: 1px 7px; font: 600 12px/1.7 var(--cl-font); border: 1px solid var(--cl-border); border-block-end-width: 2px; border-radius: 4px; background: var(--cl-alt); }
+.cl-step-form { margin-block-start: 14px; }
+.cl-step-form h2 { margin-block: 18px 8px; }
+.cl-step-action { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-block-end: 8px; }
+.cl-step-action > button { grid-column: 3; }
 .cl-rule-buttons .cl-up .cl-icon { transform: rotate(-90deg); }
 .cl-rule-buttons .cl-down .cl-icon { transform: rotate(90deg); }
 .cl-rule-buttons .cl-icon { inline-size: 18px; block-size: 18px; }

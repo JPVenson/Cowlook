@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Cowlook.Contracts;
 
 namespace Cowlook.Core.Settings;
@@ -33,7 +34,16 @@ internal sealed record SettingDefinition(string Key, string Default, Func<JsonEl
     });
 
     /// <summary>Searches with their names, in the order the person gave them.</summary>
-    public static SettingDefinition Searches(string key, int maximum) => new(key, "[]", value =>
+    public static SettingDefinition Searches(string key, int maximum) => List(key, maximum, CowlookJsonContext.Default.SavedSearchArray, search => search.Id,
+        search => search is { Name.Length: <= SavedSearch.MaxNameLength, Search.Length: <= SavedSearch.MaxSearchLength } && !string.IsNullOrWhiteSpace(search.Name) && !string.IsNullOrWhiteSpace(search.Search));
+
+    /// <summary>Quick steps. Whether their folders and categories exist is seen when somebody uses them.</summary>
+    public static SettingDefinition Steps(string key, int maximum) => List(key, maximum, CowlookJsonContext.Default.QuickStepArray, step => step.Id,
+        step => step is { Name.Length: <= QuickStep.MaxNameLength, Actions.Count: > 0 and <= QuickStep.MaxActions } && !string.IsNullOrWhiteSpace(step.Name)
+            && step.Actions.All(action => action is { IsComplete: true }) && !step.Actions.SkipLast(1).Any(action => action.TakesAway));
+
+    /// <summary>Things with an id, in the order the person gave them.</summary>
+    private static SettingDefinition List<T>(string key, int maximum, JsonTypeInfo<T[]> type, Func<T, Guid> idOf, Func<T, bool> isValid) => new(key, "[]", value =>
     {
         if (value.ValueKind != JsonValueKind.Array || value.GetArrayLength() > maximum)
         {
@@ -42,9 +52,8 @@ internal sealed record SettingDefinition(string Key, string Default, Func<JsonEl
 
         try
         {
-            var searches = value.Deserialize(CowlookJsonContext.Default.SavedSearchArray)!;
-            return searches.All(search => search is { Name.Length: <= SavedSearch.MaxNameLength, Search.Length: <= SavedSearch.MaxSearchLength } && search.Id != Guid.Empty && !string.IsNullOrWhiteSpace(search.Name) && !string.IsNullOrWhiteSpace(search.Search))
-                && searches.DistinctBy(search => search.Id).Count() == searches.Length ? JsonSerializer.Serialize(searches, CowlookJsonContext.Default.SavedSearchArray) : null;
+            var items = value.Deserialize(type)!;
+            return items.All(item => item is not null && idOf(item) != Guid.Empty && isValid(item)) && items.DistinctBy(idOf).Count() == items.Length ? JsonSerializer.Serialize(items, type) : null;
         }
         catch (JsonException)
         {

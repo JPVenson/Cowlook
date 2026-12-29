@@ -196,6 +196,29 @@ public sealed class ClientServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Several_actions_are_taken_back_together_in_the_opposite_order()
+    {
+        await OpenAsync();
+        var (a, inbox, archive, row) = (Guid.NewGuid(), _mail.Folder!.Id, Guid.NewGuid(), _mail.LoadedRows[0].RowId);
+        _repository.Next = () => _repository.LastBatch!.Action.Type == "move" ? new(1, [new(a, archive, inbox)]) : new(1, [new(a, inbox, inbox)]);
+        await _mail.ApplyAllAsync([row], [new("setRead", true), new("move", FolderId: archive)]);
+        Assert.Equal(["setRead", "move"], _repository.Batches.Select(batch => batch.Action.Type));
+        Assert.All(_repository.Batches, batch => Assert.Equal(inbox, batch.Target.SourceFolderId));
+
+        _repository.Batches.Clear();
+        await _mail.UndoAsync();
+        Assert.Equal([("move", inbox, null), ("setRead", null, false)], _repository.Batches.Select(batch => (batch.Action.Type, batch.Action.FolderId, batch.Action.Value)));
+        Assert.False(_mail.CanUndo);
+
+        // After a failure the rest is left, and what was done can be taken back.
+        _repository.Batches.Clear();
+        await _mail.ReadAsync(0, 10, _token);
+        _repository.Next = () => _repository.Batches.Count == 1 ? new(1, [new(a, inbox, inbox)]) : throw new ApiException(HttpStatusCode.ServiceUnavailable, null);
+        await _mail.ApplyAllAsync([_mail.LoadedRows[0].RowId], [new("setRead", true), new("setFlagged", true), new("archive")]);
+        Assert.Equal((2, true, true), (_repository.Batches.Count, _mail.HasWriteError, _mail.CanUndo));
+    }
+
+    [Fact]
     public async Task A_change_elsewhere_reloads_only_the_open_folder()
     {
         await OpenAsync();
@@ -398,6 +421,7 @@ public sealed class ClientServiceTests : IDisposable
         public int QueryCount { get; private set; }
         public IReadOnlyList<FolderSummary> FolderList { get; set; } = [];
         public FolderArrangeRequest? Arranged { get; private set; }
+        public List<MessageBatchRequest> Batches { get; } = [];
 
         public static MessageWindow Window(MessageQuery query, int total, string subject, IReadOnlyList<MessageGroup>? groups = null) => new("state", total, query.Position, false,
             [.. Enumerable.Range(query.Position, Math.Max(0, Math.Min(query.Limit, total - query.Position))).Select(position => new MessageRow(
@@ -412,6 +436,7 @@ public sealed class ClientServiceTests : IDisposable
         public Task<MessageBatchResponse> ApplyAsync(MessageBatchRequest request, CancellationToken cancellationToken)
         {
             LastBatch = request;
+            Batches.Add(request);
             return Refusal is null ? Task.FromResult(Next?.Invoke() ?? Answer) : Task.FromException<MessageBatchResponse>(Refusal);
         }
 

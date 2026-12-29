@@ -71,7 +71,8 @@ internal sealed class SettingsService(
                 new FolderSettings(Ids(SettingsCatalog.FavouriteFolders), Ids(SettingsCatalog.CollapsedFolders),
                     JsonSerializer.Deserialize(Value(SettingsCatalog.SavedSearches), CowlookJsonContext.Default.SavedSearchArray)!),
                 new ReadingSettings(Value(SettingsCatalog.MarkAsRead), Value(SettingsCatalog.AfterRemoval), Value(SettingsCatalog.Receipts)),
-                new LayoutSettings(Number(SettingsCatalog.FolderWidth), Number(SettingsCatalog.ListWidth), Number(SettingsCatalog.ListHeight))),
+                new LayoutSettings(Number(SettingsCatalog.FolderWidth), Number(SettingsCatalog.ListWidth), Number(SettingsCatalog.ListHeight)),
+                JsonSerializer.Deserialize(Value(SettingsCatalog.QuickSteps), CowlookJsonContext.Default.QuickStepArray)!),
             new CalendarSettings(
                 Value(SettingsCatalog.FirstDayOfWeek),
                 Value(SettingsCatalog.WorkDays).Split(','),

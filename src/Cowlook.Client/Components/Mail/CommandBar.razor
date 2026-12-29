@@ -34,6 +34,7 @@
     @if (Targets.Count > 0)
     {
         <Menu Label="@Text["Categorize"]" Icon="tag" Command="mail.categorize" ButtonClass="" ShowsLabel Items="CategoryItems" Disabled="@Blocks("categorize")" />
+        <Menu Label="@Text["QuickSteps"]" Icon="steps" Command="mail.quickStep" Items="StepItems" Disabled="@(Mail.IsApplyingAction || Selection.IsWholeList)" />
         <Menu Label="@Text["Snooze"]" Icon="clock" Command="mail.snooze" ButtonClass="" ShowsLabel Items="SnoozeItems" Disabled="@(Blocks("snooze") || Selection.IsWholeList)" />
         @if (Targets is [{ Message.From: not null }])
         {

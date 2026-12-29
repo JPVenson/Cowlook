@@ -11,7 +11,7 @@ public sealed partial class ShortcutList
         ("Mail",
         [
             ("n", "NewMail"), ("r", "Reply"), ("a", "ReplyAll"), ("f", "Forward"), ("e", "Archive"), ("Del", "Delete"), ("q", "MarkRead"), ("u", "MarkUnread"), ("Ins", "Flag"),
-            ("↑ ↓", "NextMessage"), ("→ ←", "OpenOrCloseGroup"), ("Space", "SelectRow"), ("Ctrl A", "SelectAll"), ("Shift Del", "DeleteForGoodKey"), ("Ctrl Z", "Undo"), ("Esc", "ClearSelection"), ("F2", "RenameFolder"), ("/", "Search")
+            ("↑ ↓", "NextMessage"), ("→ ←", "OpenOrCloseGroup"), ("Space", "SelectRow"), ("Ctrl A", "SelectAll"), ("Shift Del", "DeleteForGoodKey"), ("Ctrl Z", "Undo"), ("Ctrl Shift 1\u20119", "QuickSteps"), ("Esc", "ClearSelection"), ("F2", "RenameFolder"), ("/", "Search")
         ]),
         ("KeysWriting",
         [

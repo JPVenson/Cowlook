@@ -198,4 +198,32 @@
   <data name="Quarantine.files" xml:space="preserve"><value>Attachments</value></data>
   <data name="Quarantine.tooLarge" xml:space="preserve"><value>The message is too large to be shown here.</value></data>
   <data name="Quarantine.hint" xml:space="preserve"><value>Messages are shown as text, without pictures and without their files.</value></data>
+  <data name="QuickSteps" xml:space="preserve"><value>Quick steps</value></data>
+  <data name="QuickSteps.lede" xml:space="preserve"><value>Do several things with a message at once, for example mark it as read, categorize it and move it.</value></data>
+  <data name="QuickSteps.new" xml:space="preserve"><value>New quick step</value></data>
+  <data name="QuickSteps.manage" xml:space="preserve"><value>Manage quick steps</value></data>
+  <data name="QuickSteps.edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="QuickSteps.name" xml:space="preserve"><value>Name</value></data>
+  <data name="QuickSteps.actions" xml:space="preserve"><value>Actions</value></data>
+  <data name="QuickSteps.action" xml:space="preserve"><value>Action</value></data>
+  <data name="QuickSteps.addAction" xml:space="preserve"><value>Add an action</value></data>
+  <data name="QuickSteps.removeAction" xml:space="preserve"><value>Remove action</value></data>
+  <data name="QuickSteps.chooseCategory" xml:space="preserve"><value>Choose a category</value></data>
+  <data name="QuickSteps.onePlace" xml:space="preserve"><value>The message can only go to one place.</value></data>
+  <data name="QuickSteps.placeLast" xml:space="preserve"><value>What takes the message out of the folder is done last.</value></data>
+  <data name="QuickSteps.broken" xml:space="preserve"><value>A folder or category of this quick step does not exist any more.</value></data>
+  <data name="QuickSteps.cannot" xml:space="preserve"><value>"{0}" cannot be used here.</value></data>
+  <data name="QuickSteps.deleteQuestion" xml:space="preserve"><value>Delete the quick step "{0}"?</value></data>
+  <data name="QuickSteps.markRead" xml:space="preserve"><value>Mark as read</value></data>
+  <data name="QuickSteps.markUnread" xml:space="preserve"><value>Mark as unread</value></data>
+  <data name="QuickSteps.flag" xml:space="preserve"><value>Flag</value></data>
+  <data name="QuickSteps.unflag" xml:space="preserve"><value>Remove the flag</value></data>
+  <data name="QuickSteps.pin" xml:space="preserve"><value>Pin to the top</value></data>
+  <data name="QuickSteps.unpin" xml:space="preserve"><value>Unpin</value></data>
+  <data name="QuickSteps.categorize" xml:space="preserve"><value>Categorize</value></data>
+  <data name="QuickSteps.copy" xml:space="preserve"><value>Copy to a folder</value></data>
+  <data name="QuickSteps.move" xml:space="preserve"><value>Move to a folder</value></data>
+  <data name="QuickSteps.archive" xml:space="preserve"><value>Archive</value></data>
+  <data name="QuickSteps.delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="QuickSteps.markJunk" xml:space="preserve"><value>Mark as junk</value></data>
 </root>

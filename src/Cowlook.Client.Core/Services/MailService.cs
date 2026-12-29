@@ -228,6 +228,27 @@ public sealed class MailService : IMailService
             : new(new(MessageIds: [.. rowIds], SourceFolderId: folder.Id), action), isByItself);
     }
 
+    public async Task ApplyAllAsync(IReadOnlyCollection<Guid> rowIds, IReadOnlyList<MessageAction> actions)
+    {
+        // The rows can be gone from the screen after the first action.
+        var messages = IsAcrossFolders ? rowIds.Select(FindRow).OfType<MessageRow>().Select(row => row.Message).ToArray() : [];
+        var undo = new List<MessageBatchRequest>();
+        foreach (var action in actions)
+        {
+            await (IsAcrossFolders ? ApplyToMessagesAsync(messages, action) : ApplyAsync(rowIds, action));
+
+            // The last change is taken back first.
+            undo.InsertRange(0, _undo);
+            if (HasWriteError || IsRefused)
+            {
+                break;
+            }
+        }
+
+        _undo = [.. undo];
+        Changed?.Invoke();
+    }
+
     public async Task ApplyToListAsync(MessageAction action, IReadOnlyCollection<Guid> except, DateTimeOffset until)
     {
         if (Folder is not { } folder)

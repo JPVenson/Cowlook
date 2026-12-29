@@ -20570,6 +20570,62 @@
                             "format": "int32"
                           }
                         }
+                      },
+                      "quickSteps": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "required": [
+                            "id",
+                            "name",
+                            "actions"
+                          ],
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "actions": {
+                              "type": "array",
+                              "items": {
+                                "required": [
+                                  "type"
+                                ],
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": [
+                                      "null",
+                                      "boolean"
+                                    ]
+                                  },
+                                  "folderId": {
+                                    "type": [
+                                      "null",
+                                      "string"
+                                    ],
+                                    "format": "uuid"
+                                  },
+                                  "category": {
+                                    "type": [
+                                      "null",
+                                      "string"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
                       }
                     }
                   },
@@ -28285,7 +28341,8 @@
           "compose",
           "folders",
           "reading",
-          "layout"
+          "layout",
+          "quickSteps"
         ],
         "type": "object",
         "properties": {
@@ -28306,6 +28363,12 @@
           },
           "layout": {
             "$ref": "#/components/schemas/LayoutSettings"
+          },
+          "quickSteps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuickStep"
+            }
           }
         }
       },
@@ -31113,6 +31176,59 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "QuickStep": {
+        "required": [
+          "id",
+          "name",
+          "actions"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuickStepAction"
+            }
+          }
+        }
+      },
+      "QuickStepAction": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "folderId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

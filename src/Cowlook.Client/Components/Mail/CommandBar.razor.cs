@@ -23,6 +23,9 @@ public sealed partial class CommandBar : IDisposable
     /// <summary>The page decides which row comes next.</summary>
     [Parameter] public EventCallback<MessageAction> Act { get; set; }
 
+    /// <summary>Somebody wants a quick step.</summary>
+    [Parameter] public EventCallback<QuickStep> Run { get; set; }
+
     private bool picksTime, namesFolder;
 
     private IReadOnlyList<MessageRow> Targets => Selection.Count > 0
@@ -68,6 +71,18 @@ public sealed partial class CommandBar : IDisposable
         }),
         new("mail.categorize.manage", Text["ManageCategories"], OpenCategories, "settings", StartsGroup: true)
     ];
+
+    private IReadOnlyList<MenuItem> StepItems =>
+    [
+        .. Settings.QuickSteps.Select(step => new MenuItem("mail.quickStep.run", step.Name, () => Run.InvokeAsync(step), "steps", IsDisabled: QuickSteps.ToActions(step, Mail.Folders, Categories.Items) is null)),
+        new("mail.quickStep.manage", Text[Settings.QuickSteps.Count == 0 ? "QuickSteps.new" : "QuickSteps.manage"], OpenSteps, "settings", StartsGroup: Settings.QuickSteps.Count > 0)
+    ];
+
+    private Task OpenSteps()
+    {
+        Shell.OpenSettings("quickSteps");
+        return Task.CompletedTask;
+    }
 
     private IReadOnlyList<MenuItem> SnoozeItems =>
     [

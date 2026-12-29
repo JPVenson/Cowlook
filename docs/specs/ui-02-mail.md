@@ -777,7 +777,9 @@ These were planned for later or not at all and are built.
 | **Sweep** | Menu for one message: move everything of this sender in this folder to Deleted Items; all but the newest; or what is older than ten days. Asks first | Exactly this address, in this folder only, at most 20,000 messages. It is no rule and does nothing for later mail |
 | **Block sender** | Menu of a message; asks first | One rule "Blocked senders" at the top of the list grows by the address and sends their mail to Junk Email; the open message goes there at once. If another program's filter is active, the rules page opens instead and says what is in the way |
 
-Quick steps, "always move" and ignoring a conversation are not built.
+| **Quick steps** | A menu in the command bar and in the menu of a message; Ctrl+Shift+1 to 9 for the first nine; made under Settings > Mail > Quick steps (`ui-04`, 12.7) | Several actions under one name, done one after the other for the ticked or the open messages, and taken back together with one "Undo". Not for a whole list. A step whose folder or category is gone, or that is not allowed in this folder, does nothing |
+
+"Always move" and ignoring a conversation are not built.
 
 ## 9. Reading pane
 
@@ -1158,7 +1160,8 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Bulk operation progress | new | R1.0 | must | 10.3 |
 | Windowed list, skeleton, empty state, coverage notice | must | R1.0 | must | 8.12, 8.14 |
 | Swipe gestures, Jump to | later | after R1 | later | |
-| Conditional formatting, quick steps | later | after R1 | later | |
+| Conditional formatting | later | after R1 | later | |
+| Quick steps | later | **today** | later | 8.15 |
 | Reading pane right, bottom, off with full view | must | R1.0 | must | 3.2, 9.1 |
 | "Pop-out only" position | - | - | omit | |
 | Subject card and conversation stack | must | R1.0 | must | 9.2 |

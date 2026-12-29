@@ -25,6 +25,7 @@ public static class SettingsCatalog
     public const string FavouriteFolders = "mail.folders.favourites";
     public const string CollapsedFolders = "mail.folders.collapsed";
     public const string SavedSearches = "mail.folders.searches";
+    public const string QuickSteps = "mail.quickSteps";
     public const string MarkAsRead = "mail.reading.markAsRead";
     public const string AfterRemoval = "mail.reading.afterRemoval";
     public const string Receipts = "mail.reading.receipts";
@@ -74,6 +75,7 @@ public static class SettingsCatalog
         SettingDefinition.Ids(FavouriteFolders, maximum: 30),
         SettingDefinition.Ids(CollapsedFolders, maximum: 500),
         SettingDefinition.Searches(SavedSearches, SavedSearch.MaxCount),
+        SettingDefinition.Steps(QuickSteps, QuickStep.MaxCount),
         SettingDefinition.Choice(MarkAsRead, "immediately", "delayed", "never"),
         SettingDefinition.Choice(AfterRemoval, "next", "previous", "list"),
         SettingDefinition.Choice(Receipts, "ask", "always", "never"),

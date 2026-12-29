@@ -1,0 +1,86 @@
+<section class="cl-settings-page">
+    <h1>@Text["QuickSteps"]</h1>
+    <p class="cl-settings-lede">@Text["QuickSteps.lede"]</p>
+    @if (edited is null)
+    {
+        if (Settings.QuickSteps.Count > 0)
+        {
+            <ol class="cl-rule-list">
+                @foreach (var (index, step) in Settings.QuickSteps.Index())
+                {
+                    <li @key="step.Id" data-cl-step="@step.Name">
+                        <div class="cl-rule-text"><strong>@step.Name</strong>
+                            <p>@Text.Describe(step, Mail.Folders, Categories.Items)</p>
+                            @if (QuickSteps.ToActions(step, Mail.Folders, Categories.Items) is null)
+                            {
+                                <p class="cl-rule-warning"><Icon Name="important" />@Text["QuickSteps.broken"]</p>
+                            }
+                        </div>
+                        @if (index < QuickSteps.WithKeys)
+                        {
+                            <kbd>Ctrl Shift @(index + 1)</kbd>
+                        }
+                        <div class="cl-rule-buttons">
+                            <button type="button" class="cl-icon-button cl-up" data-cl-command="settings.quickStep.up" disabled="@(index == 0)" title="@Text["MoveUp"]" aria-label="@($"{Text["MoveUp"]}: {step.Name}")" @onclick="() => MoveAsync(index, -1)"><Icon Name="chevron" /></button>
+                            <button type="button" class="cl-icon-button cl-down" data-cl-command="settings.quickStep.down" disabled="@(index == Settings.QuickSteps.Count - 1)" title="@Text["MoveDown"]" aria-label="@($"{Text["MoveDown"]}: {step.Name}")" @onclick="() => MoveAsync(index, 1)"><Icon Name="chevron" /></button>
+                            <button type="button" class="cl-icon-button" data-cl-command="settings.quickStep.edit" title="@Text["QuickSteps.edit"]" aria-label="@($"{Text["QuickSteps.edit"]}: {step.Name}")" @onclick="() => Edit(step)"><Icon Name="compose" /></button>
+                            <button type="button" class="cl-icon-button" data-cl-command="settings.quickStep.delete" title="@Text["Delete"]" aria-label="@($"{Text["Delete"]}: {step.Name}")" @onclick="() => DeleteAsync(step)"><Icon Name="trash" /></button>
+                        </div>
+                    </li>
+                }
+            </ol>
+        }
+        <p><button type="button" class="cl-primary" data-cl-command="settings.quickStep.new" disabled="@(Settings.QuickSteps.Count >= QuickStep.MaxCount)" @onclick="() => Edit(new(Guid.CreateVersion7(), string.Empty, [QuickSteps.Create(FirstKind)]))"><Icon Name="add" /> @Text["QuickSteps.new"]</button></p>
+    }
+    else
+    {
+        <form class="cl-step-form" novalidate @onsubmit="SaveAsync" @onsubmit:preventDefault>
+            <label class="cl-field"><span>@Text["QuickSteps.name"]</span><input class="cl-input" data-cl-field="name" maxlength="@QuickStep.MaxNameLength" autocomplete="off" @bind="name" @bind:event="oninput" @bind:after="Note" @ref="nameField" /></label>
+            <h2>@Text["QuickSteps.actions"]</h2>
+            @foreach (var (index, action) in actions.Index())
+            {
+                var label = $"{Text["QuickSteps.action"]} {index + 1}";
+                <div class="cl-step-action" role="group" aria-label="@label" @key="index">
+                    <select aria-label="@label" data-cl-field="kind" value="@QuickSteps.KindOf(action)" @onchange="@(args => Change(index, QuickSteps.Create((string)args.Value!, action)))">
+                        @foreach (var kind in QuickSteps.Kinds)
+                        {
+                            <option value="@kind">@Text[$"QuickSteps.{kind}"]</option>
+                        }
+                    </select>
+                    @if (action.Type is "move" or "copy")
+                    {
+                        <FolderSelect Folders="Folders" Selected="action.FolderId" Label="@($"{label}: {Text["FolderLabel"]}")" Changed="id => Change(index, action with { FolderId = id })" />
+                    }
+                    else if (action.Type == "categorize")
+                    {
+                        <select aria-label="@($"{label}: {Text["Categorize"]}")" data-cl-field="category" value="@(action.Category ?? "")" @onchange="@(args => Change(index, action with { Category = args.Value is string { Length: > 0 } keyword ? keyword : null }))">
+                            <option value="">@Text["QuickSteps.chooseCategory"]</option>
+                            @foreach (var category in Categories.Items)
+                            {
+                                <option value="@category.Keyword">@Text.CategoryName(category)</option>
+                            }
+                        </select>
+                    }
+                    <button type="button" class="cl-icon-button" data-cl-command="settings.quickStep.removeAction" disabled="@(actions.Count == 1)" title="@Text["QuickSteps.removeAction"]" aria-label="@($"{Text["QuickSteps.removeAction"]}: {label}")" @onclick="() => Remove(index)"><Icon Name="close" /></button>
+                </div>
+            }
+            <p><button type="button" class="cl-settings-add" data-cl-command="settings.quickStep.addAction" disabled="@(actions.Count >= QuickStep.MaxActions)" @onclick="Add"><Icon Name="add" /> @Text["QuickSteps.addAction"]</button></p>
+            @if (actions.Count(action => action.TakesAway) > 1)
+            {
+                <p class="cl-field-error" role="alert">@Text["QuickSteps.onePlace"]</p>
+            }
+            else if (actions.Any(action => action.TakesAway) && !actions[^1].TakesAway)
+            {
+                <p class="cl-hint">@Text["QuickSteps.placeLast"]</p>
+            }
+            <div class="cl-form-footer">
+                <button type="submit" class="cl-primary" data-cl-command="settings.quickStep.save" disabled="@(!CanSave)">@Text["Save"]</button>
+                <button type="button" data-cl-command="settings.quickStep.cancel" @onclick="Close">@Text["Cancel"]</button>
+            </div>
+        </form>
+    }
+    @if (Settings.HasWriteError)
+    {
+        <p role="alert">@Text["UpdateError"]</p>
+    }
+</section>

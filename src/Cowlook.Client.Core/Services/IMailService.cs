@@ -97,6 +97,9 @@ public interface IMailService
     /// <summary>Applies an action to everything the list has, whether it was read or not. It cannot be undone.</summary>
     /// <param name="except">Rows that are left out.</param>
     /// <param name="until">Mail that came later is not meant.</param>
+    /// <summary>Applies several actions to the same rows, one after the other. "Undo" takes all of them back.</summary>
+    Task ApplyAllAsync(IReadOnlyCollection<Guid> rowIds, IReadOnlyList<MessageAction> actions);
+
     Task ApplyToListAsync(MessageAction action, IReadOnlyCollection<Guid> except, DateTimeOffset until);
 
     /// <summary>Applies an action to single messages of an open conversation.</summary>

@@ -158,6 +158,8 @@ and merged into `main` on 2026-12-28, as 31 commits from 6b77a46 to f908cf4.
 | 147 | WP-223 | What becomes of `setup.sh`? | It stays, because it sees free networks and ports and starts cowlook itself. A test keeps the results of both the same | Removing it, so that there is only one way |
 | 148 | WP-502 | Which names count as the usual folders of a server that does not say what they are for? | Those that programs and providers create, in about 25 languages; no word that could be a folder of somebody's own, because the trash can be emptied with one click | Asking the person for each folder |
 | 149 | WP-406 | What happens to a series that is dropped into another calendar in the split view? | It goes as a whole after a question and keeps its times | Taking one occurrence out of it, which other programs would show as a separate event |
+| 150 | WP-220 | Where do quick steps run? | In the browser, as single changes one after the other. After a failure the rest is left, and "Undo" takes back what was done | One request with several actions, which would need its own rules for half-done work |
+| 151 | WP-220 | Which key does a quick step have? | The first nine have Ctrl+Shift+1 to 9 in the order of the list, as in Outlook | A key chosen for each step |
 
 ## Where the build contradicts the decision log
 

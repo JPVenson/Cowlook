@@ -135,6 +135,7 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(ChangeEvent))]
 [JsonSerializable(typeof(SettingsDocument))]
 [JsonSerializable(typeof(SavedSearch[]))]
+[JsonSerializable(typeof(QuickStep[]))]
 [JsonSerializable(typeof(ViewSettingsPatch))]
 [JsonSerializable(typeof(ClientErrorReport))]
 [JsonSerializable(typeof(Problem))]

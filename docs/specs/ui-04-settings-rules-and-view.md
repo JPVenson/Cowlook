@@ -212,7 +212,8 @@ Order and names follow Outlook's tree of late 2026 (R11 §2.7) where a counterpa
 | Accounts: Mobile devices | omit |
 | Accounts: Storage | **today** built, 12.5 |
 | Files, Premium, Copilot, Groups, Retention policies, Smart suggestions, Quick Parts, Offline, Links, Start up, Focused Inbox | omit |
-| General: Search; Mail: Templates, Conditional formatting, Sweep, Quick steps, Customize actions, Attachments | later |
+| General: Search; Mail: Templates, Conditional formatting, Sweep, Customize actions, Attachments | later |
+| Mail: Quick steps | **today** built, 12.7 |
 | Mail: Search folders | **today** built without a page of its own: made from a search and changed in the list of folders (`ui-02`, 4.4) |
 | Mail: S/MIME | **today** built as "Signing and encryption", with OpenPGP (6.2) |
 | Calendar: Work hours per weekday, Shared calendars | later, after R1 |
@@ -294,7 +295,7 @@ which is the target's `notifications.mail.desktop`; and `general.dateFormat` (`a
 **Today** exist `mail.list.density`, `leadingElement`, `previewLines`, `senderFirst`, `rowLayout` (without effect), `mail.list.conversations` (bool, `true`; the target's `mail.conversation.mode`),
 `mail.readingPane.position`, `mail.reading.markAsRead` (`immediately`, `delayed`: four seconds, `never`; the target's `mail.markAsRead.*`), `mail.reading.afterRemoval` (`next`, `previous`, `list`), `mail.layout.folderWidth`, `listWidth` and `listHeight` (pixels, 0 for
 cowlook's choice; the target's `layout.*`), `mail.folders.favourites` (at most 30 folder ids, in order; the target's `viewState.mail.favorites`) `mail.folders.collapsed` (at most 500; the opposite of
-`viewState.mail.expandedFolderIds`) and `mail.folders.searches` (at most 30 of `{ id, name, search, folderId }`, `ui-02` 4.4). The names have to be settled before the first release.
+`viewState.mail.expandedFolderIds`) and `mail.folders.searches` (at most 30 of `{ id, name, search, folderId }`, `ui-02` 4.4). `mail.quickSteps` has at most 20 of `{ id, name, actions }` (12.7). The names have to be settled before the first release.
 
 | Key | Type and values | Default | Page or control | From |
 |---|---|---|---|---|
@@ -819,6 +820,12 @@ The sizes of folders come from the messages cowlook has read, so while the first
 **Today** the page `quarantine` under Accounts shows what the spam filter has held back (`../architecture/02-mailcow-integration.md`, 5.5). It is there only if the operator offers it; then it replaces the links of section 13 to mailcow's own page, and the button in Junk Email opens it.
 
 Each message has its subject, sender, time and reason ("Refused as spam", "A copy is in Junk as well", "Contains a virus"). A click opens it below as text, without pictures and without links that can be clicked; attachments are named only. "Deliver" asks first, because the spam filter learns from it, and is off for a message with a virus. "Delete" removes it at once, "Delete all" asks. The page is for the mailbox of the sign-in, not for added ones.
+
+### 12.7 Quick steps
+
+**Today** the page `quickSteps` under Mail lists the quick steps with what each of them does, the key of the first nine, Move up, Move down, Edit and Delete, which asks. The editor has a name (50 characters) and up to eight actions: mark as read or unread, flag or take the flag off, pin or unpin, categorize, copy to a folder, move to a folder, archive, delete, mark as junk. Only one of them can take the message out of its folder; it is stored as the last one, and the editor says so. Answering and forwarding are no actions.
+
+A folder or category that does not exist any more is shown as "?" with a warning, and the step is switched off in the menus until somebody corrects it.
 
 ## 13. Links out to the mailcow UI
 

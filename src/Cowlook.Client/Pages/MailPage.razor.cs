@@ -35,6 +35,7 @@ public sealed partial class MailPage : IAsyncDisposable
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private ISelectionService Selection { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
+    [Inject] private ICategoryService Categories { get; set; } = default!;
     [Inject] private IFilterService Filters { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private IComposeService Writer { get; set; } = default!;
@@ -240,6 +241,38 @@ public sealed partial class MailPage : IAsyncDisposable
             return;
         }
 
+        await ActAllAsync([action]);
+    }
+
+    /// <summary>Does a quick step.</summary>
+    /// <param name="rowId">One row, whatever is ticked or open, or null for these.</param>
+    private async Task RunAsync(Guid? rowId, QuickStep step)
+    {
+        if (Selection.IsWholeList)
+        {
+            return;
+        }
+
+        if (QuickSteps.ToActions(step, Mail.Folders, Categories.Items) is not { } actions || (Mail is { IsAcrossFolders: false, Folder: { } folder } && actions.Any(action => !folder.Allows(action.Type))))
+        {
+            Shell.Report(Text.Format("QuickSteps.cannot", step.Name));
+            return;
+        }
+
+        if (rowId is not { } row)
+        {
+            await ActAllAsync(actions);
+        }
+        else if (await MayApplyAsync(actions[^1], count: 1))
+        {
+            await Mail.ApplyAllAsync([row], actions);
+        }
+    }
+
+    /// <param name="actions">Only the last one can take the messages away.</param>
+    private async Task ActAllAsync(IReadOnlyList<MessageAction> actions)
+    {
+        var action = actions[^1];
         Guid[] ids = Selection.RowIds.Count > 0 ? [.. Selection.RowIds] : Reading.RowId is { } open ? [open] : [];
         if (ids.Length == 0 || !await MayApplyAsync(action, ids.Length))
         {
@@ -250,7 +283,7 @@ public sealed partial class MailPage : IAsyncDisposable
         var direction = Settings.AfterRemoval == "previous" ? -1 : 1;
         var next = leaves && ids.Length == 1 && Settings.AfterRemoval != "list" ? Mail.FindNeighbour(ids[0], direction) ?? Mail.FindNeighbour(ids[0], -direction) : null;
         Selection.Clear();
-        await Mail.ApplyAsync(ids, action);
+        await (actions.Count == 1 ? Mail.ApplyAsync(ids, action) : Mail.ApplyAllAsync(ids, actions));
         if (!leaves)
         {
             await Reading.RefreshAsync();
@@ -465,6 +498,16 @@ public sealed partial class MailPage : IAsyncDisposable
     /// <summary>The shortcuts of Outlook on the web. Text fields keep their keys to themselves.</summary>
     private async Task ShortcutAsync(KeyboardEventArgs args)
     {
+        if (args is { CtrlKey: true, ShiftKey: true, AltKey: false, MetaKey: false, Code: ['D', 'i', 'g', 'i', 't', >= '1' and <= '9' and var digit] })
+        {
+            if (Settings.QuickSteps.ElementAtOrDefault(digit - '1') is { } step)
+            {
+                await RunAsync(null, step);
+            }
+
+            return;
+        }
+
         if (args.CtrlKey || args.MetaKey || args.AltKey)
         {
             return;

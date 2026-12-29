@@ -63,6 +63,26 @@ public sealed class SettingsPatchTests
     }
 
     [Fact]
+    public void Quick_steps_say_everything_that_has_to_be_known_to_do_them()
+    {
+        const string step = """{"id":"01a2b409-7ef6-7305-877e-000000000001","name":"File","actions":[{"type":"setRead","value":true},{"type":"move","folderId":"01a2b409-7ef6-7305-877e-000000000003"}]}""";
+        var stored = JsonSerializer.Deserialize(SettingsCatalog.Effective(Read(step).Apply(Nothing), SettingsCatalog.QuickSteps), CowlookJsonContext.Default.QuickStepArray)!;
+        Assert.Equal(("File", 2, "move"), (stored[0].Name, stored[0].Actions.Count, stored[0].Actions[1].Type));
+
+        // The words of the client are not stored, because they follow from the rest.
+        Assert.DoesNotContain("isComplete", SettingsCatalog.Effective(Read(step).Apply(Nothing), SettingsCatalog.QuickSteps), StringComparison.OrdinalIgnoreCase);
+        string[] refused =
+        [
+            step.Replace("\"value\":true", "\"value\":null", StringComparison.Ordinal), step.Replace("setRead", "purge", StringComparison.Ordinal), step.Replace("\"File\"", "\" \"", StringComparison.Ordinal),
+            step.Replace("{\"type\":\"setRead\",\"value\":true}", "{\"type\":\"archive\"}", StringComparison.Ordinal), step.Replace("\"folderId\"", "\"folder\"", StringComparison.Ordinal),
+            """{"id":"01a2b409-7ef6-7305-877e-000000000001","name":"Nothing","actions":[]}""", """{"id":"01a2b409-7ef6-7305-877e-000000000001","name":"Nothing"}""", "null"
+        ];
+        Assert.All(refused, text => Assert.Equal("/mail/quickSteps", Assert.Single(Read(text).Errors).Pointer));
+
+        static SettingsPatch Read(string item) => Parse($$$"""{"mail":{"quickSteps":[{{{item}}}]}}""");
+    }
+
+    [Fact]
     public void Null_resets_a_leaf_or_a_whole_branch()
     {
         var before = Parse("""
