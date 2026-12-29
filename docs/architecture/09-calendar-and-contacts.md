@@ -58,7 +58,7 @@ The tier inside R1.2 (must or should) is set by `../specs/ui-05-calendar.md`, se
 | Calendars, contacts and directory through Microsoft Graph | R3 |
 | Tasks | built (WP-405, WP-412), although planned for later |
 | Proposing a new time and taking over such a proposal | built (WP-410), although planned for later (10.4a) |
-| E-mail reminders (**today** built for events at SOGo), adding attachments, birthday and holiday calendars, managing shares, notifications while no client is open | later |
+| E-mail reminders (**today** built for events at SOGo), birthday and holiday calendars (**today** built, `../specs/ui-05-calendar.md`, 3.6), adding attachments, managing shares, notifications while no client is open | later |
 | Contact editing and a contacts module | built (WP-403, WP-412), although not scheduled (Q6) |
 
 ### 2.2 Placement in the solution (D-54)

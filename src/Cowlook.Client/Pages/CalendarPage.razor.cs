@@ -1061,7 +1061,7 @@ public sealed partial class CalendarPage : IDisposable
     private async Task RemoveSourceAsync(CalendarSourceSummary source)
     {
         ClosePanel();
-        var name = source.Kind == "web" ? source.Name : source.Host;
+        var name = source.Kind == "server" ? source.Host : source.Name;
         if (await dialogs.ConfirmAsync(Text.Say("Source.remove.title", name), Text["Calendar.Source.remove.text"], Text["Calendar.Source.remove"]))
         {
             await Calendar.RemoveSourceAsync(source.Id);

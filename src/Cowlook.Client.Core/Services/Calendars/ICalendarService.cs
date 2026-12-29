@@ -100,6 +100,13 @@ public interface ICalendarService
     /// <returns>A constant of <see cref="ProblemCodes"/>, <see cref="EventResult.NoAnswer"/>, or null if all went well.</returns>
     Task<string?> AddSourceAsync(Guid id, string kind, string address, string? name, string? userName, string? password);
 
+    /// <summary>Adds a calendar cowlook writes itself.</summary>
+    /// <param name="kind"><c>holidays</c> or <c>birthdays</c>.</param>
+    /// <param name="region">For holidays: the id of one of the <see cref="HolidayRegions"/>.</param>
+    /// <param name="language">In which the days are named.</param>
+    /// <returns>As for <see cref="AddSourceAsync"/>.</returns>
+    Task<string?> AddOwnSourceAsync(Guid id, string kind, string region, string name, string language);
+
     /// <param name="request">A new address, or a new password.</param>
     /// <returns>As for <see cref="AddSourceAsync"/>.</returns>
     Task<string?> ChangeSourceAsync(Guid sourceId, CalendarSourceChangeRequest request);

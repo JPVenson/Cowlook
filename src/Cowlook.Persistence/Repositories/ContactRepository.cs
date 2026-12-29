@@ -111,6 +111,10 @@ internal sealed class ContactRepository(CowlookDbContext database) : IContactRep
         return [.. rows.Where(row => row.Summary is { Emails.Count: > 0 }).Select(row => new ContactPhotoDto(new(row.Id), row.Summary!.Emails, row.Change))];
     }
 
+    public async Task<IReadOnlyList<string>> ListBirthdayTextsAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
+        await database.Contacts.Where(row => row.Account!.PrincipalId == scope.PrincipalId.Value && row.Raw.Contains("BDAY")).OrderBy(row => row.Id)
+            .Select(row => row.Raw).Take(10_000).ToArrayAsync(cancellationToken);
+
     public Task<ContactDto?> FindAsync(PrincipalScope scope, ContactId id, CancellationToken cancellationToken) =>
         database.Contacts.Where(row => row.Account!.PrincipalId == scope.PrincipalId.Value && row.Id == id.Value && row.Summary != null)
             .Select(row => new ContactDto(new ContactId(row.Id), new AccountId(row.AccountId), new AddressBookId(row.AddressBookId), row.RemoteKey,

@@ -7,5 +7,11 @@ public enum CalendarSourceKind
     Web,
 
     /// <summary>All calendars of a user at another CalDAV server.</summary>
-    Server
+    Server,
+
+    /// <summary>The holidays of a country or of a part of it, worked out by cowlook.</summary>
+    Holidays,
+
+    /// <summary>The birthdays in the address books of the person.</summary>
+    Birthdays
 }

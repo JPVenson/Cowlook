@@ -221,9 +221,14 @@ public sealed class CalendarService : ICalendarService
 
     public string GetExportAddress(Guid calendarId) => _repository.GetExportAddress(calendarId);
 
+    public Task<string?> AddOwnSourceAsync(Guid id, string kind, string region, string name, string language) => AddSourceAsync(id, kind, region, name, null, null, language);
+
     public Task<string?> AddSourceAsync(Guid id, string kind, string address, string? name, string? userName, string? password) =>
+        AddSourceAsync(id, kind, address, name, userName, password, "en");
+
+    private Task<string?> AddSourceAsync(Guid id, string kind, string address, string? name, string? userName, string? password, string language) =>
         (Accounts.FirstOrDefault(account => account.CanCreateCalendars) ?? (Accounts.Count == 0 ? null : Accounts[0])) is { } account
-            ? TryChangeSourcesAsync(() => _repository.AddSourceAsync(new(id, account.AccountId, kind, address, name, userName, password), _session.Lifetime))
+            ? TryChangeSourcesAsync(() => _repository.AddSourceAsync(new(id, account.AccountId, kind, address, name, userName, password, language), _session.Lifetime))
             : Task.FromResult<string?>(EventResult.NoAnswer);
 
     public Task<string?> ChangeSourceAsync(Guid sourceId, CalendarSourceChangeRequest request) =>

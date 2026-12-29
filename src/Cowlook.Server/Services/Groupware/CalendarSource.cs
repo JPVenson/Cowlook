@@ -20,6 +20,9 @@ internal sealed partial class CalendarSource(
     public static readonly TimeSpan WebInterval = TimeSpan.FromHours(3);
     public static readonly TimeSpan ServerInterval = TimeSpan.FromMinutes(5);
 
+    /// <summary>Nobody else is asked for them.</summary>
+    public static readonly TimeSpan BirthdayInterval = TimeSpan.FromMinutes(1);
+
     /// <summary>Somebody else decides how much there is, and all of it lands in the store.</summary>
     private const int MaxCalendars = 100;
     private const int MaxEntries = 20_000;
@@ -73,7 +76,7 @@ internal sealed partial class CalendarSource(
                     _unread.UnionWith(_listed.Select(calendar => calendar.Key));
                 }
 
-                await SaveAsync(state with { TriedAt = now, NextAt = now + (source.Kind == CalendarSourceKind.Web ? WebInterval : ServerInterval) });
+                await SaveAsync(state with { TriedAt = now, NextAt = now + IntervalOf(source.Kind) });
                 await NoteReadAsync(null);
                 return _listed;
             }
@@ -197,7 +200,14 @@ internal sealed partial class CalendarSource(
 
     private async Task<IExternalCalendars> ConnectAsync(CancellationToken cancellationToken) => _connection ??= await opener.OpenAsync(_source!, cancellationToken);
 
-    private RemoteCalendar Adopt(RemoteCalendar calendar) => _source!.Kind == CalendarSourceKind.Web
+    private static TimeSpan IntervalOf(CalendarSourceKind kind) => kind switch
+    {
+        CalendarSourceKind.Web or CalendarSourceKind.Holidays => WebInterval,
+        CalendarSourceKind.Birthdays => BirthdayInterval,
+        _ => ServerInterval
+    };
+
+    private RemoteCalendar Adopt(RemoteCalendar calendar) => _source!.Kind != CalendarSourceKind.Server
         ? calendar with { Key = _prefix + calendar.Key, Name = _source.Name }
         : calendar with
         {

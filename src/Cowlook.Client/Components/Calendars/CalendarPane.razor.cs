@@ -102,7 +102,7 @@ public sealed partial class CalendarPane
 
     private List<MenuItem> ItemsOf(CalendarSourceSummary source) =>
     [
-        new("calendar.source.change", Text[source.Kind == "web" ? "Calendar.Source.changeAddress" : "Calendar.Source.changePassword"], () => SourceChanged.InvokeAsync(source), "lock"),
-        new("calendar.source.remove", Text[source.Kind == "web" ? "Calendar.Source.remove" : "Calendar.Source.removeServer"], () => SourceRemoved.InvokeAsync(source), "trash")
+        .. source.Kind is "holidays" or "birthdays" ? Array.Empty<MenuItem>() : [new("calendar.source.change", Text[source.Kind == "web" ? "Calendar.Source.changeAddress" : "Calendar.Source.changePassword"], () => SourceChanged.InvokeAsync(source), "lock")],
+        new("calendar.source.remove", Text[source.Kind == "server" ? "Calendar.Source.removeServer" : "Calendar.Source.remove"], () => SourceRemoved.InvokeAsync(source), "trash")
     ];
 }

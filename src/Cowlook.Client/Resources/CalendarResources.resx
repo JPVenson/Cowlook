@@ -316,7 +316,7 @@
   <data name="Calendar.Add.own" xml:space="preserve"><value>New calendar</value></data>
   <data name="Calendar.Add.own.hint" xml:space="preserve"><value>An empty one in your own account</value></data>
   <data name="Calendar.Add.web" xml:space="preserve"><value>From the web</value></data>
-  <data name="Calendar.Add.web.hint" xml:space="preserve"><value>A calendar somebody publishes, such as holidays or a timetable. You can read it but not change it.</value></data>
+  <data name="Calendar.Add.web.hint" xml:space="preserve"><value>A calendar somebody publishes, such as a club or a timetable. You can read it but not change it.</value></data>
   <data name="Calendar.Add.server" xml:space="preserve"><value>From another calendar server</value></data>
   <data name="Calendar.Add.server.hint" xml:space="preserve"><value>All your calendars at another provider with CalDAV, such as Nextcloud. You can change the events here, too.</value></data>
   <data name="Calendar.Add.address" xml:space="preserve"><value>Address of the calendar</value></data>
@@ -432,4 +432,13 @@ Planned so far: {1}
   <data name="Calendar.MoveSeries" xml:space="preserve"><value>Move series</value></data>
   <data name="Calendar.MailReminder" xml:space="preserve"><value>By e-mail</value></data>
   <data name="Calendar.MailReminder.none" xml:space="preserve"><value>No reminder by e-mail</value></data>
+  <data name="Calendar.Add.birthdays" xml:space="preserve"><value>Birthdays</value></data>
+  <data name="Calendar.Add.birthdays.hint" xml:space="preserve"><value>Of everybody in your address books whose birthday is known</value></data>
+  <data name="Calendar.Add.holidays" xml:space="preserve"><value>Holidays</value></data>
+  <data name="Calendar.Add.holidays.hint" xml:space="preserve"><value>Of a country or a state</value></data>
+  <data name="Calendar.Add.region" xml:space="preserve"><value>Country or state</value></data>
+  <data name="Calendar.Country.de" xml:space="preserve"><value>Germany</value></data>
+  <data name="Calendar.Country.gb" xml:space="preserve"><value>United Kingdom</value></data>
+  <data name="Calendar.Holidays.name" xml:space="preserve"><value>Holidays: {0}</value></data>
+  <data name="Calendar.Birthdays.name" xml:space="preserve"><value>Birthdays</value></data>
 </root>

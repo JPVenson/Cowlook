@@ -36,10 +36,11 @@ internal sealed partial class CalendarSourceService(
         }
 
         var kind = GroupwareInput.ToValue<CalendarSourceKind>(request.Kind);
-        var access = ReadAccess(kind, request.Address, request.UserName, request.Password);
-        var name = await CheckAsync(kind, access, cancellationToken);
+        var access = ReadAccess(kind, request.Address, request.UserName, request.Password, request.Language);
+        var name = await CheckAsync(scope, kind, access, cancellationToken);
+        var host = access.Address.IsAbsoluteUri && access.Address.Host.Length != 0 ? access.Address.IdnHost : access.Region;
         var now = clock.GetUtcNow();
-        var added = new CalendarSourceDto(request.Id, account, kind, request.Name?.Trim() ?? name ?? access.Address.IdnHost, access.Address.IdnHost, access.UserName, protector.Protect(access), new(null, null, now));
+        var added = new CalendarSourceDto(request.Id, account, kind, request.Name?.Trim() ?? name ?? host, host, access.UserName, protector.Protect(access), new(null, null, now));
         await store.ChangeAsync(account, StateTypes.Calendar, null, _ =>
         {
             sources.Add(added, now);
@@ -52,9 +53,14 @@ internal sealed partial class CalendarSourceService(
     public async Task<CalendarSourceSummary> ChangeAsync(PrincipalScope scope, Guid id, CalendarSourceChangeRequest request, CancellationToken cancellationToken)
     {
         var source = await FindAsync(scope, id, cancellationToken);
+        if (source.Kind is CalendarSourceKind.Holidays or CalendarSourceKind.Birthdays)
+        {
+            throw GroupwareRefusedException.Invalid("/address", "This calendar has no address.");
+        }
+
         var before = protector.TryUnprotect(source.ProtectedAccess);
         var access = ReadAccess(source.Kind, request.Address ?? before?.Address.AbsoluteUri ?? "", request.UserName ?? source.UserName, request.Password ?? before?.Password);
-        await CheckAsync(source.Kind, access, cancellationToken);
+        await CheckAsync(scope, source.Kind, access, cancellationToken);
         await store.ChangeAsync(source.Account, StateTypes.Calendar, null, _ => sources.SetAccessAsync(
             source.Account, id, access.Address.IdnHost, access.UserName, protector.Protect(access), clock.GetUtcNow(), cancellationToken), cancellationToken);
         await ListAgainAsync(source.Account, cancellationToken);
@@ -68,8 +74,15 @@ internal sealed partial class CalendarSourceService(
         await ListAgainAsync(source.Account, cancellationToken);
     }
 
-    private static CalendarSourceAccess ReadAccess(CalendarSourceKind kind, string address, string? userName, string? password)
+    private static CalendarSourceAccess ReadAccess(CalendarSourceKind kind, string address, string? userName, string? password, string language = "en")
     {
+        if (kind is CalendarSourceKind.Holidays or CalendarSourceKind.Birthdays)
+        {
+            return kind == CalendarSourceKind.Birthdays ? CalendarSourceAccess.Own("birthdays", language)
+                : HolidayRegions.Find(address) is { } region ? CalendarSourceAccess.Own(region.Id, language)
+                : throw GroupwareRefusedException.Invalid("/address", "The holidays of this region are not known.");
+        }
+
         var read = CalendarSourceAddress.Read(address, kind) ?? throw GroupwareRefusedException.Invalid("/address", "An https address without a user name is needed.");
         if (kind == CalendarSourceKind.Web)
         {
@@ -83,9 +96,9 @@ internal sealed partial class CalendarSourceService(
     }
 
     /// <returns>What the calendar calls itself.</returns>
-    private async Task<string?> CheckAsync(CalendarSourceKind kind, CalendarSourceAccess access, CancellationToken cancellationToken)
+    private async Task<string?> CheckAsync(PrincipalScope scope, CalendarSourceKind kind, CalendarSourceAccess access, CancellationToken cancellationToken)
     {
-        if (await guard.IsDeniedAsync(access.Address, cancellationToken))
+        if (access.Address.Host.Length != 0 && await guard.IsDeniedAsync(access.Address, cancellationToken))
         {
             throw new GroupwareRefusedException(ProblemCodes.PolicyViolation, "This is the own server.");
         }
@@ -94,7 +107,7 @@ internal sealed partial class CalendarSourceService(
         limit.CancelAfter(LongestCheck);
         try
         {
-            using var opened = await opener.OpenAsync(kind, access, limit.Token);
+            using var opened = await opener.OpenAsync(scope, kind, access, limit.Token);
             var calendars = await opened.Provider.ListCalendarsAsync(limit.Token);
             return calendars.Count == 0 ? throw new GroupwareRefusedException(ProblemCodes.NoCalendar) : kind == CalendarSourceKind.Web ? ToName(calendars[0].Name) : null;
         }

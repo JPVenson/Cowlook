@@ -51,6 +51,7 @@ They are the same calendars and tasks as on your phone and in SOGo.
 - **Look for an event** in the field at the top, by its name, its place or the people in it. It searches all your calendars, back and ahead.
 - **Put calendars side by side** with **Split view**, beside the views at the top. Each calendar has its own hours then, and you can drag an event from one calendar into another.
 - **Show less** with the filter in the bar above the days, for example only meetings, or only invitations you have not answered. A line says how many events are hidden, and "Show everything" brings them back.
+- **Holidays and birthdays** come with the plus sign beside your calendars: choose **Holidays** and your state, or **Birthdays** for everybody in your address books.
 - **Rename an event** with **F2**, or right-click it to change how it is shown to others: free or busy, private or not.
 - **Print…** is in the menu of the options. It prints what you see: a month as a table, everything else as a list of days.
 - **Answer an invitation** in the message itself. It shows what else you have at that time.

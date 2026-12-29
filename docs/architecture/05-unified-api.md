@@ -840,7 +840,7 @@ the state of each calendar server. `POST` creates one (`id`, `accountId`, `name`
 `watch`: the server compares once a minute while somebody is here (09, 5). `calendars/{calendarId}/actions/import?zone=&start=` takes the file itself as body and answers with `total`, `created`, `existing`, `failed` and `next`; with `next` the client sends the same file once more from there. Not built: sharing.
 
 `GET calendars` also has `sources`: calendars from the web and from other servers (09, 12), each with `id`, `accountId`, `kind` (`web`, `server`), `name`, `host`, `userName`, `readAt` and
-`problem`. A calendar of a source has its id in `sourceId`; its `kind` is `subscription` or `external`. `POST calendar-sources` adds one (`id`, `accountId`, `kind`, `address`, `name`, `userName`,
+`problem`. `kind` is `web`, `server`, `holidays` (with a region such as `de-by` as `address`) or `birthdays`; the last two take a `language` and cannot be changed. A calendar of a source has its id in `sourceId`; its `kind` is `subscription` or `external`. `POST calendar-sources` adds one (`id`, `accountId`, `kind`, `address`, `name`, `userName`,
 `password`), `PATCH calendar-sources/{id}` gives it another `address`, `userName` or `password`, `DELETE` removes it with its calendars. The first two read the source before they answer and are limited to
 20 a minute for one person, because the caller chooses where the server connects to. Two codes are new: `credentials-refused` and `no-calendar`; `provider-unreachable` also stands for an address that
 is not allowed, so that nobody finds out what exists around the server. Address and password are in no answer. A calendar has `canWrite`, `canManage` and `canInvite`

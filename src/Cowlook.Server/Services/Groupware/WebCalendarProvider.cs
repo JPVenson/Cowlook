@@ -9,9 +9,10 @@ namespace Cowlook.Server.Services.Groupware;
 
 /// <summary>
 /// One calendar at an address, seen as a server that has just this calendar. The file is fetched with the list of calendars and kept
-/// until its entries were compared.
+/// until its entries were compared. Calendars that cowlook writes itself take the same way.
 /// </summary>
-internal sealed class WebCalendarProvider(Uri address, CalendarFeedClient client, ICalendarFeedReader reader) : ICalendarProvider, IExternalCalendars
+/// <param name="fetchAsync">Gets the version that is known, and gives the file with its version, or null if that is still the one.</param>
+internal sealed class WebCalendarProvider(Func<string?, CancellationToken, Task<(byte[] Content, string? Version)?>> fetchAsync, ICalendarFeedReader reader) : ICalendarProvider, IExternalCalendars
 {
     private const string Key = "/";
     private const string Extension = ".ics";
@@ -31,7 +32,7 @@ internal sealed class WebCalendarProvider(Uri address, CalendarFeedClient client
 
     public async Task<IReadOnlyList<RemoteCalendar>> ListCalendarsAsync(CancellationToken cancellationToken)
     {
-        if (await client.FetchAsync(address, _version.Compared, cancellationToken) is { } answer)
+        if (await fetchAsync(_version.Compared, cancellationToken) is { } answer)
         {
             _feed = reader.Read(answer.Content);
             _version = (null, answer.Version);

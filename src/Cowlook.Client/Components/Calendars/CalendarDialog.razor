@@ -27,6 +27,30 @@
         {
             <AccountSelect Items="Places" Selected="account" Changed="chosen => account = chosen" />
         }
+        @if (kind == "holidays")
+        {
+            <label class="cl-field">
+                <span>@Text["Calendar.Add.region"]</span>
+                <select data-cl-field="region" disabled="@isBusy" @bind="region" @ref="regionSelect">
+                    @foreach (var country in HolidayRegions.All.GroupBy(region => region.Country))
+                    {
+                        if (country.Count() == 1)
+                        {
+                            <option value="@country.First().Id">@NameOf(country.First())</option>
+                        }
+                        else
+                        {
+                            <optgroup label="@Text[$"Calendar.Country.{country.Key}"]">
+                                @foreach (var part in country)
+                                {
+                                    <option value="@part.Id">@NameOf(part)</option>
+                                }
+                            </optgroup>
+                        }
+                    }
+                </select>
+            </label>
+        }
         @if (kind is "own" or "web" && Source is null)
         {
             <label class="cl-field">

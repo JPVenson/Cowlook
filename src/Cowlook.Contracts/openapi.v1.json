@@ -25481,7 +25481,9 @@
           "kind": {
             "enum": [
               "web",
-              "server"
+              "server",
+              "holidays",
+              "birthdays"
             ],
             "type": "string"
           },
@@ -25507,6 +25509,14 @@
               "null",
               "string"
             ]
+          },
+          "language": {
+            "enum": [
+              "en",
+              "de"
+            ],
+            "type": "string",
+            "default": "en"
           }
         }
       },

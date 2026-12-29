@@ -35,10 +35,10 @@ public sealed partial class CalendarDialog
     [Parameter] public Guid? Into { get; set; }
 
     private readonly Guid id = Guid.CreateVersion7();
-    private string kind = "own", address = "", name = "", userName = "", password = "";
+    private string kind = "own", address = "", name = "", userName = "", password = "", region = "";
     private string? problem;
     private bool isBusy, isGone, isRefused, focuses = true;
-    private ElementReference addressInput, nameInput, userInput, passwordInput, confirmButton, closeButton;
+    private ElementReference addressInput, nameInput, userInput, passwordInput, confirmButton, closeButton, regionSelect;
     private IReadOnlyList<LocalFile> files = [];
     private Guid target, account;
     private ImportProgress? progress;
@@ -48,7 +48,7 @@ public sealed partial class CalendarDialog
 
     private string Title => Text[IsForFiles ? "Calendar.Import.title" : Source is null ? "Calendar.AddCalendar" : kind == "web" ? "Calendar.Source.changeAddress" : "Calendar.Source.changePassword"];
 
-    private IReadOnlyList<string> Kinds => [.. Service.Accounts.Any(account => account.CanCreateCalendars) ? ["own"] : Array.Empty<string>(), .. Service.SharingAccount is null ? Array.Empty<string>() : ["colleague"], "web", "server", .. Targets.Count == 0 ? Array.Empty<string>() : ["file"]];
+    private IReadOnlyList<string> Kinds => [.. Service.Accounts.Any(account => account.CanCreateCalendars) ? ["own"] : Array.Empty<string>(), .. Service.SharingAccount is null ? Array.Empty<string>() : ["colleague"], .. Service.Sources.Any(source => source.Kind == "birthdays") ? Array.Empty<string>() : ["birthdays"], "holidays", "web", "server", .. Targets.Count == 0 ? Array.Empty<string>() : ["file"]];
 
     /// <summary>Mailboxes whose server makes calendars.</summary>
     private IReadOnlyList<AccountSummary> Places => [.. Service.Accounts.Where(account => account.CanCreateCalendars).Select(account => Accounts.Find(account.AccountId)).OfType<AccountSummary>()];
@@ -59,6 +59,8 @@ public sealed partial class CalendarDialog
     {
         "own" => name.Trim().Length != 0,
         "web" => address.Trim().Length != 0,
+        "holidays" => region.Length != 0,
+        "birthdays" => true,
         "file" => files.Count > 0,
         "colleague" => false, // It has buttons of its own.
         _ => (Source is not null || address.Trim().Length != 0) && userName.Trim().Length != 0 && password.Length != 0
@@ -70,6 +72,7 @@ public sealed partial class CalendarDialog
     {
         Choose(Source?.Kind ?? (IsForFiles ? "file" : Colleague is not null && Service.SharingAccount is not null ? "colleague" : Kinds[0]));
         userName = Source?.UserName ?? "";
+        region = SuggestRegion();
         account = Places is [var place, ..] ? place.Id : default;
         if (Given is { } file)
         {
@@ -89,7 +92,7 @@ public sealed partial class CalendarDialog
                 return;
             }
 
-            await (kind == "file" ? files.Count > 0 && !IsImported ? confirmButton : closeButton : kind == "own" ? nameInput : kind == "web" || (Source is null && !isRefused) ? addressInput : userName.Length == 0 ? userInput : passwordInput).FocusAsync();
+            await (kind == "file" ? files.Count > 0 && !IsImported ? confirmButton : closeButton : kind == "holidays" ? regionSelect : kind == "birthdays" ? confirmButton : kind == "own" ? nameInput : kind == "web" || (Source is null && !isRefused) ? addressInput : userName.Length == 0 ? userInput : passwordInput).FocusAsync();
         }
     }
 
@@ -115,6 +118,8 @@ public sealed partial class CalendarDialog
             ? await Service.CreateCalendarAsync(name.Trim(), Swatch.Suggest(Service.Calendars.Select(calendar => calendar.Color)), account == default ? null : account) ? null : EventResult.NoAnswer
             : Source is { } source
                 ? await Service.ChangeSourceAsync(source.Id, kind == "web" ? new(Address: address.Trim()) : new(UserName: userName.Trim(), Password: password))
+                : kind is "holidays" or "birthdays" ? await Service.AddOwnSourceAsync(id, kind, kind == "holidays" ? region : kind,
+                    kind == "holidays" ? Text.Format("Calendar.Holidays.name", NameOf(HolidayRegions.Find(region)!)) : Text["Calendar.Birthdays.name"], Text.Language)
                 : await Service.AddSourceAsync(id, kind, address.Trim(), kind == "web" && name.Trim() is { Length: > 0 } chosen ? chosen : null, kind == "server" ? userName.Trim() : null, kind == "server" ? password : null);
         if (isGone)
         {
@@ -146,6 +151,10 @@ public sealed partial class CalendarDialog
             (isBusy, focuses, outcome) = (false, true, result);
         }
     }
+
+    private string SuggestRegion() => (HolidayRegions.Suggest(TimeZoneInfo.Local.Id) ?? HolidayRegions.Find(Text.IsGerman ? "de" : "gb-eng"))!.Id;
+
+    private string NameOf(HolidayRegion region) => Text.IsGerman ? region.German : region.English;
 
     private Task HandleKeyAsync(KeyboardEventArgs args) => args.Key == "Escape" ? Closed.InvokeAsync() : Task.CompletedTask;
 }

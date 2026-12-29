@@ -1395,6 +1395,35 @@ async function checkCalendarSources(page, screenshot) {
     await command(page, "dialog.confirm").click();
     await added.first().waitFor({state: "detached"});
     assert.deepEqual((await call(page, "GET", "calendars")).sources, []);
+
+    // Two that cowlook writes itself. The language of the browser says which country comes first.
+    const add = async kind => {
+        await command(page, "calendar.calendar.add").click();
+        await page.locator(`input[name="cl-calendar-kind"][value="${kind}"]`).check();
+    };
+    await add("holidays");
+    assert.equal(await page.locator('[data-cl-field="region"]').inputValue(), "gb-eng");
+    await page.locator('[data-cl-field="region"]').selectOption("de-by");
+    await screenshot("calendar-holidays");
+    await command(page, "dialog.confirm").click();
+    const holidays = page.locator(".cl-calendar-entry", {hasText: "Holidays: Bavaria"});
+    await holidays.waitFor();
+    await add("birthdays");
+    await command(page, "dialog.confirm").click();
+    await page.locator(".cl-calendar-entry", {hasText: "Birthdays"}).waitFor();
+    await command(page, "calendar.calendar.add").click();
+    assert.equal(await page.locator('input[name="cl-calendar-kind"][value="birthdays"]').count(), 0);
+    await page.keyboard.press("Escape");
+    await command(page, "calendar.view.month").click();
+    await page.locator(".cl-month, .cl-calendar").getByText("New Year’s Day").first().waitFor();
+    await screenshot("calendar-holidays-month");
+    await holidays.hover();
+    await holidays.locator('[data-cl-command="calendar.calendar.more"]').click();
+    assert.equal(await page.locator('[data-cl-command="calendar.source.change"]').count(), 0);
+    await command(page, "calendar.source.remove").click();
+    await command(page, "dialog.confirm").click();
+    await holidays.waitFor({state: "detached"});
+    for (const source of (await call(page, "GET", "calendars")).sources) await call(page, "DELETE", `calendar-sources/${source.id}`);
     await page.goto(`${base}mail`);
     await row(page, "Harbour project").waitFor();
 }

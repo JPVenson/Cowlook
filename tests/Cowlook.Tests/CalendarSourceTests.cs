@@ -28,7 +28,7 @@ public sealed class CalendarSourceTests : IDisposable
     public CalendarSourceTests()
     {
         _row = new(Guid.CreateVersion7(), Account, CalendarSourceKind.Server, "Other", "other.example", "ann", Protect("first"), new(null, null, _clock.GetUtcNow()));
-        _source = new(_row.Id, new(_server, _feeds, new NoReader(), _protector), (source, state) =>
+        _source = new(_row.Id, new(_server, _feeds, new NoReader(), _protector, null!, null!, _clock), (source, state) =>
         {
             // As the store does: a state that belongs to another password is dropped.
             _row = source.ProtectedAccess.SequenceEqual(_row.ProtectedAccess) ? _row with { State = state } : _row;

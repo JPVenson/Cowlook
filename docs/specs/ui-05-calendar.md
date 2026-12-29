@@ -217,7 +217,9 @@ Hover preview and week numbers are after R1. The navigator needs no server data 
 - Name, colour, order and visibility are changed as for every calendar and stay in cowlook. Reminders are off for a calendar from the web and on for those of a server.
 - Nobody can be invited from there, and an invitation from the mail is never stored there. A meeting in such a calendar can be read but not answered, and not moved to another server.
 
-Not built: a list of holidays to choose from (row 167 of `../plan/08-autonomous-decisions.md`). The calendar of a colleague is in 11.8.
+**Birthdays and holidays.** Two more choices of the dialog need no address. "Holidays" asks for a country or a state; the one the time zone suggests is chosen at the beginning. "Birthdays" collects everybody in the address books whose birthday is known, with the year of birth behind the name, and follows changes within a minute; it is offered only once. cowlook writes both itself, one year back and three ahead, as whole days on which nobody is busy (rows 167 and 171 of `../plan/08-autonomous-decisions.md`). They are read-only. Reminders are off, as for every calendar from the web; switched on, a birthday reminds at nine in the morning.
+
+The calendar of a colleague is in 11.8.
 
 ## 4. Views and navigation
 
@@ -1031,7 +1033,7 @@ This table is the scope of the calendar module. The SOGo parity table in 02, sec
 | Views | Day with 1 to 7 days, Work week, Week, Month, Agenda; Today, previous, next, range title | Filter, calendar search and print (built), split view (built), month day pane, week numbers | | | |
 | Time grid | Time scale 60, 30, 15; working hours; current-time line; all-day lane; overlap | Time scale 10, 6, 5; additional time zones; slot cursor | | Working hours per day | Weather, work location |
 | Left pane | Month navigator; calendar list with show, hide, colour, order, default | Custom colour, rename, details, stored width, dragging | Several account groups (R2) | Export | User-defined groups, charms |
-| Add calendar | Link to SOGo | Blank calendar, subscribe from web, upload from file, from a person | | Holidays, birthdays | |
+| Add calendar | Link to SOGo | Blank calendar, subscribe from web, upload from file, from a person | | Holidays, birthdays (**today** built) | |
 | Creating and editing | Quick form, full form, move, resize, "Change time", move mode, peek card, context menus, delete | Copy, duplicate and rename (built), undo, drag between all-day lane and grid | | Move between calendars | |
 | Event properties | Title, time, all day, time zone, location, plain description, one reminder, Free and Busy, Private | Several reminders, categories, attachments (show), HTML description, online-meeting link | Show-as editing of all values (R3) | Adding attachments, creating e-mail reminders | Creating provider meetings, room finder |
 | Recurrence | Six patterns, three end conditions, "This event" and "All events in the series", custom rules kept; *should:* "This and all following events" | | | | |

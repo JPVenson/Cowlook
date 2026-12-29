@@ -361,6 +361,57 @@ public sealed class CalendarSourceTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task Holidays_come_from_cowlook_itself()
+    {
+        using var client = await OpenAsync(server);
+        var request = new CalendarSourceCreateRequest(Guid.CreateVersion7(), client.User.Account.AccountId.Value, "holidays", "de-by", "Feiertage: Bayern", Language: "de");
+        Assert.Equal(("holidays", "Feiertage: Bayern", "de-by", null), await AddAsync(client, request) is var source ? (source.Kind, source.Name, source.Host, source.Problem) : default);
+        await client.SynchronizeAsync();
+        var calendar = Assert.Single((await ListAsync(client)).Items, item => item.SourceId == request.Id);
+        Assert.Equal(("subscription", false, false), (calendar.Kind, calendar.CanWrite, calendar.RemindersEnabled));
+        var days = (await client.QueryAsync(Start, End)).Items;
+        Assert.Equal(["Heilige Drei Könige", "Neujahr"], days.Select(item => item.Title).Order(StringComparer.Ordinal));
+        Assert.All(days, day => Assert.Equal((true, "free"), (day.IsAllDay, day.ShowAs)));
+
+        using (var unknown = await client.SendAsync("POST", "calendar-sources", request with { Id = Guid.CreateVersion7(), Address = "xx" }, Contract.CalendarSourceCreateRequest))
+        {
+            await unknown.AssertProblemAsync(400, ProblemCodes.ValidationFailed);
+        }
+
+        using (var changed = await client.SendAsync("PATCH", $"calendar-sources/{request.Id}", new(Address: "at"), Contract.CalendarSourceChangeRequest))
+        {
+            await changed.AssertProblemAsync(400, ProblemCodes.ValidationFailed);
+        }
+
+        await client.DeleteAsync($"calendar-sources/{request.Id}");
+        Assert.Empty((await client.QueryAsync(Start, End)).Items);
+    }
+
+    [Fact]
+    public async Task Birthdays_follow_the_address_book()
+    {
+        using var client = await OpenAsync(server);
+        var ann = await AddPersonAsync("Ann", "Pier", new(1, 9, 1980));
+        await AddPersonAsync("Leap", "Year", new(2, 29));
+        await AddPersonAsync("No", "Date", null);
+        await AddAsync(client, new(Guid.CreateVersion7(), client.User.Account.AccountId.Value, "birthdays", "birthdays", "Birthdays"));
+        await client.SynchronizeAsync();
+        Assert.Equal([("Ann Pier’s birthday (1980)", "2027-01-09"), ("Leap Year’s birthday", "2027-02-28")], await ListAsync("2027-03-10T00:00:00Z"));
+        Assert.Equal(("Leap Year’s birthday", "2028-02-29"), (await ListAsync("2028-03-10T00:00:00Z"))[^1]);
+
+        await client.DeleteAsync($"contacts/{ann.Summary.ContactId}");
+        await AddPersonAsync("Ben", "Quay", new(3, 1));
+        await SynchronizeSourcesAsync(client);
+        Assert.Equal([("Leap Year’s birthday", "2027-02-28"), ("Ben Quay’s birthday", "2027-03-01")], await ListAsync("2027-03-10T00:00:00Z"));
+
+        async Task<ContactDetail> AddPersonAsync(string given, string family, ContactBirthday? birthday) => await client.SendAsync("POST", "contacts",
+            new(Guid.CreateVersion7(), null, new(new(given, family), Birthday: birthday)), Contract.ContactCreateRequest, Contract.ContactDetail);
+
+        async Task<IReadOnlyList<(string, string)>> ListAsync(string end) => [.. (await client.QueryAsync($"{end[..4]}-01-01T00:00:00Z", end)).Items
+            .OrderBy(item => item.DisplayStart, StringComparer.Ordinal).Select(item => (item.Title, item.DisplayStart[..10]))];
+    }
+
+    [Fact]
     public async Task Nobody_adds_or_changes_sources_of_somebody_else()
     {
         await using var web = await WebServer.StartAsync(http => http.Response.WriteAsync(Feed("Private", Entry("a", "Private"))));

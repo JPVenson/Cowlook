@@ -112,6 +112,11 @@ public sealed partial class IsolationTests
             Assert.Empty(await Contacts(services).CountByInitialAsync(scope, [victim.Groupware.Book], [], null, _token));
             return null;
         },
+        ["IContactRepository.ListBirthdayTextsAsync(PrincipalScope)"] = async (services, scope, _) =>
+        {
+            Assert.DoesNotContain(await services.GetRequiredService<IContactRepository>().ListBirthdayTextsAsync(scope, _token), text => text.Contains("Private", StringComparison.Ordinal));
+            return null;
+        },
         ["IContactRepository.FindAsync(PrincipalScope)"] = async (services, scope, victim) => await Contacts(services).FindAsync(scope, victim.Groupware.Contact, _token),
         ["IContactRepository.FindMembersAsync(AccountScope)"] = async (services, scope, victim) =>
             await Contacts(services).FindMembersAsync(new(scope.PrincipalId, victim.Account), ["contact.vcf", "private-contact"], _token),

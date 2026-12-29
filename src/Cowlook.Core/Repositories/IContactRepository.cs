@@ -36,6 +36,9 @@ public interface IContactRepository
     /// <summary>Everybody with a picture and an address.</summary>
     Task<IReadOnlyList<ContactPhotoDto>> ListPhotosAsync(PrincipalScope scope, int limit, CancellationToken cancellationToken);
 
+    /// <summary>The text of everybody whose card says something about a birthday.</summary>
+    Task<IReadOnlyList<string>> ListBirthdayTextsAsync(PrincipalScope scope, CancellationToken cancellationToken);
+
     Task<ContactDto?> FindAsync(PrincipalScope scope, ContactId id, CancellationToken cancellationToken);
 
     /// <summary>Finds contacts by what a distribution list says about its members: the last part of the key, or the UID.</summary>
