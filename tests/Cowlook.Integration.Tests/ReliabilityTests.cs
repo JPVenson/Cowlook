@@ -347,16 +347,24 @@ public sealed class ReliabilityTests(CowlookServer server)
     {
         await using var host = server.StartAnother(await server.CreateDatabaseAsync());
         var user = await TestUser.SignInAsync(host);
-        await server.Mail.DeliverAsync(user.Address, "Archive", [.. Enumerable.Range(0, 120).Select(number => MailServer.Letter($"Old {number}"))]);
-        await server.Mail.ExecuteAsync($"cd /var/mail/{user.Address} && f=$(find . -path '*Archive*' -type f \\( -path '*/cur/*' -o -path '*/new/*' \\) | sort | sed -n 30p) && chmod 000 \"$f\" && find . -name dovecot.index.cache -delete");
         var engine = host.Services.GetRequiredService<IMailboxEngine>();
 
+        // As one piece of work of the account. Otherwise it could read the message before it is damaged, and have 120 for good.
+        await engine.RunAsync(user.Account, JobPriority.Interactive, async (_, _) =>
+        {
+            await server.Mail.DeliverAsync(user.Address, "Archive", [.. Enumerable.Range(0, 120).Select(number => MailServer.Letter($"Old {number}"))]);
+            await server.Mail.ExecuteAsync($"cd /var/mail/{user.Address} && f=$(find . -path '*Archive*' -type f \\( -path '*/cur/*' -o -path '*/new/*' \\) | sort | sed -n 30p) && chmod 000 \"$f\" && find . -name dovecot.index.cache -delete");
+            return true;
+        }, _token);
+
         // The mail server drops the connection each time. Alone this takes ten seconds, beside all other tests much longer.
+        var count = 0;
         await EventuallyAsync(async () =>
         {
             engine.RequestSync(user.Account);
-            return await host.Services.InScopeAsync(user.Scope, services => services.GetRequiredService<CowlookDbContext>().Messages.CountAsync(_token)) == 119;
-        }, seconds: 90);
+            count = await host.Services.InScopeAsync(user.Scope, services => services.GetRequiredService<CowlookDbContext>().Messages.CountAsync(_token));
+            return count == 119;
+        }, seconds: 90, () => $"There are {count} messages.");
     }
 
     [Fact]
@@ -414,11 +422,11 @@ public sealed class ReliabilityTests(CowlookServer server)
         return string.Join(", ", (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.MessageWindow, TestContext.Current.CancellationToken))!.Items.Select(item => item.Message.Subject));
     }
 
-    private async Task EventuallyAsync(Func<Task<bool>> condition, int seconds = 30)
+    private async Task EventuallyAsync(Func<Task<bool>> condition, int seconds = 30, Func<string>? describe = null)
     {
         for (var attempt = 0; !await condition(); attempt++)
         {
-            Assert.True(attempt < seconds * 5, "It has not happened in time.");
+            Assert.True(attempt < seconds * 5, $"It has not happened in time. {describe?.Invoke()}");
             await Task.Delay(200, _token);
         }
     }
