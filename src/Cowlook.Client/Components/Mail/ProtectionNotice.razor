@@ -18,10 +18,20 @@
         </div>
     </div>
 }
+@if (Protection.BringsKey && MessageId is { } message)
+{
+    <div class="cl-notice" data-cl-protection-key>
+        <Icon Name="signature" />
+        <div>
+            <span>@Text["Protection.bringsKey"]</span>
+            <button type="button" data-cl-command="mail.addKey" @onclick="() => Keys.AddFromMessageAsync(message)">@Text["Protection.addKey"]</button>
+        </div>
+    </div>
+}
 @foreach (var signature in Protection.Signatures)
 {
-    <div class="cl-notice @(signature.Verdict is "confirmed" or "unconfirmed" ? "" : "cl-warning")" role="@(signature.Verdict == "altered" ? "alert" : null)" data-cl-signature="@signature.Verdict">
-        <Icon Name="@(signature.Verdict switch { "confirmed" => "check", "unconfirmed" => "help", _ => "important" })" />
+    <div class="cl-notice @(signature.Verdict is "confirmed" or "unconfirmed" or "unknownKey" ? "" : "cl-warning")" role="@(signature.Verdict == "altered" ? "alert" : null)" data-cl-signature="@signature.Verdict">
+        <Icon Name="@(signature.Verdict switch { "confirmed" => "check", "unconfirmed" or "unknownKey" => "help", _ => "important" })" />
         <div>
             <span>@Text.Format($"Signature.{signature.Verdict}", signature.Name ?? signature.Address ?? "", signature.Address ?? "")</span>
             <small>@Details(signature)</small>

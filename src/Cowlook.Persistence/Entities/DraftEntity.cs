@@ -18,6 +18,8 @@ internal sealed class DraftEntity
     public required string Html { get; set; }
     public bool IsPlainText { get; set; }
     public bool RequestsReceipt { get; set; }
+    public bool Signs { get; set; }
+    public bool Encrypts { get; set; }
 
     /// <summary>The calendar part of a message that suggests another time for a meeting.</summary>
     public string? Proposal { get; init; }

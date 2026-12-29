@@ -57,7 +57,10 @@ public sealed class ContentController(
 
     [HttpGet("images/drafts/{draftId:guid}/{attachmentId:guid}")]
     public Task<IActionResult> GetDraftImageAsync(Guid draftId, Guid attachmentId, CancellationToken cancellationToken) => SendAsync(async () =>
-        new SafeFileResult(await drafts.OpenFileAsync(Scope, draftId, attachmentId, cancellationToken), downloadName: null, TimeSpan.FromDays(1)));
+    {
+        var file = await drafts.OpenFileAsync(Scope, draftId, attachmentId, cancellationToken);
+        return new SafeFileResult(file.Content, downloadName: null, file.IsSecret ? null : TimeSpan.FromDays(1));
+    });
 
     [HttpGet("calendars/{calendarId:guid}/export")]
     public Task<IActionResult> ExportCalendarAsync(Guid calendarId, CancellationToken cancellationToken) => SendAsync(async () =>

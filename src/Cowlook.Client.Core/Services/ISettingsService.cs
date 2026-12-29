@@ -112,6 +112,11 @@ public interface ISettingsService
     Task SetLayoutAsync(LayoutSettingsPatch value);
     Task SetUndoSecondsAsync(int value);
     Task SetAlwaysShowBccAsync(bool value);
+
+    /// <summary>New messages and answers begin with a signature by the own key.</summary>
+    bool SignByDefault { get; }
+
+    Task SetSignByDefaultAsync(bool value);
     Task SetRemindOfAttachmentsAsync(bool value);
     Task SetDefaultFormatAsync(string value);
     Task SetShowsAgendaAsync(bool value);

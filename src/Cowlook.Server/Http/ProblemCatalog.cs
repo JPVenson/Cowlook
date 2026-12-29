@@ -50,6 +50,9 @@ internal static class ProblemCatalog
             [ProblemCodes.CredentialsRefused] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.PassphraseWrong] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.KeyUnusable] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.KeyMissing] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.KeyLocked] = (StatusCodes.Status422UnprocessableEntity, false),
+            [ProblemCodes.HiddenRecipients] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.NoCalendar] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.NoContacts] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.InternalError] = (StatusCodes.Status500InternalServerError, false)

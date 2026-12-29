@@ -21,6 +21,10 @@ public static class Routes
     public const string FolderShares = "shares";
     public const string Keys = "keys";
     public const string KeyCreate = "keys/actions/create";
+    public const string KeyCheck = "keys/query";
+    public const string KeyFromMessage = "keys/actions/from-message";
+    public const string KeyLookUp = "keys/actions/look-up";
+    public const string KeyPublic = "public";
     public const string KeyUnlock = "actions/unlock";
     public const string KeyLock = "actions/lock";
     public const string KeyExport = "actions/export";

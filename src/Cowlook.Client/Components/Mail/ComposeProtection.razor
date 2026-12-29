@@ -1,0 +1,32 @@
+@if (Session.Encrypts || Session.Signs)
+{
+    <div class="cl-notice @(Hint is null ? "" : "cl-warning")" role="status" data-cl-protection="@(Hint is null ? "ready" : "missing")">
+        <Icon Name="@(Session.Encrypts ? "lock" : "signature")" />
+        <div>
+            @if (Hint is { } hint)
+            {
+                <span>@Text.Format(hint, MissingNames)</span>
+                @if (hint == "Seal.missing")
+                {
+                    <button type="button" data-cl-command="compose.lookUpKeys" disabled="@isLooking" @onclick="LookUpAsync">@Text["Seal.lookUp"]</button>
+                    @if (hasLooked && !isLooking)
+                    {
+                        <small>@Text["Seal.notFound"]</small>
+                    }
+                }
+            }
+            else if (check is not null)
+            {
+                <span>@Text[Session.Encrypts ? (Session.Signs ? "Seal.both" : "Seal.encrypted") : "Seal.signed"]</span>
+                @if (Session.Encrypts)
+                {
+                    <small>@Text["Seal.subject"] @(Choice is { Unconfirmed: { Count: > 0 } doubtful } ? Text.Format("Seal.unconfirmed", string.Join(", ", doubtful)) : "")</small>
+                }
+            }
+            else
+            {
+                <span>@Text["Seal.checking"]</span>
+            }
+        </div>
+    </div>
+}

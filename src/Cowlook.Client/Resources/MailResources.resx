@@ -323,4 +323,7 @@
   <data name="Keys.Problem.key-unusable" xml:space="preserve"><value>There is no key in this file that can be used here. For a key of your own it has to hold the private half as well.</value></data>
   <data name="Keys.Problem.limit-exceeded" xml:space="preserve"><value>There are too many keys.</value></data>
   <data name="Protection.images" xml:space="preserve"><value>Pictures from the Internet are never loaded in a message that came encrypted, because their addresses could give its text away.</value></data>
+  <data name="Protection.bringsKey" xml:space="preserve"><value>This message brings the public key of its sender along. With it cowlook can check signatures and encrypt your answers.</value></data>
+  <data name="Protection.addKey" xml:space="preserve"><value>Add the key</value></data>
+  <data name="Keys.Problem.not-found" xml:space="preserve"><value>No key was found for this address.</value></data>
 </root>

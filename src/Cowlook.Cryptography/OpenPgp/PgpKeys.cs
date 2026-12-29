@@ -94,7 +94,7 @@ internal static class PgpKeys
         var users = UsersOf(primary).Where(id => FindCertification(primary, id) is not null).ToArray();
         var mailboxes = users.Select(Parse).OfType<MailboxAddress>().ToArray();
         var ends = ExpiryOf(primary, users);
-        return new(KeyKinds.OpenPgp, FingerprintOf(primary), mailboxes.Select(mailbox => mailbox.Name).FirstOrDefault(name => !string.IsNullOrWhiteSpace(name)) ?? users.FirstOrDefault() ?? "",
+        return new(KeyKinds.OpenPgp, FingerprintOf(primary), mailboxes.Select(mailbox => mailbox.Name).FirstOrDefault(name => !string.IsNullOrWhiteSpace(name)) ?? mailboxes.FirstOrDefault()?.Address ?? users.FirstOrDefault() ?? "",
             [.. mailboxes.Select(mailbox => mailbox.Address.ToLowerInvariant()).Distinct(StringComparer.Ordinal)], AlgorithmOf(primary), Issuer: null,
             new(DateTime.SpecifyKind(primary.CreationTime, DateTimeKind.Utc)), ends, FindSigningKey(ring, now) is not null, FindEncryptionKey(ring, now) is not null, ring.GetEncoded(),
             [.. ring.GetPublicKeys().Where(key => key.IsMasterKey || FindBinding(primary, key) is not null).Select(key => key.KeyId)]);
@@ -139,7 +139,7 @@ internal static class PgpKeys
         main.SetPreferredCompressionAlgorithms(false, [(int)CompressionAlgorithmTag.ZLib, (int)CompressionAlgorithmTag.Zip]);
         main.SetFeature(false, ModificationDetection);
         var generator = new PgpKeyRingGenerator(PgpSignature.PositiveCertification, new(PublicKeyAlgorithmTag.EdDsa_Legacy, signing.GenerateKeyPair(), created),
-            string.IsNullOrWhiteSpace(name) ? address : $"{CleanName(name)} <{address}>", SymmetricKeyAlgorithmTag.Null, HashAlgorithmTag.Sha256, NoPassword, true, main.Generate(), null, random);
+            CleanName(name) is { Length: > 0 } clean ? $"{clean} <{address}>" : address, SymmetricKeyAlgorithmTag.Null, HashAlgorithmTag.Sha256, NoPassword, true, main.Generate(), null, random);
         generator.AddSubKey(new(PublicKeyAlgorithmTag.ECDH, encryption.GenerateKeyPair(), created), Describe(PgpKeyFlags.CanEncryptCommunications | PgpKeyFlags.CanEncryptStorage).Generate(), null, HashAlgorithmTag.Sha256);
 
         // Read once more, so that it is what every other program sees.
@@ -158,8 +158,8 @@ internal static class PgpKeys
         }
     }
 
-    /// <summary>The name stands before the address without quotation marks, so what would end it has to go.</summary>
-    private static string CleanName(string name) => string.Concat(name.Where(character => !char.IsControl(character) && character is not ('<' or '>' or '"' or '@'))).Trim();
+    /// <summary>The name stands before the address without quotation marks, so what would end it has to go. An address is no name.</summary>
+    private static string CleanName(string name) => name.Contains('@') ? "" : string.Concat(name.Where(character => !char.IsControl(character) && character is not ('<' or '>' or '"'))).Trim();
 
     private static SecretKeyPacket Encrypt(SecretKeyPacket packet, string password, SecureRandom random)
     {

@@ -18,7 +18,11 @@
                 {
                     <p class="cl-notice cl-warning" role="alert"><Icon Name="important" /><span>@Text.Format("SuspiciousLinks", string.Join(", ", shown.Info.Links.Select(link => link.Host).Distinct().Take(5)))</span></p>
                 }
-                @if (shown.Info is { RemoteImages: > 0, AreRemoteImagesShown: false })
+                @if (shown.Info.Protection is { } protection)
+                {
+                    <ProtectionNotice Protection="protection" Unlocked="() => LoadAsync(showRemote: false)" />
+                }
+                @if (shown.Info is { RemoteImages: > 0, AreRemoteImagesShown: false, Protection: null or { Encryption: "none" } })
                 {
                     <p class="cl-notice"><span>@Text["ImagesBlocked"]</span> <button type="button" data-cl-command="mail.showImages" @onclick="() => LoadAsync(showRemote: true)">@Text["ShowImages"]</button></p>
                 }
@@ -28,7 +32,10 @@
                 }
                 @if (shown.Info.State == "empty")
                 {
-                    <p class="cl-list-note">@Text["NoText"]</p>
+                    @if (shown.Info.Protection is not { Encryption: "locked" or "noKey" or "failed" })
+                    {
+                        <p class="cl-list-note">@Text["NoText"]</p>
+                    }
                 }
                 else
                 {

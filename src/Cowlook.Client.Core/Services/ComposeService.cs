@@ -42,7 +42,7 @@ public sealed class ComposeService : IComposeService
 
         // The lines above a quoted message are written by the server, for this person's clock and language.
         var language = _settings.Language == "auto" ? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName : _settings.Language;
-        return OpenAsync(token => _repository.CreateAsync(seed with { TimeZone = TimeZoneInfo.Local.Id, Language = language, IsPlainText = _settings.DefaultFormat == "plainText" }, token));
+        return OpenAsync(token => _repository.CreateAsync(seed with { TimeZone = TimeZoneInfo.Local.Id, Language = language, IsPlainText = _settings.DefaultFormat == "plainText", Signs = _settings.SignByDefault }, token));
     }
 
     public Task OpenAsync(Guid draftId) => OpenAsync(token => _repository.GetAsync(draftId, token));
@@ -75,6 +75,12 @@ public sealed class ComposeService : IComposeService
     {
         session.Content = change(session.Content);
         Touch(session);
+    }
+
+    public void ForgetProblem(ComposeSession session)
+    {
+        (session.Problem, session.ProblemDetail) = (null, null);
+        Changed?.Invoke();
     }
 
     public async Task SetSenderAsync(ComposeSession session, MailAddress sender, bool checksAgain = false)

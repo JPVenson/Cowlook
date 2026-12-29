@@ -51,6 +51,12 @@ internal sealed class MessageOpener(IMessageProtector protector, IKeyService key
         })], opened.KeyIds, opened.Subject);
     }
 
+    public async Task<bool> KnowsAllAsync(PrincipalScope scope, IReadOnlyList<KeyDescription> offered, CancellationToken cancellationToken)
+    {
+        var known = (await stored.ListAsync(scope, cancellationToken)).Select(key => key.Fingerprint).ToHashSet(StringComparer.Ordinal);
+        return offered.All(key => known.Contains(key.Fingerprint));
+    }
+
     private static string ToName<T>(T value)
         where T : struct, Enum
     {

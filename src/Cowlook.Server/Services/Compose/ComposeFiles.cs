@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Identifiers;
 
@@ -27,6 +29,39 @@ internal sealed class ComposeFiles(StorageOptions storage)
     {
         Directory.CreateDirectory(SpoolPath);
         return new(Path.Combine(SpoolPath, $"{Guid.NewGuid():N}.tmp"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
+    }
+
+    /// <summary>
+    /// Writes another date into a message that is ready but leaves at another time than planned. The date stands before what a signature
+    /// covers. Does nothing if there is no such file.
+    /// </summary>
+    public async Task RedateAsync(string path, DateTimeOffset date, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        var staging = $"{path}.{Guid.NewGuid():N}";
+        try
+        {
+            var message = await File.ReadAllBytesAsync(path, cancellationToken);
+            var header = message.AsSpan(0, Math.Max(message.AsSpan().IndexOf("\r\n\r\n"u8), 0));
+            var start = header.StartsWith("Date: "u8) ? 0 : header.IndexOf("\r\nDate: "u8) + 2;
+            if (start == 1)
+            {
+                return;
+            }
+
+            var length = message.AsSpan(start).IndexOf("\r\n"u8);
+            byte[] changed = [.. message.AsSpan(0, start), .. Encoding.ASCII.GetBytes(date.ToUniversalTime().ToString("'Date: 'ddd, dd MMM yyyy HH:mm:ss '+0000'", CultureInfo.InvariantCulture)), .. message.AsSpan(start + length)];
+            await File.WriteAllBytesAsync(staging, changed, cancellationToken);
+            File.Move(staging, path, overwrite: true);
+        }
+        finally
+        {
+            Delete(staging);
+        }
     }
 
     /// <summary>Removes the uploads of an account that is gone.</summary>

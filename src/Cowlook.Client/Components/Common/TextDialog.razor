@@ -6,7 +6,11 @@
     }
     @if (HasInput)
     {
-        <input maxlength="@MaxLength" aria-label="@Title" @bind="value" @bind:event="oninput" @ref="input" />
+        <input type="@(IsSecret ? "password" : "text")" autocomplete="off" maxlength="@MaxLength" aria-label="@Title" @bind="value" @bind:event="oninput" @ref="input" />
+    }
+    @if (Error is not null)
+    {
+        <p class="cl-field-error" role="alert">@Error</p>
     }
     <footer>
         <button class="cl-primary" data-cl-command="dialog.confirm" disabled="@(HasInput && string.IsNullOrWhiteSpace(value))" @onclick="ConfirmAsync" @ref="confirm">@ConfirmLabel</button>

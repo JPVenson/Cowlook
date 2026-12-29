@@ -1,4 +1,5 @@
 using Cowlook.Contracts;
+using Cowlook.Core.Cryptography;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 
@@ -29,6 +30,12 @@ public interface IMessageContentService
 
     /// <summary>The message as it is stored. The caller closes the stream.</summary>
     Task<MessageFile> OpenRawAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>The message as it can be read: decrypted if it was encrypted and the key is unlocked in this session.</summary>
+    Task<(Stream Content, EncryptionState Encryption)> OpenReadableAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>The keys a message brings along for its sender.</summary>
+    Task<IReadOnlyList<KeyDescription>> FindKeysAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 
     /// <summary>One attachment or inline picture, decoded.</summary>
     Task<MessageFile> OpenPartAsync(PrincipalScope scope, Guid id, string partId, CancellationToken cancellationToken);

@@ -4,6 +4,8 @@ namespace Cowlook.Contracts;
 
 /// <summary>Everything the person can change, as a whole.</summary>
 /// <param name="RequestsReceipt">Asks the recipients to say when they have opened the message. Many programs ignore it, and people can decline.</param>
+/// <param name="Signs">The message is signed when it is sent, which needs an own key that is unlocked.</param>
+/// <param name="Encrypts">Only the recipients and the sender can read it. The subject stays readable.</param>
 /// <param name="IsPlainText">The message leaves as text only. Whatever formatting is in <paramref name="Html"/> is taken out.</param>
 public sealed record DraftContent(
     [Required] MailAddress From,
@@ -14,4 +16,6 @@ public sealed record DraftContent(
     [Required(AllowEmptyStrings = true), StringLength(2 * 1024 * 1024)] string Html,
     [AllowedValues("low", "normal", "high")] string Importance = "normal",
     bool IsPlainText = false,
-    bool RequestsReceipt = false);
+    bool RequestsReceipt = false,
+    bool Signs = false,
+    bool Encrypts = false);

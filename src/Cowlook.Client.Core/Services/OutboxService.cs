@@ -123,7 +123,7 @@ public sealed class OutboxService : IOutboxService
         {
             var refused = FindRefused(item);
             var draft = await _repository.GetAsync(item.DraftId, _session.Lifetime);
-            draft = await _repository.SaveAsync(draft.Id, new(draft.From, Rest(draft.To), Rest(draft.Cc), Rest(draft.Bcc), draft.Subject, draft.Html, draft.Importance, draft.IsPlainText, draft.RequestsReceipt), draft.Etag, _session.Lifetime);
+            draft = await _repository.SaveAsync(draft.Id, draft.ToContent() with { To = Rest(draft.To), Cc = Rest(draft.Cc), Bcc = Rest(draft.Bcc) }, draft.Etag, _session.Lifetime);
             Track(await _repository.SendAsync(draft.Id, new(draft.Etag, undoSeconds), _session.Lifetime));
             return true;
 

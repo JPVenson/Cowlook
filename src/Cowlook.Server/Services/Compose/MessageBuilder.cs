@@ -64,8 +64,9 @@ internal sealed class MessageBuilder(
         }
 
         // The composer needs to go back in what it reads, and a decoded part cannot.
-        await using var content = (await contents.OpenPartAsync(scope, source.Value, part, cancellationToken)).Content;
-        var copy = files.CreateTemporary();
+        var file = await contents.OpenPartAsync(scope, source.Value, part, cancellationToken);
+        await using var content = file.Content;
+        Stream copy = file.IsSecret ? new MemoryStream() : files.CreateTemporary();
         await content.CopyToAsync(copy, cancellationToken);
         copy.Position = 0;
         return copy;

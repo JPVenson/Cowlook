@@ -10,6 +10,8 @@ namespace Cowlook.Contracts;
 /// </param>
 /// <param name="HasProposal">It suggests another time for a meeting, which the organiser can take over.</param>
 /// <param name="RequestsReceipt">The recipients are asked to say when they have opened it.</param>
+/// <param name="Signs">As in <see cref="DraftContent"/>.</param>
+/// <param name="Encrypts">As in <see cref="DraftContent"/>. On for the answer to a message that came encrypted.</param>
 /// <param name="IsOnlyHere">The mailbox has had no copy of this version for some minutes, so other devices do not see it.</param>
 /// <param name="IsPlainText">The message leaves as text only. <paramref name="Html"/> has one block for each line then.</param>
 public sealed record Draft(
@@ -32,4 +34,10 @@ public sealed record Draft(
     bool IsPlainText = false,
     bool IsOnlyHere = false,
     bool HasProposal = false,
-    bool RequestsReceipt = false);
+    bool RequestsReceipt = false,
+    bool Signs = false,
+    bool Encrypts = false)
+{
+    /// <summary>Everything the person can change, for saving it with a change. Written once, so that no part of it is lost on the way.</summary>
+    public DraftContent ToContent() => new(From, To, Cc, Bcc, Subject, Html, Importance, IsPlainText, RequestsReceipt, Signs, Encrypts);
+}

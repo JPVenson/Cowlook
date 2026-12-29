@@ -10,7 +10,7 @@ namespace Cowlook.Client.Components.Settings;
 /// <summary>Own keys for signed and encrypted mail, and the public ones of other people (specs/ui-04, section 6.2).</summary>
 public sealed partial class KeySettingsPage : IDisposable
 {
-    /// <summary>What is asked for at the moment: <c>import</c>, <c>create</c>, <c>others</c>, <c>unlock</c> or <c>export</c>.</summary>
+    /// <summary>What is asked for at the moment: <c>import</c>, <c>create</c>, <c>others</c>, <c>lookUp</c>, <c>unlock</c> or <c>export</c>.</summary>
     private string? form;
     private KeyInfo? chosenKey;
     private IReadOnlyList<LocalFile> files = [];
@@ -24,6 +24,7 @@ public sealed partial class KeySettingsPage : IDisposable
     private bool hasTried;
 
     [Inject] private IKeyService Keys { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private ISessionService Session { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
@@ -42,7 +43,7 @@ public sealed partial class KeySettingsPage : IDisposable
     private void Begin(string kind, KeyInfo? key = null)
     {
         End();
-        (form, chosenKey, name, address) = (kind, key, Session.DisplayName, Session.MailboxAddress);
+        (form, chosenKey, name, address) = (kind, key, Session.DisplayName, kind == "lookUp" ? "" : Session.MailboxAddress);
     }
 
     /// <summary>Nothing that was typed stays.</summary>
@@ -82,6 +83,8 @@ public sealed partial class KeySettingsPage : IDisposable
         {
             case "create":
                 return await Keys.CreateAsync(name.Trim(), address.Trim(), passphrase);
+            case "lookUp":
+                return await Keys.LookUpAsync(address.Trim());
             case "unlock":
                 return await Keys.UnlockAsync(chosenKey!.Id, passphrase);
             case "export":
@@ -90,11 +93,7 @@ public sealed partial class KeySettingsPage : IDisposable
                     return false;
                 }
 
-                await using (var module = new ScriptModule(Script, "./Components/Settings/KeySettingsPage.razor.js"))
-                {
-                    await module.RunAsync("save", file.Name, file.Content);
-                }
-
+                await SaveFileAsync(file);
                 return true;
             default:
                 foreach (var chosen in files)
@@ -113,6 +112,20 @@ public sealed partial class KeySettingsPage : IDisposable
 
                 return true;
         }
+    }
+
+    private async Task SavePublicAsync(KeyInfo key)
+    {
+        if (await Keys.ExportPublicAsync(key.Id) is { } file)
+        {
+            await SaveFileAsync(file);
+        }
+    }
+
+    private async Task SaveFileAsync(KeyFile file)
+    {
+        await using var module = new ScriptModule(Script, "./Components/Settings/KeySettingsPage.razor.js");
+        await module.RunAsync("save", file.Name, file.Content);
     }
 
     private async Task DeleteAsync(KeyInfo key)

@@ -4,6 +4,7 @@ using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Keys;
 using Cowlook.Server.Services.Sync;
 
 namespace Cowlook.Server.Services.Compose;
@@ -29,7 +30,12 @@ internal sealed class DraftCopier(IMailboxEngine engine, IServiceScopeFactory sc
         }
 
         // Outside of the work of the account: parts of a forwarded message may have to be fetched, and that is work of the account as well.
-        await using var message = await BuildAsync(account, draft, cancellationToken);
+        if (await BuildAsync(account, draft, cancellationToken) is not { } built)
+        {
+            return;
+        }
+
+        await using var message = built;
         await engine.RunAsync(account, JobPriority.Command, async (store, services) =>
         {
             var folder = (await services.GetRequiredService<IFolderRepository>().ListAsync(new(account.PrincipalId), [account.AccountId], cancellationToken)).FirstOrDefault(folder => folder.Role == FolderRoles.Drafts);
@@ -117,10 +123,20 @@ internal sealed class DraftCopier(IMailboxEngine engine, IServiceScopeFactory sc
         return services;
     }
 
-    private async Task<Stream> BuildAsync(AccountScope account, DraftDto draft, CancellationToken cancellationToken)
+    /// <returns>
+    /// Null if there must be no copy: the message will be encrypted, and there is no key with which its writer could read the copy again.
+    /// </returns>
+    private async Task<Stream?> BuildAsync(AccountScope account, DraftDto draft, CancellationToken cancellationToken)
     {
         await using var services = Open(account);
-        await using var message = files.CreateTemporary();
+        var sealer = services.ServiceProvider.GetRequiredService<MessageSealer>();
+        var seal = draft.Encrypts ? await sealer.PrepareForSelfAsync(new(account.PrincipalId), draft, cancellationToken) : null;
+        if (draft.Encrypts && seal is null)
+        {
+            return null;
+        }
+
+        await using Stream message = draft.Encrypts ? new MemoryStream() : files.CreateTemporary();
         var domain = draft.From.Address[(draft.From.Address.LastIndexOf('@') + 1)..];
         var composed = await services.ServiceProvider.GetRequiredService<MessageBuilder>().BuildAsync(
             account, draft, $"{draft.Id:N}.{draft.Revision}@{domain}", clock.GetUtcNow(), message, cancellationToken);
@@ -129,8 +145,16 @@ internal sealed class DraftCopier(IMailboxEngine engine, IServiceScopeFactory sc
         {
             // Hidden recipients are named here, so that nobody loses them who goes on writing with another program.
             await target.WriteAsync(Encoding.UTF8.GetBytes($"X-Cowlook-Draft: {draft.Id:N}.{draft.Revision}\r\n{composed.BccHeader}"), cancellationToken);
-            message.Position = 0;
-            await message.CopyToAsync(target, cancellationToken);
+            if (seal is null)
+            {
+                message.Position = 0;
+                await message.CopyToAsync(target, cancellationToken);
+            }
+            else
+            {
+                await sealer.SealAsync(message, seal, target, cancellationToken);
+            }
+
             target.Position = 0;
             return target;
         }

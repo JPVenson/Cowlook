@@ -5,6 +5,11 @@
             <Menu Label="@Text["SendLater"]" Icon="expand" Command="compose.sendLater" ButtonClass="cl-primary cl-split-more" Items="LaterItems" Disabled="@(!CanSend)" />
         </span>
         <button type="button" data-cl-command="compose.attachFile" title="@Text["AttachFile"]" @onclick="() => PickAsync(isInline: false)"><Icon Name="attachment" /><span>@Text["AttachFile"]</span></button>
+        @if (CanProtect)
+        {
+            <button type="button" data-cl-command="compose.encrypt" aria-pressed="@(Session.Encrypts ? "true" : "false")" title="@Text["Seal.encryptHint"]" @onclick="ToggleEncryption"><Icon Name="lock" /><span>@Text["Seal.encrypt"]</span></button>
+            <button type="button" data-cl-command="compose.sign" aria-pressed="@(Session.Signs ? "true" : "false")" title="@Text["Seal.signHint"]" @onclick="@(() => Compose.Edit(Session, content => content with { Signs = !content.Signs }))"><Icon Name="signature" /><span>@Text["Seal.sign"]</span></button>
+        }
         <button type="button" data-cl-command="compose.discard" title="@Text["Discard"]" @onclick="AskToDiscardAsync"><Icon Name="trash" /><span>@Text["Discard"]</span></button>
         <Menu Label="@Text["MoreActions"]" Icon="more" Command="compose.more" Items="MoreItems" />
         <span class="cl-save-state @(Session.State is SaveState.Failed or SaveState.Conflict ? "cl-danger" : "")" data-cl-save-state="@Session.State">@SaveText</span>
@@ -26,7 +31,8 @@
     {
         <p class="cl-notice cl-warning" role="alert"><span>@Text["DraftGone"]</span></p>
     }
-    @if (Session.Problem is { } problem)
+    <ComposeProtection Session="Session" Changed="state => protection = state" />
+    @if (Session.Problem is { } problem and not ProblemCodes.KeyLocked)
     {
         <p class="cl-notice cl-warning" role="alert"><span>@Text.Problem(problem)</span>
             @if (Session.ProblemDetail is { } detail)
@@ -132,6 +138,10 @@
 @if (question is { } asked)
 {
     <div class="cl-overlay"><TextDialog Title="@asked.Title" Message="@asked.Message" ConfirmLabel="@asked.Confirm" Confirmed="@(_ => AnswerAsync(asked))" Cancelled="() => question = null" /></div>
+}
+@if (LockedKey is { } lockedKey)
+{
+    <div class="cl-overlay"><TextDialog Title="@Text["Keys.Passphrase"]" Message="@Text["Seal.unlock"]" ConfirmLabel="@Text["Send"]" HasInput IsSecret MaxLength="200" Error="@passphraseError" Confirmed="passphrase => UnlockAndSendAsync(lockedKey, passphrase)" Cancelled="ForgetPassphrase" /></div>
 }
 @if (namesTemplate)
 {

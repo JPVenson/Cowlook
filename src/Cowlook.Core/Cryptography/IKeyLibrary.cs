@@ -10,6 +10,9 @@ public interface IKeyLibrary
     /// <summary>Reads certificates and public OpenPGP keys, armoured or binary. Empty for anything else.</summary>
     IReadOnlyList<KeyDescription> ReadPublic(ReadOnlyMemory<byte> file);
 
+    /// <summary>Whether an authority this server trusts has issued the certificate for mail. Always false for OpenPGP.</summary>
+    bool IsVouchedFor(string kind, ReadOnlyMemory<byte> publicData);
+
     /// <summary>Makes an OpenPGP key. Certificates come from an authority.</summary>
     KeyPair Create(string name, string address, DateTimeOffset now, DateTimeOffset? expiresAt);
 
@@ -19,8 +22,12 @@ public interface IKeyLibrary
     /// <summary>The public half as other programs read it: a certificate or an armoured OpenPGP key.</summary>
     byte[] ExportPublic(string kind, ReadOnlyMemory<byte> publicData);
 
-    /// <summary>The public half as short as the header <c>Autocrypt</c> needs it, or null if it cannot go there.</summary>
-    byte[]? ExportForHeader(ReadOnlyMemory<byte> publicData, string address, DateTimeOffset now);
+    /// <summary>Value of the header <c>Autocrypt</c>, by which the recipients learn the key of the sender. Null if the key cannot go there.</summary>
+    string? WriteAutocrypt(ReadOnlyMemory<byte> publicData, string address, DateTimeOffset now);
+
+    /// <summary>Reads the key from that header.</summary>
+    /// <param name="sender">Of the message. A key for anybody else does not count.</param>
+    KeyDescription? ReadAutocrypt(string header, string sender);
 
     /// <summary>Encrypts a secret with a key that is derived from the passphrase.</summary>
     byte[] Protect(ReadOnlySpan<byte> secret, string passphrase);

@@ -26,6 +26,8 @@ public sealed class ComposeSession
 
     /// <summary>The recipients are asked to say when they have opened it.</summary>
     public bool RequestsReceipt => Content.RequestsReceipt;
+    public bool Signs => Content.Signs;
+    public bool Encrypts => Content.Encrypts;
 
     /// <summary>The message carries another time for a meeting.</summary>
     public bool HasProposal => Draft.HasProposal;
@@ -69,7 +71,7 @@ public sealed class ComposeSession
     internal void Load(Draft draft)
     {
         Draft = draft;
-        Content = new(draft.From, draft.To, draft.Cc, draft.Bcc, draft.Subject, draft.Html, draft.Importance, draft.IsPlainText, draft.RequestsReceipt);
+        Content = draft.ToContent();
         Attachments = draft.Attachments;
         State = draft.Etag == "\"1\"" ? SaveState.Untouched : SaveState.Saved;
         SavedAt = State == SaveState.Saved ? draft.SavedAt : null;

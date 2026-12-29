@@ -138,6 +138,12 @@ internal sealed partial class SendJob(
     private async Task<SendOperationDto> BuildAsync(AccountScope account, PrincipalScope scope, SendOperationDto item, string path)
     {
         var draft = await drafts.FindAsync(scope, item.DraftId, CancellationToken.None) ?? throw new RequestRefusedException(ProblemCodes.MessageRefused, "The draft is gone.");
+        if (draft.Signs || draft.Encrypts)
+        {
+            // It was signed and encrypted when the person sent it, and that file is gone. Nothing leaves in its place that everybody can read.
+            throw new RequestRefusedException(ProblemCodes.KeyLocked);
+        }
+
         var staging = $"{path}.new";
         try
         {

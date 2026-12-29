@@ -37,12 +37,34 @@ public sealed class KeyService : IKeyService
 
     public Task<bool> DeleteAsync(Guid id) => ChangeAsync(token => _repository.DeleteAsync(id, token));
 
-    public async Task<KeyFile?> ExportAsync(Guid id, string passphrase)
+    public Task<bool> AddFromMessageAsync(Guid messageId) => ChangeAsync(token => _repository.AddFromMessageAsync(messageId, token));
+
+    public Task<bool> LookUpAsync(string address) => ChangeAsync(token => _repository.LookUpAsync(address, token));
+
+    public async Task<KeyCheck?> CheckAsync(string from, IReadOnlyList<string> recipients)
+    {
+        try
+        {
+            return await _repository.CheckAsync(new(from, recipients), _session.Lifetime);
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            // The server looks again when the message is sent, so nothing leaves without protection because of this.
+            _session.EndIfRefused(exception);
+            return null;
+        }
+    }
+
+    public Task<KeyFile?> ExportPublicAsync(Guid id) => GetFileAsync(token => _repository.ExportPublicAsync(id, token));
+
+    public Task<KeyFile?> ExportAsync(Guid id, string passphrase) => GetFileAsync(token => _repository.ExportAsync(id, passphrase, token));
+
+    private async Task<KeyFile?> GetFileAsync(Func<CancellationToken, Task<KeyFile>> load)
     {
         KeyFile? file = null;
         await ChangeAsync(async token =>
         {
-            file = await _repository.ExportAsync(id, passphrase, token);
+            file = await load(token);
             return new(Items);
         }, changesMessages: false);
         return file;

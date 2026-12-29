@@ -20,10 +20,16 @@ public sealed partial class ComposeForm : IAsyncDisposable
     private ScriptModule? module;
     private IReadOnlyList<string> tooLarge = [];
     private Question? question;
+    private ProtectionState protection = new();
+    private string? passphraseError;
+
+    /// <summary>The passphrase is asked for, and then the message leaves at this time.</summary>
+    private (Guid Key, DateTimeOffset? At)? waitsForKey;
 
     [Inject] private IComposeService Compose { get; set; } = default!;
     [Inject] private ISenderService Senders { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
+    [Inject] private IKeyService Keys { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
@@ -53,7 +59,14 @@ public sealed partial class ComposeForm : IAsyncDisposable
     private string? SendHint => Session.State == SaveState.Gone ? "DraftGone"
         : Session.SenderState == SenderState.Denied ? "SenderCannotSend"
         : !Session.HasRecipients ? "NoRecipientsYet"
-        : Session.Uploads.Any(upload => upload.Problem is null) ? "UploadsRunning" : null;
+        : Session.Uploads.Any(upload => upload.Problem is null) ? "UploadsRunning"
+        : (Session.Encrypts || Session.Signs) && protection.Hint is not null ? "Seal.cannotSend" : null;
+
+    /// <summary>The key this message waits for. The server has the last word: a key can be locked meanwhile.</summary>
+    private Guid? LockedKey => waitsForKey?.Key ?? (Session.Problem == ProblemCodes.KeyLocked && Guid.TryParse(Session.ProblemDetail, out var key) ? key : null);
+
+    /// <summary>The switches are there for whoever has a key, and wherever one of them is on.</summary>
+    private bool CanProtect => Session.Signs || Session.Encrypts || Keys.Items.Any(key => key.IsOwn);
 
     private string SaveText => Session.State switch
     {
@@ -99,6 +112,7 @@ public sealed partial class ComposeForm : IAsyncDisposable
     {
         Compose.Changed -= Refresh;
         Senders.Changed -= Refresh;
+        Keys.Changed -= Refresh;
         await (module?.DisposeAsync() ?? ValueTask.CompletedTask);
     }
 
@@ -106,6 +120,11 @@ public sealed partial class ComposeForm : IAsyncDisposable
     {
         Compose.Changed += Refresh;
         Senders.Changed += Refresh;
+        Keys.Changed += Refresh;
+        if (!Keys.IsLoaded)
+        {
+            _ = Keys.LoadAsync();
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -181,7 +200,7 @@ public sealed partial class ComposeForm : IAsyncDisposable
         await Closed.InvokeAsync();
     }
 
-    private async Task SendAsync(DateTimeOffset? at = null, bool isAsked = false)
+    private async Task SendAsync(DateTimeOffset? at = null, bool isAsked = false, bool isUnlocked = false)
     {
         await CommitAsync();
         hasInvalid = Session.HasInvalidRecipients;
@@ -201,10 +220,58 @@ public sealed partial class ComposeForm : IAsyncDisposable
             }
         }
 
+        passphraseError = null;
+        if (Session.Signs && protection.LockedKey is { } locked && !isUnlocked)
+        {
+            waitsForKey = (locked, at);
+            return;
+        }
+
         if (await Compose.SendAsync(Session, at))
         {
             await Closed.InvokeAsync();
         }
+        else if (Session.Problem == ProblemCodes.KeyLocked && LockedKey is { } key)
+        {
+            waitsForKey = (key, at);
+        }
+    }
+
+    private async Task UnlockAndSendAsync(Guid key, string passphrase)
+    {
+        if (!await Keys.UnlockAsync(key, passphrase))
+        {
+            passphraseError = Text.KeyProblem(Keys.Problem ?? "");
+            return;
+        }
+
+        var at = waitsForKey?.At;
+        ForgetPassphrase();
+        await SendAsync(at, isAsked: true, isUnlocked: true);
+    }
+
+    private void ForgetPassphrase()
+    {
+        (waitsForKey, passphraseError) = (null, null);
+        Compose.ForgetProblem(Session);
+    }
+
+    private void ToggleEncryption()
+    {
+        if (Session.Encrypts && Session.Mode is "reply" or "replyAll" or "forward")
+        {
+            // It may quote what somebody has sent in confidence.
+            question = new(Text["Seal.offQuestion"], Text["Seal.offHint"], Text["Seal.off"], () => SwitchEncryption(false));
+            return;
+        }
+
+        SwitchEncryption(!Session.Encrypts);
+    }
+
+    private Task SwitchEncryption(bool isOn)
+    {
+        Compose.Edit(Session, content => content with { Encrypts = isOn });
+        return Task.CompletedTask;
     }
 
     private Task AskForTemplateNameAsync()

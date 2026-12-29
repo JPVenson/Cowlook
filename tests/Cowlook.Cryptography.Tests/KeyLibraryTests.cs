@@ -7,8 +7,10 @@ namespace Cowlook.Cryptography.Tests;
 public sealed class KeyLibraryTests
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
-    private readonly KeyLibrary _library = new(TimeProvider.System);
     private readonly TestAuthority _authority = new();
+    private readonly KeyLibrary _library;
+
+    public KeyLibraryTests() => _library = new(new(_authority), TimeProvider.System);
 
     [Fact]
     public void A_new_key_signs_and_encrypts_for_its_address()
@@ -19,6 +21,11 @@ public sealed class KeyLibraryTests
         Assert.Equal(["ann@example.org"], key.Addresses);
         Assert.InRange(key.ExpiresAt!.Value, Now.AddYears(2).AddMinutes(-1), Now.AddYears(2).AddMinutes(1));
         Assert.Equal(40, key.Fingerprint.Length);
+
+        // Some accounts have no name but their address.
+        var nameless = _library.Create("ann@example.org", "ann@example.org", Now, null).Description;
+        Assert.Equal(("ann@example.org", true), (nameless.Name, nameless.CanEncrypt));
+        Assert.Equal(["ann@example.org"], nameless.Addresses);
     }
 
     [Fact]
@@ -53,6 +60,17 @@ public sealed class KeyLibraryTests
         var exported = _library.Export(KeyKinds.SecureMime, pair.Description.PublicData, pair.Secret, "another one");
         Assert.Equal(pair.Description.Fingerprint, Assert.Single(_library.ReadPairs(exported, "another one")).Description.Fingerprint);
         Assert.Equal(pair.Description.Fingerprint, Assert.Single(_library.ReadPublic(_library.ExportPublic(KeyKinds.SecureMime, pair.Description.PublicData))).Fingerprint);
+    }
+
+    [Fact]
+    public void Only_an_authority_that_is_trusted_vouches_for_a_certificate()
+    {
+        Assert.True(IsVouched(_authority.Issue("Ben", "ben@example.org")));
+        Assert.False(IsVouched(new TestAuthority().Issue("Ben", "ben@example.org")));
+        Assert.False(IsVouched(_authority.Issue("Ben", "ben@example.org", purpose: TestAuthority.ForServers)));
+        Assert.False(_library.IsVouchedFor(KeyKinds.OpenPgp, _library.Create("Ben", "ben@example.org", Now, null).Description.PublicData));
+
+        bool IsVouched(byte[] file) => _library.IsVouchedFor(KeyKinds.SecureMime, Assert.Single(_library.ReadPairs(file, TestAuthority.Password)).Description.PublicData);
     }
 
     [Fact]
@@ -122,8 +140,14 @@ public sealed class KeyLibraryTests
     public void The_header_takes_a_short_form_of_the_key()
     {
         var pair = _library.Create("Ann", "ann@example.org", Now.AddMinutes(-1), null);
-        var header = _library.ExportForHeader(pair.Description.PublicData, "ann@example.org", DateTimeOffset.UtcNow.AddSeconds(2));
-        Assert.Equal(pair.Description.Fingerprint, Assert.Single(_library.ReadPublic(header)).Fingerprint);
-        Assert.Null(_library.ExportForHeader(pair.Description.PublicData, "somebody@example.org", Now));
+        var header = _library.WriteAutocrypt(pair.Description.PublicData, "ann@example.org", DateTimeOffset.UtcNow.AddSeconds(2))!;
+        Assert.All(header.Split(' '), piece => Assert.InRange(piece.Length, 1, 78));
+        Assert.Equal(pair.Description.Fingerprint, _library.ReadAutocrypt(header, "Ann@example.org")!.Fingerprint);
+        Assert.Null(_library.WriteAutocrypt(pair.Description.PublicData, "somebody@example.org", Now));
+
+        // The key of somebody else in the message of a third person says nothing.
+        Assert.Null(_library.ReadAutocrypt(header, "eve@example.org"));
+        Assert.Null(_library.ReadAutocrypt(header.Replace("ann@", "eve@", StringComparison.Ordinal), "eve@example.org"));
+        Assert.All(["", "addr=ann@example.org", "addr=ann@example.org; keydata=???", "addr=ann@example.org; keydata=AAAA"], broken => Assert.Null(_library.ReadAutocrypt(broken, "ann@example.org")));
     }
 }

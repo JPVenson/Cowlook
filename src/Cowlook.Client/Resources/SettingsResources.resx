@@ -130,4 +130,11 @@
   <data name="Keys.DeleteQuestion" xml:space="preserve"><value>Delete the key of {0}?</value></data>
   <data name="Keys.DeleteOwn" xml:space="preserve"><value>Mail that was encrypted for it can no longer be read here. Save it as a file first if you have no other copy.</value></data>
   <data name="Keys.DeleteOther" xml:space="preserve"><value>Signatures of this key can no longer be checked.</value></data>
+  <data name="Keys.Public" xml:space="preserve"><value>Save public key</value></data>
+  <data name="Keys.PublicHint" xml:space="preserve"><value>You can give this file to anybody. With it they can write to you encrypted.</value></data>
+  <data name="Keys.SignByDefault" xml:space="preserve"><value>Sign new messages and answers</value></data>
+  <data name="Keys.LookUp" xml:space="preserve"><value>Look for a key by address</value></data>
+  <data name="Keys.LookUpHint" xml:space="preserve"><value>cowlook asks the mail domain of this person for the key. The domain learns that somebody asks.</value></data>
+  <data name="Keys.Form.lookUp" xml:space="preserve"><value>Look for a key</value></data>
+  <data name="Keys.Do.lookUp" xml:space="preserve"><value>Look</value></data>
 </root>

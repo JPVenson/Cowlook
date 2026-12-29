@@ -81,6 +81,7 @@ public sealed partial class ApiContractTests(CowlookServer server)
             var expected = path.EndsWith(Routes.ClientErrors, StringComparison.Ordinal) ? RateLimits.Diagnostics
                 : path.EndsWith(Routes.DraftSend, StringComparison.Ordinal) ? RateLimits.Send
                 : path.Contains(Routes.CalendarSources, StringComparison.Ordinal) && method != "DELETE" ? RateLimits.Connect
+                : new[] { Routes.KeyLookUp, Routes.KeyUnlock, Routes.KeyExport }.Any(route => path.EndsWith(route, StringComparison.Ordinal)) ? RateLimits.Connect
                 : ApiDocument.Current.Find(method, path)!.IsRead ? RateLimits.Read : RateLimits.Write;
             Assert.Equal(expected, endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName);
         });

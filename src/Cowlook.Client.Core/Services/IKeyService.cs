@@ -34,6 +34,18 @@ public interface IKeyService
 
     Task<bool> DeleteAsync(Guid id);
 
+    /// <summary>Adds the keys a message brings along for its sender.</summary>
+    Task<bool> AddFromMessageAsync(Guid messageId);
+
+    /// <summary>Asks the domain of an address for its key.</summary>
+    Task<bool> LookUpAsync(string address);
+
+    /// <returns>Whether a message could be signed and encrypted, or null if nobody answers.</returns>
+    Task<KeyCheck?> CheckAsync(string from, IReadOnlyList<string> recipients);
+
+    /// <returns>The public half, which anybody may have, or null.</returns>
+    Task<KeyFile?> ExportPublicAsync(Guid id);
+
     /// <returns>The key under its passphrase, or null.</returns>
     Task<KeyFile?> ExportAsync(Guid id, string passphrase);
 }

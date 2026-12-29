@@ -11,11 +11,11 @@ public sealed class MessageProtectorTests : IDisposable
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
     private readonly TestAuthority _authority = new();
-    private readonly KeyLibrary _library = new(TimeProvider.System);
+    private readonly KeyLibrary _library;
     private readonly MessageProtector _protector;
     private readonly DirectoryInfo _home = Directory.CreateTempSubdirectory("cowlook-keys-");
 
-    public MessageProtectorTests() => _protector = new(new(_authority), TimeProvider.System);
+    public MessageProtectorTests() => (_library, _protector) = (new(new(_authority), TimeProvider.System), new(new(_authority), TimeProvider.System));
 
     public void Dispose() => _home.Delete(recursive: true);
 

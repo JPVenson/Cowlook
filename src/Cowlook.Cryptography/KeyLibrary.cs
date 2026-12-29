@@ -10,7 +10,7 @@ using Org.BouncyCastle.Bcpg.OpenPgp;
 
 namespace Cowlook.Cryptography;
 
-internal sealed class KeyLibrary(TimeProvider clock) : IKeyLibrary
+internal sealed class KeyLibrary(TrustedAuthorities authorities, TimeProvider clock) : IKeyLibrary
 {
     /// <summary>Of a protected secret: version, rounds, salt, nonce, tag, then the encrypted bytes.</summary>
     private const byte Version = 1;
@@ -47,6 +47,9 @@ internal sealed class KeyLibrary(TimeProvider clock) : IKeyLibrary
             .Where(key => key.Addresses.Count > 0)];
     }
 
+    public bool IsVouchedFor(string kind, ReadOnlyMemory<byte> publicData) =>
+        kind == KeyKinds.SecureMime && Certificates.Read(publicData) is { Count: > 0 } chain && Certificates.HasTrustedIssuer(chain, authorities.Anchors, clock.GetUtcNow());
+
     public KeyPair Create(string name, string address, DateTimeOffset now, DateTimeOffset? expiresAt)
     {
         var ring = PgpKeys.Create(name, address, now, expiresAt);
@@ -58,7 +61,26 @@ internal sealed class KeyLibrary(TimeProvider clock) : IKeyLibrary
 
     public byte[] ExportPublic(string kind, ReadOnlyMemory<byte> publicData) => kind == KeyKinds.OpenPgp ? Armour(publicData.Span) : Certificates.Read(publicData)[0].GetEncoded();
 
-    public byte[]? ExportForHeader(ReadOnlyMemory<byte> publicData, string address, DateTimeOffset now)
+    public KeyDescription? ReadAutocrypt(string header, string sender)
+    {
+        var fields = header.Split(';').Select(field => field.Split('=', 2)).Where(field => field.Length == 2).DistinctBy(field => field[0].Trim()).ToDictionary(field => field[0].Trim(), field => field[1]);
+        if (!fields.TryGetValue("addr", out var address) || !address.Trim().Equals(sender, StringComparison.OrdinalIgnoreCase) || !fields.TryGetValue("keydata", out var data))
+        {
+            return null;
+        }
+
+        var text = string.Concat(data.Where(character => !char.IsWhiteSpace(character)));
+        var buffer = new byte[text.Length];
+        return Convert.TryFromBase64String(text, buffer, out var length)
+            ? ReadPublic(buffer.AsMemory(0, length)).FirstOrDefault(key => key.Kind == KeyKinds.OpenPgp && key.Addresses.Contains(sender.ToLowerInvariant())) : null;
+    }
+
+    public string? WriteAutocrypt(ReadOnlyMemory<byte> publicData, string address, DateTimeOffset now) => ExportForHeader(publicData, address, now) is { } data
+
+        // In pieces, because a line of a header has at most 998 characters and can be divided at a space only.
+        ? $"addr={address.ToLowerInvariant()}; prefer-encrypt=mutual; keydata= {string.Join(' ', Convert.ToBase64String(data).Chunk(72).Select(piece => new string(piece)))}" : null;
+
+    private static byte[]? ExportForHeader(ReadOnlyMemory<byte> publicData, string address, DateTimeOffset now)
     {
         try
         {

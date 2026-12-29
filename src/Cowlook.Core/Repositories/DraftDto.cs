@@ -13,6 +13,8 @@ namespace Cowlook.Core.Repositories;
 /// <param name="IsPlainText">It leaves as text only.</param>
 /// <param name="Proposal">The calendar part in which another time is suggested, or null.</param>
 /// <param name="RequestsReceipt">The sender wants to know when it is opened.</param>
+/// <param name="Signs">It is signed when it is sent.</param>
+/// <param name="Encrypts">It is encrypted when it is sent, and its text is protected in the store until then.</param>
 public sealed record DraftDto(
     Guid Id,
     AccountId AccountId,
@@ -35,4 +37,6 @@ public sealed record DraftDto(
     IReadOnlyList<DraftAttachmentDto> Attachments,
     bool IsPlainText = false,
     string? Proposal = null,
-    bool RequestsReceipt = false);
+    bool RequestsReceipt = false,
+    bool Signs = false,
+    bool Encrypts = false);

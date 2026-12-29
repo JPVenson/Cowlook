@@ -1443,8 +1443,8 @@ async function checkComfort(page, screenshot) {
 }
 
 // Dark, German, compact, and on a phone. No page is wider than the screen.
-// Keys for signed and encrypted mail: made, locked, unlocked, saved and deleted. No message for such a key can be written here yet, so the
-// answer of the server gets the protection of one.
+// Keys for signed and encrypted mail: made, locked, unlocked, saved and deleted. A message to oneself leaves encrypted and signed and comes back.
+// For a message somebody has changed the answer of the server gets the protection of one.
 async function checkKeys(page, screenshot) {
     const openKeys = async () => {
         await command(page, "settings.open").click();
@@ -1477,7 +1477,46 @@ async function checkKeys(page, screenshot) {
     const [file] = await Promise.all([page.waitForEvent("download"), command(page, "settings.key.save").click()]);
     assert.equal(file.suggestedFilename(), "alice@example.test.asc");
     await screenshot("keys");
+    await command(page, "settings.key.lock").click();
+    await command(page, "settings.key.unlock").waitFor();
     await command(page, "settings.close").click();
+
+    const subject = `Smoke sealed ${Date.now()}`;
+    const form = page.locator(".cl-compose");
+    await command(page, "mail.new").click();
+    await form.getByRole("combobox", {name: "To", exact: true}).fill("nobody@example.org");
+    await page.keyboard.press("Enter");
+    await page.locator("#cl-subject").fill(subject);
+    await page.frameLocator(".cl-editor-frame").locator("body").click();
+    await page.keyboard.type("Nobody else reads this.");
+    await command(page, "compose.encrypt").click();
+    await form.locator('[data-cl-protection="missing"]', {hasText: "nobody@example.org"}).waitFor();
+    assert.ok(await command(page, "compose.send").isDisabled(), "nothing leaves while a key is missing");
+    await screenshot("sealed-missing");
+    await form.locator(".cl-chip", {hasText: "nobody@example.org"}).focus();
+    await page.keyboard.press("Delete");
+    await form.getByRole("combobox", {name: "To", exact: true}).fill("alice@example.test");
+    await page.keyboard.press("Enter");
+    await command(page, "compose.sign").click();
+    await form.locator('[data-cl-protection="ready"]', {hasText: "encrypted and signed"}).waitFor();
+    await screenshot("sealed-ready");
+    await command(page, "compose.send").click();
+    await page.locator(".cl-text-dialog input").fill("correct horse");
+    await screenshot("sealed-passphrase");
+    await command(page, "dialog.confirm").click();
+    await form.waitFor({state: "detached"});
+    await row(page, subject).waitFor({timeout: 40_000});
+    await row(page, subject).click();
+    await page.locator('.cl-card [data-cl-protection="opened"]').waitFor();
+    await page.locator('[data-cl-signature="confirmed"]').waitFor();
+    await screenshot("sealed-opened");
+    await command(page, "mail.close").click();
+    for (const folder of (await call(page, "GET", "folders")).items.filter(item => ["inbox", "sent"].includes(item.role))) {
+        const {items} = await call(page, "POST", "messages/query", {scope: {folderIds: [folder.id]}, limit: 50});
+        const messageIds = items.map(item => item.message).filter(message => message.subject === subject).map(message => message.id);
+        if (messageIds.length > 0) await call(page, "POST", "messages/batch", {target: {messageIds, sourceFolderId: folder.id}, action: {type: "delete", isPermanent: true}});
+    }
+    await row(page, subject).waitFor({state: "detached"});
 
     await page.evaluate(() => {
         const original = window.fetch;

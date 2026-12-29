@@ -19,4 +19,12 @@ public interface IKeyRepository
     Task<KeyList> DeleteAsync(Guid id, CancellationToken cancellationToken);
 
     Task<KeyFile> ExportAsync(Guid id, string passphrase, CancellationToken cancellationToken);
+
+    Task<KeyFile> ExportPublicAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<KeyCheck> CheckAsync(KeyCheckRequest request, CancellationToken cancellationToken);
+
+    Task<KeyList> AddFromMessageAsync(Guid messageId, CancellationToken cancellationToken);
+
+    Task<KeyList> LookUpAsync(string address, CancellationToken cancellationToken);
 }

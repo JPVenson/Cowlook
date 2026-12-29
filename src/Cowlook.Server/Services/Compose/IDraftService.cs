@@ -1,5 +1,6 @@
 using Cowlook.Contracts;
 using Cowlook.Core.Identifiers;
+using Cowlook.Server.Services.Mail;
 
 namespace Cowlook.Server.Services.Compose;
 
@@ -25,7 +26,7 @@ public interface IDraftService
     Task DeleteFileAsync(PrincipalScope scope, Guid id, Guid attachmentId, CancellationToken cancellationToken);
 
     /// <summary>Opens a picture of the text for the editor.</summary>
-    Task<Stream> OpenFileAsync(PrincipalScope scope, Guid id, Guid attachmentId, CancellationToken cancellationToken);
+    Task<MessageFile> OpenFileAsync(PrincipalScope scope, Guid id, Guid attachmentId, CancellationToken cancellationToken);
 
     /// <summary>Puts the current version into the mailbox's Drafts folder, where other programs see it.</summary>
     Task StoreCopyAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);

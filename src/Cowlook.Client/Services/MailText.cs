@@ -112,7 +112,7 @@ internal sealed class MailText(string language, string fallback, string timeForm
 
     /// <summary>Why a key could not be added, unlocked or saved.</summary>
     /// <param name="code">Of <see cref="ProblemCodes"/>, or empty if there was no answer.</param>
-    public string KeyProblem(string code) => this[code is ProblemCodes.PassphraseWrong or ProblemCodes.KeyUnusable or ProblemCodes.LimitExceeded ? $"Keys.Problem.{code}" : "UpdateError"];
+    public string KeyProblem(string code) => this[code is ProblemCodes.PassphraseWrong or ProblemCodes.KeyUnusable or ProblemCodes.LimitExceeded or ProblemCodes.NotFound ? $"Keys.Problem.{code}" : "UpdateError"];
 
     public string TaskProblem(string code) => (IsGerman ? TasksGerman : TasksEnglish).GetString($"Todo.Problem.{code}", CultureInfo.InvariantCulture) ?? this["Todo.Problem.other"];
 

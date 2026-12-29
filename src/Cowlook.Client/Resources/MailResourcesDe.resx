@@ -323,4 +323,7 @@
   <data name="Keys.Problem.key-unusable" xml:space="preserve"><value>In dieser Datei ist kein Schlüssel, der hier verwendet werden kann. Für einen eigenen Schlüssel muss sie auch den privaten Teil enthalten.</value></data>
   <data name="Keys.Problem.limit-exceeded" xml:space="preserve"><value>Es sind zu viele Schlüssel.</value></data>
   <data name="Protection.images" xml:space="preserve"><value>In einer verschlüsselten Nachricht werden nie Bilder aus dem Internet geladen, weil ihre Adressen den Text verraten könnten.</value></data>
+  <data name="Protection.bringsKey" xml:space="preserve"><value>Diese Nachricht bringt den öffentlichen Schlüssel des Absenders mit. Damit kann cowlook Signaturen prüfen und Ihre Antworten verschlüsseln.</value></data>
+  <data name="Protection.addKey" xml:space="preserve"><value>Schlüssel hinzufügen</value></data>
+  <data name="Keys.Problem.not-found" xml:space="preserve"><value>Für diese Adresse wurde kein Schlüssel gefunden.</value></data>
 </root>

@@ -232,4 +232,28 @@
   <data name="RequestReceipt" xml:space="preserve"><value>Ask for a read receipt</value></data>
   <data name="ReceiptRequested" xml:space="preserve"><value>A read receipt is asked for</value></data>
   <data name="ProposalHint" xml:space="preserve"><value>The organiser can take over the suggested time with one click.</value></data>
+  <data name="Problem.key-missing" xml:space="preserve"><value>The message was not sent, because a key is missing for:</value></data>
+  <data name="Problem.key-unusable" xml:space="preserve"><value>The message was not sent, because one of the keys cannot be used.</value></data>
+  <data name="Problem.key-locked" xml:space="preserve"><value>The message was not sent. It has to be signed again, because the finished file was lost. Send it once more.</value></data>
+  <data name="Problem.hidden-recipients" xml:space="preserve"><value>The message was not sent, because everybody could see the hidden recipients in an encrypted message.</value></data>
+  <data name="Seal.encrypt" xml:space="preserve"><value>Encrypt</value></data>
+  <data name="Seal.encryptHint" xml:space="preserve"><value>Only the recipients and you can read the message</value></data>
+  <data name="Seal.sign" xml:space="preserve"><value>Sign</value></data>
+  <data name="Seal.signHint" xml:space="preserve"><value>The recipients can check that it comes from you and is unchanged</value></data>
+  <data name="Seal.both" xml:space="preserve"><value>This message will be encrypted and signed.</value></data>
+  <data name="Seal.encrypted" xml:space="preserve"><value>This message will be encrypted.</value></data>
+  <data name="Seal.signed" xml:space="preserve"><value>This message will be signed.</value></data>
+  <data name="Seal.subject" xml:space="preserve"><value>Everybody can still read the subject.</value></data>
+  <data name="Seal.unconfirmed" xml:space="preserve"><value>Nobody vouches for the key of {0}.</value></data>
+  <data name="Seal.checking" xml:space="preserve"><value>Looking for the keys…</value></data>
+  <data name="Seal.missing" xml:space="preserve"><value>No key for: {0}</value></data>
+  <data name="Seal.noOwn" xml:space="preserve"><value>You have no key for {0}. You can add one under Settings &gt; Mail &gt; Signing and encryption.</value></data>
+  <data name="Seal.hidden" xml:space="preserve"><value>Everybody could see the hidden recipients in an encrypted message. Take them out, or write to them separately.</value></data>
+  <data name="Seal.lookUp" xml:space="preserve"><value>Ask their mail servers</value></data>
+  <data name="Seal.notFound" xml:space="preserve"><value>Not everybody has published a key.</value></data>
+  <data name="Seal.cannotSend" xml:space="preserve"><value>A key is missing</value></data>
+  <data name="Seal.unlock" xml:space="preserve"><value>Your key is locked. Enter its passphrase to sign and send the message.</value></data>
+  <data name="Seal.offQuestion" xml:space="preserve"><value>Send this answer without encryption?</value></data>
+  <data name="Seal.offHint" xml:space="preserve"><value>It can quote what somebody has sent you encrypted. Everybody on the way could read that.</value></data>
+  <data name="Seal.off" xml:space="preserve"><value>Turn off encryption</value></data>
 </root>

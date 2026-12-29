@@ -24,6 +24,15 @@ public interface IKeyService
     /// <summary>The whole key under its passphrase, which has to be entered once more.</summary>
     Task<KeyFile> ExportAsync(PrincipalScope scope, Guid id, string passphrase, CancellationToken cancellationToken);
 
+    /// <summary>The public half of a key, to be given to anybody.</summary>
+    Task<KeyFile> ExportPublicAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Adds public keys of other people that were found somewhere.</summary>
+    Task<KeyList> AddOthersAsync(PrincipalScope scope, IReadOnlyList<KeyDescription> found, CancellationToken cancellationToken);
+
+    /// <summary>Whether a message could be signed and encrypted.</summary>
+    Task<KeyCheck> CheckAsync(PrincipalScope scope, KeyCheckRequest request, CancellationToken cancellationToken);
+
     /// <summary>The keys that can help with a message.</summary>
     Task<KeyRing> OpenRingAsync(PrincipalScope scope, CancellationToken cancellationToken);
 }

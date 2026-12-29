@@ -75,6 +75,9 @@ public static class ProblemCodes
     /// <summary>There is something at the address, but no calendar.</summary>
     public const string PassphraseWrong = "passphrase-wrong";
     public const string KeyUnusable = "key-unusable";
+    public const string KeyMissing = "key-missing";
+    public const string KeyLocked = "key-locked";
+    public const string HiddenRecipients = "hidden-recipients";
     public const string NoCalendar = "no-calendar";
 
     /// <summary>There is no contact in the file.</summary>

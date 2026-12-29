@@ -28,6 +28,9 @@ public interface IComposeService
     /// <summary>Notes a change. It is saved a few seconds after the last one.</summary>
     void Edit(ComposeSession session, Func<DraftContent, DraftContent> change);
 
+    /// <summary>The person has read why the last attempt did not work, or has done something about it.</summary>
+    void ForgetProblem(ComposeSession session);
+
     /// <summary>Changes who the message is from and asks the mail server about an address nobody has used yet.</summary>
     Task SetSenderAsync(ComposeSession session, MailAddress sender, bool checksAgain = false);
 

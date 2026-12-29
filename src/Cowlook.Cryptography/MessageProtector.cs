@@ -100,6 +100,11 @@ internal sealed class MessageProtector(TrustedAuthorities authorities, TimeProvi
             throw new KeyException(KeyProblem.Unusable, exception);
         }
 
+        if (options.Autocrypt is { } autocrypt)
+        {
+            parsed.Headers.Add("Autocrypt", autocrypt);
+        }
+
         var format = FormatOptions.Default.Clone();
         format.NewLineFormat = NewLineFormat.Dos;
         await parsed.WriteToAsync(format, target, cancellationToken);

@@ -10,5 +10,6 @@
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="xunit.v3.mtp-v2" />
     <ProjectReference Include="../../src/Cowlook.Server/Cowlook.Server.csproj" />
+    <Compile Include="../Cowlook.Cryptography.Tests/TestAuthority.cs" Link="TestAuthority.cs" />
   </ItemGroup>
 </Project>

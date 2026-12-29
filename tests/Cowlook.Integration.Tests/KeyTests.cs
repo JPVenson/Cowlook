@@ -79,7 +79,7 @@ public sealed class KeyTests(CowlookServer server)
     }
 
     [Fact]
-    public async Task What_was_secret_never_gets_into_a_draft()
+    public async Task A_locked_message_goes_on_only_as_it_came()
     {
         var (me, ben) = (Make("me@example.test"), Make("ben@example.org"));
         var user = await TestUser.SignInAsync(server, await SealAsync(me, ben));
@@ -88,11 +88,13 @@ public sealed class KeyTests(CowlookServer server)
         var file = Convert.ToBase64String(_library.Export(me.Description.Kind, me.Description.PublicData, me.Secret, "x"));
         await SendAsync(browser, "POST", "keys", $$"""{"file":"{{file}}","password":"x","passphrase":"{{Passphrase}}"}""");
         Assert.Equal(("openpgp", "opened"), await StateAsync(browser, id));
+        await SendAsync(browser, "POST", $"keys/{(await browser.GetFromJsonAsync("api/v1/keys", Contract.KeyList, _token))!.Items[0].Id}/actions/lock", "{}");
         foreach (var mode in new[] { "reply", "forward" })
         {
             using var response = await browser.PostAsJsonAsync("api/v1/drafts", new(mode, id), Contract.DraftSeed, _token);
             response.EnsureSuccessStatusCode();
             var draft = (await response.Content.ReadFromJsonAsync(Contract.Draft, _token))!;
+            Assert.False(draft.Encrypts);
             Assert.DoesNotContain("harbour at night", draft.Html, StringComparison.Ordinal);
             Assert.Equal(mode == "forward" ? ["message/rfc822"] : [], draft.Attachments.Select(attachment => attachment.MediaType));
         }

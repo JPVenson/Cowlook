@@ -4,8 +4,11 @@ using Org.BouncyCastle.Asn1.Pkcs;
 using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Pkcs;
+using Org.BouncyCastle.Pkix;
 using Org.BouncyCastle.Security;
+using Org.BouncyCastle.Utilities.Collections;
 using Org.BouncyCastle.X509;
+using Org.BouncyCastle.X509.Store;
 using KeyException = Cowlook.Core.Cryptography.KeyException;
 
 namespace Cowlook.Cryptography.SecureMime;
@@ -82,6 +85,20 @@ internal static class Certificates
             isValid && Allows(X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.NonRepudiation), isValid && Allows(X509KeyUsageFlags.KeyEncipherment | X509KeyUsageFlags.KeyAgreement), Write(chain), []);
 
         bool Allows(X509KeyUsageFlags wanted) => usage == X509KeyUsageFlags.None || (usage & wanted) != 0;
+    }
+
+    public static bool HasTrustedIssuer(IReadOnlyList<X509Certificate> chain, ISet<TrustAnchor> anchors, DateTimeOffset now)
+    {
+        var parameters = new PkixBuilderParameters(anchors, new X509CertStoreSelector { Certificate = chain[0] }) { IsRevocationEnabled = false, Date = now.UtcDateTime };
+        parameters.AddStoreCert(CollectionUtilities.CreateStore(chain));
+        try
+        {
+            return IsForMail(chain[0]) && new PkixCertPathBuilder().Build(parameters) is not null;
+        }
+        catch (Exception exception) when (Broken.Matches(exception))
+        {
+            return false;
+        }
     }
 
     /// <summary>A certificate for a web server proves nothing about mail, even if the same authority has issued it.</summary>

@@ -7,6 +7,7 @@ using Cowlook.Core.Diagnostics;
 using Cowlook.Core.Credentials;
 using Cowlook.Persistence;
 using Cowlook.Core.Broker;
+using Cowlook.Core.Repositories;
 using Cowlook.Cryptography;
 using Cowlook.Providers.Dav;
 using Cowlook.Providers.Imap;
@@ -26,6 +27,7 @@ using Cowlook.Server.Services.Mail;
 using Cowlook.Server.Services.Operations;
 using Cowlook.Server.Services.Rules;
 using Cowlook.Server.Services.Sync;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
@@ -140,6 +142,10 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<CurrentSession>();
         services.AddScoped<IKeyService, KeyService>();
         services.AddScoped<MessageOpener>();
+        services.AddScoped<MessageSealer>();
+        ProtectDrafts(services);
+        services.AddScoped<IKeyFinder, KeyFinder>();
+        services.AddSingleton<MessageKeys>();
         services.AddScoped<BodySearch>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddSingleton<SnoozeWorker>();
@@ -163,6 +169,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<RenderPool>();
         services.AddSingleton<RemoteImageAddress>();
         services.AddSingleton(new RemoteImageClient(OwnHosts(options, backEnd), options.Content.AdditionalDeniedNetworks));
+        services.AddSingleton(new KeyDirectoryClient(OwnHosts(options, backEnd), options.Content.AdditionalDeniedNetworks));
         services.AddScoped<IRemoteImageService, RemoteImageService>();
         services.AddScoped<IEventStreamService, EventStreamService>();
         services.AddMemoryCache();
@@ -233,6 +240,15 @@ internal static class ServerServiceCollectionExtensions
     }
 
     /// <summary>Hosts that have clients of their own here. Nobody else sends this server there.</summary>
+    /// <summary>Puts a layer over the store that keeps the text of messages unreadable that will be encrypted.</summary>
+    private static void ProtectDrafts(IServiceCollection services)
+    {
+        var inner = services.Single(service => service.ServiceType == typeof(IDraftRepository));
+        services.Remove(inner);
+        services.AddScoped<IDraftRepository>(provider => new SecretDraftRepository(
+            (IDraftRepository)ActivatorUtilities.CreateInstance(provider, inner.ImplementationType!), provider.GetRequiredService<IDataProtectionProvider>()));
+    }
+
     private static string[] OwnHosts(CowlookOptions options, BackEndOptions backEnd) =>
     [
         options.Hosting.PublicUrl.Host, backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Imap.Endpoint.Host, backEnd.Smtp.Host, backEnd.Filters.Endpoint.Host, backEnd.Dav.BaseUrl.Host,

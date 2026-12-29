@@ -26,6 +26,17 @@ public sealed class HttpKeyRepository(ApiClient api) : IKeyRepository
     public Task<KeyList> DeleteAsync(Guid id, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Delete, $"{Routes.Keys}/{id}", body: null, Contract.KeyList, cancellationToken);
 
+    public Task<KeyFile> ExportPublicAsync(Guid id, CancellationToken cancellationToken) => api.GetAsync($"{Routes.Keys}/{id}/{Routes.KeyPublic}", Contract.KeyFile, cancellationToken);
+
+    public Task<KeyCheck> CheckAsync(KeyCheckRequest request, CancellationToken cancellationToken) =>
+        api.SendAsync(HttpMethod.Post, Routes.KeyCheck, request, Contract.KeyCheckRequest, Contract.KeyCheck, cancellationToken);
+
+    public Task<KeyList> AddFromMessageAsync(Guid messageId, CancellationToken cancellationToken) =>
+        api.SendAsync(HttpMethod.Post, Routes.KeyFromMessage, new(messageId), Contract.KeyMessageRequest, Contract.KeyList, cancellationToken);
+
+    public Task<KeyList> LookUpAsync(string address, CancellationToken cancellationToken) =>
+        api.SendAsync(HttpMethod.Post, Routes.KeyLookUp, new(address), Contract.KeyLookUpRequest, Contract.KeyList, cancellationToken);
+
     public Task<KeyFile> ExportAsync(Guid id, string passphrase, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Post, $"{Routes.Keys}/{id}/{Routes.KeyExport}", new(passphrase), Contract.KeyPassphrase, Contract.KeyFile, cancellationToken);
 }

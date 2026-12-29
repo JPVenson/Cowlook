@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Cowlook.Contracts;
 using Cowlook.Core.Configuration;
+using Cowlook.Core.Cryptography;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
@@ -42,7 +43,7 @@ internal sealed partial class DraftService(
             var (attached, subject) = await AttachMessagesAsync(scope, seed.AttachedMessageIds ?? [], cancellationToken);
             return await AddAsync(account, "new", null, null, [], new(sender.DisplayName, sender.Address),
                 proposal is not null ? [proposal.Organizer] : [.. (seed.To ?? []).Select(address => new RemoteAddress(address.Name, address.Address))], [], seed.Subject ?? subject,
-                (string.IsNullOrWhiteSpace(seed.Text) ? "" : plain.ToHtml(seed.Text)) + (signature is null ? EmptyLine : $"{EmptyLine}{EmptyLine}{Mark(signature, seed)}"), 0, attached, null, null, cancellationToken, isPlainText: seed.IsPlainText, proposal: proposal?.Text);
+                (string.IsNullOrWhiteSpace(seed.Text) ? "" : plain.ToHtml(seed.Text)) + (signature is null ? EmptyLine : $"{EmptyLine}{EmptyLine}{Mark(signature, seed)}"), 0, attached, null, null, cancellationToken, isPlainText: seed.IsPlainText, proposal: proposal?.Text, signs: seed.Signs);
         }
 
         var original = await messages.FindDetailAsync(scope, new(messageId), cancellationToken) ?? throw new ResourceNotFoundException("message");
@@ -74,6 +75,8 @@ internal sealed partial class DraftService(
             Html = Clean(content.Html, draft.Attachments, content.IsPlainText),
             IsPlainText = content.IsPlainText,
             RequestsReceipt = content.RequestsReceipt,
+            Signs = content.Signs,
+            Encrypts = content.Encrypts,
             Importance = content.Importance switch { "high" => 1, "low" => -1, _ => 0 },
             Revision = draft.Revision + 1,
             UpdatedAt = clock.GetUtcNow()
@@ -181,13 +184,13 @@ internal sealed partial class DraftService(
         ComposeFiles.Delete(files.PathOfAttachment(draft.AccountId, attachmentId));
     }
 
-    public async Task<Stream> OpenFileAsync(PrincipalScope scope, Guid id, Guid attachmentId, CancellationToken cancellationToken)
+    public async Task<MessageFile> OpenFileAsync(PrincipalScope scope, Guid id, Guid attachmentId, CancellationToken cancellationToken)
     {
         var draft = await RequireAsync(scope, id, cancellationToken);
         var attachment = draft.Attachments.FirstOrDefault(attachment => attachment.Id == attachmentId) ?? throw new ResourceNotFoundException("attachment");
         return attachment is { SourceId: { } source, SourcePart: { } part }
-            ? (await contents.OpenPartAsync(scope, source.Value, part, cancellationToken)).Content
-            : File.Exists(files.PathOfAttachment(draft.AccountId, attachmentId)) ? ComposeFiles.Open(files.PathOfAttachment(draft.AccountId, attachmentId)) : throw new ResourceNotFoundException("attachment");
+            ? await contents.OpenPartAsync(scope, source.Value, part, cancellationToken)
+            : File.Exists(files.PathOfAttachment(draft.AccountId, attachmentId)) ? new(ComposeFiles.Open(files.PathOfAttachment(draft.AccountId, attachmentId)), attachment.Name) : throw new ResourceNotFoundException("attachment");
     }
 
     public async Task StoreCopyAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
@@ -238,7 +241,8 @@ internal sealed partial class DraftService(
         draft.From.ToAddress(), draft.To.ToAddresses(), draft.Cc.ToAddresses(), draft.Bcc.ToAddresses(), draft.Subject,
         ContentReference().Replace(draft.Html, match => Guid.TryParseExact(match.Groups[1].Value, "N", out var id) ? AddressOf(draft.Id, id) : ""),
         MessageMapping.ToImportance(draft.Importance), [.. FilesOf(draft).Select(attachment => ToContract(draft.Id, attachment))], draft.UpdatedAt, draft.LockedBy, addressToCheck, draft.IsPlainText,
-        IsOnlyHere: draft is { Revision: > 1, LockedBy: null } && draft.Copy?.Revision != draft.Revision && draft.UpdatedAt < clock.GetUtcNow() - UsualDelay, HasProposal: draft.Proposal is not null, RequestsReceipt: draft.RequestsReceipt);
+        IsOnlyHere: draft is { Revision: > 1, LockedBy: null } && draft.Copy?.Revision != draft.Revision && draft.UpdatedAt < clock.GetUtcNow() - UsualDelay, HasProposal: draft.Proposal is not null, RequestsReceipt: draft.RequestsReceipt,
+        Signs: draft.Signs, Encrypts: draft.Encrypts);
 
     private async Task<Draft> AnswerAsync(PrincipalScope scope, DraftSeed seed, MessageDetailDto original, SenderOptions options, CancellationToken cancellationToken)
     {
@@ -254,9 +258,14 @@ internal sealed partial class DraftService(
         var sender = own.FirstOrDefault(identity => identity.Address.Equals(plan.From, StringComparison.OrdinalIgnoreCase)) ?? own[0];
         var profile = AddressPattern.Choose(options.Identities.Where(identity => identity.AccountId == account.AccountId.Value), identity => (identity.Address, identity.Origin), sender.Address) ?? own[0];
 
+        // What came encrypted is quoted only in an answer that will be encrypted as well. A closed message quotes nothing.
+        var (readable, encryption) = await contents.OpenReadableAsync(scope, original.Message.Id.Value, cancellationToken);
+        await using var readableSource = readable;
+        var isSecret = encryption != EncryptionState.None;
+
         // Pictures of the original become attachments of the answer. Only then can the mail that leaves show them.
         var pictures = new List<DraftAttachmentDto>();
-        var quote = quotes.RenderQuote(source, new QuoteOptions
+        var quote = quotes.RenderQuote(readable, new QuoteOptions
         {
             Rendition = QuoteRendition.Editor,
             Header = CreateHeader(original, seed),
@@ -270,10 +279,9 @@ internal sealed partial class DraftService(
         var attachments = new List<DraftAttachmentDto>(pictures);
         if (mode == "forward")
         {
-            // A draft lies readable in the mailbox. What came encrypted goes on only as it came.
+            // A message nobody can open here goes on as it came. The files of one that was opened stay where they are until this one is built.
             var body = await contents.GetBodyAsync(scope, original.Message.Id.Value, showRemote: false, asText: false, cancellationToken);
-            var isSecret = body.Info.Protection is { Encryption: not "none" };
-            attachments.AddRange(isSecret ? (await AttachMessagesAsync(scope, [original.Message.Id.Value], cancellationToken)).Files : body.Attachments.Where(attachment => !attachment.IsInline).Select(attachment =>
+            attachments.AddRange(isSecret && encryption != EncryptionState.Opened ? (await AttachMessagesAsync(scope, [original.Message.Id.Value], cancellationToken)).Files : body.Attachments.Where(attachment => !attachment.IsInline).Select(attachment =>
                 new DraftAttachmentDto(Guid.CreateVersion7(), attachment.Name, attachment.MediaType, attachment.Size, null, original.Message.Id, attachment.PartId)));
         }
 
@@ -281,7 +289,8 @@ internal sealed partial class DraftService(
         var signature = options.Signatures.FirstOrDefault(signature => signature.Id == profile.SignatureForReply)?.Html;
         var references = original.References.Append(original.InternetMessageId).OfType<string>().TakeLast(50).ToArray();
         return await AddAsync(account, mode, original.Message.Id, original.InternetMessageId, references, new(sender.DisplayName ?? profile.DisplayName, sender.Address), plan.To, plan.Cc, plan.Subject,
-            $"{EmptyLine}{(signature is null ? "" : EmptyLine + Mark(signature, seed))}{EmptyLine}{(seed.IsPlainText ? plain.ToHtml(quote.Text) : quote.Html)}", 0, attachments, id, plan.AddressToCheck, cancellationToken, isPlainText: seed.IsPlainText);
+            $"{EmptyLine}{(signature is null ? "" : EmptyLine + Mark(signature, seed))}{EmptyLine}{(seed.IsPlainText ? plain.ToHtml(quote.Text) : quote.Html)}", 0, attachments, id, plan.AddressToCheck, cancellationToken, isPlainText: seed.IsPlainText,
+            signs: seed.Signs, encrypts: encryption == EncryptionState.Opened);
     }
 
     /// <summary>Messages as files. They are read when the new message is built, so nothing is stored twice.</summary>
@@ -373,11 +382,12 @@ internal sealed partial class DraftService(
 
     private async Task<Draft> AddAsync(AccountScope account, string mode, MessageId? source, string? inReplyTo, IReadOnlyList<string> references, RemoteAddress from,
         IReadOnlyList<RemoteAddress> to, IReadOnlyList<RemoteAddress> cc, string subject, string html, int importance, IReadOnlyList<DraftAttachmentDto> attachments, Guid? id,
-        string? addressToCheck, CancellationToken cancellationToken, DraftCopyDto? copy = null, IReadOnlyList<RemoteAddress>? bcc = null, bool isPlainText = false, string? proposal = null)
+        string? addressToCheck, CancellationToken cancellationToken, DraftCopyDto? copy = null, IReadOnlyList<RemoteAddress>? bcc = null, bool isPlainText = false, string? proposal = null,
+        bool signs = false, bool encrypts = false)
     {
         var now = clock.GetUtcNow();
         var draft = new DraftDto(id ?? Guid.CreateVersion7(), account.AccountId, mode, source, inReplyTo, references, from, to, cc, bcc ?? [], subject,
-            Clean(html, attachments, isPlainText), importance, Revision: 1, LockedBy: null, copy, CreatedAt: now, UpdatedAt: now, attachments, isPlainText, proposal);
+            Clean(html, attachments, isPlainText), importance, Revision: 1, LockedBy: null, copy, CreatedAt: now, UpdatedAt: now, attachments, isPlainText, proposal, Signs: signs, Encrypts: encrypts);
         await StoreAsync(account, change =>
         {
             drafts.Add(account, draft, change);

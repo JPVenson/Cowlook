@@ -12,6 +12,11 @@ public sealed partial class TextDialog
     [Parameter] public string? Message { get; set; }
     [Parameter, EditorRequired] public string ConfirmLabel { get; set; } = "";
     [Parameter] public bool HasInput { get; set; }
+    /// <summary>Nobody reads along, and spaces at the ends belong to it.</summary>
+    [Parameter] public bool IsSecret { get; set; }
+
+    /// <summary>What was wrong with the last answer.</summary>
+    [Parameter] public string? Error { get; set; }
     [Parameter] public int MaxLength { get; set; } = 100;
     [Parameter] public string Value { get; set; } = "";
     [Parameter] public EventCallback<string> Confirmed { get; set; }
@@ -30,7 +35,12 @@ public sealed partial class TextDialog
         }
     }
 
-    private Task ConfirmAsync() => Confirmed.InvokeAsync(value.Trim());
+    private Task ConfirmAsync()
+    {
+        var answer = IsSecret ? value : value.Trim();
+        value = IsSecret ? "" : value;
+        return Confirmed.InvokeAsync(answer);
+    }
 
     private Task HandleKeyAsync(KeyboardEventArgs args) => args.Key switch
     {

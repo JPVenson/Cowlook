@@ -22,8 +22,7 @@ internal sealed class KeyService(
     {
         if (request.Passphrase is not { } passphrase)
         {
-            var found = library.ReadPublic(request.File);
-            return found.Count == 0 ? throw new RequestRefusedException(ProblemCodes.KeyUnusable) : AddAsync(scope, [.. found.Select(key => (key, (byte[]?)null))], null, cancellationToken);
+            return AddOthersAsync(scope, library.ReadPublic(request.File), cancellationToken);
         }
 
         try
@@ -34,6 +33,20 @@ internal sealed class KeyService(
         {
             throw new RequestRefusedException(exception.Problem == KeyProblem.WrongPassword ? ProblemCodes.PassphraseWrong : ProblemCodes.KeyUnusable);
         }
+    }
+
+    public Task<KeyList> AddOthersAsync(PrincipalScope scope, IReadOnlyList<KeyDescription> found, CancellationToken cancellationToken) =>
+        found.Count == 0 ? throw new RequestRefusedException(ProblemCodes.KeyUnusable) : AddAsync(scope, [.. found.Select(key => (key, (byte[]?)null))], null, cancellationToken);
+
+    public async Task<KeyCheck> CheckAsync(PrincipalScope scope, KeyCheckRequest request, CancellationToken cancellationToken) =>
+        new([.. KeyChoice.Find(await keys.ListAsync(scope, cancellationToken), Read, request.From, request.Recipients).Select(choice => new KeyCheckKind(choice.Kind, choice.Signer?.Id,
+            choice.Signer is { } signer && session.Id is { } id && unlocked.Find(id, signer.Id) is not null, choice.Reader is not null, choice.Missing,
+            [.. choice.Recipients.Where(entry => entry.Key is { IsConfirmed: false, ProtectedSecret: null } key && !library.IsVouchedFor(key.Kind, key.PublicData)).Select(entry => entry.Address)]))]);
+
+    public async Task<KeyFile> ExportPublicAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
+    {
+        var key = (await keys.ListAsync(scope, cancellationToken)).FirstOrDefault(key => key.Id == id) ?? throw new ResourceNotFoundException("key");
+        return new(FileNames.Clean($"{key.Addresses[0]}{(key.Kind == KeyKinds.OpenPgp ? ".public.asc" : ".cer")}"), library.ExportPublic(key.Kind, key.PublicData));
     }
 
     public Task<KeyList> CreateAsync(PrincipalScope scope, KeyCreateRequest request, CancellationToken cancellationToken)
@@ -154,10 +167,12 @@ internal sealed class KeyService(
     private void Note(PrincipalScope scope, string name, StoredKeyDto key) =>
         audit.Add(new(clock.GetUtcNow(), name, key.ProtectedSecret is null ? "other" : "own", scope.PrincipalId, SessionId: session.Id, Detail: $"{key.Kind} {key.Fingerprint}"));
 
+    /// <summary>Whether a key can still be used changes with the time, so it is read from the key and not from the store.</summary>
+    private KeyDescription? Read(StoredKeyDto key) => library.ReadPublic(key.PublicData).FirstOrDefault(found => found.Fingerprint == key.Fingerprint);
+
     private KeyInfo ToInfo(StoredKeyDto key)
     {
-        // Whether a key can still be used changes with the time, so it is read from the key and not from the store.
-        var now = library.ReadPublic(key.PublicData).FirstOrDefault(found => found.Fingerprint == key.Fingerprint);
+        var now = Read(key);
         return new(key.Id, key.Kind, key.Fingerprint, key.Name, key.Addresses, key.Algorithm, key.Issuer, key.CreatedAt, key.ExpiresAt, key.ProtectedSecret is not null,
             key.ProtectedSecret is not null && session.Id is { } id && unlocked.Find(id, key.Id) is not null, key.IsConfirmed, now?.CanSign == true, now?.CanEncrypt == true);
     }

@@ -74,6 +74,14 @@ public sealed class KeyServiceTests : IDisposable
 
         public Task<KeyList> DeleteAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+        public Task<KeyFile> ExportPublicAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<KeyCheck> CheckAsync(KeyCheckRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<KeyList> AddFromMessageAsync(Guid messageId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<KeyList> LookUpAsync(string address, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         private static void Check(string passphrase)
         {
             if (passphrase != "right")

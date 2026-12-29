@@ -89,7 +89,7 @@
         {
             @if (body.Info.Protection is { } protection)
             {
-                <ProtectionNotice Protection="protection" />
+                <ProtectionNotice Protection="protection" MessageId="Message.Id" />
             }
             else if (body.Info.IsSigned || body.Info.IsEncrypted)
             {

@@ -1,8 +1,10 @@
 using System.Security.Cryptography;
 using Cowlook.Contracts;
+using Cowlook.Core.Cryptography;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Keys;
 using Cowlook.Server.Services.Mail;
 using Cowlook.Server.Services.Sync;
 
@@ -10,7 +12,7 @@ namespace Cowlook.Server.Services.Compose;
 
 internal sealed class OutboxService(
     IDraftRepository drafts, IOutboxRepository outbox, ISenderService senders, MessageLimit limit, IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher,
-    OutboxWorker worker, ComposeFiles files, SentCopies copies, IMailboxEngine engine, IAuditRepository audit, TimeProvider clock) : IOutboxService
+    OutboxWorker worker, ComposeFiles files, SentCopies copies, IMailboxEngine engine, IAuditRepository audit, MessageBuilder builder, MessageSealer sealer, TimeProvider clock) : IOutboxService
 {
     private const int MaxRecipients = 500;
     private static readonly TimeSpan Patience = TimeSpan.FromHours(24);
@@ -62,6 +64,7 @@ internal sealed class OutboxService(
             throw new RequestRefusedException(ProblemCodes.SenderNotGranted, verdict.Detail);
         }
 
+        var seal = await sealer.PrepareAsync(scope, draft, cancellationToken);
         var now = clock.GetUtcNow();
         var notBefore = request.SendAt is { } later && later > now ? (later < now + FurthestDate ? later.ToUniversalTime() : now + FurthestDate) : now.AddSeconds(request.UndoSeconds);
         var domain = draft.From.Address[(draft.From.Address.LastIndexOf('@') + 1)..].ToLowerInvariant();
@@ -69,9 +72,11 @@ internal sealed class OutboxService(
             $"{Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant()}@{domain}", notBefore, Deadline: notBefore + Patience, NextAttemptAt: notBefore,
             Attempts: 0, DataStartedAt: null, BccHeader: null, Problem: null, Detail: null, Warnings: [], CreatedAt: now, FinishedAt: null);
         var account = new AccountScope(scope.PrincipalId, draft.AccountId);
-        bool isLocked;
-        await using (var transaction = await unitOfWork.BeginAsync(cancellationToken))
+        var isLocked = false;
+        try
         {
+            item = seal is null ? item : item with { BccHeader = await WriteSealedAsync(account, draft, item, seal, cancellationToken) };
+            await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
             await changes.AdvanceAsync(account, StateTypes.Outbox, cancellationToken);
             var change = await changes.AdvanceAsync(account, StateTypes.Draft, cancellationToken);
             isLocked = await drafts.UpdateAsync(account, draft with { LockedBy = item.Id }, draft.Revision, expectedLock: null, change, cancellationToken);
@@ -79,6 +84,18 @@ internal sealed class OutboxService(
             {
                 outbox.Add(account, item);
                 await transaction.CommitAsync(cancellationToken);
+            }
+        }
+        catch
+        {
+            isLocked = false;
+            throw;
+        }
+        finally
+        {
+            if (!isLocked)
+            {
+                ComposeFiles.Delete(files.PathOfMessage(item.Id));
             }
         }
 
@@ -91,6 +108,27 @@ internal sealed class OutboxService(
         await PublishAsync(account, cancellationToken);
         worker.Wake();
         return ToItem(item);
+    }
+
+    /// <summary>
+    /// Builds the message while the person is here, because only their session has the key. The worker sends exactly this file and never
+    /// makes another one.
+    /// </summary>
+    /// <returns>The header with the hidden recipients, for the copy.</returns>
+    private async Task<string?> WriteSealedAsync(AccountScope account, DraftDto draft, SendOperationDto item, SealOptions seal, CancellationToken cancellationToken)
+    {
+        // The readable form stays in memory.
+        using var clear = new MemoryStream();
+        var composed = await builder.BuildAsync(account, draft, item.InternetMessageId, item.NotBefore, clear, cancellationToken);
+        long size;
+        await using (var target = ComposeFiles.Create(files.PathOfMessage(item.Id)))
+        {
+            await sealer.SealAsync(clear, seal, target, cancellationToken);
+            await target.FlushAsync(cancellationToken);
+            size = target.Length;
+        }
+
+        return await limit.FindAsync(cancellationToken) is { } most && size > most ? throw new RequestRefusedException(ProblemCodes.MessageTooLarge) : composed.BccHeader;
     }
 
     public async Task<IReadOnlyList<OutboxItem>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
@@ -137,6 +175,11 @@ internal sealed class OutboxService(
         var time = sendAt is { } later && later > now ? (later < now + FurthestDate ? later.ToUniversalTime() : now + FurthestDate) : now;
         var changed = item with { State = SendStates.Scheduled, NotBefore = time, NextAttemptAt = time, Deadline = time + Patience };
         var account = new AccountScope(scope.PrincipalId, item.AccountId);
+        if (item is { Stage: null, State: SendStates.Scheduled or SendStates.Waiting })
+        {
+            await files.RedateAsync(files.PathOfMessage(id), time, cancellationToken);
+        }
+
         await StoreAsync(account, async () => item.Stage != SendStages.Submitted && await outbox.UpdateAsync(account, changed, [SendStates.Scheduled, SendStates.Waiting], cancellationToken)
             ? true : throw new RequestRefusedException(ProblemCodes.TooLate), cancellationToken);
         worker.Wake();

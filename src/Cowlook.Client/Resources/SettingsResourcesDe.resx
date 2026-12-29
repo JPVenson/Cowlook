@@ -130,4 +130,11 @@
   <data name="Keys.DeleteQuestion" xml:space="preserve"><value>Den Schlüssel von {0} löschen?</value></data>
   <data name="Keys.DeleteOwn" xml:space="preserve"><value>Damit verschlüsselte Nachrichten können hier nicht mehr gelesen werden. Speichern Sie ihn vorher als Datei, wenn Sie keine andere Kopie haben.</value></data>
   <data name="Keys.DeleteOther" xml:space="preserve"><value>Signaturen dieses Schlüssels können dann nicht mehr geprüft werden.</value></data>
+  <data name="Keys.Public" xml:space="preserve"><value>Öffentlichen Schlüssel speichern</value></data>
+  <data name="Keys.PublicHint" xml:space="preserve"><value>Diese Datei können Sie allen geben. Damit kann man Ihnen verschlüsselt schreiben.</value></data>
+  <data name="Keys.SignByDefault" xml:space="preserve"><value>Neue Nachrichten und Antworten signieren</value></data>
+  <data name="Keys.LookUp" xml:space="preserve"><value>Schlüssel nach Adresse suchen</value></data>
+  <data name="Keys.LookUpHint" xml:space="preserve"><value>cowlook fragt bei der Maildomain dieser Person nach dem Schlüssel. Die Domain erfährt, dass jemand fragt.</value></data>
+  <data name="Keys.Form.lookUp" xml:space="preserve"><value>Schlüssel suchen</value></data>
+  <data name="Keys.Do.lookUp" xml:space="preserve"><value>Suchen</value></data>
 </root>
