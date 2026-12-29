@@ -29,6 +29,7 @@ express is in `Migrations/HandWrittenIndexes.cs`. Layers 1 to 5 of section 10 wo
 | `core.attendee_reply` | key `uid`, `occurrence_key`, `attendee`; `written_at`: when an answer was written, so that an older mail opened later does not win |
 | `auth.session`, `auth.pending_authorization` | as in 4.2, with fewer columns; the cookie holds only the secret, so `secret_hash` is unique |
 | `auth.app_password` | key `grant_id`; `protected_secret`, `created_at`, `is_withdrawn` |
+| `auth.push_target` | key `session_id`, goes with it; `principal_id`, `endpoint`, `key`, `secret`, `zone`, `language`, `shows_details`: a browser that is told about news while no tab is open (10, 7.4) |
 | `cache.folder` | `parent_id`, `name`, `total`, `unread`, `is_selectable`, `is_shared`, `rights` (flags, for folders of others), `updated_change`, `content_change`, and how far it was read: `uid_validity`, `uid_next`, `highest_mod_seq`, `covered_from`, `synced_token` |
 | `cache.message` | `folder_id`, `thread_id`, `uid`, `received_at`, `sent_at`, `size`, eight marks, `has_attachments`, `is_to_me`, `invitation_method`, `importance`, `keywords`, `from_name`, `from_address`, `to_summary`, `to_count`, `subject`, `preview` |
 | `cache.message_detail` | `internet_message_id`, `reference_ids`, all recipients, `reply_to`, `sender_name`, `sender_address`, `draft_key`, `search_text` |

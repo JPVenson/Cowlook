@@ -49,7 +49,8 @@ internal sealed partial class CowlookOptionsBinder(
                 reader.List("Cowlook:Diagnostics:ProtocolTrace:Accounts", ConfigurationReader.ParseAddress, maximum: 5) ?? []),
             new UpdateOptions(
                 reader.Boolean("Cowlook:Updates:Check", true),
-                reader.Image("Cowlook:Updates:Image", BuildInfo.Image)))
+                reader.Image("Cowlook:Updates:Image", BuildInfo.Image)),
+            new NotificationOptions(reader.Boolean("Cowlook:Notifications:Push", true)))
         {
             LinkableServers = linkable
         };

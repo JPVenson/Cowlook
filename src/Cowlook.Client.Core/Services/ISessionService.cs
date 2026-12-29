@@ -11,6 +11,9 @@ public interface ISessionService
     /// <summary>Pages of the mail server for what cowlook leaves to it.</summary>
     AccountLinks Links { get; }
 
+    /// <summary>Who is signed in, or null until the first screen can be shown.</summary>
+    Guid? PersonId { get; }
+
     /// <summary>What this installation calls itself, where its help is, and the languages it offers.</summary>
     UiInfo Ui { get; }
 

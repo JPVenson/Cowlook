@@ -176,6 +176,9 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 165 | WP-202 | When has an imported message arrived? | On the day it was written, as its header says, and it counts as read | The time of the file, which programs write in their own zone, or now |
 | 166 | WP-411 | Where can a reminder be sent by mail? | In own calendars at SOGo, which mailcow lets look for them every minute. The mail goes to the person only | In every calendar, although most servers would send nothing; or a mail of cowlook's own, which would need it to run for everybody all the time |
 | 167 | WP-411 | Is there a list of holidays to choose from? | Not yet. The free lists that were looked at (Thunderbird) end with a year and are not kept up to date: the German one stops on 2026-12-31. A calendar from the web can be subscribed to by its address | Ship such a list, and show no holidays from January on; or compute them, which needs the rules of every country and state |
+| 168 | WP-411 | How do reminders and new mail reach somebody while no tab is open? | Web Push through the service of the browser's maker, encrypted for the browser. Off until somebody switches it on in that browser, and it ends with the session | An application for phones; or mail, which SOGo already sends for reminders |
+| 169 | WP-411 | How many connections may notices cost? | Mailboxes of people who want them stay connected as long as nobody else needs the connection. Otherwise they are looked at every 15 minutes, like all others | Always connected, which could take the connections from people who are here |
+| 170 | WP-411 | Is there anything without the server? | No. Installed as an application cowlook still loads everything from the server | Keep mail in the browser, which would have to be protected and removed there |
 
 ## Where the build contradicts the decision log
 

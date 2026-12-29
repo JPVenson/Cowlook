@@ -16,6 +16,8 @@ public sealed partial class ComposePage : IAsyncDisposable
 
     private ScriptModule? module;
     private string? title;
+    private bool isBegun;
+    private Guid? opened;
 
     [Inject] private IComposeService Compose { get; set; } = default!;
     [Inject] private ISessionService Session { get; set; } = default!;
@@ -26,6 +28,13 @@ public sealed partial class ComposePage : IAsyncDisposable
 
     /// <summary>The <c>mailto:</c> link somebody has clicked.</summary>
     [SupplyParameterFromQuery(Name = "link")] private string? Link { get; set; }
+
+    /// <summary>What another application on the device shares with cowlook, once it is installed. A page often comes with its address in the text.</summary>
+    [SupplyParameterFromQuery(Name = "title")] private string? SharedTitle { get; set; }
+
+    [SupplyParameterFromQuery(Name = "text")] private string? SharedText { get; set; }
+
+    [SupplyParameterFromQuery(Name = "url")] private string? SharedUrl { get; set; }
 
     private ScriptModule Module => module ??= new(Script, "./Pages/ComposePage.razor.js");
 
@@ -45,13 +54,31 @@ public sealed partial class ComposePage : IAsyncDisposable
 
     protected override void OnInitialized() => Compose.Changed += Refresh;
 
-    protected override Task OnParametersSetAsync() => Id is not { } id ? BeginAsync() : Compose.Active?.Id == id ? Task.CompletedTask : Compose.OpenAsync(id);
+    protected override Task OnParametersSetAsync()
+    {
+        if (Id is not { } id)
+        {
+            return BeginAsync();
+        }
+
+        // Drawn again after the message was sent or discarded it must not ask for it once more.
+        var isKnown = opened == id || Compose.Active?.Id == id;
+        opened = id;
+        return isKnown ? Task.CompletedTask : Compose.OpenAsync(id);
+    }
 
     /// <summary>Makes the draft and goes to its address, so that reloading the page does not make another one.</summary>
     private async Task BeginAsync()
     {
+        if (isBegun)
+        {
+            // The frame around the page draws it again while the draft is on its way.
+            return;
+        }
+
+        isBegun = true;
         var link = MailLink.Parse(Link);
-        await Compose.OpenAsync(new DraftSeed("new", To: link?.To, Subject: link?.Subject, Text: link?.Text));
+        await Compose.OpenAsync(new DraftSeed("new", To: link?.To, Subject: link?.Subject ?? Cut(SharedTitle, 998), Text: link?.Text ?? Cut(string.Join('\n', new[] { SharedText, SharedUrl }.Where(part => !string.IsNullOrWhiteSpace(part))), 4000)));
         if (Compose.Active is { } session)
         {
             if (link is { Cc.Count: > 0 } or { Bcc.Count: > 0 })
@@ -73,6 +100,8 @@ public sealed partial class ComposePage : IAsyncDisposable
             await Module.RunAsync("name", $"{current} - {Session.Ui.ProductName}");
         }
     }
+
+    private static string? Cut(string? text, int length) => string.IsNullOrWhiteSpace(text) ? null : text.Length <= length ? text : text[..length];
 
     private async Task LeaveAsync()
     {

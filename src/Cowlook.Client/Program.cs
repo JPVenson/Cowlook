@@ -63,5 +63,7 @@ builder.Services.AddScoped<ISharingService, SharingService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IQuarantineService, QuarantineService>();
 builder.Services.AddScoped<ISessionService, SessionService>();
+builder.Services.AddScoped<INoticeService, NoticeService>();
+builder.Services.AddScoped<BrowserNotices>();
 
 await builder.Build().RunAsync();

@@ -4,12 +4,13 @@ using System.Text.Json.Serialization.Metadata;
 using Cowlook.Contracts;
 using Cowlook.Core.Repositories;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
 namespace Cowlook.Integration.Tests;
 
 /// <summary>Somebody with calendars of their own, the browser they use, and the phone that uses the same server.</summary>
-internal sealed class GroupwareClient(CowlookServer server, TestUser user, HttpClient browser) : IDisposable
+internal sealed class GroupwareClient(WebApplicationFactory<Program> server, TestUser user, HttpClient browser) : IDisposable
 {
     private static readonly CowlookJsonContext Contract = CowlookJsonContext.Default;
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
@@ -21,7 +22,7 @@ internal sealed class GroupwareClient(CowlookServer server, TestUser user, HttpC
     public CalendarSummary Calendar { get; private set; } = null!;
 
     /// <summary>Signs in somebody whose calendars and address books have been read.</summary>
-    public static async Task<GroupwareClient> OpenAsync(CowlookServer server)
+    public static async Task<GroupwareClient> OpenAsync(WebApplicationFactory<Program> server)
     {
         var user = await TestUser.SignInAsync(server);
         await user.SynchronizeCalendarsAsync(server);

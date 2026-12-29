@@ -36,6 +36,8 @@ internal sealed partial class GroupwareEngine(
         }
     }
 
+    public void Visit(PrincipalScope scope) => _activations.GetOrAdd(scope.PrincipalId, _ => Task.Run(() => ActivateAsync(scope)));
+
     public void NoteAccount(PrincipalScope scope)
     {
         _waiting[scope.PrincipalId] = true;

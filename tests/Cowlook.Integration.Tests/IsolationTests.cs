@@ -37,6 +37,14 @@ public sealed partial class IsolationTests(CowlookServer server)
             new(scope.PrincipalId, victim.Account), [new("stolen", "stolen", "#000000")], _token)),
         ["ISnoozeRepository.DeleteAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => services.GetRequiredService<ISnoozeRepository>().DeleteAsync(
             new(scope.PrincipalId, victim.Account), victim.Draft.Id, _token)),
+        ["IPushTargetRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) => await services.GetRequiredService<IPushTargetRepository>().ListAsync(scope, _token),
+        ["IPushTargetRepository.PutAsync(PrincipalScope)"] = async (services, scope, victim) =>
+        {
+            Assert.False(await services.GetRequiredService<IPushTargetRepository>().PutAsync(scope, PushTargetOf(victim.Session, scope.PrincipalId), _token));
+            return null;
+        },
+        ["IPushTargetRepository.DeleteAsync(PrincipalScope)"] = (services, scope, victim) =>
+            RunAsync(services.GetRequiredService<IPushTargetRepository>().DeleteAsync(scope, victim.Session, _token)),
         ["IPrincipalRepository.GetAsync(PrincipalScope)"] = async (services, scope, _) =>
             await services.GetRequiredService<IPrincipalRepository>().GetAsync(scope, _token),
         ["IPrincipalRepository.RecordSignInAsync(PrincipalScope)"] = (services, scope, _) =>
@@ -343,6 +351,7 @@ public sealed partial class IsolationTests(CowlookServer server)
                 await People(services).NoteUsedAsync(user.Scope, [new("Secret", "secret@example.org")], Now, _token);
                 await services.GetRequiredService<ITrustedSenderRepository>().PutAsync(user.Scope, "friend@example.org", Now, _token);
                 await services.GetRequiredService<IKeyRepository>().PutAsync(user.Scope, PrivateKey, _token);
+                Assert.True(await services.GetRequiredService<IPushTargetRepository>().PutAsync(user.Scope, PushTargetOf(session.Id, user.Scope.PrincipalId), _token));
                 services.GetRequiredService<IAccountCredentialRepository>().Add(new(account.Scope, "entered-victim", [42], Now));
                 await services.GetRequiredService<IRuleVersionRepository>().PutAsync(
                     account.Scope, new("sha256:1", null, null, []), Now, _token);
@@ -353,6 +362,8 @@ public sealed partial class IsolationTests(CowlookServer server)
             return new Victim(user, account.Id, folders[0].Id, session.Id, new(message.Id), new(message.ThreadId), draft, operation, identity, signature, groupware);
         });
     }
+
+    private static PushTargetDto PushTargetOf(SessionId session, PrincipalId person) => new(session, person, "https://web.push.apple.com/private", [4], [42], "UTC", "en", true);
 
     private Task<AccountScope> LinkSecondAccountAsync(PrincipalScope scope) => server.Services.InScopeAsync(scope, async services =>
     {
@@ -409,6 +420,7 @@ public sealed partial class IsolationTests(CowlookServer server)
             await database.People.AsNoTracking().ToListAsync(_token),
             await database.Categories.AsNoTracking().ToListAsync(_token),
             await database.Snoozes.AsNoTracking().ToListAsync(_token),
+            await database.PushTargets.AsNoTracking().ToListAsync(_token),
             await SnapshotCalendarsAsync(database)
         });
     });

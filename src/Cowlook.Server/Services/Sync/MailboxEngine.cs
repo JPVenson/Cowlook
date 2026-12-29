@@ -29,6 +29,26 @@ internal sealed partial class MailboxEngine(
     /// <summary>People with an account that does not work any more, although their others may.</summary>
     private readonly ConcurrentDictionary<PrincipalId, bool> _waiting = new();
 
+    /// <summary>People who are told about new mail wherever they are.</summary>
+    private volatile IReadOnlySet<PrincipalId> _awaited = new HashSet<PrincipalId>();
+
+    public void SetAwaited(IReadOnlySet<PrincipalId> people)
+    {
+        var added = people.Except(_awaited).ToArray();
+        _awaited = people;
+        if (added.Length != 0)
+        {
+            _ = Task.Run(async () =>
+            {
+                // After a start that may be everybody.
+                foreach (var person in added)
+                {
+                    await _activations.GetOrAdd(person, _ => ActivateAsync(new(person)));
+                }
+            });
+        }
+    }
+
     public void NotePresence(PrincipalScope scope)
     {
         var now = clock.GetUtcNow();
@@ -96,7 +116,7 @@ internal sealed partial class MailboxEngine(
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             var now = clock.GetUtcNow();
-            foreach (var actor in _actors.Running.Where(actor => now >= actor.KeepUntil && !IsPresent(actor.Scope.PrincipalId, now)))
+            foreach (var actor in _actors.Running.Where(actor => now >= actor.KeepUntil && !IsPresent(actor.Scope.PrincipalId, now) && !_awaited.Contains(actor.Scope.PrincipalId)))
             {
                 Drop(actor.Scope);
             }

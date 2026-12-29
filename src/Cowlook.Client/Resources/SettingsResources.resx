@@ -243,4 +243,15 @@
   <data name="Highlights.purple" xml:space="preserve"><value>Purple</value></data>
   <data name="Highlights.magenta" xml:space="preserve"><value>Magenta</value></data>
   <data name="Highlights.brown" xml:space="preserve"><value>Brown</value></data>
+  <data name="Notices.title" xml:space="preserve"><value>While cowlook is closed</value></data>
+  <data name="Notices.lede" xml:space="preserve"><value>New mail and reminders can also reach you when no tab is open. They come through the notification service of your browser’s maker, encrypted, so that it cannot read them.</value></data>
+  <data name="Notices.take" xml:space="preserve"><value>Tell me on this device about new mail and reminders</value></data>
+  <data name="Notices.details" xml:space="preserve"><value>Show sender and subject, also on a locked screen</value></data>
+  <data name="Notices.test" xml:space="preserve"><value>Send an example</value></data>
+  <data name="Notices.sent" xml:space="preserve"><value>The example is on its way. If nothing appears, look into the notification settings of this device.</value></data>
+  <data name="Notices.notSent" xml:space="preserve"><value>The notification service of the browser cannot be reached. Try again later.</value></data>
+  <data name="Notices.failed" xml:space="preserve"><value>That did not work. The browser does not allow it, or its notification service cannot be reached.</value></data>
+  <data name="Notices.shared" xml:space="preserve"><value>You have said at the sign-in that this is a shared computer. Others would see your notices here.</value></data>
+  <data name="Notices.homeScreen" xml:space="preserve"><value>On this device cowlook has to be on the home screen first: choose Share and then Add to Home Screen, and open it from there.</value></data>
+  <data name="Notices.unsupported" xml:space="preserve"><value>This browser cannot do that.</value></data>
 </root>

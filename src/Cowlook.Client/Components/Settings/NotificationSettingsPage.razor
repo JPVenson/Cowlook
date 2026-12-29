@@ -4,10 +4,27 @@
     <div class="cl-settings-stacked-radios">
         <label><input type="checkbox" checked="@Settings.MailNotices" data-cl-command="settings.mailNotices" @onchange="args => Settings.SetGeneralAsync(new(MailNotices: args.Value is true))" /><span>@Text["MailNotices"]</span></label>
         <label><input type="checkbox" checked="@Settings.ReminderWindow" data-cl-command="settings.reminderWindow" @onchange="args => Settings.SetGeneralAsync(new(ReminderWindow: args.Value is true))" /><span>@Text["ReminderWindow"]</span></label>
-        <label><input type="checkbox" checked="@Settings.DesktopNotifications" @onchange="ToggleAsync" /><span>@Text["DesktopNotifications"]</span></label>
+        <label><input type="checkbox" checked="@Settings.DesktopNotifications" data-cl-command="settings.desktopNotifications" @onchange="ToggleAsync" /><span>@Text["DesktopNotifications"]</span></label>
     </div>
     @if (isRefused)
     {
         <p class="cl-settings-note" role="alert">@Text["NotificationsRefused"]</p>
+    }
+    @if (state is not (null or NoticeTargetStates.Unavailable))
+    {
+        <h2>@Text["Notices.title"]</h2>
+        <p class="cl-settings-lede">@Text["Notices.lede"]</p>
+        <div class="cl-settings-stacked-radios">
+            <label><input type="checkbox" checked="@IsOn" disabled="@(isBusy || !CanAgree)" data-cl-command="settings.notices" @onchange="ToggleNoticesAsync" /><span>@Text["Notices.take"]</span></label>
+            <label><input type="checkbox" checked="@showsDetails" disabled="@(isBusy || !CanAgree)" data-cl-command="settings.noticeDetails" @onchange="ToggleDetailsAsync" /><span>@Text["Notices.details"]</span></label>
+        </div>
+        @if (IsOn)
+        {
+            <p><button type="button" disabled="@isBusy" data-cl-command="settings.noticeTest" @onclick="TryAsync">@Text["Notices.test"]</button></p>
+        }
+        @if (Note is { } note)
+        {
+            <p class="cl-settings-note" role="status">@Text[note]</p>
+        }
     }
 </section>

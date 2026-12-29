@@ -980,6 +980,8 @@ Not built: key servers that hold the keys of everybody.
 - An in-application toast for a message newly delivered to the Inbox while the application is open. It shows sender, subject and one line of preview with the actions Mark as read and Delete; a click opens the message. Life time and stacking follow `ui-01` 11.4; more than three are summarised as "N new messages". Only messages the server marks as new mail (`newMailIds`) raise a toast, so none appears for mail that arrives through the first synchronisation, back-fill or a move; none is shown either when the message is visible at the top of the current list.
 - Both notifications can be switched off in `ui-04` 6.1.
 - after R1: a browser notification with the same content while the tab is hidden, after the user switched it on in `ui-04` and granted the browser permission. **Today** both are built. The toast (`MailNotices`) stays for ten seconds in which somebody could read it: the time stands still for the pointer, the focus and a hidden tab. A click opens the message in its folder. Whoever looks at the beginning of the inbox gets none.
+- **While no tab is open (today).** Under Settings, Notifications, "While cowlook is closed", somebody lets this browser be told about new mail and due reminders (Web Push; `architecture/10-security.md`, 7.4). A click opens the message, in a tab that is there or in a new one (`/mail?open=<id>`). More than three messages at once are one notice. "Show sender and subject" can be switched off for a locked screen. The switches "Show a notice when new mail arrives" and "Show reminders in a window" count here as well. It ends with the session, comes back after the next sign-in in the same browser, and is not offered on a computer somebody has called shared. "Send an example" shows whether the device lets notices through.
+- **An application of its own (today).** A browser can install cowlook (`manifest.webmanifest`): it has an icon with the number of unread messages, a window without the browser around it, entries for a new message, the calendar and the tasks, and is among the goals when another application shares a text or a page. On an iPhone notices need that. Nothing works offline.
 - Sounds are later and never use the reference's sound files. A notification pane is later.
 
 ### 10.2 Window title
@@ -1203,7 +1205,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Live arrival of new mail in list and counts | new | R1.0 | must | 8.13 |
 | Unread count in the window title | new | R1.0 | must | 10.2 |
 | New-mail toast | after R1 | R1.0 | must | 10.1 |
-| Browser notification | after R1 | after R1 | later | 10.1 |
+| Browser notification, also while no tab is open; installing as an application | after R1 | **today** | later | 10.1 |
 | Notification sound, tab icon badge | - | after R1 | later | |
 | Automatic-reply and forwarding banners | new | after R1 | later | 10.4 |
 | Banner "Your rules are not running" | new | R1.1 | must | 10.4, D-72 |

@@ -12,6 +12,10 @@ internal sealed class ChangeHub
     private const int Capacity = 256;
 
     private readonly ConcurrentDictionary<PrincipalId, ConcurrentDictionary<Guid, Channel<ChangeNotice>>> _streams = new();
+    private readonly Channel<(PrincipalId, IReadOnlyList<Guid>)> _newMail = Channel.CreateBounded<(PrincipalId, IReadOnlyList<Guid>)>(new BoundedChannelOptions(4 * Capacity) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
+
+    /// <summary>New mail of everybody, also of those who have no stream. There is one reader.</summary>
+    public ChannelReader<(PrincipalId Principal, IReadOnlyList<Guid> Messages)> NewMail => _newMail.Reader;
 
     public ChannelReader<ChangeNotice> Subscribe(PrincipalId principal, CancellationToken untilCancelled)
     {
@@ -28,6 +32,11 @@ internal sealed class ChangeHub
 
     public void Publish(PrincipalId principal, ChangeNotice notice)
     {
+        if (notice.Change?.NewMailIds is { Count: > 0 } arrived)
+        {
+            _newMail.Writer.TryWrite((principal, arrived));
+        }
+
         if (_streams.TryGetValue(principal, out var streams))
         {
             foreach (var channel in streams.Values)

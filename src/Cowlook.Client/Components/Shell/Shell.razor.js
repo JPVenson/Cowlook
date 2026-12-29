@@ -9,6 +9,14 @@ export function showUnread(count, product) {
             ? "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#1262b0"/><path d="M6 11h20v13H6zl10 8 10-8" fill="none" stroke="#fff" stroke-width="2"/><circle cx="25" cy="8" r="7" fill="#e2364c"/></svg>`)
             : plainIcon;
     }
+
+    // On the icon of the installed application. Browsers that have none of that say so with an error.
+    (count > 0 ? navigator.setAppBadge?.(count) : navigator.clearAppBadge?.())?.catch(() => {});
+}
+
+/** Somebody has clicked a notice that came without a tab, and this one is there after all. */
+export function followNotices(callback) {
+    navigator.serviceWorker?.addEventListener("message", event => event.data?.url && callback.invokeMethodAsync("OpenNoticeAsync", event.data.url));
 }
 
 /** Whether the agenda has a place of its own. The style sheet has the same number. */
@@ -25,8 +33,15 @@ export async function askPermission() {
     return "Notification" in window ? await Notification.requestPermission() : "unsupported";
 }
 
-export function notify(title, body, id, callback) {
+export async function notify(title, body, id, callback) {
     if (!("Notification" in window) || Notification.permission !== "granted") {
+        return;
+    }
+
+    // Where notices come without a tab as well, the same one must not be shown twice. Android knows no other kind.
+    const worker = await navigator.serviceWorker?.getRegistration();
+    if (worker?.active) {
+        await worker.showNotification(title, { body, tag: id, icon: "/icon-192.png", badge: "/badge.png", data: { kind: "mail", url: `/mail?open=${id}` } });
         return;
     }
 

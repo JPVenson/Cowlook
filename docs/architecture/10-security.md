@@ -635,6 +635,17 @@ public sealed record OutboundResult(
 
 The limits are constants. Network-level egress control is the second layer (10.2). Tests cover denied addresses, forms and redirects (SEC-4); a resolver that changes its answer was not tried.
 
+### 7.4 Notices through push services (today)
+
+A browser that wants to be told about news while no tab is open names an address at the push service of its maker (Web Push, RFC 8030). A person could name any other address, so:
+
+1. Only the services of Chrome, Firefox, Safari and Edge are spoken to, over `https` on port 443, through `OutboundGuard`, without following redirects (`PushClient.IsKnown`).
+2. Every notice is encrypted for the one browser (RFC 8291). The service sees when something was sent, how long it is and to which browser, but not what. Whoever does not even want that does not switch it on, and the operator can switch it off for everybody with `Notifications:Push`.
+3. cowlook proves who it is with a key of its own (RFC 8292). It is made at the first use and lies in `keys/push.key`, encrypted with the key ring. When it is lost, browsers agree anew the next time somebody opens cowlook.
+4. A notice has a sender and a subject at most, never text of a message. "Show sender and subject" takes them out too.
+5. The entry belongs to the session: signing out, "sign out everywhere", the operator's `session end` and both time limits end it. It is not offered on a shared computer. The browser keeps whose wish it was, so that nobody else who signs in there gets notices.
+6. The script in the browser (`notices.js`) stores nothing and answers no requests, so no page and no message comes from it.
+
 ## 8. Credential custody (D-48)
 
 `03` defines sign-in, sessions, the life cycle of app passwords, the split-key scheme and every data-protection purpose; `00-core`, section 3 defines the broker. This section states what an attacker gains and the rules that protect the secrets.

@@ -678,6 +678,87 @@ async function checkColour(page, screenshot) {
 
 // First what cowlook knows, then what the mail server finds in the texts. A broken answer can be repeated.
 // A search in a folder and what is below it, with its words marked, and a folder as one file.
+/** Installed like an application, and told about news while no tab is open. Only Chromium lets a test play the push service. */
+async function checkNotices(page, engine, screenshot) {
+    const manifest = await page.evaluate(async () => (await fetch(document.querySelector("link[rel=manifest]").href)).json());
+    assert.equal(manifest.display, "standalone");
+    for (const icon of [...manifest.icons.map(icon => icon.src), "/apple-touch-icon.png", "/badge.png"]) assert.equal((await page.request.get(new URL(icon, base).href)).status(), 200, icon);
+
+    // What another application on the phone shares arrives as a message that is begun.
+    await page.goto(new URL("mail/compose/new?title=Ferry%20times&text=From%20Monday&url=https%3A%2F%2Fexample.org%2Fferry", base).href);
+    await page.waitForURL(/\/mail\/compose\/[0-9a-f-]{36}$/);
+    assert.equal(await page.inputValue("#cl-subject"), "Ferry times");
+    await page.frameLocator(".cl-editor-frame").locator("body").getByText("https://example.org/ferry").waitFor();
+    await command(page, "compose.discard").click();
+    await page.waitForURL(url => !url.pathname.startsWith("/mail/compose/"));
+    await row(page, "Harbour project").waitFor();
+    assert.equal(await page.locator(".cl-compose").count(), 0, "one link has begun two messages");
+    if (engine !== "chromium") {
+        await openSettings(page, "general", "notifications");
+        await page.getByText("While cowlook is closed").waitFor();
+        await screenshot("notices");
+        await page.keyboard.press("Escape");
+        return;
+    }
+
+    await page.context().grantPermissions(["notifications"]);
+    let kept = null;
+    const answer = state => ({contentType: "application/json", body: JSON.stringify({state, key: "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8", showsDetails: kept?.showsDetails ?? true})});
+    await page.route("**/api/v1/session/notices", route => {
+        const method = route.request().method();
+        kept = method === "PUT" ? route.request().postDataJSON() : method === "DELETE" ? null : kept;
+        return method === "DELETE" ? route.fulfill({status: 204}) : route.fulfill(answer(kept ? "on" : "off"));
+    });
+    await page.route("**/api/v1/session/notices/actions/test", route => route.fulfill({contentType: "application/json", body: '{"isTaken":true}'}));
+    const play = () => {
+        let agreed = null;
+        const bytes = length => new Uint8Array(length).fill(7).buffer;
+        PushManager.prototype.getSubscription = async () => agreed;
+        PushManager.prototype.subscribe = async options => agreed = {endpoint: "https://fcm.googleapis.com/fcm/send/journey", options: {applicationServerKey: Uint8Array.from(atob(options.applicationServerKey.replaceAll("-", "+").replaceAll("_", "/")), sign => sign.charCodeAt(0)).buffer},
+            getKey: name => bytes(name === "auth" ? 16 : 65), unsubscribe: async () => !!(agreed = null) || true};
+    };
+    await page.addInitScript(play);
+    await page.evaluate(play);
+    await openSettings(page, "general", "notifications");
+    await command(page, "settings.notices").check();
+    await command(page, "settings.noticeTest").waitFor();
+    assert.deepEqual([kept.endpoint, kept.secret.length, kept.language, kept.showsDetails], ["https://fcm.googleapis.com/fcm/send/journey", 22, "en", true]);
+    await command(page, "settings.noticeDetails").uncheck();
+    for (let attempt = 0; attempt < 40 && kept.showsDetails; attempt++) await page.waitForTimeout(100);
+    assert.equal(kept.showsDetails, false);
+    await command(page, "settings.noticeTest").click();
+    await page.getByText("The example is on its way.").waitFor();
+    await screenshot("notices");
+    await page.keyboard.press("Escape");
+
+    // The script itself, as the browser wakes it.
+    const session = await page.context().newCDPSession(page);
+    let registrationId = null;
+    session.on("ServiceWorker.workerRegistrationUpdated", event => registrationId = event.registrations.at(-1)?.registrationId ?? registrationId);
+    await session.send("ServiceWorker.enable");
+    for (let attempt = 0; attempt < 40 && !registrationId; attempt++) await page.waitForTimeout(100);
+    const push = notice => session.send("ServiceWorker.deliverPushMessage", {origin: new URL(base).origin, registrationId, data: JSON.stringify(notice)});
+    const shown = () => page.evaluate(async () => (await (await navigator.serviceWorker.getRegistration()).getNotifications()).map(notice => [notice.tag, notice.title, notice.body, notice.data.url]));
+    await push({kind: "test", id: "test", title: "It works", body: "Like this", url: "/mail"});
+    for (let attempt = 0; attempt < 40 && (await shown()).length === 0; attempt++) await page.waitForTimeout(100);
+    assert.deepEqual(await shown(), [["test", "It works", "Like this", "/mail"]]);
+    await session.detach();
+
+    // A click on a notice opens the message, in this tab or in a new one.
+    const inbox = (await call(page, "GET", "folders")).items.find(folder => folder.role === "inbox");
+    const [{message}] = (await call(page, "POST", "messages/query", {scope: {folderIds: [inbox.id]}, filter: {subject: "coast"}})).items;
+    await page.goto(new URL(`mail?open=${message.id}`, base).href);
+    await page.locator(".cl-reading-pane, .cl-card").getByText("This week on the coast").first().waitFor();
+    assert.equal(new URL(page.url()).search, "");
+    await openSettings(page, "general", "notifications");
+    await command(page, "settings.notices").uncheck();
+    await command(page, "settings.noticeTest").waitFor({state: "detached"});
+    assert.equal(kept, null);
+    await page.keyboard.press("Escape");
+    await page.unroute("**/api/v1/session/notices");
+    await page.unroute("**/api/v1/session/notices/actions/test");
+}
+
 async function checkSearchPlaces(page, screenshot) {
     const folders = (await call(page, "GET", "folders")).items, inbox = folders.find(folder => folder.role === "inbox" && !folder.isShared), stamp = Date.now();
     const parent = await call(page, "POST", "folders", {accountId: inbox.accountId, parentId: null, name: `Cabinet ${stamp}`});
@@ -2301,7 +2382,8 @@ async function checkAppearance(page, screenshot) {
 }
 
 async function run(engine) {
-    const browser = await playwright[engine].launch();
+    // The full browser instead of the one that only draws pages: that refuses every notice.
+    const browser = await playwright[engine].launch(engine === "chromium" ? {channel: "chromium"} : {});
     const page = await browser.newPage({viewport: {width: 1440, height: 920}, locale: "en-GB"});
     page.setDefaultTimeout(12000);
     const errors = [];
@@ -2336,7 +2418,7 @@ async function run(engine) {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
-            flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),
+            flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)
         };

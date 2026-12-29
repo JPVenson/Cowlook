@@ -42,6 +42,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IRuleVersionRepository, RuleVersionRepository>();
         services.AddScoped<ISettingsRepository, SettingsRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
+        services.AddScoped<IPushTargetRepository, PushTargetRepository>();
         services.AddScoped<IPendingAuthorizationRepository, PendingAuthorizationRepository>();
         services.AddScoped<IAppPasswordRepository, AppPasswordRepository>();
         services.AddScoped<IAccountCredentialRepository, AccountCredentialRepository>();

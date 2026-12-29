@@ -25,6 +25,8 @@ public sealed class SessionService : ISessionService
     public string MailboxAddress { get; private set; } = "";
     public AccountLinks Links { get; private set; } = new();
     public UiInfo Ui { get; private set; } = new(Cultures: ["en"]);
+    public Guid? PersonId => _session.PrincipalId;
+
     public bool IsReady { get; private set; }
     public bool HasLoadError { get; private set; }
     public bool HasSignOutError { get; private set; }

@@ -41,6 +41,7 @@ public sealed partial class Shell : IAsyncDisposable
     [Inject] private ICategoryService Categories { get; set; } = default!;
     [Inject] private IPhotoService Photos { get; set; } = default!;
     [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private BrowserNotices Notices { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
 
@@ -78,6 +79,20 @@ public sealed partial class Shell : IAsyncDisposable
         Navigation.NavigateTo("mail");
     }
 
+    /// <summary>The same for one that came while no tab was open, or for the address it has opened.</summary>
+    [JSInvokable]
+    public Task OpenNoticeAsync(string url)
+    {
+        const string message = "/mail?open=";
+        if (url.StartsWith(message, StringComparison.Ordinal))
+        {
+            return Guid.TryParse(url[message.Length..], out var id) ? OpenNotifiedAsync(id) : Task.CompletedTask;
+        }
+
+        Navigation.NavigateTo(url.TrimStart('/'));
+        return Task.CompletedTask;
+    }
+
     /// <summary>Asks the servers for news at once.</summary>
     [JSInvokable]
     public Task SynchroniseAsync() => Task.WhenAll(Mail.SynchroniseAsync(), context.Synchronise?.Invoke() ?? Task.CompletedTask);
@@ -106,6 +121,7 @@ public sealed partial class Shell : IAsyncDisposable
         {
             watchesKeys = true;
             await Module.RunAsync("watchKeys", workspace, Reference);
+            await Module.RunAsync("followNotices", Reference);
             await using var files = new ScriptModule(Script, FileDrop.ScriptPath);
             await files.RunAsync("guard");
         }
@@ -125,7 +141,22 @@ public sealed partial class Shell : IAsyncDisposable
             _ = Photos.LoadAsync();
             showsAgenda = Settings.ShowsAgenda && await HasRoomForAgendaAsync();
             TakeLinkResult();
+            await TakeNoticeAsync();
+            _ = Notices.RenewAsync(Session.PersonId!.Value, Text.Language);
         }
+    }
+
+    /// <summary>A click on a notice has opened this tab.</summary>
+    private Task TakeNoticeAsync()
+    {
+        var address = Navigation.ToAbsoluteUri(Navigation.Uri);
+        if (!address.Query.StartsWith("?open=", StringComparison.Ordinal))
+        {
+            return Task.CompletedTask;
+        }
+
+        Navigation.NavigateTo("mail", replace: true);
+        return OpenNoticeAsync(address.PathAndQuery);
     }
 
     /// <summary>Somebody comes back from a provider that was asked for a mailbox. The settings say what came of it, and the address forgets it.</summary>

@@ -243,4 +243,15 @@
   <data name="Highlights.purple" xml:space="preserve"><value>Lila</value></data>
   <data name="Highlights.magenta" xml:space="preserve"><value>Magenta</value></data>
   <data name="Highlights.brown" xml:space="preserve"><value>Braun</value></data>
+  <data name="Notices.title" xml:space="preserve"><value>Während cowlook geschlossen ist</value></data>
+  <data name="Notices.lede" xml:space="preserve"><value>Neue Mails und Erinnerungen erreichen Sie auf Wunsch auch, wenn kein Tab offen ist. Sie kommen über den Benachrichtigungsdienst des Browserherstellers, verschlüsselt, sodass er sie nicht lesen kann.</value></data>
+  <data name="Notices.take" xml:space="preserve"><value>Auf diesem Gerät über neue Mails und Erinnerungen informieren</value></data>
+  <data name="Notices.details" xml:space="preserve"><value>Absender und Betreff zeigen, auch auf dem Sperrbildschirm</value></data>
+  <data name="Notices.test" xml:space="preserve"><value>Beispiel senden</value></data>
+  <data name="Notices.sent" xml:space="preserve"><value>Das Beispiel ist unterwegs. Falls nichts erscheint, sehen Sie in den Benachrichtigungseinstellungen dieses Geräts nach.</value></data>
+  <data name="Notices.notSent" xml:space="preserve"><value>Der Benachrichtigungsdienst des Browsers ist nicht erreichbar. Versuchen Sie es später noch einmal.</value></data>
+  <data name="Notices.failed" xml:space="preserve"><value>Das hat nicht funktioniert. Der Browser erlaubt es nicht, oder sein Benachrichtigungsdienst ist nicht erreichbar.</value></data>
+  <data name="Notices.shared" xml:space="preserve"><value>Sie haben bei der Anmeldung angegeben, dass dies ein gemeinsam genutzter Computer ist. Andere würden Ihre Mitteilungen hier sehen.</value></data>
+  <data name="Notices.homeScreen" xml:space="preserve"><value>Auf diesem Gerät muss cowlook zuerst auf den Home-Bildschirm: Wählen Sie „Teilen“ und dann „Zum Home-Bildschirm“, und öffnen Sie es von dort.</value></data>
+  <data name="Notices.unsupported" xml:space="preserve"><value>Dieser Browser kann das nicht.</value></data>
 </root>

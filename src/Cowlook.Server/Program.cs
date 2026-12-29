@@ -111,6 +111,7 @@ app.UseAntiforgery();
 
 // For a watcher outside. What is wrong is in the log and in the answer to the operator's command.
 app.MapGet("/status", (StatusMonitor monitor) => Results.Text(monitor.State));
+app.MapGet("/" + WebManifest.Path, (UiOptions ui) => WebManifest.Create(ui));
 app.MapStaticAssets();
 app.MapControllers();
 if (app.Environment.IsDevelopment())

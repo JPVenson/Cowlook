@@ -405,6 +405,8 @@ Columns: method, path relative to `api/v1`, purpose, class (3.3), release.
 | GET | `sessions` | The sessions of the principal (created, last seen, client, `isCurrent`). | read | R2 |
 | DELETE | `sessions/{sessionId}` | Revokes a session. | simple | R2 |
 | POST | `sessions/actions/end-all` | Sign out everywhere; `pendingSends` and `confirm` as above. | simple | R1.0 |
+| GET, PUT, DELETE | `session/notices` | **Today**: whether this browser is told about news while no tab is open. `GET` answers with `state` (`on`, `off`, `sharedComputer`, `unavailable`) and the public key of the server, `PUT` takes address, key and secret the browser got from its push service, zone, language and `showsDetails`. | simple | after R1 |
+| POST | `session/notices/actions/test` | Sends an example to this browser; `isTaken` says whether the push service has taken it. | simple | after R1 |
 | POST | `diagnostics/client-errors` | Unhandled errors and performance marks (build, route, exception type, stack hash; never content). Also accepted without a session. | simple | R1.0 |
 
 **Session.** `id`, `principal` (`id`, `name`, `displayName`), `authenticator` (`mailcowOAuth`, `mailcowSession`, `passThroughForm`, `openIdConnect`), `createdAt`, `expiresAt` (absolute limit), `revalidateSeconds` (how often the client calls `GET session`: 45 with the bridge, otherwise 300), `server` (`build`, `time`) and:

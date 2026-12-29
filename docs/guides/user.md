@@ -55,7 +55,7 @@ They are the same calendars and tasks as on your phone and in SOGo.
 - **Print…** is in the menu of the options. It prints what you see: a month as a table, everything else as a list of days.
 - **Answer an invitation** in the message itself. It shows what else you have at that time.
 - **Suggest another time** for a meeting you are invited to, in the message or in the calendar. cowlook writes a message to the organiser for you; you can add to it and then send it. If somebody suggests a time for your own meeting, "Take this time" in their message moves it, and everybody is told.
-- **Reminders** appear while cowlook is open in a tab. For the rest of the time use your phone, or choose a reminder **By e-mail** in the form of the event.
+- **Reminders** appear while cowlook is open in a tab. For the rest of the time let this device tell you (below), use your phone, or choose a reminder **By e-mail** in the form of the event.
 - **To do** has a list for today, **My Day**, which is empty again every morning, and shows your flagged messages beside the tasks.
 
 ## Work together
@@ -88,6 +88,10 @@ To bring contacts from another phone or program, save them there as a `.vcf` fil
 ## Make it yours
 
 **Settings > General > Appearance** has light and dark, and the button at the right above your mail changes the size of the rows and where a message opens. Everything you set goes with you to every browser.
+
+**Be told while cowlook is closed.** Under **Settings > General > Notifications** switch on **Tell me on this device about new mail and reminders**. Your browser asks whether you agree. **Send an example** shows whether it works. If others can see your screen, switch off **Show sender and subject**. On an iPhone or iPad add cowlook to the home screen first: **Share**, then **Add to Home Screen**.
+
+**Use it like an application.** Chrome and Edge offer to install cowlook in the address bar, phones have **Add to home screen** in the menu of the browser. It then has an icon of its own, with the number of unread messages where the device can show it.
 
 Press **?** for all keyboard shortcuts.
 

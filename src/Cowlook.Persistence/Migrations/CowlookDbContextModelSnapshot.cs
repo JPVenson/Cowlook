@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229121835_AddAccountAuthorization";
+    public override string LastMigrationId => "20261229222410_AddPushTargets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1585,6 +1585,52 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("principal", "core");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.PushTargetEntity", b =>
+            {
+                b.Property<Guid>("SessionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("session_id");
+
+                b.Property<string>("Endpoint")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("endpoint");
+
+                b.Property<byte[]>("Key")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("key");
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("language");
+
+                b.Property<Guid>("PrincipalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("principal_id");
+
+                b.Property<byte[]>("Secret")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("secret");
+
+                b.Property<bool>("ShowsDetails")
+                    .HasColumnType("boolean")
+                    .HasColumnName("shows_details");
+
+                b.Property<string>("Zone")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("zone");
+
+                b.HasKey("SessionId");
+
+                b.HasIndex("PrincipalId");
+
+                b.ToTable("push_target", "auth");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.ReminderStateEntity", b =>
             {
                 b.Property<Guid>("AccountId")
@@ -2342,6 +2388,17 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("PrincipalId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.PushTargetEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.SessionEntity", "Session")
+                    .WithMany()
+                    .HasForeignKey("SessionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Session");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.ReminderStateEntity", b =>

@@ -824,7 +824,7 @@ SOGo raises no pop-up reminders for other clients, so cowlook does. The server c
 
 1. The client loads the reminder list at start and whenever the event stream says that reminders changed. A timer fires at the next trigger time.
 2. When a reminder becomes due the window opens without taking the focus, and a polite live region announces title and start time.
-3. The setting `notifications.calendar.style` switches the window off. Desktop notifications are after R1, sound is later.
+3. The setting `notifications.calendar.style` switches the window off. **Today** due reminders also reach a browser without a tab, if somebody wants that (`ui-02`, 10.1); every reminder comes there once, and the window shows it as soon as cowlook is opened. Sound is later.
 4. Snooze and dismiss are stored on the server, so they apply in every tab and browser and survive a reload. Phones keep their own state. For Graph accounts they map to the back end's own actions (R3).
 5. Closing the window does not dismiss anything. The number of due reminders is shown on the Calendar item of the rail and on `calendar.reminders.show`, which opens the window again.
 6. The window is a non-modal `role="dialog"` named "Reminders". It is part of the region cycle while open; Escape closes it.

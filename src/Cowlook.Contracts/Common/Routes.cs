@@ -9,6 +9,10 @@ public static class Routes
     public const string SignOut = "session/sign-out";
     public const string EndAllSessions = "sessions/actions/end-all";
     public const string Bootstrap = "bootstrap";
+
+    /// <summary>Whether this browser is told about news while no tab is open.</summary>
+    public const string Notices = "session/notices";
+    public const string NoticesTest = "session/notices/actions/test";
     public const string Accounts = "accounts";
     public const string AccountStorage = "storage";
     public const string AccountSync = "actions/sync";

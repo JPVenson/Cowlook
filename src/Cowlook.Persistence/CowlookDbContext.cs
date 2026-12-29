@@ -17,6 +17,7 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
     public DbSet<ContainerEntity> Containers => Set<ContainerEntity>();
     public DbSet<FolderEntity> Folders => Set<FolderEntity>();
     public DbSet<SessionEntity> Sessions => Set<SessionEntity>();
+    public DbSet<PushTargetEntity> PushTargets => Set<PushTargetEntity>();
 
     public DbSet<MessageEntity> Messages => Set<MessageEntity>();
     public DbSet<MessageDetailEntity> MessageDetails => Set<MessageDetailEntity>();
@@ -67,6 +68,7 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
         modelBuilder.Entity<UserSettingsEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
         modelBuilder.Entity<TrustedSenderEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
         modelBuilder.Entity<SessionEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
+        modelBuilder.Entity<PushTargetEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
         modelBuilder.Entity<KeyEntity>().HasQueryFilter(row => row.PrincipalId == Owner);
 
         // Tables of an account reach their owner through the account, whose own filter applies there as well.

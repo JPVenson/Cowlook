@@ -23,6 +23,9 @@ internal interface IGroupwareEngine
 
     GroupwareActivity GetActivity(AccountId accountId);
 
+    /// <summary>Compares the calendars of somebody who is not here once.</summary>
+    void Visit(PrincipalScope scope);
+
     /// <summary>Somebody who is here has got another account, or a new password for one.</summary>
     void NoteAccount(PrincipalScope scope);
 }

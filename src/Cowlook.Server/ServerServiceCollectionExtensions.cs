@@ -27,6 +27,7 @@ using Cowlook.Server.Services.Keys;
 using Cowlook.Server.Services.Mail;
 using Cowlook.Server.Services.Operations;
 using Cowlook.Server.Services.Rules;
+using Cowlook.Server.Services.Notices;
 using Cowlook.Server.Services.Sync;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HostFiltering;
@@ -184,6 +185,14 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton(new KeyDirectoryClient(OwnHosts(options, backEnd), options.Content.AdditionalDeniedNetworks));
         services.AddScoped<IRemoteImageService, RemoteImageService>();
         services.AddScoped<IEventStreamService, EventStreamService>();
+        services.AddSingleton(options.Notifications);
+        services.AddSingleton(options.KeyRing);
+        services.AddSingleton<PushKey>();
+        services.AddSingleton(provider => new PushClient(provider.GetRequiredService<PushKey>(), options.Content.AdditionalDeniedNetworks));
+        services.AddScoped<NoticeSender>();
+        services.AddScoped<INoticeService, NoticeService>();
+        services.AddSingleton<NoticeWorker>();
+        services.AddHostedService(provider => provider.GetRequiredService<NoticeWorker>());
         services.AddMemoryCache();
 
         services.AddScoped<IAccountLinkService, AccountLinkService>();
