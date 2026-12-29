@@ -48,8 +48,10 @@ public sealed class OutlookTests(CowlookServer server)
         await EventuallyAsync(async () => await ReadSubjectsAsync(browser, account.Id, "sent") is ["From here"]);
         Assert.Equal(1, await server.Mail.CountAsync(_other, "Sent"));
 
-        // One consent, one token, whatever was done with it. Nothing of it is readable in the store.
-        Assert.Equal(["authorization_code", "refresh_token"], server.Identity.Given.Where(given => given.Address == _other).Select(given => given.Grant));
+        // One consent and one token for each service, whatever was done with it. Nothing of it is readable in the store.
+        var given = server.Identity.Given.Where(given => given.Address == _other).ToArray();
+        Assert.Equal(("authorization_code", 1, 1), (given[0].Grant, given.Count(item => item.Grant == "refresh_token" && item.Scope.Contains("SMTP.Send", StringComparison.Ordinal)),
+            given.Count(item => item.Scope.Contains("Calendars.ReadWrite", StringComparison.Ordinal))));
         var secrets = await server.Services.InScopeAsync(user.Scope, services => services.GetRequiredService<CowlookDbContext>().AccountCredentials.Select(row => row.ProtectedSecret).ToListAsync(_token));
         Assert.DoesNotContain("refresh-", System.Text.Encoding.Latin1.GetString(Assert.Single(secrets)), StringComparison.Ordinal);
     }

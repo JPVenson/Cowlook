@@ -90,7 +90,7 @@ internal sealed partial class GroupwareEngine(
             services.ServiceProvider.GetRequiredService<DataScope>().Bind(scope);
             foreach (var account in await services.ServiceProvider.GetRequiredService<IAccountRepository>().ListAsync(scope, CancellationToken.None))
             {
-                if (servers.Find(account.BackEndId)?.Dav is not null)
+                if (servers.Find(account.BackEndId)?.HasCalendars == true)
                 {
                     _actors.GetOrStart(account.Scope);
                 }

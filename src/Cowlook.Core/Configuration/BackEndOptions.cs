@@ -31,6 +31,12 @@ public sealed record BackEndOptions(
     /// <summary>The server puts everything it sends into the folder for sent mail by itself, so a second copy would be one too many.</summary>
     public bool SavesSentCopies { get; init; }
 
+    /// <summary>Calendars at Microsoft Graph. Null everywhere else, and if the operator wants mail only.</summary>
+    public Uri? Graph { get; init; }
+
+    /// <summary>Accounts of this server have calendars here.</summary>
+    public bool HasCalendars => Dav is not null || Graph is not null;
+
     /// <summary>
     /// Calendars, tasks and address books. Without a word about it, those of the SOGo that comes with mailcow. Null for a server of added
     /// accounts that has mail only.

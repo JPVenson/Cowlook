@@ -29,8 +29,18 @@ internal sealed partial class GroupwareCredentialSource(AccountScope scope, stri
     public async ValueTask ReportRejectedAsync(GroupwareCredential used, CancellationToken cancellationToken)
     {
         await using var services = Open();
-        if (backEndId != services.ServiceProvider.GetRequiredService<MailServers>().Own.Id
-            || await FindAsync(services.ServiceProvider, cancellationToken) is not { } credential || credential.Password != used.Password)
+        if (await FindAsync(services.ServiceProvider, cancellationToken) is not { } credential || credential.Password != used.Password)
+        {
+            return;
+        }
+
+        if (credential.IsToken)
+        {
+            await services.ServiceProvider.GetRequiredService<AccountTokens>().DiscardAsync(scope.AccountId, credential, cancellationToken);
+            return;
+        }
+
+        if (backEndId != services.ServiceProvider.GetRequiredService<MailServers>().Own.Id)
         {
             return;
         }

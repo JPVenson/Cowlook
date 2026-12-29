@@ -33,7 +33,7 @@ internal sealed class AccountLinkService(
     private static readonly TimeSpan LongestCheck = TimeSpan.FromSeconds(25);
 
     public IReadOnlyList<LinkableServer> ListServers() =>
-        [.. servers.Linkable.Select(server => new LinkableServer(server.Id, server.DisplayName, server.Filters.Endpoint is not null, server.Dav is not null, server.OAuth is null ? "password" : "redirect"))];
+        [.. servers.Linkable.Select(server => new LinkableServer(server.Id, server.DisplayName, server.Filters.Endpoint is not null, server.HasCalendars, server.OAuth is null ? "password" : "redirect"))];
 
     public async Task LinkAsync(PrincipalScope scope, AccountLinkRequest request, CancellationToken cancellationToken)
     {

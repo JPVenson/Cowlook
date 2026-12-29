@@ -178,4 +178,6 @@
   <data name="Accounts.problem.consent" xml:space="preserve"><value>Sie haben nicht allem zugestimmt, was cowlook braucht. Es wurde nichts hinzugefügt.</value></data>
   <data name="Accounts.problem.closed" xml:space="preserve"><value>Der Anbieter kennt Sie, lässt aber keine Programme in das Postfach. Schalten Sie dort in den Einstellungen IMAP ein (E-Mail &gt; Weiterleitung und IMAP), warten Sie einige Minuten und versuchen Sie es erneut.</value></data>
   <data name="Accounts.problem.other" xml:space="preserve"><value>Sie haben sich mit einem anderen Postfach angemeldet als dem, das es brauchte. Es wurde nichts geändert.</value></data>
+  <data name="Accounts.brings.calendars" xml:space="preserve"><value>Ihre Kalender kommen mit diesem Postfach mit. Aufgabenlisten und Kontakte bleiben dort.</value></data>
+  <data name="Accounts.redirect.calendars" xml:space="preserve"><value>Sie melden sich in diesem Fenster bei {0} an und stimmen zu, dass cowlook dort Ihre E-Mail lesen und senden und Ihre Kalender benutzen darf. Ihr Passwort bleibt bei {0}.</value></data>
 </root>

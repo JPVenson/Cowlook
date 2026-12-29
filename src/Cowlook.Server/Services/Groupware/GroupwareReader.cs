@@ -59,12 +59,13 @@ internal sealed class GroupwareReader(
     }
 
     /// <summary>Reads the list of calendars and stores it if it has changed.</summary>
+    /// <param name="made">A calendar somebody has just created, by its key. It gets the id its client chose, even if its server names it otherwise.</param>
     public async Task<(IReadOnlyList<CalendarDto> Calendars, IReadOnlyDictionary<string, string?> Markers)> ListCalendarsAsync(
-        ICalendarProvider provider, GroupwareAccountDto info, CancellationToken cancellationToken)
+        ICalendarProvider provider, GroupwareAccountDto info, CancellationToken cancellationToken, (string Key, CalendarId Id)? made = null)
     {
         for (var attempt = 0; attempt < ListAttempts; attempt++)
         {
-            if (await TryListCalendarsAsync(provider, info, cancellationToken) is { } result)
+            if (await TryListCalendarsAsync(provider, info, made, cancellationToken) is { } result)
             {
                 return result;
             }
@@ -75,7 +76,7 @@ internal sealed class GroupwareReader(
 
     /// <returns>Null if a calendar was created, changed or deleted while the server was asked.</returns>
     private async Task<(IReadOnlyList<CalendarDto> Calendars, IReadOnlyDictionary<string, string?> Markers)?> TryListCalendarsAsync(
-        ICalendarProvider provider, GroupwareAccountDto info, CancellationToken cancellationToken)
+        ICalendarProvider provider, GroupwareAccountDto info, (string Key, CalendarId Id)? made, CancellationToken cancellationToken)
     {
         var position = await InScopeAsync(services => services.GetRequiredService<GroupwareStore>().GetListPositionAsync(account, StateTypes.Calendar, cancellationToken));
         var remote = await provider.ListCalendarsAsync(cancellationToken);
@@ -96,9 +97,15 @@ internal sealed class GroupwareReader(
             var known = await repository.ListAsync(_principal, cancellationToken);
             if (!known.Select(calendar => calendar.Listed).ToHashSet().SetEquals(listed))
             {
+                var ids = FindIds(listed.Select(calendar => calendar.RemoteKey), id => new CalendarId(id));
+                if (made is { } added)
+                {
+                    ids[added.Key] = added.Id;
+                }
+
                 var isStored = await services.GetRequiredService<GroupwareStore>().TryReplaceListAsync(account, StateTypes.Calendar, position, async () =>
                 {
-                    await repository.ReplaceAllAsync(account, listed, FindIds(listed.Select(calendar => calendar.RemoteKey), id => new CalendarId(id)), SuggestPreferences(listed, [.. known, .. others.Items]), clock.GetUtcNow(), cancellationToken);
+                    await repository.ReplaceAllAsync(account, listed, ids, SuggestPreferences(listed, [.. known, .. others.Items]), clock.GetUtcNow(), cancellationToken);
                     await FollowAsync(repository, known, others, cancellationToken);
                 }, cancellationToken);
                 if (!isStored)

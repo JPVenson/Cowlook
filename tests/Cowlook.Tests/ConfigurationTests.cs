@@ -320,6 +320,12 @@ public sealed class ConfigurationTests : IDisposable
         Assert.Equal((new EndpointOptions("outlook.office365.com", 993) { ServerName = "outlook.office365.com" }, new EndpointOptions("smtp-mail.outlook.com", 587) { ServerName = "smtp-mail.outlook.com", Security = TransportSecurity.StartTls }),
             (server.Imap.Endpoint, server.Smtp));
         Assert.Equal((new Uri("https://login.microsoftonline.com/consumers/oauth2/v2.0/"), "3f9a"), (server.OAuth!.Authority, server.OAuth.ClientId));
+        Assert.Equal((new Uri("https://graph.microsoft.com/v1.0/"), "https://graph.microsoft.com/Calendars.ReadWrite", true), (server.Graph, server.OAuth.CalendarScope, server.HasCalendars));
+
+        // Whoever wants mail only does not ask people for their calendars.
+        Assert.True(_check.Run(out options, Merge("""{"BackEnds":{"outlook":{"Type":"outlook","OAuth2":{"ClientId":"3f9a","ClientSecretFile":"/etc/hostname"},"Graph":{"Calendars":false}}}}""")), _check.Output);
+        Assert.Equal((null, null, false), (options.LinkableServers[0].Graph, options.LinkableServers[0].OAuth!.CalendarScope, options.LinkableServers[0].HasCalendars));
+        Assert.True(_check.Run(out options, Merge("""{"BackEnds":{"outlook":{"Type":"outlook","OAuth2":{"ClientId":"3f9a","ClientSecretFile":"/etc/hostname"}}}}""")), _check.Output);
         Assert.Contains("redirect address to register for outlook: https://webmail.example.org/auth/link/outlook/callback", _check.Output);
 
         Assert.False(_check.Run(out _, Merge("""{"BackEnds":{"outlook":{"Type":"outlook","OAuth2":{"ClientSecretFile":"/etc/hostname"}}}}""")));

@@ -39,10 +39,10 @@
             {
                 <div class="cl-settings-field"><span>@Text["Accounts.server"]</span><strong>@Accounts.Servers[0].Name</strong></div>
             }
-            <p class="cl-settings-note" data-cl-note="brings">@Text[Chosen is { HasCalendars: true } ? "Accounts.brings.all" : "Accounts.brings.mail"]</p>
+            <p class="cl-settings-note" data-cl-note="brings">@Text[Chosen switch { { HasCalendars: true, SignIn: "redirect" } => "Accounts.brings.calendars", { HasCalendars: true } => "Accounts.brings.all", _ => "Accounts.brings.mail" }]</p>
             @if (Chosen is { SignIn: "redirect" } chosen)
             {
-                <p class="cl-settings-note">@Text.Format("Accounts.redirect", chosen.Name)</p>
+                <p class="cl-settings-note">@Text.Format(chosen.HasCalendars ? "Accounts.redirect.calendars" : "Accounts.redirect", chosen.Name)</p>
                 <p class="cl-settings-note">@Text.Format("Accounts.redirect.imap", chosen.Name)</p>
                 @Problem()
                 <p>

@@ -227,7 +227,7 @@ internal sealed class InvitationService(
         // The calendars belong to the mailbox the message came to. If it has none, the event can be put into the own ones, but their server answers for its own addresses only.
         var known = await accounts.ListAsync(scope, cancellationToken);
         var own = known.First(account => account.BackEndId == servers.Own.Id).Scope;
-        var account = known.First(account => account.Id.Value == detail.Summary.AccountId) is var place && servers.Find(place.BackEndId)?.Dav is not null ? place.Scope : own;
+        var account = known.First(account => account.Id.Value == detail.Summary.AccountId) is var place && servers.Find(place.BackEndId)?.HasCalendars == true ? place.Scope : own;
         var info = await groupware.FindAsync(account, cancellationToken);
         if (info is null && account != own)
         {

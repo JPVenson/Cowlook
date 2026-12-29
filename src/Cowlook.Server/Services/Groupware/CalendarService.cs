@@ -53,8 +53,8 @@ internal sealed class CalendarService(
                 var contents = (request.HoldsEvents ? Model.CalendarContents.Events : 0) | (request.HoldsTasks ? Model.CalendarContents.Tasks : 0);
                 var used = (await services.GetRequiredService<ICalendarRepository>().ListAsync(scope, CancellationToken.None)).Select(calendar => calendar.Preference.Color).ToList();
                 var color = request.Color?.ToUpperInvariant() ?? CalendarColors.Choose(used);
-                await providers.Calendars.CreateCalendarAsync(new(request.Id, request.Name.Trim(), color, contents), CancellationToken.None);
-                await ReaderFor(account).ListCalendarsAsync(providers.Calendars, info, CancellationToken.None);
+                var made = await providers.Calendars.CreateCalendarAsync(new(request.Id, request.Name.Trim(), color, contents), CancellationToken.None);
+                await ReaderFor(account).ListCalendarsAsync(providers.Calendars, info, CancellationToken.None, (made.Key, id));
                 return true;
             }, cancellationToken);
         }
@@ -179,7 +179,7 @@ internal sealed class CalendarService(
 
     /// <summary>Without the added accounts that are for mail only.</summary>
     private async Task<IReadOnlyList<AccountDto>> ListAccountsAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
-        [.. (await accounts.ListAsync(scope, cancellationToken)).Where(account => servers.Find(account.BackEndId)?.Dav is not null)];
+        [.. (await accounts.ListAsync(scope, cancellationToken)).Where(account => servers.Find(account.BackEndId)?.HasCalendars == true)];
 
     private async Task<AccountScope> FindAccountAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
         (await ListAccountsAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == id)?.Scope ?? throw new ResourceNotFoundException("account");

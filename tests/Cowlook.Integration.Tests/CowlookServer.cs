@@ -39,6 +39,8 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
     /// <summary>In the place of Outlook.com: no passwords, only tokens of its sign-in service, and it files what it sends under an id of its own.</summary>
     internal IdentityServer Identity { get; } = new();
 
+    internal GraphServer Graph { get; }
+
     internal ModestServer OutlookMail { get; }
 
     internal FakeSubmission OutlookSubmission { get; }
@@ -53,6 +55,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         // The clock of a WSL machine can step back by seconds, and then it waits in vain. DisposeAsync does the same job.
         TestcontainersSettings.ResourceReaperEnabled = false;
         _postgres = CreatePostgres();
+        Graph = new(Identity);
         OutlookMail = new(() => MailServer.Current.Imap, "QRESYNC", "CONDSTORE", "ESEARCH", "LIST-STATUS", "PREVIEW", "PREVIEW=FUZZY") { TakesToken = Identity.Takes };
         OutlookSubmission = new() { TakesToken = Identity.Takes, Accepted = FileSentAsync };
     }
@@ -66,7 +69,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
 
     public async ValueTask InitializeAsync()
     {
-        await Task.WhenAll(StartPostgresAsync(), Mail.StartAsync(), Calendars.StartAsync(), PartnerCalendars.StartAsync(isOwn: false), Identity.StartAsync());
+        await Task.WhenAll(StartPostgresAsync(), Mail.StartAsync(), Calendars.StartAsync(), PartnerCalendars.StartAsync(isOwn: false), Identity.StartAsync(), Graph.StartAsync());
 
         // What a set-up script would create. Every server of this process finds it through the variable.
         Directory.CreateDirectory(Path.Combine(_root, "keys"));
@@ -116,6 +119,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         await PartnerCalendars.DisposeAsync();
         OutlookMail.Dispose();
         OutlookSubmission.Dispose();
+        await Graph.DisposeAsync();
         await Identity.DisposeAsync();
         Directory.Delete(_root, recursive: true);
     }
@@ -142,7 +146,8 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         ("Cowlook:BackEnds:plain:Smtp:Security", "Tls"),
         ("Cowlook:BackEnds:outlook:Imap:Security", "Tls"),
         ("Cowlook:BackEnds:outlook:Smtp:Security", "Tls"),
-        ("Cowlook:BackEnds:outlook:OAuth2:Authority", "https://sign-in.example/")
+        ("Cowlook:BackEnds:outlook:OAuth2:Authority", "https://sign-in.example/"),
+        ("Cowlook:BackEnds:outlook:Graph:BaseUrl", "https://graph.example/")
     ];
 
     /// <summary>Where another server keeps its files. Whoever cleans up looks at everything there.</summary>
@@ -221,6 +226,7 @@ public sealed class CowlookServer : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("Cowlook:BackEnds:outlook:Type", "outlook");
         builder.UseSetting("Cowlook:BackEnds:outlook:OAuth2:ClientId", IdentityServer.ClientId);
         builder.UseSetting("Cowlook:BackEnds:outlook:OAuth2:Authority", Identity.Address.AbsoluteUri);
+        builder.UseSetting("Cowlook:BackEnds:outlook:Graph:BaseUrl", Graph.Address.AbsoluteUri);
         builder.UseSetting("Cowlook:BackEnds:outlook:Imap:Host", "127.0.0.1");
         builder.UseSetting("Cowlook:BackEnds:outlook:Imap:Port", $"{OutlookMail.Endpoint.Port}");
         builder.UseSetting("Cowlook:BackEnds:outlook:Imap:Security", "None");

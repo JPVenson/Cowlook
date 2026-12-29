@@ -54,6 +54,9 @@ internal sealed class IdentityServer : IAsyncDisposable
 
     public bool Takes(string address, string token) => _accessTokens.TryGetValue(token, out var known) && known.Address == address && known.Scope.Contains("outlook.office.com", StringComparison.Ordinal);
 
+    /// <summary>Whose token it is, if it is good for this service.</summary>
+    public string? FindOwner(string token, string service) => _accessTokens.TryGetValue(token, out var known) && known.Scope.Contains(service, StringComparison.Ordinal) ? known.Address : null;
+
     /// <summary>All access tokens end before their time, as after a change at the provider.</summary>
     public void EndAccessTokens(string address)
     {
