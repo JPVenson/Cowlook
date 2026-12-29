@@ -52,9 +52,7 @@ export function open(frame, html, isPlain, callback) {
         }, { signal: editor.stop.signal });
         put(editor, html, isPlain);
         follow(editor);
-        if (editor.wantsFocus) {
-            focus(frame);
-        }
+        editor.enterLater?.();
     }, { once: true });
     frame.srcdoc = Page;
 }
@@ -78,11 +76,16 @@ export function close(frame) {
     guard(false);
 }
 
-export function focus(frame) {
+/** @param isBeginning The form has just opened. Whoever already writes in another field of it stays there. */
+export function focus(frame, isBeginning) {
     const editor = editors.get(frame);
     const body = frame.contentDocument?.body;
     if (!body?.isContentEditable) {
-        editor && (editor.wantsFocus = true);
+        editor && (editor.enterLater = () => focus(frame, isBeginning));
+        return;
+    }
+
+    if (isBeginning && editor?.host?.contains(document.activeElement)) {
         return;
     }
 
@@ -243,6 +246,7 @@ export function pick(frame, isInline) {
 export function watch(frame, host) {
     const editor = editors.get(frame);
     const signal = editor.stop.signal;
+    editor.host = host;
     host.addEventListener("dragover", event => allowDrop(editor, event), { signal });
     host.addEventListener("dragleave", event => !host.contains(event.relatedTarget) && showDrop(editor, false), { signal });
     host.addEventListener("drop", event => drop(editor, event, false), { signal });

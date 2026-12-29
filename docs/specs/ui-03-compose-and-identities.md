@@ -128,7 +128,7 @@ signature and quote as ordinary text.
 Rules:
 
 1. The order is fixed. Rows 1 to 8 do not scroll; rows 9 and 10 scroll together.
-2. Initial focus: To for a new message and for a forward; the body for a reply or reply all; the body for a reopened draft that has recipients, otherwise To.
+2. Initial focus: To for a new message and for a forward; the body for a reply or reply all; the body for a reopened draft that has recipients, otherwise To. The form decides this when it opens. To has the focus before the editor has loaded, and an editor that arrives late takes the focus from no other field of the form.
 3. Send is disabled while the draft has no recipient, while the sender is refused (5.7), and while the client is offline or the session has ended. The reason is in the button's description and tooltip.
 4. To, Cc and Bcc are plain labels in R1. An address-book dialog behind them is later (Q6).
 5. The subject is a single-line input of at most 255 characters; line breaks in pasted text are removed. The tab title and window title follow it.

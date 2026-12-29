@@ -112,7 +112,10 @@ public sealed partial class Editor : IAsyncDisposable
         reference?.Dispose();
     }
 
-    public Task FocusAsync() => RunAsync("focus", frame);
+    public Task FocusAsync() => RunAsync("focus", frame, false);
+
+    /// <summary>The first focus of a form that has just opened. The editor may take a while to load, and whoever already writes in another field stays there.</summary>
+    public Task BeginAsync() => RunAsync("focus", frame, true);
 
     /// <summary>The text as it stands now, including what was typed a moment ago.</summary>
     public async Task<string> ReadAsync() => module is { } ready && opened.Task.IsCompleted ? await ready.GetAsync<string?>("read", null, frame) ?? Html : Html;

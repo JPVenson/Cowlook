@@ -131,8 +131,18 @@ public sealed partial class ComposeForm : IAsyncDisposable
     {
         if (firstRender)
         {
+            // Decided before the editor has loaded, because somebody may enter the recipients meanwhile.
+            var beginsInText = Session.HasRecipients || Session.Mode is "reply" or "replyAll";
+            if (!beginsInText)
+            {
+                await to!.FocusAsync();
+            }
+
             await editor!.WatchAsync(host);
-            await (Session.HasRecipients || Session.Mode is "reply" or "replyAll" ? editor.FocusAsync() : to!.FocusAsync());
+            if (beginsInText)
+            {
+                await editor.BeginAsync();
+            }
         }
 
         await editor!.GuardAsync(Session.State is SaveState.Changed or SaveState.Saving or SaveState.Failed or SaveState.Conflict || Session.IsSending || Session.Uploads.Count > 0);

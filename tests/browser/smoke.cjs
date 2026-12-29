@@ -1104,6 +1104,34 @@ async function checkSharing(page, screenshot) {
     for (const {person, rights} of before) await call(page, "PUT", `folders/${inbox.id}/shares`, {person, rights});
 }
 
+// The editor loads slowly. Whoever writes the recipient and the subject meanwhile stays in their field.
+async function checkFirstWords(page) {
+    const editor = /\/Components\/Common\/Editor\.[^/]*js$/;
+    let isLate = false;
+    await page.route(editor, async route => {
+        await new Promise(resolve => setTimeout(resolve, 2500));
+        isLate = true;
+        await route.continue();
+    });
+    await page.reload();
+    await command(page, "mail.new").click();
+    await page.waitForFunction(() => document.activeElement?.id === "cl-to");
+    await page.keyboard.type(`${address},`);
+    await page.locator(".cl-compose .cl-chip", {hasText: address}).waitFor();
+    await page.locator("#cl-subject").click();
+    await page.keyboard.type("First ");
+    assert.equal(isLate, false, "The editor was there too early for this check.");
+    await page.locator(".cl-compose iframe").contentFrame().locator("body[contenteditable]").waitFor();
+    await page.waitForTimeout(300);
+    await page.keyboard.type("words");
+    assert.equal(await page.inputValue("#cl-subject"), "First words");
+    assert.equal(isLate, true, "The editor was not held back.");
+    await page.unroute(editor);
+    await command(page, "compose.discard").click();
+    await command(page, "dialog.confirm").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+}
+
 // A message with a contact and an event as files, which go where they belong.
 async function checkAttachedFiles(page, engine, screenshot) {
     const name = `Attached ${engine} ${Date.now()}`;
@@ -2047,7 +2075,7 @@ async function run(engine) {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
-            flagged: () => checkFlagged(page, screenshot), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),
+            flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)
         };
