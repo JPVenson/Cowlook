@@ -37,6 +37,11 @@ internal sealed class OperatorProcess : IDisposable
             _environment["Cowlook__BackEnds__mailcow__Type"] = "imap";
             _environment["Cowlook__Hosting__PublicUrl"] = $"http://localhost:{Port}/";
             _environment["Cowlook__Security__AllowInsecureCookies"] = "true";
+
+            // The second server of the development environment is another one here, so that no test needs what runs beside it.
+            _environment["Cowlook__BackEnds__neighbour__Imap__Port"] = $"{server.PartnerMail.Endpoint.Port}";
+            _environment["Cowlook__BackEnds__neighbour__Smtp__Port"] = $"{server.PartnerSubmission.Port}";
+            _environment["Cowlook__BackEnds__neighbour__Sieve__Port"] = $"{server.Mail.Sieve.Port}";
         }
         else
         {

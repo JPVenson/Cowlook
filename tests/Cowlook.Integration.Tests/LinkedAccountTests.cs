@@ -280,6 +280,7 @@ public sealed class LinkedAccountTests(CowlookServer server)
             Assert.True((int)response.StatusCode is 404 or 422, $"{method} {path} gave {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync(_token)}");
         }
 
+        await user.SynchronizeCalendarsAsync(server);
         Assert.True(await DavServer.Current.HasSeenAsync(user.Address));
         Assert.False(await DavServer.Current.HasSeenAsync(_other));
     }
