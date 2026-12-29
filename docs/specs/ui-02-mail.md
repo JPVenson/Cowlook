@@ -400,7 +400,7 @@ Reference: R11 2.3.
 
 ### 7.1 Structure
 
-**Today** favourites, search folders (4.4), the tree and "Shared with me" exist, without account root and quota line (the settings have a page for storage, `ui-04` 12.5). Closed branches and favourites follow the person. The rows are not virtual and have the roles of buttons,
+**Today** favourites, search folders (4.4), the tree and "Shared with me" exist, without account root; the quota line is there if the mail server names a limit. Closed branches and favourites follow the person. The rows are not virtual and have the roles of buttons,
 not of a tree. A new or renamed folder is named in a small dialog; a folder is moved with a dialog or by dragging it onto another one; a lost connection is not shown here.
 
 Top to bottom:
@@ -546,7 +546,7 @@ R1 shows mailboxes that are reachable through the server's shared namespace (D-1
 | Folder operation pending | spinner in the trailing slot of the row |
 | Folder operation failed | the tree returns to its previous state; error toast with the problem title |
 | Favorites empty | one muted row: "Add folders from their menu." |
-| Quota (after R1) | last row of the account: a thin bar and "4.2 GB of 10 GB used"; warning colour from 80 %, danger colour from 95 % (the levels at which mailcow sends warnings, R04); absent when the account reports no quota |
+| Quota (**today** built; a click opens the page for storage, `ui-04` 12.5; asked for again at most every ten minutes) | last row of the account: a thin bar and "4.2 GB of 10 GB used"; warning colour from 80 %, danger colour from 95 % (the levels at which mailcow sends warnings, R04); absent when the account reports no quota |
 
 ## 8. Message list
 
@@ -1133,7 +1133,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | "Add account" link | omit | - | omit | linking UI comes with R2 in `ui-04` |
 | Outbox node and view | new | R1.0 | must | 7.2; content in `ui-03` 12.6 |
 | Account status rows | new | R1.0 | must | 7.9 |
-| Quota line | new | after R1 | later | 7.9; SOGo parity |
+| Quota line | new | **today** | later | 7.9; SOGo parity |
 | Multi-row message row with unread styling | must | R1.0 | must | 8.3 |
 | Single-row template for wide lists | after R1 | after R1 | later | 8.3 |
 | Leading element: initials avatar, check box, none | must | R1.0 | must | photos later |

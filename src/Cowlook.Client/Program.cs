@@ -57,6 +57,7 @@ builder.Services.AddScoped<IReminderService, ReminderService>();
 builder.Services.AddScoped<ITaskService, TaskService>();
 builder.Services.AddScoped<IFlaggedMailService, FlaggedMailService>();
 builder.Services.AddScoped<ISearchFolderService, SearchFolderService>();
+builder.Services.AddScoped<IQuotaService, QuotaService>();
 builder.Services.AddScoped<IContactService, ContactService>();
 builder.Services.AddScoped<ISharingService, SharingService>();
 builder.Services.AddScoped<IAccountService, AccountService>();

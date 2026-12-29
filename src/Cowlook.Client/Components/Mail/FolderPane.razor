@@ -112,6 +112,13 @@
             }
         </div>
     }
+    @if (folders.Count > 0 && Quotas.Find(folders[0].Folder.AccountId) is var (used, limit))
+    {
+        <button type="button" class="cl-quota" data-cl-command="folder.quota" title="@Text["SettingsStorage"]" @onclick="@(() => Shell.OpenSettings("storage"))">
+            <meter min="0" max="@limit" high="@(limit * 8 / 10)" optimum="0" value="@Math.Min(used, limit)" aria-hidden="true"></meter>
+            <span>@Text.Format("StorageUsedOf", Text.Size(used), Text.Size(limit))</span>
+        </button>
+    }
     }
     @if (Outbox.Open.Count > 0)
     {

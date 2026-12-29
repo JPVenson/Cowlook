@@ -16,6 +16,7 @@ public sealed partial class FolderPane : IDisposable
     [Inject] private IFilterService Filters { get; set; } = default!;
     [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private ISearchFolderService SearchFolders { get; set; } = default!;
+    [Inject] private IQuotaService Quotas { get; set; } = default!;
 
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
@@ -106,6 +107,7 @@ public sealed partial class FolderPane : IDisposable
         Settings.Changed -= Refresh;
         Accounts.Changed -= Refresh;
         SearchFolders.Changed -= Refresh;
+        Quotas.Changed -= Refresh;
     }
 
     protected override void OnInitialized()
@@ -115,6 +117,7 @@ public sealed partial class FolderPane : IDisposable
         Settings.Changed += Refresh;
         Accounts.Changed += Refresh;
         SearchFolders.Changed += Refresh;
+        Quotas.Changed += Refresh;
         _ = SearchFolders.RefreshAsync();
     }
 

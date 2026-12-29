@@ -497,6 +497,7 @@ This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 a
 | **Sending and preferences** | | |
 | Several identities, reply address, signature, default identity | R1.0 | |
 | Sending from an address without preparing an identity | R1.0 | SOGo cannot do this (D-21) |
+| Edit a message as new | **today** built | `ui-03` 13 |
 | Send on behalf of another person, mail delegation | later | Sending *as* follows mailcow's permission in R1.0 |
 | Filters | R1.1 | Existing ones keep running, shown as text (5.2). A rule can also be run on existing mail, which SOGo cannot |
 | Automatic reply with dates, forwarding | R1.1 | |
@@ -514,7 +515,7 @@ This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 a
 | Rooms and equipment with automatic acceptance | SOGo | SOGo evaluates them when the event is written; choosing them in cowlook is later |
 | Blocking invitations, free/busy exclusions | SOGo | Existing settings stay in force; changed in SOGo |
 | Reminders on screen | R1.2 | While cowlook is open |
-| Reminders by e-mail | SOGo | cowlook preserves them; creating them is later |
+| Reminders by e-mail | **today** built, SOGo sends them | `ui-05` 8.6. mailcow runs `sogo-ealarms-notify` every minute |
 | Categories | later (D-114) | Existing ones are preserved |
 | Calendars shared by colleagues and group calendars | **today** also adding and leaving them (WP-506) | `ui-05` 11.8 |
 | Grant rights on own calendars, to-do lists and mail folders | **today** built (WP-506) | `ui-05` 11.8, `ui-02` 7.8. Address books: SOGo |

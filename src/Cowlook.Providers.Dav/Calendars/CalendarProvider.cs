@@ -274,6 +274,9 @@ internal sealed class CalendarProvider(DavSession session, DavOptions options, C
             // The calendar "personal" of SOGo cannot be deleted, and invitations arrive in it.
             result |= Session.Profile.HasFixedLayout && DavPath.Name(path) == "personal" ? 0 : CalendarCapabilities.ManageCalendar;
             result |= Session.Profile.SendsMeetingMail ? CalendarCapabilities.Attendees : 0;
+
+            // mailcow lets SOGo look every minute for mails that are due.
+            result |= Session.Profile.HasSogoSharing ? CalendarCapabilities.EmailReminders : 0;
         }
 
         return result;

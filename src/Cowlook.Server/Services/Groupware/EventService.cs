@@ -102,7 +102,7 @@ internal sealed class EventService(
         var draft = request.Event;
         var (start, end) = GroupwareInput.ToTimes(draft.Start, draft.End, "/event");
         CheckFloating(calendar, start, "/event/start");
-        var reminders = GroupwareInput.ToReminders(draft.Reminders ?? [], Model.ReminderAnchor.Start, "/event/reminders");
+        var reminders = GroupwareInput.ToReminders(draft.Reminders ?? [], Model.ReminderAnchor.Start, "/event/reminders", CanMail(calendar));
         var recurrence = draft.Recurrence is { } repeat ? GroupwareInput.ToRecurrence(repeat, "/event/recurrence") : null;
         var organizerName = await FindNameAsync(scope, calendar.AccountId, cancellationToken);
         var stored = await writer.CreateAsync(new(scope.PrincipalId, calendar.AccountId), calendar, new(request.Id), "/event", (context, account) =>
@@ -376,7 +376,7 @@ internal sealed class EventService(
             ShowAs = set.ShowAs is { } showAs ? GroupwareInput.ToValue<Model.ShowAs>(showAs) : null,
             Classification = set.Classification is { } classification ? GroupwareInput.ToValue<Model.Classification>(classification) : null,
             Categories = set.Categories,
-            Reminders = set.Reminders is { } reminders ? GroupwareInput.ToReminders(reminders, Model.ReminderAnchor.Start, "/set/reminders") : null,
+            Reminders = set.Reminders is { } reminders ? GroupwareInput.ToReminders(reminders, Model.ReminderAnchor.Start, "/set/reminders", CanMail(calendar)) : null,
             Recurrence = GroupwareInput.ChangeIf(request.StopRepeating || set.Recurrence is not null,
                 request.StopRepeating || set.Recurrence is not { } recurrence ? null : GroupwareInput.ToRecurrence(recurrence, "/set/recurrence")),
             Attendees = attendees,
@@ -385,6 +385,8 @@ internal sealed class EventService(
     }
 
     /// <summary>In a meeting of somebody else only what concerns nobody but the person can be changed.</summary>
+    private static bool CanMail(CalendarDto calendar) => calendar.Listed.Capabilities.HasFlag(Model.CalendarCapabilities.EmailReminders);
+
     private static void CheckRights(Model.ParsedCalendarObject content, string? key, GroupwareAccountDto info, Model.EventPatch patch, string extent)
     {
         var item = FindItem(content, key) ?? throw new ResourceNotFoundException("occurrence");

@@ -724,6 +724,8 @@ The sender is chosen by 5.6. For a message in a shared mailbox (visible through 
 - A `mailto:` link in a message opens a new message with the recipients, subject and text of the link; it never sends by itself. **Today** the server writes such a link as `mail/compose/new?link=…`, so no script is needed in the frame of the message, and it opens the form in a window of its own (3.3). The tooltip shows the link as the sender wrote it. Cc and Bcc of the link are filled in too and can be seen; a file it names is ignored, because it would come from the computer of the reader.
 - "Open mail links here" on the page Compose and reply asks the browser to open every `mailto:` link in the same way (`registerProtocolHandler`). The browser asks the person and does not tell cowlook the answer. Safari cannot do it, and there the section is missing.
 
+**Today** "Edit as new" in the menu of a message opens the same message as a new one: its recipients, also hidden ones, its subject without a prefix, its text without a frame, its files and its importance. It answers nothing, leaves from an own address and gets no signature, because the text has one already. A message that came encrypted is encrypted again.
+
 ## 14. Keyboard
 
 The shortcuts that open compose are in `ui-02` 11.3. Inside compose all schemes, also "off", use the same keys, bound in the scope `compose` and allowed in text (11 section 6.4):

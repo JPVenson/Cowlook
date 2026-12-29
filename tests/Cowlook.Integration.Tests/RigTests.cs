@@ -635,6 +635,44 @@ public sealed class RigTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_reminder_by_mail_arrives()
+    {
+        await using var rig = await RigInstallation.StartAsync(server);
+        var contract = CowlookJsonContext.Default;
+        var (browser, principal) = await SignInAsync(rig, "plain@rig.test");
+        using var _ = browser;
+        browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+        using var refreshed = await browser.PostAsync("api/v1/calendars/actions/refresh", null, _token);
+        var calendar = (await browser.GetFromJsonAsync("api/v1/calendars", contract.CalendarListResponse, _token))!.Items.First(item => item is { CanRemindByMail: true, IsDefault: true });
+        var (id, title) = (Guid.CreateVersion7(), $"Ferry {Guid.NewGuid():N}");
+
+        // SOGo looks every minute.
+        var start = new DateTimeOffset(DateTime.UtcNow.Ticks / TimeSpan.TicksPerMinute * TimeSpan.TicksPerMinute, TimeSpan.Zero).AddMinutes(3);
+        using var made = await browser.PostAsJsonAsync("api/v1/events", new(id, calendar.Id, new(new("utc", Utc: start), new("utc", Utc: start.AddHours(1)), title, "Pier 4",
+            Reminders: [new(MinutesBefore: 1, Action: "email")]), "UTC"), contract.EventCreateRequest, _token);
+        Assert.True(made.IsSuccessStatusCode, await made.Content.ReadAsStringAsync(_token));
+        Assert.Equal(("email", 1), (await made.Content.ReadFromJsonAsync(contract.EventChangeResponse, _token))!.Event.Reminders.Single() is var reminder ? (reminder.Action, reminder.MinutesBefore) : default);
+        try
+        {
+            var inbox = (await browser.GetFromJsonAsync("api/v1/folders", contract.FolderListResponse, _token))!.Items.First(folder => folder.Role == "inbox").Id;
+            MessageWindow? found = null;
+            for (var attempt = 0; attempt < 120 && found is not { Total: > 0 }; attempt++)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2), _token);
+                using var answer = await browser.PostAsJsonAsync("api/v1/messages/query", new(new([inbox]), new(Subject: title)), contract.MessageQuery, _token);
+                found = await answer.Content.ReadFromJsonAsync(contract.MessageWindow, _token);
+            }
+
+            Assert.Equal(1, found!.Total);
+            using var deleted = await browser.PostAsJsonAsync("api/v1/messages/batch", new(new([found.Items[0].Message.Id], SourceFolderId: inbox), new("delete", IsPermanent: true)), contract.MessageBatchRequest, _token);
+        }
+        finally
+        {
+            using var gone = await browser.DeleteAsync($"api/v1/events/{id}", CancellationToken.None);
+        }
+    }
+
+    [Fact]
     public async Task An_address_book_is_shared_with_a_colleague_who_adds_changes_and_leaves_it()
     {
         const string Owner = "plain@rig.test", Colleague = "alias@rig.test";

@@ -371,4 +371,5 @@
   <data name="Import.mail.none" xml:space="preserve"><value>There are no messages in this file.</value></data>
   <data name="Import.mail.stopped" xml:space="preserve"><value>The import was interrupted. Start it once more to go on. No message is added twice.</value></data>
   <data name="Import.mail.tooMuch" xml:space="preserve"><value>The file is too large. It can have 50 MB.</value></data>
+  <data name="EditAsNew" xml:space="preserve"><value>Edit as new</value></data>
 </root>

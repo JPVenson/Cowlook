@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace Cowlook.Contracts;
 
 /// <summary>What to begin with.</summary>
-/// <param name="Mode">One of <c>new</c>, <c>reply</c>, <c>replyAll</c>, <c>forward</c>, <c>open</c> (a message of the Drafts folder).</param>
-/// <param name="MessageId">The message that is answered, forwarded or opened.</param>
+/// <param name="Mode">One of <c>new</c>, <c>reply</c>, <c>replyAll</c>, <c>forward</c>, <c>asNew</c> (the same message once more), <c>open</c> (a message of the Drafts folder).</param>
+/// <param name="MessageId">The message that is answered, forwarded, written once more or opened.</param>
 /// <param name="To">Recipients of a new message, for example from a link.</param>
 /// <param name="TimeZone">In which the date of a quoted message is written, for example <c>Europe/Berlin</c>.</param>
 /// <param name="Language">Of the lines above a quoted message, for example <c>de</c>.</param>
@@ -15,7 +15,7 @@ namespace Cowlook.Contracts;
 /// <param name="IsPlainText">Begin without formatting. A draft that is there already stays as it is.</param>
 /// <param name="AccountId">Of a new message, for somebody with several accounts. Null for that of the attached messages, or the one the person signs in with.</param>
 public sealed record DraftSeed(
-    [Required, AllowedValues("new", "reply", "replyAll", "forward", "open")] string Mode,
+    [Required, AllowedValues("new", "reply", "replyAll", "forward", "asNew", "open")] string Mode,
     Guid? MessageId = null,
     [MaxItems(100)] IReadOnlyList<MailAddress>? To = null,
     [StringLength(998)] string? Subject = null,

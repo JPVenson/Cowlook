@@ -835,3 +835,6 @@ body { margin: 0; }
 
 /* The words of a search. The colour of the text is that of the line, dark or light enough on both backgrounds. */
 .cl-row mark { background: light-dark(#fff1a8, #5c4a00); color: var(--cl-text); border-radius: 2px; }
+
+.cl-workspace .cl-quota { display: grid; grid-template-columns: 1fr; justify-content: stretch; justify-items: start; gap: 4px; inline-size: calc(100% - 20px); margin: 14px 10px 6px; padding: 6px 12px; text-align: start; font-size: 12px; color: var(--cl-muted); }
+.cl-quota meter { inline-size: 100%; block-size: 8px; }

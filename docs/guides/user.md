@@ -12,9 +12,11 @@ You stay signed in for seven days after you last used it, and for thirty days at
 
 - **Send from any of your addresses.** Click the address in **From** and choose one, or just type it. cowlook asks the mail server whether you may use it before the message leaves. Replies go out from the address the message came to.
 - **Take a message back.** After you press Send there are some seconds to undo it. How many is up to you: **Settings > Mail > Compose and reply**. **Schedule send**, in the arrow beside Send, keeps it until the time you choose.
+- **Send something once more.** **Edit as new** in the menu of a message opens it as a new one, with its recipients, text and files.
 - **Write beside your mail.** The button with the arrow, next to the cross of a message you are writing, moves it into a window of its own. It closes when you send, and you can undo it in the main window.
 - **Find something.** Type in the search field at the top. You can narrow it: `from:ann`, `subject:invoice`, `after:7d` for the last seven days, `before:2026-12-01`, `has:attachment`. Below the field you choose where to look: everywhere, in this folder, or in its subfolders too.
 - **See all inboxes at once.** With several mailboxes, **All inboxes** at the top of the folders shows them in one list.
+- **See how full it is.** Below your folders stands how much of your mailbox is used. A click shows what takes the room.
 - **Take a folder with you.** **Export all messages** in the menu of a folder saves it as one file, for example for an archive on your computer. **Import messages** brings such a file, single `.eml` files or an `.mbox` file of another program into a folder; dropping them on the page does the same.
 - **Keep a search.** **Save as search folder**, below the search field, puts it above your folders under a name you choose. It always shows what fits at that moment, for example `is:unread to:me`, and says how many of them are unread. Deleting it there deletes no mail.
 - **Put it off.** **Snooze** takes a message out of the inbox and brings it back at the time you choose.
@@ -53,7 +55,7 @@ They are the same calendars and tasks as on your phone and in SOGo.
 - **Print…** is in the menu of the options. It prints what you see: a month as a table, everything else as a list of days.
 - **Answer an invitation** in the message itself. It shows what else you have at that time.
 - **Suggest another time** for a meeting you are invited to, in the message or in the calendar. cowlook writes a message to the organiser for you; you can add to it and then send it. If somebody suggests a time for your own meeting, "Take this time" in their message moves it, and everybody is told.
-- **Reminders** appear while cowlook is open in a tab. For the rest of the time use your phone.
+- **Reminders** appear while cowlook is open in a tab. For the rest of the time use your phone, or choose a reminder **By e-mail** in the form of the event.
 - **To do** has a list for today, **My Day**, which is empty again every morning, and shows your flagged messages beside the tasks.
 
 ## Work together

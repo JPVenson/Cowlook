@@ -62,20 +62,27 @@ public sealed class EventEditTests
     {
         var reminder = new ReminderSummary("own", "display", 15, false, null);
         var mail = new ReminderSummary("mail", "email", 60, false, null);
-        var detail = Detail(Event("2026-12-14T09:00", "2026-12-14T10:00", "Budget"), null, reminder, mail);
+        var own = new ReminderSummary("late", "email", 5, false, null);
+        var detail = Detail(Event("2026-12-14T09:00", "2026-12-14T10:00", "Budget"), null, reminder, mail, own);
         var edit = EventEdit.Open(detail, "all", Zone, 15);
         Assert.False(edit.HasChanges);
         Assert.Equal(new EventPatch(), edit.ToPatch());
-        Assert.Equal([mail], edit.OtherReminders);
+        Assert.Equal(60, edit.MailReminder);
+        Assert.Equal([own], edit.OtherReminders);
 
         edit.Title = "Budget 2027";
         Assert.Equal(new EventPatch(Title: "Budget 2027"), edit.ToPatch());
         edit.Description = "";
         Assert.Equal("", edit.ToPatch().Description);
         edit.SetReminder(30);
-        Assert.Equal([new ReminderDraft("mail"), new ReminderDraft(MinutesBefore: 30)], edit.ToPatch().Reminders!);
+        Assert.Equal([new ReminderDraft("late"), new ReminderDraft(MinutesBefore: 30), new ReminderDraft("mail")], edit.ToPatch().Reminders!);
         edit.SetReminder(null);
-        Assert.Equal([new ReminderDraft("mail")], edit.ToPatch().Reminders!);
+        Assert.Equal([new ReminderDraft("late"), new ReminderDraft("mail")], edit.ToPatch().Reminders!);
+        edit.SetReminder(15);
+        edit.MailReminder = 1440;
+        Assert.Equal([new ReminderDraft("late"), new ReminderDraft("own"), new ReminderDraft(MinutesBefore: 1440, Action: "email")], edit.ToPatch().Reminders!);
+        edit.MailReminder = 60;
+        Assert.Null(edit.ToPatch().Reminders);
         edit.MoveStart(edit.StartDate, new(9, 30), DayOfWeek.Monday);
         Assert.Equal(("2026-12-14T09:30:00", "2026-12-14T10:30:00"), (edit.ToPatch().Start!.Local, edit.ToPatch().End!.Local));
         Assert.True(edit.CanShift);

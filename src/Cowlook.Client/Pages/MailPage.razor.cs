@@ -371,7 +371,7 @@ public sealed partial class MailPage : IAsyncDisposable
     private async Task WriteAsync(DraftSeed seed)
     {
         await Writer.ParkAsync();
-        if (seed.Mode is "new" or "open")
+        if (seed.Mode is "new" or "open" or "asNew")
         {
             Reading.Close();
         }

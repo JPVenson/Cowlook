@@ -50,14 +50,18 @@ internal static class GroupwareInput
         where T : struct, Enum => Enum.Parse<T>(name, ignoreCase: true);
 
     /// <param name="anchor">What minutes are counted from.</param>
-    public static IReadOnlyList<Model.ReminderDraft> ToReminders(IReadOnlyList<ReminderDraft> reminders, Model.ReminderAnchor anchor, string pointer) =>
-        [.. reminders.Select((reminder, index) => reminder switch
+    /// <param name="canMail">The calendar server sends reminders by mail.</param>
+    public static IReadOnlyList<Model.ReminderDraft> ToReminders(IReadOnlyList<ReminderDraft> reminders, Model.ReminderAnchor anchor, string pointer, bool canMail = false) =>
+        !canMail && reminders.Any(reminder => reminder.Action == "email") ? throw new GroupwareRefusedException(ProblemCodes.UnsupportedByAccount, "This server sends no reminders by mail.")
+        : [.. reminders.Select((reminder, index) => reminder switch
         {
             { Key: { } key, MinutesBefore: null, At: null } => new Model.ReminderDraft(key, Duration.Zero),
-            { Key: null, MinutesBefore: { } minutes, At: null } => new(null, Duration.FromMinutes(-minutes), anchor),
-            { Key: null, MinutesBefore: null, At: { } at } => new(null, Duration.Zero, anchor, Instant.FromDateTimeOffset(at)),
+            { Key: null, MinutesBefore: { } minutes, At: null } => new(null, Duration.FromMinutes(-minutes), anchor, Action: ActionOf(reminder)),
+            { Key: null, MinutesBefore: null, At: { } at } => new(null, Duration.Zero, anchor, Instant.FromDateTimeOffset(at), ActionOf(reminder)),
             _ => throw GroupwareRefusedException.Invalid($"{pointer}/{index}", "Exactly one of key, minutesBefore and at is needed.")
         })];
+
+    private static Model.ReminderAction ActionOf(ReminderDraft reminder) => reminder.Action == "email" ? Model.ReminderAction.Email : Model.ReminderAction.Display;
 
     public static Model.RecurrenceDraft ToRecurrence(Recurrence recurrence, string pointer)
     {

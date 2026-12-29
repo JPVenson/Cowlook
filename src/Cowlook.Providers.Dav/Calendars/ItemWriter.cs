@@ -62,7 +62,7 @@ internal sealed class ItemWriter(ContentComponent calendar, ContentComponent com
 
         ApplyShowAs(patch.ShowAs);
         ApplyProgress(patch, context);
-        ApplyReminders(patch.Reminders);
+        ApplyReminders(patch.Reminders, context);
         ApplyAttendees(patch);
         return isRelevant;
     }
@@ -266,7 +266,7 @@ internal sealed class ItemWriter(ContentComponent calendar, ContentComponent com
         }
     }
 
-    private void ApplyReminders(IReadOnlyList<ReminderDraft>? reminders)
+    private void ApplyReminders(IReadOnlyList<ReminderDraft>? reminders, EditContext context)
     {
         if (reminders is null)
         {
@@ -285,8 +285,19 @@ internal sealed class ItemWriter(ContentComponent calendar, ContentComponent com
         foreach (var draft in reminders.Where(reminder => reminder.Key is null))
         {
             var alarm = new ContentComponent("VALARM");
-            alarm.Add(ContentLine.Create("ACTION", "DISPLAY"));
-            alarm.Add(ContentLine.CreateText("DESCRIPTION", component.Find("SUMMARY")?.Text is { Length: > 0 } title ? title : "Reminder"));
+            var title = component.Find("SUMMARY")?.Text is { Length: > 0 } given ? given : "Reminder";
+            alarm.Add(ContentLine.Create("ACTION", draft.Action == ReminderAction.Email ? "EMAIL" : "DISPLAY"));
+            alarm.Add(ContentLine.CreateText("DESCRIPTION", draft.Action != ReminderAction.Email ? title
+                : string.Join('\n', new[] { title, component.Find("LOCATION")?.Text, component.Find("DESCRIPTION")?.Text }.Where(line => !string.IsNullOrWhiteSpace(line)))));
+            if (draft.Action == ReminderAction.Email)
+            {
+                // RFC 5545, 3.6.6: a subject, a text and whom it is for.
+                alarm.Add(ContentLine.CreateText("SUMMARY", title));
+                foreach (var address in context.UserAddresses.Take(1))
+                {
+                    alarm.Add(ContentLine.Create("ATTENDEE", $"mailto:{address}"));
+                }
+            }
 
             // A task without a start has only its due time to count from.
             var isFromEnd = draft.Anchor == ReminderAnchor.End || component.Find("DTSTART") is null;

@@ -14,7 +14,7 @@ internal sealed class EventWriter(ITimeZoneCatalog zones)
     public JsonObject Write(CalendarEvent item)
     {
         // The service has one reminder for each event, before the start. The first one it can express counts.
-        var reminder = item.Reminders.Where(reminder => reminder is { Anchor: ReminderAnchor.Start, Offset: { } offset } && offset <= Duration.Zero).Select(reminder => (int?)-reminder.Offset!.Value.TotalMinutes).FirstOrDefault();
+        var reminder = item.Reminders.Where(reminder => reminder is { Action: ReminderAction.Display, Anchor: ReminderAnchor.Start, Offset: { } offset } && offset <= Duration.Zero).Select(reminder => (int?)-reminder.Offset!.Value.TotalMinutes).FirstOrDefault();
         var json = new JsonObject
         {
             ["subject"] = item.Title,

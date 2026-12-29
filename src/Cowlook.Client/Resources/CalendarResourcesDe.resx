@@ -430,4 +430,6 @@ Bisher geplant: {1}
   <data name="Calendar.MoveSeries.title" xml:space="preserve"><value>Die ganze Serie verschieben?</value></data>
   <data name="Calendar.MoveSeries.text" xml:space="preserve"><value>Einzelne Termine der Serie können nicht in einen anderen Kalender. Die Zeiten bleiben, wie sie sind.</value></data>
   <data name="Calendar.MoveSeries" xml:space="preserve"><value>Serie verschieben</value></data>
+  <data name="Calendar.MailReminder" xml:space="preserve"><value>Per E-Mail</value></data>
+  <data name="Calendar.MailReminder.none" xml:space="preserve"><value>Keine Erinnerung per E-Mail</value></data>
 </root>

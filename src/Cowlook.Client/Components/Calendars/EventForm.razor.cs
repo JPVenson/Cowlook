@@ -55,6 +55,10 @@ public sealed partial class EventForm : IAsyncDisposable
     /// <summary>A calendar of a colleague cannot invite, and neither can one occurrence get other people than its series.</summary>
     private bool CanInvite => Calendar.FindCalendar(Edit.CalendarId)?.CanInvite == true;
 
+    private bool CanRemindByMail => Calendar.FindCalendar(Edit.CalendarId)?.CanRemindByMail == true;
+
+    private IEnumerable<int> MailReminders => (Edit.IsAllDay ? CalendarText.DayReminders : CalendarText.TimedReminders).Union(Edit.MailReminder is { } minutes ? [minutes] : []);
+
     private string SaveLabel => !Edit.HasAttendees ? "Calendar.Save" : Edit.IsNew ? "Calendar.Send" : End < Calendar.Now && Edit.Recurrence is null ? "Calendar.Save" : "Calendar.SendUpdate";
 
     /// <summary>A meeting stays with the mailbox it was arranged for, because its server would cancel it.</summary>
@@ -89,6 +93,9 @@ public sealed partial class EventForm : IAsyncDisposable
         (Edit.EndDate, Edit.EndTime) = (DateOnly.FromDateTime(times.End), TimeOnly.FromDateTime(times.End));
     }
 
+    private void TakeMailReminder(ChangeEventArgs args) =>
+        Edit.MailReminder = int.TryParse(args.Value as string, NumberStyles.Integer, CultureInfo.InvariantCulture, out var minutes) ? minutes : null;
+
     private void TakeReminder(ChangeEventArgs args) =>
         Edit.SetReminder(int.TryParse(args.Value as string, NumberStyles.Integer, CultureInfo.InvariantCulture, out var minutes) ? minutes : null);
 
@@ -102,6 +109,12 @@ public sealed partial class EventForm : IAsyncDisposable
         if (!CanSave)
         {
             return;
+        }
+
+        if (Edit.IsNew && !CanRemindByMail)
+        {
+            // It was chosen before the calendar was changed.
+            Edit.MailReminder = null;
         }
 
         (IsSaving, Failure) = (true, null);

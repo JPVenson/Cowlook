@@ -23,6 +23,15 @@ public sealed class EventEditTests
         "DTSTART;TZID=W. Europe Standard Time:20270329T110000", "DTEND;TZID=W. Europe Standard Time:20270329T120000", "SUMMARY:Team, later", "END:VEVENT");
 
     [Fact]
+    public void A_reminder_by_mail_says_whom_it_is_for_and_what_it_is_about()
+    {
+        var changed = Samples.Editor.UpdateEvent(Series, new() { Reminders = [new(null, Duration.FromHours(-1), Action: ReminderAction.Email)] }, ExceptionHandling.Fail, Samples.Context);
+        var alarm = changed[changed.IndexOf("BEGIN:VALARM", StringComparison.Ordinal)..changed.IndexOf("END:VALARM", StringComparison.Ordinal)].ReplaceLineEndings("\n").Split('\n');
+        Assert.Equal(["ACTION:EMAIL", $"ATTENDEE:mailto:{Samples.Context.UserAddresses.First()}", "DESCRIPTION:Team\\nRaum 1\\nAlt", "SUMMARY:Team", "TRIGGER:-PT1H"], alarm.Where(line => line.Contains(':', StringComparison.Ordinal)).Skip(1).Order(StringComparer.Ordinal));
+        Assert.Equal((ReminderAction.Email, Duration.FromHours(-1)), Samples.Parser.Parse(changed, ParseLimits.Stored).Events.First().Reminders.Single() is var reminder ? (reminder.Action, reminder.Offset) : default);
+    }
+
+    [Fact]
     public void Text_fields_change_their_own_lines()
     {
         AssertUpdate(new() { Title = "Neu, besser" }, "-SUMMARY;LANGUAGE=de:Team", "+SUMMARY;LANGUAGE=de:Neu\\, besser");

@@ -90,6 +90,16 @@
                         <option value="@minutes">@Text.Reminder(minutes, Edit.IsAllDay)</option>
                     }
                 </select>
+                @if (CanRemindByMail || Edit.MailReminder is not null)
+                {
+                    <select data-cl-field="mailReminder" aria-label="@Text["Calendar.MailReminder"]" disabled="@(!CanRemindByMail)" value="@(Edit.MailReminder?.ToString(CultureInfo.InvariantCulture) ?? "")" @onchange="TakeMailReminder">
+                        <option value="">@Text["Calendar.MailReminder.none"]</option>
+                        @foreach (var minutes in MailReminders)
+                        {
+                            <option value="@minutes">@Text["Calendar.MailReminder"]: @Text.Reminder(minutes, Edit.IsAllDay)</option>
+                        }
+                    </select>
+                }
                 @if (Edit.OtherReminders.Count > 0)
                 {
                     <p class="cl-hint">@Text.Say("OtherReminders", Edit.OtherReminders.Count)</p>

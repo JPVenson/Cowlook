@@ -443,6 +443,44 @@ public sealed class ComposeTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_message_is_written_once_more_with_everything_but_its_history()
+    {
+        var builder = new BodyBuilder { HtmlBody = "<p>Hello all</p><p><img src=\"cid:logo\"></p>" };
+        builder.LinkedResources.Add("logo.png", Picture, new ContentType("image", "png")).ContentId = "logo";
+        builder.Attachments.Add("report.txt", "numbers"u8.ToArray(), new ContentType("text", "plain"));
+        var letter = MailServer.Letter("Re: Report", from: "Ben Carter <ben@example.org>");
+        letter.To.Clear();
+        letter.To.Add(new MailboxAddress("Ann", "ann@example.org"));
+        letter.Cc.Add(new MailboxAddress(null, "cleo@example.org"));
+        (letter.InReplyTo, letter.Priority, letter.Body) = ("before@example.org", MessagePriority.Urgent, builder.ToMessageBody());
+        letter.Headers[HeaderId.Importance] = "high";
+        var user = await TestUser.SignInAsync(server, letter);
+        using var browser = user.OpenBrowser(server);
+        var original = await FindFirstAsync(browser, "inbox");
+        var draft = await CreateAsync(browser, new("asNew", original.Id));
+        Assert.Equal(("new", "Re: Report", "high", user.Address, null), (draft.Mode, draft.Subject, draft.Importance, draft.From.Address, draft.SourceMessageId));
+        Assert.Equal((["ann@example.org"], ["cleo@example.org"]), (draft.To.Select(person => person.Address).ToArray(), draft.Cc.Select(person => person.Address).ToArray()), EqualityComparer<(string[], string[])>.Create(
+            (left, right) => left.Item1.SequenceEqual(right.Item1) && left.Item2.SequenceEqual(right.Item2)));
+        Assert.Contains("Hello all", draft.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("blockquote", draft.Html, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("report.txt", Assert.Single(draft.Attachments, file => file.Name != "image").Name);
+
+        await WaitAsync(browser, (await SendAsync(browser, draft)).Id, SendStates.Done);
+        var (_, _, _, data) = Assert.Single(server.Submission.Received, sent => sent.From == user.Address);
+        var sent = await MimeMessage.LoadAsync(new MemoryStream(Encoding.Latin1.GetBytes(data)), _token);
+        Assert.Equal((null, 0, 1), (sent.InReplyTo, sent.References.Count, sent.Attachments.Count()));
+        Assert.Contains(sent.BodyParts, part => part.ContentType.IsMimeType("image", "png"));
+
+        // The original has not been answered, and nobody else can take it as a beginning.
+        await user.SynchronizeAsync(server);
+        Assert.False((await FindFirstAsync(browser, "inbox")).IsAnswered);
+        var stranger = await TestUser.SignInAsync(server);
+        using var other = stranger.OpenBrowser(server);
+        using var refused = await other.PostAsJsonAsync("api/v1/drafts", new("asNew", original.Id), CowlookJsonContext.Default.DraftSeed, _token);
+        await refused.AssertProblemAsync(404, ProblemCodes.NotFound);
+    }
+
+    [Fact]
     public async Task A_draft_is_in_the_mailbox_for_other_devices_and_is_continued_from_there()
     {
         var user = await TestUser.SignInAsync(server);

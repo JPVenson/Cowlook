@@ -9,9 +9,10 @@ public sealed class EventEdit
 
     private readonly EventDetail? _original;
     private readonly string _zoneBefore;
+    private const string Display = "display", Mail = "email";
     private readonly int? _defaultReminder;
     private readonly Moment _before;
-    private readonly int? _reminderBefore;
+    private readonly int? _reminderBefore, _mailBefore;
     private TimeOnly _lastStart, _lastEnd;
     private bool _hasOwnShowAs, _hasOwnReminder;
 
@@ -21,7 +22,8 @@ public sealed class EventEdit
         (IsAllDay, StartDate, StartTime, EndDate, EndTime) = moment;
         (_lastStart, _lastEnd) = (StartTime, EndTime);
         ShowAs = original?.Summary.ShowAs ?? (moment.IsAllDay ? "free" : "busy");
-        Reminder = original is null ? moment.IsAllDay ? null : defaultReminder : original.Reminders.FirstOrDefault(CanOffer)?.MinutesBefore;
+        Reminder = original is null ? moment.IsAllDay ? null : defaultReminder : Shown(Display)?.MinutesBefore;
+        MailReminder = Shown(Mail)?.MinutesBefore;
         Title = original?.Summary.Title ?? "";
         Location = original?.Summary.Location ?? "";
         Description = original?.Description ?? "";
@@ -29,7 +31,7 @@ public sealed class EventEdit
         Recurrence = original?.Recurrence;
         Required = People("required");
         Optional = People("optional");
-        (_zoneBefore, _before, _reminderBefore) = (zone, moment, Reminder);
+        (_zoneBefore, _before, _reminderBefore, _mailBefore) = (zone, moment, Reminder, MailReminder);
     }
 
     public Guid EventId { get; }
@@ -76,8 +78,11 @@ public sealed class EventEdit
     /// <summary>Minutes before the start, or before midnight of a whole day. Null for none.</summary>
     public int? Reminder { get; private set; }
 
+    /// <summary>The same for a mail the calendar server sends to the person.</summary>
+    public int? MailReminder { get; set; }
+
     /// <summary>What another program made and the form cannot show. It stays.</summary>
-    public IReadOnlyList<ReminderSummary> OtherReminders => [.. _original?.Reminders.Where(reminder => !IsShown(reminder)) ?? []];
+    public IReadOnlyList<ReminderSummary> OtherReminders => [.. _original?.Reminders.Where(reminder => reminder != Shown(Display) && reminder != Shown(Mail)) ?? []];
     public bool IsPrivate { get; set; }
     public Recurrence? Recurrence { get; set; }
     public IReadOnlyList<MailAddress> Required { get; set; }
@@ -130,7 +135,7 @@ public sealed class EventEdit
         var seen = Open(detail, "this", zone, defaultReminder);
         return new(Guid.CreateVersion7(), calendarId, "all", original: null, seen._before, seen.Zone, defaultReminder)
         {
-            Title = seen.Title, Location = seen.Location, Description = seen.Description, IsPrivate = seen.IsPrivate, ShowAs = seen.ShowAs, Reminder = seen.Reminder,
+            Title = seen.Title, Location = seen.Location, Description = seen.Description, IsPrivate = seen.IsPrivate, ShowAs = seen.ShowAs, Reminder = seen.Reminder, MailReminder = seen.MailReminder,
             Required = keepsPeople ? seen.Required : [], Optional = keepsPeople ? seen.Optional : [], _hasOwnShowAs = true, _hasOwnReminder = true
         };
     }
@@ -187,7 +192,7 @@ public sealed class EventEdit
 
     public EventDraft ToDraft() => new(
         StartTimeOf(), EndTimeOf(), TextOrNull(Title), TextOrNull(Location), TextOrNull(Description), ShowAs, IsPrivate ? "private" : "normal",
-        Reminders: Reminder is { } minutes ? [new(MinutesBefore: minutes)] : null, Recurrence: Recurrence, Attendees: HasAttendees ? Attendees() : null);
+        Reminders: Written() is { Count: > 0 } reminders ? reminders : null, Recurrence: Recurrence, Attendees: HasAttendees ? Attendees() : null);
 
     /// <summary>Only what is different, so that everything another program has changed meanwhile survives.</summary>
     public EventPatch ToPatch()
@@ -204,8 +209,7 @@ public sealed class EventEdit
             Changed(Description, original.Description),
             ShowAs == original.Summary.ShowAs ? null : ShowAs,
             IsPrivate == (original.Summary.Classification is "private" or "confidential") ? null : IsPrivate ? "private" : "normal",
-            Reminders: Reminder == _reminderBefore ? null
-                : [.. OtherReminders.Select(other => new ReminderDraft(other.Key)), .. Reminder is { } minutes ? [new ReminderDraft(MinutesBefore: minutes)] : Array.Empty<ReminderDraft>()],
+            Reminders: (Reminder, MailReminder) == (_reminderBefore, _mailBefore) ? null : [.. OtherReminders.Select(other => new ReminderDraft(other.Key)), .. Written()],
             Recurrence: !CanRepeat || Recurrence is null || IsSame(Recurrence, original.Recurrence) ? null : Recurrence,
             Attendees: hasOtherPeople ? Attendees() : null);
     }
@@ -228,7 +232,12 @@ public sealed class EventEdit
             || ((patch.Recurrence is not null || StopsRepeating) && (old.Recurrence is null ? now.Recurrence is not null : !IsSame(old.Recurrence, now.Recurrence)));
     }
 
-    private static bool CanOffer(ReminderSummary reminder) => reminder is { Action: "display", MinutesBefore: not null, FromEnd: false };
+    /// <summary>The first one of its kind that the form can offer.</summary>
+    private ReminderSummary? Shown(string action) => _original?.Reminders.FirstOrDefault(reminder => reminder.Action == action && reminder is { MinutesBefore: not null, FromEnd: false });
+
+    /// <summary>The two of the form. One that has not changed stays exactly as it is.</summary>
+    private IReadOnlyList<ReminderDraft> Written() => [.. new[] { (Action: Display, Now: Reminder, Before: _reminderBefore), (Action: Mail, Now: MailReminder, Before: _mailBefore) }
+        .Where(entry => entry.Now is not null).Select(entry => entry.Now == entry.Before && Shown(entry.Action) is { } same ? new ReminderDraft(same.Key) : new ReminderDraft(MinutesBefore: entry.Now, Action: entry.Action))];
 
     private static string? TextOrNull(string text) => text.Trim() is { Length: > 0 } trimmed ? trimmed : null;
 
@@ -246,7 +255,6 @@ public sealed class EventEdit
             _ => false
         };
 
-    private bool IsShown(ReminderSummary reminder) => reminder == _original?.Reminders.FirstOrDefault(CanOffer);
 
     // The zone may have changed since the times were typed, and a drag knows nothing of clocks.
     private (DateTime Start, DateTime End) Settled => ClockChanges.Settle(StartDate.ToDateTime(StartTime), EndDate.ToDateTime(EndTime), Zone);

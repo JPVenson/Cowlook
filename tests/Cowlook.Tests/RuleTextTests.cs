@@ -49,6 +49,13 @@ public sealed partial class RuleTextTests
         Assert.StartsWith("If the message is from 1@x.example, 2@x.example, 3@x.example, 4@x.example, 5@x.example or 35 more: ", Describe("en", blocked), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(900, "900 B")]
+    [InlineData(20_480, "20 KB")]
+    [InlineData(1_572_864, "1,5 MB")]
+    [InlineData(10_737_418_240, "10,0 GB")]
+    public void Sizes_are_as_short_as_they_can_be(long bytes, string expected) => Assert.Equal(expected, new MailText("de", "de").Size(bytes));
+
     [Fact]
     public void Every_choice_of_the_model_has_words_and_every_word_exists_twice()
     {

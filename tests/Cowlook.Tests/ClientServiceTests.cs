@@ -405,7 +405,9 @@ public sealed class ClientServiceTests : IDisposable
 
     internal sealed class FakeMailRepository : IMailRepository
     {
-        public Task<MailboxStorage> GetStorageAsync(Guid accountId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Func<Guid, MailboxStorage> Storage { get; set; } = _ => throw new NotSupportedException();
+
+        public Task<MailboxStorage> GetStorageAsync(Guid accountId, CancellationToken cancellationToken) => Task.FromResult(Storage(accountId));
 
         public FakeMailRepository() => Query = query => Task.FromResult(Window(query, 1, "row"));
 

@@ -430,4 +430,6 @@ Planned so far: {1}
   <data name="Calendar.MoveSeries.title" xml:space="preserve"><value>Move the whole series?</value></data>
   <data name="Calendar.MoveSeries.text" xml:space="preserve"><value>Single occurrences cannot go to another calendar. The times stay as they are.</value></data>
   <data name="Calendar.MoveSeries" xml:space="preserve"><value>Move series</value></data>
+  <data name="Calendar.MailReminder" xml:space="preserve"><value>By e-mail</value></data>
+  <data name="Calendar.MailReminder.none" xml:space="preserve"><value>No reminder by e-mail</value></data>
 </root>

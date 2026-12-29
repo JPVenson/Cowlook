@@ -632,7 +632,7 @@ End conditions: "Never", "On <date>" (inclusive), "After <n> occurrences" with n
 
 ### 8.6 Reminders
 
-**Today** the offsets are those of rules 1 and 2. A reminder of another program is kept and counted under the field.
+**Today** the offsets are those of rules 1 and 2. A reminder of another program is kept and counted under the field. In an own calendar at SOGo there is a second field for a reminder by e-mail with the same choice. SOGo sends the mail to the person, also while nobody has cowlook open; mailcow lets it look every minute. Its text is the title, the place and the description of the event. It goes to nobody else, and other calendar servers do not have the field, because most of them send nothing.
 
 1. Options for timed events: None, At start, 5, 10, 15 and 30 minutes, 1, 2 and 12 hours, 1 day, 1 week before; the default reminder setting has the same values (`ui-04`, 5.5).
 2. Options for all-day events: None, on the day at 09:00, 1 day, 2 days or 1 week before at 09:00.

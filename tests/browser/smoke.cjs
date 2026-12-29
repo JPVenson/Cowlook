@@ -725,6 +725,26 @@ async function checkSearchPlaces(page, screenshot) {
     await row(page, "Harbour project").waitFor();
 }
 
+// A message once more, and how full the mailbox is.
+async function checkAsNew(page, screenshot) {
+    await page.route("**/api/v1/accounts/*/storage", async route => route.fulfill({json: {...await (await route.fetch()).json(), usedBytes: 8.6e9, limitBytes: 1e10}}));
+    await page.reload();
+    await command(page, "folder.quota").waitFor();
+    assert.match(await command(page, "folder.quota").innerText(), /^8\.0 GB of 9\.3 GB are used\.$/);
+    await row(page, "Access to the site").click();
+    await page.locator(".cl-card iframe").waitFor();
+    await screenshot("quota-line");
+    await command(page, "mail.message.more").first().click();
+    await command(page, "mail.message.asNew").click();
+    await page.locator(".cl-compose").waitFor();
+    assert.equal(await page.inputValue("#cl-subject"), "Access to the site");
+    await page.locator(".cl-compose .cl-chip", {hasText: /alice/i}).first().waitFor();
+    await screenshot("edit-as-new");
+    await command(page, "compose.discard").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+    await page.unroute("**/api/v1/accounts/*/storage");
+}
+
 async function checkSearch(page, screenshot) {
     const search = page.locator("input[type=search]").first();
     await page.route("**/api/v1/messages/query", route => route.fulfill({contentType: "application/json", body: "{"}), {times: 1});
@@ -2308,7 +2328,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot),
+            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot),

@@ -48,7 +48,8 @@ internal sealed partial class DraftService(
         }
 
         var original = await messages.FindDetailAsync(scope, new(messageId), cancellationToken) ?? throw new ResourceNotFoundException("message");
-        return seed.Mode == "open" ? await OpenAsync(scope, original, cancellationToken) : await AnswerAsync(scope, seed, original, options, cancellationToken);
+        return seed.Mode == "open" ? await OpenAsync(scope, original, cancellationToken)
+            : seed.Mode == "asNew" ? await RepeatAsync(scope, original, options, cancellationToken) : await AnswerAsync(scope, seed, original, options, cancellationToken);
     }
 
     public async Task<IReadOnlyList<Draft>> ListAsync(PrincipalScope scope, bool onlyHere, CancellationToken cancellationToken) =>
@@ -378,8 +379,7 @@ internal sealed partial class DraftService(
         {
             // A message nobody can open here goes on as it came. The files of one that was opened stay where they are until this one is built.
             var body = await contents.GetBodyAsync(scope, original.Message.Id.Value, showRemote: false, asText: false, cancellationToken);
-            attachments.AddRange(isSecret && encryption != EncryptionState.Opened ? (await AttachMessagesAsync(scope, [original.Message.Id.Value], cancellationToken)).Files : body.Attachments.Where(attachment => !attachment.IsInline).Select(attachment =>
-                new DraftAttachmentDto(Guid.CreateVersion7(), attachment.Name, attachment.MediaType, attachment.Size, null, original.Message.Id, attachment.PartId)));
+            attachments.AddRange(isSecret && encryption != EncryptionState.Opened ? (await AttachMessagesAsync(scope, [original.Message.Id.Value], cancellationToken)).Files : ListFiles(body, original));
         }
 
         attachments.AddRange(await BringAlongAsync(scope, account.AccountId, (await AttachMessagesAsync(scope, seed.AttachedMessageIds ?? [], cancellationToken)).Files, cancellationToken));
@@ -410,6 +410,43 @@ internal sealed partial class DraftService(
         return (files, files.Count == 1 ? ReplyPlan.ForwardSubject(found[ids[0]].Subject ?? "") : "");
     }
 
+    /// <summary>The same message as a new one, with its recipients, its text and its files. It answers nothing and leaves from an own address.</summary>
+    private async Task<Draft> RepeatAsync(PrincipalScope scope, MessageDetailDto original, SenderOptions options, CancellationToken cancellationToken)
+    {
+        var (account, id) = (new AccountScope(scope.PrincipalId, original.Message.AccountId), Guid.CreateVersion7());
+        var own = options.Identities.Where(identity => identity.AccountId == account.AccountId.Value && !identity.IsHidden && !AddressPattern.IsPattern(identity.Address)).OrderByDescending(identity => identity.IsDefault).ToArray();
+        var sender = own.FirstOrDefault(identity => identity.Address.Equals(original.Message.From?.Address, StringComparison.OrdinalIgnoreCase)) ?? own[0];
+        var (readable, encryption) = await contents.OpenReadableAsync(scope, original.Message.Id.Value, cancellationToken);
+        await using var source = readable;
+        var (html, pictures) = ReadForEditor(readable, original, id);
+        var body = await contents.GetBodyAsync(scope, original.Message.Id.Value, showRemote: false, asText: false, cancellationToken);
+
+        // The files stay where they are until this one is built, as when a message is forwarded. One nobody can open here goes along whole.
+        var files = encryption is EncryptionState.None or EncryptionState.Opened ? ListFiles(body, original) : (await AttachMessagesAsync(scope, [original.Message.Id.Value], cancellationToken)).Files;
+        return await AddAsync(account, "new", null, null, [], new(sender.DisplayName, sender.Address), original.To, original.Cc, original.Message.Subject ?? "", html, original.Message.Importance, [.. files, .. pictures], id, null,
+            cancellationToken, bcc: original.Bcc, encrypts: encryption == EncryptionState.Opened);
+    }
+
+    /// <summary>The text of a message as the editor takes it, and its pictures, which become attachments of the draft.</summary>
+    private (string Html, IReadOnlyList<DraftAttachmentDto> Pictures) ReadForEditor(Stream message, MessageDetailDto original, Guid draftId)
+    {
+        var pictures = new List<DraftAttachmentDto>();
+        var quote = quotes.RenderQuote(message, new QuoteOptions
+        {
+            Rendition = QuoteRendition.Editor,
+            InlineImageUrl = image =>
+            {
+                var picture = new DraftAttachmentDto(Guid.CreateVersion7(), "image", image.MediaType, 0, null, original.Message.Id, image.PartId);
+                pictures.Add(picture with { ContentId = ContentIdOf(picture.Id) });
+                return AddressOf(draftId, picture.Id);
+            }
+        });
+        return (QuoteElement().Replace(quote.Html, "$1"), pictures);
+    }
+
+    private static IReadOnlyList<DraftAttachmentDto> ListFiles(MessageBody body, MessageDetailDto original) => [.. body.Attachments.Where(attachment => !attachment.IsInline)
+        .Select(attachment => new DraftAttachmentDto(Guid.CreateVersion7(), attachment.Name, attachment.MediaType, attachment.Size, null, original.Message.Id, attachment.PartId))];
+
     /// <summary>Continues a message of the Drafts folder: cowlook's own draft if it is one, otherwise a new one made from it.</summary>
     private async Task<Draft> OpenAsync(PrincipalScope scope, MessageDetailDto original, CancellationToken cancellationToken)
     {
@@ -423,26 +460,15 @@ internal sealed partial class DraftService(
         var id = Guid.CreateVersion7();
         var raw = await contents.OpenRawAsync(scope, original.Message.Id.Value, cancellationToken);
         await using var source = raw.Content;
-        var pictures = new List<DraftAttachmentDto>();
-        var quote = quotes.RenderQuote(source, new QuoteOptions
-        {
-            Rendition = QuoteRendition.Editor,
-            InlineImageUrl = image =>
-            {
-                var picture = new DraftAttachmentDto(Guid.CreateVersion7(), "image", image.MediaType, 0, null, original.Message.Id, image.PartId);
-                pictures.Add(picture with { ContentId = ContentIdOf(picture.Id) });
-                return AddressOf(id, picture.Id);
-            }
-        });
+        var (html, pictures) = ReadForEditor(source, original, id);
         var body = await contents.GetBodyAsync(scope, original.Message.Id.Value, showRemote: false, asText: false, cancellationToken);
 
         // An encrypted draft of another program is kept whole, as a file, because the copy of this one takes its place.
         IEnumerable<DraftAttachmentDto> parts = body.Info.Protection is { Encryption: not "none" } ? (await AttachMessagesAsync(scope, [original.Message.Id.Value], cancellationToken)).Files
-            : body.Attachments.Where(attachment => !attachment.IsInline).Select(attachment =>
-                new DraftAttachmentDto(Guid.CreateVersion7(), attachment.Name, attachment.MediaType, attachment.Size, null, original.Message.Id, attachment.PartId));
+            : ListFiles(body, original);
         var attachments = await KeepFilesAsync(scope, account, [.. parts, .. pictures], cancellationToken);
         return await AddAsync(account, "edit", null, null, original.References, original.Message.From ?? new(null, ""), original.To, original.Cc, original.Message.Subject ?? "",
-            QuoteElement().Replace(quote.Html, "$1"), original.Message.Importance, attachments, id, null, cancellationToken,
+            html, original.Message.Importance, attachments, id, null, cancellationToken,
             new(target.Path, target.UidValidity, target.Uid, Revision: 1), original.Bcc);
     }
 

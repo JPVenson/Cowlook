@@ -371,4 +371,5 @@
   <data name="Import.mail.none" xml:space="preserve"><value>In dieser Datei sind keine Nachrichten.</value></data>
   <data name="Import.mail.stopped" xml:space="preserve"><value>Der Import wurde unterbrochen. Starten Sie ihn noch einmal, um fortzufahren. Keine Nachricht wird doppelt angelegt.</value></data>
   <data name="Import.mail.tooMuch" xml:space="preserve"><value>Die Datei ist zu groß. Sie darf 50 MB haben.</value></data>
+  <data name="EditAsNew" xml:space="preserve"><value>Als neu bearbeiten</value></data>
 </root>
