@@ -22,7 +22,7 @@ links when a task touches the subject.
 | What | Where |
 |---|---|
 | Source code, tests, deployment files, scripts | the repository (`/workspaces/cowlook`) |
-| Documentation, plans, decisions, coding instructions | `/home/vscode/docs` only, never in the repository |
+| Documentation, plans, decisions, coding instructions | `docs/` in the repository, changed together with the code. Comments in the code name documents relative to it, for example `architecture/09` |
 | Temporary files, downloads, mail and calendar corpora, large test data | `/home/vscode/cowlook` (network share), never `/tmp` and never the repository |
 | Development configuration and run-time data | `/opt/cowlook` |
 

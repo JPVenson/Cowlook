@@ -76,7 +76,6 @@
 	"mounts": [
 		"type=bind,source=/opt/code/ai-cache/cowlook/claude,target=/home/vscode/.claude",
 		"type=bind,source=/opt/code/ai-cache/cowlook/codex,target=/home/vscode/.codex",
-		"type=bind,source=/opt/code/ai-cache/cowlook/docs,target=/home/vscode/docs",
 		"type=bind,source=/mnt/sharedExtern/cowlook/,target=/home/vscode/cowlook",
 
         

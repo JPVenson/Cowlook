@@ -5,7 +5,7 @@
 ## 1. Run the application
 
 In the devcontainer, work in `/workspaces/cowlook`. Use the installed .NET 11 SDK.
-Keep documentation under `/home/vscode/docs` and large test files, corpora and screenshots under
+Documentation is in `docs/`. Keep large test files, corpora and screenshots under
 `/home/vscode/cowlook`. Keep NuGet, Docker volumes and normal bin/obj output on local disk.
 The shared compiler stays disabled.
 

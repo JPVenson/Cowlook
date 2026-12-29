@@ -549,7 +549,7 @@ The same Compose project serves back ends of type `imap` (R2) and `graph` (R3). 
 
 ### 6.4 Development set-up
 
-- **Container:** .NET SDK 11.0.100, Docker, no Node.js, no browser. Sources: `/workspaces/cowlook`; documentation: `/home/vscode/docs`; configuration and run-time data: `/opt/cowlook`; scratch files and corpora: the slow share `/home/vscode/cowlook`.
+- **Container:** .NET SDK 11.0.100, Docker, no Node.js, no browser. Sources: `/workspaces/cowlook`; documentation: `docs/`; configuration and run-time data: `/opt/cowlook`; scratch files and corpora: the slow share `/home/vscode/cowlook`.
 - **Services:** `scripts/dev-services.sh start`, which does not exist yet (WP-003), starts PostgreSQL (5432), pgAdmin (8081), Dovecot, an SMTP sink and a CalDAV server, optionally also a stub of mailcow's OAuth2 pages and API (12, 8.1).
 - **Address:** `http://localhost:5000`. The launch profile must name the port, because the container presets 8080. In environment Development a switch permits the session cookie on plain HTTP (12, 8.2).
 - **Back end:** daily work uses the sign-in form and a back end of type `imap`, which the server accepts before R2 in environment Development only (D-97).

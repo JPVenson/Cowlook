@@ -3,7 +3,7 @@
 > cowlook · 2026-12-27 · status: **draft v2; your questions are in `plan/06-open-questions.md`**
 
 This document turns the original request into numbered, testable requirements. Everything else in
-`/home/vscode/docs` (research, architecture, plan) refers back to the IDs defined here.
+`docs/` (research, architecture, plan) refers back to the IDs defined here.
 
 ## 1. The request, verbatim
 
