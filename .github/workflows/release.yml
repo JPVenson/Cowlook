@@ -89,9 +89,16 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
       - name: Build, test and publish the image
-        run: scripts/release.sh "${TAG#v}" "ghcr.io/${GITHUB_REPOSITORY,,}" --push
+        id: publish
+        run: |
+          set -o pipefail
+          scripts/release.sh "${TAG#v}" "ghcr.io/${GITHUB_REPOSITORY,,}" --push 2>&1 | tee "$RUNNER_TEMP/release.log"
         env:
           TAG: ${{ steps.version.outputs.tag }}
+      - name: Say why nothing was published
+        if: failure() && steps.publish.outcome == 'failure'
+        run: |
+          echo "::error title=The release stopped::$(tail -n 15 "$RUNNER_TEMP/release.log" | cut -c1-300 | sed 's/\x1b\[[0-9;]*m//g; s/%/%25/g; s/\r//g' | awk '{ printf "%s%%0A", $0 }')"
       # A release somebody has written keeps its text and gets the files.
       - name: Publish the files for operators
         run: |

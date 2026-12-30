@@ -45,6 +45,15 @@ if [[ -z $push ]]; then
     exit
 fi
 
-docker push "$image:$version"
-docker push "$image:$followed"
+# A registry on the Internet does not answer every time. What has arrived is not sent again.
+publish() {
+    for attempt in 1 2 3; do
+        docker push "$1" && return
+        echo "The upload of $1 broke off, attempt $attempt of 3." >&2
+        sleep $((attempt * 10))
+    done
+    return 1
+}
+publish "$image:$version" || fail "$image:$version could not be uploaded."
+publish "$image:$followed" || fail "$image:$version is published, but $image:$followed does not lead to it yet."
 echo "Published $image:$version. Operators follow $image:$followed. The files for operators are in $output."
