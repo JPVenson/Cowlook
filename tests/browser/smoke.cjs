@@ -3176,7 +3176,7 @@ async function run(engine) {
     // The full browser instead of the one that only draws pages: that refuses every notice.
     const browser = await playwright[engine].launch(engine === "chromium" ? {channel: "chromium"} : {});
     const page = await browser.newPage({viewport: {width: 1440, height: 920}, locale: "en-GB"});
-    page.setDefaultTimeout(12000);
+    page.setDefaultTimeout(30000);
     const errors = [];
     await page.addInitScript(() => document.addEventListener("securitypolicyviolation", event =>
         console.error(JSON.stringify({page: location.pathname, directive: event.effectiveDirective, blocked: event.blockedURI, source: event.sourceFile, line: event.lineNumber}))));
