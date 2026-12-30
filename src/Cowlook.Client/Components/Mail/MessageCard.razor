@@ -73,7 +73,11 @@
     {
         @if (Message.HasInvitation)
         {
-            <InvitationPanel MessageId="Message.Id" Written="@(() => Compose.InvokeAsync(new("reply", Message.Id)))" Proposed="Compose" />
+            <InvitationPanel MessageId="Message.Id" Written="@(() => Compose.InvokeAsync(new("reply", Message.Id)))" Proposed="Compose" Answered="LeaveInvitationAsync" />
+        }
+        @if (isReadAloud && Body is { } spoken)
+        {
+            <ReadAloud Sender="@(Message.From?.Name ?? Message.From?.Address)" Subject="@Reading.SubjectOf(Message)" Message="@spoken.Text" Closed="() => isReadAloud = false" />
         }
         @if (trustState is { } trust)
         {
@@ -200,8 +204,10 @@
             <div class="cl-body cl-loading">@Message.Preview</div>
         }
         <footer>
-            <button data-cl-command="mail.reply" @onclick="@(() => Compose.InvokeAsync(new("reply", Message.Id)))"><Icon Name="reply" />@Text["Reply"]</button>
-            <button data-cl-command="mail.replyAll" @onclick="@(() => Compose.InvokeAsync(new("replyAll", Message.Id)))"><Icon Name="replyAll" />@Text["ReplyAll"]</button>
+            @foreach (var (mode, label) in Settings.RepliesToAll ? new[] { ("replyAll", "ReplyAll"), ("reply", "Reply") } : [("reply", "Reply"), ("replyAll", "ReplyAll")])
+            {
+                <button @key="mode" data-cl-command="@($"mail.{mode}")" @onclick="@(() => Compose.InvokeAsync(new(mode, Message.Id)))"><Icon Name="@mode" />@Text[label]</button>
+            }
             <button data-cl-command="mail.forward" @onclick="@(() => Compose.InvokeAsync(new("forward", Message.Id)))"><Icon Name="forward" />@Text["Forward"]</button>
             @foreach (var item in MoreItems.Where(item => item.Command.StartsWith("mail.message.", StringComparison.Ordinal) && Settings.Actions.Message.Contains(item.Command["mail.message.".Length..])))
             {

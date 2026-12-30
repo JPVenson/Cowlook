@@ -740,6 +740,8 @@ Later: with mode `client` (R2) these controls appear for the direction concerned
 
 **Today** the component is `InvitationPanel`. It also names up to five other events at that time, or says that there are none. An invitation that names the reader as its organiser has no buttons, and a published event is added without its people (09, 10.3). If the organiser was not informed, a button offers to write to them. The answer that was given is marked. "Remove from calendar" asks first and says that SOGo tells the organiser "declined" if the meeting had been accepted.
 
+With `calendar.deletesInvitations` an answer that the calendar server passes on moves the message to the trash. If the organiser has to be written to, it stays.
+
 `InvitationCard` is shown by the reading pane above the message body when the message carries an invitation. The list knows this from the message structure; the card's content is read only when the user opens the message (D-111). `ui-02`, section 9.6, owns the placement; this section owns the content. The data is the invitation card of 05, section 5.5; its `actions` list decides which buttons appear.
 
 The card shows a calendar icon, the title, date and time in the display zone with the recurrence sentence, the location, the organiser line, a state line and the actions.

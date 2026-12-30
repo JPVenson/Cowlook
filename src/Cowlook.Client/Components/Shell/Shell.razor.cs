@@ -146,6 +146,12 @@ public sealed partial class Shell : IAsyncDisposable
             await Categories.LoadAsync();
             _ = Photos.LoadAsync();
             showsAgenda = Settings.ShowsAgenda && await HasRoomForAgendaAsync();
+            if (Settings.StartPage != "mail" && Navigation.ToAbsoluteUri(Navigation.Uri).PathAndQuery == new Uri(Navigation.BaseUri).AbsolutePath)
+            {
+                // Only for the bare address. A link to somewhere, or the way back from a sign-in, leads where it says.
+                Navigation.NavigateTo(Settings.StartPage, replace: true);
+            }
+
             TakeLinkResult();
             await TakeNoticeAsync();
             _ = Notices.RenewAsync(Session.PersonId!.Value, Text.Language);

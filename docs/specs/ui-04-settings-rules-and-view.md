@@ -343,6 +343,7 @@ Until a key marked "after R1" exists, the module behaves as its default says. Th
 | `mail.reading.emptiesTrash` | bool | `false` | Clean-up | **today** built: signing out empties the trash of every own mailbox and waits 20 seconds at most |
 | `mail.compose.font` | enum: empty, `sans`, `serif`, `mono` | empty: what the recipient's program uses | Compose | **today** built |
 | `mail.compose.fontSize` | int: 0, 9, 10, 11, 12, 14, 16, 18 (points) | 0: as above | Compose | **today** built |
+| `mail.compose.defaultReply` | `reply` \| `replyAll` | `reply`: which answer stands first below a message and has the key R | Compose | **today** built |
 
 On mailcow the From row is always visible. With `showFrom` off it is hidden and appears by itself where ui-03, section 5, says so.
 
@@ -360,10 +361,12 @@ On mailcow the From row is always visible. With `showFrom` off it is hidden and 
 | `calendar.defaultDurationMinutes` | `15` \| `30` \| `45` \| `60` \| `90` \| `120` | `30` | Events | **today** built |
 | `calendar.shorten` | `none` \| `endEarly` \| `startLate` | `none` | Events | **today** built |
 | `calendar.shortenShort`, `calendar.shortenLong` | minutes: `5`, `8`, `10`, `15` for events of less than an hour; `5`, `10`, `15`, `20`, `30` for longer ones | `5`, `10` | Events | **today** built |
+| `calendar.deletesInvitations` | bool | `false`: an invitation in the mail goes to the trash once it is answered and the organiser knows | Events | **today** built |
 | `calendar.timeScaleMinutes` | int: 60, 30, 15, 10, 6, 5 | 30 | View; calendar View tab | R1.2 |
 | `calendar.meetingUrl` | address, at most 500 signs; `{id}` becomes a new name each time | empty: what the operator offers | Calendar | **today** built |
 | `appearance.messageZoom` | int: 100, 115, 130, 150 | 100 | Appearance | **today** built |
 | `general.noticeSound` | bool | `false` | Notifications | **today** built |
+| `general.startPage` | `mail` \| `calendar` \| `people` \| `tasks` | `mail`: what the bare address of cowlook opens; every other address leads where it says | Appearance | **today** built |
 | `mail.folders.colours` | list of folder and colour, at most 200 | empty | menu of a folder | **today** built |
 | `mail.folders.people` | list of address and name, at most 50 | empty | card of a contact; menu of the entry in the folders | **today** built |
 | `viewState.mail.orders` | list of folder, order and direction, at most 100 | empty | the sort menu | **today** built |

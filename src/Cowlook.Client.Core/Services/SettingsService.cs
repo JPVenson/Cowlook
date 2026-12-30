@@ -67,6 +67,9 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public bool HidesSubject => _values.Mail.Compose.HidesSubject;
     public string Font => _values.Mail.Compose.Font;
     public int FontSize => _values.Mail.Compose.FontSize;
+    public bool RepliesToAll => _values.Mail.Compose.DefaultReply == "replyAll";
+    public string StartPage => _values.General.StartPage;
+    public bool DeletesInvitations => _values.Calendar.DeletesInvitations;
     public bool IsOldestFirst => _values.Mail.Reading.Order == "oldestFirst";
     public bool EmptiesTrash => _values.Mail.Reading.EmptiesTrash;
     public bool RemindOfAttachments => _values.Mail.Compose.RemindOfAttachments;
@@ -135,6 +138,8 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public Task SetSignByDefaultAsync(bool value) => SaveComposeAsync(new(SignByDefault: value));
 
     public Task SetHidesSubjectAsync(bool value) => SaveComposeAsync(new(HidesSubject: value));
+
+    public Task SetRepliesToAllAsync(bool value) => SaveComposeAsync(new(DefaultReply: value ? "replyAll" : "reply"));
 
     public Task SetFontAsync(string? font = null, int? size = null) => SaveComposeAsync(new(Font: font, FontSize: size));
 

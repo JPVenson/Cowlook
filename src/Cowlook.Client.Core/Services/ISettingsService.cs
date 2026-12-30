@@ -170,6 +170,17 @@ public interface ISettingsService
     /// <summary>What is null stays as it is.</summary>
     Task SetFontAsync(string? font = null, int? size = null);
 
+    /// <summary>The usual answer goes to everybody.</summary>
+    bool RepliesToAll { get; }
+
+    Task SetRepliesToAllAsync(bool value);
+
+    /// <summary>What opens with cowlook: <c>mail</c>, <c>calendar</c>, <c>people</c> or <c>tasks</c>.</summary>
+    string StartPage { get; }
+
+    /// <summary>An invitation goes to the trash once it is answered.</summary>
+    bool DeletesInvitations { get; }
+
     /// <summary>The oldest message of a conversation stands at the top.</summary>
     bool IsOldestFirst { get; }
 

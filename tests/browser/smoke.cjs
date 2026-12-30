@@ -1455,6 +1455,50 @@ async function checkHelp(page, screenshot) {
     await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
 }
 
+// Which answer is the usual one, what opens first, and a message that is read aloud. The browsers here have no voices, so one is lent to them.
+async function checkUsualWays(page, screenshot) {
+    await openSettings(page, "mail", "compose");
+    await page.locator('input[name="defaultReply"][value="replyAll"]').check();
+    await page.locator('[data-cl-category="general"]').click();
+    await page.locator('[data-cl-page="appearance"]').click();
+    await page.locator('[data-cl-setting="startPage"]').selectOption("calendar");
+    await page.locator('[data-cl-category="calendar"]').click();
+    await page.locator('[data-cl-setting="deletesInvitations"]').check();
+    await command(page, "settings.close").click();
+    const isStored = async () => { const {values} = await call(page, "GET", "settings"); return values.calendar.deletesInvitations && values.general.startPage === "calendar" && values.mail.compose.defaultReply === "replyAll"; };
+    for (let tries = 0; !await isStored(); tries++) { assert.ok(tries < 20, "the settings were not stored"); await page.waitForTimeout(200); }
+
+    await row(page, "Harbour project").click();
+    const card = page.locator(".cl-message-card, article").filter({has: page.locator('[data-cl-command="mail.reply"]')}).last();
+    assert.deepEqual(await card.locator("footer > button").evaluateAll(all => all.slice(0, 3).map(button => button.dataset.clCommand)), ["mail.replyAll", "mail.reply", "mail.forward"]);
+
+    await page.evaluate(() => {
+        window.said = [];
+        const voices = [{localService: false, lang: "en-US", name: "Of a server"}, {localService: true, lang: "en-GB", name: "Of the device"}, {localService: true, lang: "de-DE", name: "Vom Gerät"}];
+        const lent = {getVoices: () => voices, cancel() {}, pause: () => window.said.push("pause"), resume: () => window.said.push("resume"), addEventListener() {},
+            speak: part => { window.said.push(`${part.voice.name}: ${part.text}`); part.dispatchEvent && window.said.length < 3 && setTimeout(() => part.dispatchEvent(new Event("end")), 50); }};
+        Object.defineProperty(window, "speechSynthesis", {value: lent, configurable: true});
+        window.SpeechSynthesisUtterance = class extends EventTarget { constructor(text) { super(); this.text = text; } };
+    });
+    await card.locator('[data-cl-command="mail.message.more"]').click();
+    await command(page, "mail.message.aloud").click();
+    await page.locator('[data-cl-aloud="reading"]').waitFor();
+    await screenshot("read-aloud");
+    await command(page, "mail.aloud.pause").click();
+    await page.locator('[data-cl-aloud="paused"]').waitFor();
+    await command(page, "mail.aloud.stop").click();
+    await page.locator("[data-cl-aloud]").waitFor({state: "detached"});
+    const said = await page.evaluate(() => window.said);
+    assert.ok(said.length >= 3 && said.filter(part => part !== "pause").every(part => /^(Of the device|Vom Gerät): ./.test(part)), JSON.stringify(said));
+    assert.ok(said.includes("pause"));
+
+    await page.goto(base);
+    await page.waitForURL("**/calendar");
+    await page.locator(".cl-day").nth(4).waitFor();
+    await page.goto(`${base}mail`);
+    await row(page, "Harbour project").waitFor();
+}
+
 // How long a new event is, the break after it, the events of one category, and an automatic reply that also takes its time in the calendar.
 async function checkCalendarHabits(page, screenshot) {
     const range = {start: "2027-08-09T00:00:00Z", end: "2027-08-21T00:00:00Z", zone: "UTC"}, day = "2027-08-10", mine = /^(Smoke |Out of office$)/;
@@ -3023,6 +3067,13 @@ async function run(engine) {
         await page.fill("[name=password]", password);
         const started = Date.now();
         await page.keyboard.press("Enter");
+        await page.locator(".cl-row:not(.cl-placeholder), .cl-day").first().waitFor({timeout: 30000});
+        if (page.url().endsWith("/calendar")) {
+            // A journey that was interrupted has left another first page behind.
+            await call(page, "PATCH", "settings", {general: null});
+            await page.goto(`${base}mail`);
+        }
+
         await row(page, "Harbour project").waitFor({timeout: 30000});
         console.log(engine, "mail loaded in", Date.now() - started, "ms");
         const reset = async () => {
@@ -3035,7 +3086,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), "spam filter": () => checkProtection(page, screenshot), "temporary addresses": () => checkTemporaryAddresses(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            help: () => checkHelp(page, screenshot), "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            help: () => checkHelp(page, screenshot), "usual ways": () => checkUsualWays(page, screenshot), "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             "favourite people": () => checkFavouritePeople(page, engine, screenshot), people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

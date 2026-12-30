@@ -47,6 +47,9 @@ public static class SettingsCatalog
     public const string FontSize = "mail.compose.fontSize";
     public const string RemindOfAttachments = "mail.compose.remindOfAttachments";
     public const string DefaultFormat = "mail.compose.defaultFormat";
+    public const string DefaultReply = "mail.compose.defaultReply";
+    public const string StartPage = "general.startPage";
+    public const string DeletesInvitations = "calendar.deletesInvitations";
     public const string FirstDayOfWeek = "calendar.firstDayOfWeek";
     public const string WorkDays = "calendar.workDays";
     public const string WorkStart = "calendar.workingHours.start";
@@ -118,6 +121,9 @@ public static class SettingsCatalog
         SettingDefinition.Number(FontSize, 0, 9, 10, 11, 12, 14, 16, 18),
         SettingDefinition.Boolean(RemindOfAttachments, fallback: true),
         SettingDefinition.Choice(DefaultFormat, "html", "plainText"),
+        SettingDefinition.Choice(DefaultReply, "reply", "replyAll"),
+        SettingDefinition.Choice(StartPage, "mail", "calendar", "people", "tasks"),
+        SettingDefinition.Boolean(DeletesInvitations, fallback: false),
         SettingDefinition.Choice(FirstDayOfWeek, ["auto", .. SettingDefinition.Weekdays]),
         SettingDefinition.Part(WorkDays, SettingDefinition.Weekdays, SettingDefinition.Weekdays[..5], minimum: 1),
         SettingDefinition.Time(WorkStart, "08:00"),

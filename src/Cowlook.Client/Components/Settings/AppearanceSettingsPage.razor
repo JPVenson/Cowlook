@@ -17,6 +17,14 @@
             }
         </select></label>
 
+    <label class="cl-settings-field"><span>@Text["SettingsStartPage"]</span>
+        <select data-cl-setting="startPage" value="@Settings.StartPage" @onchange="args => Settings.SetGeneralAsync(new(StartPage: args.Value as string))">
+            @foreach (var (module, label) in new[] { ("mail", "Mail"), ("calendar", "Calendar"), ("people", "People"), ("tasks", "Tasks") })
+            {
+                <option value="@module" selected="@(module == Settings.StartPage)">@Text[label]</option>
+            }
+        </select></label>
+
     <h2>@Text["SettingsAccent"]</h2>
     <div class="cl-accents" role="radiogroup" aria-label="@Text["SettingsAccent"]">
         @foreach (var accent in Accents)

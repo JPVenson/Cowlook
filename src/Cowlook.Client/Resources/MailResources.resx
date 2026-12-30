@@ -405,4 +405,12 @@
   <data name="TrustHint" xml:space="preserve"><value>The spam filter does not judge it any more. You can take that back under Settings &gt; Mail &gt; Spam filter.</value></data>
   <data name="TrustConfirm" xml:space="preserve"><value>Let through</value></data>
   <data name="TrustDone" xml:space="preserve"><value>Mail from this sender is always let through from now on.</value></data>
+  <data name="ReadAloud" xml:space="preserve"><value>Read aloud</value></data>
+  <data name="ReadAloud.starting" xml:space="preserve"><value>Looking for a voice…</value></data>
+  <data name="ReadAloud.reading" xml:space="preserve"><value>This message is being read aloud.</value></data>
+  <data name="ReadAloud.paused" xml:space="preserve"><value>Reading aloud is paused.</value></data>
+  <data name="ReadAloud.silent" xml:space="preserve"><value>This device has no voice for the language of the message.</value></data>
+  <data name="ReadAloud.pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="ReadAloud.goOn" xml:space="preserve"><value>Go on</value></data>
+  <data name="ReadAloud.stop" xml:space="preserve"><value>Stop</value></data>
 </root>

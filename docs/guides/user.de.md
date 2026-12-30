@@ -17,6 +17,7 @@ Sie bleiben sieben Tage nach der letzten Benutzung angemeldet, höchstens aber d
 - **Wählen Sie Personen aus Ihren Adressbüchern.** Klicken Sie vor dem Feld auf **An**, **Cc** oder **Bcc**, haken Sie alle an, die Sie brauchen, und fügen Sie sie auf einmal hinzu.
 - **Nennen Sie jemanden im Text.** Tippen Sie `@` und den Anfang eines Namens und wählen Sie die Person. Sie bekommt die Nachricht dann auch.
 - **Ihre Schrift.** Unter **Einstellungen > E-Mail > Verfassen und antworten** stehen die Schriftart und die Größe, in der Sie schreiben möchten.
+- **Antworten Sie immer allen?** **Einstellungen > E-Mail > Verfassen und antworten** macht **Allen antworten** zur üblichen Antwort, vorn unter einer Nachricht und auf der Taste **R**.
 - **Hängen Sie eine Nachricht an die an, die Sie gerade schreiben,** indem Sie sie aus der Liste darauf ziehen.
 - **Lassen Sie Antworten woanders ankommen.** **Weitere Aktionen > Antworten an eine andere Adresse** gilt nur für diese eine Nachricht.
 - **Senden Sie etwas noch einmal.** **Als neu bearbeiten** im Menü einer Nachricht öffnet sie als neue, mit Empfängern, Text und Dateien.
@@ -31,6 +32,7 @@ Sie bleiben sieben Tage nach der letzten Benutzung angemeldet, höchstens aber d
 - **Etwas kam nie an?** Vielleicht hat der Spamfilter es zurückgehalten. Wenn Ihr Administrator es anbietet, zeigt **Einstellungen > Konten > Quarantäne**, was das war. Lesen Sie es dort ohne Gefahr und wählen Sie **Zustellen** nur, wenn Sie es erwartet haben.
 - **Zu viel Spam oder zu wenig Mail?** Wenn Ihr Administrator es anbietet, macht **Einstellungen > E-Mail > Spamfilter** den Filter Ihres Mailservers strenger oder nachsichtiger und führt Absender, die er immer durchlässt oder abweist. **Absender immer durchlassen** im Menü einer Nachricht tut dasselbe für ihren Absender.
 - **Bilder aus dem Internet werden nicht geladen**, denn sie verraten dem Absender, dass Sie die Nachricht gelesen haben. Erlauben Sie sie einmal, oder für einen Absender immer.
+- **Vorlesen**, im Menü einer Nachricht, liest sie Ihnen mit einer Stimme Ihres Geräts vor. Nichts davon verlässt das Gerät.
 - **Mailadressen auf Webseiten.** Mit **Mail-Links hier öffnen** unter **Einstellungen > E-Mail > Verfassen und antworten** öffnet ein Klick darauf eine neue Nachricht in cowlook. Ihr Browser fragt vorher nach.
 - **Als Anhang weiterleiten**, im Menü einer Nachricht oder mehrerer angehakter, schickt sie unverändert mit. Eine Nachricht, die an einer anderen hängt, öffnet sich mit einem Klick.
 - **Lesebestätigungen.** Im Menü einer Nachricht, die Sie schreiben, können Sie eine anfordern. Fragt jemand Sie danach, überlässt cowlook Ihnen die Entscheidung, außer Sie wählen unter **Einstellungen > E-Mail > Lesebereich** etwas anderes.
@@ -72,6 +74,7 @@ Es sind dieselben Kalender und Aufgaben wie auf Ihrem Telefon und in SOGo.
 - **Benennen Sie einen Termin um** mit **F2**, oder klicken Sie ihn mit der rechten Taste an, um zu ändern, wie andere ihn sehen: frei oder beschäftigt, privat oder nicht.
 - **Drucken…** steht im Menü der Optionen. Gedruckt wird, was Sie sehen: ein Monat als Tabelle, alles andere als Liste der Tage.
 - **Beantworten Sie eine Einladung** in der Nachricht selbst. Sie zeigt, was Sie zu dieser Zeit sonst noch haben.
+- **Halten Sie den Posteingang sauber.** **Einstellungen > Kalender** kann Einladungen in den Papierkorb verschieben, sobald Sie geantwortet haben.
 - **Schlagen Sie eine andere Zeit vor**, wenn Sie eingeladen sind, in der Nachricht oder im Kalender. cowlook schreibt für Sie eine Nachricht an den Organisator. Sie können sie ergänzen und dann senden. Schlägt jemand eine Zeit für Ihre eigene Besprechung vor, verschiebt „Diese Zeit übernehmen“ in seiner Nachricht sie dorthin, und alle erfahren davon.
 - **Treffen Sie sich online.** **Online-Besprechung hinzufügen** im Formular eines Termins macht eine Adresse dafür. Welcher Dienst das ist, bestimmt Ihr Administrator, oder Sie unter **Einstellungen > Kalender > Online-Besprechungen**.
 - **Weiterleiten** auf der Karte eines Termins schickt ihn per Mail an jemand anderen. Darin stehen Zeit und Ort, aber nicht, wer teilnimmt.
@@ -114,7 +117,7 @@ Um Kontakte von einem anderen Telefon oder Programm mitzubringen, speichern Sie 
 <!-- settings -->
 ## Machen Sie es zu Ihrem
 
-**Einstellungen > Allgemein > Darstellung** hat Hell und Dunkel, und der Knopf rechts über Ihrer Mail ändert die Höhe der Zeilen und wo sich eine Nachricht öffnet. Alles, was Sie einstellen, gilt in jedem Browser.
+**Einstellungen > Allgemein > Darstellung** hat Hell und Dunkel, und der Knopf rechts über Ihrer Mail ändert die Höhe der Zeilen und wo sich eine Nachricht öffnet. **Beginnen mit** sagt, was zuerst erscheint, zum Beispiel Ihr Kalender. Alles, was Sie einstellen, gilt in jedem Browser.
 
 **Lassen Sie sich informieren, während cowlook geschlossen ist.** Schalten Sie unter **Einstellungen > Allgemein > Benachrichtigungen** die Option **Auf diesem Gerät über neue Mails und Erinnerungen informieren** ein. Ihr Browser fragt, ob Sie einverstanden sind. **Beispiel senden** zeigt, ob es geht. Können andere Ihren Bildschirm sehen, schalten Sie **Absender und Betreff zeigen** aus. Auf einem iPhone oder iPad legen Sie cowlook zuerst auf den Home-Bildschirm: **Teilen**, dann **Zum Home-Bildschirm**.
 

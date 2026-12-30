@@ -491,4 +491,5 @@ Planned so far: {1}
   <data name="Calendar.Rooms.hint" xml:space="preserve"><value>They are booked when you save.</value></data>
   <data name="Calendar.Rooms.seriesHint" xml:space="preserve"><value>This is about the first date. When you save, the server looks at all of them.</value></data>
   <data name="Calendar.Problem.room" xml:space="preserve"><value>A room is taken, or somebody cannot be invited. The calendar server says: {0}</value></data>
+  <data name="Calendar.DeletesInvitations" xml:space="preserve"><value>Move invitations in my mail to the trash once they are answered</value></data>
 </root>

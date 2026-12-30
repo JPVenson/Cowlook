@@ -61,6 +61,8 @@ public sealed partial class MessageCard : IAsyncDisposable
     /// <summary>What has become of a task made from this message: <c>Working</c>, <c>Done</c> or a code for why there is none.</summary>
     private string? taskState;
 
+    private bool isReadAloud;
+
     /// <summary>What has become of the wish to let the sender through: <c>Done</c>, <c>Wrong</c> or <c>Failed</c>.</summary>
     private string? trustState;
 
@@ -102,6 +104,7 @@ public sealed partial class MessageCard : IAsyncDisposable
         new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(Message), "filter", IsDisabled: Message.From is null || !Accounts.HasRules(Message.AccountId)),
         new("mail.message.window", Text["OpenInWindow"], OpenWindowAsync, "window", StartsGroup: true),
         new("mail.message.print", Text["Print"], PrintAsync, "print", IsDisabled: Body is null),
+        new("mail.message.aloud", Text["ReadAloud"], ReadAloud, "speaker", IsDisabled: Body is null || IsClosed),
         new("mail.message.text", Text["ShowAsText"], () => Reading.ReloadBodyAsync(Message.Id, asText: true)),
         new("mail.message.original", Text["ShowOriginalColours"], ShowOriginal, IsChecked: showsOriginal || Settings.LightReadingPane || Body?.Info.HasOwnColours == true, IsDisabled: Body?.Info.HasOwnColours != false || Settings.LightReadingPane),
         new("mail.message.details", Text["MessageDetails"], ShowDetails, "note", IsDisabled: Body is null),
@@ -192,6 +195,22 @@ public sealed partial class MessageCard : IAsyncDisposable
         }
 
         StateHasChanged();
+    }
+
+    private Task ReadAloud()
+    {
+        isReadAloud = true;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The answer is with the organiser and the event in the calendar, so the message has done its work.</summary>
+    private async Task LeaveInvitationAsync()
+    {
+        if (Settings.DeletesInvitations)
+        {
+            await DeleteAsync();
+        }
     }
 
     private Task ShowOriginal()

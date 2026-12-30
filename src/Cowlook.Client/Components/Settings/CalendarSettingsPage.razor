@@ -97,6 +97,7 @@
         <small>@Text["Calendar.Online.hint"]</small></label>
     <div class="cl-settings-stacked-radios">
         <label><input type="checkbox" data-cl-setting="showWeekNumbers" checked="@Calendar.ShowWeekNumbers" @onchange="args => SaveAsync(new(ShowWeekNumbers: args.Value is true))" />@Text["Calendar.ShowWeekNumbers"]</label>
+        <label><input type="checkbox" data-cl-setting="deletesInvitations" checked="@Settings.DeletesInvitations" @onchange="args => SaveAsync(new(DeletesInvitations: args.Value is true))" />@Text["Calendar.DeletesInvitations"]</label>
         <label><input type="checkbox" data-cl-setting="showDeclined" checked="@Calendar.ShowDeclined" @onchange="args => SaveAsync(new(ShowDeclined: args.Value is true))" />@Text["Calendar.ShowDeclined"]</label>
     </div>
 </section>

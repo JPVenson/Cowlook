@@ -405,4 +405,12 @@
   <data name="TrustHint" xml:space="preserve"><value>Der Spamfilter beurteilt sie dann nicht mehr. Zurücknehmen können Sie das unter Einstellungen &gt; E-Mail &gt; Spamfilter.</value></data>
   <data name="TrustConfirm" xml:space="preserve"><value>Durchlassen</value></data>
   <data name="TrustDone" xml:space="preserve"><value>E-Mail von diesem Absender wird ab jetzt immer durchgelassen.</value></data>
+  <data name="ReadAloud" xml:space="preserve"><value>Vorlesen</value></data>
+  <data name="ReadAloud.starting" xml:space="preserve"><value>Eine Stimme wird gesucht…</value></data>
+  <data name="ReadAloud.reading" xml:space="preserve"><value>Diese Nachricht wird vorgelesen.</value></data>
+  <data name="ReadAloud.paused" xml:space="preserve"><value>Das Vorlesen ist angehalten.</value></data>
+  <data name="ReadAloud.silent" xml:space="preserve"><value>Dieses Gerät hat keine Stimme für die Sprache der Nachricht.</value></data>
+  <data name="ReadAloud.pause" xml:space="preserve"><value>Anhalten</value></data>
+  <data name="ReadAloud.goOn" xml:space="preserve"><value>Weiter</value></data>
+  <data name="ReadAloud.stop" xml:space="preserve"><value>Beenden</value></data>
 </root>

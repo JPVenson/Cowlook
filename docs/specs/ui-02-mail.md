@@ -980,6 +980,10 @@ Keyboard in the pane: Tab moves through subject, card headers, toolbar, info-bar
 
 Not built: key servers that hold the keys of everybody.
 
+### 9.12 Reading aloud (**today**)
+
+"Read aloud" in the menu of a message reads who it is from, the subject and the text, without quoted lines and with only the host of web addresses. A bar above the text has Pause and Stop; leaving the message stops it. The voice is one of the device (`localService` of the browser's speech interface) for German or English, whichever the small words of the text speak for. Voices that send the text to their maker are not used; a device without one of its own is told so.
+
 ## 10. Notifications and feedback
 
 ### 10.1 New mail

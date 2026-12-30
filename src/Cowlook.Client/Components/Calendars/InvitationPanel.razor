@@ -43,7 +43,7 @@
                 {
                     @foreach (var answer in Answers)
                     {
-                        <button type="button" data-cl-command="@($"calendar.invitation.{answer}")" aria-pressed="@(card.MyResponse == answer ? "true" : "false")" disabled="@Open.IsBusy" @onclick="() => Invitations.RespondAsync(MessageId, answer)">@Text[$"Calendar.Answer.{answer}"]</button>
+                        <button type="button" data-cl-command="@($"calendar.invitation.{answer}")" aria-pressed="@(card.MyResponse == answer ? "true" : "false")" disabled="@Open.IsBusy" @onclick="() => AnswerAsync(answer)">@Text[$"Calendar.Answer.{answer}"]</button>
                     }
                 }
                 @if (Can("respond") && card.DisplayStart is not null && card.Organizer is not null)

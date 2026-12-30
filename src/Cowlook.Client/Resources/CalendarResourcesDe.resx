@@ -491,4 +491,5 @@ Bisher geplant: {1}
   <data name="Calendar.Rooms.hint" xml:space="preserve"><value>Gebucht werden sie beim Speichern.</value></data>
   <data name="Calendar.Rooms.seriesHint" xml:space="preserve"><value>Das gilt für den ersten Termin. Beim Speichern prüft der Server alle.</value></data>
   <data name="Calendar.Problem.room" xml:space="preserve"><value>Ein Raum ist belegt, oder jemand kann nicht eingeladen werden. Der Kalenderserver sagt: {0}</value></data>
+  <data name="Calendar.DeletesInvitations" xml:space="preserve"><value>Einladungen in meiner E-Mail in den Papierkorb verschieben, sobald sie beantwortet sind</value></data>
 </root>

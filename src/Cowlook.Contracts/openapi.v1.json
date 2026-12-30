@@ -23297,6 +23297,12 @@
                           "null",
                           "boolean"
                         ]
+                      },
+                      "startPage": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
                       }
                     }
                   },
@@ -23450,6 +23456,12 @@
                               "integer"
                             ],
                             "format": "int32"
+                          },
+                          "defaultReply": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
                           }
                         }
                       },
@@ -23835,6 +23847,12 @@
                           "integer"
                         ],
                         "format": "int32"
+                      },
+                      "deletesInvitations": {
+                        "type": [
+                          "null",
+                          "boolean"
+                        ]
                       }
                     }
                   },
@@ -28490,6 +28508,10 @@
             "type": "integer",
             "format": "int32",
             "default": 10
+          },
+          "deletesInvitations": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -29156,6 +29178,10 @@
             "type": "integer",
             "format": "int32",
             "default": 0
+          },
+          "defaultReply": {
+            "type": "string",
+            "default": "reply"
           }
         }
       },
@@ -31915,6 +31941,10 @@
           "noticeSound": {
             "type": "boolean",
             "default": false
+          },
+          "startPage": {
+            "type": "string",
+            "default": "mail"
           }
         }
       },

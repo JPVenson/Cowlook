@@ -125,6 +125,12 @@
         </select>
     </span>
 
+    <h2>@Text["SettingsReply"]</h2>
+    <div class="cl-settings-stacked-radios" role="radiogroup" aria-label="@Text["SettingsReply"]">
+        <label><input type="radio" name="defaultReply" value="reply" checked="@(!Settings.RepliesToAll)" @onchange="() => Settings.SetRepliesToAllAsync(false)" /><span>@Text["SettingsReply.one"]</span></label>
+        <label><input type="radio" name="defaultReply" value="replyAll" checked="@Settings.RepliesToAll" @onchange="() => Settings.SetRepliesToAllAsync(true)" /><span>@Text["SettingsReply.all"]</span></label>
+    </div>
+
     <h2>@Text["SettingsUndoSend"]</h2>
     <label class="cl-settings-field"><span>@Text["SettingsUndoSendHint"]</span>
         <select value="@Settings.UndoSeconds" @onchange="SetUndoSecondsAsync">

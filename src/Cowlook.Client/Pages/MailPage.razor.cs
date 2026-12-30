@@ -574,7 +574,7 @@ public sealed partial class MailPage : IAsyncDisposable
                 await WriteAsync(new("new"));
                 break;
             case "r" when Reading.Messages is [var latest, ..]:
-                await WriteAsync(new("reply", latest.Id));
+                await WriteAsync(new(Settings.RepliesToAll ? "replyAll" : "reply", latest.Id));
                 break;
             case "R" or "a" when Reading.Messages is [var latest, ..]:
                 await WriteAsync(new("replyAll", latest.Id));

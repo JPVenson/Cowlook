@@ -17,6 +17,7 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Choose people from your address books.** Click **To**, **Cc** or **Bcc** in front of the field, tick everybody you want, and add them at once.
 - **Name somebody in the text.** Type `@` and the beginning of a name, choose the person, and they get the message as well.
 - **Your letters.** **Settings > Mail > Compose and reply** has the font and the size you want to write in.
+- **Always answer everybody?** **Settings > Mail > Compose and reply** makes **Reply all** the usual answer, first below a message and on the key **R**.
 - **Attach a message to the one you are writing** by dragging it from the list onto it.
 - **Get the answers elsewhere.** **More actions > Send answers to another address** is for this message only.
 - **Send something once more.** **Edit as new** in the menu of a message opens it as a new one, with its recipients, text and files.
@@ -31,6 +32,7 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Something never arrived?** It may have been held back by the spam filter. If your administrator offers it, **Settings > Accounts > Quarantine** shows what was. Read it there without risk, and choose **Deliver** only if you expected it.
 - **Too much spam, or too little mail?** If your administrator offers it, **Settings > Mail > Spam filter** makes the filter of your mail server stricter or more lenient, and lists senders it always lets through or refuses. **Always let sender through** in the menu of a message does the same for its sender.
 - **Pictures from the Internet are not loaded**, because they tell the sender that you have read the message. Allow them once, or always for one sender.
+- **Read aloud**, in the menu of a message, reads it to you with a voice of your device. Nothing of it leaves the device.
 - **Mail addresses on web pages.** With **Open mail links here** under **Settings > Mail > Compose and reply** a click on one opens a new message in cowlook. Your browser asks first.
 - **Forward as attachment**, in the menu of a message or of several you have ticked, sends them along unchanged. A message that is attached to one you got opens with a click.
 - **Read receipts.** In the menu of a message you are writing you can ask for one. If somebody asks you, cowlook leaves the decision to you, unless you choose otherwise under **Settings > Mail > Reading pane**.
@@ -72,6 +74,7 @@ They are the same calendars and tasks as on your phone and in SOGo.
 - **Rename an event** with **F2**, or right-click it to change how it is shown to others: free or busy, private or not.
 - **Print…** is in the menu of the options. It prints what you see: a month as a table, everything else as a list of days.
 - **Answer an invitation** in the message itself. It shows what else you have at that time.
+- **Keep the inbox tidy.** **Settings > Calendar** can move invitations to the trash once you have answered them.
 - **Suggest another time** for a meeting you are invited to, in the message or in the calendar. cowlook writes a message to the organiser for you; you can add to it and then send it. If somebody suggests a time for your own meeting, "Take this time" in their message moves it, and everybody is told.
 - **Meet online.** **Add an online meeting** in the form of an event makes an address for it. Which service that is, your administrator decides, or you under **Settings > Calendar > Online meetings**.
 - **Forward** on the card of an event sends it to somebody else by mail. They get the time and the place, but not who takes part.
@@ -114,7 +117,7 @@ To bring contacts from another phone or program, save them there as a `.vcf` fil
 <!-- settings -->
 ## Make it yours
 
-**Settings > General > Appearance** has light and dark, and the button at the right above your mail changes the size of the rows and where a message opens. Everything you set goes with you to every browser.
+**Settings > General > Appearance** has light and dark, and the button at the right above your mail changes the size of the rows and where a message opens. **Start with** says what opens first, for example your calendar. Everything you set goes with you to every browser.
 
 **Be told while cowlook is closed.** Under **Settings > General > Notifications** switch on **Tell me on this device about new mail and reminders**. Your browser asks whether you agree. **Send an example** shows whether it works. If others can see your screen, switch off **Show sender and subject**. On an iPhone or iPad add cowlook to the home screen first: **Share**, then **Add to Home Screen**.
 

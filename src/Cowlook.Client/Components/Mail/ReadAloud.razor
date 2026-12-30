@@ -1,0 +1,8 @@
+<p class="cl-notice" role="status" data-cl-aloud="@state">
+    <Icon Name="@(state == "silent" ? "mute" : "speaker")" /><span>@Text[$"ReadAloud.{state}"]</span>
+    @if (state is "reading" or "paused")
+    {
+        <button type="button" data-cl-command="mail.aloud.pause" @onclick="PauseAsync">@Text[state == "paused" ? "ReadAloud.goOn" : "ReadAloud.pause"]</button>
+    }
+    <button type="button" data-cl-command="mail.aloud.stop" @onclick="Closed">@Text[state == "silent" ? "Close" : "ReadAloud.stop"]</button>
+</p>

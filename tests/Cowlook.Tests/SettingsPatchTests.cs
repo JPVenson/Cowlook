@@ -115,6 +115,8 @@ public sealed class SettingsPatchTests
     [InlineData("""{"general":{"timeZone":1}}""", "/general/timeZone", "invalid-value")]
     [InlineData("""{"general":{"shortcuts":"no"}}""", "/general/shortcuts", "invalid-value")]
     [InlineData("""{"mail":{"compose":{"defaultFormat":"rtf"}}}""", "/mail/compose/defaultFormat", "invalid-value")]
+    [InlineData("""{"mail":{"compose":{"defaultReply":"forward"}}}""", "/mail/compose/defaultReply", "invalid-value")]
+    [InlineData("""{"general":{"startPage":"notes"}}""", "/general/startPage", "invalid-value")]
     [InlineData("""{"mail":{"actions":{"row":["sweep"]}}}""", "/mail/actions/row", "invalid-value")]
     [InlineData("""{"mail":{"actions":{"bar":"trash"}}}""", "/mail/actions/bar", "invalid-value")]
     [InlineData("""{"calendar":{"workDays":[]}}""", "/calendar/workDays", "invalid-value")]

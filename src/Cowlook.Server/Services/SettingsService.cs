@@ -52,7 +52,7 @@ internal sealed class SettingsService(
             new AppearanceSettings(Value(SettingsCatalog.Theme), Value(SettingsCatalog.Accent), bool.Parse(Value(SettingsCatalog.LightReadingPane)), Number(SettingsCatalog.MessageZoom)),
             new GeneralSettings(Value(SettingsCatalog.Language), bool.Parse(Value(SettingsCatalog.DesktopNotifications)), Value(SettingsCatalog.TimeFormat),
                 Value(SettingsCatalog.DateFormat), Value(SettingsCatalog.TimeZone), bool.Parse(Value(SettingsCatalog.Shortcuts)), bool.Parse(Value(SettingsCatalog.MailNotices)),
-                bool.Parse(Value(SettingsCatalog.ReminderWindow)), bool.Parse(Value(SettingsCatalog.NoticeSound))),
+                bool.Parse(Value(SettingsCatalog.ReminderWindow)), bool.Parse(Value(SettingsCatalog.NoticeSound)), Value(SettingsCatalog.StartPage)),
             new MailSettings(
                 new ListSettings(
                     Value(SettingsCatalog.Density),
@@ -71,7 +71,8 @@ internal sealed class SettingsService(
                     bool.Parse(Value(SettingsCatalog.SignByDefault)),
                     bool.Parse(Value(SettingsCatalog.HidesSubject)),
                     Value(SettingsCatalog.Font),
-                    Number(SettingsCatalog.FontSize)),
+                    Number(SettingsCatalog.FontSize),
+                    Value(SettingsCatalog.DefaultReply)),
                 new FolderSettings(Ids(SettingsCatalog.FavouriteFolders), Ids(SettingsCatalog.CollapsedFolders),
                     JsonSerializer.Deserialize(Value(SettingsCatalog.SavedSearches), CowlookJsonContext.Default.SavedSearchArray)!,
                     JsonSerializer.Deserialize(Value(SettingsCatalog.FolderColours), CowlookJsonContext.Default.FolderColourArray)!,
@@ -95,7 +96,8 @@ internal sealed class SettingsService(
                 Number(SettingsCatalog.DefaultDuration),
                 Value(SettingsCatalog.Shorten),
                 Number(SettingsCatalog.ShortenShort),
-                Number(SettingsCatalog.ShortenLong)),
+                Number(SettingsCatalog.ShortenLong),
+                bool.Parse(Value(SettingsCatalog.DeletesInvitations))),
             new ViewState(new CalendarViewState(
                 Value(SettingsCatalog.CalendarView), int.Parse(Value(SettingsCatalog.CalendarDayCount), CultureInfo.InvariantCulture),
                 bool.Parse(Value(SettingsCatalog.WebCalendarNoticeSeen)), bool.Parse(Value(SettingsCatalog.CalendarIsSplit))),

@@ -351,4 +351,8 @@
   <data name="Protection.sending" xml:space="preserve"><value>Nur über verschlüsselte Verbindungen senden</value></data>
   <data name="Protection.arrival" xml:space="preserve"><value>E-Mail nur über verschlüsselte Verbindungen annehmen</value></data>
   <data name="Protection.encryptedHint" xml:space="preserve"><value>Heute verschlüsseln fast alle Server. Mit diesen Einstellungen kommt E-Mail an die übrigen oder von ihnen an den Absender zurück.</value></data>
+  <data name="SettingsReply" xml:space="preserve"><value>Übliche Antwort</value></data>
+  <data name="SettingsReply.one" xml:space="preserve"><value>An den Absender</value></data>
+  <data name="SettingsReply.all" xml:space="preserve"><value>An alle</value></data>
+  <data name="SettingsStartPage" xml:space="preserve"><value>Beginnen mit</value></data>
 </root>

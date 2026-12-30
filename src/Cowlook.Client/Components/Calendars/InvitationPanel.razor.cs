@@ -27,6 +27,9 @@ public sealed partial class InvitationPanel : IDisposable
     /// <summary>A message to the organiser with another time is ready to be written.</summary>
     [Parameter] public EventCallback<DraftSeed> Proposed { get; set; }
 
+    /// <summary>The answer is in the calendar and with the organiser.</summary>
+    [Parameter] public EventCallback Answered { get; set; }
+
     private OpenInvitation Open { get; set; } = new();
 
     public void Dispose() => Invitations.Changed -= Refresh;
@@ -40,6 +43,15 @@ public sealed partial class InvitationPanel : IDisposable
         Open = Invitations.Find(MessageId);
         StateHasChanged();
     });
+
+    private async Task AnswerAsync(string answer)
+    {
+        await Invitations.RespondAsync(MessageId, answer);
+        if (Invitations.Find(MessageId) is { HasError: false, HasAnswered: true, Card.InformsOrganizer: true })
+        {
+            await Answered.InvokeAsync();
+        }
+    }
 
     private async Task RemoveAsync(InvitationCard card)
     {

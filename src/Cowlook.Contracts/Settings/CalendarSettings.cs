@@ -10,6 +10,7 @@ namespace Cowlook.Contracts;
 /// <param name="Shorten">Leaves a break between events: <c>endEarly</c>, <c>startLate</c> or <c>none</c>. Only for new ones.</param>
 /// <param name="ShortenShort">Minutes that an event of less than an hour gives up.</param>
 /// <param name="ShortenLong">Minutes that a longer one gives up.</param>
+/// <param name="DeletesInvitations">An invitation in the mail goes to the trash once it is answered.</param>
 /// <param name="HoursByDay">Days whose working hours differ from <paramref name="WorkingHours"/>.</param>
 /// <param name="SecondTimeZone">The id of a time zone whose hours stand beside the others, or an empty text.</param>
 public sealed record CalendarSettings(
@@ -26,4 +27,5 @@ public sealed record CalendarSettings(
     int DefaultDurationMinutes = 30,
     string Shorten = "none",
     int ShortenShort = 5,
-    int ShortenLong = 10);
+    int ShortenLong = 10,
+    bool DeletesInvitations = false);

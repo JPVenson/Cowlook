@@ -203,6 +203,8 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 192 | WP-220 | Who may change their spam filter? | Everybody or nobody, by `SpamFilter:Enabled`, off without the set-up; the set-up proposes yes | mailcow's permissions for single mailboxes, which it tells no other program |
 | 193 | WP-408 | How is a room invited? | As an attendee in the usual role, because SOGo books it only then | `NON-PARTICIPANT`, as RFC 5545 has it; SOGo accepts and books nothing |
 | 194 | WP-408 | Do rooms need a switch for the operator? | No. Who sets up a room in mailcow wants it to be booked, and SOGo shows it to everybody in the domain already | `Rooms:Enabled` |
+| 195 | WP-205 | Which voice reads a message aloud? | One of the device, and none if it has none | The best voice of the browser, which in Chrome is one of Google's and gets the whole message |
+| 196 | WP-410 | When does an answered invitation leave the inbox? | Only if somebody has chosen it, and only if the calendar server tells the organiser | Always, as Outlook does |
 
 ## Where the build contradicts the decision log
 

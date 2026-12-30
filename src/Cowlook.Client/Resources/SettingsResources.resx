@@ -351,4 +351,8 @@
   <data name="Protection.sending" xml:space="preserve"><value>Send only over encrypted connections</value></data>
   <data name="Protection.arrival" xml:space="preserve"><value>Take mail only over encrypted connections</value></data>
   <data name="Protection.encryptedHint" xml:space="preserve"><value>Nearly all servers encrypt today. With these switched on, mail to or from the others comes back to its sender.</value></data>
+  <data name="SettingsReply" xml:space="preserve"><value>Usual answer</value></data>
+  <data name="SettingsReply.one" xml:space="preserve"><value>To the sender</value></data>
+  <data name="SettingsReply.all" xml:space="preserve"><value>To everybody</value></data>
+  <data name="SettingsStartPage" xml:space="preserve"><value>Start with</value></data>
 </root>

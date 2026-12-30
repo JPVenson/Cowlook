@@ -14,4 +14,4 @@ public sealed record CalendarSettingsPatch(
     int? DefaultDurationMinutes = null,
     string? Shorten = null,
     int? ShortenShort = null,
-    int? ShortenLong = null);
+    int? ShortenLong = null, bool? DeletesInvitations = null);
