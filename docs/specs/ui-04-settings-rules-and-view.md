@@ -368,6 +368,7 @@ On mailcow the From row is always visible. With `showFrom` off it is hidden and 
 | `general.noticeSound` | bool | `false` | Notifications | **today** built |
 | `general.startPage` | `mail` \| `calendar` \| `people` \| `tasks` | `mail`: what the bare address of cowlook opens; every other address leads where it says | Appearance | **today** built |
 | `general.keyScheme` | `outlook` \| `gmail` | `outlook`: whose single keys the mail page knows | Keyboard | **today** built |
+| `general.peopleOrder` | `lastName` \| `firstName` | `lastName`: which name lists of contacts and their letters go by; chosen in the head of the list | – | **today** built |
 | `mail.folders.colours` | list of folder and colour, at most 200 | empty | menu of a folder | **today** built |
 | `mail.folders.people` | list of address and name, at most 50 | empty | card of a contact; menu of the entry in the folders | **today** built |
 | `viewState.mail.orders` | list of folder, order and direction, at most 100 | empty | the sort menu | **today** built |

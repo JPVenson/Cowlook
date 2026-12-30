@@ -30,6 +30,18 @@ public sealed partial class ContactList : IAsyncDisposable
     [Parameter] public EventCallback ListCreated { get; set; }
     [Parameter] public EventCallback DuplicatesWanted { get; set; }
 
+    private IReadOnlyList<MenuItem> OrderItems =>
+    [
+        new("people.order.lastName", Text["Person.Order.lastName"], () => OrderAsync(byFirstName: false), IsChecked: !Settings.SortsByFirstName),
+        new("people.order.firstName", Text["Person.Order.firstName"], () => OrderAsync(byFirstName: true), IsChecked: Settings.SortsByFirstName)
+    ];
+
+    private async Task OrderAsync(bool byFirstName)
+    {
+        await Settings.SetGeneralAsync(new(PeopleOrder: byFirstName ? "firstName" : "lastName"));
+        await Contacts.OrderAsync(byFirstName);
+    }
+
     private IReadOnlyList<MenuItem> NewItems =>
     [
         new("people.newList", Text["Person.NewList"], () => ListCreated.InvokeAsync(), "people"),

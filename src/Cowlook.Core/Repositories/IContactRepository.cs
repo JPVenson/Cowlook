@@ -27,12 +27,13 @@ public interface IContactRepository
     /// <summary>Contacts without their text, in the order of their names.</summary>
     /// <param name="words">Folded words that all have to occur.</param>
     /// <param name="addresses">Folded mail addresses, one of which the contact has to have. Null for everybody.</param>
+    /// <param name="byFirstName">Ann Zimmer before Ben Adler. Otherwise the family names count.</param>
     Task<IReadOnlyList<ContactDto>> ListAsync(PrincipalScope scope, IReadOnlyCollection<AddressBookId> books, IReadOnlyList<string> words,
-        ContactKind? kind, int skip, int take, CancellationToken cancellationToken, IReadOnlyList<string>? addresses = null);
+        ContactKind? kind, int skip, int take, CancellationToken cancellationToken, IReadOnlyList<string>? addresses = null, bool byFirstName = false);
 
     /// <summary>How many contacts of the same selection begin with each letter. Everything else counts for <c>#</c>.</summary>
     Task<IReadOnlyDictionary<char, int>> CountByInitialAsync(PrincipalScope scope, IReadOnlyCollection<AddressBookId> books,
-        IReadOnlyList<string> words, ContactKind? kind, CancellationToken cancellationToken, IReadOnlyList<string>? addresses = null);
+        IReadOnlyList<string> words, ContactKind? kind, CancellationToken cancellationToken, IReadOnlyList<string>? addresses = null, bool byFirstName = false);
 
     /// <summary>Everybody with a picture and an address.</summary>
     Task<IReadOnlyList<ContactPhotoDto>> ListPhotosAsync(PrincipalScope scope, int limit, CancellationToken cancellationToken);

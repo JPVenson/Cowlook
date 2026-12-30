@@ -23999,6 +23999,12 @@
                           "null",
                           "string"
                         ]
+                      },
+                      "peopleOrder": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
                       }
                     }
                   },
@@ -30701,6 +30707,14 @@
             "items": {
               "type": "string"
             }
+          },
+          "order": {
+            "enum": [
+              "lastName",
+              "firstName"
+            ],
+            "type": "string",
+            "default": "lastName"
           }
         }
       },
@@ -32656,6 +32670,10 @@
           "keyScheme": {
             "type": "string",
             "default": "outlook"
+          },
+          "peopleOrder": {
+            "type": "string",
+            "default": "lastName"
           }
         }
       },

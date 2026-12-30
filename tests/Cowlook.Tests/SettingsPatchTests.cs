@@ -118,6 +118,7 @@ public sealed class SettingsPatchTests
     [InlineData("""{"mail":{"compose":{"defaultReply":"forward"}}}""", "/mail/compose/defaultReply", "invalid-value")]
     [InlineData("""{"general":{"startPage":"notes"}}""", "/general/startPage", "invalid-value")]
     [InlineData("""{"general":{"keyScheme":"vi"}}""", "/general/keyScheme", "invalid-value")]
+    [InlineData("""{"general":{"peopleOrder":"age"}}""", "/general/peopleOrder", "invalid-value")]
     [InlineData("""{"mail":{"actions":{"row":["sweep"]}}}""", "/mail/actions/row", "invalid-value")]
     [InlineData("""{"mail":{"actions":{"bar":"trash"}}}""", "/mail/actions/bar", "invalid-value")]
     [InlineData("""{"calendar":{"workDays":[]}}""", "/calendar/workDays", "invalid-value")]

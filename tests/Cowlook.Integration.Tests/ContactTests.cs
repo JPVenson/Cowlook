@@ -316,6 +316,10 @@ public sealed class ContactTests(CowlookServer server)
         Assert.Equal(["Zoe Adler", "Ben Carter", "Bea Curie", "42 Taxi", "Émile Zola"], all.Items.Select(contact => contact.DisplayName));
         Assert.Equal(new Dictionary<string, int> { ["A"] = 0, ["C"] = 1, ["T"] = 3, ["Z"] = 4 }, all.Letters);
         Assert.Equal(5, all.Total);
+        var byFirstName = await QueryAsync(new(Order: "firstName"));
+        Assert.Equal(["Bea Curie", "Ben Carter", "Émile Zola", "Zoe Adler", "42 Taxi"], byFirstName.Items.Select(contact => contact.DisplayName));
+        Assert.Equal(new Dictionary<string, int> { ["B"] = 0, ["E"] = 2, ["Z"] = 3, ["#"] = 4 }, byFirstName.Letters);
+        Assert.Equal(["Émile Zola", "Zoe Adler"], (await QueryAsync(new(Position: 2, Limit: 2, Order: "firstName"))).Items.Select(contact => contact.DisplayName));
         var page = await QueryAsync(new(Position: 1, Limit: 2));
         Assert.Equal(["Ben Carter", "Bea Curie"], page.Items.Select(contact => contact.DisplayName));
         Assert.Equal(["Émile Zola"], (await QueryAsync(new(Text: "emile"))).Items.Select(contact => contact.DisplayName));

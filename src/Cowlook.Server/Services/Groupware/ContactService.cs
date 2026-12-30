@@ -107,8 +107,9 @@ internal sealed class ContactService(
         var words = SearchText.ToWords(query.Text) ?? [];
         Model.ContactKind? kind = query.Kind is { } name ? GroupwareInput.ToValue<Model.ContactKind>(name) : null;
         string[]? addresses = query.Addresses is null ? null : [.. query.Addresses.Select(address => SearchText.Fold(address))];
-        var counts = await contacts.CountByInitialAsync(scope, chosen, words, kind, cancellationToken, addresses);
-        var rows = await contacts.ListAsync(scope, chosen, words, kind, query.Position, query.Limit, cancellationToken, addresses);
+        var byFirstName = query.Order == "firstName";
+        var counts = await contacts.CountByInitialAsync(scope, chosen, words, kind, cancellationToken, addresses, byFirstName);
+        var rows = await contacts.ListAsync(scope, chosen, words, kind, query.Position, query.Limit, cancellationToken, addresses, byFirstName);
         var letters = new Dictionary<string, int>();
         var position = 0;
         foreach (var letter in Letters.Where(counts.ContainsKey))

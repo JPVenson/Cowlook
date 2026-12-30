@@ -50,6 +50,7 @@ public static class SettingsCatalog
     public const string DefaultReply = "mail.compose.defaultReply";
     public const string StartPage = "general.startPage";
     public const string KeyScheme = "general.keyScheme";
+    public const string PeopleOrder = "general.peopleOrder";
     public const string DeletesInvitations = "calendar.deletesInvitations";
     public const string FirstDayOfWeek = "calendar.firstDayOfWeek";
     public const string WorkDays = "calendar.workDays";
@@ -125,6 +126,7 @@ public static class SettingsCatalog
         SettingDefinition.Choice(DefaultReply, "reply", "replyAll"),
         SettingDefinition.Choice(StartPage, "mail", "calendar", "people", "tasks"),
         SettingDefinition.Choice(KeyScheme, "outlook", "gmail"),
+        SettingDefinition.Choice(PeopleOrder, "lastName", "firstName"),
         SettingDefinition.Boolean(DeletesInvitations, fallback: false),
         SettingDefinition.Choice(FirstDayOfWeek, ["auto", .. SettingDefinition.Weekdays]),
         SettingDefinition.Part(WorkDays, SettingDefinition.Weekdays, SettingDefinition.Weekdays[..5], minimum: 1),

@@ -147,4 +147,7 @@
   <data name="Duplicates.different" xml:space="preserve"><value>Not the same</value></data>
   <data name="Duplicates.failed" xml:space="preserve"><value>This did not work. Try again later.</value></data>
   <data name="AttachedContacts.more" xml:space="preserve"><value>The first {0} of {1}</value></data>
+  <data name="Person.Order" xml:space="preserve"><value>Order</value></data>
+  <data name="Person.Order.lastName" xml:space="preserve"><value>By last name</value></data>
+  <data name="Person.Order.firstName" xml:space="preserve"><value>By first name</value></data>
 </root>

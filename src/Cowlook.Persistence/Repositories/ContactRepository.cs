@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Cowlook.Core.Contacts;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
@@ -91,17 +92,37 @@ internal sealed class ContactRepository(CowlookDbContext database) : IContactRep
     }
 
     public async Task<IReadOnlyList<ContactDto>> ListAsync(PrincipalScope scope, IReadOnlyCollection<AddressBookId> books, IReadOnlyList<string> words,
-        ContactKind? kind, int skip, int take, CancellationToken cancellationToken, IReadOnlyList<string>? addresses = null) =>
-        await Select(scope, books, words, kind, addresses).OrderBy(row => row.Initial).ThenBy(row => row.SortKey).ThenBy(row => row.Id).Skip(skip).Take(take)
+        ContactKind? kind, int skip, int take, CancellationToken cancellationToken, IReadOnlyList<string>? addresses = null, bool byFirstName = false) =>
+        await (byFirstName ? ByFirstName(Select(scope, books, words, kind, addresses)).OrderBy(item => item.IsLetter ? 0 : 1).ThenBy(item => item.Name).ThenBy(item => item.Row.SortKey).ThenBy(item => item.Row.Id).Select(item => item.Row)
+            : Select(scope, books, words, kind, addresses).OrderBy(row => row.Initial).ThenBy(row => row.SortKey).ThenBy(row => row.Id)).Skip(skip).Take(take)
             .Select(row => new ContactDto(new ContactId(row.Id), new AccountId(row.AccountId), new AddressBookId(row.AddressBookId), row.RemoteKey,
                 row.RemoteVersion, null, row.Summary!, row.Change)).ToArrayAsync(cancellationToken);
 
     public async Task<IReadOnlyDictionary<char, int>> CountByInitialAsync(PrincipalScope scope, IReadOnlyCollection<AddressBookId> books,
-        IReadOnlyList<string> words, ContactKind? kind, CancellationToken cancellationToken, IReadOnlyList<string>? addresses = null)
+        IReadOnlyList<string> words, ContactKind? kind, CancellationToken cancellationToken, IReadOnlyList<string>? addresses = null, bool byFirstName = false)
     {
+        if (byFirstName)
+        {
+            var letters = await ByFirstName(Select(scope, books, words, kind, addresses)).GroupBy(item => item.IsLetter ? item.Name.Substring(0, 1) : "#").Select(group => new { group.Key, Count = group.Count() })
+                .ToArrayAsync(cancellationToken);
+            return letters.ToDictionary(item => char.ToUpperInvariant(item.Key[0]), item => item.Count);
+        }
+
         var counts = await Select(scope, books, words, kind, addresses).GroupBy(row => row.Initial).Select(group => new { group.Key, Count = group.Count() })
             .ToArrayAsync(cancellationToken);
         return counts.ToDictionary(item => item.Key == NoLetter ? '#' : char.ToUpperInvariant(item.Key), item => item.Count);
+    }
+
+    /// <summary>The key has the family name in front and a comma behind it. Whoever has none of both stays as they are.</summary>
+    private static IQueryable<NamedContact> ByFirstName(IQueryable<ContactEntity> rows) => rows
+        .Select(row => new { Row = row, Name = row.SortKey.Contains(", ") ? row.SortKey.Substring(row.SortKey.IndexOf(", ") + 2) : row.SortKey })
+        .Select(item => new NamedContact { Row = item.Row, Name = item.Name, IsLetter = Regex.IsMatch(item.Name, "^[a-z]") });
+
+    private sealed class NamedContact
+    {
+        public required ContactEntity Row { get; init; }
+        public required string Name { get; init; }
+        public required bool IsLetter { get; init; }
     }
 
     public async Task<IReadOnlyList<ContactPhotoDto>> ListPhotosAsync(PrincipalScope scope, int limit, CancellationToken cancellationToken)

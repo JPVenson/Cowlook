@@ -56,6 +56,9 @@ public interface IContactService
 
     Task ShowAsync(Guid? bookId, string search, IReadOnlyList<string>? addresses = null);
 
+    /// <summary>Lists the same people by another name.</summary>
+    Task OrderAsync(bool byFirstName);
+
     /// <summary>Reads rows of the list. A row that cannot be read is null.</summary>
     Task<(IReadOnlyList<ContactSummary?> Rows, int Total)> ReadAsync(int start, int count, CancellationToken cancellationToken);
 

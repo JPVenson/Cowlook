@@ -19,6 +19,7 @@ public sealed class ContactService : IContactService
 
     /// <summary>Something was read since the list has changed. Without it "no rows" would look like a complete answer.</summary>
     private bool _isAnswered;
+    private bool _byFirstName;
 
     public ContactService(IContactRepository repository, ILiveService live, ClientSession session)
     {
@@ -110,6 +111,17 @@ public sealed class ContactService : IContactService
         (BookId, Search, Addresses, Total, Letters, HasReadError) = (bookId, search.Trim(), addresses, null, new Dictionary<string, int>(), false);
         Reload();
         return ReadPageAsync(0);
+    }
+
+    public Task OrderAsync(bool byFirstName)
+    {
+        if (_byFirstName == byFirstName)
+        {
+            return Task.CompletedTask;
+        }
+
+        _byFirstName = byFirstName;
+        return _isOpen ? ShowAsync(BookId, Search, Addresses) : Task.CompletedTask;
     }
 
     public async Task<(IReadOnlyList<ContactSummary?> Rows, int Total)> ReadAsync(int start, int count, CancellationToken cancellationToken)
@@ -424,7 +436,7 @@ public sealed class ContactService : IContactService
         var generation = _generation;
         try
         {
-            var window = await _repository.QueryAsync(new(BookId is { } id ? [id] : null, Search.Length == 0 ? null : Search, Position: position, Limit: PageSize, Addresses: Addresses), _session.Lifetime);
+            var window = await _repository.QueryAsync(new(BookId is { } id ? [id] : null, Search.Length == 0 ? null : Search, Position: position, Limit: PageSize, Addresses: Addresses, Order: _byFirstName ? "firstName" : "lastName"), _session.Lifetime);
             if (generation != _generation)
             {
                 return true;

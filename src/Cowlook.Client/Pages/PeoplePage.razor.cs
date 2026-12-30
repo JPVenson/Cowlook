@@ -81,6 +81,7 @@ public sealed partial class PeoplePage : IDisposable
     {
         var person = Contacts.NewPerson;
         Contacts.NewPerson = null;
+        await Contacts.OrderAsync(Settings.SortsByFirstName);
         await Contacts.OpenAsync();
         if (person is not null)
         {

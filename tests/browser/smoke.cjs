@@ -2827,6 +2827,16 @@ async function checkPeople(page, screenshot) {
     await command(page, "dialog.cancel").click();
     await page.locator(".cl-contact-row", {hasText: `Jörg ${family}`}).waitFor();
 
+    // By first name and back.
+    await command(page, "people.order").click();
+    await command(page, "people.order.firstName").click();
+    await page.locator(".cl-contact-row", {hasText: `Jörg ${family}`}).waitFor();
+    await screenshot("people-order");
+    await command(page, "people.order").click();
+    await page.locator('[data-cl-command="people.order.firstName"][aria-checked="true"]').waitFor();
+    await command(page, "people.order.lastName").click();
+    await page.locator(".cl-contact-row", {hasText: `Jörg ${family}`}).waitFor();
+
     // Two more are dropped on that address book: a card, and a table as Outlook and Gmail write it.
     await book.waitFor();
     await dropFiles(page, `.cl-folder:has-text("Club ${family}")`, [{name: "Ina.vcf", type: "text/vcard", text: `BEGIN:VCARD\r\nVERSION:3.0\r\nUID:Ina-${family}\r\nN:${family};Ina;;;\r\nFN:Ina ${family}\r\nEND:VCARD\r\n`},

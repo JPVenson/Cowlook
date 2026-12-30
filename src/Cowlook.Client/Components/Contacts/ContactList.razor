@@ -8,6 +8,7 @@
         {
             <span class="cl-contact-count">@(total == 1 ? Text["Person.CountOne"] : Text.Format("Person.Count", total))</span>
         }
+        <Menu Label="@Text["Person.Order"]" Icon="sort" Command="people.order" Items="OrderItems" />
         @if (Contacts.TargetBook is not null)
         {
             <span class="cl-split">
@@ -17,7 +18,7 @@
         }
     </div>
     <div class="cl-contact-body">
-        <div class="cl-rows" @key="(Contacts.BookId, Contacts.Search, Contacts.Addresses)" @ref="host">
+        <div class="cl-rows" @key="(Contacts.BookId, Contacts.Search, Contacts.Addresses, Settings.SortsByFirstName)" @ref="host">
             @if (Contacts.HasReadError && Contacts.Total is null)
             {
                 <div class="cl-empty" role="alert">

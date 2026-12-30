@@ -89,7 +89,7 @@ public sealed class RigTests(CowlookServer server)
             Assert.False((await MailcowFinder.LocateAsync("mail.example.test", address)).IsHere);
 
             // First nobody trusts the authority of the test server, and the key is wrong.
-            string[] answers = [RigInstallation.Mailcow.Host, "webmail.rig.test", "Rig", "own", "cowlook", "no", "yes", "yes", "yes", (string)client["client_id"]!, (string)client["client_secret"]!, "not-a-key", "", "k", "rig-rig-rig-rig-rig"];
+            string[] answers = [RigInstallation.Mailcow.Host, "webmail.rig.test", "Rig", "own", "cowlook", "no", "yes", "yes", "yes", "yes", (string)client["client_id"]!, (string)client["client_secret"]!, "not-a-key", "", "k", "rig-rig-rig-rig-rig"];
             using var input = new MemoryStream(Encoding.UTF8.GetBytes(string.Join('\n', answers) + "\n"));
             using var output = new StringWriter();
             var files = new SetupFiles(root, installedAt: root);
