@@ -303,13 +303,20 @@ public sealed partial class MessageList : IAsyncDisposable
         _ = SearchInAsync(Mail.View.IsEverywhere, Mail.View.WithSubfolders);
     }
 
+    /// <summary>A command of one menu can open the next. That one is not drawn by itself, because the event was one of the menu that has closed.</summary>
+    private void ShowMenu(MouseEventArgs args, IReadOnlyList<MenuItem> items)
+    {
+        menu = new(args.ClientX, args.ClientY, items);
+        StateHasChanged();
+    }
+
     private void OpenMenu(MessageRow row, MouseEventArgs args)
     {
         var isMany = Selection.Contains(row.RowId) && Selection.Count > 1;
         var message = row.Message;
         var isUnread = row.Thread is { } thread ? thread.UnreadCount > 0 : message.IsUnread;
         var (isFlagged, isPinned) = (row.Thread?.IsFlagged ?? message.IsFlagged, row.Thread?.IsPinned ?? message.IsPinned);
-        menu = new(args.ClientX, args.ClientY,
+        ShowMenu(args,
         [
             .. isMany ? Array.Empty<MenuItem>() :
             [
@@ -364,7 +371,7 @@ public sealed partial class MessageList : IAsyncDisposable
 
     private Task ChooseCategory(MessageRow row, MouseEventArgs args)
     {
-        menu = new(args.ClientX, args.ClientY, [.. Categories.Items.Select(category =>
+        ShowMenu(args, [.. Categories.Items.Select(category =>
         {
             var isOn = row.Message.Categories.Contains(category.Keyword);
             return new MenuItem("mail.categorize.one", Text.CategoryName(category), () => ActAsync(row, new("categorize", !isOn, Category: category.Keyword)), IsChecked: isOn, Colour: category.Color);
@@ -374,7 +381,7 @@ public sealed partial class MessageList : IAsyncDisposable
 
     private Task ChooseStep(MessageRow row, MouseEventArgs args)
     {
-        menu = new(args.ClientX, args.ClientY, [.. Settings.QuickSteps.Select(step => new MenuItem("mail.quickStep.run", step.Name,
+        ShowMenu(args, [.. Settings.QuickSteps.Select(step => new MenuItem("mail.quickStep.run", step.Name,
             () => Run.InvokeAsync((Selection.Contains(row.RowId) || row.RowId == Reading.RowId ? null : row.RowId, step)), "steps", IsDisabled: QuickSteps.ToActions(step, Mail.Folders, Categories.Items) is null))]);
         return Task.CompletedTask;
     }
