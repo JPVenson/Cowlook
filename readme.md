@@ -14,7 +14,7 @@ People sign in on mailcow's own page, second factor included. cowlook never sees
 
 ## Install
 
-**1. Build the image** (needs the .NET 11 SDK and Docker with the containerd image store):
+**1. Build the image** (needs the .NET SDK 11.0.100 and Docker with the containerd image store):
 
 ```bash
 dotnet restore Cowlook.slnx --locked-mode

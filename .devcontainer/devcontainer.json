@@ -7,7 +7,8 @@
 	"features": {
 		// "devwasm.azurecr.io/dev-wasm/dev-wasm-feature/dotnet-wasi:0": {},
 		"ghcr.io/devcontainers/features/dotnet:2": {
-			"version": "none",
+			// The SDK that global.json names. The image alone has whatever was the newest when it was built.
+			"version": "11.0.100",
 			"dotnetRuntimeVersions": "11.0",
 			"aspNetCoreRuntimeVersions": "11.0"
 		},

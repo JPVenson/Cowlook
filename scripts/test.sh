@@ -7,7 +7,8 @@ cd "$repository_root"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 export COWLOOK_CONFIG_FILE=
 dotnet restore Cowlook.slnx --locked-mode --disable-build-servers -m:1
-dotnet build Cowlook.slnx --configuration Release --no-restore --disable-build-servers -m:1 -warnaserror
+# Everything is compiled anew, since files that are up to date keep their warnings to themselves.
+dotnet build Cowlook.slnx --configuration Release --no-restore --no-incremental --disable-build-servers -m:1 -warnaserror
 # Cowlook.Integration.Tests starts its own PostgreSQL and therefore needs Docker.
 dotnet test --solution Cowlook.slnx --configuration Release --no-build --no-restore
 

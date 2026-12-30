@@ -4,7 +4,10 @@
 
 ## 1. Run the application
 
-In the devcontainer, work in `/workspaces/cowlook`. Use the installed .NET 11 SDK.
+In the devcontainer, work in `/workspaces/cowlook`. Use the installed .NET SDK 11.0.100.
+`global.json` names exactly this one, because the lock files hold packages that change with every patch of the SDK.
+Raise it in one change: the version in `global.json` and in `.devcontainer/devcontainer.json`, then
+`dotnet restore Cowlook.slnx --force-evaluate` for the lock files, then rebuild the devcontainer.
 Documentation is in `docs/`. Keep large test files, corpora and screenshots under
 `/home/vscode/cowlook`. Keep NuGet, Docker volumes and normal bin/obj output on local disk.
 The shared compiler stays disabled.

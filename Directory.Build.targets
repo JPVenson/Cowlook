@@ -1,4 +1,9 @@
 <Project>
+  <!-- A newer SDK on the same machine would otherwise decide the version of this package, and the locked restore would fail. -->
+  <ItemGroup>
+    <KnownWebAssemblySdkPack Update="@(KnownWebAssemblySdkPack)" WebAssemblySdkPackVersion="$(BundledNETCoreAppPackageVersion)" />
+  </ItemGroup>
+
   <!-- D-63. Check even unused references before they can put server assets in the browser. -->
   <Target Name="CheckCowlookBoundaries" BeforeTargets="ResolveProjectReferences">
     <ItemGroup>

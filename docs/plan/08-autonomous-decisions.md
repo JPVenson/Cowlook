@@ -213,6 +213,7 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 202 | WP-220 | Where is the date of a message somebody wants to follow up? | In a task with a reminder, beside the flag. It is on the phone and in SOGo as well, and done there when it is done | A date in cowlook's own database, which nobody else sees |
 | 203 | WP-204 | Which files does a search find? | Those whose name contains the words, by the structure of the messages, which is read anyway | What is written in them; the mail server looks into files only where its index is set up for that |
 | 204 | WP-409 | Where is the choice whether a calendar makes its owner busy? | In the menu of the calendar, for the servers that know the property of RFC 6638. SOGo does, Radicale does not | A setting of cowlook, which SOGo would not follow when it answers others |
+| 205 | WP-001 | May a build take a newer patch of the .NET SDK by itself? | No, `global.json` names exactly one. The lock files hold packages of the SDK, so every new patch made the locked restore fail on GitHub and for whoever builds the image | Lock files without these packages, or a restore that is not locked |
 
 ## Where the build contradicts the decision log
 

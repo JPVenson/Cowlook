@@ -23,7 +23,7 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 120 # on a fast machine the tests take 15 minutes and the journey about 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
