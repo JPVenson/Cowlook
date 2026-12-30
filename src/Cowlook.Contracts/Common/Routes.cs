@@ -27,6 +27,7 @@ public static class Routes
     public const string TemporaryAddresses = "temporary-addresses";
     public const string Protection = "protection";
     public const string Rooms = "rooms";
+    public const string MailFetches = "mail-fetches";
 
     /// <summary>Below an account: what the spam filter has held back.</summary>
     public const string Quarantine = "quarantine";

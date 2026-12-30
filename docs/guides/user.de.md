@@ -95,6 +95,8 @@ Um zu sehen, was andere mit Ihnen teilen, nehmen Sie das Pluszeichen neben Ihren
 <!-- mailboxes -->
 ## Postfächer anderswo
 
+**Sie verlassen einen anderen Anbieter?** Wenn Ihr Administrator es eingerichtet hat, holt **Einstellungen > Konten > E-Mail aus einem alten Postfach** die E-Mail von dort in Ihr Postfach hier und macht damit weiter, solange noch etwas ankommt. Am alten Ort wird nichts gelöscht. Beim ersten Mal kann es Stunden dauern; cowlook können Sie so lange schließen.
+
 Wenn Ihr Administrator andere Mailserver anbietet, können Sie ein Postfach, das Sie dort haben, im selben Fenster lesen: **Einstellungen > Konten > Ihr Konto > Postfach hinzufügen**. Viele Anbieter verlangen hier ein **App-Passwort**, das Sie in deren Einstellungen anlegen. Ihr Passwort liegt verschlüsselt auf dem Server von cowlook, damit Mail auch ankommt und hinausgeht, wenn Sie abgemeldet sind.
 
 Die Ordner des anderen Postfachs stehen unter Ihren eigenen. Eine neue Nachricht geht von dem Postfach aus, das Sie gerade ansehen; wählen Sie im Feld **Von** eine andere Adresse, um das zu ändern. Um eine Nachricht in das andere Postfach zu bringen, ziehen Sie sie dort auf einen Ordner oder wählen **Verschieben > Ordner suchen…**. Bei vielen Nachrichten dauert das eine Weile, und cowlook zeigt, wie weit es ist.

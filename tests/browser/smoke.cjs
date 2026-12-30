@@ -485,6 +485,36 @@ async function checkProtection(page, screenshot) {
     await command(page, "settings.close").click();
 }
 
+// Mail of an old mailbox: fetched, refused for a wrong password, corrected, paused, and left alone.
+async function checkMailFetch(page, screenshot) {
+    const account = (await call(page, "GET", "folders")).items.find(folder => folder.role === "inbox").accountId, route = `accounts/${account}/mail-fetches`;
+    for (const {id} of (await call(page, "GET", route)).items) await call(page, "DELETE", `${route}/${id}`);
+    await openSettings(page, "account", "mailFetch");
+    const old = page.locator('[data-cl-fetch="old@example.org"]');
+    await page.locator('[data-cl-note="empty"]').waitFor();
+    await page.locator('[data-cl-field="user"]').fill("old@example.org");
+    await page.locator('[data-cl-field="password"]').fill("wrong");
+    await page.locator('[data-cl-field="where"]').selectOption("own");
+    await page.locator('[data-cl-field="age"]').selectOption("365");
+    await command(page, "settings.fetch.add").click();
+    await page.locator('[data-cl-fetch][data-cl-state="waiting"]').getByText("into “Old provider”").waitFor();
+    await command(page, "settings.fetch.look").click();
+    await page.locator('[data-cl-fetch][data-cl-state="credentials"]').waitFor();
+    await screenshot("mail-fetch");
+    await old.locator('[data-cl-command="settings.fetch.password"]').click();
+    await page.locator('[data-cl-field="newPassword"]').fill("right");
+    await page.keyboard.press("Enter");
+    await page.locator('[data-cl-fetch][data-cl-state="waiting"]').waitFor();
+    await command(page, "settings.fetch.look").click();
+    await page.locator('[data-cl-fetch][data-cl-state="done"]').waitFor();
+    await old.locator('[data-cl-command="settings.fetch.pause"]').click();
+    await page.locator('[data-cl-fetch][data-cl-state="paused"]').waitFor();
+    await old.locator('[data-cl-command="settings.fetch.delete"]').click();
+    await page.locator(".cl-question .cl-primary").click();
+    await old.waitFor({state: "detached"});
+    await command(page, "settings.close").click();
+}
+
 // An address for a shop: made up, given another end, and deleted.
 async function checkTemporaryAddresses(page, screenshot) {
     await openSettings(page, "account", "temporaryAddresses");
@@ -3085,7 +3115,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), "spam filter": () => checkProtection(page, screenshot), "temporary addresses": () => checkTemporaryAddresses(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
+            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), "spam filter": () => checkProtection(page, screenshot), "old mailbox": () => checkMailFetch(page, screenshot), "temporary addresses": () => checkTemporaryAddresses(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             help: () => checkHelp(page, screenshot), "usual ways": () => checkUsualWays(page, screenshot), "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),

@@ -16,6 +16,7 @@ using Cowlook.Server.Http;
 using Cowlook.Server.Services;
 using Cowlook.Server.Setup;
 using Microsoft.Extensions.DependencyInjection;
+using MimeKit;
 using Xunit;
 
 namespace Cowlook.Integration.Tests;
@@ -758,6 +759,96 @@ public sealed class RigTests(CowlookServer server)
         finally
         {
             using var gone = await browser.DeleteAsync($"api/v1/events/{id}", CancellationToken.None);
+        }
+    }
+
+    /// <summary>mailcow looks for work once a minute, so this takes a few of them.</summary>
+    [Fact]
+    public async Task Mail_of_another_mailbox_is_fetched_once_the_password_is_right()
+    {
+        await using var rig = await RigInstallation.StartAsync(server);
+        var contract = CowlookJsonContext.Default;
+        var name = $"Old {Guid.NewGuid().ToString("N")[..8]}";
+
+        // The Dovecot of the other tests is the old provider. mailcow does not fetch from itself.
+        var address = await RigInstallation.FindGatewayAsync();
+        using var provider = new Passage(address, server.Mail.Imap);
+        var old = $"{Guid.NewGuid():N}@old.example";
+        await server.Mail.DeliverAsync(old, "INBOX", new MimeMessage([new MailboxAddress("Ann", "ann@example.org")], [new MailboxAddress("Me", old)], name, new TextPart("plain") { Text = "From long ago" }) { Date = DateTimeOffset.UtcNow.AddDays(-1) });
+        await rig.CallAsync("add/syncjob_source", new { name, description = "", host1 = $"{address}", port1 = provider.Port, enc1 = "PLAIN", verify_cert = 0, auth_type = "PLAIN", scope = "user", users = (string[])["plain@rig.test"], active = 1 });
+        var source = (int)((JsonArray)(await rig.CallAsync("get/syncjob_source/all"))!).Single(entry => (string)entry!["name"]! == name)!["id"]!;
+        var (browser, principal) = await SignInAsync(rig, "plain@rig.test");
+        using var _ = browser;
+        browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+        var account = (await browser.GetFromJsonAsync("api/v1/accounts", contract.AccountListResponse, _token))!.Items.Single().Id;
+        var route = $"api/v1/accounts/{account}/mail-fetches";
+        int? id = null;
+        try
+        {
+            Assert.Contains(name, (await browser.GetFromJsonAsync(route, contract.MailFetchList, _token))!.Sources.Select(item => item.Name));
+            using var made = await browser.PostAsJsonAsync(route, new(source, old, "wrong", 20, 30, name), contract.MailFetchRequest, _token);
+            Assert.True(made.IsSuccessStatusCode, await made.Content.ReadAsStringAsync(_token));
+            var fetch = (await made.Content.ReadFromJsonAsync(contract.MailFetchList, _token))!.Items.Single(item => item.SourceName == name);
+            id = fetch.Id;
+            Assert.Equal((old, "waiting", 20, 30, name, true), (fetch.UserName, fetch.State, fetch.IntervalMinutes, fetch.MaxAgeDays, fetch.Folder, fetch.IsActive));
+            var refused = await WaitAsync();
+            Assert.True(refused == "credentials", $"{refused}: {await rig.CallAsync("get/syncjobs/plain@rig.test")}");
+
+            using var corrected = await browser.PatchAsJsonAsync($"{route}/{id}", new(Password: MailServer.Password), contract.MailFetchPatch, _token);
+            Assert.True(corrected.IsSuccessStatusCode, await corrected.Content.ReadAsStringAsync(_token));
+            var finished = await WaitAsync();
+            Assert.True(finished == "done", $"{finished}: {await rig.CallAsync("get/syncjobs/plain@rig.test")}");
+            Assert.True(await HasArrivedAsync());
+            using var paused = await browser.PatchAsJsonAsync($"{route}/{id}", new(IsActive: false), contract.MailFetchPatch, _token);
+            Assert.False((await paused.Content.ReadFromJsonAsync(contract.MailFetchList, _token))!.Items.Single(item => item.Id == id).IsActive);
+        }
+        finally
+        {
+            if (id is not null)
+            {
+                using var gone = await browser.DeleteAsync($"{route}/{id}", CancellationToken.None);
+                Assert.DoesNotContain((await gone.Content.ReadFromJsonAsync(contract.MailFetchList, CancellationToken.None))!.Items, item => item.Id == id);
+            }
+
+            await rig.CallAsync("delete/syncjob_source", new[] { $"{source}" });
+        }
+
+        async Task<bool> HasArrivedAsync()
+        {
+            for (var tries = 0; tries < 30; tries++)
+            {
+                using var synchronised = await browser.PostAsync($"api/v1/accounts/{account}/actions/sync", null, _token);
+                if ((await browser.GetFromJsonAsync("api/v1/folders", contract.FolderListResponse, _token))!.Items.FirstOrDefault(folder => folder.Name == name) is { } folder)
+                {
+                    var folders = (await browser.GetFromJsonAsync("api/v1/folders", contract.FolderListResponse, _token))!.Items.Where(item => item.Id == folder.Id || item.ParentId == folder.Id).Select(item => item.Id).ToArray();
+                    using var response = await browser.PostAsJsonAsync("api/v1/messages/query", new(new(folders), new(Subject: name)), contract.MessageQuery, _token);
+                    if (response.IsSuccessStatusCode && (await response.Content.ReadFromJsonAsync(contract.MessageWindow, _token))!.Items.Count > 0)
+                    {
+                        using var removed = await browser.DeleteAsync($"api/v1/folders/{folder.Id}?permanent=true", _token);
+                        return true;
+                    }
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(1), _token);
+            }
+
+            return false;
+        }
+
+        async Task<string> WaitAsync()
+        {
+            for (var tries = 0; tries < 60; tries++)
+            {
+                var state = (await browser.GetFromJsonAsync(route, contract.MailFetchList, _token))!.Items.Single(item => item.Id == id).State;
+                if (state is not ("waiting" or "running"))
+                {
+                    return state;
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(3), _token);
+            }
+
+            return "never";
         }
     }
 

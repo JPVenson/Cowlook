@@ -206,6 +206,8 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 195 | WP-205 | Which voice reads a message aloud? | One of the device, and none if it has none | The best voice of the browser, which in Chrome is one of Google's and gets the whole message |
 | 196 | WP-410 | When does an answered invitation leave the inbox? | Only if somebody has chosen it, and only if the calendar server tells the organiser | Always, as Outlook does |
 | 197 | WP-412 | Are tables of contacts read after all (row 102)? | Yes, those of Outlook, Outlook.com, Gmail and Thunderbird, by the headings of their columns in German and English | A dialog in which people say what each column means; other languages of Outlook on a computer |
+| 198 | WP-504 | From where can mail be fetched? | From the sources the administrator has released in mailcow, with a password | Any server somebody types, which makes mailcow connect to addresses of their choice; sources with a consent, which only mailcow's own pages can ask for |
+| 199 | WP-504 | Can mail be deleted at the old provider once it is here? | No, there is no such choice | mailcow's `delete1`, with which one mistake costs a mailbox |
 
 ## Where the build contradicts the decision log
 

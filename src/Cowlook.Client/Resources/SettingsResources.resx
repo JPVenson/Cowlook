@@ -355,4 +355,42 @@
   <data name="SettingsReply.one" xml:space="preserve"><value>To the sender</value></data>
   <data name="SettingsReply.all" xml:space="preserve"><value>To everybody</value></data>
   <data name="SettingsStartPage" xml:space="preserve"><value>Start with</value></data>
+  <data name="MailFetch" xml:space="preserve"><value>Mail from an old mailbox</value></data>
+  <data name="MailFetch.lede" xml:space="preserve"><value>Your mail server can fetch the mail of a mailbox you have somewhere else, and go on as long as something still arrives there. Nothing is deleted there.</value></data>
+  <data name="MailFetch.none" xml:space="preserve"><value>No mail is fetched.</value></data>
+  <data name="MailFetch.new" xml:space="preserve"><value>Fetch mail</value></data>
+  <data name="MailFetch.source" xml:space="preserve"><value>From</value></data>
+  <data name="MailFetch.user" xml:space="preserve"><value>User name there, usually the address</value></data>
+  <data name="MailFetch.password" xml:space="preserve"><value>Password</value></data>
+  <data name="MailFetch.newPassword" xml:space="preserve"><value>Password of {0} at the other server</value></data>
+  <data name="MailFetch.where" xml:space="preserve"><value>Into</value></data>
+  <data name="MailFetch.where.same" xml:space="preserve"><value>The folders of the same names</value></data>
+  <data name="MailFetch.where.own" xml:space="preserve"><value>A folder of its own</value></data>
+  <data name="MailFetch.age" xml:space="preserve"><value>Which mail</value></data>
+  <data name="MailFetch.age.0" xml:space="preserve"><value>All of it</value></data>
+  <data name="MailFetch.age.365" xml:space="preserve"><value>Of the last year</value></data>
+  <data name="MailFetch.age.90" xml:space="preserve"><value>Of the last three months</value></data>
+  <data name="MailFetch.age.7" xml:space="preserve"><value>Of the last week</value></data>
+  <data name="MailFetch.often" xml:space="preserve"><value>How often</value></data>
+  <data name="MailFetch.every.20" xml:space="preserve"><value>every 20 minutes</value></data>
+  <data name="MailFetch.every.60" xml:space="preserve"><value>every hour</value></data>
+  <data name="MailFetch.every.1440" xml:space="preserve"><value>once a day</value></data>
+  <data name="MailFetch.below" xml:space="preserve"><value>into “{0}”</value></data>
+  <data name="MailFetch.start" xml:space="preserve"><value>Fetch</value></data>
+  <data name="MailFetch.hint" xml:space="preserve"><value>Many providers want an app password here. Your mail server keeps it, because it signs in there each time. The first time can take hours, and folders for spam are left out. If something is wrong with the sign-in, you see that here after a few minutes.</value></data>
+  <data name="MailFetch.twice" xml:space="preserve"><value>This mail is fetched already, or there are too many.</value></data>
+  <data name="MailFetch.state.waiting" xml:space="preserve"><value>Waits for its turn.</value></data>
+  <data name="MailFetch.state.running" xml:space="preserve"><value>Is being fetched right now.</value></data>
+  <data name="MailFetch.state.done" xml:space="preserve"><value>Everything has come.</value></data>
+  <data name="MailFetch.state.credentials" xml:space="preserve"><value>The other server does not accept the user name or the password.</value></data>
+  <data name="MailFetch.state.unreachable" xml:space="preserve"><value>The other server did not answer.</value></data>
+  <data name="MailFetch.state.full" xml:space="preserve"><value>Your mailbox is full.</value></data>
+  <data name="MailFetch.state.failed" xml:space="preserve"><value>Not everything has come. The mail server tries again.</value></data>
+  <data name="MailFetch.state.paused" xml:space="preserve"><value>Pauses.</value></data>
+  <data name="MailFetch.pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="MailFetch.goOn" xml:space="preserve"><value>Go on</value></data>
+  <data name="MailFetch.look" xml:space="preserve"><value>Look again</value></data>
+  <data name="MailFetch.question" xml:space="preserve"><value>Stop fetching the mail of {0}?</value></data>
+  <data name="MailFetch.questionHint" xml:space="preserve"><value>What has come stays, and nothing changes at the other server.</value></data>
+  <data name="MailFetch.everyMinutes" xml:space="preserve"><value>every {0} minutes</value></data>
 </root>

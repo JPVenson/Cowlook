@@ -240,3 +240,5 @@
 .cl-workspace .cl-help-text button.cl-link { display: inline; min-block-size: 0; margin: 0; padding: 0; text-align: start; text-decoration: underline; white-space: normal; }
 @media (max-width: 639px) { .cl-help-grid { display: block; overflow: auto; } .cl-help-side { border: 0; overflow: visible; } }
 .cl-clean-up-form > p:last-child { margin-block: 10px 14px; }
+.cl-workspace .cl-settings-entry em.cl-field-error { color: var(--cl-danger); }
+.cl-settings-entry + p { margin-block: 10px 0; }

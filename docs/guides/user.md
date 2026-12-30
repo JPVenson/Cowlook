@@ -95,6 +95,8 @@ To see what a colleague shares with you, use the plus sign beside your calendars
 <!-- mailboxes -->
 ## Mailboxes elsewhere
 
+**Leaving another provider?** If your administrator has set it up, **Settings > Accounts > Mail from an old mailbox** brings the mail you have there into your mailbox here, and goes on as long as something still arrives. Nothing is deleted at the old place. The first time can take hours; you can close cowlook meanwhile.
+
 If your administrator offers other mail servers, you can read a mailbox you have there in the same window: **Settings > Accounts > Your account > Add a mailbox**. Many providers want an **app password** here, which you create in their settings. Your password is stored encrypted on the server of cowlook, so that mail also arrives and leaves while you are signed out.
 
 The folders of the other mailbox stand below your own. A new message leaves from the mailbox you are looking at; choose another address in the **From** field to change that. To bring a message into the other mailbox, drag it onto a folder there, or choose **Move to > Find a folder…**; many messages take a while, and cowlook shows how far it is.

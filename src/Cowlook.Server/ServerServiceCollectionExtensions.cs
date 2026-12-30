@@ -75,6 +75,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<ITemporaryAddressService, TemporaryAddressService>();
         services.AddScoped<IProtectionService, ProtectionService>();
         services.AddScoped<IRoomService, RoomService>();
+        services.AddScoped<IMailFetchService, MailFetchService>();
         services.AddScoped<IAccountAuthorizationService, AccountAuthorizationService>();
         services.AddScoped<IBackEndCredentialProvider, AccountCredentialProvider>();
         services.AddScoped<IAccessService, AccessService>();

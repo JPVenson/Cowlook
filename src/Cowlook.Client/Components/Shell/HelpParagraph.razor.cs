@@ -10,6 +10,7 @@ namespace Cowlook.Client.Components.Shell;
 public sealed partial class HelpParagraph
 {
     [Inject] private IAccountService Accounts { get; set; } = default!;
+    [Inject] private IMailFetchService Fetches { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public HelpBlock Block { get; set; } = default!;
 
@@ -17,5 +18,5 @@ public sealed partial class HelpParagraph
     [Parameter] public EventCallback<string> SettingsWanted { get; set; }
 
     private string? PageOf(HelpRun run) =>
-        run.Kind == HelpRunKind.Strong && SettingsDialog.FindPage(Text, run.Text) is { } page && SettingsDialog.IsOffered(page, Accounts) ? page : null;
+        run.Kind == HelpRunKind.Strong && SettingsDialog.FindPage(Text, run.Text) is { } page && SettingsDialog.IsOffered(page, Accounts, Fetches) ? page : null;
 }

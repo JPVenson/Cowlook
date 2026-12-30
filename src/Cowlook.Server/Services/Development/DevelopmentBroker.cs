@@ -12,6 +12,7 @@ internal sealed class DevelopmentBroker(TimeProvider clock) : IBroker
     private readonly ConcurrentDictionary<string, ConcurrentDictionary<int, QuarantinedMessage>> _heldBack = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, TemporaryAddress>> _addresses = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, MailProtection> _protection = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, ConcurrentDictionary<int, (MailFetch Item, string Password)>> _fetches = new(StringComparer.Ordinal);
 
     public Task<BrokerSignIn> SignInAsync(string code, IReadOnlyCollection<string> held, CancellationToken cancellationToken) =>
         throw new SignInRefusedException(SignInReasons.ConfigurationError);
@@ -96,6 +97,43 @@ internal sealed class DevelopmentBroker(TimeProvider clock) : IBroker
 
     public Task<IReadOnlyList<BookableRoom>> ListRoomsAsync(string grantId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<BookableRoom>>([new("projector@example.test", "Projector", "resource"), new("room1@example.test", "Room 1", "room")]);
+
+    /// <summary>What was new when somebody looked is done the next time. The password "wrong" is wrong.</summary>
+    public Task<MailFetchList> ListFetchesAsync(string grantId, CancellationToken cancellationToken)
+    {
+        var known = FetchesOf(grantId);
+        MailFetch[] now = [.. known.Values.OrderBy(fetch => fetch.Item.Id).Select(fetch => fetch.Item)];
+        foreach (var (item, password) in known.Values.Where(fetch => fetch.Item is { State: "waiting", IsActive: true }).ToArray())
+        {
+            known[item.Id] = (item with { State = password == "wrong" ? "credentials" : "done" }, password);
+        }
+
+        return Task.FromResult(new MailFetchList([new(1, "Old provider", "imap.old.example"), new(2, "University", null)], now));
+    }
+
+    public Task<bool> AddFetchAsync(string grantId, MailFetchRequest request, CancellationToken cancellationToken)
+    {
+        var known = FetchesOf(grantId);
+        var source = request.SourceId == 1 ? "Old provider" : "University";
+        var id = known.Keys.DefaultIfEmpty().Max() + 1;
+        return Task.FromResult(!known.Values.Any(fetch => (fetch.Item.SourceName, fetch.Item.UserName) == (source, request.UserName))
+            && known.TryAdd(id, (new(id, source, request.UserName, "waiting", request.IntervalMinutes, request.MaxAgeDays, request.Folder, IsActive: true), request.Password)));
+    }
+
+    public Task<bool> ChangeFetchAsync(string grantId, int id, MailFetchPatch patch, CancellationToken cancellationToken)
+    {
+        var isKnown = FetchesOf(grantId).TryGetValue(id, out var fetch);
+        if (isKnown)
+        {
+            FetchesOf(grantId)[id] = (fetch.Item with { IsActive = patch.IsActive ?? fetch.Item.IsActive, State = patch.Password is null ? fetch.Item.State : "waiting" }, patch.Password ?? fetch.Password);
+        }
+
+        return Task.FromResult(isKnown);
+    }
+
+    public Task<bool> DeleteFetchAsync(string grantId, int id, CancellationToken cancellationToken) => Task.FromResult(FetchesOf(grantId).TryRemove(id, out _));
+
+    private ConcurrentDictionary<int, (MailFetch Item, string Password)> FetchesOf(string grantId) => _fetches.GetOrAdd(grantId, _ => new());
 
     public Task<MailProtection?> FindProtectionAsync(string grantId, CancellationToken cancellationToken) => Task.FromResult<MailProtection?>(ProtectionOf(grantId));
 

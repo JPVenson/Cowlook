@@ -355,4 +355,42 @@
   <data name="SettingsReply.one" xml:space="preserve"><value>An den Absender</value></data>
   <data name="SettingsReply.all" xml:space="preserve"><value>An alle</value></data>
   <data name="SettingsStartPage" xml:space="preserve"><value>Beginnen mit</value></data>
+  <data name="MailFetch" xml:space="preserve"><value>E-Mail aus einem alten Postfach</value></data>
+  <data name="MailFetch.lede" xml:space="preserve"><value>Ihr Mailserver kann die E-Mail eines Postfachs holen, das Sie anderswo haben, und damit weitermachen, solange dort noch etwas ankommt. Gelöscht wird dort nichts.</value></data>
+  <data name="MailFetch.none" xml:space="preserve"><value>Es wird keine E-Mail geholt.</value></data>
+  <data name="MailFetch.new" xml:space="preserve"><value>E-Mail holen</value></data>
+  <data name="MailFetch.source" xml:space="preserve"><value>Von</value></data>
+  <data name="MailFetch.user" xml:space="preserve"><value>Benutzername dort, meist die Adresse</value></data>
+  <data name="MailFetch.password" xml:space="preserve"><value>Passwort</value></data>
+  <data name="MailFetch.newPassword" xml:space="preserve"><value>Passwort von {0} beim anderen Server</value></data>
+  <data name="MailFetch.where" xml:space="preserve"><value>In</value></data>
+  <data name="MailFetch.where.same" xml:space="preserve"><value>Die Ordner mit denselben Namen</value></data>
+  <data name="MailFetch.where.own" xml:space="preserve"><value>Einen eigenen Ordner</value></data>
+  <data name="MailFetch.age" xml:space="preserve"><value>Welche E-Mail</value></data>
+  <data name="MailFetch.age.0" xml:space="preserve"><value>Alles</value></data>
+  <data name="MailFetch.age.365" xml:space="preserve"><value>Des letzten Jahres</value></data>
+  <data name="MailFetch.age.90" xml:space="preserve"><value>Der letzten drei Monate</value></data>
+  <data name="MailFetch.age.7" xml:space="preserve"><value>Der letzten Woche</value></data>
+  <data name="MailFetch.often" xml:space="preserve"><value>Wie oft</value></data>
+  <data name="MailFetch.every.20" xml:space="preserve"><value>alle 20 Minuten</value></data>
+  <data name="MailFetch.every.60" xml:space="preserve"><value>jede Stunde</value></data>
+  <data name="MailFetch.every.1440" xml:space="preserve"><value>einmal am Tag</value></data>
+  <data name="MailFetch.below" xml:space="preserve"><value>in „{0}“</value></data>
+  <data name="MailFetch.start" xml:space="preserve"><value>Holen</value></data>
+  <data name="MailFetch.hint" xml:space="preserve"><value>Viele Anbieter verlangen hier ein App-Passwort. Ihr Mailserver bewahrt es auf, denn er meldet sich dort jedes Mal an. Beim ersten Mal kann es Stunden dauern, und Spam-Ordner werden ausgelassen. Stimmt etwas mit der Anmeldung nicht, sehen Sie das nach einigen Minuten hier.</value></data>
+  <data name="MailFetch.twice" xml:space="preserve"><value>Diese E-Mail wird schon geholt, oder es sind zu viele.</value></data>
+  <data name="MailFetch.state.waiting" xml:space="preserve"><value>Wartet, bis es an der Reihe ist.</value></data>
+  <data name="MailFetch.state.running" xml:space="preserve"><value>Wird gerade geholt.</value></data>
+  <data name="MailFetch.state.done" xml:space="preserve"><value>Alles ist angekommen.</value></data>
+  <data name="MailFetch.state.credentials" xml:space="preserve"><value>Der andere Server lehnt den Benutzernamen oder das Passwort ab.</value></data>
+  <data name="MailFetch.state.unreachable" xml:space="preserve"><value>Der andere Server hat nicht geantwortet.</value></data>
+  <data name="MailFetch.state.full" xml:space="preserve"><value>Ihr Postfach ist voll.</value></data>
+  <data name="MailFetch.state.failed" xml:space="preserve"><value>Nicht alles ist angekommen. Der Mailserver versucht es wieder.</value></data>
+  <data name="MailFetch.state.paused" xml:space="preserve"><value>Macht Pause.</value></data>
+  <data name="MailFetch.pause" xml:space="preserve"><value>Anhalten</value></data>
+  <data name="MailFetch.goOn" xml:space="preserve"><value>Weiter</value></data>
+  <data name="MailFetch.look" xml:space="preserve"><value>Noch einmal nachsehen</value></data>
+  <data name="MailFetch.question" xml:space="preserve"><value>Die E-Mail von {0} nicht mehr holen?</value></data>
+  <data name="MailFetch.questionHint" xml:space="preserve"><value>Was angekommen ist, bleibt, und beim anderen Server ändert sich nichts.</value></data>
+  <data name="MailFetch.everyMinutes" xml:space="preserve"><value>alle {0} Minuten</value></data>
 </root>

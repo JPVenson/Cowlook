@@ -861,6 +861,10 @@ Each message has its subject, sender, time and reason ("Refused as spam", "A cop
 
 "Always let sender through" in the menu of a message puts its sender on the list after a question, and brings a message out of Junk.
 
+### 12.6c Mail from an old mailbox
+
+**Today** the page `mailFetch` under Accounts has mail fetched from a mailbox somewhere else (`../architecture/02-mailcow-integration.md`, 5.9). It is there as soon as the mail server has said that there is something to fetch from. Each entry has the user name, the server, how often, and in words what became of it the last time; "Pause", "Password…", "Remove", which asks and says that everything stays. The form asks for the server, user name, password, into which folders (those of the same names, or one with the name of the server), how old the mail may be, and how often. A note speaks of app passwords, of the hours the first time can take, and of who keeps the password.
+
 ### 12.7 Quick steps
 
 **Today** the page `quickSteps` under Mail lists the quick steps with what each of them does, the key of the first nine, Move up, Move down, Edit and Delete, which asks. The editor has a name (50 characters) and up to eight actions: mark as read or unread, flag or take the flag off, pin or unpin, categorize, copy to a folder, move to a folder, archive, delete, mark as junk. Only one of them can take the message out of its folder; it is stored as the last one, and the editor says so. Answering and forwarding are no actions.

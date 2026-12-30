@@ -1,3 +1,4 @@
+using Cowlook.Contracts;
 using Cowlook.Core.Broker;
 using Cowlook.Providers.Mailcow.Api;
 
@@ -90,6 +91,29 @@ internal sealed class FakeMailcowApi : IMailcowApi
     public Task ChangeTemporaryAddressAsync(string address, TemporaryAddressTerm term, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task DeleteTemporaryAddressAsync(string address, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public List<MailcowSource> Sources { get; } = [];
+    public List<MailcowSyncJob> SyncJobs { get; } = [];
+
+    public Task<IReadOnlyList<MailcowSource>> ListSourcesAsync(CancellationToken cancellationToken) => Answer<IReadOnlyList<MailcowSource>>("sources", () => [.. Sources]);
+
+    /// <summary>With one of somebody else, which mailcow never does. Nobody should trust it that far.</summary>
+    public Task<IReadOnlyList<MailcowSyncJob>> ListSyncJobsAsync(string mailbox, CancellationToken cancellationToken) => Answer<IReadOnlyList<MailcowSyncJob>>("jobs", () => [.. SyncJobs]);
+
+    public Task AddSyncJobAsync(string mailbox, MailFetchRequest request, CancellationToken cancellationToken) => Answer("add-job", () =>
+    {
+        SyncJobs.Add(new(++_nextId, mailbox, request.SourceId, "Source", request.UserName, true, false, false, false, null, request.IntervalMinutes, request.MaxAgeDays ?? 0, request.Folder ?? ""));
+        return true;
+    });
+
+    public Task ChangeSyncJobAsync(int id, MailFetchPatch patch, CancellationToken cancellationToken) => Answer("change-job", () =>
+    {
+        var index = SyncJobs.FindIndex(job => job.Id == id);
+        SyncJobs[index] = SyncJobs[index] with { IsActive = patch.IsActive ?? SyncJobs[index].IsActive };
+        return true;
+    });
+
+    public Task DeleteSyncJobAsync(int id, CancellationToken cancellationToken) => Answer("delete-job", () => SyncJobs.RemoveAll(job => job.Id == id));
 
     public List<MailcowResource> Resources { get; } = [];
 

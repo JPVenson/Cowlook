@@ -48,6 +48,29 @@ public sealed class ProtectionTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task Mail_is_fetched_without_deleting_anything_and_with_the_new_password_at_once()
+    {
+        await using var mailcow = await FakeMailcow.StartAsync(_clock);
+        using var broker = mailcow.CreateBrokerClient();
+        var (alice, ben) = (await SignInAsync(mailcow, Alice), await SignInAsync(mailcow, "ben@example.test"));
+        Assert.True(await broker.AddFetchAsync(alice, new(1, "old@example.org", "first", 20, null, "Old"), _token));
+        var made = Assert.Single((await broker.ListFetchesAsync(alice, _token)).Items);
+        Assert.Equal(("Provider", "old@example.org", "waiting", 20, null, "Old", true), (made.SourceName, made.UserName, made.State, made.IntervalMinutes, made.MaxAgeDays, made.Folder, made.IsActive));
+        var sent = Assert.Single(mailcow.SyncJobs).Value;
+        Assert.Equal((0, 0, "first"), ((int)sent["delete1"]!, (int)sent["delete2"]!, (string)sent["password1"]!));
+
+        Assert.False(await broker.ChangeFetchAsync(ben, made.Id, new(IsActive: false), _token));
+        Assert.False(await broker.DeleteFetchAsync(ben, made.Id, _token));
+        Assert.True(await broker.ChangeFetchAsync(alice, made.Id, new(Password: "second"), _token));
+        Assert.Equal(("second", "", 1), ((string)sent["password1"]!, (string)sent["last_run"]!, (int)sent["active"]!));
+        Assert.True(await broker.ChangeFetchAsync(alice, made.Id, new(IsActive: false), _token));
+        Assert.False(Assert.Single((await broker.ListFetchesAsync(alice, _token)).Items).IsActive);
+        Assert.True(await broker.DeleteFetchAsync(alice, made.Id, _token));
+        Assert.Empty(mailcow.SyncJobs);
+        Assert.Empty((await broker.ListFetchesAsync("nobody", _token)).Sources);
+    }
+
+    [Fact]
     public async Task Without_the_consent_of_the_operator_nothing_is_said_or_changed()
     {
         await using var mailcow = await FakeMailcow.StartAsync(_clock);
@@ -56,6 +79,33 @@ public sealed class ProtectionTests(CowlookServer server)
         Assert.Null(await broker.FindProtectionAsync(grant, _token));
         Assert.False(await broker.ChangeProtectionAsync(grant, new(JunkStrictness.Strict), _token));
         Assert.Empty(mailcow.SpamScores);
+    }
+
+    [Fact]
+    public async Task A_person_fetches_mail_and_the_log_knows_from_whom_but_no_password()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var route = $"api/v1/accounts/{user.Account.AccountId.Value}/mail-fetches";
+        using var made = await browser.PostAsJsonAsync(route, new(1, " old@example.org ", "geheim-1234"), Contract.MailFetchRequest, _token);
+        var fetch = Assert.Single((await made.Content.ReadFromJsonAsync(Contract.MailFetchList, _token))!.Items);
+        Assert.DoesNotContain("geheim", await made.Content.ReadAsStringAsync(_token), StringComparison.Ordinal);
+        using (var again = await browser.PostAsJsonAsync(route, new(1, "old@example.org", "geheim-1234"), Contract.MailFetchRequest, _token))
+        {
+            await again.AssertProblemAsync(409, ProblemCodes.AlreadyExists);
+        }
+
+        foreach (var wrong in new MailFetchRequest[] { new(1, "a@example.org", "x", IntervalMinutes: 1), new(1, "a@example.org", "x", Folder: "../INBOX"), new(1, "a@example.org", ""), new(0, "a@example.org", "x") })
+        {
+            using var refused = await browser.PostAsJsonAsync(route, wrong, Contract.MailFetchRequest, _token);
+            await refused.AssertProblemAsync(400, ProblemCodes.ValidationFailed);
+        }
+
+        using var gone = await browser.DeleteAsync($"{route}/{fetch.Id}", _token);
+        Assert.Empty((await gone.Content.ReadFromJsonAsync(Contract.MailFetchList, _token))!.Items);
+        var principal = user.Scope.PrincipalId.Value;
+        Assert.Equal([(AuditEvents.MailFetchAdded, "old@example.org of source 1"), (AuditEvents.MailFetchDeleted, $"{fetch.Id}")], (await server.Services.InScopeAsync(null, services => services.GetRequiredService<CowlookDbContext>().AuditEvents
+            .Where(entry => entry.PrincipalId == principal && entry.Name.StartsWith("mail-fetch.")).OrderBy(entry => entry.Id).ToArrayAsync(_token))).Select(entry => (entry.Name, entry.Detail!)));
     }
 
     [Fact]

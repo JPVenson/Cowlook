@@ -527,6 +527,20 @@ An administrator sets up "resources" in mailcow: rooms, groups and things, with 
 
 Tried with the test mailcow: booked, refused a second time, booked at another hour, given back.
 
+### 5.9 Mail from an old mailbox (**today**)
+
+mailcow can fetch the mail of a mailbox somewhere else again and again (its "sync jobs"). Since it has "sources", an administrator names the servers for that and says for whom they are: everybody, a domain, or single people. cowlook builds on these and takes no address of a server from anybody (`../specs/ui-04-settings-rules-and-view.md`, 12.6c).
+
+1. Read with `get/syncjob_source/all` and `get/syncjobs/{mailbox}/no_log`. An administrator's key sees the sources of everybody, so the broker tells only those with the scope `all`, those of the domain of the mailbox, and those of the mailbox itself. Sources that need a consent at the other provider (`XOAUTH2`) are left out, because people give it in mailcow's own pages.
+2. Written with `add`, `edit` and `delete/syncjob`. A job is changed or deleted only if it is in the list of the mailbox of the grant. cowlook always sends `delete1` and `delete2` as 0, so nothing is deleted at either end, and never sends `custom_params`, with which options of `imapsync` itself could be set. Folders named spam or junk are left out, as mailcow proposes.
+3. A new password also resets `last_run`, so that it is tried within a minute and not after the interval.
+4. `exit_status` is told in five words: wrong sign-in, no answer, mailbox full, done, or not everything. mailcow writes its times without a zone, so cowlook does not show when that was.
+5. At most five jobs for a mailbox, one for each user name at a source. mailcow runs the jobs of everybody one after the other unless the administrator allows more.
+6. The password of the other mailbox goes through cowlook and the broker to mailcow, which has to keep it readable. cowlook stores and logs it nowhere.
+7. There is no switch for it: a source that is released for people is meant to be used. A mailcow without sources has nothing to offer, and the page is not there.
+
+Tried with the test mailcow: a wrong password, the right one, mail that arrived, a pause, the end.
+
 ## 6. SOGo parity statement
 
 This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 and 2.6) and the tier corrections of D-77.

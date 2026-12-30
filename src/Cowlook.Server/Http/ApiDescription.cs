@@ -97,7 +97,7 @@ internal static class ApiDescription
     private static string SingularOf(string name) => name switch
     {
         nameof(Routes.People) => "Person",
-        _ when name.EndsWith("sses", StringComparison.Ordinal) => name[..^2],
+        _ when name.EndsWith("sses", StringComparison.Ordinal) || name.EndsWith("ches", StringComparison.Ordinal) => name[..^2],
         _ when name.EndsWith("ies", StringComparison.Ordinal) => $"{name[..^3]}y",
         _ => name.TrimEnd('s')
     };
@@ -168,7 +168,7 @@ internal static class ApiDescription
                     schema.MinLength = length.MinimumLength > 0 ? length.MinimumLength : null;
                     break;
                 case AllowedValuesAttribute allowed:
-                    schema.Enum = [.. allowed.Values.Select(value => JsonValue.Create((string)value!))];
+                    schema.Enum = [.. allowed.Values.Select(value => value is int number ? JsonValue.Create(number) : JsonValue.Create((string)value!))];
                     break;
                 case IdListAttribute ids:
                     (schema.MinItems, schema.MaxItems, schema.UniqueItems) = (1, ids.Maximum, true);

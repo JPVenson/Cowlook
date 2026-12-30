@@ -90,6 +90,30 @@ internal sealed class BrokerClient : IBroker, IDisposable
         return response is null ? [] : await ReadAsync(response, BrokerJson.Default.IReadOnlyListBookableRoom, cancellationToken);
     }
 
+    public async Task<MailFetchList> ListFetchesAsync(string grantId, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Get, FetchesOf(grantId), cancellationToken);
+        return response is null ? new([], []) : await ReadAsync(response, BrokerJson.Default.MailFetchList, cancellationToken);
+    }
+
+    public async Task<bool> AddFetchAsync(string grantId, MailFetchRequest request, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Post, FetchesOf(grantId), cancellationToken, JsonContent.Create(request, BrokerJson.Default.MailFetchRequest));
+        return response is not null;
+    }
+
+    public async Task<bool> ChangeFetchAsync(string grantId, int id, MailFetchPatch patch, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Post, $"{FetchesOf(grantId)}/{id}", cancellationToken, JsonContent.Create(patch, BrokerJson.Default.MailFetchPatch));
+        return response is not null;
+    }
+
+    public async Task<bool> DeleteFetchAsync(string grantId, int id, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Delete, $"{FetchesOf(grantId)}/{id}", cancellationToken);
+        return response is not null;
+    }
+
     public async Task<MailProtection?> FindProtectionAsync(string grantId, CancellationToken cancellationToken)
     {
         using var response = await TrySendAsync(HttpMethod.Get, ProtectionOf(grantId), cancellationToken);
@@ -115,6 +139,8 @@ internal sealed class BrokerClient : IBroker, IDisposable
         using var response = await SendAsync(method, route, body, cancellationToken);
         return await ReadAsync(response, type, cancellationToken);
     }
+
+    private static string FetchesOf(string grantId) => $"v1/grants/{Uri.EscapeDataString(grantId)}/mail-fetches";
 
     private static string ProtectionOf(string grantId) => $"v1/grants/{Uri.EscapeDataString(grantId)}/protection";
 

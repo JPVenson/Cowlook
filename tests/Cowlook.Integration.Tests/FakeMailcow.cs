@@ -64,6 +64,9 @@ internal sealed class FakeMailcow : IAsyncDisposable
 
     /// <summary>Everybody's temporary addresses.</summary>
     public ConcurrentDictionary<string, (string Mailbox, string Description, int Hours, bool IsPermanent)> TemporaryAddresses { get; } = new(StringComparer.Ordinal);
+    /// <summary>As they were sent.</summary>
+    public ConcurrentDictionary<int, JsonObject> SyncJobs { get; } = new();
+
     /// <summary>Of those who have chosen some.</summary>
     public ConcurrentDictionary<string, string> SpamScores { get; } = new(StringComparer.Ordinal);
 
@@ -234,6 +237,27 @@ internal sealed class FakeMailcow : IAsyncDisposable
             new { name = "room2@example.test", kind = "location", multiple_bookings = 1, description = "Closed", active = 0, active_int = 0, domain = "example.test", local_part = "room2" },
             new { name = "van@other.test", kind = "thing", multiple_bookings = 0, description = "Van", active = 1, active_int = 1, domain = "other.test", local_part = "van" }
         }));
+        api.MapGet("/get/syncjob_source/all", () => Results.Json(new[] { new { id = 1, name = "Provider", description = "", scope = "all", host1 = "imap.old.example", auth_type = "PLAIN", active = 1, domains = Array.Empty<string>(), users = Array.Empty<string>() } }));
+        api.MapGet("/get/syncjobs/{mailbox}/no_log", (string mailbox) =>
+        {
+            var found = SyncJobs.Where(entry => (string)entry.Value["username"]! == mailbox).Select(entry => new
+            {
+                id = entry.Key, user2 = mailbox, source_id = (int)entry.Value["source_id"]!, source_name = "Provider", user1 = (string)entry.Value["user1"]!, active = (int)entry.Value["active"]!, is_running = 0,
+                last_run = (string?)null, success = (int?)null, exit_status = (string?)null, mins_interval = (int)entry.Value["mins_interval"]!, maxage = (int)entry.Value["maxage"]!, subfolder2 = (string)entry.Value["subfolder2"]!
+            }).ToArray();
+            return found.Length == 0 ? Results.Json(new JsonObject()) : Results.Json(found);
+        });
+        api.MapPost("/add/syncjob", (JsonObject body) => Done(SyncJobs.TryAdd(++_nextId, body)));
+        api.MapPost("/edit/syncjob", (JsonObject body) =>
+        {
+            foreach (var (name, value) in body["attr"]!.AsObject())
+            {
+                SyncJobs[int.Parse((string)body["items"]![0]!, System.Globalization.CultureInfo.InvariantCulture)][name] = value!.DeepClone();
+            }
+
+            return Done(true);
+        });
+        api.MapPost("/delete/syncjob", (string[] ids) => Done(SyncJobs.TryRemove(int.Parse(ids[0], System.Globalization.CultureInfo.InvariantCulture), out _)));
         api.MapGet("/get/spam-score/{mailbox}", (string mailbox) => Results.Json(new { score = SpamScores.GetValueOrDefault(mailbox, "8,15") }));
         api.MapPost("/edit/spam-score", (JsonObject body) =>
         {

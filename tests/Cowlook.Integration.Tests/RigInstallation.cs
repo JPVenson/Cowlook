@@ -55,6 +55,15 @@ internal sealed class RigInstallation : IAsyncDisposable
         ? [.. entries.Select(entry => (string)entry!["name"]!).Where(name => name.StartsWith("cowlook webmail", StringComparison.Ordinal))]
         : [];
 
+    /// <summary>The address of this machine as mailcow sees it.</summary>
+    public static async Task<IPAddress> FindGatewayAsync()
+    {
+        using var process = Process.Start(new ProcessStartInfo("docker", ["inspect", "cowlook-mailcow-rig", "--format", "{{range .NetworkSettings.Networks}}{{.Gateway}}{{end}}"]) { RedirectStandardOutput = true })!;
+        var answer = await process.StandardOutput.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        return IPAddress.Parse(answer.Trim());
+    }
+
     /// <summary>Puts messages where mailcow's spam filter does. No call of its API can.</summary>
     /// <returns>Their numbers, in the same order.</returns>
     public async Task<int[]> HoldBackAsync(params (string Mailbox, string Subject)[] messages)

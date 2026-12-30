@@ -1,3 +1,4 @@
+using Cowlook.Contracts;
 using Cowlook.Core.Broker;
 
 namespace Cowlook.Providers.Mailcow.Api;
@@ -53,6 +54,21 @@ internal interface IMailcowApi
 
     /// <inheritdoc cref="ChangeTemporaryAddressAsync"/>
     Task DeleteTemporaryAddressAsync(string address, CancellationToken cancellationToken);
+
+    /// <summary>The active servers mail can be fetched from, of all domains and people. Empty for a mailcow that has none of that yet.</summary>
+    Task<IReadOnlyList<MailcowSource>> ListSourcesAsync(CancellationToken cancellationToken);
+
+    /// <summary>What is fetched for a mailbox, without passwords.</summary>
+    Task<IReadOnlyList<MailcowSyncJob>> ListSyncJobsAsync(string mailbox, CancellationToken cancellationToken);
+
+    /// <summary>Nothing is ever deleted at the other server.</summary>
+    Task AddSyncJobAsync(string mailbox, MailFetchRequest request, CancellationToken cancellationToken);
+
+    /// <summary>mailcow does not check to whom the job belongs. Only change what was just listed for the mailbox.</summary>
+    Task ChangeSyncJobAsync(int id, MailFetchPatch patch, CancellationToken cancellationToken);
+
+    /// <inheritdoc cref="ChangeSyncJobAsync"/>
+    Task DeleteSyncJobAsync(int id, CancellationToken cancellationToken);
 
     /// <summary>The active rooms and things of all domains.</summary>
     Task<IReadOnlyList<MailcowResource>> ListResourcesAsync(CancellationToken cancellationToken);

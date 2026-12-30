@@ -65,6 +65,10 @@ internal static class AuditEvents
     /// <summary>What the mail server does with mail before it reaches a mailbox. The detail says what was changed.</summary>
     public const string ProtectionChanged = "protection.changed";
 
+    /// <summary>Mail is fetched from somewhere else. The detail says from whom, or which number that had.</summary>
+    public const string MailFetchAdded = "mail-fetch.added";
+    public const string MailFetchDeleted = "mail-fetch.deleted";
+
     /// <summary>A message the spam filter had held back. The detail is its number at mailcow.</summary>
     public const string QuarantineReleased = "quarantine.released";
     public const string QuarantineDeleted = "quarantine.deleted";

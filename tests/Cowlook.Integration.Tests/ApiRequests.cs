@@ -41,6 +41,10 @@ internal static partial class ApiRequests
         ["putTemporaryAddress"] = new("""PUT accounts/{accountId}/temporary-addresses/nobody@example.test {"days":7}""", Refusal: HttpStatusCode.NotFound),
         ["deleteTemporaryAddress"] = new("DELETE accounts/{accountId}/temporary-addresses/nobody@example.test", Ok),
         ["getRooms"] = new("GET accounts/{accountId}/rooms"),
+        ["getMailFetches"] = new("GET accounts/{accountId}/mail-fetches"),
+        ["postMailFetches"] = new("""POST accounts/{accountId}/mail-fetches {"sourceId":1,"userName":"old@example.org","password":"secret","intervalMinutes":60}""", HttpStatusCode.Conflict),
+        ["patchMailFetch"] = new("""PATCH accounts/{accountId}/mail-fetches/999 {"isActive":false}""", Refusal: HttpStatusCode.NotFound),
+        ["deleteMailFetch"] = new("DELETE accounts/{accountId}/mail-fetches/999", Ok),
         ["getProtection"] = new("GET accounts/{accountId}/protection"),
         ["patchProtection"] = new("""PATCH accounts/{accountId}/protection {"strictness":"strict","sender":{"pattern":"example.org","isTrusted":true}}"""),
         ["getQuarantine"] = new("GET accounts/{accountId}/quarantine"),
@@ -267,7 +271,7 @@ internal static partial class ApiRequests
         return message;
     }
 
-    public static string FillPath(string path) => AnyPlaceholder().Replace(path, name => name.Value == "{itemId}" ? "1" : Guid.CreateVersion7().ToString());
+    public static string FillPath(string path) => AnyPlaceholder().Replace(path, name => name.Value is "{itemId}" or "{fetchId}" ? "1" : Guid.CreateVersion7().ToString());
 
     /// <summary>Ids that belong to the user of a browser, by the name requests give them.</summary>
     public static async Task<Dictionary<string, Guid>> ReadIdsAsync(HttpClient browser)

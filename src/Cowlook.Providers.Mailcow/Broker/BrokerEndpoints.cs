@@ -47,6 +47,14 @@ internal static partial class BrokerEndpoints
             LookAsync(grantId, grants, options.OffersTemporaryAddresses, logger, async mailbox => await desk.DeleteAsync(mailbox, address, cancellationToken) ? Results.NoContent() : Results.NotFound()));
         group.MapGet("/grants/{grantId}/rooms", (string grantId, RoomDesk desk, GrantList grants, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
             LookAsync(grantId, grants, isOffered: true, logger, async mailbox => Results.Json(await desk.ListAsync(mailbox, cancellationToken), BrokerJson.Default.IReadOnlyListBookableRoom)));
+        group.MapGet("/grants/{grantId}/mail-fetches", (string grantId, FetchDesk desk, GrantList grants, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
+            LookAsync(grantId, grants, isOffered: true, logger, async mailbox => Results.Json(await desk.ListAsync(mailbox, cancellationToken), BrokerJson.Default.MailFetchList)));
+        group.MapPost("/grants/{grantId}/mail-fetches", (string grantId, MailFetchRequest request, FetchDesk desk, GrantList grants, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
+            LookAsync(grantId, grants, isOffered: true, logger, async mailbox => await desk.AddAsync(mailbox, request, cancellationToken) ? Results.NoContent() : Results.NotFound()));
+        group.MapPost("/grants/{grantId}/mail-fetches/{id:int}", (string grantId, int id, MailFetchPatch patch, FetchDesk desk, GrantList grants, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
+            LookAsync(grantId, grants, isOffered: true, logger, async mailbox => await desk.ChangeAsync(mailbox, id, patch, cancellationToken) ? Results.NoContent() : Results.NotFound()));
+        group.MapDelete("/grants/{grantId}/mail-fetches/{id:int}", (string grantId, int id, FetchDesk desk, GrantList grants, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
+            LookAsync(grantId, grants, isOffered: true, logger, async mailbox => await desk.DeleteAsync(mailbox, id, cancellationToken) ? Results.NoContent() : Results.NotFound()));
         group.MapGet("/grants/{grantId}/protection", (string grantId, ProtectionDesk desk, GrantList grants, MailcowOptions options, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
             LookAsync(grantId, grants, options.OffersSpamFilter, logger, async mailbox => await desk.ReadAsync(mailbox, cancellationToken) is { } found ? Results.Json(found, BrokerJson.Default.MailProtection) : Results.NotFound()));
         group.MapPost("/grants/{grantId}/protection", (string grantId, MailProtectionPatch patch, ProtectionDesk desk, GrantList grants, MailcowOptions options, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>

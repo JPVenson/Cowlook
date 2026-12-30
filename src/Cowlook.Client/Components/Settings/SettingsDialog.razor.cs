@@ -11,6 +11,7 @@ public sealed partial class SettingsDialog
     private const string QuarantinePage = "quarantine";
     private const string TemporaryPage = "temporaryAddresses";
     private const string ProtectionPage = "protection";
+    private const string FetchPage = "mailFetch";
     private static readonly SettingsCategory Account = new("account", "SettingsAccounts", Icon: "person");
     private static readonly SettingsCategory General = new("general", "SettingsGeneral", Icon: "settings");
     private static readonly SettingsCategory MailCategory = new("mail", "Mail", Icon: "mail");
@@ -39,6 +40,7 @@ public sealed partial class SettingsDialog
         new("language", "SettingsLanguageTime", General, ["language", "sprache", "culture", "date", "datum", "time", "zeit", "zone"]),
         new("keyboard", "KeyboardShortcuts", General, ["keyboard", "tastatur", "shortcut", "keys", "tasten"]),
         new("account", "SettingsAccount", Account, ["account", "profile", "password", "passwort", "app password", "spam", "quarantine", "quarantaene", "two-factor", "sogo", "mailcow"]),
+        new(FetchPage, "MailFetch", Account, ["import", "importieren", "sync job", "imapsync", "synchronise", "migrate", "umzug", "fetch", "abholen", "gmail", "gmx", "old provider"]),
         new("storage", "SettingsStorage", Account, ["storage", "quota", "size", "full", "speicher", "groesse", "voll"]),
         new(TemporaryPage, "TemporaryAddresses", Account, ["alias", "temporary", "temporaer", "wegwerf", "disposable", "spam", "address", "adresse"]),
         new(QuarantinePage, "Link.quarantine", Account, ["quarantine", "quarantaene", "spam", "virus", "junk", "held back"]),
@@ -60,6 +62,7 @@ public sealed partial class SettingsDialog
     [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private IFilterService Filters { get; set; } = default!;
 
+    [Inject] private IMailFetchService Fetches { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter] public EventCallback Close { get; set; }
 
@@ -77,7 +80,7 @@ public sealed partial class SettingsDialog
     private SettingsCategory Category => Current.Category;
 
     /// <summary>What the operator does not offer has no page.</summary>
-    private IEnumerable<SettingsPage> Offered => Catalog.Where(page => IsOffered(page.Name, Accounts));
+    private IEnumerable<SettingsPage> Offered => Catalog.Where(page => IsOffered(page.Name, Accounts, Fetches));
 
     private IEnumerable<SettingsPage> Pages => Offered.Where(page => page.Category == Category);
 
@@ -91,8 +94,9 @@ public sealed partial class SettingsDialog
         }
     }
 
-    internal static bool IsOffered(string page, IAccountService accounts) => page switch
+    internal static bool IsOffered(string page, IAccountService accounts, IMailFetchService fetches) => page switch
     {
+        FetchPage => fetches.IsOffered,
         QuarantinePage => accounts.Own?.Capabilities.Quarantine == true,
         TemporaryPage => accounts.Own?.Capabilities.TemporaryAddresses == true,
         ProtectionPage => accounts.Own?.Capabilities.SpamFilter == true,
@@ -113,6 +117,15 @@ public sealed partial class SettingsDialog
     }
 
     protected override void OnInitialized() => (Current, draft) = (Catalog.FirstOrDefault(page => page.Name == InitialPage) ?? Catalog[0], NewRule);
+
+    /// <summary>Only the mail server knows whether there is something to fetch from. The page appears as soon as it has answered.</summary>
+    protected override async Task OnInitializedAsync()
+    {
+        if (Fetches.Current is null && Accounts.Own is not null)
+        {
+            await Fetches.LoadAsync();
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

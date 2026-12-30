@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Cowlook.Contracts;
 using Cowlook.Core.Broker;
 using Cowlook.Core.Configuration;
 
@@ -126,6 +127,47 @@ internal sealed class MailcowApi(HttpClient http, BackEndOptions backEnd) : IMai
     }, cancellationToken);
 
     public Task DeleteTemporaryAddressAsync(string address, CancellationToken cancellationToken) => PostAsync("delete/time_limited_alias", new JsonArray(address), cancellationToken);
+
+    public async Task<IReadOnlyList<MailcowSource>> ListSourcesAsync(CancellationToken cancellationToken) =>
+        [.. Items(await GetAsync("get/syncjob_source/all", cancellationToken)).OfType<JsonObject>()
+            .Where(entry => Number(entry, "active") == 1 && Number(entry, "id") is not null && Text(entry, "name") is not null)
+            .Select(entry => new MailcowSource((int)Number(entry, "id")!.Value, Text(entry, "name")!, Text(entry, "description"), Text(entry, "scope") ?? "user",
+                [.. Words(entry["domains"])], [.. Words(entry["users"])], TakesPassword: Text(entry, "auth_type") != "XOAUTH2"))];
+
+    public async Task<IReadOnlyList<MailcowSyncJob>> ListSyncJobsAsync(string mailbox, CancellationToken cancellationToken) =>
+        [.. Items(await GetAsync($"get/syncjobs/{Uri.EscapeDataString(mailbox)}/no_log", cancellationToken)).OfType<JsonObject>()
+            .Where(entry => Number(entry, "id") is not null && Text(entry, "user2") is not null)
+            .Select(entry => new MailcowSyncJob((int)Number(entry, "id")!.Value, Text(entry, "user2")!, (int)(Number(entry, "source_id") ?? 0), Text(entry, "source_name") ?? Text(entry, "source_host") ?? "",
+                Text(entry, "user1") ?? "", Number(entry, "active") == 1, Number(entry, "is_running") == 1, HasRun: Text(entry, "last_run") is not null, HasSucceeded: Number(entry, "success") == 1,
+                Text(entry, "exit_status"), (int)(Number(entry, "mins_interval") ?? 0), (int)(Number(entry, "maxage") ?? 0), Text(entry, "subfolder2") ?? ""))];
+
+    public Task AddSyncJobAsync(string mailbox, MailFetchRequest request, CancellationToken cancellationToken) => PostAsync("add/syncjob", new JsonObject
+    {
+        ["username"] = mailbox, ["source_id"] = request.SourceId, ["user1"] = request.UserName, ["password1"] = request.Password, ["mins_interval"] = request.IntervalMinutes,
+        ["maxage"] = request.MaxAgeDays ?? 0, ["subfolder2"] = request.Folder ?? "", ["exclude"] = "(?i)spam|(?i)junk", ["automap"] = 1, ["delete2duplicates"] = 1, ["subscribeall"] = 1,
+        ["skipcrossduplicates"] = 0, ["delete1"] = 0, ["delete2"] = 0, ["active"] = 1
+    }, cancellationToken);
+
+    public Task ChangeSyncJobAsync(int id, MailFetchPatch patch, CancellationToken cancellationToken)
+    {
+        var attributes = new JsonObject();
+        if (patch.IsActive is { } isActive)
+        {
+            attributes["active"] = isActive ? 1 : 0;
+        }
+
+        if (patch.Password is { } password)
+        {
+            // It is tried at once, and not when the time for the next look has come.
+            (attributes["password1"], attributes["last_run"], attributes["success"]) = (password, "", "");
+        }
+
+        return PostAsync("edit/syncjob", new JsonObject { ["items"] = new JsonArray(id.ToString(CultureInfo.InvariantCulture)), ["attr"] = attributes }, cancellationToken);
+    }
+
+    public Task DeleteSyncJobAsync(int id, CancellationToken cancellationToken) => PostAsync("delete/syncjob", new JsonArray(id.ToString(CultureInfo.InvariantCulture)), cancellationToken);
+
+    private static IEnumerable<string> Words(JsonNode? node) => Items(node).Select(item => item?.ToString()).OfType<string>();
 
     public async Task<IReadOnlyList<MailcowResource>> ListResourcesAsync(CancellationToken cancellationToken) =>
         [.. Items(await GetAsync("get/resource/all", cancellationToken)).OfType<JsonObject>()

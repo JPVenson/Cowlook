@@ -62,6 +62,21 @@ public interface IBroker
     /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
     Task<IReadOnlyList<BookableRoom>> ListRoomsAsync(string grantId, CancellationToken cancellationToken);
 
+    /// <summary>Mail mailcow fetches for the mailbox behind a grant, and from where it can. Empty if the grant is over.</summary>
+    /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
+    Task<MailFetchList> ListFetchesAsync(string grantId, CancellationToken cancellationToken);
+
+    /// <returns>False if the server is not released for the mailbox, the same mail is fetched already, or there are too many.</returns>
+    /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
+    Task<bool> AddFetchAsync(string grantId, MailFetchRequest request, CancellationToken cancellationToken);
+
+    /// <returns>False if nothing with this number is fetched for the mailbox.</returns>
+    /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
+    Task<bool> ChangeFetchAsync(string grantId, int id, MailFetchPatch patch, CancellationToken cancellationToken);
+
+    /// <inheritdoc cref="ChangeFetchAsync"/>
+    Task<bool> DeleteFetchAsync(string grantId, int id, CancellationToken cancellationToken);
+
     /// <summary>What mailcow does with mail for the mailbox behind a grant.</summary>
     /// <returns>Null if the grant is over or the operator does not offer it.</returns>
     /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
