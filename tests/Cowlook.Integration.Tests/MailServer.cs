@@ -159,13 +159,10 @@ public sealed partial class MailServer : IAsyncDisposable
     {
         using var client = await OpenAsync(address);
         var target = await client.GetFolderAsync(folder);
-        var uids = new List<uint>();
-        foreach (var (index, message) in messages.Index())
-        {
-            uids.Add((await target.AppendAsync(new AppendRequest(message, MessageFlags.None, message.Date.AddMinutes(index))))!.Value.Id);
-        }
 
-        return uids;
+        // All at once: whoever watches the folder sees none of them before the others.
+        var requests = messages.Index().Select(entry => new AppendRequest(entry.Item, MessageFlags.None, entry.Item.Date.AddMinutes(entry.Index))).ToList<IAppendRequest>();
+        return [.. (await target.AppendAsync(requests)).Select(uid => uid.Id)];
     }
 
     public static MimeMessage Letter(string subject, string text = "Hello", string from = "Ben Carter <ben@example.org>", string to = "me@example.test") => new(
