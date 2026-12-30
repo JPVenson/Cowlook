@@ -1,7 +1,7 @@
 <section class="cl-event-form" role="dialog" aria-label="@Heading" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation @ref="host">
     <div class="cl-command-bar" role="toolbar" aria-label="@Heading">
         <button type="button" class="cl-primary" data-cl-command="calendar.event.save" disabled="@(!CanSave)" aria-busy="@(IsSaving ? "true" : null)" @onclick="SaveAsync">
-            <Icon Name="@(Edit.HasAttendees ? "sent" : "check")" /> @Text[SaveLabel]
+            <Icon Name="@(Edit.HasPeople ? "sent" : "check")" /> @Text[SaveLabel]
         </button>
         @if (!Edit.IsNew)
         {
@@ -13,7 +13,7 @@
     @if (Failure is { } failure)
     {
         <div class="cl-message-bar cl-warning" role="alert">
-            <span>@Text.Problem(failure)</span>
+            <span>@Text.Problem(failure, Edit.Rooms.Count > 0)</span>
             @if (failure.Code == ProblemCodes.StateMismatch)
             {
                 <button type="button" data-cl-command="calendar.event.overwrite" @onclick="() => SaveAsync(true)">@Text["Calendar.ApplyMine"]</button>
@@ -39,7 +39,7 @@
             {
                 <RecipientField Name="optional" Label="@Text["Calendar.Optional"]" People="Edit.Optional" PeopleChanged="people => Edit.Optional = people" Others="Edit.Required" @ref="optional" />
             }
-            @if (Edit.HasAttendees)
+            @if (Edit.HasPeople)
             {
                 <p class="cl-hint">@Text.Say("OrganiserHint", Session.MailboxAddress)</p>
             }
@@ -72,6 +72,7 @@
                 }
             </div>
         </div>
+        <RoomPicker Edit="Edit" Changed="StateHasChanged" />
         @if (CanInvite && Edit.HasAttendees)
         {
             <BusyTimesPanel Edit="Edit" TimeChosen="TakeTimes" />

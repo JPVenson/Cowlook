@@ -228,6 +228,12 @@ internal sealed class FakeMailcow : IAsyncDisposable
             TemporaryAddresses.TryRemove(addresses[0], out _);
             return Results.Json(new[] { new { type = "success", msg = "mailbox_modified" } });
         });
+        api.MapGet("/get/resource/all", () => Results.Json(new[]
+        {
+            new { name = "room1@example.test", kind = "location", multiple_bookings = 1, description = "Room 1", active = 1, active_int = 1, domain = "example.test", local_part = "room1" },
+            new { name = "room2@example.test", kind = "location", multiple_bookings = 1, description = "Closed", active = 0, active_int = 0, domain = "example.test", local_part = "room2" },
+            new { name = "van@other.test", kind = "thing", multiple_bookings = 0, description = "Van", active = 1, active_int = 1, domain = "other.test", local_part = "van" }
+        }));
         api.MapGet("/get/spam-score/{mailbox}", (string mailbox) => Results.Json(new { score = SpamScores.GetValueOrDefault(mailbox, "8,15") }));
         api.MapPost("/edit/spam-score", (JsonObject body) =>
         {

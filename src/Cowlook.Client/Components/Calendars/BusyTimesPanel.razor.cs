@@ -33,7 +33,8 @@ public sealed partial class BusyTimesPanel
     private DateTime Start => Edit.IsAllDay ? Edit.StartDate.ToDateTime(TimeOnly.MinValue) : Edit.StartDate.ToDateTime(Edit.StartTime);
     private DateTime End => Edit.IsAllDay ? Edit.EndDate.AddDays(1).ToDateTime(TimeOnly.MinValue) : Edit.EndDate.ToDateTime(Edit.EndTime);
 
-    private IReadOnlyList<MailAddress> Others => [.. Edit.Required.Concat(Edit.Optional).DistinctBy(person => person.Address, StringComparer.OrdinalIgnoreCase)
+    /// <summary>A room is somebody who has to be free as well.</summary>
+    private IReadOnlyList<MailAddress> Others => [.. Edit.Required.Concat(Edit.Optional).Concat(Edit.Rooms.Select(room => new MailAddress(room.Name, room.Address))).DistinctBy(person => person.Address, StringComparer.OrdinalIgnoreCase)
         .Where(person => !IsMe(person.Address)).Take(MaxPeople - 1)];
 
     private IEnumerable<MailAddress> Everybody => Others.Prepend(new(null, Session.MailboxAddress));

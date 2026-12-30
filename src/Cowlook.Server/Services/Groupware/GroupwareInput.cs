@@ -117,7 +117,7 @@ internal static class GroupwareInput
             var isAddress = at > 0 && at < address.Length - 1 && !address.Any(sign => char.IsWhiteSpace(sign) || char.IsControl(sign) || sign is '<' or '>' or '"' or ',' or ';');
             return !isAddress ? throw GroupwareRefusedException.Invalid($"{pointer}/{index}/address", "This is no mail address.")
                 : userAddresses.Contains(address, StringComparer.OrdinalIgnoreCase) ? throw GroupwareRefusedException.Invalid($"{pointer}/{index}/address", "The organiser cannot be invited.")
-                : new Model.AttendeeDraft(address, attendee.Name, ToValue<Model.AttendeeRole>(attendee.Role));
+                : new Model.AttendeeDraft(address, attendee.Name, ToValue<Model.AttendeeRole>(attendee.Role), ToValue<Model.AttendeeKind>(attendee.Kind));
         })];
 
     public static int ToPriority(string importance) => importance switch { "high" => 1, "low" => 9, _ => 0 };

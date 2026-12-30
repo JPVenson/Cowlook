@@ -39,6 +39,15 @@ public sealed class ProtectionTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task Rooms_are_told_without_a_switch_to_whoever_has_signed_in()
+    {
+        await using var mailcow = await FakeMailcow.StartAsync(_clock);
+        using var broker = mailcow.CreateBrokerClient();
+        Assert.Equal([new("room1@example.test", "Room 1", "room")], await broker.ListRoomsAsync(await SignInAsync(mailcow, Alice), _token));
+        Assert.Empty(await broker.ListRoomsAsync("nobody", _token));
+    }
+
+    [Fact]
     public async Task Without_the_consent_of_the_operator_nothing_is_said_or_changed()
     {
         await using var mailcow = await FakeMailcow.StartAsync(_clock);

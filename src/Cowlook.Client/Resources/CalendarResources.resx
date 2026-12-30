@@ -483,4 +483,12 @@ Planned so far: {1}
   <data name="Calendar.Shorten.long" xml:space="preserve"><value>Longer events</value></data>
   <data name="Calendar.Shorten.hint" xml:space="preserve"><value>The first is for events of less than an hour, the second for longer ones. Events that are there already stay as they are.</value></data>
   <data name="Calendar.Filter.Category.all" xml:space="preserve"><value>Every category</value></data>
+  <data name="Calendar.Rooms.add" xml:space="preserve"><value>Rooms and equipment</value></data>
+  <data name="Calendar.Rooms.remove" xml:space="preserve"><value>Give {0} back</value></data>
+  <data name="Calendar.Rooms.taken" xml:space="preserve"><value>taken at this time</value></data>
+  <data name="Calendar.Rooms.busy" xml:space="preserve"><value>taken</value></data>
+  <data name="Calendar.Rooms.free" xml:space="preserve"><value>free</value></data>
+  <data name="Calendar.Rooms.hint" xml:space="preserve"><value>They are booked when you save.</value></data>
+  <data name="Calendar.Rooms.seriesHint" xml:space="preserve"><value>This is about the first date. When you save, the server looks at all of them.</value></data>
+  <data name="Calendar.Problem.room" xml:space="preserve"><value>A room is taken, or somebody cannot be invited. The calendar server says: {0}</value></data>
 </root>

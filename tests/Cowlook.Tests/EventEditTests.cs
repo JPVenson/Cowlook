@@ -174,6 +174,40 @@ public sealed class EventEditTests
     }
 
     [Fact]
+    public void A_room_is_the_place_as_long_as_there_is_no_other()
+    {
+        BookableRoom small = new("small@example.test", "Small room", "room"), large = new("large@example.test", "Large room", "room"), projector = new("projector@example.test", "Projector", "resource");
+        var edit = EventEdit.Create(Guid.CreateVersion7(), new(2026, 12, 14, 9, 0, 0), new(2026, 12, 14, 10, 0, 0), isAllDay: false, Zone, 15);
+        edit.SetRoom(projector, true);
+        Assert.Equal(("", true, false), (edit.Location, edit.HasAttendees, edit.HasPeople));
+        edit.SetRoom(small, true);
+        edit.SetRoom(large, true);
+        Assert.Equal("Small room", edit.Location);
+        Assert.Equal([new("projector@example.test", "Projector", Kind: "resource"), new("small@example.test", "Small room", Kind: "room"), new("large@example.test", "Large room", Kind: "room")], edit.ToDraft().Attendees!);
+        edit.SetRoom(small, false);
+        Assert.Equal("Large room", edit.Location);
+        edit.Location = "Large room, left table";
+        edit.SetRoom(large with { Address = "LARGE@example.test" }, false);
+        Assert.Equal(("Large room, left table", 1), (edit.Location, edit.Rooms.Count));
+    }
+
+    [Fact]
+    public void A_booked_room_is_nobody_to_invite_and_changes_like_one()
+    {
+        var detail = Detail(Event("2026-12-14T09:00", "2026-12-14T10:00") with { HasAttendees = true, IsOrganizer = true }) with
+        {
+            Attendees = [new("anna@example.test", "Anna", "required", "individual", "accepted", false), new("small@example.test", null, "informational", "room", "accepted", false)]
+        };
+        var edit = EventEdit.Open(detail, "all", Zone, 15);
+        Assert.Equal(("anna@example.test", 0), (Assert.Single(edit.Required).Address, edit.Optional.Count));
+        Assert.Null(edit.ToPatch().Attendees);
+        edit.SetRoom(Assert.Single(edit.Rooms), false);
+        Assert.Equal([new("anna@example.test", "Anna")], edit.ToPatch().Attendees!);
+        Assert.Single(EventEdit.Duplicate(detail, Guid.CreateVersion7(), keepsPeople: true, Zone, 15).Rooms);
+        Assert.False(EventEdit.Duplicate(detail, Guid.CreateVersion7(), keepsPeople: false, Zone, 15).HasAttendees);
+    }
+
+    [Fact]
     public void An_online_meeting_is_the_place_as_long_as_there_is_no_other()
     {
         var address = MeetingAddress.Create("https://meet.example.org/{id}", null)!;

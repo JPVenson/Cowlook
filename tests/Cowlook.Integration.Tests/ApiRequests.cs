@@ -40,6 +40,7 @@ internal static partial class ApiRequests
         ["postTemporaryAddresses"] = new("""POST accounts/{accountId}/temporary-addresses {"days":7,"description":"Shop"}""", Ok),
         ["putTemporaryAddress"] = new("""PUT accounts/{accountId}/temporary-addresses/nobody@example.test {"days":7}""", Refusal: HttpStatusCode.NotFound),
         ["deleteTemporaryAddress"] = new("DELETE accounts/{accountId}/temporary-addresses/nobody@example.test", Ok),
+        ["getRooms"] = new("GET accounts/{accountId}/rooms"),
         ["getProtection"] = new("GET accounts/{accountId}/protection"),
         ["patchProtection"] = new("""PATCH accounts/{accountId}/protection {"strictness":"strict","sender":{"pattern":"example.org","isTrusted":true}}"""),
         ["getQuarantine"] = new("GET accounts/{accountId}/quarantine"),

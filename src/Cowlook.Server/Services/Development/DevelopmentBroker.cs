@@ -94,6 +94,9 @@ internal sealed class DevelopmentBroker(TimeProvider clock) : IBroker
 
     public Task<bool> DeleteTemporaryAddressAsync(string grantId, string address, CancellationToken cancellationToken) => Task.FromResult(AddressesOf(grantId).TryRemove(address, out _));
 
+    public Task<IReadOnlyList<BookableRoom>> ListRoomsAsync(string grantId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<BookableRoom>>([new("projector@example.test", "Projector", "resource"), new("room1@example.test", "Room 1", "room")]);
+
     public Task<MailProtection?> FindProtectionAsync(string grantId, CancellationToken cancellationToken) => Task.FromResult<MailProtection?>(ProtectionOf(grantId));
 
     /// <summary>The filter is not here, so nothing changes but what is said about it.</summary>

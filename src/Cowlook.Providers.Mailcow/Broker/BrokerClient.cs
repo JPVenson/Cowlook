@@ -84,6 +84,12 @@ internal sealed class BrokerClient : IBroker, IDisposable
         return response is not null;
     }
 
+    public async Task<IReadOnlyList<BookableRoom>> ListRoomsAsync(string grantId, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Get, $"v1/grants/{Uri.EscapeDataString(grantId)}/rooms", cancellationToken);
+        return response is null ? [] : await ReadAsync(response, BrokerJson.Default.IReadOnlyListBookableRoom, cancellationToken);
+    }
+
     public async Task<MailProtection?> FindProtectionAsync(string grantId, CancellationToken cancellationToken)
     {
         using var response = await TrySendAsync(HttpMethod.Get, ProtectionOf(grantId), cancellationToken);

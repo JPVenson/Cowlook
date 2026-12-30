@@ -289,6 +289,21 @@ public sealed class SynchronizationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_room_that_is_taken_is_told_in_the_words_of_the_server()
+    {
+        _server.Handler = (context, body) => (context.Request.Method, context.Request.Path.Value) switch
+        {
+            ("PUT", _) => Reply(context, 409, "<?xml version=\"1.0\"?><D:error xmlns:D=\"DAV:\">{&quot;reject&quot;:&quot;Maximum number of simultaneous bookings (1) reached for resource \\&quot;Room 1\\&quot;.&quot;}</D:error>"),
+            ("GET", _) => Reply(context, 404),
+            ("REPORT", _) => ReplyMultistatus(context),
+            _ => AnswerLikeSogo(context, body)
+        };
+        var failure = await Assert.ThrowsAsync<ProviderException>(() => _server.Open(DavDialect.Sogo).Calendars.CreateAsync(
+            new(Personal, "new", PayloadFormat.ICalendar, Event("new")), Token));
+        Assert.Equal((ProviderErrorKind.PermissionDenied, "HTTP 409: Maximum number of simultaneous bookings (1) reached for resource \"Room 1\"."), (failure.Kind, failure.Diagnostic));
+    }
+
+    [Fact]
     public async Task Somebody_who_cannot_be_invited_is_named()
     {
         _server.Handler = (context, body) => (context.Request.Method, context.Request.Path.Value) switch

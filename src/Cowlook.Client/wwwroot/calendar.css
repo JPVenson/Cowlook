@@ -269,6 +269,13 @@
 .cl-colour-field { display: flex; align-items: center; gap: 12px; }
 .cl-text-dialog .cl-colour-field input { inline-size: 64px; block-size: 36px; padding: 3px; cursor: pointer; }
 .cl-event.cl-colour-sample { position: relative; inset: auto; min-block-size: 26px; }
+.cl-room { display: inline-flex; align-items: center; gap: 6px; margin: 2px 8px 2px 0; padding-inline: 10px 2px; min-block-size: 32px; border-radius: 16px; background: var(--cl-alt); box-shadow: inset 0 0 0 1px var(--cl-stroke); }
+.cl-room small { color: var(--cl-danger); }
+.cl-workspace .cl-room .cl-icon-button { min-inline-size: 28px; inline-size: 28px; block-size: 28px; }
+.cl-room[data-cl-state="busy"] { box-shadow: inset 0 0 0 1px var(--cl-danger); }
+.cl-room-list { display: grid; gap: 2px; max-block-size: 220px; overflow: auto; margin: 4px 0; padding: 0; list-style: none; }
+.cl-room-list small { color: var(--cl-muted); }
+.cl-room-list [data-cl-state="busy"] small { color: var(--cl-danger); }
 .cl-busy h3 { margin: 6px 0; font-size: 14px; }
 .cl-busy h3 > span { color: var(--cl-muted); font-weight: 400; }
 .cl-busy ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }

@@ -13,7 +13,7 @@ target.
 | `GET session`, `bootstrap`, `accounts`, `states`, `stream`; `POST session/sign-out`, `sessions/actions/end-all`, `diagnostics/client-errors` | as in 5.1, 5.2 and 6, with fewer members |
 | `GET accounts/{accountId}/storage`; `POST accounts/{accountId}/actions/sync` (all folders of the account, without `folderIds` and without calendars) | 5.2 |
 | `GET`, `POST accounts/{accountId}/temporary-addresses`; `PUT`, `DELETE .../{address}` | 5.2 |
-| `GET`, `PATCH accounts/{accountId}/protection` | 5.2 |
+| `GET`, `PATCH accounts/{accountId}/protection`; `GET accounts/{accountId}/rooms` | 5.2, 5.9 |
 | `GET accounts/{accountId}/newsletters`; `GET`, `POST accounts/{accountId}/clean-ups`; `DELETE .../{cleanUpId}` | 5.2 |
 | `GET accounts/{accountId}/quarantine`, `.../{itemId}/preview`; `POST .../{itemId}/actions/release`; `DELETE .../{itemId}` | 5.2 |
 | `GET`, `PATCH settings` | as in 5.13, for the keys that exist (ui-04, 5) |
@@ -875,6 +875,7 @@ instead of `capabilities`, `scheduling` as below and `isLoaded`.
 | POST | `calendars/actions/open-shared` | Adds one of them. | write | after R1 |
 | GET, PUT, DELETE | `calendars/{calendarId}/sharing` | **Today** built: `PUT` gives one person (`person`, or `everybody`) exactly the rights `normal`, `private`, `confidential` (`none`, `busy`, `read`, `respond`, `write`), `canCreate` and `canDelete`; `DELETE ?person=` removes the entry. All three answer with the whole list. | read, write | built |
 | POST | `busy-times/query` | **Today**: `accountId`, 1 to 50 `people`, `from` and `to` (at most 31 days apart), `zone`. For each person `isKnown` and the busy `periods` in wall-clock time of the zone, never a title (09, 10.6). Where the server tells nothing: 422 `unsupported-by-account` | simple | after R1 |
+| GET | `accounts/{accountId}/rooms` | **Today**: what can be booked at the own mail server, by name: `address`, `name`, `kind` (`room`, `resource`). Empty where nothing is set up. `unsupported-by-account` for an account of another server |
 | GET, POST | `shared-calendars` | **Today** in the place of `find-shared`: `?accountId=&owner=` lists what a colleague lets this person see; `POST` with `accountId`, `owner` and `key` adds one. `DELETE calendars/{calendarId}` on a calendar with `canLeave` only takes it out of the list. | read, write | built |
 
 **Calendar**: `id`, `accountId`, `name`, `description`, `kind` (`calendar`, `subscription`, `shared`), `access` (`owner`, `write`, `read`, `freeBusy`), `owner`, `serverColor`, the per-user fields above, `isDefaultOnBackEnd`, `sync` (`state`, `lastSuccessAt`, `nextAttemptAt`, `problem`), for subscriptions `addressHint` (masked) and `refreshMinutes`, `capabilities` and `limits` (`maxReminders`, `maxAttendees`, `maxResourceBytes`).
@@ -937,7 +938,7 @@ This is the complete form of every request that creates or changes an event. `PU
 | `classification` | `normal`, `private`, `confidential` | yes | yes | no | missing in `PUT`: `normal`. The form offers the first two |
 | `reminders` | list of reminders, at most `limits.maxReminders` | yes | yes | yes | replaces the whole list |
 | `recurrence` | `pattern` and `range` | yes | only with `scope=thisAndFollowing` | yes | `clear` turns the series into its first event |
-| `attendees` | list of `address`, `name`, `role` (`required`, `optional`) | yes | yes | yes | needs the flag `attendees`; replaces the whole list. Answers of people who stay are kept; the user's own address is refused |
+| `attendees` | list of `address`, `name`, `role` (`required`, `optional`), `kind` (`individual`, `room`, `resource`; only for somebody new) | yes | yes | yes | needs the flag `attendees`; replaces the whole list. Answers of people who stay are kept; the user's own address is refused |
 
 After R1: `categories`, `descriptionHtml`, `responseRequested`, `organizerAddress`, attachments.
 

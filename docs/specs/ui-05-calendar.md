@@ -679,6 +679,10 @@ Events the user cannot edit, because the calendar is read-only or the user is an
 **Busy times.** As soon as somebody is invited, and the calendar server can tell, the form shows a line for each person with their busy times on the day of the event, the own one first (`BusyTimesPanel`). The lines cover the working hours and the event, whole days cover 24 hours. Busy is a hatched field, the event a frame, which turns red where somebody is busy; a text says the same for screen readers. Below it says who is busy at this time, or that nobody is, "as far as is known" if somebody belongs to another mail server.
 If somebody is busy, a link proposes the next time within the person's working hours and working days at which everybody known is free, not in the past and at most three weeks ahead, and takes it with one click. For a series only the first event counts. Whole-day events get no proposal.
 
+### 8.9a Rooms and equipment (**today**)
+
+"Rooms and equipment" in the form lists what the mail server lets people book (02, 5.8), each with "free" or "taken" at the time of the event, and is there only if there is something. What is ticked appears as a chip in front, with "taken at this time" if the time changes to one where it is not free, and has a line among the busy times, so the proposed time suits the room as well. The first room becomes the place, unless one is typed. Nothing is booked before the event is saved. If the server refuses, the form stays open and says why. For a series the list is about the first date, and a note says that the server looks at all of them. An event with a room and without people is saved, not sent.
+
 ## 9. Series, occurrences, delete and cancel
 
 ### 9.1 Scope prompt

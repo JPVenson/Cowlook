@@ -483,4 +483,12 @@ Bisher geplant: {1}
   <data name="Calendar.Shorten.long" xml:space="preserve"><value>Längere Termine</value></data>
   <data name="Calendar.Shorten.hint" xml:space="preserve"><value>Das erste gilt für Termine unter einer Stunde, das zweite für längere. Vorhandene Termine bleiben, wie sie sind.</value></data>
   <data name="Calendar.Filter.Category.all" xml:space="preserve"><value>Jede Kategorie</value></data>
+  <data name="Calendar.Rooms.add" xml:space="preserve"><value>Räume und Geräte</value></data>
+  <data name="Calendar.Rooms.remove" xml:space="preserve"><value>{0} zurückgeben</value></data>
+  <data name="Calendar.Rooms.taken" xml:space="preserve"><value>zu dieser Zeit belegt</value></data>
+  <data name="Calendar.Rooms.busy" xml:space="preserve"><value>belegt</value></data>
+  <data name="Calendar.Rooms.free" xml:space="preserve"><value>frei</value></data>
+  <data name="Calendar.Rooms.hint" xml:space="preserve"><value>Gebucht werden sie beim Speichern.</value></data>
+  <data name="Calendar.Rooms.seriesHint" xml:space="preserve"><value>Das gilt für den ersten Termin. Beim Speichern prüft der Server alle.</value></data>
+  <data name="Calendar.Problem.room" xml:space="preserve"><value>Ein Raum ist belegt, oder jemand kann nicht eingeladen werden. Der Kalenderserver sagt: {0}</value></data>
 </root>

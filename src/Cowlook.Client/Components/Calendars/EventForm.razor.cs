@@ -59,7 +59,7 @@ public sealed partial class EventForm : IAsyncDisposable
 
     private IEnumerable<int> MailReminders => (Edit.IsAllDay ? CalendarText.DayReminders : CalendarText.TimedReminders).Union(Edit.MailReminder is { } minutes ? [minutes] : []);
 
-    private string SaveLabel => !Edit.HasAttendees ? "Calendar.Save" : Edit.IsNew ? "Calendar.Send" : End < Calendar.Now && Edit.Recurrence is null ? "Calendar.Save" : "Calendar.SendUpdate";
+    private string SaveLabel => !Edit.HasPeople ? "Calendar.Save" : Edit.IsNew ? "Calendar.Send" : End < Calendar.Now && Edit.Recurrence is null ? "Calendar.Save" : "Calendar.SendUpdate";
 
     /// <summary>A meeting stays with the mailbox it was arranged for, because its server would cancel it.</summary>
     private IReadOnlyList<CalendarSummary> Writable =>

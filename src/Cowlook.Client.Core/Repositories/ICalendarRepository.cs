@@ -51,4 +51,7 @@ public interface ICalendarRepository
     Task MoveEventAsync(Guid id, ItemMoveRequest request, CancellationToken cancellationToken);
 
     Task<EventChangeResponse> RespondAsync(Guid id, EventAnswerRequest request, CancellationToken cancellationToken);
+
+    /// <summary>What can be booked for a meeting of this account.</summary>
+    Task<RoomList> ListRoomsAsync(Guid accountId, CancellationToken cancellationToken);
 }

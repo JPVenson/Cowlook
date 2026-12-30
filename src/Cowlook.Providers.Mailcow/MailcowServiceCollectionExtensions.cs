@@ -33,6 +33,7 @@ public static class MailcowServiceCollectionExtensions
         services.AddSingleton<QuarantineDesk>();
         services.AddSingleton<TemporaryAddressDesk>();
         services.AddSingleton<ProtectionDesk>();
+        services.AddSingleton<RoomDesk>();
         services.AddSingleton<IMailServerProbe, MailcowProbe>();
         services.AddHostedService<BrokerWorker>();
         services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, BrokerJson.Default));

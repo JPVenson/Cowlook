@@ -35,6 +35,7 @@ public sealed class EventEdit
         Files = [.. original?.Attachments.Where(file => file.Link is null) ?? []];
         Required = People("required");
         Optional = People("optional");
+        Rooms = RoomsOf(original);
         (_zoneBefore, _before, _reminderBefore, _mailBefore) = (zone, moment, Reminder, MailReminder);
     }
 
@@ -101,7 +102,23 @@ public sealed class EventEdit
     public Recurrence? Recurrence { get; set; }
     public IReadOnlyList<MailAddress> Required { get; set; }
     public IReadOnlyList<MailAddress> Optional { get; set; }
-    public bool HasAttendees => Required.Count + Optional.Count > 0;
+
+    /// <summary>Rooms and things that are booked with the event. They answer by themselves.</summary>
+    public IReadOnlyList<BookableRoom> Rooms { get; private set; }
+
+    /// <summary>Somebody gets an invitation.</summary>
+    public bool HasPeople => Required.Count + Optional.Count > 0;
+    public bool HasAttendees => HasPeople || Rooms.Count > 0;
+
+    /// <summary>Books it or gives it back. The first one is where the event is, unless somebody has said something else.</summary>
+    public void SetRoom(BookableRoom room, bool isWanted)
+    {
+        Rooms = [.. Rooms.Where(known => !known.Address.Equals(room.Address, StringComparison.OrdinalIgnoreCase)), .. isWanted ? new[] { room } : []];
+        if (room.Kind == "room")
+        {
+            Location = isWanted && Location.Trim().Length == 0 ? room.Name : !isWanted && Location == room.Name ? Rooms.FirstOrDefault(known => known.Kind == "room")?.Name ?? "" : Location;
+        }
+    }
 
     /// <summary>One occurrence has no rule of its own.</summary>
     public bool CanRepeat => Scope != "this" && (_original?.CanEditSeries ?? true);
@@ -151,7 +168,7 @@ public sealed class EventEdit
         {
             Title = seen.Title, Location = seen.Location, Description = seen.Description, IsPrivate = seen.IsPrivate, ShowAs = seen.ShowAs, Reminder = seen.Reminder, MailReminder = seen.MailReminder,
             Categories = seen.Categories, JoinUrl = seen.JoinUrl, Links = seen.Links,
-            Required = keepsPeople ? seen.Required : [], Optional = keepsPeople ? seen.Optional : [], _hasOwnShowAs = true, _hasOwnReminder = true
+            Required = keepsPeople ? seen.Required : [], Optional = keepsPeople ? seen.Optional : [], Rooms = keepsPeople ? seen.Rooms : [], _hasOwnShowAs = true, _hasOwnReminder = true
         };
     }
 
@@ -223,7 +240,8 @@ public sealed class EventEdit
         var original = _original ?? throw new InvalidOperationException("A new event has nothing to compare with.");
         var hasMoved = new Moment(IsAllDay, StartDate, IsAllDay ? _before.StartTime : StartTime, EndDate, IsAllDay ? _before.EndTime : EndTime) != _before
             || (!IsAllDay && Zone != _zoneBefore);
-        var hasOtherPeople = !SamePeople(Required, People("required")) || !SamePeople(Optional, People("optional"));
+        var hasOtherPeople = !SamePeople(Required, People("required")) || !SamePeople(Optional, People("optional"))
+            || !Rooms.Select(room => room.Address).SequenceEqual(RoomsOf(original).Select(room => room.Address), StringComparer.OrdinalIgnoreCase);
         return new(
             hasMoved ? StartTimeOf() : null,
             hasMoved ? EndTimeOf() : null,
@@ -295,11 +313,17 @@ public sealed class EventEdit
     private EventTime EndTimeOf() => IsAllDay ? EventTimes.On(EndDate.AddDays(1)) : EventTimes.At(Settled.End, Zone);
 
     private IReadOnlyList<MailAddress> People(string role) =>
-        [.. _original?.Attendees.Where(attendee => !attendee.IsMe && attendee.Role == "required" == (role == "required"))
+        [.. _original?.Attendees.Where(attendee => !attendee.IsMe && !IsRoom(attendee) && attendee.Role == "required" == (role == "required"))
             .Select(attendee => new MailAddress(attendee.Name, attendee.Address)) ?? []];
 
     private AttendeeDraft[] Attendees() =>
-        [.. Required.Select(person => new AttendeeDraft(person.Address, person.Name)), .. Optional.Select(person => new AttendeeDraft(person.Address, person.Name, "optional"))];
+        [.. Required.Select(person => new AttendeeDraft(person.Address, person.Name)), .. Optional.Select(person => new AttendeeDraft(person.Address, person.Name, "optional")),
+            .. Rooms.Select(room => new AttendeeDraft(room.Address, room.Name, Kind: room.Kind))];
+
+    private static bool IsRoom(AttendeeSummary attendee) => attendee.Kind is "room" or "resource";
+
+    private static IReadOnlyList<BookableRoom> RoomsOf(EventDetail? detail) =>
+        [.. detail?.Attendees.Where(IsRoom).Select(room => new BookableRoom(room.Address, room.Name ?? room.Address, room.Kind)) ?? []];
 
     private sealed record Moment(bool IsAllDay, DateOnly StartDate, TimeOnly StartTime, DateOnly EndDate, TimeOnly EndTime);
 }

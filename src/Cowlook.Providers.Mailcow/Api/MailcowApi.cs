@@ -127,6 +127,11 @@ internal sealed class MailcowApi(HttpClient http, BackEndOptions backEnd) : IMai
 
     public Task DeleteTemporaryAddressAsync(string address, CancellationToken cancellationToken) => PostAsync("delete/time_limited_alias", new JsonArray(address), cancellationToken);
 
+    public async Task<IReadOnlyList<MailcowResource>> ListResourcesAsync(CancellationToken cancellationToken) =>
+        [.. Items(await GetAsync("get/resource/all", cancellationToken)).OfType<JsonObject>()
+            .Where(entry => (Number(entry, "active_int") ?? Number(entry, "active")) == 1 && Text(entry, "name") is not null && Text(entry, "domain") is not null)
+            .Select(entry => new MailcowResource(Text(entry, "name")!, Text(entry, "domain")!, Text(entry, "description") ?? Text(entry, "name")!, Text(entry, "kind") ?? "thing"))];
+
     public async Task<(double Junk, double Refuse)> GetSpamScoreAsync(string? mailbox, CancellationToken cancellationToken)
     {
         // For a name that is no address mailcow answers with what counts for everybody.

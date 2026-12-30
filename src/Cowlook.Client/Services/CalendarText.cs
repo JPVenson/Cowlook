@@ -120,17 +120,21 @@ internal static class CalendarText
     }
 
     /// <summary>What went wrong, in words somebody can act on.</summary>
-    public static string Problem(this MailText text, EventResult result) => result.Code switch
+    /// <param name="hasRooms">Then a refusal is most likely about one of them.</param>
+    public static string Problem(this MailText text, EventResult result, bool hasRooms = false) => result.Code switch
     {
         ProblemCodes.StateMismatch => text["Calendar.Problem.changed"],
         ProblemCodes.NotFound => text["Calendar.Problem.gone"],
-        ProblemCodes.PermissionDenied => result.Detail is { } detail ? text.Say("Problem.deniedBecause", detail) : text["Calendar.Problem.denied"],
+        ProblemCodes.PermissionDenied => result.Detail is { } detail ? text.Say(hasRooms ? "Problem.room" : "Problem.deniedBecause", Said(detail)) : text["Calendar.Problem.denied"],
         ProblemCodes.UnsupportedByAccount => text["Calendar.Problem.unsupported"],
         ProblemCodes.RecurrenceUnsupported => text["Calendar.Problem.recurrence"],
         ProblemCodes.ValidationFailed => text["Calendar.Problem.invalid"],
-        ProblemCodes.ProviderRefused => result.Detail is { } detail ? text.Say("Problem.refusedBecause", detail) : text["Calendar.Problem.refused"],
+        ProblemCodes.ProviderRefused => result.Detail is { } detail ? text.Say("Problem.refusedBecause", Said(detail)) : text["Calendar.Problem.refused"],
         _ => text["Calendar.Problem.unreachable"]
     };
+
+    /// <summary>"HTTP 409: " in front of a sentence helps nobody who reads it here.</summary>
+    private static string Said(string detail) => detail.StartsWith("HTTP ", StringComparison.Ordinal) && detail.IndexOf(": ", StringComparison.Ordinal) is > 0 and var colon ? detail[(colon + 2)..] : detail;
 
     /// <summary>Why the calendars of a source are out of date.</summary>
     public static string Describe(this MailText text, CalendarSourceSummary source) => string.Join(' ', new[]

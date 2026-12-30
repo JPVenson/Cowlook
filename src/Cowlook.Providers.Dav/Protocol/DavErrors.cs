@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Cowlook.Core.Providers;
 
 namespace Cowlook.Providers.Dav.Protocol;
@@ -43,7 +45,26 @@ internal static class DavErrors
     private static string Describe(DavResponse response)
     {
         var text = string.Concat((response.ReadError()?.Value ?? "").Where(character => !char.IsControl(character))).Trim();
+        text = ReadReason(text);
         text = text.Length > MaxDiagnosticLength ? text[..MaxDiagnosticLength] : text;
         return text.Length == 0 ? $"HTTP {(int)response.Status}" : $"HTTP {(int)response.Status}: {text}";
+    }
+
+    /// <summary>SOGo puts its sentence into <c>{"reject":"…"}</c> if a room is taken or somebody wants no invitations.</summary>
+    private static string ReadReason(string text)
+    {
+        if (!text.StartsWith("{\"reject\":", StringComparison.Ordinal))
+        {
+            return text;
+        }
+
+        try
+        {
+            return JsonNode.Parse(text)?["reject"]?.GetValue<string>().Trim() is { Length: > 0 } reason ? reason : text;
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException)
+        {
+            return text;
+        }
     }
 }

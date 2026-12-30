@@ -58,6 +58,10 @@ public interface IBroker
     /// <inheritdoc cref="ChangeTemporaryAddressAsync"/>
     Task<bool> DeleteTemporaryAddressAsync(string grantId, string address, CancellationToken cancellationToken);
 
+    /// <summary>What can be booked in the domain of the mailbox behind a grant. Empty if the grant is over.</summary>
+    /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
+    Task<IReadOnlyList<BookableRoom>> ListRoomsAsync(string grantId, CancellationToken cancellationToken);
+
     /// <summary>What mailcow does with mail for the mailbox behind a grant.</summary>
     /// <returns>Null if the grant is over or the operator does not offer it.</returns>
     /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>

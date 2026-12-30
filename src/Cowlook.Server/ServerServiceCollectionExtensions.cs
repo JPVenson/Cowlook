@@ -74,6 +74,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IQuarantineService, QuarantineService>();
         services.AddScoped<ITemporaryAddressService, TemporaryAddressService>();
         services.AddScoped<IProtectionService, ProtectionService>();
+        services.AddScoped<IRoomService, RoomService>();
         services.AddScoped<IAccountAuthorizationService, AccountAuthorizationService>();
         services.AddScoped<IBackEndCredentialProvider, AccountCredentialProvider>();
         services.AddScoped<IAccessService, AccessService>();

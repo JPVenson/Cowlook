@@ -466,6 +466,7 @@ public sealed class CalendarServiceTests : IDisposable
         public Task DeleteSourceAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task MoveEventAsync(Guid id, ItemMoveRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<EventChangeResponse> RespondAsync(Guid id, EventAnswerRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<RoomList> ListRoomsAsync(Guid accountId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         private Task PassAsync() => Failures.TryDequeue(out var failure) ? Task.FromException(failure) : Gate?.Task ?? Task.CompletedTask;
     }

@@ -376,7 +376,8 @@ internal sealed class ItemWriter(ContentComponent calendar, ContentComponent com
         {
             var parameters = new List<ContentParameter>
             {
-                ContentParameter.Create("CUTYPE", "INDIVIDUAL"),
+                // SOGo books a room only for the role everybody has. As a "non-participant" it accepts and stays free (architecture/02, 5.8).
+                ContentParameter.Create("CUTYPE", attendee.Kind switch { AttendeeKind.Room => "ROOM", AttendeeKind.Resource => "RESOURCE", AttendeeKind.Group => "GROUP", _ => "INDIVIDUAL" }),
                 ContentParameter.Create("ROLE", FormatRole(attendee.Role)),
                 ContentParameter.Create("PARTSTAT", "NEEDS-ACTION"),
                 ContentParameter.Create("RSVP", "TRUE")

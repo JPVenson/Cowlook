@@ -26,6 +26,7 @@ public static class Routes
     /// <summary>Below an account: addresses the mail server has made up and that end after some time.</summary>
     public const string TemporaryAddresses = "temporary-addresses";
     public const string Protection = "protection";
+    public const string Rooms = "rooms";
 
     /// <summary>Below an account: what the spam filter has held back.</summary>
     public const string Quarantine = "quarantine";

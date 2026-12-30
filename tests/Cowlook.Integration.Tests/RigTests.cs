@@ -88,7 +88,7 @@ public sealed class RigTests(CowlookServer server)
             Assert.False((await MailcowFinder.LocateAsync("mail.example.test", address)).IsHere);
 
             // First nobody trusts the authority of the test server, and the key is wrong.
-            string[] answers = [RigInstallation.Mailcow.Host, "webmail.rig.test", "Rig", "own", "cowlook", "no", "yes", "yes", (string)client["client_id"]!, (string)client["client_secret"]!, "not-a-key", "", "k", "rig-rig-rig-rig-rig"];
+            string[] answers = [RigInstallation.Mailcow.Host, "webmail.rig.test", "Rig", "own", "cowlook", "no", "yes", "yes", "yes", (string)client["client_id"]!, (string)client["client_secret"]!, "not-a-key", "", "k", "rig-rig-rig-rig-rig"];
             using var input = new MemoryStream(Encoding.UTF8.GetBytes(string.Join('\n', answers) + "\n"));
             using var output = new StringWriter();
             var files = new SetupFiles(root, installedAt: root);
@@ -758,6 +758,68 @@ public sealed class RigTests(CowlookServer server)
         finally
         {
             using var gone = await browser.DeleteAsync($"api/v1/events/{id}", CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task A_room_is_booked_once_and_free_again_afterwards()
+    {
+        await using var rig = await RigInstallation.StartAsync(server);
+        var contract = CowlookJsonContext.Default;
+        var name = $"Harbour {Guid.NewGuid().ToString("N")[..8]}";
+        await rig.CallAsync("add/resource", new { description = name, domain = "rig.test", kind = "location", multiple_bookings = 1, active = 1 });
+        var (browser, principal) = await SignInAsync(rig, "plain@rig.test");
+        using var _ = browser;
+        browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+        using var refreshed = await browser.PostAsync("api/v1/calendars/actions/refresh", null, _token);
+        var calendar = (await browser.GetFromJsonAsync("api/v1/calendars", contract.CalendarListResponse, _token))!.Items.First(item => item is { CanInvite: true, IsDefault: true });
+        var room = (await browser.GetFromJsonAsync($"api/v1/accounts/{calendar.AccountId}/rooms", contract.RoomList, _token))!.Items.Single(item => item.Name == name);
+        Guid first = Guid.CreateVersion7(), second = Guid.CreateVersion7();
+        try
+        {
+            using var made = await BookAsync(first, 10);
+            Assert.True(made.IsSuccessStatusCode, await made.Content.ReadAsStringAsync(_token));
+            using var again = await browser.PostAsync("api/v1/calendars/actions/refresh", null, _token);
+            var stored = (await browser.GetFromJsonAsync($"api/v1/events/{first}?zone=UTC", contract.EventDetail, _token))!;
+            Assert.Equal(("room", "accepted"), stored.Attendees.Where(attendee => attendee.Address.Equals(room.Address, StringComparison.OrdinalIgnoreCase)).Select(attendee => (attendee.Kind, attendee.Response)).Single());
+            Assert.Equal("2027-02-03T10:00:00", Assert.Single(await ListBusyAsync()).Start[..19]);
+
+            using (var refused = await BookAsync(second, 10))
+            {
+                var problem = await refused.AssertProblemAsync(403, ProblemCodes.PermissionDenied);
+                Assert.Contains(name, problem.Detail, StringComparison.Ordinal);
+                Assert.DoesNotContain("reject", problem.Detail, StringComparison.Ordinal);
+            }
+
+            using var later = await BookAsync(second, 12);
+            Assert.True(later.IsSuccessStatusCode, await later.Content.ReadAsStringAsync(_token));
+            Assert.Equal(2, (await ListBusyAsync()).Count);
+            foreach (var id in new[] { first, second })
+            {
+                using var gone = await browser.DeleteAsync($"api/v1/events/{id}", _token);
+                Assert.True(gone.IsSuccessStatusCode, await gone.Content.ReadAsStringAsync(_token));
+            }
+
+            Assert.Empty(await ListBusyAsync());
+        }
+        finally
+        {
+            foreach (var id in new[] { first, second })
+            {
+                (await browser.DeleteAsync($"api/v1/events/{id}", CancellationToken.None)).Dispose();
+            }
+
+            await rig.CallAsync("delete/resource", new[] { room.Address });
+        }
+
+        Task<HttpResponseMessage> BookAsync(Guid id, int hour) => browser.PostAsJsonAsync("api/v1/events", new(id, calendar.Id, new(new("zoned", $"2027-02-03T{hour}:00:00", "UTC"), new("zoned", $"2027-02-03T{hour + 1}:00:00", "UTC"), "Room try",
+            Attendees: [new(room.Address, room.Name, Kind: room.Kind)]), "UTC"), contract.EventCreateRequest, _token);
+
+        async Task<IReadOnlyList<BusyPeriod>> ListBusyAsync()
+        {
+            using var answer = await browser.PostAsJsonAsync("api/v1/busy-times/query", new(calendar.AccountId, [room.Address], new(2027, 2, 3), new(2027, 2, 3), "UTC"), contract.BusyQuery, _token);
+            Assert.True(answer.IsSuccessStatusCode, await answer.Content.ReadAsStringAsync(_token));
+            return (await answer.Content.ReadFromJsonAsync(contract.BusyTimes, _token))!.People.Single().Periods;
         }
     }
 

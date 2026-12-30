@@ -91,6 +91,10 @@ internal sealed class FakeMailcowApi : IMailcowApi
 
     public Task DeleteTemporaryAddressAsync(string address, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+    public List<MailcowResource> Resources { get; } = [];
+
+    public Task<IReadOnlyList<MailcowResource>> ListResourcesAsync(CancellationToken cancellationToken) => Answer<IReadOnlyList<MailcowResource>>("resources", () => [.. Resources]);
+
     /// <summary>What counts for everybody.</summary>
     public (double Junk, double Refuse) UsualScore { get; set; } = (8, 15);
     public Dictionary<string, (double Junk, double Refuse)> Scores { get; } = new(StringComparer.Ordinal);

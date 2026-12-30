@@ -71,5 +71,8 @@ public sealed class HttpCalendarRepository(ApiClient api) : ICalendarRepository
         HttpMethod.Post, $"{Routes.Events}/{id}/{Routes.EventRespond}", request, CowlookJsonContext.Default.EventAnswerRequest,
         CowlookJsonContext.Default.EventChangeResponse, cancellationToken);
 
+    public Task<RoomList> ListRoomsAsync(Guid accountId, CancellationToken cancellationToken) =>
+        api.GetAsync($"{Routes.Accounts}/{accountId}/{Routes.Rooms}", CowlookJsonContext.Default.RoomList, cancellationToken);
+
     private static string Key(string? occurrenceKey) => occurrenceKey is null ? "" : $"&occurrenceKey={Uri.EscapeDataString(occurrenceKey)}";
 }

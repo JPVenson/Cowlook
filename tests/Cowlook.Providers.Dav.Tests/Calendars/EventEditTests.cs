@@ -355,6 +355,15 @@ public sealed class EventEditTests
     }
 
     [Fact]
+    public void A_room_is_invited_in_the_role_in_which_SOGo_books_it()
+    {
+        var text = Samples.Event("DTSTART:20270104T090000Z", "ORGANIZER;CN=Me:mailto:me@example.org", "ATTENDEE;CUTYPE=ROOM;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED:mailto:small@example.org");
+        var edited = Samples.Editor.UpdateEvent(text,
+            new() { Attendees = [new("small@example.org", "Small"), new("van@example.org", "Van", Kind: AttendeeKind.Resource)] }, ExceptionHandling.Fail, Samples.Context);
+        Assert.Equal(["+ATTENDEE;CN=Van;CUTYPE=RESOURCE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:van@example.org"], TextDifference.Between(text, edited));
+    }
+
+    [Fact]
     public void Attendees_keep_their_answers()
     {
         var text = Samples.Event("DTSTART:20270104T090000Z", "SEQUENCE:4", "ORGANIZER;CN=Me:mailto:me@example.org",

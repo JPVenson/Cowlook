@@ -1,0 +1,36 @@
+@if (Edit.Rooms.Count > 0 || Offered.Count > 0)
+{
+    <div class="cl-form-row cl-rooms">
+        <Icon Name="building" />
+        <div>
+            @foreach (var room in Edit.Rooms)
+            {
+                <span class="cl-room" @key="room.Address" data-cl-booked="@room.Address" data-cl-state="@StateOf(room)"><span>@room.Name</span>
+                    @if (StateOf(room) == "busy")
+                    {
+                        <small>@Text["Calendar.Rooms.taken"]</small>
+                    }
+                    <button type="button" class="cl-icon-button" title="@Text.Say("Rooms.remove", room.Name)" aria-label="@Text.Say("Rooms.remove", room.Name)" @onclick="() => SetAsync(room, false)"><Icon Name="close" /></button></span>
+            }
+            @if (Offered.Count > 0)
+            {
+                <button type="button" class="cl-link" data-cl-command="calendar.event.rooms" aria-expanded="@(isOpen ? "true" : "false")" @onclick="() => isOpen = !isOpen">@Text["Calendar.Rooms.add"]</button>
+                @if (isOpen)
+                {
+                    <ul class="cl-room-list" aria-busy="@(isLoading ? "true" : "false")">
+                        @foreach (var room in Offered)
+                        {
+                            <li data-cl-state="@StateOf(room)"><label class="cl-check"><input type="checkbox" checked="@IsBooked(room)" data-cl-room="@room.Address" @onchange="args => SetAsync(room, args.Value is true)" />@room.Name
+                                @if (StateOf(room) is not "unknown" and var state)
+                                {
+                                    <small>@Text[$"Calendar.Rooms.{state}"]</small>
+                                }
+                            </label></li>
+                        }
+                    </ul>
+                    <p class="cl-hint">@Text[Edit.Recurrence is null ? "Calendar.Rooms.hint" : "Calendar.Rooms.seriesHint"]</p>
+                }
+            }
+        </div>
+    </div>
+}

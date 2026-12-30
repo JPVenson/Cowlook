@@ -515,6 +515,18 @@ What SOGo never had and mailcow's own pages offer: how strict the filter is, who
 
 Tried with the test mailcow: every setting changed, read again and put back.
 
+### 5.8 Rooms and equipment (**today**)
+
+An administrator sets up "resources" in mailcow: rooms, groups and things, with the number of bookings they take at the same time. SOGo accepts for them and refuses what is too much.
+
+1. SOGo lists them in the directory of the domain among the people and says nowhere that they are rooms, not even as `calendar-user-type`. So the broker reads `get/resource/all` and tells the active ones of the domain of the mailbox, for five minutes from memory. They are in SOGo's directory anyway, so no setting is needed for it.
+2. A room is invited as an attendee with `CUTYPE=ROOM` or `RESOURCE` and the **role of everybody else**. With `ROLE=NON-PARTICIPANT`, which RFC 5545 suggests, SOGo 5.12 says ACCEPTED but books nothing: the room stays free and can be booked again.
+3. If it is taken, SOGo answers the write with 409 and a sentence in `{"reject":"…"}`. It names the room and the event that is in the way, also one of somebody else. cowlook shows the sentence as it is.
+4. When a room is busy is told like that of a colleague (free/busy). A room that takes several bookings is busy only when they are used up; one without a limit is always free.
+5. Deleting the event gives the room back.
+
+Tried with the test mailcow: booked, refused a second time, booked at another hour, given back.
+
 ## 6. SOGo parity statement
 
 This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 and 2.6) and the tier corrections of D-77.
@@ -566,7 +578,7 @@ This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 a
 | Invite, update, cancel; accept, decline, tentative in mail and calendar | R1.2 | D-27, D-111, G4 |
 | Delegate an invitation to someone else | later | |
 | Free/busy of attendees | **today** built (WP-506) | With a proposal of the next free time; `ui-05` 8.9 |
-| Rooms and equipment with automatic acceptance | SOGo | SOGo evaluates them when the event is written; choosing them in cowlook is later |
+| Rooms and equipment with automatic acceptance | **today** built | Chosen in the form, booked by SOGo when the event is written (5.8) |
 | Blocking invitations, free/busy exclusions | SOGo | Existing settings stay in force; changed in SOGo |
 | Reminders on screen | R1.2 | While cowlook is open |
 | Reminders by e-mail | **today** built, SOGo sends them | `ui-05` 8.6. mailcow runs `sogo-ealarms-notify` every minute |

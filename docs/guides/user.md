@@ -62,6 +62,7 @@ They are the same calendars and tasks as on your phone and in SOGo.
 - **Click an empty time** for a new event. Drag an event to move it, or its edge to change how long it takes. Hold **Ctrl** while you drop it to make a copy, or choose **Duplicate** in its menu.
 - **Invite people** in the full form. As soon as you have added somebody, you see when they are busy that day, and cowlook proposes the next time that suits everybody. For people outside your mail server there is no information.
 - **Look for an event** in the field at the top, by its name, its place or the people in it. It searches all your calendars, back and ahead.
+- **Book a room.** **Rooms and equipment** in the full form shows what your organisation has and what is free at that time. The room is booked when you save. If somebody was faster, cowlook says so and you can take another time.
 - **Put calendars side by side** with **Split view**, beside the views at the top. Each calendar has its own hours then, and you can drag an event from one calendar into another.
 - **Your hours.** Under **Settings > Calendar** you say when you work, for each day if you like, how close the lines are, and which other time zone stands beside the hours.
 - **Show less** with the filter in the bar above the days, for example only meetings, only invitations you have not answered, or one category. A line says how many events are hidden, and "Show everything" brings them back.

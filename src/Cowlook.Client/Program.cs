@@ -68,6 +68,7 @@ builder.Services.AddScoped<IQuarantineService, QuarantineService>();
 builder.Services.AddScoped<ICleanUpService, CleanUpService>();
 builder.Services.AddScoped<ITemporaryAddressService, TemporaryAddressService>();
 builder.Services.AddScoped<IProtectionService, ProtectionService>();
+builder.Services.AddScoped<IRoomService, RoomService>();
 builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddScoped<INoticeService, NoticeService>();
 builder.Services.AddScoped<BrowserNotices>();

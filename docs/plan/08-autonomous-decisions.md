@@ -201,6 +201,8 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 190 | WP-219 | Where do people read the guide? | Inside the application, in their language, from the same files as the documentation. The guide of the operator is a link in it | The operator's address instead of ours, as before, or a page on the Internet that may describe another version |
 | 191 | WP-220 | Which spam settings of mailcow does cowlook offer, and in which words? | All that can be read and written for one mailbox, with three steps instead of two sliders. What is refused stays as the administrator wants it | mailcow's two numbers, which hardly anybody can judge |
 | 192 | WP-220 | Who may change their spam filter? | Everybody or nobody, by `SpamFilter:Enabled`, off without the set-up; the set-up proposes yes | mailcow's permissions for single mailboxes, which it tells no other program |
+| 193 | WP-408 | How is a room invited? | As an attendee in the usual role, because SOGo books it only then | `NON-PARTICIPANT`, as RFC 5545 has it; SOGo accepts and books nothing |
+| 194 | WP-408 | Do rooms need a switch for the operator? | No. Who sets up a room in mailcow wants it to be booked, and SOGo shows it to everybody in the domain already | `Rooms:Enabled` |
 
 ## Where the build contradicts the decision log
 

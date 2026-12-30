@@ -54,6 +54,9 @@ internal interface IMailcowApi
     /// <inheritdoc cref="ChangeTemporaryAddressAsync"/>
     Task DeleteTemporaryAddressAsync(string address, CancellationToken cancellationToken);
 
+    /// <summary>The active rooms and things of all domains.</summary>
+    Task<IReadOnlyList<MailcowResource>> ListResourcesAsync(CancellationToken cancellationToken);
+
     /// <summary>From how many points a message is junk, and from how many it is refused.</summary>
     /// <param name="mailbox">Null for what counts where nobody has chosen anything.</param>
     Task<(double Junk, double Refuse)> GetSpamScoreAsync(string? mailbox, CancellationToken cancellationToken);
