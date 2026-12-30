@@ -33,7 +33,7 @@ internal sealed class SetupCommand(
             Environment.Exit(130);
         });
         var root = StartupArguments.FindRootDirectory();
-        var (image, terminal, files) = (BuildInfo.Image is { } published ? $"{published}:{BuildInfo.Version.ToString(2)}" : null, SetupTerminal.Open(), new SetupFiles(root));
+        var (image, terminal, files) = (BuildInfo.Image is { } published ? $"{published}:{BuildInfo.FollowedTag}" : null, SetupTerminal.Open(), new SetupFiles(root));
         if (FindObstacle(root) is { } obstacle)
         {
             Console.Error.WriteLine($"""

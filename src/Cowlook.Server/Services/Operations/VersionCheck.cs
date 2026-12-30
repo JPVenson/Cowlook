@@ -38,11 +38,11 @@ internal sealed partial class VersionCheck(UpdateOptions options, ImageRegistry 
     {
         try
         {
-            _newer = NewerVersions.Find(await registry.ListTagsAsync(options.Image!, cancellationToken), BuildInfo.Version);
+            _newer = NewerVersions.Find(await registry.ListTagsAsync(options.Image!, cancellationToken), BuildInfo.Version, BuildInfo.IsPreRelease);
             (_lookedAt, _problem) = (clock.GetUtcNow(), null);
             if (!_newer.IsNone)
             {
-                LogNewer(BuildInfo.Version, _newer);
+                LogNewer(BuildInfo.Id, _newer);
             }
 
             return Interval;
@@ -71,7 +71,7 @@ internal sealed partial class VersionCheck(UpdateOptions options, ImageRegistry 
     }
 
     [LoggerMessage(970, LogLevel.Warning, "This is cowlook {Version}. {Newer}.", EventName = "NewVersionAvailable")]
-    private partial void LogNewer(Version version, NewerVersions newer);
+    private partial void LogNewer(string version, NewerVersions newer);
 
     [LoggerMessage(971, LogLevel.Information, "Whether there is a newer version is unknown: {Problem}.")]
     private partial void LogProblem(string problem);

@@ -11,9 +11,11 @@ internal sealed partial record NewerVersions(Version? Fix, Version? Release)
     public bool IsNone => Fix is null && Release is null;
 
     /// <summary>Only tags of three numbers are versions. The others move, or are builds that nobody has released.</summary>
-    public static NewerVersions Find(IEnumerable<string> tags, Version own)
+    /// <param name="isPreRelease">Whether <paramref name="own"/> has not been released yet. Its release is newer then, and no tag moves there by itself.</param>
+    public static NewerVersions Find(IEnumerable<string> tags, Version own, bool isPreRelease = false)
     {
-        var newer = tags.Where(tag => VersionPattern().IsMatch(tag)).Select(tag => Version.Parse(tag)).Where(version => version > own).ToLookup(version => (version.Major, version.Minor) == (own.Major, own.Minor));
+        var newer = tags.Where(tag => VersionPattern().IsMatch(tag)).Select(tag => Version.Parse(tag)).Where(version => version > own || (isPreRelease && version == own))
+            .ToLookup(version => !isPreRelease && (version.Major, version.Minor) == (own.Major, own.Minor));
         return new(newer[true].Max(), newer[false].Max());
     }
 

@@ -46,6 +46,16 @@ public sealed class VersionCheckTests : IDisposable
     }
 
     [Theory]
+    [InlineData("1.0.0-rc.2 0.9.9 1.0", null)]
+    [InlineData("1.0.0 1.0", "1.0.0")]
+    [InlineData("1.0.0 1.0.2 0.9.12", "1.0.2")]
+    public void A_pre_release_is_older_than_its_release_and_no_tag_leads_there_by_itself(string tags, string? release)
+    {
+        var newer = NewerVersions.Find(tags.Split(' '), new(1, 0, 0), isPreRelease: true);
+        Assert.Equal((null, release), (newer.Fix?.ToString(), newer.Release?.ToString()));
+    }
+
+    [Theory]
     [InlineData("1.0 1.0.0 0.9.9 latest", null, null)]
     [InlineData("1.0.2 1.0.10 1.0.9", "1.0.10", null)]
     [InlineData("1.1.0 1.0.1 2.0.0 1.12.3", "1.0.1", "2.0.0")]

@@ -1,9 +1,15 @@
 name: release
 
 # A tag such as v1.0.3 publishes the image of its commit as ghcr.io/<owner>/<repository>:1.0.3 and :1.0.
+# Started by hand it does the same for the newest release on GitHub, whether that is a pre-release or not.
+# A version such as 1.0.3-rc.1 is published by hand only, and :1.0 stays where it is.
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+# One after the other. A second run for the same version finds it published and stops.
+concurrency: release
 
 permissions:
   contents: write   # the page of the release with the files for operators
@@ -12,9 +18,25 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-26.04 # as the image and the devcontainer
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
+      - name: Find the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$GITHUB_REF_NAME
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            # What GitHub calls the latest release is never a pre-release, so this looks at all of them. A draft has no tag yet.
+            tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft | not)] | max_by(.published_at) | .tag_name // empty')
+            [[ -n $tag ]] || { echo '::error::There is no release yet. Make one on GitHub first, with a tag such as v0.1.0 or v0.1.0-rc.1.'; exit 1; }
+          fi
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]] || { echo "::error::The tag $tag is no version such as v0.1.0 or v0.1.0-rc.1."; exit 1; }
+          echo "::notice::This publishes $tag."
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ steps.version.outputs.tag }}
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
@@ -34,8 +56,17 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
       - name: Build, test and publish the image
-        run: scripts/release.sh "${GITHUB_REF_NAME#v}" "ghcr.io/${GITHUB_REPOSITORY,,}" --push
+        run: scripts/release.sh "${TAG#v}" "ghcr.io/${GITHUB_REPOSITORY,,}" --push
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+      # A release somebody has written keeps its text and gets the files.
       - name: Publish the files for operators
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes artifacts/release/cowlook-*.tar.gz*
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/release/cowlook-*.tar.gz*
+          else
+            gh release create "$TAG" --verify-tag --generate-notes artifacts/release/cowlook-*.tar.gz*
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
