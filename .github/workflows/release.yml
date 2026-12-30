@@ -28,8 +28,15 @@ jobs:
         run: |
           tag=$GITHUB_REF_NAME
           if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
-            # What GitHub calls the latest release is never a pre-release, so this looks at all of them. A draft has no tag yet.
-            tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft | not)] | max_by(.published_at) | .tag_name // empty')
+            # What GitHub calls the latest release is never a pre-release, so this looks at all of them.
+            releases=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100")
+            tag=$(jq -r '[.[] | select(.draft | not)] | max_by(.published_at) | .tag_name // empty' <<< "$releases")
+            # A draft has no tag, so nothing can be built from it. Whoever starts this beside a newer one has forgotten to publish it.
+            draft=$(jq -r '.[] | select(.draft) | .tag_name' <<< "$releases" | sort -V | tail -n 1)
+            if [[ -n $draft && $draft != "$tag" && $(printf '%s\n' "$draft" "$tag" | sort -V | tail -n 1) == "$draft" ]]; then
+              echo "::error::The release $draft is still a draft. Publish it on GitHub, or delete it to build ${tag:-another one} again."
+              exit 1
+            fi
             [[ -n $tag ]] || { echo '::error::There is no release yet. Make one on GitHub first, with a tag such as v0.1.0 or v0.1.0-rc.1.'; exit 1; }
           fi
           [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]] || { echo "::error::The tag $tag is no version such as v0.1.0 or v0.1.0-rc.1."; exit 1; }
