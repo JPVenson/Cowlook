@@ -14,6 +14,7 @@ concurrency: release
 permissions:
   contents: write   # the page of the release with the files for operators
   packages: write   # the image
+  actions: read     # whether the build has tested the commit
 
 jobs:
   release:
@@ -40,7 +41,19 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - name: Restore locked packages, build and test
+      - name: Restore locked packages
+        run: dotnet restore Cowlook.slnx --locked-mode
+      # The build runs the same tests on the same kind of machine. A commit that has passed them there is not tested once more.
+      - name: Look whether the build has tested this commit
+        id: tested
+        run: |
+          green=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$(git rev-parse HEAD)&status=success&per_page=1" --jq '.total_count')
+          echo "::notice::Successful builds of this commit: $green."
+          echo "green=$green" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Build and test
+        if: steps.tested.outputs.green == '0'
         run: |
           set -o pipefail
           scripts/test.sh | tee "$RUNNER_TEMP/test.log"
