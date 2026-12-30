@@ -64,7 +64,6 @@ public sealed class ContactFileTests
 
     [Theory]
     [InlineData("")]
-    [InlineData("First Name,Last Name\nAnn,Pier\n")]
     [InlineData("BEGIN:VCALENDAR\nEND:VCALENDAR\n")]
     public void Something_else_is_refused(string text) => Assert.Equal(ProviderErrorKind.Rejected, Assert.Throws<ProviderException>(() => Read(text)).Kind);
 

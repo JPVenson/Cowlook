@@ -112,7 +112,7 @@ Your address books and the directory of your organisation are the same as on you
 
 The arrow beside **New contact** makes a **distribution list**: type its name into the To field of a message, and everybody in it is added. Whoever is not in your address book yet gets a contact there. **Find duplicates**, below the same arrow, makes one contact out of several. With several address books, **Use for new contacts** in the menu of one says where new contacts go.
 
-To bring contacts from another phone or program, save them there as a `.vcf` file and drop it on the page, or choose **Import contacts** in the plus menu beside your address books. Events work the same way: drop an `.ics` file on the calendar. A picture dropped on the form of a contact becomes the picture of that person. If somebody sends you such a file, the button below it in the message adds what is in it. **Save as a file** in the menu of an address book or a calendar gives you a copy that other programs can read.
+To bring contacts from another phone or program, save them there as a `.vcf` file, in Outlook, Outlook.com or Gmail as a `.csv` file, and drop it on the page, or choose **Import contacts** in the plus menu beside your address books. Events work the same way: drop an `.ics` file on the calendar. A picture dropped on the form of a contact becomes the picture of that person. If somebody sends you such a file, the button below it in the message adds what is in it. **Save as a file** in the menu of an address book or a calendar gives you a copy that other programs can read.
 
 <!-- settings -->
 ## Make it yours

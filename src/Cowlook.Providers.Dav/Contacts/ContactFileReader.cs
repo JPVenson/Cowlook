@@ -17,7 +17,14 @@ internal sealed class ContactFileReader(IContactCardEditor editor) : IContactFil
 
     public IReadOnlyList<ContactFileItem> Read(ReadOnlySpan<byte> content, ContactCardVersion version)
     {
-        var document = ContentDocument.Read(OldCard.JoinLines(ContentText.Decode(content)), ParseLimits.Feed, out var status);
+        var text = ContentText.Decode(content);
+        if (!text.Contains("BEGIN:VCARD", StringComparison.OrdinalIgnoreCase) && ContactTable.Read(text) is { Count: > 0 } rows)
+        {
+            return rows.Count > MaxItems ? throw new ProviderException(ProviderErrorKind.LimitExceeded, "There are too many contacts in this file.")
+                : [.. rows.Select(row => ToItem(row.Draft with { Uid = "cowlook-" + Hash(row.Row) }, version)).Where(item => item.Raw.Length <= ParseLimits.Stored.MaxLength).DistinctBy(item => item.Uid, StringComparer.Ordinal)];
+        }
+
+        var document = ContentDocument.Read(OldCard.JoinLines(text), ParseLimits.Feed, out var status);
         if (status == ParseStatus.TooLarge)
         {
             throw new ProviderException(ProviderErrorKind.LimitExceeded, "The file is too large.");
@@ -37,6 +44,9 @@ internal sealed class ContactFileReader(IContactCardEditor editor) : IContactFil
         return [.. cards.Select(card => ToItem(OldCard.IsOne(card) ? OldCard.Translate(card) : card, version)).Where(item => item.Raw.Length <= ParseLimits.Stored.MaxLength)
             .DistinctBy(item => item.Uid, StringComparer.Ordinal).OrderBy(item => item.List is not null)];
     }
+
+    private ContactFileItem ToItem(ContactDraft draft, ContactCardVersion version) =>
+        new(draft.Uid, Hash(draft.Uid), editor.Create(draft, version, SystemClock.Instance.GetCurrentInstant()));
 
     private ContactFileItem ToItem(ContentComponent card, ContactCardVersion version)
     {

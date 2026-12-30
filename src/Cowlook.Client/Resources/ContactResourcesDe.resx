@@ -115,7 +115,7 @@
   <data name="Person.BadPhoto" xml:space="preserve"><value>Diese Datei lässt sich nicht als Bild anzeigen.</value></data>
   <data name="Person.Export" xml:space="preserve"><value>Als Datei speichern</value></data>
   <data name="Person.Import" xml:space="preserve"><value>Kontakte importieren</value></data>
-  <data name="Person.Import.hint" xml:space="preserve"><value>Telefone und die meisten Mailprogramme speichern Kontakte als .vcf-Datei. Wer schon im Adressbuch steht, bleibt unverändert.</value></data>
+  <data name="Person.Import.hint" xml:space="preserve"><value>Telefone und die meisten Mailprogramme speichern Kontakte als .vcf-Datei, Outlook und Gmail als .csv-Datei. Wer schon im Adressbuch steht, bleibt unverändert.</value></data>
   <data name="Person.Import.drop" xml:space="preserve"><value>Kontaktdateien hier ablegen, um sie zu importieren</value></data>
   <data name="Person.Import.fromMail" xml:space="preserve"><value>Zu Kontakten hinzufügen…</value></data>
   <data name="Person.Import.none" xml:space="preserve"><value>Diese Datei enthält keine Kontakte.</value></data>

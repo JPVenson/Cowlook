@@ -2735,9 +2735,10 @@ async function checkPeople(page, screenshot) {
     await command(page, "dialog.cancel").click();
     await page.locator(".cl-contact-row", {hasText: `Jörg ${family}`}).waitFor();
 
-    // Two more are dropped on that address book.
+    // Two more are dropped on that address book: a card, and a table as Outlook and Gmail write it.
     await book.waitFor();
-    await dropFiles(page, `.cl-folder:has-text("Club ${family}")`, ["Ina", "Kai"].map(name => ({name: `${name}.vcf`, type: "text/vcard", text: `BEGIN:VCARD\r\nVERSION:3.0\r\nUID:${name}-${family}\r\nN:${family};${name};;;\r\nFN:${name} ${family}\r\nEND:VCARD\r\n`})));
+    await dropFiles(page, `.cl-folder:has-text("Club ${family}")`, [{name: "Ina.vcf", type: "text/vcard", text: `BEGIN:VCARD\r\nVERSION:3.0\r\nUID:Ina-${family}\r\nN:${family};Ina;;;\r\nFN:Ina ${family}\r\nEND:VCARD\r\n`},
+        {name: "contacts.csv", type: "text/csv", text: `First Name,Last Name,Mobile Phone\r\nKai,${family},+49 2\r\n`}]);
     assert.equal(await page.locator('.cl-import-dialog [data-cl-field="book"]').evaluate(field => field.selectedOptions[0].text), `Club ${family}`);
     await page.locator('.cl-import-dialog [data-cl-command="dialog.confirm"]:focus').click();
     await page.locator(".cl-import-result", {hasText: "2 contacts were added."}).waitFor();

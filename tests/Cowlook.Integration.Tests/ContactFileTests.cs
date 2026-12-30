@@ -93,8 +93,21 @@ public sealed class ContactFileTests(CowlookServer server)
         Assert.Equal(System.Net.HttpStatusCode.NotFound, refused.StatusCode);
     }
 
+    [Fact]
+    public async Task A_table_of_another_program_brings_its_people_once()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var book = (await client.GetAsync("address-books", Contract.AddressBookListResponse)).Items.Single();
+        foreach (var expected in new ImportResponse[] { new(2, 2, 0, 0, null), new(2, 0, 2, 0, null) })
+        {
+            using var response = await client.Browser.PostAsync($"api/v1/address-books/{book.Id}/actions/import-contacts",
+                new ByteArrayContent(Encoding.UTF8.GetBytes("First Name,Last Name,E-mail Address\nAnn,Pier,ann@example.org\nBen,Kai,\n")), _token);
+            Assert.Equal(expected, await response.Content.ReadFromJsonAsync(Contract.ImportResponse, _token));
+        }
+    }
+
     [Theory]
-    [InlineData("First Name,Last Name\nAnn,Pier\n")]
+    [InlineData("Date,Amount\n2026-01-01,5\n")]
     [InlineData("")]
     public async Task Another_file_is_refused(string text)
     {

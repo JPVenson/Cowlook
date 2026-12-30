@@ -205,6 +205,7 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 194 | WP-408 | Do rooms need a switch for the operator? | No. Who sets up a room in mailcow wants it to be booked, and SOGo shows it to everybody in the domain already | `Rooms:Enabled` |
 | 195 | WP-205 | Which voice reads a message aloud? | One of the device, and none if it has none | The best voice of the browser, which in Chrome is one of Google's and gets the whole message |
 | 196 | WP-410 | When does an answered invitation leave the inbox? | Only if somebody has chosen it, and only if the calendar server tells the organiser | Always, as Outlook does |
+| 197 | WP-412 | Are tables of contacts read after all (row 102)? | Yes, those of Outlook, Outlook.com, Gmail and Thunderbird, by the headings of their columns in German and English | A dialog in which people say what each column means; other languages of Outlook on a computer |
 
 ## Where the build contradicts the decision log
 
