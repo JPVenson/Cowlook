@@ -1,7 +1,8 @@
 name: release
 
 # A tag such as v1.0.3 publishes the image of its commit as ghcr.io/<owner>/<repository>:1.0.3 and :1.0.
-# Started by hand it does the same for the newest release on GitHub, whether that is a pre-release or not.
+# Started by hand it does the same for the newest release on GitHub, whether that is a pre-release or not, or for a newer tag that has
+# no release yet.
 # A version such as 1.0.3-rc.1 is published by hand only, and :1.0 stays where it is.
 on:
   push:
@@ -31,9 +32,13 @@ jobs:
             # What GitHub calls the latest release is never a pre-release, so this looks at all of them.
             releases=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100")
             tag=$(jq -r '[.[] | select(.draft | not)] | max_by(.published_at) | .tag_name // empty' <<< "$releases")
-            # A draft has no tag, so nothing can be built from it. Whoever starts this beside a newer one has forgotten to publish it.
-            draft=$(jq -r '.[] | select(.draft) | .tag_name' <<< "$releases" | sort -V | tail -n 1)
-            if [[ -n $draft && $draft != "$tag" && $(printf '%s\n' "$draft" "$tag" | sort -V | tail -n 1) == "$draft" ]]; then
+            # The newest of several versions. A pre-release comes before its release.
+            newest() { sed 's/-/~/' | sort -V | tail -n 1 | sed 's/~/-/'; }
+            # A newer tag without a release is one whose release did not come about. It is meant, and not the version before it.
+            tag=$({ echo "$tag"; gh api "repos/$GITHUB_REPOSITORY/tags?per_page=100" --jq '.[].name' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+' || true; } | newest)
+            # A draft of a version without a tag cannot be built. Whoever starts this beside a newer one has forgotten to publish it.
+            draft=$(jq -r '.[] | select(.draft) | .tag_name' <<< "$releases" | newest)
+            if [[ -n $draft && $draft != "$tag" && $(printf '%s\n' "$draft" "$tag" | newest) == "$draft" ]]; then
               echo "::error::The release $draft is still a draft. Publish it on GitHub, or delete it to build ${tag:-another one} again."
               exit 1
             fi
