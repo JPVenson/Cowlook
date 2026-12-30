@@ -18,7 +18,8 @@ dotnet publish src/Cowlook.Server -c Release --no-restore -t:PublishContainer \
     -p:ContainerRegistry= -p:ContainerRepository=cowlook -p:ContainerImageTag="$tag" \
     -p:ContainerBaseImage="$base" -p:ContainerFamily= -p:ContainerUser=1654:1654 \
     -p:ContainerPublishInParallel=false -p:BlazorWebAssemblyOmitDebugProxyOutput=true \
-    ${COWLOOK_VERSION:+-p:Version="$COWLOOK_VERSION"} ${COWLOOK_IMAGE:+-p:CowlookImage="$COWLOOK_IMAGE"}
+    ${COWLOOK_VERSION:+-p:Version="$COWLOOK_VERSION"} ${COWLOOK_IMAGE:+-p:CowlookImage="$COWLOOK_IMAGE"} \
+    ${GITHUB_REPOSITORY:+-p:CowlookSource="${GITHUB_SERVER_URL:-https://github.com}/$GITHUB_REPOSITORY"}
 
 for rid in linux-x64 linux-arm64; do
     publish="src/Cowlook.Server/bin/Release/net11.0/$rid/publish"

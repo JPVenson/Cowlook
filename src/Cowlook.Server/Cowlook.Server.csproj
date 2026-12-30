@@ -15,6 +15,10 @@
   <PropertyGroup Condition="'$(CowlookImage)' == '' And '$(ContainerRegistry)' != '' And '$(ContainerRepository)' != ''">
     <CowlookImage>$(ContainerRegistry)/$(ContainerRepository)</CowlookImage>
   </PropertyGroup>
+  <!-- Links the image to its repository. Without that GitHub can refuse a new image from a workflow. -->
+  <ItemGroup Condition="'$(CowlookSource)' != ''">
+    <ContainerLabel Include="org.opencontainers.image.source" Value="$(CowlookSource)" />
+  </ItemGroup>
   <ItemGroup Condition="'$(CowlookImage)' != ''">
     <AssemblyMetadata Include="Image" Value="$(CowlookImage)" />
   </ItemGroup>

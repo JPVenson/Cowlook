@@ -45,12 +45,13 @@ if [[ -z $push ]]; then
     exit
 fi
 
-# A registry on the Internet does not answer every time. What has arrived is not sent again.
+# A registry on the Internet does not answer every time, and GitHub's refuses an image it has never seen for a moment. What has arrived
+# is not sent again.
 publish() {
     for attempt in 1 2 3; do
         docker push "$1" && return
         echo "The upload of $1 broke off, attempt $attempt of 3." >&2
-        sleep $((attempt * 10))
+        (( attempt == 3 )) || sleep $((attempt * 30))
     done
     return 1
 }
