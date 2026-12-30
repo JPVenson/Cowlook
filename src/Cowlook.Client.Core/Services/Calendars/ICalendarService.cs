@@ -152,5 +152,6 @@ public interface ICalendarService
     Task<EventResult> DeleteAsync(EventSummary target, string scope);
 
     /// <param name="isSeries">Answers for every occurrence.</param>
-    Task<EventResult> RespondAsync(EventSummary target, string response, bool isSeries);
+    /// <param name="delegateTo">Who goes instead, for the answer <c>delegated</c>.</param>
+    Task<EventResult> RespondAsync(EventSummary target, string response, bool isSeries, MailAddress? delegateTo = null);
 }

@@ -46,6 +46,10 @@ public interface ICalendarObjectEditor
     /// <param name="occurrenceKey">Null for a single event or the whole series with all its exceptions.</param>
     string SetResponse(string raw, string? occurrenceKey, string attendeeAddress, ResponseStatus response, EditContext context);
 
+    /// <summary>Sends somebody else instead of an attendee (RFC 5546, 3.2.2.3). An answer of their own afterwards takes that back.</summary>
+    /// <param name="occurrenceKey">Null for a single event or the whole series with all its exceptions.</param>
+    string SendDelegate(string raw, string? occurrenceKey, string attendeeAddress, AttendeeDraft person, EditContext context);
+
     /// <summary>
     /// Makes the calendar part of a mail in which an attendee asks the organiser for another time (RFC 5546, COUNTER). It names the event
     /// and the version it answers, the new time, and nobody but the attendee.

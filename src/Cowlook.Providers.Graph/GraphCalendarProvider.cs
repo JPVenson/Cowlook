@@ -245,7 +245,7 @@ internal sealed class GraphCalendarProvider(GraphClient client, string address, 
 
     private async Task RespondAsync(string id, ResponseStatus response, CancellationToken cancellationToken)
     {
-        var action = response switch { ResponseStatus.Accepted => "accept", ResponseStatus.Tentative => "tentativelyAccept", ResponseStatus.Declined => "decline", _ => null };
+        var action = response switch { ResponseStatus.Delegated => throw new ProviderException(ProviderErrorKind.NotSupported, "The service lets nobody go instead."), ResponseStatus.Accepted => "accept", ResponseStatus.Tentative => "tentativelyAccept", ResponseStatus.Declined => "decline", _ => null };
         if (action is null)
         {
             return;

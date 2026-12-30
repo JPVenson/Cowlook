@@ -31362,7 +31362,8 @@
             "enum": [
               "accepted",
               "tentative",
-              "declined"
+              "declined",
+              "delegated"
             ],
             "type": "string"
           },
@@ -31375,6 +31376,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "delegateTo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttendeeDraft"
+              }
             ]
           }
         }

@@ -403,7 +403,7 @@ internal sealed class ItemWriter(ContentComponent calendar, ContentComponent com
         }
     }
 
-    private static string FormatAddress(string address) => address.Contains(':', StringComparison.Ordinal)
+    public static string FormatAddress(string address) => address.Contains(':', StringComparison.Ordinal)
         ? address
         : "mailto:" + address.Replace("%", "%25", StringComparison.Ordinal).Replace(" ", "%20", StringComparison.Ordinal);
 

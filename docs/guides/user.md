@@ -76,6 +76,7 @@ They are the same calendars and tasks as on your phone and in SOGo.
 - **Answer an invitation** in the message itself. It shows what else you have at that time.
 - **Keep the inbox tidy.** **Settings > Calendar** can move invitations to the trash once you have answered them.
 - **Suggest another time** for a meeting you are invited to, in the message or in the calendar. cowlook writes a message to the organiser for you; you can add to it and then send it. If somebody suggests a time for your own meeting, "Take this time" in their message moves it, and everybody is told.
+- **Send somebody else** to a meeting you are invited to, on its card in the calendar. That person gets the invitation, and the organiser learns of it.
 - **Meet online.** **Add an online meeting** in the form of an event makes an address for it. Which service that is, your administrator decides, or you under **Settings > Calendar > Online meetings**.
 - **Forward** on the card of an event sends it to somebody else by mail. They get the time and the place, but not who takes part.
 - **Reminders** appear while cowlook is open in a tab. For the rest of the time let this device tell you (below), use your phone, or choose a reminder **By e-mail** in the form of the event.

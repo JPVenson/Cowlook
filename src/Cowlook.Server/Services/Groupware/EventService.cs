@@ -208,11 +208,21 @@ internal sealed class EventService(
             throw new GroupwareRefusedException(ProblemCodes.PermissionDenied, "The person is not invited.");
         }
 
+        var to = ToDelegate(request, info);
         var stored = await writer.UpdateAsync(new(scope.PrincipalId, item.AccountId), item.Id, null, zone,
-            (raw, context) => editor.SetResponse(raw, key, address, GroupwareInput.ToValue<Model.ResponseStatus>(request.Response), context), (_, _) => false,
+            (raw, context) => to is null ? editor.SetResponse(raw, key, address, GroupwareInput.ToValue<Model.ResponseStatus>(request.Response), context) : editor.SendDelegate(raw, key, address, to, context), (_, _) => false,
             (services, current) => DescribeCurrentAsync(services, scope, current, key, zone), cancellationToken);
         return new(await DescribeAsync(calendars, groupware, scope, stored!, key, zone, cancellationToken));
     }
+
+    /// <returns>Null for every other answer.</returns>
+    private static Model.AttendeeDraft? ToDelegate(EventAnswerRequest request, GroupwareAccountDto info) => (request.Response == "delegated", request.DelegateTo) switch
+    {
+        (false, null) => null,
+        (true, { } person) => info.Replies != Model.SchedulingMode.Server ? throw new GroupwareRefusedException(ProblemCodes.UnsupportedByAccount, "Nobody here would tell the organiser and the delegate.")
+            : GroupwareInput.ToAttendees([person], info.UserAddresses, "/delegateTo")[0],
+        _ => throw GroupwareRefusedException.Invalid("/delegateTo", "A person belongs to the answer \"delegated\" and to no other.")
+    };
 
     /// <summary>The item that describes an occurrence, or the single event or series.</summary>
     internal static Model.CalendarEvent? FindItem(Model.ParsedCalendarObject content, string? key) => key is null

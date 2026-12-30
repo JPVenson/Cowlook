@@ -645,6 +645,10 @@ End conditions: "Never", "On <date>" (inclusive), "After <n> occurrences" with n
 2. `AttendeeTracking` lists the organiser and then the attendees in the groups "Accepted", "Tentative", "Declined" and "No response" with counts; each row shows name, address and Required or Optional. It is part of the read view and of the organiser's form.
 3. Answers of people outside the server appear after the organiser has opened their reply in mail (09, 10.3). The list says so in one line.
 
+### 8.5a Sending somebody else (**today**)
+
+Whoever is invited finds "Send somebody else…" on the card of the event and in its menu, if the calendar server tells the organiser and the other person, which SOGo does. A dialog asks for one person, with the suggestions of every address field. In the event the own line says `DELEGATED` and names the person, and a new line with `DELEGATED-FROM` invites them in the same role (RFC 5546, 3.2.2.3); in a series for one occurrence or for all. The event stays in the calendar as "delegated". Another answer afterwards takes the person out again, and sending a second person replaces the first.
+
 ### 8.6 Reminders
 
 **Today** the offsets are those of rules 1 and 2. A reminder of another program is kept and counted under the field. In an own calendar at SOGo there is a second field for a reminder by e-mail with the same choice. SOGo sends the mail to the person, also while nobody has cowlook open; mailcow lets it look every minute. Its text is the title, the place and the description of the event. It goes to nobody else, and other calendar servers do not have the field, because most of them send nothing.

@@ -492,4 +492,10 @@ Planned so far: {1}
   <data name="Calendar.Rooms.seriesHint" xml:space="preserve"><value>This is about the first date. When you save, the server looks at all of them.</value></data>
   <data name="Calendar.Problem.room" xml:space="preserve"><value>A room is taken, or somebody cannot be invited. The calendar server says: {0}</value></data>
   <data name="Calendar.DeletesInvitations" xml:space="preserve"><value>Move invitations in my mail to the trash once they are answered</value></data>
+  <data name="Calendar.Answer.delegated" xml:space="preserve"><value>Send somebody else</value></data>
+  <data name="Calendar.Delegate.title" xml:space="preserve"><value>Who goes instead of you?</value></data>
+  <data name="Calendar.Delegate.to" xml:space="preserve"><value>To</value></data>
+  <data name="Calendar.Delegate.one" xml:space="preserve"><value>Only one person can go instead of you.</value></data>
+  <data name="Calendar.Delegate.hint" xml:space="preserve"><value>That person gets the invitation, and the organiser learns of it. The event stays in your calendar, and if you answer it again, you go yourself.</value></data>
+  <data name="Calendar.Delegate.confirm" xml:space="preserve"><value>Send</value></data>
 </root>

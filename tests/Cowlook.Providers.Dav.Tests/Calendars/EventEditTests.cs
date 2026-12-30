@@ -410,6 +410,30 @@ public sealed class EventEditTests
     }
 
     [Fact]
+    public void Somebody_else_goes_until_the_person_answers_after_all()
+    {
+        var text = Samples.Calendar("BEGIN:VEVENT", "UID:m", "DTSTAMP:20260101T000000Z", "DTSTART:20270104T090000Z", "RRULE:FREQ=DAILY;COUNT=3", "ORGANIZER:mailto:olga@example.com",
+            "ATTENDEE;ROLE=OPT-PARTICIPANT;PARTSTAT=NEEDS-ACTION;CN=Me:mailto:me@example.org", "ATTENDEE;PARTSTAT=ACCEPTED:mailto:ann@example.org", "END:VEVENT");
+        var ben = Samples.Editor.SendDelegate(text, null, "ME@example.org", new("ben@example.org", "Ben, Jr."), Samples.Context);
+        Assert.Contains("ATTENDEE;ROLE=OPT-PARTICIPANT;PARTSTAT=DELEGATED;CN=Me;DELEGATED-TO=\"mailto:ben@example.org\":mailto:me@example.org", Unfold(ben), StringComparison.Ordinal);
+        Assert.Contains("ATTENDEE;CN=\"Ben, Jr.\";ROLE=OPT-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;DELEGATED-FROM=\"mailto:ME@example.org\":mailto:ben@example.org", Unfold(ben), StringComparison.Ordinal);
+        Assert.Equal([ResponseStatus.Delegated, ResponseStatus.Accepted, ResponseStatus.NeedsAction], Samples.ReadEvent(ben).Attendees.Select(attendee => attendee.Response));
+
+        // Ann goes instead of Ben, and is nobody else's guest any more. Then the person goes after all.
+        var ann = Samples.Editor.SendDelegate(ben, null, "me@example.org", new("ann@example.org", null), Samples.Context);
+        Assert.Equal(["me@example.org", "ann@example.org"], Samples.ReadEvent(ann).Attendees.Select(attendee => attendee.Address));
+        var mine = Samples.Editor.SetResponse(ann, null, "me@example.org", ResponseStatus.Accepted, Samples.Context);
+        Assert.Equal([("me@example.org", ResponseStatus.Accepted)], Samples.ReadEvent(mine).Attendees.Select(attendee => (attendee.Address, attendee.Response)));
+        Assert.DoesNotContain("DELEGATED", mine, StringComparison.Ordinal);
+
+        var one = Samples.Editor.SendDelegate(text, "20270105T090000Z", "me@example.org", new("ben@example.org", null), Samples.Context);
+        Assert.Equal([2, 3, 2], Build(one).Select(item => item.Item.Attendees.Count));
+        AssertProblem(CalendarEditProblem.AttendeeNotFound, () => Samples.Editor.SendDelegate(text, null, "x@example.org", new("ben@example.org", null), Samples.Context));
+
+        static string Unfold(string folded) => folded.Replace("\r\n ", "", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_split_meeting_is_a_new_invitation()
     {
         var text = Samples.Event("DTSTART:20270104T090000Z", "RRULE:FREQ=DAILY;COUNT=3", "SEQUENCE:7", "ORGANIZER:mailto:me@example.org", "ATTENDEE;PARTSTAT=ACCEPTED:mailto:ann@example.org");

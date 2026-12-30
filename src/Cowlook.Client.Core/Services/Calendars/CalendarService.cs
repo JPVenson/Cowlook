@@ -410,11 +410,11 @@ public sealed class CalendarService : ICalendarService
             return null;
         });
 
-    public Task<EventResult> RespondAsync(EventSummary target, string response, bool isSeries) =>
+    public Task<EventResult> RespondAsync(EventSummary target, string response, bool isSeries, MailAddress? delegateTo = null) =>
         WriteAsync(new(target.EventId, summary => IsInScope(summary, target, isSeries ? "all" : "this")
                 ? response == "declined" && !_showsDeclined ? null : summary with { MyResponse = response }
                 : summary), target.Etag,
-            async (_, _) => (await _repository.RespondAsync(target.EventId, new(response, Zone, isSeries ? null : target.OccurrenceKey), _session.Lifetime)).Event);
+            async (_, _) => (await _repository.RespondAsync(target.EventId, new(response, Zone, isSeries ? null : target.OccurrenceKey, delegateTo is null ? null : new(delegateTo.Address, delegateTo.Name)), _session.Lifetime)).Event);
 
     /// <summary>The answer to a change that is repeated after a lost answer: whether the event already looks as wanted.</summary>
     private static bool Shows(EventDetail current, EventPatch patch) =>

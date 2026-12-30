@@ -66,6 +66,7 @@ public sealed partial class CalendarPage : IDisposable
         EventCallback.Factory.Create<(DateOnly Day, Guid? CalendarId)>(this, wanted => moreOf = wanted));
 
     [Inject] private ICalendarService Calendar { get; set; } = default!;
+    [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private IEventSearchService Search { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private ISessionService Session { get; set; } = default!;
@@ -414,6 +415,7 @@ public sealed partial class CalendarPage : IDisposable
         if (summary.CanRespond)
         {
             items.AddRange(Answers.Select((answer, index) => new MenuItem($"calendar.event.{answer}", Text[$"Calendar.Answer.{answer}"], () => AnswerAsync(summary, answer), StartsGroup: index == 0)));
+            items.AddRange(EventDialogs.CanDelegate(summary, Calendar, Accounts) ? [new MenuItem("calendar.event.delegated", $"{Text["Calendar.Answer.delegated"]}…", () => AnswerAsync(summary, EventDialogs.Delegated))] : []);
         }
 
         if (summary.CanEdit)

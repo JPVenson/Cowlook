@@ -96,6 +96,10 @@
         {
             <button type="button" data-cl-command="calendar.event.propose" @onclick="Proposed">@Text["Calendar.Propose"]</button>
         }
+        @if (EventDialogs.CanDelegate(Event, Service, Accounts))
+        {
+            <button type="button" data-cl-command="calendar.event.delegated" @onclick="() => Answered.InvokeAsync(EventDialogs.Delegated)">@Text["Calendar.Answer.delegated"]…</button>
+        }
         @if (Event.CanEdit)
         {
             <button type="button" data-cl-command="calendar.event.changeTime" @onclick="TimeRequested">@Text["Calendar.ChangeTime"]</button>

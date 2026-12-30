@@ -54,6 +54,13 @@ internal sealed class CalendarObjectEditor(ITimeZoneCatalog catalog, RecurrenceE
         return editor.Write();
     }
 
+    public string SendDelegate(string raw, string? occurrenceKey, string attendeeAddress, AttendeeDraft person, EditContext context)
+    {
+        var editor = Open(raw, context);
+        editor.SendDelegate(occurrenceKey, attendeeAddress, person);
+        return editor.Write();
+    }
+
     public string CreateProposal(string raw, string? occurrenceKey, string attendeeAddress, (EventTime Start, EventTime End) times, EditContext context)
     {
         var editor = Open(raw, context);

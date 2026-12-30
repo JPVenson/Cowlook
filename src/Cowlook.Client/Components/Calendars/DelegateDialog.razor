@@ -1,0 +1,14 @@
+<section class="cl-text-dialog cl-delegate-dialog" role="dialog" aria-modal="true" aria-label="@Text["Calendar.Delegate.title"]" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <h2>@Text["Calendar.Delegate.title"]</h2>
+    <p>@Subject</p>
+    <RecipientField Name="delegate" Label="@Text["Calendar.Delegate.to"]" People="people" PeopleChanged="chosen => people = chosen" @ref="field" />
+    @if (people.Count > 1)
+    {
+        <p class="cl-field-error" role="alert">@Text["Calendar.Delegate.one"]</p>
+    }
+    <p class="cl-hint">@Text["Calendar.Delegate.hint"]</p>
+    <footer>
+        <button type="button" class="cl-primary" data-cl-command="dialog.confirm" @onclick="ConfirmAsync">@Text["Calendar.Delegate.confirm"]</button>
+        <button type="button" data-cl-command="dialog.cancel" @onclick="() => Answered.InvokeAsync(null)">@Text["Cancel"]</button>
+    </footer>
+</section>

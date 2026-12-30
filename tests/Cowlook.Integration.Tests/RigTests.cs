@@ -1222,6 +1222,33 @@ public sealed class RigTests(CowlookServer server)
             Assert.Equal(("current", "accepted", "2027-06-03T10:00:00"), (answered.State, answered.MyResponse, answered.DisplayStart));
             Assert.Contains("PARTSTAT=ACCEPTED", await organizer.GetStringAsync($"{uid}.ics", _token), StringComparison.Ordinal);
             Assert.Equal("outdated", (await ReadCardAsync(card.Id)).State);
+
+            // Somebody else goes, and learns of it from SOGo. Then the person goes after all, and nobody else has to.
+            await AnswerEventAsync(new("delegated", "UTC", DelegateTo: new("any@rig.test", "Andy")), 200);
+            var text = await organizer.GetStringAsync($"{uid}.ics", _token);
+            Assert.Contains("PARTSTAT=DELEGATED", text, StringComparison.Ordinal);
+            Assert.Contains("any@rig.test", text.Replace("\r\n ", "", StringComparison.Ordinal), StringComparison.Ordinal);
+            Assert.True(await HasAsync("any@rig.test"));
+            await AnswerEventAsync(new("accepted", "UTC"), 200);
+            text = await organizer.GetStringAsync($"{uid}.ics", _token);
+            Assert.DoesNotContain("DELEGATED", text, StringComparison.Ordinal);
+            Assert.False(await HasAsync("any@rig.test"));
+            await AnswerEventAsync(new("delegated", "UTC"), 400);
+            await AnswerEventAsync(new("accepted", "UTC", DelegateTo: new("any@rig.test")), 400);
+
+            async Task AnswerEventAsync(EventAnswerRequest request, int status)
+            {
+                using var response = await browser.PostAsJsonAsync($"api/v1/events/{second.Card.EventId}/actions/respond", request, contract.EventAnswerRequest, _token);
+                Assert.True((int)response.StatusCode == status, await response.Content.ReadAsStringAsync(_token));
+            }
+
+            async Task<bool> HasAsync(string mailbox)
+            {
+                using var guest = new HttpClient(RigInstallation.CreateHandler());
+                guest.DefaultRequestHeaders.Authorization = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{mailbox}:{RigBrowser.Password}")));
+                using var response = await guest.GetAsync(new Uri(RigInstallation.Mailcow, $"SOGo/dav/{Uri.EscapeDataString(mailbox)}/Calendar/personal/{uid}.ics"), _token);
+                return response.IsSuccessStatusCode;
+            }
         }
         finally
         {

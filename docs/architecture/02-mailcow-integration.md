@@ -590,13 +590,13 @@ This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 a
 | One column per calendar | yes | Split view (`../specs/ui-05-calendar.md`, 4.1) |
 | Private and confidential events | R1.2 for private | Confidential is preserved |
 | Invite, update, cancel; accept, decline, tentative in mail and calendar | R1.2 | D-27, D-111, G4 |
-| Delegate an invitation to someone else | later | |
+| Delegate an invitation to someone else | **today** built | "Send somebody else…"; SOGo tells the organiser and the delegate (`ui-05`, 8.5a) |
 | Free/busy of attendees | **today** built (WP-506) | With a proposal of the next free time; `ui-05` 8.9 |
 | Rooms and equipment with automatic acceptance | **today** built | Chosen in the form, booked by SOGo when the event is written (5.8) |
 | Blocking invitations, free/busy exclusions | SOGo | Existing settings stay in force; changed in SOGo |
 | Reminders on screen | R1.2 | While cowlook is open |
 | Reminders by e-mail | **today** built, SOGo sends them | `ui-05` 8.6. mailcow runs `sogo-ealarms-notify` every minute |
-| Categories | later (D-114) | Existing ones are preserved |
+| Categories | **today** built (WP-408) | Those of other programs are kept, with their names |
 | Calendars shared by colleagues and group calendars | **today** also adding and leaving them (WP-506) | `ui-05` 11.8 |
 | Grant rights on own calendars, to-do lists and mail folders | **today** built (WP-506) | `ui-05` 11.8, `ui-02` 7.8. Address books: SOGo |
 | Subscribed web calendars | **today** built, cowlook's own | Those of SOGo are frozen while nobody opens SOGo (5.3) |

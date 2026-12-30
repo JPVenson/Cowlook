@@ -243,28 +243,14 @@ internal sealed class SeriesEditor
 
     public void SetResponse(string? key, string address, ResponseStatus response)
     {
-        var components = key is null ? _exceptions.Select(exception => exception.Component).Prepend(_main).OfType<ContentComponent>().ToList()
-            : FindException(key) is { } known ? [known.Component]
-            : [];
-        if (key is not null && components.Count == 0)
-        {
-            var (component, _) = CreateException(FindOccurrence(key));
-            _calendar.InsertAfter(_calendar.Components.LastOrDefault(CalendarObject.IsItem), component);
-            components = [component];
-        }
-
         var isFound = false;
-        foreach (var component in components)
+        foreach (var component in ComponentsFor(key))
         {
-            foreach (var line in component.FindAll("ATTENDEE").ToList())
+            foreach (var line in component.FindAll("ATTENDEE").Where(line => IsOf(line, address)).ToList())
             {
-                if (!string.Equals(ItemReader.ReadAddress(line.Value), address, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
                 isFound = true;
-                var answered = line.WithParameter("PARTSTAT", response == ResponseStatus.NeedsAction ? "NEEDS-ACTION" : response.ToString().ToUpperInvariant());
+                RemoveDelegates(component, address);
+                var answered = line.WithoutParameter("DELEGATED-TO").WithParameter("PARTSTAT", response == ResponseStatus.NeedsAction ? "NEEDS-ACTION" : response.ToString().ToUpperInvariant());
                 if (!ReferenceEquals(answered, line))
                 {
                     component.Replace(line, response == ResponseStatus.NeedsAction ? answered : answered.WithoutParameter("RSVP"));
@@ -279,6 +265,70 @@ internal sealed class SeriesEditor
         {
             throw new CalendarEditException(CalendarEditProblem.AttendeeNotFound);
         }
+    }
+
+    /// <summary>The own line names the delegate, and the line of the delegate says who has sent them. Nothing else changes.</summary>
+    public void SendDelegate(string? key, string address, AttendeeDraft person)
+    {
+        var isFound = false;
+        foreach (var component in ComponentsFor(key))
+        {
+            if (component.FindAll("ATTENDEE").FirstOrDefault(line => IsOf(line, address)) is not { } mine)
+            {
+                continue;
+            }
+
+            isFound = true;
+            RemoveDelegates(component, address);
+            component.Replace(mine, mine.WithParameter("PARTSTAT", "DELEGATED").WithParameter("DELEGATED-TO", ItemWriter.FormatAddress(person.Address)).WithoutParameter("RSVP"));
+            foreach (var line in component.FindAll("ATTENDEE").Where(line => IsOf(line, person.Address)).ToList())
+            {
+                component.Remove(line);
+            }
+
+            List<ContentParameter> parameters =
+            [
+                .. string.IsNullOrWhiteSpace(person.Name) ? Array.Empty<ContentParameter>() : [ContentParameter.Create("CN", person.Name)],
+                ContentParameter.Create("ROLE", mine.Parameter("ROLE") ?? "REQ-PARTICIPANT"), ContentParameter.Create("PARTSTAT", "NEEDS-ACTION"), ContentParameter.Create("RSVP", "TRUE"),
+                ContentParameter.Create("DELEGATED-FROM", ItemWriter.FormatAddress(address))
+            ];
+            component.Add(ContentLine.Create("ATTENDEE", ItemWriter.FormatAddress(person.Address), parameters));
+            component.Set(ContentLine.Create("LAST-MODIFIED", CalendarValues.FormatInstant(_context.Now)));
+        }
+
+        if (!isFound)
+        {
+            throw new CalendarEditException(CalendarEditProblem.AttendeeNotFound);
+        }
+    }
+
+    private static bool IsOf(ContentLine line, string address) => string.Equals(ItemReader.ReadAddress(line.Value), address, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whoever was sent before does not have to go any more.</summary>
+    private static void RemoveDelegates(ContentComponent component, string address)
+    {
+        foreach (var line in component.FindAll("ATTENDEE").Where(line => line.Parameter("DELEGATED-FROM") is { } from && string.Equals(ItemReader.ReadAddress(from), address, StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            component.Remove(line);
+        }
+    }
+
+    /// <summary>What an answer is about: everything, or one occurrence, which gets lines of its own if it has none.</summary>
+    private List<ContentComponent> ComponentsFor(string? key)
+    {
+        if (key is null)
+        {
+            return [.. _exceptions.Select(exception => exception.Component).Prepend(_main).OfType<ContentComponent>()];
+        }
+
+        if (FindException(key) is { } known)
+        {
+            return [known.Component];
+        }
+
+        var (component, _) = CreateException(FindOccurrence(key));
+        _calendar.InsertAfter(_calendar.Components.LastOrDefault(CalendarObject.IsItem), component);
+        return [component];
     }
 
     /// <summary>Leaves nothing but the suggestion of an attendee. The number of the version stays, because it says what is answered.</summary>

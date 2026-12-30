@@ -910,7 +910,7 @@ wall-clock time in the zone of the request, so the browser needs no arithmetic w
 | DELETE | `events/{eventId}` | Deletes a single event or the whole series. | write | R1.2 |
 | PATCH, DELETE | `events/{eventId}/occurrences/{occurrenceKey}` | Changes or deletes this occurrence; with `?scope=thisAndFollowing` this and all following. | write | R1.2 |
 | POST | `events/{eventId}/actions/cancel` | The organiser cancels a meeting: `notify`, `message`, optional `occurrenceKey` and `scope`. `DELETE` does the same without choices and is the only way in R1. | write | after R1 |
-| POST | `events/{eventId}/actions/respond` | Answers an invitation; with `occurrenceKey` for one occurrence. | write | R1.2 |
+| POST | `events/{eventId}/actions/respond` | Answers an invitation; with `occurrenceKey` for one occurrence. **Today** also `delegated` with `delegateTo` (`address`, `name`): somebody else goes. `unsupported-by-account` where the calendar server does not tell people. | write | R1.2 |
 | POST | `events/{eventId}/actions/resend-invitations` | Repeats invitation or reply mail that failed (mode `client`). | write | after R1 |
 | POST | `events/search` | **Today**: `text` and `zone`, over all calendars. Answers `items` (what is to come, then what is over; one occurrence for a series), `upcomingCount` and `isTruncated` (`../specs/ui-05-calendar.md`, 4.4). | read | built |
 | POST | `free-busy/query` | Busy times of `addresses` in a window; "no information" for people of other servers. | read | after R1 |

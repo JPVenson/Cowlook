@@ -1,5 +1,6 @@
 using Cowlook.Client.Components.Common;
 using Cowlook.Client.Components.Shell;
+using Cowlook.Client.Core.Services;
 using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -16,6 +17,9 @@ public sealed partial class EventDialogs : IDisposable
     private const string This = "this";
     private const string Following = "following";
     private const string All = "all";
+
+    /// <summary>The answer that somebody else goes instead.</summary>
+    public const string Delegated = "delegated";
 
     [Inject] private ICalendarService Calendar { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
@@ -175,7 +179,29 @@ public sealed partial class EventDialogs : IDisposable
             scope = chosen;
         }
 
-        await ApplyAsync((_, _) => Calendar.RespondAsync(summary, response, scope == All));
+        MailAddress? person = null;
+        if (response == Delegated)
+        {
+            var question = new Question("", null, [], "", null, Delegating: summary);
+            Show(question);
+            await question.Answer.Task;
+            if ((person = question.Person) is null)
+            {
+                return;
+            }
+        }
+
+        await ApplyAsync((_, _) => Calendar.RespondAsync(summary, response, scope == All, person));
+    }
+
+    /// <summary>Somebody else can go only where the calendar server tells the organiser and that person. Of the servers here SOGo does.</summary>
+    public static bool CanDelegate(EventSummary summary, ICalendarService calendar, IAccountService accounts) =>
+        summary is { CanRespond: true, Organizer: not null } && summary.AccountId == accounts.Own?.Id && calendar.FindCalendar(summary.CalendarId)?.Scheduling.Replies == "server";
+
+    private void AnswerPerson(MailAddress? person)
+    {
+        Current!.Person = person;
+        Answer(person is null ? null : "yes");
     }
 
     /// <summary>
@@ -256,8 +282,9 @@ public sealed partial class EventDialogs : IDisposable
         Answer(null);
     }
 
-    private sealed record Question(string Title, string? Message, IReadOnlyList<DialogChoice> Choices, string ConfirmLabel, string? CancelLabel, CalendarItem? Move = null, bool IsProposal = false)
+    private sealed record Question(string Title, string? Message, IReadOnlyList<DialogChoice> Choices, string ConfirmLabel, string? CancelLabel, CalendarItem? Move = null, bool IsProposal = false, EventSummary? Delegating = null)
     {
+        public MailAddress? Person { get; set; }
         public TaskCompletionSource<string?> Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public EventMove? Result { get; set; }
     }

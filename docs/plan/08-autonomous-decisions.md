@@ -208,6 +208,7 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 197 | WP-412 | Are tables of contacts read after all (row 102)? | Yes, those of Outlook, Outlook.com, Gmail and Thunderbird, by the headings of their columns in German and English | A dialog in which people say what each column means; other languages of Outlook on a computer |
 | 198 | WP-504 | From where can mail be fetched? | From the sources the administrator has released in mailcow, with a password | Any server somebody types, which makes mailcow connect to addresses of their choice; sources with a consent, which only mailcow's own pages can ask for |
 | 199 | WP-504 | Can mail be deleted at the old provider once it is here? | No, there is no such choice | mailcow's `delete1`, with which one mistake costs a mailbox |
+| 200 | WP-410 | What happens to a delegated invitation when the person answers again? | They go themselves, and the other person is taken out, as SOGo does it | Both are invited, which the organiser did not ask for |
 
 ## Where the build contradicts the decision log
 

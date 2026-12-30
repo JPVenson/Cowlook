@@ -76,6 +76,7 @@ Es sind dieselben Kalender und Aufgaben wie auf Ihrem Telefon und in SOGo.
 - **Beantworten Sie eine Einladung** in der Nachricht selbst. Sie zeigt, was Sie zu dieser Zeit sonst noch haben.
 - **Halten Sie den Posteingang sauber.** **Einstellungen > Kalender** kann Einladungen in den Papierkorb verschieben, sobald Sie geantwortet haben.
 - **Schlagen Sie eine andere Zeit vor**, wenn Sie eingeladen sind, in der Nachricht oder im Kalender. cowlook schreibt für Sie eine Nachricht an den Organisator. Sie können sie ergänzen und dann senden. Schlägt jemand eine Zeit für Ihre eigene Besprechung vor, verschiebt „Diese Zeit übernehmen“ in seiner Nachricht sie dorthin, und alle erfahren davon.
+- **Schicken Sie jemand anderen** zu einer Besprechung, zu der Sie eingeladen sind: **Jemand anderen schicken** auf ihrer Karte im Kalender. Die Person bekommt die Einladung, und der Organisator erfährt davon.
 - **Treffen Sie sich online.** **Online-Besprechung hinzufügen** im Formular eines Termins macht eine Adresse dafür. Welcher Dienst das ist, bestimmt Ihr Administrator, oder Sie unter **Einstellungen > Kalender > Online-Besprechungen**.
 - **Weiterleiten** auf der Karte eines Termins schickt ihn per Mail an jemand anderen. Darin stehen Zeit und Ort, aber nicht, wer teilnimmt.
 - **Erinnerungen** erscheinen, solange cowlook in einem Tab offen ist. Für die übrige Zeit lassen Sie sich von diesem Gerät informieren (unten), nehmen Ihr Telefon oder wählen im Formular des Termins eine Erinnerung **Per E-Mail**.

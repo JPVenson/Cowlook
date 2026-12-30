@@ -492,4 +492,10 @@ Bisher geplant: {1}
   <data name="Calendar.Rooms.seriesHint" xml:space="preserve"><value>Das gilt für den ersten Termin. Beim Speichern prüft der Server alle.</value></data>
   <data name="Calendar.Problem.room" xml:space="preserve"><value>Ein Raum ist belegt, oder jemand kann nicht eingeladen werden. Der Kalenderserver sagt: {0}</value></data>
   <data name="Calendar.DeletesInvitations" xml:space="preserve"><value>Einladungen in meiner E-Mail in den Papierkorb verschieben, sobald sie beantwortet sind</value></data>
+  <data name="Calendar.Answer.delegated" xml:space="preserve"><value>Jemand anderen schicken</value></data>
+  <data name="Calendar.Delegate.title" xml:space="preserve"><value>Wer geht an Ihrer Stelle?</value></data>
+  <data name="Calendar.Delegate.to" xml:space="preserve"><value>An</value></data>
+  <data name="Calendar.Delegate.one" xml:space="preserve"><value>Nur eine Person kann an Ihrer Stelle gehen.</value></data>
+  <data name="Calendar.Delegate.hint" xml:space="preserve"><value>Die Person bekommt die Einladung, und der Organisator erfährt davon. Der Termin bleibt in Ihrem Kalender, und wenn Sie ihn noch einmal beantworten, gehen Sie selbst.</value></data>
+  <data name="Calendar.Delegate.confirm" xml:space="preserve"><value>Senden</value></data>
 </root>
