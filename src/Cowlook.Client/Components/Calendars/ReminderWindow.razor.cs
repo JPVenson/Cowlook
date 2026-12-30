@@ -1,8 +1,11 @@
 using Cowlook.Client.Components.Common;
+using Cowlook.Client.Components.Mail;
 using Cowlook.Client.Core.Services.Calendars;
+using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Cowlook.Client.Components.Calendars;
 
@@ -19,6 +22,8 @@ public sealed partial class ReminderWindow : IDisposable
     private string announcement = "";
 
     [Inject] private IReminderService Reminders { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
+    [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
@@ -43,9 +48,20 @@ public sealed partial class ReminderWindow : IDisposable
     private void Show() => _ = InvokeAsync(() =>
     {
         IsOpen = true;
+        if (Settings.NoticeSound)
+        {
+            _ = PlayAsync();
+        }
+
         announcement = Reminders.Due is [.., var latest] ? $"{Text["Calendar.Reminder"]}: {latest.Title}, {When(latest)}" : "";
         StateHasChanged();
     });
+
+    private async Task PlayAsync()
+    {
+        await using var sound = new ScriptModule(Script, MailNotices.ScriptPath);
+        await sound.RunAsync("play");
+    }
 
     private string When(DueReminder item)
     {

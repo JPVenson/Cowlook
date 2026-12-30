@@ -26,4 +26,15 @@
   <data name="DevelopmentDescription" xml:space="preserve"><value>This is the mail server of the development environment. Sign in with address and password.</value></data>
   <data name="Address" xml:space="preserve"><value>E-mail address</value></data>
   <data name="Password" xml:space="preserve"><value>Password</value></data>
+  <data name="LeaveTitle" xml:space="preserve"><value>Look twice before you go on</value></data>
+  <data name="Leave.textHostMismatch" xml:space="preserve"><value>The message shows the address of one website, but the link leads to another one.</value></data>
+  <data name="Leave.confusableHost" xml:space="preserve"><value>The address contains letters of another alphabet that look like ours. This is how others imitate a website you know.</value></data>
+  <data name="Leave.ipHost" xml:space="preserve"><value>The link leads to a number instead of a name. No bank and no shop does that.</value></data>
+  <data name="Leave.userInfo" xml:space="preserve"><value>The address begins with a name that has nothing to do with where it leads.</value></data>
+  <data name="LeaveShown" xml:space="preserve"><value>The message shows</value></data>
+  <data name="LeaveTarget" xml:space="preserve"><value>The link leads to</value></data>
+  <data name="LeaveAdvice" xml:space="preserve"><value>If you did not expect this, close this page. Never enter a password there.</value></data>
+  <data name="LeaveAnyway" xml:space="preserve"><value>Open the link anyway</value></data>
+  <data name="LeaveUnknownTitle" xml:space="preserve"><value>This link cannot be opened</value></data>
+  <data name="LeaveUnknown" xml:space="preserve"><value>Open the message again and click the link there.</value></data>
 </root>

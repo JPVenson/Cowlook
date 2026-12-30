@@ -372,4 +372,22 @@
   <data name="Import.mail.stopped" xml:space="preserve"><value>The import was interrupted. Start it once more to go on. No message is added twice.</value></data>
   <data name="Import.mail.tooMuch" xml:space="preserve"><value>The file is too large. It can have 50 MB.</value></data>
   <data name="EditAsNew" xml:space="preserve"><value>Edit as new</value></data>
+  <data name="FolderColour.menu" xml:space="preserve"><value>Colour</value></data>
+  <data name="FolderColour.title" xml:space="preserve"><value>Colour of “{0}”</value></data>
+  <data name="FolderColour.none" xml:space="preserve"><value>No colour</value></data>
+  <data name="SaveFile" xml:space="preserve"><value>Save</value></data>
+  <data name="NoticeSound" xml:space="preserve"><value>Play a sound for new mail and reminders</value></data>
+  <data name="MessageZoom" xml:space="preserve"><value>Size of the text in messages</value></data>
+  <data name="MessageZoom.100" xml:space="preserve"><value>Normal</value></data>
+  <data name="MessageZoom.115" xml:space="preserve"><value>Larger</value></data>
+  <data name="MessageZoom.130" xml:space="preserve"><value>Large</value></data>
+  <data name="MessageZoom.150" xml:space="preserve"><value>Very large</value></data>
+  <data name="Group.size:huge" xml:space="preserve"><value>Very large (over 5 MB)</value></data>
+  <data name="Group.size:large" xml:space="preserve"><value>Large (1 to 5 MB)</value></data>
+  <data name="Group.size:medium" xml:space="preserve"><value>Medium (100 KB to 1 MB)</value></data>
+  <data name="Group.size:small" xml:space="preserve"><value>Small (25 to 100 KB)</value></data>
+  <data name="Group.size:tiny" xml:space="preserve"><value>Tiny (under 25 KB)</value></data>
+  <data name="Group.importance:high" xml:space="preserve"><value>High importance</value></data>
+  <data name="Group.importance:normal" xml:space="preserve"><value>Normal importance</value></data>
+  <data name="Group.importance:low" xml:space="preserve"><value>Low importance</value></data>
 </root>

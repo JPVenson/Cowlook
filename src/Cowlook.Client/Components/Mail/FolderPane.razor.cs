@@ -10,6 +10,7 @@ namespace Cowlook.Client.Components.Mail;
 
 public sealed partial class FolderPane : IDisposable
 {
+    private FolderSummary? coloured;
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private IOutboxService Outbox { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
@@ -121,6 +122,21 @@ public sealed partial class FolderPane : IDisposable
         _ = SearchFolders.RefreshAsync();
     }
 
+    private string? ColourOf(FolderSummary folder) => Settings.FolderColours.FirstOrDefault(entry => entry.FolderId == folder.Id)?.Colour;
+
+    private Task ChooseColour(FolderSummary folder)
+    {
+        coloured = folder;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task PaintAsync(Guid folderId, string? colour)
+    {
+        coloured = null;
+        return Settings.SetFolderColourAsync(folderId, colour);
+    }
+
     private static string IconOf(FolderSummary folder) => folder.Role == "snoozed" ? "clock" : folder.Role ?? (folder is { IsShared: true, Name: "INBOX" } ? "inbox" : folder is { IsShared: true, ParentId: null } ? "person" : "folder");
 
     private static int CountOf(FolderSummary folder) => folder.Role switch
@@ -196,6 +212,7 @@ public sealed partial class FolderPane : IDisposable
             new("folder.orderUp", Text["MoveUp"], () => PlaceAsync(folder, place - 1), IsDisabled: place == 0, StartsGroup: true),
             new("folder.orderDown", Text["MoveDown"], () => PlaceAsync(folder, place + 1), IsDisabled: place >= level.Count - 1),
             new("folder.orderByName", Text["FoldersByName"], () => Mail.SortFoldersByNameAsync(folder.Id), IsDisabled: !level.Any(other => other.IsPlaced)),
+            new("folder.colour", $"{Text["FolderColour.menu"]}…", () => ChooseColour(folder)),
             new("folder.share", Text["Share.menu"], () => Share(folder), "people", IsDisabled: folder.IsShared || !folder.IsSelectable || folder.Role == "snoozed" || Accounts.Find(folder.AccountId) is { IsPrimary: false }, StartsGroup: true),
             new("folder.import", $"{Text["Import.mail"]}…", () => ImportWanted.InvokeAsync(folder.Id), "upload", IsDisabled: !folder.IsSelectable || !folder.CanInsert || folder.Role is "drafts" or "snoozed", StartsGroup: true),
             MenuItem.ForFile("folder.export", Text["ExportFolder"], Mail.GetExportAddress(folder.Id)) with { IsDisabled = folder.Total == 0 || !folder.IsSelectable },

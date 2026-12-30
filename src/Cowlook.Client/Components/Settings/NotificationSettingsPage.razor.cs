@@ -1,3 +1,4 @@
+using Cowlook.Client.Components.Mail;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
@@ -47,6 +48,17 @@ public sealed partial class NotificationSettingsPage : IAsyncDisposable
         module ??= new(Script, "./Components/Shell/Shell.razor.js");
         isRefused = isWanted && await module.GetAsync("askPermission", "unsupported") != "granted";
         await Settings.SetDesktopNotificationsAsync(isWanted && !isRefused);
+    }
+
+    /// <summary>Played once, so that nobody has to wait for a message to know it.</summary>
+    private async Task ToggleSoundAsync(ChangeEventArgs args)
+    {
+        await Settings.SetGeneralAsync(new(NoticeSound: args.Value is true));
+        if (args.Value is true)
+        {
+            await using var sound = new ScriptModule(Script, MailNotices.ScriptPath);
+            await sound.RunAsync("play");
+        }
     }
 
     private async Task ToggleNoticesAsync(ChangeEventArgs args)

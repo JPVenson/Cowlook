@@ -23,6 +23,10 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public string Theme => _values.Appearance.Theme;
     public string Accent => _values.Appearance.Accent;
     public bool LightReadingPane => _values.Appearance.LightReadingPane;
+    public int MessageZoom => _values.Appearance.MessageZoom;
+    public bool NoticeSound => _values.General.NoticeSound;
+    public IReadOnlyList<FolderColour> FolderColours => _values.Mail.Folders.Colours ?? [];
+    public IReadOnlyList<FolderSort> FolderOrders => _values.ViewState.Mail?.Orders ?? [];
     public string TimeFormat => _values.General.TimeFormat;
     public string DateFormat => _values.General.DateFormat;
     public string TimeZone => _values.General.TimeZone;
@@ -67,6 +71,20 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
 
     public Task SetThemeAsync(string value) => SaveAsync(new(Appearance: new(Theme: value)));
     public Task SetAccentAsync(string value) => SaveAsync(new(Appearance: new(Accent: value)));
+    public Task SetMessageZoomAsync(int value) => SaveAsync(new(Appearance: new(MessageZoom: value)));
+
+    public Task SetFolderColourAsync(Guid folderId, string? colour) =>
+        SaveFoldersAsync(new(Colours: [.. FolderColours.Where(entry => entry.FolderId != folderId), .. colour is null ? Array.Empty<FolderColour>() : [new(folderId, colour)]]));
+
+    public Task SetFolderOrderAsync(Guid folderId, string by, bool isDescending)
+    {
+        // The usual order needs no entry. The folder that was changed longest ago makes room.
+        var others = FolderOrders.Where(entry => entry.FolderId != folderId);
+        return SaveAsync(new(ViewState: new(Mail: new(Orders: [.. by == "receivedAt" && isDescending ? Array.Empty<FolderSort>() : [new(folderId, by, isDescending)], .. others.Take(FolderSort.MaxCount - 1)]))));
+    }
+
+    public ListView ViewOf(Guid? folderId) => FolderOrders.FirstOrDefault(entry => entry.FolderId == folderId) is { } order ? new(SortBy: order.By, IsDescending: order.IsDescending) : new();
+
     public Task SetLightReadingPaneAsync(bool value) => SaveAsync(new(Appearance: new(LightReadingPane: value)));
     public Task SetTimeFormatAsync(string value) => SaveAsync(new(General: new(TimeFormat: value)));
     public Task SetGeneralAsync(GeneralSettingsPatch value) => SaveAsync(new(General: value));
@@ -144,7 +162,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     private async Task SaveFoldersAsync(FolderSettingsPatch folders)
     {
         // Shown at once. If it cannot be saved, the next start shows the old state, which does no harm.
-        _values = _values with { Mail = _values.Mail with { Folders = new(folders.Favourites ?? FavouriteFolders, folders.Collapsed ?? CollapsedFolders, folders.Searches ?? SavedSearches) } };
+        _values = _values with { Mail = _values.Mail with { Folders = new(folders.Favourites ?? FavouriteFolders, folders.Collapsed ?? CollapsedFolders, folders.Searches ?? SavedSearches, folders.Colours ?? FolderColours) } };
         Changed?.Invoke();
         await SaveAsync(new(Mail: new(Folders: folders)));
     }

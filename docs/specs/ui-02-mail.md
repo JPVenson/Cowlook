@@ -893,6 +893,7 @@ The well sits directly under the info bars and above the body. **Today** a click
 - With two or more attachments a summary line "N attachments (total size)" and "Download all", which downloads one archive built by the server.
 - More than two rows of cards collapse behind "Show all N attachments" (after R1).
 - Downloads and previews are plain browser requests to server addresses with a download disposition (D-45); attachment bytes never pass through WebAssembly memory (D-31).
+- **Today** a click on a PDF (`.pdf`) opens it in the viewer of the browser, in a new tab; "Save" stands below it. The server looks into the file first: what does not begin like a PDF is saved instead. Tried in Chromium and Firefox; a browser without a viewer saves it.
 - **Today** a card with contacts (`.vcf`) or events (`.ics`) has a button below it: "Add to contacts…" or "Add to calendar…". It opens the dialog for importing with this file (`ui-05`, 3.6; `ui-06`, 3.6), and only there the bytes pass through the application. An invitation has its own card instead (9.6).
 - **Today** an attached message opens above the message: subject, sender, recipients, date, its files, and the text in the same protected frame. One in it opens in the same way, and closing it leads back. A file that ends in `.eml` counts as a message, because many programs, cowlook too, attach them like that. Nobody has checked the header of such a message, so no sender in it is trusted and pictures from the Internet need a click every time. It cannot be answered; it can be saved. Saving to cloud storage, opening in a desktop application and dragging a card to the desktop are not built.
 
@@ -911,8 +912,7 @@ Sequence for showing a message:
 
 Changing the display (original colours, showing remote content, zoom) sets attributes on the frame and does not fetch again. Links open in a new tab. Links that address mail open compose in cowlook (after R1; `ui-03` 13.4), and links the server marks as suspicious ask for confirmation first (after R1); both need the parent page to handle clicks in a frame without script, which is unverified (G12). Suspicious links are listed in their info bar in every case. Plain-text messages go through the same host.
 
-**Today** the body comes as an ordinary answer through .NET, and showing pictures or the plain text asks for it again (05, 5.5). Suspicious links are named in a bar and do not ask when they are
-clicked. The switch exists in the menu of the message. The stored setting is `appearance.lightReadingPane`, a checkbox under Settings, Appearance; it is shown in every theme and works in the dark one.
+**Today** the body comes as an ordinary answer through .NET, and showing pictures or the plain text asks for it again (05, 5.5). Suspicious links are named in a bar, and lead to a page that asks first (`/leave`): it says what is wrong, what the message shows and where the link really leads, and "Open the link anyway" goes on. It needs no script in the frame, works in every browser, and shows only links cowlook has sealed itself. The switch exists in the menu of the message. The stored setting is `appearance.lightReadingPane`, a checkbox under Settings, Appearance; it is shown in every theme and works in the dark one.
 
 Dark mode (D-113):
 
@@ -982,7 +982,7 @@ Not built: key servers that hold the keys of everybody.
 - after R1: a browser notification with the same content while the tab is hidden, after the user switched it on in `ui-04` and granted the browser permission. **Today** both are built. The toast (`MailNotices`) stays for ten seconds in which somebody could read it: the time stands still for the pointer, the focus and a hidden tab. A click opens the message in its folder. Whoever looks at the beginning of the inbox gets none.
 - **While no tab is open (today).** Under Settings, Notifications, "While cowlook is closed", somebody lets this browser be told about new mail and due reminders (Web Push; `architecture/10-security.md`, 7.4). A click opens the message, in a tab that is there or in a new one (`/mail?open=<id>`). More than three messages at once are one notice. "Show sender and subject" can be switched off for a locked screen. The switches "Show a notice when new mail arrives" and "Show reminders in a window" count here as well. It ends with the session, comes back after the next sign-in in the same browser, and is not offered on a computer somebody has called shared. "Send an example" shows whether the device lets notices through.
 - **An application of its own (today).** A browser can install cowlook (`manifest.webmanifest`): it has an icon with the number of unread messages, a window without the browser around it, entries for a new message, the calendar and the tasks, and is among the goals when another application shares a text or a page. On an iPhone notices need that. Nothing works offline.
-- Sounds are later and never use the reference's sound files. A notification pane is later.
+- **Today** "Play a sound for new mail and reminders" is off at the beginning and plays once when it is switched on. The two notes are made in the browser and are not the reference's. A notification pane is later.
 
 ### 10.2 Window title
 
@@ -1124,7 +1124,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Folder context menu: subfolder, rename, delete, empty, mark all read, favourite | must | R1.0 | must | 7.5, 7.6 |
 | Folder order A to Z | after R1 | R1.0 | must | the default order must exist |
 | Folder move, custom order | after R1 | R1.0, **today** built | must, later | 7.2, 7.5, 7.7 |
-| Folder colours, folder count mode | later | after R1 | later | |
+| Folder colours, folder count mode | later | **today** colours, 7.5 | later | nine colours, "Colour…" in the menu of a folder |
 | Inline folder creation and rename | must | R1.0 | must | 7.6 |
 | Drag messages to folders, with Move to as alternative | must | R1.0 | must | 7.7, D-44 |
 | Drag folders | after R1 | after R1 | later | 7.7 |
@@ -1141,7 +1141,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Leading element: initials avatar, check box, none | must | R1.0 | must | photos later |
 | Preview 0, 1, 2 lines; sender or subject first | must | R1.0 | must | 8.3 |
 | Density | after R1 | R1.0 | must | REQ-UI-04 names density |
-| Text size | after R1 | after R1 | later | 8.4 |
+| Text size | after R1 | **today** for messages: normal, 115, 130 and 150 percent under Settings, Appearance | later | 8.4 |
 | Date groups, collapsible | must | R1.0 | must | 8.6 |
 | Conversation grouping with expansion; individual mode | must | R1.0 | must | 8.7 |
 | Group by branches | later | after R1 | later | |
@@ -1150,8 +1150,8 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Filter Has invitations; filter by category (**today** built) | after R1 | after R1 | later | 8.2 |
 | Filter Mentions me; assistant priority filter | after R1 | - | omit | no mentions in cowlook |
 | Sort by date, from, subject, size | must | R1.0 | must | 8.2 |
-| Sort by importance (**today** built), category; stored sort per folder | - | after R1 | later | 8.2 |
-| Sort by type; groups for sorts other than date | - | after R1 | later | |
+| Sort by importance (**today** built), category; stored sort per folder (**today** built, for 100 folders) | - | after R1 | later | 8.2 |
+| Sort by type; groups for sorts other than date (**today** built for sender, size and importance) | - | after R1 | later | By sender the list begins with A, by size and importance with the most |
 | Hover actions (fixed set) | must | R1.0 | must | 8.9 |
 | Choice of hover actions | later | **today** | later | `ui-04`, 12.9 |
 | Multiple selection, select all, select everything in the folder | must | R1.0 | must | 8.8, 8.10 |
@@ -1182,13 +1182,13 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Message toolbar and More actions | must | R1.0 | must | 9.4 |
 | Attachment cards, download, download all | must | R1.0 | must | 9.7 |
 | Attachment preview (image, text) | after R1 | R1.0 | must | 9.7 |
-| PDF viewer in a new tab | - | after R1 | later | 9.7 |
+| PDF viewer in a new tab | - | **today** | later | 9.7 |
 | Remote-content bar with "always show" | must | R1.0 | must | 9.5, D-46 |
 | Unverified-sender bar | new | R1.0 | must | 9.5 |
 | External tag, reply address | new | R1.0 | must | 9.3, 9.5 |
 | Name mismatch, state lines, tracker count | new | after R1 | later | 9.5 |
 | Suspicious-links bar | new | R1.0 | must | 9.5 |
-| Confirmation when a suspicious link is clicked | new | after R1 | later | 9.8, G12 |
+| Confirmation when a suspicious link is clicked | new | **today** | later | 9.8 |
 | Invitation card with responses | must | R1.2 | must | 9.6, D-77, G4 |
 | Original-colours toggle, light reading pane | must | R1.0 | must | 9.8 |
 | Print of one message | must | R1.0 | must | 9.9, G12 |
@@ -1206,7 +1206,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Unread count in the window title | new | R1.0 | must | 10.2 |
 | New-mail toast | after R1 | R1.0 | must | 10.1 |
 | Browser notification, also while no tab is open; installing as an application | after R1 | **today** | later | 10.1 |
-| Notification sound, tab icon badge | - | after R1 | later | |
+| Notification sound, tab icon badge | - | **today** | later | Two notes the browser makes itself, off until somebody switches them on; for reminders too |
 | Automatic-reply and forwarding banners | new | after R1 | later | 10.4 |
 | Banner "Your rules are not running" | new | R1.1 | must | 10.4, D-72 |
 | Core keyboard operation | new | R1.0 | must | 11.2 |

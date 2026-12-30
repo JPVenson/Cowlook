@@ -1,0 +1,25 @@
+@page "/leave"
+<main>
+    <div class="cl-brand"><img src="/mark.svg" width="36" height="36" alt="" />@Ui.ProductName</div>
+    @if (Link is { } link)
+    {
+        <h1>@Text["LeaveTitle"]</h1>
+        <p>@Text[$"Leave.{link.Reason}"]</p>
+        <dl>
+            @if (link.Shown.Length > 0)
+            {
+                <dt>@Text["LeaveShown"]</dt>
+                <dd>@link.Shown</dd>
+            }
+            <dt>@Text["LeaveTarget"]</dt>
+            <dd><strong>@Host</strong><br />@link.Address</dd>
+        </dl>
+        <p>@Text["LeaveAdvice"]</p>
+        <p><a href="@link.Address" rel="noopener noreferrer">@Text["LeaveAnyway"]</a></p>
+    }
+    else
+    {
+        <h1>@Text["LeaveUnknownTitle"]</h1>
+        <p>@Text["LeaveUnknown"]</p>
+    }
+</main>

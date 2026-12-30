@@ -9,6 +9,14 @@
     </div>
     <label class="cl-settings-check"><input type="checkbox" checked="@Settings.LightReadingPane" disabled="@(Settings.Theme == "light")" data-cl-command="settings.lightReadingPane" @onchange="args => Settings.SetLightReadingPaneAsync(args.Value is true)" /><span>@Text["LightReadingPane"]</span></label>
 
+    <label class="cl-settings-field"><span>@Text["MessageZoom"]</span>
+        <select data-cl-setting="messageZoom" value="@Settings.MessageZoom" @onchange="args => Settings.SetMessageZoomAsync(int.Parse((string)args.Value!, System.Globalization.CultureInfo.InvariantCulture))">
+            @foreach (var (percent, name) in Zooms)
+            {
+                <option value="@percent">@Text[name]</option>
+            }
+        </select></label>
+
     <h2>@Text["SettingsAccent"]</h2>
     <div class="cl-accents" role="radiogroup" aria-label="@Text["SettingsAccent"]">
         @foreach (var accent in Accents)

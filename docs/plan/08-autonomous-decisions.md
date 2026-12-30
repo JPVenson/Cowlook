@@ -184,6 +184,8 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 173 | WP-408 | Can files be put into an event? | Links can; files inside of an event are shown and saved only. Each of them would be sent to every phone with every change of the event | Files up to some size |
 | 174 | WP-408 | What does forwarding an event send? | A message with the event as a file, without people and personal marks | An invitation in the name of the organiser, as Outlook does; other programs refuse it or answer to the wrong person |
 | 175 | WP-411 | Who may publish a calendar, and how safe is that? | Whoever owns it, if the operator allows it; off as delivered. The address holds 256 random bits, only its hash finds the calendar, and 60 requests a minute from one place are the limit. Private events show only their time, people never | Take over the links of SOGo, which name the person and the calendar and cannot be changed |
+| 176 | WP-205 | May a PDF be opened in the browser? | Yes, in its own viewer and a new tab, after a look at the first bytes, and in the same sandbox as every file | Download only; or a viewer of cowlook's own, which has to be kept up to date against attacks |
+| 177 | WP-205 | What happens with a link that pretends to lead somewhere else? | A page asks first. Its address is sealed, so that nobody can use cowlook to make another link look harmless | Only the bar above the message |
 
 ## Where the build contradicts the decision log
 

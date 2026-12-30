@@ -579,7 +579,7 @@ One helper, `SafeFileResult` in `Cowlook.Server`, produces every response that c
 | File names | Control characters, bidirectional controls, path separators and leading dots removed; 255 bytes at most; `attachment` when nothing is left. |
 | Preview list | R1: PNG, JPEG, GIF, WebP through an `img` element of the shell; plain text up to 1 MiB, fetched and shown as text. After R1: `message/rfc822` through this pipeline, three levels deep; `text/calendar` and vCard through cowlook's own components. |
 | Never inline | HTML, XHTML, SVG, XML, scripts, office documents. |
-| PDF | Download only in R1. A viewer in a new tab under the file policy is unverified (SEC-6). |
+| PDF | **Today** shown in a new tab on request (`?pdf=true`), if the file begins with `%PDF-`; everything else is a download as before. The answer has the policy of every other file, sandbox included. The viewers of Chromium and Firefox work with it; Safari was not tried (SEC-6). |
 | Images | No server-side decoding and no thumbnails in R1; only header bytes are read (type, size in pixels). |
 | Direct opening | Every file address is a GET without side effects that needs the session; opened in a tab it downloads. |
 | Dangerous types | The pane warns before downloading executable and script types (should). cowlook does not scan; mailcow scanned at delivery and scans submissions. |

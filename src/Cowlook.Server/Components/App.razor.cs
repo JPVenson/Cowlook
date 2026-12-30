@@ -14,7 +14,7 @@ public sealed partial class App
     [CascadingParameter] private HttpContext Context { get; set; } = default!;
 
     /// <summary>The page if it is one that works without a session, otherwise null.</summary>
-    private Type? PublicPage => ResponseHeadersMiddleware.FindPage(Context) is { } page && (page == typeof(Login) || page == typeof(SignedOut)) ? page : null;
+    private Type? PublicPage => ResponseHeadersMiddleware.FindPage(Context) is { } page && (page == typeof(Login) || page == typeof(SignedOut) || page == typeof(Leave)) ? page : null;
 
     /// <summary>Null on the pages that nobody has signed in to see.</summary>
     private PageContext? Page => Context.Features.Get<PageContext>();

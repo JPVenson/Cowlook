@@ -47,6 +47,11 @@ public sealed class SessionService : ISessionService
             await _mail.SetConversationsAsync(_settings.Conversations);
 
             await _mail.OpenAsync(start.Folders);
+            if (_mail.Folder is { } first && _settings.ViewOf(first.Id) is var view && view != _mail.View)
+            {
+                await _mail.ShowAsync(view, first.Id);
+            }
+
             HasLoadError = _mail.HasReadError;
             IsReady = !HasLoadError && !_session.Lifetime.IsCancellationRequested;
         }

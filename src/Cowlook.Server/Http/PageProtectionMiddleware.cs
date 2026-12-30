@@ -22,7 +22,7 @@ internal sealed class PageProtectionMiddleware(RequestDelegate next, HostingOpti
         var headers = context.Response.Headers;
         headers["Cross-Origin-Opener-Policy"] = "same-origin";
         headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
-        if (page == typeof(Login) || page == typeof(SignedOut))
+        if (page == typeof(Login) || page == typeof(SignedOut) || page == typeof(Leave))
         {
             // The form post is checked against the origin, which the browser sends only under this policy.
             headers["Referrer-Policy"] = "same-origin";

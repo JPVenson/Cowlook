@@ -39,7 +39,7 @@ internal sealed class MessageListService(
         RequestMissing(scope, scoped, rows, isAtEnd: position + page.Length >= order.Rows.Count);
 
         var sort = query.Sort ?? new();
-        var groups = query.GroupBy == "date" && sort.By == "receivedAt"
+        var groups = query.GroupBy == "value" ? ValueGroups.Create(order.Rows, sort) : query.GroupBy == "date" && sort.By == "receivedAt"
             ? DateGroups.Create(order.Rows, sort.PinnedFirst, DateGroups.FindZone(query.Zone), Enum.Parse<DayOfWeek>(query.FirstDayOfWeek, ignoreCase: true), clock.GetUtcNow())
             : null;
         return new(order.State, order.Rows.Count, position, isAnchorFound, rows, groups, isComplete, order.WasBodySearched);

@@ -89,6 +89,18 @@ public sealed class ReadRenditionTests
     }
 
     [Fact]
+    public void A_suspicious_link_can_lead_to_a_question_first()
+    {
+        var body = Services.Get<IMessageRenderer>().RenderBody(new(Services.Html("<a href='https://evil.example/x?a=1&amp;b=2'>https://bank.example/</a><a href='https://example.org/'>plain</a>")),
+            Services.Blocked with { WarnedLink = (address, shown, reason) => $"https://mail.example/leave?{Uri.EscapeDataString($"{address}|{shown}|{reason}")}" });
+        var links = Frame.AssertHarmless(body.Html).QuerySelectorAll("a").ToArray();
+        Assert.Equal("https://evil.example/x?a=1&b=2|https://bank.example/|TextHostMismatch", Uri.UnescapeDataString(links[0].GetAttribute("href")!.Split('?', 2)[1]));
+        Assert.Equal(("https://evil.example/x?a=1&b=2", "_blank", "1"), (links[0].GetAttribute("title"), links[0].GetAttribute("target"), links[0].GetAttribute("data-cl-w")));
+        Assert.Equal("https://example.org/", links[1].GetAttribute("href"));
+        Assert.Equal("evil.example", Assert.Single(body.LinkWarnings).Host);
+    }
+
+    [Fact]
     public void A_link_inside_the_document_stays_in_the_frame()
     {
         var document = Read("<a href='#part'>x</a><a name=part>y</a>");

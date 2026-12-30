@@ -455,7 +455,7 @@ public sealed partial class MailPage : IAsyncDisposable
         }
     }
 
-    private Task SelectFolderAsync(Guid id) => LeaveListAsync(() => Mail.SelectFolderAsync(id));
+    private Task SelectFolderAsync(Guid id) => LeaveListAsync(() => Mail.ShowAsync(Settings.ViewOf(id), id));
 
     /// <summary>The own inbox counts as the open folder, so new mail leaves from there.</summary>
     private Task SelectAllInboxesAsync() => LeaveListAsync(() => Mail.ShowAsync(new(IsAllInboxes: true), Mail.Folders.FirstOrDefault(folder => folder.Role == "inbox")?.Id));

@@ -564,7 +564,7 @@ public sealed class MailService : IMailService
         try
         {
             var window = await _repository.QueryAsync(new(new(ShownFolders), View.ToFilter(), new(View.SortBy, View.IsDescending), HasConversations,
-                View.SortBy == "receivedAt" ? "date" : "none", _zone.Id, Position: position, Limit: PageSize), _session.Lifetime);
+                View.SortBy switch { "receivedAt" => "date", "subject" => "none", _ => "value" }, _zone.Id, Position: position, Limit: PageSize), _session.Lifetime);
             if (generation != _generation)
             {
                 return true;

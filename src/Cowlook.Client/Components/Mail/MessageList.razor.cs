@@ -117,11 +117,24 @@ public sealed partial class MessageList : IAsyncDisposable
 
     private IReadOnlyList<MenuItem> SortItems =>
     [
-        .. Sorts.Select(entry => new MenuItem($"mail.sort.{entry.By}", Text[entry.Key], () => Mail.ShowAsync(Mail.View with { SortBy = entry.By }), IsChecked: Mail.View.SortBy == entry.By)),
-        new("mail.sort.descending", Text["SortNewest"], () => Mail.ShowAsync(Mail.View with { IsDescending = true }), IsChecked: Mail.View.IsDescending, StartsGroup: true),
-        new("mail.sort.ascending", Text["SortOldest"], () => Mail.ShowAsync(Mail.View with { IsDescending = false }), IsChecked: !Mail.View.IsDescending),
+        .. Sorts.Select(entry => new MenuItem($"mail.sort.{entry.By}", Text[entry.Key], () => SortAsync(entry.By, isDescending: entry.By is not ("from" or "subject")), IsChecked: Mail.View.SortBy == entry.By)),
+        new("mail.sort.descending", Text["SortNewest"], () => SortAsync(Mail.View.SortBy, true), IsChecked: Mail.View.IsDescending, StartsGroup: true),
+        new("mail.sort.ascending", Text["SortOldest"], () => SortAsync(Mail.View.SortBy, false), IsChecked: !Mail.View.IsDescending),
         new("mail.conversations", Text["ShowConversations"], () => ToggleConversationsAsync(!Settings.Conversations), IsChecked: Settings.Conversations, StartsGroup: true)
     ];
+
+    /// <summary>
+    /// The folder keeps the order. What somebody searched for does not. Names begin with A, everything else with the newest, largest or most
+    /// important.
+    /// </summary>
+    private async Task SortAsync(string by, bool isDescending)
+    {
+        await Mail.ShowAsync(Mail.View with { SortBy = by, IsDescending = isDescending });
+        if (Mail is { Folder: { } folder, View: { IsSearch: false, IsAllInboxes: false } })
+        {
+            await Settings.SetFolderOrderAsync(folder.Id, by, isDescending);
+        }
+    }
 
     /// <summary>A draft that is in no folder.</summary>
     [Parameter] public EventCallback<Guid> DraftOpened { get; set; }

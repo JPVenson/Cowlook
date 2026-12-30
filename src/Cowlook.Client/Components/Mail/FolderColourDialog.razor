@@ -1,0 +1,11 @@
+<section class="cl-text-dialog" role="dialog" aria-modal="true" aria-label="@Title" tabindex="-1" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation @ref="host">
+    <h2>@Title</h2>
+    <div class="cl-folder-colours" role="radiogroup" aria-label="@Title">
+        <label title="@Text["FolderColour.none"]"><input type="radio" name="folder-colour" checked="@(Selected is null)" aria-label="@Text["FolderColour.none"]" @onchange="() => Chosen.InvokeAsync(null)" /><Icon Name="folder" /></label>
+        @foreach (var name in FolderColour.Names)
+        {
+            <label title="@Text[$"Calendar.Color.{name}"]" data-cl-swatch="@name"><input type="radio" name="folder-colour" value="@name" checked="@(Selected == name)" aria-label="@Text[$"Calendar.Color.{name}"]" @onchange="() => Chosen.InvokeAsync(name)" /><Icon Name="folder" /></label>
+        }
+    </div>
+    <footer><button type="button" data-cl-command="dialog.cancel" @onclick="Closed">@Text["Close"]</button></footer>
+</section>

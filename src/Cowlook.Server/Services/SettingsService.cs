@@ -49,10 +49,10 @@ internal sealed class SettingsService(
     private static SettingsDocument ToDocument(SettingsDto settings)
     {
         return new(SchemaVersion, EtagOf(settings), new ViewSettings(
-            new AppearanceSettings(Value(SettingsCatalog.Theme), Value(SettingsCatalog.Accent), bool.Parse(Value(SettingsCatalog.LightReadingPane))),
+            new AppearanceSettings(Value(SettingsCatalog.Theme), Value(SettingsCatalog.Accent), bool.Parse(Value(SettingsCatalog.LightReadingPane)), Number(SettingsCatalog.MessageZoom)),
             new GeneralSettings(Value(SettingsCatalog.Language), bool.Parse(Value(SettingsCatalog.DesktopNotifications)), Value(SettingsCatalog.TimeFormat),
                 Value(SettingsCatalog.DateFormat), Value(SettingsCatalog.TimeZone), bool.Parse(Value(SettingsCatalog.Shortcuts)), bool.Parse(Value(SettingsCatalog.MailNotices)),
-                bool.Parse(Value(SettingsCatalog.ReminderWindow))),
+                bool.Parse(Value(SettingsCatalog.ReminderWindow)), bool.Parse(Value(SettingsCatalog.NoticeSound))),
             new MailSettings(
                 new ListSettings(
                     Value(SettingsCatalog.Density),
@@ -70,7 +70,8 @@ internal sealed class SettingsService(
                     Value(SettingsCatalog.DefaultFormat),
                     bool.Parse(Value(SettingsCatalog.SignByDefault))),
                 new FolderSettings(Ids(SettingsCatalog.FavouriteFolders), Ids(SettingsCatalog.CollapsedFolders),
-                    JsonSerializer.Deserialize(Value(SettingsCatalog.SavedSearches), CowlookJsonContext.Default.SavedSearchArray)!),
+                    JsonSerializer.Deserialize(Value(SettingsCatalog.SavedSearches), CowlookJsonContext.Default.SavedSearchArray)!,
+                    JsonSerializer.Deserialize(Value(SettingsCatalog.FolderColours), CowlookJsonContext.Default.FolderColourArray)!),
                 new ReadingSettings(Value(SettingsCatalog.MarkAsRead), Value(SettingsCatalog.AfterRemoval), Value(SettingsCatalog.Receipts)),
                 new LayoutSettings(Number(SettingsCatalog.FolderWidth), Number(SettingsCatalog.ListWidth), Number(SettingsCatalog.ListHeight)),
                 JsonSerializer.Deserialize(Value(SettingsCatalog.QuickSteps), CowlookJsonContext.Default.QuickStepArray)!,
@@ -87,7 +88,8 @@ internal sealed class SettingsService(
             new ViewState(new CalendarViewState(
                 Value(SettingsCatalog.CalendarView), int.Parse(Value(SettingsCatalog.CalendarDayCount), CultureInfo.InvariantCulture),
                 bool.Parse(Value(SettingsCatalog.WebCalendarNoticeSeen)), bool.Parse(Value(SettingsCatalog.CalendarIsSplit))),
-                new MailViewState(bool.Parse(Value(SettingsCatalog.ShowsAgenda)), Ids(SettingsCatalog.MoveTargets)))),
+                new MailViewState(bool.Parse(Value(SettingsCatalog.ShowsAgenda)), Ids(SettingsCatalog.MoveTargets),
+                    JsonSerializer.Deserialize(Value(SettingsCatalog.FolderOrders), CowlookJsonContext.Default.FolderSortArray)!))),
             [.. settings.ExplicitValues.Keys.Order(StringComparer.Ordinal)]);
 
         Guid[] Ids(string key) => [.. Value(key).Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Guid.Parse)];

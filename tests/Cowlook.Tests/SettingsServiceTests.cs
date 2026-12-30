@@ -47,6 +47,23 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_folder_remembers_its_order_until_it_is_the_usual_one()
+    {
+        var (first, second) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        await SaveAsync(_settings.SetFolderOrderAsync(first, "from", false));
+        await SaveAsync(_settings.SetFolderOrderAsync(second, "size", true));
+        Assert.Equal((new ListView(SortBy: "from", IsDescending: false), new ListView(SortBy: "size"), new ListView()), (_settings.ViewOf(first), _settings.ViewOf(second), _settings.ViewOf(null)));
+        await SaveAsync(_settings.SetFolderOrderAsync(first, "receivedAt", true));
+        Assert.Equal(second, Assert.Single(_settings.FolderOrders).FolderId);
+
+        async Task SaveAsync(Task saving)
+        {
+            _repository.Answer();
+            await saving;
+        }
+    }
+
+    [Fact]
     public async Task What_was_read_before_a_change_does_not_hide_it()
     {
         var before = _repository.Stored with { Etag = "\"other\"" };
@@ -104,7 +121,8 @@ public sealed class SettingsServiceTests : IDisposable
             values = values with
             {
                 Appearance = appearance with { Theme = patch.Appearance?.Theme ?? appearance.Theme, Accent = patch.Appearance?.Accent ?? appearance.Accent },
-                Mail = values.Mail with { Actions = values.Mail.Actions with { Row = patch.Mail?.Actions?.Row ?? values.Mail.Actions.Row } }
+                Mail = values.Mail with { Actions = values.Mail.Actions with { Row = patch.Mail?.Actions?.Row ?? values.Mail.Actions.Row } },
+                ViewState = patch.ViewState?.Mail is { } state ? values.ViewState with { Mail = state } : values.ViewState
             };
             return Stored = Stored with { Etag = $"\"{++_version}\"", Values = values };
         }

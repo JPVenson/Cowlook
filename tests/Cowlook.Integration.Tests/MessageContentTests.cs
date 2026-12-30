@@ -85,6 +85,53 @@ public sealed class MessageContentTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_pdf_is_shown_only_if_it_is_one()
+    {
+        var letter = MailServer.Letter("Papers");
+        letter.Body = new Multipart("mixed")
+        {
+            new TextPart("plain") { Text = "Hello" }, Attachment("plan.pdf", "application/pdf", "%PDF-1.7 real"u8.ToArray()), Attachment("fake.pdf", "application/pdf", "<script>alert(1)</script>"u8.ToArray()),
+            Attachment("tool.exe", "application/pdf", "%PDF-1.7 program"u8.ToArray())
+        };
+        var user = await TestUser.SignInAsync(server, letter);
+        using var browser = user.OpenBrowser(server);
+        var id = await FindIdAsync(browser);
+        var files = (await browser.GetFromJsonAsync($"api/v1/messages/{id}/body", Contract.MessageBody, _token))!.Attachments;
+        Assert.Equal([("plan.pdf", true), ("fake.pdf", true), ("tool.exe", false)], files.Select(file => (file.Name, file.IsPdf)));
+        using var plain = user.OpenBrowser(server, withApiHeaders: false);
+        Assert.Equal(("application/pdf", "inline", true), await OpenAsync(files[0], "?pdf=true"));
+        Assert.Equal(("application/octet-stream", "attachment", true), await OpenAsync(files[1], "?pdf=true"));
+        Assert.Equal(("application/octet-stream", "attachment", true), await OpenAsync(files[0], ""));
+
+        async Task<(string?, string?, bool)> OpenAsync(AttachmentSummary file, string query)
+        {
+            using var response = await plain.GetAsync($"api/v1/messages/{id}/parts/{file.PartId}{query}", _token);
+            return (response.Content.Headers.ContentType?.MediaType, response.Content.Headers.ContentDisposition?.DispositionType, response.Headers.GetValues("Content-Security-Policy").Single().Contains("sandbox", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task A_link_that_pretends_leads_to_a_question()
+    {
+        var letter = MailServer.Letter("Bank");
+        letter.Body = new TextPart("html") { Text = "<a href=\"https://login.evil.example/confirm?a=1&amp;b=2\">https://www.bank.example/&lt;b&gt;</a>" };
+        var user = await TestUser.SignInAsync(server, letter);
+        using var browser = user.OpenBrowser(server);
+        var html = (await browser.GetFromJsonAsync($"api/v1/messages/{await FindIdAsync(browser)}/body", Contract.MessageBody, _token))!.Html;
+        var address = System.Text.RegularExpressions.Regex.Match(html, "href=\"(http://localhost:5000/leave[^\"]+)\"").Groups[1].Value;
+
+        // It works without a session as well, and only for links cowlook has sealed.
+        using var visitor = TestUser.OpenAnonymousBrowser(server);
+        using var page = await visitor.GetAsync(address, _token);
+        var text = await page.Content.ReadAsStringAsync(_token);
+        Assert.Contains("<strong>login.evil.example</strong>", text, StringComparison.Ordinal);
+        Assert.Contains("href=\"https://login.evil.example/confirm?a=1&amp;b=2\"", text, StringComparison.Ordinal);
+        Assert.Contains("https://www.bank.example/&lt;b&gt;", text, StringComparison.Ordinal);
+        Assert.StartsWith("default-src 'none'", page.Headers.GetValues("Content-Security-Policy").Single(), StringComparison.Ordinal);
+        Assert.DoesNotContain("evil", await visitor.GetStringAsync("leave?to=aHR0cHM6Ly9ldmlsLmV4YW1wbGU", _token), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_folder_leaves_as_one_archive_without_what_is_gone_by_then()
     {
         var letters = Enumerable.Range(1, 4).Select(number => MailServer.Letter(number < 3 ? "Same: subject" : $"Letter {number}")).ToArray();

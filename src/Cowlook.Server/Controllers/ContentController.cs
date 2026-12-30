@@ -19,11 +19,12 @@ public sealed class ContentController(
     private PrincipalScope Scope => SessionCookie.FindSession(HttpContext)!.Scope;
 
     /// <param name="inline">Show a picture instead of saving it.</param>
+    /// <param name="pdf">Show a PDF in the browser instead of saving it.</param>
     [HttpGet("messages/{messageId:guid}/parts/{partId}")]
-    public Task<IActionResult> GetPartAsync(Guid messageId, string partId, [FromQuery] bool inline, CancellationToken cancellationToken) => SendAsync(async () =>
+    public Task<IActionResult> GetPartAsync(Guid messageId, string partId, [FromQuery] bool inline, [FromQuery] bool pdf, CancellationToken cancellationToken) => SendAsync(async () =>
     {
         var file = await messages.OpenPartAsync(Scope, messageId, partId, cancellationToken);
-        return new SafeFileResult(file.Content, inline ? null : file.Name);
+        return new SafeFileResult(file.Content, inline ? null : file.Name, showsPdf: pdf);
     });
 
     /// <param name="inline">Show the source as text instead of saving it.</param>

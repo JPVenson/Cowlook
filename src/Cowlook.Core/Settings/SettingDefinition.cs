@@ -45,6 +45,12 @@ internal sealed record SettingDefinition(string Key, string Default, Func<JsonEl
     /// <summary>Colours for messages in the list. The first one that fits counts.</summary>
     public static SettingDefinition Highlights(string key, int maximum) => List(key, maximum, CowlookJsonContext.Default.MessageHighlightArray, highlight => highlight.Id, highlight => highlight.IsComplete);
 
+    /// <summary>Folders with a colour.</summary>
+    public static SettingDefinition Colours(string key, int maximum) => List(key, maximum, CowlookJsonContext.Default.FolderColourArray, entry => entry.FolderId, entry => FolderColour.Names.Contains(entry.Colour));
+
+    /// <summary>Folders with an order of their own.</summary>
+    public static SettingDefinition Orders(string key, int maximum) => List(key, maximum, CowlookJsonContext.Default.FolderSortArray, entry => entry.FolderId, entry => FolderSort.Orders.Contains(entry.By));
+
     /// <summary>Things with an id, in the order the person gave them.</summary>
     private static SettingDefinition List<T>(string key, int maximum, JsonTypeInfo<T[]> type, Func<T, Guid> idOf, Func<T, bool> isValid) => new(key, "[]", value =>
     {

@@ -181,6 +181,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddHostedService(provider => provider.GetRequiredService<OutboxWorker>());
         services.AddSingleton<RenderPool>();
         services.AddSingleton<RemoteImageAddress>();
+        services.AddSingleton<LeaveAddress>();
         services.AddSingleton(new RemoteImageClient(OwnHosts(options, backEnd), options.Content.AdditionalDeniedNetworks));
         services.AddSingleton(new KeyDirectoryClient(OwnHosts(options, backEnd), options.Content.AdditionalDeniedNetworks));
         services.AddScoped<IRemoteImageService, RemoteImageService>();

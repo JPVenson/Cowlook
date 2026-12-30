@@ -153,6 +153,7 @@ internal sealed class MailText(string language, string fallback, string timeForm
 
     public string GroupLabel(string key) => key.StartsWith("month:", StringComparison.Ordinal)
         ? DateTime.ParseExact(key["month:".Length..], "yyyy-MM", CultureInfo.InvariantCulture).ToString("MMMM yyyy", Culture)
+        : key.StartsWith("from:", StringComparison.Ordinal) ? key.Length > 5 ? key[5..] : this["UnknownSender"]
         : this[$"Group.{key}"];
 
     public string Size(long bytes) => bytes switch

@@ -21717,6 +21717,13 @@
                           "null",
                           "boolean"
                         ]
+                      },
+                      "messageZoom": {
+                        "type": [
+                          "null",
+                          "integer"
+                        ],
+                        "format": "int32"
                       }
                     }
                   },
@@ -21766,6 +21773,12 @@
                         ]
                       },
                       "reminderWindow": {
+                        "type": [
+                          "null",
+                          "boolean"
+                        ]
+                      },
+                      "noticeSound": {
                         "type": [
                           "null",
                           "boolean"
@@ -21963,6 +21976,28 @@
                                 "withSubfolders": {
                                   "type": "boolean",
                                   "default": false
+                                }
+                              }
+                            }
+                          },
+                          "colours": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "items": {
+                              "required": [
+                                "folderId",
+                                "colour"
+                              ],
+                              "type": "object",
+                              "properties": {
+                                "folderId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "colour": {
+                                  "type": "string"
                                 }
                               }
                             }
@@ -22227,6 +22262,32 @@
                             "items": {
                               "type": "string",
                               "format": "uuid"
+                            }
+                          },
+                          "orders": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "items": {
+                              "required": [
+                                "folderId",
+                                "by",
+                                "isDescending"
+                              ],
+                              "type": "object",
+                              "properties": {
+                                "folderId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "by": {
+                                  "type": "string"
+                                },
+                                "isDescending": {
+                                  "type": "boolean"
+                                }
+                              }
                             }
                           }
                         }
@@ -25231,6 +25292,11 @@
           "lightReadingPane": {
             "type": "boolean",
             "default": false
+          },
+          "messageZoom": {
+            "type": "integer",
+            "format": "int32",
+            "default": 100
           }
         }
       },
@@ -25331,6 +25397,10 @@
             "default": false
           },
           "isMessage": {
+            "type": "boolean",
+            "default": false
+          },
+          "isPdf": {
             "type": "boolean",
             "default": false
           }
@@ -28827,6 +28897,22 @@
           }
         }
       },
+      "FolderColour": {
+        "required": [
+          "folderId",
+          "colour"
+        ],
+        "type": "object",
+        "properties": {
+          "folderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "colour": {
+            "type": "string"
+          }
+        }
+      },
       "FolderCreateRequest": {
         "required": [
           "accountId",
@@ -28892,6 +28978,15 @@
             "items": {
               "$ref": "#/components/schemas/SavedSearch"
             }
+          },
+          "colours": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FolderColour"
+            }
           }
         }
       },
@@ -28955,6 +29050,26 @@
             ],
             "type": "string",
             "default": "folder"
+          }
+        }
+      },
+      "FolderSort": {
+        "required": [
+          "folderId",
+          "by",
+          "isDescending"
+        ],
+        "type": "object",
+        "properties": {
+          "folderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "by": {
+            "type": "string"
+          },
+          "isDescending": {
+            "type": "boolean"
           }
         }
       },
@@ -29166,6 +29281,10 @@
           "reminderWindow": {
             "type": "boolean",
             "default": true
+          },
+          "noticeSound": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -30117,6 +30236,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "orders": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FolderSort"
+            }
           }
         }
       },
@@ -30727,7 +30855,8 @@
           "groupBy": {
             "enum": [
               "none",
-              "date"
+              "date",
+              "value"
             ],
             "type": "string",
             "default": "none"

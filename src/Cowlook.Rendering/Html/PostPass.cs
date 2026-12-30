@@ -213,6 +213,10 @@ internal sealed class PostPass
         {
             _warnings.Add(new(_warnings.Count + 1, reason, UrlPolicy.Host(target)));
             element.SetAttribute("data-cl-w", _warnings.Count.ToString(CultureInfo.InvariantCulture));
+            if (_request.WarnedLink is { } ask)
+            {
+                element.SetAttribute("href", ask(address, element.TextContent, reason));
+            }
         }
     }
 

@@ -10,6 +10,7 @@ namespace Cowlook.Client.Components.Mail;
 /// <summary>Tells about mail that has just come into the inbox, wherever somebody is in cowlook (specs/ui-02, section 10.1).</summary>
 public sealed partial class MailNotices : IAsyncDisposable
 {
+    public const string ScriptPath = "./Components/Mail/MailNotices.razor.js";
     private const int Most = 3;
     private const int Seconds = 10;
 
@@ -20,6 +21,7 @@ public sealed partial class MailNotices : IAsyncDisposable
     private ScriptModule? module;
 
     [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private ILiveService Live { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
@@ -64,7 +66,7 @@ public sealed partial class MailNotices : IAsyncDisposable
         if (firstRender)
         {
             reference = DotNetObjectReference.Create(this);
-            module = new(Script, "./Components/Mail/MailNotices.razor.js");
+            module = new(Script, ScriptPath);
             await module.RunAsync("countSeconds", area, reference);
         }
     }
@@ -72,7 +74,12 @@ public sealed partial class MailNotices : IAsyncDisposable
     private void Show(IReadOnlyList<Guid> ids) => _ = InvokeAsync(async () =>
     {
         var arrived = (await Mail.FindMessagesAsync(ids)).Where(message => message.IsUnread && IsInInbox(message)).OrderBy(message => message.ReceivedAt).ToList();
-        if (arrived.Count == 0 || await IsInSightAsync(arrived[0]))
+        if (arrived.Count > 0 && Settings.NoticeSound)
+        {
+            await module!.RunAsync("play");
+        }
+
+        if (arrived.Count == 0 || !Settings.MailNotices || await IsInSightAsync(arrived[0]))
         {
             return;
         }
@@ -110,7 +117,7 @@ public sealed partial class MailNotices : IAsyncDisposable
         {
             Reading.Close();
             Navigation.NavigateTo("mail");
-            await Mail.SelectFolderAsync(inbox.Id);
+            await Mail.ShowAsync(Settings.ViewOf(inbox.Id), inbox.Id);
         }
     }
 

@@ -24,6 +24,9 @@ public sealed record RenderOptions
     /// </summary>
     public Func<string, string>? MailLink { get; init; }
 
+    /// <summary>Where a link leads that does not lead where it seems to: gets its address, the text it has, and what is wrong with it. Null leaves it alone.</summary>
+    public Func<string, string, LinkWarningReason, string>? WarnedLink { get; init; }
+
     /// <summary>Shows the text of the message, for users and operators who prefer it.</summary>
     public bool TextOnly { get; init; }
 

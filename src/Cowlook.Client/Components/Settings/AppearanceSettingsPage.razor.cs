@@ -6,6 +6,8 @@ namespace Cowlook.Client.Components.Settings;
 
 public sealed partial class AppearanceSettingsPage
 {
+    private static readonly (int Percent, string Name)[] Zooms = [(100, "MessageZoom.100"), (115, "MessageZoom.115"), (130, "MessageZoom.130"), (150, "MessageZoom.150")];
+
     private static readonly string[] Accents = ["blue", "teal", "green", "purple", "red", "orange", "graphite"];
 
     [Inject] private ISettingsService Settings { get; set; } = default!;

@@ -5,6 +5,7 @@
         <label><input type="checkbox" checked="@Settings.MailNotices" data-cl-command="settings.mailNotices" @onchange="args => Settings.SetGeneralAsync(new(MailNotices: args.Value is true))" /><span>@Text["MailNotices"]</span></label>
         <label><input type="checkbox" checked="@Settings.ReminderWindow" data-cl-command="settings.reminderWindow" @onchange="args => Settings.SetGeneralAsync(new(ReminderWindow: args.Value is true))" /><span>@Text["ReminderWindow"]</span></label>
         <label><input type="checkbox" checked="@Settings.DesktopNotifications" data-cl-command="settings.desktopNotifications" @onchange="ToggleAsync" /><span>@Text["DesktopNotifications"]</span></label>
+        <label><input type="checkbox" checked="@Settings.NoticeSound" data-cl-command="settings.noticeSound" @onchange="ToggleSoundAsync" /><span>@Text["NoticeSound"]</span></label>
     </div>
     @if (isRefused)
     {

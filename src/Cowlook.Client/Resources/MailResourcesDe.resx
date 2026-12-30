@@ -372,4 +372,22 @@
   <data name="Import.mail.stopped" xml:space="preserve"><value>Der Import wurde unterbrochen. Starten Sie ihn noch einmal, um fortzufahren. Keine Nachricht wird doppelt angelegt.</value></data>
   <data name="Import.mail.tooMuch" xml:space="preserve"><value>Die Datei ist zu groß. Sie darf 50 MB haben.</value></data>
   <data name="EditAsNew" xml:space="preserve"><value>Als neu bearbeiten</value></data>
+  <data name="FolderColour.menu" xml:space="preserve"><value>Farbe</value></data>
+  <data name="FolderColour.title" xml:space="preserve"><value>Farbe von „{0}“</value></data>
+  <data name="FolderColour.none" xml:space="preserve"><value>Keine Farbe</value></data>
+  <data name="SaveFile" xml:space="preserve"><value>Speichern</value></data>
+  <data name="NoticeSound" xml:space="preserve"><value>Bei neuer Mail und Erinnerungen einen Ton abspielen</value></data>
+  <data name="MessageZoom" xml:space="preserve"><value>Schriftgröße in Nachrichten</value></data>
+  <data name="MessageZoom.100" xml:space="preserve"><value>Normal</value></data>
+  <data name="MessageZoom.115" xml:space="preserve"><value>Größer</value></data>
+  <data name="MessageZoom.130" xml:space="preserve"><value>Groß</value></data>
+  <data name="MessageZoom.150" xml:space="preserve"><value>Sehr groß</value></data>
+  <data name="Group.size:huge" xml:space="preserve"><value>Sehr groß (über 5 MB)</value></data>
+  <data name="Group.size:large" xml:space="preserve"><value>Groß (1 bis 5 MB)</value></data>
+  <data name="Group.size:medium" xml:space="preserve"><value>Mittel (100 KB bis 1 MB)</value></data>
+  <data name="Group.size:small" xml:space="preserve"><value>Klein (25 bis 100 KB)</value></data>
+  <data name="Group.size:tiny" xml:space="preserve"><value>Winzig (unter 25 KB)</value></data>
+  <data name="Group.importance:high" xml:space="preserve"><value>Hohe Wichtigkeit</value></data>
+  <data name="Group.importance:normal" xml:space="preserve"><value>Normale Wichtigkeit</value></data>
+  <data name="Group.importance:low" xml:space="preserve"><value>Niedrige Wichtigkeit</value></data>
 </root>

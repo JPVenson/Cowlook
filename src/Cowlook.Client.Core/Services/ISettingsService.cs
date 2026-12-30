@@ -104,6 +104,23 @@ public interface ISettingsService
 
     Task SetThemeAsync(string value);
     Task SetAccentAsync(string value);
+    /// <summary>Size of the text of messages in percent.</summary>
+    int MessageZoom { get; }
+
+    /// <summary>Whether new mail and reminders can be heard.</summary>
+    bool NoticeSound { get; }
+    IReadOnlyList<FolderColour> FolderColours { get; }
+    IReadOnlyList<FolderSort> FolderOrders { get; }
+    Task SetMessageZoomAsync(int value);
+
+    /// <param name="colour">Null takes it away.</param>
+    Task SetFolderColourAsync(Guid folderId, string? colour);
+
+    /// <summary>Remembers the order somebody has chosen for a folder.</summary>
+    Task SetFolderOrderAsync(Guid folderId, string by, bool isDescending);
+
+    /// <summary>A folder as it is shown when somebody opens it, in the order they have chosen for it.</summary>
+    ListView ViewOf(Guid? folderId);
     Task SetLightReadingPaneAsync(bool value);
     Task SetTimeFormatAsync(string value);
     Task SetGeneralAsync(GeneralSettingsPatch value);

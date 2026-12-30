@@ -29,6 +29,7 @@ internal sealed class MessageRenderer(BodyRenderer renderer) : IMessageRenderer
             InlineImageUrl = options.InlineImageUrl,
             RemoteImageUrl = options.RemoteImageUrl,
             MailLink = options.MailLink,
+            WarnedLink = options.WarnedLink,
             WithoutLinks = options.WithoutLinks,
             ImageSource = HostAddress.CheckSource(options.ImageSource)
         };

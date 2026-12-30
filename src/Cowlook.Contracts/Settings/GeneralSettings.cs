@@ -6,6 +6,7 @@ namespace Cowlook.Contracts;
 /// <param name="Shortcuts">Whether single keys are commands. Some programs that help people write or speak press keys by themselves.</param>
 /// <param name="MailNotices">Whether new mail is announced inside of the window.</param>
 /// <param name="ReminderWindow">Whether reminders open a window.</param>
+/// <param name="NoticeSound">Whether new mail and reminders can be heard.</param>
 public sealed record GeneralSettings(
     string Language, bool DesktopNotifications = false, string TimeFormat = "auto", string DateFormat = "auto", string TimeZone = "auto", bool Shortcuts = true, bool MailNotices = true,
-    bool ReminderWindow = true);
+    bool ReminderWindow = true, bool NoticeSound = false);

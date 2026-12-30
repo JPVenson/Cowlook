@@ -1363,6 +1363,47 @@ async function checkSplitView(page, screenshot) {
     await command(page, "module.mail").click();
 }
 
+// How a folder looks, in which order it stands, how large messages are, and what stands between a message and a link that pretends.
+async function checkFolderLook(page, engine, screenshot) {
+    const archive = page.locator(".cl-folder", {has: page.locator('[data-cl-role="archive"]')}).first();
+    await archive.hover();
+    await archive.locator('[data-cl-command="folder.menu"]').click();
+    await command(page, "folder.colour").click();
+    await page.locator('.cl-folder-colours label[data-cl-swatch="purple"]').click();
+    await archive.locator('.cl-folder-icon[data-cl-swatch="purple"]').waitFor();
+
+    await command(page, "mail.sort").click();
+    await command(page, "mail.sort.from").click();
+    await page.locator(".cl-date-group").first().getByText("Ben Carter").waitFor();
+    await screenshot("groups-by-sender");
+    await page.locator('[data-cl-role="archive"]').first().click();
+    await row(page, "Minutes of the December meeting").waitFor();
+    await page.reload();
+    await page.locator(".cl-date-group").first().getByText("Ben Carter").waitFor();
+    await command(page, "mail.sort").click();
+    await command(page, "mail.sort.receivedAt").click();
+
+    await row(page, "Your account needs attention").click();
+    const frame = page.locator('.cl-card:not(.cl-collapsed) iframe[style*="block-size"]').last();
+    await frame.waitFor();
+    const read = () => frame.evaluate(frame => [frame.contentDocument.querySelector("a").href, frame.contentDocument.querySelector("a").title, frame.contentDocument.documentElement.style.zoom]);
+    const [address, title] = await read();
+    assert.equal(title, "https://login.evil.example/confirm");
+    await call(page, "PATCH", "settings", {appearance: {messageZoom: 130}});
+    for (let attempt = 0; attempt < 50 && (await read())[2] === ""; attempt++) await page.waitForTimeout(100);
+    assert.match((await read())[2], /^1(30%|\.3)$/);
+    await screenshot("message-zoom");
+    const [leaving] = await Promise.all([page.waitForEvent("popup"), page.evaluate(address => { window.open(address); }, address)]);
+    await leaving.getByText("login.evil.example", {exact: true}).waitFor();
+    assert.equal(await leaving.getByRole("link", {name: "Open the link anyway"}).getAttribute("href"), "https://login.evil.example/confirm");
+    await leaving.screenshot({path: `out/${engine}-leave.png`});
+    await checkAccessibility(leaving, "leave");
+    await leaving.close();
+    await call(page, "PATCH", "settings", {appearance: null, mail: {folders: {colours: null}}, viewState: null});
+    await page.reload();
+    await row(page, "Harbour project").waitFor();
+}
+
 // People out of the address books, messages as files, and another address for the answers.
 async function checkComposing(page, engine, screenshot) {
     const name = `Pick ${engine} ${Date.now()}`;
@@ -2577,7 +2618,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

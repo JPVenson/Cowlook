@@ -52,6 +52,10 @@ public static class SettingsCatalog
     public const string ShowWeekNumbers = "calendar.showWeekNumbers";
     public const string MeetingUrl = "calendar.meetingUrl";
     public const string ShowsAgenda = "viewState.mail.showsAgenda";
+    public const string FolderOrders = "viewState.mail.orders";
+    public const string FolderColours = "mail.folders.colours";
+    public const string MessageZoom = "appearance.messageZoom";
+    public const string NoticeSound = "general.noticeSound";
     public const string MoveTargets = "viewState.mail.moveTargets";
     public const string CalendarView = "viewState.calendar.view";
     public const string WebCalendarNoticeSeen = "viewState.calendar.webCalendarNoticeSeen";
@@ -108,6 +112,10 @@ public static class SettingsCatalog
         SettingDefinition.WebAddress(MeetingUrl),
         SettingDefinition.Boolean(ShowsAgenda, fallback: false),
         SettingDefinition.Ids(MoveTargets, maximum: 5),
+        SettingDefinition.Orders(FolderOrders, FolderSort.MaxCount),
+        SettingDefinition.Colours(FolderColours, maximum: 200),
+        SettingDefinition.Number(MessageZoom, 100, 115, 130, 150),
+        SettingDefinition.Boolean(NoticeSound, fallback: false),
         SettingDefinition.Choice(CalendarView, "week", "day", "workWeek", "month", "agenda"),
         SettingDefinition.Boolean(WebCalendarNoticeSeen, fallback: false),
         SettingDefinition.Integer(CalendarDayCount, fallback: 1, minimum: 1, maximum: 7),

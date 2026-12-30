@@ -30,6 +30,18 @@ public sealed class MailRulesTests
         Assert.Equal([new("pinned", 0, 1), new("today", 1, 2), new("yesterday", 3, 1), new MessageGroup("lastMonth", 4, 1)], groups);
     }
 
+    [Fact]
+    public void Other_orders_have_groups_of_their_own()
+    {
+        MessagePlaceDto[] senders = [Place("2026-12-27T08:00:00Z", isPinned: true) with { SortText = "Zoe" }, Place("2026-12-27T08:00:00Z") with { SortText = "Ann" }, Place("2026-12-26T08:00:00Z") with { SortText = "ANN " }, Place("2026-12-27T08:00:00Z") with { SortText = "" }];
+        Assert.Equal([new("pinned", 0, 1), new("from:Ann", 1, 2), new MessageGroup("from:", 3, 1)], ValueGroups.Create(senders, new("from"))!);
+        MessagePlaceDto[] sizes = [.. new[] { 9_000_000L, 2_000_000, 150_000, 30_000, 900, 100 }.Select(size => Place("2026-12-27T08:00:00Z") with { SortNumber = size })];
+        Assert.Equal([new("size:huge", 0, 1), new("size:large", 1, 1), new("size:medium", 2, 1), new("size:small", 3, 1), new MessageGroup("size:tiny", 4, 2)], ValueGroups.Create(sizes, new("size"))!);
+        Assert.Equal(["importance:high", "importance:normal", "importance:low"], ValueGroups.Create([.. new[] { 1L, 0, -1 }.Select(level => Place("2026-12-27T08:00:00Z") with { SortNumber = level })], new("importance"))!.Select(group => group.Key));
+        Assert.Null(ValueGroups.Create(senders, new("subject")));
+        Assert.Null(ValueGroups.Create([.. Enumerable.Range(0, 1500).Select(number => Place("2026-12-27T08:00:00Z") with { SortText = $"{number}" })], new("from")));
+    }
+
     [Theory]
     [InlineData("Budget", "BUDGET"), InlineData("Re: AW: Fwd:  Budget", "BUDGET"), InlineData("[list] Re: Budget", "BUDGET"), InlineData("RE[2]: Budget", "BUDGET")]
     [InlineData("Regarding: Budget", "REGARDING: BUDGET"), InlineData("Re:", ""), InlineData(null, "")]

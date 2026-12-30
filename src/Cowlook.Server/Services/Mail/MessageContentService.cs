@@ -15,7 +15,7 @@ namespace Cowlook.Server.Services.Mail;
 
 internal sealed class MessageContentService(
     IMessageRepository messages, ITrustedSenderRepository trusted, IMessageListService lists, IMailboxEngine engine, MessageCache cache, RenderPool renderer,
-    IMessageReader reader, RemoteImageAddress remoteImages, IFolderRepository folders,
+    IMessageReader reader, RemoteImageAddress remoteImages, LeaveAddress leaving, IFolderRepository folders,
     HostingOptions hosting, ContentOptions content, ComposeFiles files,
     IAccountRepository accounts, MailServers servers, RemoteImageClient outbound, ReceiptFinder receipts, MessageOpener opener, MessageKeys brought) : IMessageContentService
 {
@@ -97,6 +97,7 @@ internal sealed class MessageContentService(
             InlineImageUrl = image => $"{images}parts/{id}/{Uri.EscapeDataString(within + image.PartId)}",
             RemoteImageUrl = isShown ? reference => $"{images}remote/{remoteImages.Protect(scope, reference.Target)}" : null,
             MailLink = link => $"{hosting.PublicUrl}mail/compose/new?link={Uri.EscapeDataString(link)}",
+            WarnedLink = (address, shown, reason) => $"{hosting.PublicUrl}{leaving.Create(new(address, shown, ToName(reason)))}",
             TextOnly = asText || content.TextOnly
         }, cancellationToken);
     }
@@ -112,7 +113,10 @@ internal sealed class MessageContentService(
 
     private static IReadOnlyList<AttachmentSummary> ListAttachments(RenderedMessage rendered, string within) =>
         [.. rendered.Content.Attachments.Select(attachment => new AttachmentSummary(within + attachment.PartId, attachment.Name, attachment.MediaType, attachment.Size,
-            attachment.IsInline, attachment.MediaType is "image/png" or "image/jpeg" or "image/gif" or "image/webp", PlainText.IsText(attachment.MediaType, attachment.Name), IsMessage(attachment)))];
+            attachment.IsInline, attachment.MediaType is "image/png" or "image/jpeg" or "image/gif" or "image/webp", PlainText.IsText(attachment.MediaType, attachment.Name), IsMessage(attachment), IsPdf(attachment)))];
+
+    /// <summary>By its name. A program that calls itself a PDF is none, and what is in the file is looked at when somebody opens it.</summary>
+    private static bool IsPdf(MessageAttachment attachment) => attachment.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Some programs attach a saved message like any other file.</summary>
     private static bool IsMessage(MessageAttachment attachment) => attachment.IsMessage || attachment.Name.EndsWith(".eml", StringComparison.OrdinalIgnoreCase);

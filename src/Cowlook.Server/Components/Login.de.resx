@@ -26,4 +26,15 @@
   <data name="DevelopmentDescription" xml:space="preserve"><value>Das ist der Mailserver der Entwicklungsumgebung. Melden Sie sich mit Adresse und Passwort an.</value></data>
   <data name="Address" xml:space="preserve"><value>E-Mail-Adresse</value></data>
   <data name="Password" xml:space="preserve"><value>Passwort</value></data>
+  <data name="LeaveTitle" xml:space="preserve"><value>Sehen Sie genau hin, bevor Sie weitergehen</value></data>
+  <data name="Leave.textHostMismatch" xml:space="preserve"><value>Die Nachricht zeigt die Adresse einer Website, aber der Link führt zu einer anderen.</value></data>
+  <data name="Leave.confusableHost" xml:space="preserve"><value>Die Adresse enthält Buchstaben eines anderen Alphabets, die unseren ähneln. So wird eine Website nachgeahmt, die Sie kennen.</value></data>
+  <data name="Leave.ipHost" xml:space="preserve"><value>Der Link führt zu einer Nummer statt zu einem Namen. Das macht keine Bank und kein Geschäft.</value></data>
+  <data name="Leave.userInfo" xml:space="preserve"><value>Die Adresse beginnt mit einem Namen, der nichts damit zu tun hat, wohin sie führt.</value></data>
+  <data name="LeaveShown" xml:space="preserve"><value>Die Nachricht zeigt</value></data>
+  <data name="LeaveTarget" xml:space="preserve"><value>Der Link führt zu</value></data>
+  <data name="LeaveAdvice" xml:space="preserve"><value>Wenn Sie das nicht erwartet haben, schließen Sie diese Seite. Geben Sie dort niemals ein Passwort ein.</value></data>
+  <data name="LeaveAnyway" xml:space="preserve"><value>Den Link trotzdem öffnen</value></data>
+  <data name="LeaveUnknownTitle" xml:space="preserve"><value>Dieser Link kann nicht geöffnet werden</value></data>
+  <data name="LeaveUnknown" xml:space="preserve"><value>Öffnen Sie die Nachricht noch einmal und klicken Sie dort auf den Link.</value></data>
 </root>
