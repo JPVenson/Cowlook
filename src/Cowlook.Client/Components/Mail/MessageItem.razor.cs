@@ -55,6 +55,9 @@ public sealed partial class MessageItem
     private bool IsFlagged => Row.Thread?.IsFlagged ?? Message.IsFlagged;
     private bool IsPinned => Row.Thread?.IsPinned ?? Message.IsPinned;
     private bool HasAttachments => Row.Thread?.HasAttachments ?? Message.HasAttachments;
+
+    /// <summary>With much room the first ones, and otherwise those the search has found.</summary>
+    private IEnumerable<string> Files => (Message.Files ?? []).Where(file => Settings.Density == "roomy" || Words.Any(word => file.Contains(word, StringComparison.CurrentCultureIgnoreCase))).Take(2);
     private bool HasInvitation => Row.Thread?.HasInvitation ?? Message.HasInvitation;
     private string Subject => Reading.SubjectOf(Message) ?? Text["NoSubject"];
     private string Address => (ShowsRecipients ? Message.To is [var first, ..] ? first : null : Message.From)?.Address ?? "";

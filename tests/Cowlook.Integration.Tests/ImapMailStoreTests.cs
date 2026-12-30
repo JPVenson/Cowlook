@@ -243,6 +243,8 @@ public sealed class ImapMailStoreTests(CowlookServer server)
         Assert.Equal((true, null, 1, "First line second line"), (first.HasAttachments, first.InvitationMethod, first.Importance, first.Preview));
         Assert.Equal(new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero), first.ReceivedAt);
         Assert.False(first.Marks.IsSeen);
+        Assert.Equal(["Plan.pdf"], first.Files);
+        Assert.Empty(messages[1].Files!);
         Assert.False(messages[1].HasAttachments);
         Assert.Equal((false, "REQUEST"), (messages[2].HasAttachments, messages[2].InvitationMethod));
 

@@ -415,4 +415,5 @@
   <data name="ReadAloud.stop" xml:space="preserve"><value>Beenden</value></data>
   <data name="FollowUp" xml:space="preserve"><value>Nachverfolgen</value></data>
   <data name="FollowUp.when" xml:space="preserve"><value>Wann möchten Sie auf diese Nachricht zurückkommen?</value></data>
+  <data name="SearchFile" xml:space="preserve"><value>Name einer Datei</value></data>
 </root>

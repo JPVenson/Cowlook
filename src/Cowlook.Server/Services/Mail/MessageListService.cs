@@ -237,7 +237,7 @@ internal sealed class MessageListService(
 
     private static MessageFilterDto ToFilter(MessageFilter? filter) => filter is null ? new() : new(
         SearchText.ToWords(filter.Text), filter.From, filter.To, filter.Subject, filter.IsUnread, filter.IsFlagged, filter.IsPinned, filter.HasAttachments,
-        filter.IsToMe, filter.HasInvitation, filter.IsImportant, filter.Category?.ToLowerInvariant(), filter.After?.ToUniversalTime(), filter.Before?.ToUniversalTime(), filter.MinSize);
+        filter.IsToMe, filter.HasInvitation, filter.IsImportant, filter.Category?.ToLowerInvariant(), filter.After?.ToUniversalTime(), filter.Before?.ToUniversalTime(), filter.MinSize, FileName: filter.FileName);
 
     private static MessageSortKey ToKey(string by) => by switch
     {

@@ -12,7 +12,8 @@ internal static class MessageMapping
         message.Subject, message.From?.ToAddress(), message.To.ToAddresses(), message.ToCount, message.ReceivedAt, message.SentAt, message.Size,
         message.Preview, IsUnread: !message.IsSeen, message.IsFlagged, message.IsPinned, message.IsAnswered, message.IsForwarded, message.IsDraft,
         ToImportance(message.Importance), message.HasAttachments, message.InvitationMethod is not null,
-        [.. message.Keywords.Where(keyword => !keyword.StartsWith('$') || keyword.StartsWith("$label", StringComparison.Ordinal))]);
+        [.. message.Keywords.Where(keyword => !keyword.StartsWith('$') || keyword.StartsWith("$label", StringComparison.Ordinal))],
+        message.Files is { Count: > 0 } files ? files : null);
 
     public static MailAddress ToAddress(this RemoteAddress address) => new(address.Name, address.Address);
 

@@ -22,7 +22,7 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Get the answers elsewhere.** **More actions > Send answers to another address** is for this message only.
 - **Send something once more.** **Edit as new** in the menu of a message opens it as a new one, with its recipients, text and files.
 - **Write beside your mail.** The button with the arrow, next to the cross of a message you are writing, moves it into a window of its own. It closes when you send, and you can undo it in the main window.
-- **Find something.** Type in the search field at the top. You can narrow it: `from:ann`, `subject:invoice`, `after:7d` for the last seven days, `before:2026-12-01`, `has:attachment`. Below the field you choose where to look: everywhere, in this folder, or in its subfolders too.
+- **Find something.** Type in the search field at the top. You can narrow it: `from:ann`, `subject:invoice`, `file:plan.pdf`, `after:7d` for the last seven days, `before:2026-12-01`, `has:attachment`. The name of an attached file is found without that, too. Below the field you choose where to look: everywhere, in this folder, or in its subfolders too.
 - **See all inboxes at once.** With several mailboxes, **All inboxes** at the top of the folders shows them in one list.
 - **See how full it is.** Below your folders stands how much of your mailbox is used. A click shows what takes the room.
 - **Take a folder with you.** **Export all messages** in the menu of a folder saves it as one file, for example for an archive on your computer. **Import messages** brings such a file, single `.eml` files or an `.mbox` file of another program into a folder; dropping them on the page does the same.

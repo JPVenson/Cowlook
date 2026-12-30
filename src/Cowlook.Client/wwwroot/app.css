@@ -695,6 +695,9 @@ body { margin: 0; }
 .cl-search-scope label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .cl-search-scope input { accent-color: var(--cl-accent); }
 .cl-search-scope span { color: var(--cl-muted); }
+.cl-files-mark { display: inline-flex; }
+.cl-file-chip { display: inline-flex; align-items: center; gap: 3px; max-inline-size: 180px; padding: 0 7px; margin-inline-end: 4px; overflow: hidden; vertical-align: bottom; font-size: 11.500px; line-height: 17px; white-space: nowrap; border: 1px solid var(--cl-stroke); border-radius: 4px; background: var(--cl-surface); }
+.cl-file-chip .cl-icon { flex: none; inline-size: 11px; block-size: 11px; }
 .cl-place { padding: 0 6px; margin-inline-end: 4px; font-size: 11.500px; border-radius: 3px; background: var(--cl-hover); }
 .cl-favourites-title { margin-block: 0 8px; }
 .cl-folders .cl-favourites-title ~ .cl-folders-title, .cl-folders .cl-folder + .cl-favourites-title { margin-block-start: 18px; }

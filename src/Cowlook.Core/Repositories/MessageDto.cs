@@ -29,4 +29,5 @@ public sealed record MessageDto(
     int Importance,
     bool HasAttachments,
     string? InvitationMethod,
-    IReadOnlyList<string> Keywords);
+    IReadOnlyList<string> Keywords,
+    IReadOnlyList<string>? Files = null);

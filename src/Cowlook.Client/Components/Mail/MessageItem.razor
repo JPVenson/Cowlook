@@ -17,7 +17,7 @@
         }
         @if (HasAttachments)
         {
-            <span class="cl-sr-only">@Text["HasAttachments"]</span><Icon Name="attachment" />
+            <span class="cl-sr-only">@Text["HasAttachments"]</span><span class="cl-files-mark" title="@(Message.Files is { } names ? string.Join('\n', names) : null)"><Icon Name="attachment" /></span>
         }
         @if (Message.IsAnswered || Message.IsForwarded)
         {
@@ -55,6 +55,10 @@
             @if (Place is not null)
             {
                 <span class="cl-place">@Place</span>
+            }
+            @foreach (var file in Files)
+            {
+                <span class="cl-file-chip"><Icon Name="attachment" /><HitText Line="@file" Words="Words" /></span>
             }
             <HitText Line="@(Message.Preview ?? "")" Words="Words" />
         </span>

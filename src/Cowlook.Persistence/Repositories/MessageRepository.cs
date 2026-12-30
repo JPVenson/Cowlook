@@ -247,6 +247,7 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
 
         rows = filter.From is { } from ? rows.Where(row => EF.Functions.ILike((row.FromName ?? "") + " " + (row.FromAddress ?? ""), $"%{Escape(from)}%", "\\")) : rows;
         rows = filter.Subject is { } subject ? rows.Where(row => EF.Functions.ILike(row.Subject ?? "", $"%{Escape(subject)}%", "\\")) : rows;
+        rows = filter.FileName is { } fileName ? rows.Where(row => row.Files.Any(file => EF.Functions.ILike(file, $"%{Escape(fileName)}%", "\\"))) : rows;
         rows = filter.To is { } to ? rows.Where(row => EF.Functions.ILike((string)(object)row.ToSummary, $"%{Escape(to)}%", "\\")) : rows;
         rows = filter.IsUnread is { } isUnread ? rows.Where(row => row.IsSeen != isUnread) : rows;
         rows = filter.IsFlagged is { } isFlagged ? rows.Where(row => row.IsFlagged == isFlagged) : rows;
@@ -288,6 +289,7 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
             SentAt = message.SentAt,
             Size = message.Size,
             HasAttachments = message.HasAttachments,
+            Files = [.. message.Files ?? []],
             IsToMe = recipients.Any(recipient => recipient.Address.Equals(ownAddress, StringComparison.OrdinalIgnoreCase)),
             InvitationMethod = message.InvitationMethod,
             IsNewsletter = message.IsNewsletter,
@@ -312,7 +314,7 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
                 SenderAddress = message.Sender?.Address,
                 DraftKey = message.DraftKey,
                 SearchText = SearchText.Fold(string.Join('\n', new[] { message.Subject, message.From?.Name, message.From?.Address, message.Preview }
-                    .Concat(recipients.SelectMany(recipient => new[] { recipient.Name, recipient.Address })).OfType<string>()))
+                    .Concat(recipients.SelectMany(recipient => new[] { recipient.Name, recipient.Address })).Concat(message.Files ?? []).OfType<string>()))
             }
         };
         Set(row, message.Marks);
@@ -326,7 +328,7 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
     private static MessageDto ToDto(MessageEntity row) => new(new(row.Id), new(row.AccountId), new(row.FolderId), new(row.ThreadId), row.Uid, row.Subject,
         row.FromAddress is null ? null : new(row.FromName, row.FromAddress), ToAddresses(row.ToSummary), row.ToCount, row.ReceivedAt, row.SentAt,
         row.Size, row.Preview, row.IsSeen, row.IsFlagged, row.IsPinned, row.IsAnswered, row.IsForwarded, row.IsDraft, row.Importance,
-        row.HasAttachments, row.InvitationMethod, row.Keywords);
+        row.HasAttachments, row.InvitationMethod, row.Keywords, row.Files);
 
     private async Task<FolderEntity> FindFolderAsync(AccountScope scope, FolderId folderId, CancellationToken cancellationToken) =>
         await database.Folders.AsTracking().SingleOrDefaultAsync(row => row.Id == folderId.Value && row.AccountId == scope.AccountId.Value

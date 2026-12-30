@@ -6,7 +6,8 @@ namespace Cowlook.Contracts;
 /// <param name="IsInBody">
 /// Let the mail server look for <paramref name="Text"/> in the whole messages as well. This can take seconds, so ask without it first.
 /// </param>
-/// <param name="Text">Words that have to occur in subject, addresses or preview.</param>
+/// <param name="Text">Words that have to occur in subject, addresses, preview or the names of attachments.</param>
+/// <param name="FileName">A part of the name of an attachment.</param>
 public sealed record MessageFilter(
     [StringLength(512)] string? Text = null,
     [StringLength(256)] string? From = null,
@@ -23,4 +24,5 @@ public sealed record MessageFilter(
     DateTimeOffset? After = null,
     DateTimeOffset? Before = null,
     long? MinSize = null,
-    bool IsInBody = false);
+    bool IsInBody = false,
+    [StringLength(200)] string? FileName = null);

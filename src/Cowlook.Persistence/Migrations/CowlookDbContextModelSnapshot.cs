@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230002841_CleanUps";
+    public override string LastMigrationId => "20261230033831_FileNames";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1458,6 +1458,13 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("id");
+
+                b.PrimitiveCollection<string[]>("Files")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("text[]")
+                    .HasColumnName("files")
+                    .HasDefaultValueSql("'{}'");
 
                 b.Property<Guid>("FolderId")
                     .HasColumnType("uuid")

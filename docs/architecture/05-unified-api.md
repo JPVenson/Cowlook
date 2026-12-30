@@ -213,7 +213,7 @@ All others have one projection. The message body is a separate endpoint (5.5).
 | `coverage` | how far back the cache is complete for this scope (section 4) |
 
 **Today** a scope names folders only. The filter knows `text`, `from`, `to`, `subject`, `isUnread`, `isFlagged`, `isPinned`,
-`hasAttachments`, `isToMe`, `hasInvitation`, `isImportant`, `category`, `after`, `before`, `minSize` and `isInBody`; the order knows
+`hasAttachments`, `isToMe`, `hasInvitation`, `isImportant`, `category`, `after`, `before`, `minSize`, `fileName` and `isInBody`; the words of `text` are also looked for in the names of attachments; the order knows
 `receivedAt`, `from`, `subject`, `size` and `importance`. A page has at most 200 rows and can begin at a row (`anchorId`, `anchorOffset`), which keeps the list
 still while mail arrives above it. The answer has `isComplete` instead of `coverage`,
 and `wasBodySearched`; there is no view `ids`. The order of a list is kept in memory for five minutes.

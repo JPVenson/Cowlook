@@ -12,6 +12,7 @@ public sealed class SearchParserTests
         { "from:anna report", new(Text: "report", From: "anna") },
         { "from:\"Ben Carter\" has:attachment", new(From: "Ben Carter", HasAttachments: true) },
         { "von:anna ist:ungelesen betreff:Plan", new(From: "anna", Subject: "Plan", IsUnread: true) },
+        { "file:plan.pdf datei:\"north quay\"", new(FileName: "north quay") },
         { "larger:5mb", new(MinSize: 5 * 1024 * 1024) },
         { "https://example.org", new(Text: "https://example.org") },
         { "to:me an:ben@example.org", new(To: "ben@example.org", IsToMe: true) },

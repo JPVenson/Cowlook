@@ -22,7 +22,7 @@ public sealed partial class SearchForm
     [Parameter] public EventCallback Closed { get; set; }
 
     private MessageFilter original = new();
-    private string from = "", to = "", subject = "", words = "";
+    private string from = "", to = "", subject = "", words = "", file = "";
     private DateTime? after, before;
     private int megabytes;
     private bool hasAttachments, isUnread, isFlagged;
@@ -32,7 +32,7 @@ public sealed partial class SearchForm
     private void Fill(MessageFilter filter)
     {
         original = filter;
-        (from, to, subject, words) = (filter.From ?? "", filter.To ?? "", filter.Subject ?? "", filter.Text ?? "");
+        (from, to, subject, words, file) = (filter.From ?? "", filter.To ?? "", filter.Subject ?? "", filter.Text ?? "", filter.FileName ?? "");
         (after, before) = (filter.After?.LocalDateTime.Date, filter.Before?.LocalDateTime.Date);
         megabytes = Sizes.LastOrDefault(size => filter.MinSize >= size * Megabyte);
         (hasAttachments, isUnread, isFlagged) = (filter.HasAttachments == true, filter.IsUnread == true, filter.IsFlagged == true);
@@ -43,7 +43,7 @@ public sealed partial class SearchForm
     /// <summary>Conditions the form has no field for stay as they are.</summary>
     private Task SearchAsync() => Searched.InvokeAsync(SearchParser.Write(original with
     {
-        From = from, To = to, Subject = subject, Text = words,
+        From = from, To = to, Subject = subject, Text = words, FileName = file,
         After = after is { } first ? new DateTimeOffset(first) : null, Before = before is { } last ? new DateTimeOffset(last) : null,
         MinSize = megabytes == 0 ? null : megabytes * Megabyte,
         HasAttachments = hasAttachments ? true : null, IsUnread = isUnread ? true : original.IsUnread == false ? false : null, IsFlagged = isFlagged ? true : null

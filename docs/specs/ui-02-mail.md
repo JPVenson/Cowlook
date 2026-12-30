@@ -217,7 +217,7 @@ Default scope: All folders when the current folder is the Inbox, otherwise Curre
 R1.0: free text. It matches subject, participants, preview text and attachment names in the cached metadata and the message text on the back end (D-23).
 
 **Today** a word may stand anywhere, also inside of another one; names of attachments are found only by the mail server. The client already understands conditions in English and German
-(`SearchParser`): `from:`, `to:`, `subject:`, `category:`, `has:attachment`, `has:invitation`, `is:unread`, `is:read`, `is:flagged`, `is:pinned`, `is:important`, `after:`, `before:`, `larger:`, and
+(`SearchParser`): `from:`, `to:`, `subject:`, `file:` (a part of the name of an attachment), `category:`, `has:attachment`, `has:invitation`, `is:unread`, `is:read`, `is:flagged`, `is:pinned`, `is:important`, `after:`, `before:`, `larger:`, and
 quotation marks for values with spaces. Every condition must hold; there is no `AND`, `OR`, `NOT`. A button at the end of the box opens a form below it (`SearchForm`): From, To, Subject, words, from this day, before this day, size
 (1, 5, 10 or 25 MB), attachments, unread, flagged, Search and Clear. It begins with what stands in the box and writes there what somebody could have typed, so the box stays the truth; conditions without a field are kept.
 Days are those of the person. `after:` and `before:` also take days that move along: `today`, `yesterday`, `7d`, `2w` and `1y` ago (`heute`, `gestern`, `7t`, `2w`, `1j`); the form leaves them as they are unless somebody chooses another day. `to:me` (`an:mich`) finds what the filter "To me" finds.
@@ -613,7 +613,7 @@ Single-row template (after R1), used when the list is wide enough and the rows s
 | Sent Items, Drafts, Outbox | "To:" and recipient names instead of the sender |
 | Draft | "[Draft]" in the danger colour before the names |
 | Category chips | one line under the preview in the multi-row template, after the subject in the single-row template; overflow as "+N" |
-| Attachment chips | Roomy only: file icon and name of the first attachments; later |
+| Attachment chips | **Today** in the roomy density: file icon and name of the first two attachments, in front of the preview; in the others only those that contain a word of the search. The paper clip names all of them (ten at most) |
 
 ### 8.4 Density and text size
 

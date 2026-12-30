@@ -197,6 +197,37 @@ public sealed class MailboxTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_message_is_found_by_the_name_of_its_file()
+    {
+        MimeMessage With(string subject, params string[] names)
+        {
+            var letter = MailServer.Letter(subject);
+            letter.Body = new Multipart("mixed") { letter.Body! };
+            foreach (var name in names)
+            {
+                ((Multipart)letter.Body).Add(new MimePart("application", "pdf") { FileName = name, ContentDisposition = new(ContentDisposition.Attachment), Content = new MimeContent(new MemoryStream([1])) });
+            }
+
+            return letter;
+        }
+
+        var user = await TestUser.SignInAsync(server, With("Quay", "Übersicht 100%.pdf", "Photo.png"), With("Pier", "photo-2.pdf"), With("Nothing"));
+        using var browser = user.OpenBrowser(server);
+        var inbox = await FolderAsync(browser, "inbox");
+        Assert.Equal<string[]>(["Quay"], await SubjectsAsync(new(FileName: "ÜBERSICHT")));
+        Assert.Equal<string[]>(["Quay"], await SubjectsAsync(new(FileName: "100%")));
+        Assert.Equal<string[]>(["Quay"], await SubjectsAsync(new(FileName: "photo.")));
+        Assert.Empty(await SubjectsAsync(new(FileName: "photo_2")));
+        Assert.Equal<string[]>(["Pier", "Quay"], await SubjectsAsync(new(Text: "photo")));
+        Assert.Equal<string[]>(["Quay"], await SubjectsAsync(new(Text: "ubersicht quay")));
+        var rows = (await QueryAsync(browser, new(new([inbox.Id])))).Items.ToDictionary(row => row.Message.Subject!, row => row.Message.Files);
+        Assert.Equal(["Übersicht 100%.pdf", "Photo.png"], rows["Quay"]!);
+        Assert.Null(rows["Nothing"]);
+
+        async Task<string[]> SubjectsAsync(MessageFilter filter) => [.. (await QueryAsync(browser, new(new([inbox.Id]), filter, new("subject", Descending: false)))).Items.Select(row => row.Message.Subject!)];
+    }
+
+    [Fact]
     public async Task Filters_searches_and_orders_work_on_the_whole_folder()
     {
         var (big, flagged, mine) = (MailServer.Letter("Zebra", new string('x', 5000), "Älice <a@example.org>"), MailServer.Letter("apple", from: "bob@example.org"), MailServer.Letter("Mango"));

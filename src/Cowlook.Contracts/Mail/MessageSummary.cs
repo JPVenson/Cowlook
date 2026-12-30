@@ -5,6 +5,7 @@ namespace Cowlook.Contracts;
 /// <param name="To">The first three recipients. <paramref name="ToCount"/> tells how many there are.</param>
 /// <param name="Preview">Null until it has been fetched. A change event tells when it is there.</param>
 /// <param name="Importance">One of <c>low</c>, <c>normal</c>, <c>high</c>.</param>
+/// <param name="Files">The names of the first attachments. Null if there are none or nobody has told them.</param>
 /// <param name="Categories">Keywords other programs and cowlook have set, in lower case.</param>
 public sealed record MessageSummary(
     Guid Id,
@@ -29,4 +30,5 @@ public sealed record MessageSummary(
     string Importance,
     bool HasAttachments,
     bool HasInvitation,
-    IReadOnlyList<string> Categories);
+    IReadOnlyList<string> Categories,
+    IReadOnlyList<string>? Files = null);

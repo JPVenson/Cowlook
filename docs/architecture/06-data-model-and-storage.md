@@ -32,7 +32,7 @@ express is in `Migrations/HandWrittenIndexes.cs`. Layers 1 to 5 of section 10 wo
 | `auth.app_password` | key `grant_id`; `protected_secret`, `created_at`, `is_withdrawn` |
 | `auth.push_target` | key `session_id`, goes with it; `principal_id`, `endpoint`, `key`, `secret`, `zone`, `language`, `shows_details`: a browser that is told about news while no tab is open (10, 7.4) |
 | `cache.folder` | `parent_id`, `name`, `total`, `unread`, `is_selectable`, `is_shared`, `rights` (flags, for folders of others), `updated_change`, `content_change`, and how far it was read: `uid_validity`, `uid_next`, `highest_mod_seq`, `covered_from`, `synced_token` |
-| `cache.message` | `folder_id`, `thread_id`, `uid`, `received_at`, `sent_at`, `size`, eight marks, `has_attachments`, `is_to_me`, `invitation_method`, `is_newsletter` (the message has `List-Unsubscribe`), `importance`, `keywords`, `from_name`, `from_address`, `to_summary`, `to_count`, `subject`, `preview` |
+| `cache.message` | `folder_id`, `thread_id`, `uid`, `received_at`, `sent_at`, `size`, eight marks, `has_attachments`, `files` (the names of the first ten attachments, also part of the text for the search), `is_to_me`, `invitation_method`, `is_newsletter` (the message has `List-Unsubscribe`), `importance`, `keywords`, `from_name`, `from_address`, `to_summary`, `to_count`, `subject`, `preview` |
 | `cache.message_detail` | `internet_message_id`, `reference_ids`, all recipients, `reply_to`, `sender_name`, `sender_address`, `draft_key`, `search_text` |
 | `cache.thread_ref` | key `(account_id, ref_key)`; `thread_id` |
 | `cache.groupware_account` | key `account_id`; `user_addresses`, `organizer_address`, `organizer_mail`, `replies`, `can_create_calendars` |

@@ -21,4 +21,5 @@ public sealed record MessageFilterDto(
     DateTimeOffset? After = null,
     DateTimeOffset? Before = null,
     long? MinSize = null,
-    IReadOnlyCollection<MessageId>? Hits = null);
+    IReadOnlyCollection<MessageId>? Hits = null,
+    string? FileName = null);

@@ -19,6 +19,9 @@ internal sealed class MessageEntity
     public bool IsDeleted { get; set; }
     public bool IsPinned { get; set; }
     public bool HasAttachments { get; init; }
+
+    /// <summary>The names of the first attachments. Known for what was read since they are kept.</summary>
+    public string[] Files { get; init; } = [];
     public bool IsToMe { get; init; }
     public string? InvitationMethod { get; init; }
 

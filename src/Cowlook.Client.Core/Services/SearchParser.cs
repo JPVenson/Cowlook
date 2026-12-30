@@ -45,7 +45,7 @@ public static class SearchParser
         {
             filter.Text?.Trim(),
             Of(Name("from", "von"), filter.From), Of(Name("to", "an"), filter.To), Mark(filter.IsToMe, "to:me", "an:mich"), Of(Name("subject", "betreff"), filter.Subject),
-            Mark(filter.HasAttachments, "has:attachment", "hat:anhang"), Mark(filter.HasInvitation, "has:invitation", "hat:einladung"),
+            Of(Name("file", "datei"), filter.FileName), Mark(filter.HasAttachments, "has:attachment", "hat:anhang"), Mark(filter.HasInvitation, "has:invitation", "hat:einladung"),
             Mark(filter.IsUnread, "is:unread", "ist:ungelesen"), Mark(filter.IsUnread == false, "is:read", "ist:gelesen"),
             Mark(filter.IsFlagged, "is:flagged", "ist:gekennzeichnet"), Mark(filter.IsPinned, "is:pinned", "ist:angeheftet"), Mark(filter.IsImportant, "is:important", "ist:wichtig"),
             Of(Name("category", "kategorie"), filter.Category), Of(Name("after", "nach"), Day(filter.After, AfterNames)), Of(Name("before", "vor"), Day(filter.Before, BeforeNames)),
@@ -69,6 +69,7 @@ public static class SearchParser
         "to" or "an" when value.ToLowerInvariant() is "me" or "mich" => filter with { IsToMe = true },
         "to" or "an" => filter with { To = value },
         "subject" or "betreff" => filter with { Subject = value },
+        "file" or "filename" or "datei" => filter with { FileName = value },
         "category" or "kategorie" => filter with { Category = value },
         "has" or "hat" => value.ToLowerInvariant() switch
         {

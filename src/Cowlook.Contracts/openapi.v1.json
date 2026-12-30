@@ -34284,6 +34284,13 @@
           "isInBody": {
             "type": "boolean",
             "default": false
+          },
+          "fileName": {
+            "maxLength": 200,
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -34784,6 +34791,15 @@
           },
           "categories": {
             "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "files": {
+            "type": [
+              "null",
+              "array"
+            ],
             "items": {
               "type": "string"
             }

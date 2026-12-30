@@ -15,12 +15,15 @@ internal static class MessageMapper
     private const int MaxPreviewLength = 255;
     private const int MaxReferences = 50;
     private const int MaxMethodLength = 32;
+    private const int MaxFiles = 10;
+    private const int MaxFileNameLength = 200;
     private static readonly string[] Protections = ["mime", "signature"];
 
     public static RemoteMessage ToMessage(IMessageSummary summary)
     {
         var envelope = summary.Envelope ?? new Envelope();
-        var (hasAttachments, method) = Inspect(summary.Body);
+        var files = new List<string>();
+        var (hasAttachments, method) = Inspect(summary.Body, files);
         return new(
             summary.UniqueId.Id,
             ToMarks(summary.Flags ?? MessageFlags.None, summary.Keywords),
@@ -42,7 +45,8 @@ internal static class MessageMapper
             ToImportance(summary.Headers),
             ToPreview(summary.PreviewText),
             Clean(summary.Headers?[DraftHeader]),
-            summary.Headers?[LeaveHeader] is { Length: > 0 });
+            summary.Headers?[LeaveHeader] is { Length: > 0 },
+            files);
     }
 
     public static MessageMarks ToMarks(MessageFlags flags, IEnumerable<string>? keywords)
@@ -119,7 +123,8 @@ internal static class MessageMapper
     /// Finds attachments and an invitation in the structure. Pictures a related group carries for its HTML do not count, and neither do signatures.
     /// Whether there is a file in an encrypted message cannot be seen from outside.
     /// </summary>
-    private static (bool HasAttachments, string? Method) Inspect(BodyPart? part, bool isRelated = false)
+    /// <param name="files">Gets the names of the attachments.</param>
+    private static (bool HasAttachments, string? Method) Inspect(BodyPart? part, List<string> files, bool isRelated = false)
     {
         switch (part)
         {
@@ -127,7 +132,7 @@ internal static class MessageMapper
                 return (false, null);
             case BodyPartMultipart multipart:
                 var related = multipart.ContentType.IsMimeType("multipart", "related");
-                var parts = multipart.BodyParts.Select(child => Inspect(child, related)).ToArray();
+                var parts = multipart.BodyParts.Select(child => Inspect(child, files, related)).ToArray();
                 return (parts.Any(child => child.HasAttachments), parts.Select(child => child.Method).FirstOrDefault(method => method is not null));
             case BodyPartMessage:
                 return (true, null);
@@ -137,7 +142,13 @@ internal static class MessageMapper
                 var isBody = basic.ContentType.IsMimeType("text", "plain") || basic.ContentType.IsMimeType("text", "html");
                 var isProtection = basic.ContentType.IsMimeType("application", "pgp-signature")
                     || Protections.Any(type => basic.ContentType.IsMimeType("application", $"pkcs7-{type}") || basic.ContentType.IsMimeType("application", $"x-pkcs7-{type}"));
-                return (!isProtection && (basic.IsAttachment || (!isShownInText && method is null && (!isBody || basic.FileName is { Length: > 0 }))), method);
+                var isFile = !isProtection && (basic.IsAttachment || (!isShownInText && method is null && (!isBody || basic.FileName is { Length: > 0 })));
+                if (isFile && files.Count < MaxFiles && Shorten(basic.FileName, MaxFileNameLength) is { } name)
+                {
+                    files.Add(name);
+                }
+
+                return (isFile, method);
             default:
                 return (false, null);
         }
