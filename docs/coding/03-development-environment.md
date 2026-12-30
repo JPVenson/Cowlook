@@ -230,6 +230,8 @@ BROWSERS=chromium,firefox,webkit scripts/browser-test.sh
 With no BROWSERS variable, only Chromium runs. Docker supplies Playwright 1.66.1 and the browser
 engines. No host Node.js is needed. Screenshots go to `/home/vscode/cowlook/testdata/browser`.
 Use COWLOOK_BROWSER_OUTPUT to override the path in CI. WebKit on Linux covers engine behaviour.
+On GitHub each browser has a job, and with it a mailbox, of its own. A job that fails keeps its pictures for seven days.
+That machine is slow: a check that reads what follows a click goes through `eventually`, which repeats it until it is right.
 Real Safari still needs testing under [G12](../plan/03-spikes.md). On a busy machine Firefox has failed in steps of mail and passed when it was alone; the cause is not known.
 
 ## 5. Check production images

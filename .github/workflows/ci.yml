@@ -23,7 +23,7 @@ jobs:
 
   build:
     runs-on: ubuntu-26.04 # as the image and the devcontainer
-    timeout-minutes: 120 # on a fast machine the tests take 15 minutes and the journey about 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -38,19 +38,6 @@ jobs:
             --include-transitive --format json --output-version 1 > "$report"
           cat "$report"
           jq -e '.version == 1 and ([.. | objects | .vulnerabilities? // [] | .[]] | length == 0)' "$report"
-      - name: Check the development mailbox in a browser
-        env:
-          BROWSERS: chromium,firefox,webkit
-          COWLOOK_BROWSER_OUTPUT: ${{ runner.temp }}/browser
-          COWLOOK_ROOT_DIRECTORY: ${{ runner.temp }}/cowlook
-        run: |
-          set -eu
-          scripts/dev-services.sh start
-          dotnet run --project src/Cowlook.Server --configuration Release --no-build --no-restore &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
-          curl --retry 12 --retry-delay 1 --retry-connrefused --fail http://localhost:5000/status
-          scripts/browser-test.sh
       - name: Enable the multi-platform image store
         uses: docker/setup-docker-action@v4
         with:
@@ -62,3 +49,41 @@ jobs:
           platforms: arm64
       - name: Publish, measure the startup assets and test both Linux images
         run: scripts/ci-image.sh
+
+  # Each browser has a machine and a mailbox of its own.
+  browser:
+    runs-on: ubuntu-26.04 # as the image and the devcontainer
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore locked packages and build the server
+        run: |
+          dotnet restore Cowlook.slnx --locked-mode
+          dotnet build src/Cowlook.Server --configuration Release --no-restore
+      - name: Check the development mailbox in a browser
+        env:
+          BROWSERS: ${{ matrix.browser }}
+          COWLOOK_BROWSER_OUTPUT: ${{ runner.temp }}/browser
+          COWLOOK_ROOT_DIRECTORY: ${{ runner.temp }}/cowlook
+        run: |
+          set -eu
+          scripts/dev-services.sh start
+          dotnet run --project src/Cowlook.Server --configuration Release --no-build --no-restore &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 60 --retry-delay 1 --retry-connrefused --fail http://localhost:5000/status
+          scripts/browser-test.sh
+      - name: Keep the pictures of a failed journey
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-${{ matrix.browser }}
+          path: ${{ runner.temp }}/browser
+          retention-days: 7

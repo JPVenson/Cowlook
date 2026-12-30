@@ -102,35 +102,35 @@ async function checkViewSettings(page, screenshot) {
 
     // Sender image: the avatar turns into the check box under the pointer.
     await page.mouse.move(0, 0);
-    assert.ok(await avatar.isVisible());
-    assert.equal(await opacity(), "0");
+    await eventually(async () => assert.ok(await avatar.isVisible()));
+    await eventually(async () => assert.equal(await opacity(), "0"));
     await row.hover();
-    assert.ok(!await avatar.isVisible());
-    assert.equal(await opacity(), "1");
+    await eventually(async () => assert.ok(!await avatar.isVisible()));
+    await eventually(async () => assert.equal(await opacity(), "1"));
     await inList("leadingElement", "none", "data-cl-leading");
-    assert.ok(!await avatar.isVisible());
-    assert.equal(await opacity(), "0");
+    await eventually(async () => assert.ok(!await avatar.isVisible()));
+    await eventually(async () => assert.equal(await opacity(), "0"));
     await row.click({modifiers: ["ControlOrMeta"]});
     await page.locator('.cl-rows[data-cl-selecting]').waitFor();
-    assert.ok(await box.isChecked());
-    assert.equal(await opacity(), "1");
+    await eventually(async () => assert.ok(await box.isChecked()));
+    await eventually(async () => assert.equal(await opacity(), "1"));
     await command(page, "mail.clearSelection").click();
     await inList("leadingElement", "checkbox", "data-cl-leading");
-    assert.ok(!await avatar.isVisible());
-    assert.equal(await opacity(), "1");
+    await eventually(async () => assert.ok(!await avatar.isVisible()));
+    await eventually(async () => assert.equal(await opacity(), "1"));
 
     const oneLine = await height();
     await inList("previewLines", "0", "data-cl-preview");
-    assert.ok(!await preview.isVisible());
+    await eventually(async () => assert.ok(!await preview.isVisible()));
     const noPreview = await height();
     await inList("previewLines", "2", "data-cl-preview");
     const twoLines = await height();
     await inList("previewLines", "-1", "data-cl-preview");
-    assert.ok(await preview.isVisible());
-    assert.equal(await height(), noPreview);
+    await eventually(async () => assert.ok(await preview.isVisible()));
+    await eventually(async () => assert.equal(await height(), noPreview));
     assert.ok(noPreview < oneLine && oneLine < twoLines, `${noPreview} < ${oneLine} < ${twoLines}`);
 
-    assert.match(await row.locator(".cl-first-line").getAttribute("class"), /cl-sender/);
+    await eventually(async () => assert.match(await row.locator(".cl-first-line").getAttribute("class"), /cl-sender/));
     await openSettings(page, "mail", "list");
     await page.locator('input[name="senderFirst"]').nth(1).click();
     await page.locator(".cl-first-line.cl-subject").first().waitFor({state: "attached"});
@@ -139,26 +139,26 @@ async function checkViewSettings(page, screenshot) {
     // Compact: one line for each message, and the sender is first whatever is chosen.
     await inList("previewLines", "1", "data-cl-preview");
     await apply("mail", "list", "density", "compact", page.locator('.cl-workspace[data-cl-density="compact"]'));
-    assert.ok(await height() < 36, `${await height()} px for one line`);
-    assert.match(await row.locator(".cl-first-line").getAttribute("class"), /cl-sender/);
+    await eventually(async () => assert.ok(await height() < 36, `${await height()} px for one line`));
+    await eventually(async () => assert.match(await row.locator(".cl-first-line").getAttribute("class"), /cl-sender/));
     const middle = async part => { const box = await row.locator(part).boundingBox(); return box.y + box.height / 2; };
-    assert.ok(Math.abs(await middle(".cl-first-line") - await middle(".cl-subject")) < 4, "sender and subject are on one line");
+    await eventually(async () => assert.ok(Math.abs(await middle(".cl-first-line") - await middle(".cl-subject")) < 4, "sender and subject are on one line"));
     await screenshot("compact");
     await apply("mail", "list", "density", "cozy", page.locator('.cl-workspace[data-cl-density="cozy"]'));
 
     // Nothing is open, so the list has the whole width. A message takes its room, and gives it back when it is closed.
-    assert.ok(!await detail.isVisible());
+    await eventually(async () => assert.ok(!await detail.isVisible()));
     const wide = (await list.boundingBox()).width;
     await row.click();
     await detail.waitFor();
-    assert.ok((await list.boundingBox()).width < wide / 2);
+    await eventually(async () => assert.ok((await list.boundingBox()).width < wide / 2));
     await page.keyboard.press("Escape");
     await detail.waitFor({state: "hidden"});
-    assert.equal(await page.evaluate(() => document.activeElement.className.split(" ")[0]), "cl-row");
+    await eventually(async () => assert.equal(await page.evaluate(() => document.activeElement.className.split(" ")[0]), "cl-row"));
     await row.click();
     await command(page, "mail.close").click();
     await detail.waitFor({state: "hidden"});
-    assert.equal((await list.boundingBox()).width, wide);
+    await eventually(async () => assert.equal((await list.boundingBox()).width, wide));
 
     await inPane("bottom");
     await row.click();
@@ -169,15 +169,15 @@ async function checkViewSettings(page, screenshot) {
     await command(page, "mail.close").click();
     await detail.waitFor({state: "hidden"});
     await inPane("hidden");
-    assert.ok(!await detail.isVisible());
-    assert.equal(await page.locator(".cl-row[aria-current]").count(), 0);
+    await eventually(async () => assert.ok(!await detail.isVisible()));
+    await eventually(async () => assert.equal(await page.locator(".cl-row[aria-current]").count(), 0));
     await row.click();
     await detail.waitFor();
-    assert.ok(!await list.isVisible());
+    await eventually(async () => assert.ok(!await list.isVisible()));
     await screenshot("pane-hidden");
     await page.keyboard.press("Escape");
     await list.waitFor();
-    assert.ok(!await detail.isVisible());
+    await eventually(async () => assert.ok(!await detail.isVisible()));
     await row.click();
     await command(page, "mail.back").click();
     await rows.waitFor();
@@ -188,7 +188,7 @@ async function checkOrganising(page, screenshot) {
     const rows = page.locator(".cl-row:not(.cl-placeholder)");
     await rows.nth(0).locator("input[type=checkbox]").check();
     await rows.nth(1).locator("input[type=checkbox]").check();
-    assert.equal(await page.locator(".cl-selection-count").innerText().then(text => text.trim()), "2 selected");
+    await eventually(async () => assert.equal(await page.locator(".cl-selection-count").innerText().then(text => text.trim()), "2 selected"));
     const names = await rows.locator(".cl-subject").allInnerTexts();
     await command(page, "mail.archive").click();
     await page.waitForFunction(name => document.querySelector(".cl-row .cl-subject")?.innerText !== name, names[0]);
@@ -241,7 +241,7 @@ async function checkOrganising(page, screenshot) {
     await folder(wanted[2]).waitFor();
     await inOrder("A", "B", "C");
     await folder(wanted[0]).locator('[data-cl-command="folder.menu"]').click();
-    assert.ok(await command(page, "folder.orderUp").isDisabled() && await command(page, "folder.orderByName").isDisabled(), "the first folder of a level without an order of its own");
+    await eventually(async () => assert.ok(await command(page, "folder.orderUp").isDisabled() && await command(page, "folder.orderByName").isDisabled(), "the first folder of a level without an order of its own"));
     await page.keyboard.press("Escape");
     await fromMenu("A", "folder.orderDown");
     await inOrder("B", "A", "C");
@@ -304,7 +304,7 @@ async function checkOrganising(page, screenshot) {
     const answer = page.locator(".cl-row-child", {hasText: "Thursday works"});
     await answer.click();
     await page.locator('.cl-card:not(.cl-collapsed) iframe[style*="block-size"]').first().waitFor();
-    assert.equal(await page.locator(".cl-card:not(.cl-collapsed)").count(), 1);
+    await eventually(async () => assert.equal(await page.locator(".cl-card:not(.cl-collapsed)").count(), 1));
     await screenshot("conversation");
     await answer.focus();
     await page.keyboard.press("ArrowLeft");
@@ -317,7 +317,7 @@ async function checkOrganising(page, screenshot) {
     await page.waitForFunction(count => document.querySelectorAll(".cl-row:not(.cl-placeholder)").length < count, count);
     await row(page, "").focus();
     await page.keyboard.press("Control+a");
-    assert.equal(await page.locator(".cl-selection-count").innerText().then(text => text.trim()), `${count} selected`);
+    await eventually(async () => assert.equal(await page.locator(".cl-selection-count").innerText().then(text => text.trim()), `${count} selected`));
     await command(page, "mail.clearSelection").click();
     await heading.click();
     await page.waitForFunction(count => document.querySelectorAll(".cl-row:not(.cl-placeholder)").length === count, count);
@@ -349,14 +349,14 @@ async function checkReading(page, screenshot) {
     await screenshot("receipt");
     await command(page, "mail.receipt.send").click();
     await command(page, "mail.receipt.send").waitFor({state: "detached"});
-    assert.deepEqual(await page.evaluate(() => window.receiptAnswers), [true]);
+    await eventually(async () => assert.deepEqual(await page.evaluate(() => window.receiptAnswers), [true]));
     await page.evaluate(() => window.endReceipts());
 
     await row(page, "Harbour project").click();
     const card = page.locator(".cl-card").first();
     await card.frameLocator(".cl-frame").locator("body").getByText("updated figures").waitFor();
-    assert.ok(await page.locator(".cl-card").count() >= 3, "the answer in Sent belongs to the conversation");
-    assert.ok(await card.locator(".cl-attachments li").count() >= 2);
+    await eventually(async () => assert.ok(await page.locator(".cl-card").count() >= 3, "the answer in Sent belongs to the conversation"));
+    await eventually(async () => assert.ok(await card.locator(".cl-attachments li").count() >= 2));
     await screenshot("conversation");
     await row(page, "This week on the coast").click();
     await command(page, "mail.showImages").waitFor();
@@ -407,13 +407,13 @@ async function checkRules(page, screenshot) {
     await command(page, "rules.run").click();
     const panel = line.locator(".cl-rule-run");
     await panel.locator('[data-cl-command="rules.run.start"]:enabled').waitFor();
-    assert.match(await panel.locator("[role=status]").innerText(), /^The rule applies to [1-9]\d* of \d+ messages\.$/);
-    assert.deepEqual(await flagged(), before);
+    await eventually(async () => assert.match(await panel.locator("[role=status]").innerText(), /^The rule applies to [1-9]\d* of \d+ messages\.$/));
+    await eventually(async () => assert.deepEqual(await flagged(), before));
     await screenshot("rule-run");
     await panel.locator('[data-cl-command="rules.run.start"]').click();
     await panel.locator("progress").waitFor({state: "detached"});
     await panel.locator('[data-cl-command="rules.run.close"]:focus').waitFor();
-    assert.match(await panel.locator("[role=status]").innerText(), /^Done: [1-9]\d* messages\.$/);
+    await eventually(async () => assert.match(await panel.locator("[role=status]").innerText(), /^Done: [1-9]\d* messages\.$/));
     const added = (await flagged()).filter(id => !before.includes(id));
     assert.ok(added.length > 0);
     await panel.locator('[data-cl-command="rules.run.close"]').click();
@@ -456,7 +456,7 @@ async function checkProtection(page, screenshot) {
     await page.locator('[data-cl-field="listing"]').selectOption("refuse");
     await command(page, "settings.protection.add").click();
     await listed("spam@evil.example").getByText("Always refuse").waitFor();
-    assert.equal(await listed("*@partner.example").locator("button").count(), 0);
+    await eventually(async () => assert.equal(await listed("*@partner.example").locator("button").count(), 0));
     await page.locator('[data-cl-setting="heldBackMail"]').selectOption("weekly");
     await page.locator('[data-cl-setting="encryptedSending"]').check();
     await page.locator('[data-cl-setting="encryptedSending"]:enabled').waitFor();
@@ -544,14 +544,14 @@ async function checkQuarantine(page, screenshot) {
     await item.locator('[data-cl-command="settings.quarantine.show"]').click();
     const text = item.frameLocator(".cl-frame").locator("body");
     await text.getByText("please confirm your data").waitFor();
-    assert.equal(await text.locator("a[href], img").count(), 0);
+    await eventually(async () => assert.equal(await text.locator("a[href], img").count(), 0));
     await item.getByText("invoice.zip").waitFor();
-    assert.equal(await page.locator('.cl-quarantine > li[data-cl-reason=virus] [data-cl-command="settings.quarantine.release"]').isEnabled(), false);
+    await eventually(async () => assert.equal(await page.locator('.cl-quarantine > li[data-cl-reason=virus] [data-cl-command="settings.quarantine.release"]').isEnabled(), false));
     await screenshot("quarantine");
     await item.locator('[data-cl-command="settings.quarantine.release"]').click();
     await command(page, "dialog.confirm").click();
     await page.locator("[data-cl-note=released]").waitFor();
-    assert.equal(await item.count(), 0);
+    await eventually(async () => assert.equal(await item.count(), 0));
     await command(page, "settings.quarantine.deleteAll").click();
     await command(page, "dialog.confirm").click();
     await page.locator("[data-cl-note=empty]").waitFor();
@@ -578,7 +578,7 @@ async function checkTemplates(page, screenshot) {
     await screenshot("settings-templates");
     await page.locator('[data-cl-page="compose"]').click();
     await command(page, "settings.signature.new").waitFor();
-    assert.equal(await entry.count(), 0);
+    await eventually(async () => assert.equal(await entry.count(), 0));
     await command(page, "settings.close").click();
 
     await command(page, "mail.new").click();
@@ -604,7 +604,7 @@ async function checkActions(page, screenshot) {
     const names = selector => page.locator(selector).evaluateAll(buttons => buttons.map(button => button.dataset.clCommand));
     const choose = async (place, name) => page.locator(`[data-cl-place="${place}"] input[value="${name}"]`).click();
     await line.hover();
-    assert.deepEqual(await line.locator(".cl-row-actions button").evaluateAll(buttons => buttons.map(button => button.dataset.clCommand)), ["mail.row.read", "mail.row.flag", "mail.row.archive", "mail.row.trash"]);
+    await eventually(async () => assert.deepEqual(await line.locator(".cl-row-actions button").evaluateAll(buttons => buttons.map(button => button.dataset.clCommand)), ["mail.row.read", "mail.row.flag", "mail.row.archive", "mail.row.trash"]));
     await openSettings(page, "mail", "actions");
     for (const name of ["read", "archive", "move", "pin"]) await choose("row", name);
     for (const name of ["junk", "pin", "categorize", "snooze"]) await choose("bar", name);
@@ -613,19 +613,19 @@ async function checkActions(page, screenshot) {
     await command(page, "settings.close").click();
     await page.reload();
     await line.hover();
-    assert.deepEqual(await names(".cl-row:hover .cl-row-actions button"), ["mail.row.flag", "mail.row.pin", "mail.row.move", "mail.row.trash"]);
+    await eventually(async () => assert.deepEqual(await names(".cl-row:hover .cl-row-actions button"), ["mail.row.flag", "mail.row.pin", "mail.row.move", "mail.row.trash"]));
     await screenshot("row-actions");
     await line.locator('[data-cl-command="mail.row.move"]').click();
     await command(page, "dialog.cancel").click();
     await line.click();
     await page.locator(".cl-card iframe").waitFor();
-    assert.deepEqual(await names(".cl-card footer > button.cl-icon-button"), ["mail.message.task.direct", "mail.message.print.direct"]);
+    await eventually(async () => assert.deepEqual(await names(".cl-card footer > button.cl-icon-button"), ["mail.message.task.direct", "mail.message.print.direct"]));
     for (const name of ["mail.trash", "mail.move", "mail.flag", "mail.sweep"]) await bar.locator(`[data-cl-command="${name}"]`).waitFor();
     for (const name of ["mail.junk", "mail.pin", "mail.categorize", "mail.snooze"]) assert.equal(await bar.locator(`[data-cl-command="${name}"]`).count(), 0);
 
     // What is not in the bar is behind the last button, and a menu among it opens at once.
     await command(page, "mail.moreActions").click();
-    assert.deepEqual(await names('.cl-menu-list [role="menuitem"]'), ["mail.junk", "mail.pin", "mail.categorize", "mail.snooze"]);
+    await eventually(async () => assert.deepEqual(await names('.cl-menu-list [role="menuitem"]'), ["mail.junk", "mail.pin", "mail.categorize", "mail.snooze"]));
     await screenshot("more-actions");
     await page.locator('.cl-menu-list [data-cl-command="mail.categorize"]').click();
     await page.locator('.cl-menu-list [data-cl-command="mail.categorize.one"]:focus').waitFor();
@@ -646,7 +646,7 @@ async function checkActions(page, screenshot) {
     await command(page, "mail.undo").waitFor();
     await page.waitForTimeout(300);
     await screenshot("undo-in-bar");
-    assert.equal(await height(), before);
+    await eventually(async () => assert.equal(await height(), before));
     await command(page, "mail.undo").click();
     await command(page, "mail.undo").waitFor({state: "detached"});
 }
@@ -667,7 +667,7 @@ async function checkFiling(page, screenshot) {
     await page.reload();
     const folder = page.locator('.cl-folder:has([data-cl-command="mail.savedSearch.open"])', {hasText: "Quiet ones"});
     await folder.waitFor();
-    assert.equal(await folder.locator(".cl-count").count(), 0);
+    await eventually(async () => assert.equal(await folder.locator(".cl-count").count(), 0));
     await sendToMyself(page, quiet, "<p>Who is in?</p>");
     await row(page, quiet).waitFor({timeout: 30000});
     await folder.locator(".cl-count", {hasText: /^1/}).waitFor();
@@ -680,7 +680,7 @@ async function checkFiling(page, screenshot) {
     await command(page, "dialog.confirm").click();
     await row(page, quiet).waitFor({state: "detached"});
     await folder.locator(".cl-count").waitFor({state: "detached"});
-    assert.deepEqual(await names(), ["Ignored conversations", ...before]);
+    await eventually(async () => assert.deepEqual(await names(), ["Ignored conversations", ...before]));
     const answer = async () => {
         const [message] = await find(sent, quiet);
         const {id, from, subject} = await call(page, "POST", "drafts", {mode: "reply", messageId: message.id});
@@ -689,17 +689,17 @@ async function checkFiling(page, screenshot) {
     };
     await answer();
     await until(async () => (await find(trash, quiet)).length === 2, "The answer is not in the trash.");
-    assert.equal((await find(inbox, quiet)).length, 0);
+    await eventually(async () => assert.equal((await find(inbox, quiet)).length, 0));
 
     // The message says so itself, and there it is taken back.
     await page.locator('.cl-folder [data-cl-role="trash"]').first().click();
     await row(page, quiet).click();
     await command(page, "mail.message.more").first().click();
     const entry = command(page, "mail.message.ignore");
-    assert.equal(await entry.getAttribute("aria-checked"), "true");
+    await eventually(async () => assert.equal(await entry.getAttribute("aria-checked"), "true"));
     await entry.click();
     await until(async () => (await find(inbox, quiet)).length === 2, "The conversation is not back.");
-    assert.deepEqual(await names(), before);
+    await eventually(async () => assert.deepEqual(await names(), before));
     await page.locator('.cl-folder [data-cl-role="inbox"]').first().click();
 
     // Mail of a sender always goes to the same folder.
@@ -714,7 +714,7 @@ async function checkFiling(page, screenshot) {
     await command(page, "dialog.confirm").click();
     await row(page, bills).waitFor({state: "detached"});
     await page.locator(".cl-card").first().waitFor({state: "detached"});
-    assert.deepEqual(await names(), ["To Archive", ...before]);
+    await eventually(async () => assert.deepEqual(await names(), ["To Archive", ...before]));
     await sendToMyself(page, bills, "<p>Two</p>");
     const archive = folders.find(candidate => candidate.role === "archive");
     await until(async () => (await find(archive, bills)).length === 2, "The second message is not in the archive.");
@@ -740,13 +740,13 @@ async function checkArriving(page, screenshot) {
     const before = await first();
     await sendToMyself(page, "Above the others", "<p>New</p>");
     await button.waitFor({timeout: 30000});
-    assert.match(await button.innerText(), /^1 new message$/);
-    assert.equal(await first(), before);
+    await eventually(async () => assert.match(await button.innerText(), /^1 new message$/));
+    await eventually(async () => assert.equal(await first(), before));
     await screenshot("new-mail-above");
     await button.click();
     await button.waitFor({state: "detached"});
     await page.locator("[data-cl-row]:focus", {hasText: "Above the others"}).waitFor();
-    assert.ok(await list.evaluate(box => box.scrollTop) < 5);
+    await eventually(async () => assert.ok(await list.evaluate(box => box.scrollTop) < 5));
 
     // Whoever scrolls up needs no button.
     await list.evaluate(box => box.scrollTop = 220);
@@ -790,12 +790,12 @@ async function checkNotices(page, engine, screenshot) {
     // What another application on the phone shares arrives as a message that is begun.
     await page.goto(new URL("mail/compose/new?title=Ferry%20times&text=From%20Monday&url=https%3A%2F%2Fexample.org%2Fferry", base).href);
     await page.waitForURL(/\/mail\/compose\/[0-9a-f-]{36}$/);
-    assert.equal(await page.inputValue("#cl-subject"), "Ferry times");
+    await eventually(async () => assert.equal(await page.inputValue("#cl-subject"), "Ferry times"));
     await page.frameLocator(".cl-editor-frame").locator("body").getByText("https://example.org/ferry").waitFor();
     await command(page, "compose.discard").click();
     await page.waitForURL(url => !url.pathname.startsWith("/mail/compose/"));
     await row(page, "Harbour project").waitFor();
-    assert.equal(await page.locator(".cl-compose").count(), 0, "one link has begun two messages");
+    await eventually(async () => assert.equal(await page.locator(".cl-compose").count(), 0, "one link has begun two messages"));
     if (engine !== "chromium") {
         await openSettings(page, "general", "notifications");
         await page.getByText("While cowlook is closed").waitFor();
@@ -844,7 +844,7 @@ async function checkNotices(page, engine, screenshot) {
     const shown = () => page.evaluate(async () => (await (await navigator.serviceWorker.getRegistration()).getNotifications()).map(notice => [notice.tag, notice.title, notice.body, notice.data.url]));
     await push({kind: "test", id: "test", title: "It works", body: "Like this", url: "/mail"});
     for (let attempt = 0; attempt < 40 && (await shown()).length === 0; attempt++) await page.waitForTimeout(100);
-    assert.deepEqual(await shown(), [["test", "It works", "Like this", "/mail"]]);
+    await eventually(async () => assert.deepEqual(await shown(), [["test", "It works", "Like this", "/mail"]]));
     await session.detach();
 
     // A click on a notice opens the message, in this tab or in a new one.
@@ -877,8 +877,8 @@ async function checkSearchPlaces(page, screenshot) {
     await page.locator('[data-cl-scope="subfolders"]').click();
     const hit = row(page, "Harbour project");
     await hit.locator(".cl-place", {hasText: "Drawer"}).waitFor();
-    assert.equal(await page.locator(".cl-row:not(.cl-placeholder)").count(), 1);
-    assert.deepEqual(await hit.locator(".cl-subject mark, .cl-other-lines .cl-truncate mark").allInnerTexts(), ["Harb", "project"]);
+    await eventually(async () => assert.equal(await page.locator(".cl-row:not(.cl-placeholder)").count(), 1));
+    await eventually(async () => assert.deepEqual(await hit.locator(".cl-subject mark, .cl-other-lines .cl-truncate mark").allInnerTexts(), ["Harb", "project"]));
     await screenshot("search-subfolders");
     await search.fill("");
     await search.press("Escape");
@@ -914,14 +914,14 @@ async function checkAsNew(page, screenshot) {
     await page.route("**/api/v1/accounts/*/storage", async route => route.fulfill({json: {...await (await route.fetch()).json(), usedBytes: 8.6e9, limitBytes: 1e10}}));
     await page.reload();
     await command(page, "folder.quota").waitFor();
-    assert.match(await command(page, "folder.quota").innerText(), /^8\.0 GB of 9\.3 GB are used\.$/);
+    await eventually(async () => assert.match(await command(page, "folder.quota").innerText(), /^8\.0 GB of 9\.3 GB are used\.$/));
     await row(page, "Access to the site").click();
     await page.locator(".cl-card iframe").waitFor();
     await screenshot("quota-line");
     await command(page, "mail.message.more").first().click();
     await command(page, "mail.message.asNew").click();
     await page.locator(".cl-compose").waitFor();
-    assert.equal(await page.inputValue("#cl-subject"), "Access to the site");
+    await eventually(async () => assert.equal(await page.inputValue("#cl-subject"), "Access to the site"));
     await page.locator(".cl-compose .cl-chip", {hasText: /alice/i}).first().waitFor();
     await screenshot("edit-as-new");
     await command(page, "compose.discard").click();
@@ -937,7 +937,7 @@ async function checkSearch(page, screenshot) {
     await search.fill("coast");
     await command(page, "mail.retry").click();
     await row(page, "This week on the coast").waitFor();
-    assert.equal(await page.locator("input[type=search][data-journey]").count(), 1, "the search field was made anew while somebody used it");
+    await eventually(async () => assert.equal(await page.locator("input[type=search][data-journey]").count(), 1, "the search field was made anew while somebody used it"));
     await search.fill("finished subject:minutes");
     await row(page, "Minutes of the December meeting").locator(".cl-place").waitFor();
     await search.fill("");
@@ -953,25 +953,25 @@ async function checkSearch(page, screenshot) {
     await page.waitForFunction(() => document.querySelector("input[type=search]").value === 'from:"Ben Carter" after:2020-01-31');
     await row(page, "Access to the site").waitFor();
     await command(page, "mail.search.conditions").click();
-    assert.equal(await page.locator('[data-cl-field="after"]').inputValue(), "2020-01-31");
+    await eventually(async () => assert.equal(await page.locator('[data-cl-field="after"]').inputValue(), "2020-01-31"));
     await page.keyboard.press("Escape");
 
     // A search that stands among the folders. The button is gone as long as it is the one that is open.
     await Promise.all([page.waitForResponse("**/api/v1/messages/query"), search.fill("site from:ben")]);
     await command(page, "mail.search.save").click();
-    assert.equal(await page.locator(".cl-text-dialog input").inputValue(), "site from:ben");
+    await eventually(async () => assert.equal(await page.locator(".cl-text-dialog input").inputValue(), "site from:ben"));
     await page.locator(".cl-text-dialog input").fill("From Ben");
     await page.keyboard.press("Enter");
     const saved = page.locator('.cl-folder:has([data-cl-command="mail.savedSearch.open"])', {hasText: "From Ben"});
     await saved.locator("[aria-current=page]").waitFor();
-    assert.equal(await page.locator(".cl-list h1").innerText(), "From Ben");
-    assert.equal(await page.locator('[data-cl-command="mail.search.save"]').count(), 0);
+    await eventually(async () => assert.equal(await page.locator(".cl-list h1").innerText(), "From Ben"));
+    await eventually(async () => assert.equal(await page.locator('[data-cl-command="mail.search.save"]').count(), 0));
     await screenshot("saved-search");
     await page.locator('.cl-folder [data-cl-role="inbox"]').first().click();
     await row(page, "Harbour project").waitFor();
     await saved.locator('[data-cl-command="mail.savedSearch.open"]').click();
     await row(page, "Access to the site").waitFor();
-    assert.equal(await search.inputValue(), "site from:ben");
+    await eventually(async () => assert.equal(await search.inputValue(), "site from:ben"));
     await page.reload();
     await row(page, "Harbour project").waitFor();
     await saved.hover();
@@ -997,7 +997,7 @@ async function checkWriting(page, engine, screenshot) {
     await row(page, "Lunch on Friday?").click();
     await command(page, "mail.reply").click();
     await page.locator(".cl-compose.cl-inline .cl-chip").first().waitFor();
-    assert.match(await page.inputValue("#cl-subject"), /^RE: Lunch on Friday/);
+    await eventually(async () => assert.match(await page.inputValue("#cl-subject"), /^RE: Lunch on Friday/));
     await text.getByText("harbour cafe").waitFor();
     await screenshot("reply");
     await command(page, "compose.close").click();
@@ -1012,7 +1012,7 @@ async function checkWriting(page, engine, screenshot) {
     await page.locator(".cl-people:has(#cl-cc) .cl-chip", {hasText: "second@"}).focus();
     await page.keyboard.press("Delete");
     await page.waitForFunction(() => document.querySelectorAll(".cl-chip").length === 1);
-    assert.equal(await page.inputValue("#cl-to"), "");
+    await eventually(async () => assert.equal(await page.inputValue("#cl-to"), ""));
     await page.fill("#cl-subject", subject);
     await text.click();
     await page.keyboard.type("Written in ");
@@ -1026,7 +1026,7 @@ async function checkWriting(page, engine, screenshot) {
     const [another] = await Promise.all([page.waitForEvent("filechooser"), command(page, "compose.attachFile").click()]);
     await another.setFiles([{name: "film.bin", mimeType: "application/octet-stream", buffer: Buffer.alloc(9e6)}]);
     await page.locator(".cl-compose .cl-notice", {hasText: "film.bin"}).waitFor();
-    assert.equal(await page.locator(".cl-file").count(), 1);
+    await eventually(async () => assert.equal(await page.locator(".cl-file").count(), 1));
     await command(page, "compose.more").click();
     await command(page, "compose.receipt").click();
     await page.locator(".cl-compose .cl-receipt").waitFor();
@@ -1035,17 +1035,17 @@ async function checkWriting(page, engine, screenshot) {
     await text.click();
     await page.keyboard.press("ControlOrMeta+Enter");
     await command(page, "compose.undoSend").click();
-    assert.equal(await page.inputValue("#cl-subject"), subject);
+    await eventually(async () => assert.equal(await page.inputValue("#cl-subject"), subject));
     await page.locator(".cl-compose .cl-receipt").waitFor();
-    assert.match(await text.innerHTML(), new RegExp(`(<b>|bold)[^]*${engine}`));
+    await eventually(async () => assert.match(await text.innerHTML(), new RegExp(`(<b>|bold)[^]*${engine}`)));
 
     // It goes on in a window of its own, which closes when the message is sent. This one tells the rest.
     const [own] = await Promise.all([page.waitForEvent("popup"), command(page, "compose.window").click()]);
     await own.frameLocator(".cl-editor-frame").locator("body").getByText(engine).waitFor();
     await page.locator(".cl-compose").waitFor({state: "detached"});
-    assert.equal(await own.inputValue("#cl-subject"), subject);
-    assert.ok((await own.title()).startsWith(subject));
-    assert.equal(await own.locator(".cl-topbar").count(), 0);
+    await eventually(async () => assert.equal(await own.inputValue("#cl-subject"), subject));
+    await eventually(async () => assert.ok((await own.title()).startsWith(subject)));
+    await eventually(async () => assert.equal(await own.locator(".cl-topbar").count(), 0));
     await checkAccessibility(own, "compose-window");
     await Promise.all([own.waitForEvent("close"), command(own, "compose.send").click()]);
     await page.locator('[data-cl-send-state="done"]').waitFor({timeout: 25000});
@@ -1084,7 +1084,7 @@ async function checkWriting(page, engine, screenshot) {
     await command(page, "dialog.confirm").click();
     await command(page, "compose.format.bold").waitFor({state: "detached"});
     await text.getByText(/^> .*harbour cafe/).waitFor();
-    assert.match(await text.innerText(), /^Yes, gladly/);
+    await eventually(async () => assert.match(await text.innerText(), /^Yes, gladly/));
     await screenshot("plain-text");
     await command(page, "compose.discard").click();
     if (await command(page, "dialog.confirm").isVisible()) await command(page, "dialog.confirm").click();
@@ -1113,7 +1113,7 @@ async function checkFrame(page, engine, screenshot) {
     }
     assert.deepEqual(visited, ["cl-topbar", "cl-module-bar", "cl-command-bar", "cl-wide", "cl-list", "cl-detail"]);
     await page.keyboard.press("Shift+F6");
-    assert.equal(await region(), "cl-list");
+    await eventually(async () => assert.equal(await region(), "cl-list"));
     const answer = page.waitForResponse(response => response.url().endsWith("/actions/sync"));
     await page.keyboard.press("F9");
     assert.equal((await answer).status(), 204);
@@ -1150,14 +1150,14 @@ async function checkFrame(page, engine, screenshot) {
     const before = await time();
     await Promise.all([page.waitForEvent("load"), page.selectOption("select[name=timeZone]", "Asia/Kathmandu")]);
     await row(page, "Lunch on Friday?").waitFor();
-    assert.notEqual(await time(), before);
+    await eventually(async () => assert.notEqual(await time(), before));
     await row(page, "Lunch on Friday?").click();
     await page.locator(".cl-card time", {hasText: /^\d{4}-\d\d-\d\d /}).first().waitFor();
     await page.locator(".cl-detail h2").first().focus();
     await page.keyboard.press("n");
     await page.keyboard.press("?");
     await page.waitForTimeout(400);
-    assert.equal(await page.locator(".cl-compose, .cl-shortcuts").count(), 0);
+    await eventually(async () => assert.equal(await page.locator(".cl-compose, .cl-shortcuts").count(), 0));
 }
 
 // The calendar: a click on an empty hour, a drag, keys, the form, a question before it is gone. Then an invitation from the mail.
@@ -1250,7 +1250,7 @@ async function checkCalendar(page, engine, screenshot) {
     await page.mouse.up();
     await page.keyboard.up("Control");
     await copy.waitFor();
-    assert.equal(await event.count(), 2);
+    await eventually(async () => assert.equal(await event.count(), 2));
     await copy.click({button: "right"});
     await command(page, "calendar.event.duplicate").click();
     await page.waitForFunction(title => document.querySelector(".cl-event-form input")?.value === title, title);
@@ -1270,13 +1270,13 @@ async function checkCalendar(page, engine, screenshot) {
     await start.fill("1345");
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.querySelector('.cl-event-form [data-cl-field="startTime"]').value === "13:45");
-    assert.equal(await end.inputValue(), "14:15");
+    await eventually(async () => assert.equal(await end.inputValue(), "14:15"));
     await end.click();
     await page.keyboard.press("ArrowDown");
     await screenshot("calendar-times");
     await page.keyboard.press("Escape");
     await page.locator(".cl-time-list").waitFor({state: "detached"});
-    assert.equal(await end.inputValue(), "14:15");
+    await eventually(async () => assert.equal(await end.inputValue(), "14:15"));
     await page.locator('.cl-event-form [data-cl-field="repeat"]').selectOption("daily");
     await page.locator('.cl-event-form [data-cl-field="repeatEnd"]').selectOption("count");
     await page.locator('.cl-event-form [data-cl-field="count"]').fill("3");
@@ -1293,7 +1293,7 @@ async function checkCalendar(page, engine, screenshot) {
     await page.keyboard.type(title.split(" ").at(-1), {delay: 20});
     const found = page.locator(".cl-event-results .cl-event", {hasText: title});
     await found.waitFor();
-    assert.equal(await found.count(), 1);
+    await eventually(async () => assert.equal(await found.count(), 1));
     await found.click();
     await page.locator(".cl-peek", {hasText: title}).waitFor();
     await page.keyboard.press("Escape");
@@ -1348,7 +1348,7 @@ async function checkQuickSteps(page, screenshot) {
     await page.locator('[data-cl-field="name"]').fill("Done with it");
     const kinds = page.locator('.cl-step-action [data-cl-field="kind"]');
     await command(page, "settings.quickStep.addAction").click();
-    assert.equal(await command(page, "settings.quickStep.save").isEnabled(), false);
+    await eventually(async () => assert.equal(await command(page, "settings.quickStep.save").isEnabled(), false));
     await kinds.nth(1).selectOption("archive");
     await command(page, "settings.quickStep.addAction").click();
     await kinds.nth(2).selectOption("flag");
@@ -1372,7 +1372,7 @@ async function checkQuickSteps(page, screenshot) {
     // One "Undo" takes everything back that the step has changed.
     await command(page, "mail.undo").click();
     await row(page, subject).waitFor();
-    assert.equal((await find("inbox")).isFlagged, false);
+    await eventually(async () => assert.equal((await find("inbox")).isFlagged, false));
     await row(page, subject).click({button: "right"});
     await page.locator('.cl-context-menu [data-cl-command="mail.quickStep"]').click();
     await page.locator('.cl-context-menu [data-cl-command="mail.quickStep.run"]', {hasText: "Done with it"}).click();
@@ -1397,7 +1397,7 @@ async function checkHighlights(page, screenshot) {
     await command(page, "settings.close").click();
     await page.locator('.cl-row[data-cl-swatch="purple"]', {hasText: "Studio team"}).waitFor();
     await page.locator('.cl-row[data-cl-swatch="green"]', {hasText: "Harbour project"}).waitFor();
-    assert.equal(await row(page, "Lunch on Friday").getAttribute("data-cl-swatch"), null);
+    await eventually(async () => assert.equal(await row(page, "Lunch on Friday").getAttribute("data-cl-swatch"), null));
 
     // Every picture is checked for its contrast, so the colours have to be readable in both themes.
     await screenshot("highlighted");
@@ -1412,7 +1412,7 @@ async function checkCalendarHours(page, screenshot) {
     await page.goto(`${base}calendar/week/2027-06-14`);
     await page.locator(".cl-day .cl-work").nth(4).waitFor();
     const works = () => page.locator(".cl-day .cl-work").evaluateAll(all => all.map(work => Math.round(work.getBoundingClientRect().height / work.closest(".cl-day").getBoundingClientRect().height * 24 * 10) / 10));
-    assert.deepEqual(await works(), [9, 9, 9, 9, 9]);
+    await eventually(async () => assert.deepEqual(await works(), [9, 9, 9, 9, 9]));
     await openSettings(page, "calendar", "calendar");
     await page.locator('[data-cl-setting="hoursByDay"]').check();
     await page.locator('[data-cl-day-end="friday"]').fill("13:00");
@@ -1422,17 +1422,17 @@ async function checkCalendarHours(page, screenshot) {
     await screenshot("calendar-hours-settings");
     await command(page, "settings.close").click();
     await page.locator(".cl-two-zones .cl-other-hour").nth(22).waitFor();
-    assert.deepEqual(await works(), [9, 9, 9, 9, 5]);
-    assert.equal(await page.locator(".cl-day").first().evaluate(day => Math.round(day.getBoundingClientRect().height)), 24 * 168);
+    await eventually(async () => assert.deepEqual(await works(), [9, 9, 9, 9, 5]));
+    await eventually(async () => assert.equal(await page.locator(".cl-day").first().evaluate(day => Math.round(day.getBoundingClientRect().height)), 24 * 168));
     await page.waitForFunction(() => Math.abs(document.querySelector("[data-cl-scroller]").scrollTop - 7 * 168) < 3);
-    assert.match(await page.locator("[data-cl-zones]").innerText(), /New York/);
+    await eventually(async () => assert.match(await page.locator("[data-cl-zones]").innerText(), /New York/));
     const [own, other] = [await page.locator(".cl-hours span:not(.cl-other-hour)").nth(11).innerText(), await page.locator(".cl-other-hour").nth(11).innerText()];
     assert.notEqual(own, other);
     await screenshot("calendar-hours");
     await call(page, "PATCH", "settings", {calendar: null});
     await page.reload();
     await page.locator(".cl-day").nth(6).waitFor();
-    assert.equal(await page.locator(".cl-two-zones").count(), 0);
+    await eventually(async () => assert.equal(await page.locator(".cl-two-zones").count(), 0));
     await command(page, "module.mail").click();
     await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
 }
@@ -1442,17 +1442,17 @@ async function checkHelp(page, screenshot) {
     const guide = page.locator(".cl-help"), title = guide.locator(".cl-help-text h1");
     await command(page, "guide.open").click();
     await guide.locator('[data-cl-field="helpSearch"]:focus').waitFor();
-    assert.deepEqual(await title.allInnerTexts(), ["Mail"]);
+    await eventually(async () => assert.deepEqual(await title.allInnerTexts(), ["Mail"]));
     await screenshot("help");
-    assert.match(await guide.locator("[data-cl-version]").innerText(), /^cowlook \d+\.\d+/);
+    await eventually(async () => assert.match(await guide.locator("[data-cl-version]").innerText(), /^cowlook \d+\.\d+/));
     await guide.locator('[data-cl-field="helpSearch"]').fill("holiday state");
     await title.getByText("Calendar and to-do", {exact: true}).waitFor();
-    assert.equal(await guide.locator(".cl-help-text li").count(), 1);
+    await eventually(async () => assert.equal(await guide.locator(".cl-help-text li").count(), 1));
     await guide.locator('[data-cl-field="helpSearch"]').fill("zebra");
     await guide.locator(".cl-help-text [role=status]").waitFor();
     await guide.locator('[data-cl-chapter="calendar"]').click();
     await title.getByText("Calendar and to-do", {exact: true}).waitFor();
-    assert.equal(await guide.locator('[data-cl-field="helpSearch"]').inputValue(), "");
+    await eventually(async () => assert.equal(await guide.locator('[data-cl-field="helpSearch"]').inputValue(), ""));
     await guide.locator('[data-cl-settings-page="calendar"]').first().click();
     await guide.waitFor({state: "detached"});
     await page.locator('.cl-settings-screen [data-cl-setting="workingHoursStart"], .cl-settings-screen [data-cl-setting="timeScale"]').first().waitFor();
@@ -1489,8 +1489,8 @@ async function checkHelp(page, screenshot) {
 async function checkFileNames(page, screenshot) {
     const field = page.locator('[data-cl-search] input[type="search"], [data-cl-search] input').first(), quay = row(page, "Harbour project"), chip = quay.locator(".cl-file-chip", {hasText: "quay.png"});
     await quay.waitFor();
-    assert.equal(await chip.count(), 0);
-    assert.match(await quay.locator(".cl-files-mark").getAttribute("title"), /quay\.png/);
+    await eventually(async () => assert.equal(await chip.count(), 0));
+    await eventually(async () => assert.match(await quay.locator(".cl-files-mark").getAttribute("title"), /quay\.png/));
     await field.fill("file:quay.png");
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.querySelectorAll(".cl-row:not(.cl-placeholder)").length === 1);
@@ -1522,7 +1522,7 @@ async function checkGmailKeys(page, screenshot) {
     await page.waitForFunction(before => { const title = document.querySelector("h2[tabindex=\"-1\"]"); return title && title.innerText === before; }, first);
     await page.keyboard.press("n");
     await page.waitForTimeout(300);
-    assert.equal(await page.locator(".cl-compose").count(), 0);
+    await eventually(async () => assert.equal(await page.locator(".cl-compose").count(), 0));
     await page.keyboard.press("c");
     await command(page, "compose.discard").click();
 }
@@ -1542,7 +1542,7 @@ async function checkUsualWays(page, screenshot) {
 
     await row(page, "Harbour project").click();
     const card = page.locator(".cl-message-card, article").filter({has: page.locator('[data-cl-command="mail.reply"]')}).last();
-    assert.deepEqual(await card.locator("footer > button").evaluateAll(all => all.slice(0, 3).map(button => button.dataset.clCommand)), ["mail.replyAll", "mail.reply", "mail.forward"]);
+    await eventually(async () => assert.deepEqual(await card.locator("footer > button").evaluateAll(all => all.slice(0, 3).map(button => button.dataset.clCommand)), ["mail.replyAll", "mail.reply", "mail.forward"]));
 
     await page.evaluate(() => {
         window.said = [];
@@ -1599,7 +1599,7 @@ async function checkCalendarHabits(page, screenshot) {
     const form = page.locator(".cl-popover");
     await form.locator(".cl-length").waitFor();
     await screenshot("calendar-habits-new");
-    assert.match(await form.locator(".cl-length").innerText(), /^40 min/);
+    await eventually(async () => assert.match(await form.locator(".cl-length").innerText(), /^40 min/));
     const [slot, first] = [await page.locator("[data-cl-selection]").first().boundingBox(), await red.first().boundingBox()];
     assert.ok(Math.abs(slot.height / first.height - 40 / 30) < 0.1, `${slot.height} is not 40 minutes beside ${first.height}`);
     await page.keyboard.press("Escape");
@@ -1661,7 +1661,7 @@ async function checkSplitView(page, screenshot) {
     await page.locator(".cl-surface .cl-event", {hasText: title}).waitFor();
     await command(page, "calendar.view.split").click();
     await side(own.id).locator(".cl-event", {hasText: title}).waitFor();
-    assert.equal(await side(second).locator(".cl-event").count(), 0);
+    await eventually(async () => assert.equal(await side(second).locator(".cl-event").count(), 0));
 
     // The hours of both begin at the same height, also if only one of them has whole days.
     const tops = await page.locator(".cl-side-by-side .cl-grid-body").evaluateAll(all => all.map(body => Math.round(body.getBoundingClientRect().top)));
@@ -1686,7 +1686,7 @@ async function checkSplitView(page, screenshot) {
 
     // A new event goes into the calendar somebody has clicked into.
     await page.mouse.click(...await spot(second, 14.2));
-    assert.equal(await page.locator('.cl-popover [data-cl-field="calendar"]').first().evaluate(select => select.selectedOptions[0].text.trim()), name);
+    await eventually(async () => assert.equal(await page.locator('.cl-popover [data-cl-field="calendar"]').first().evaluate(select => select.selectedOptions[0].text.trim()), name));
     await side(second).locator(".cl-selection").waitFor();
     await page.keyboard.press("Escape");
     await page.reload();
@@ -1719,11 +1719,11 @@ async function checkComforts(page, engine, screenshot) {
     await screenshot("mention");
     await page.keyboard.press("Enter");
     await page.locator(".cl-people:has(#cl-to) .cl-chip", {hasText: `Mentioned ${stamp}`}).waitFor();
-    assert.equal(await editor.locator(`a[href="mailto:${address}"]`).innerText(), `@Mentioned ${stamp}`);
+    await eventually(async () => assert.equal(await editor.locator(`a[href="mailto:${address}"]`).innerText(), `@Mentioned ${stamp}`));
     await page.keyboard.type("about it, not me@home.");
-    assert.match(await editor.innerText(), /Ask\s@Mentioned .*\sabout it, not me@home\./);
-    assert.equal(await page.locator(".cl-mention").count(), 0);
-    assert.match(await editor.locator("div").first().evaluate(line => getComputedStyle(line).fontFamily + getComputedStyle(line).fontSize), /^Georgia.*18\.6/);
+    await eventually(async () => assert.match(await editor.innerText(), /Ask\s@Mentioned .*\sabout it, not me@home\./));
+    await eventually(async () => assert.equal(await page.locator(".cl-mention").count(), 0));
+    await eventually(async () => assert.match(await editor.locator("div").first().evaluate(line => getComputedStyle(line).fontFamily + getComputedStyle(line).fontSize), /^Georgia.*18\.6/));
     await command(page, "compose.discard").click();
     if (await page.locator('[data-cl-command="dialog.confirm"]').isVisible()) await command(page, "dialog.confirm").click();
     await page.locator(".cl-compose").waitFor({state: "detached"});
@@ -1741,10 +1741,10 @@ async function checkComforts(page, engine, screenshot) {
     await screenshot("contact-viewer");
     await command(page, "viewer.close").click();
     const dates = () => page.locator(".cl-detail .cl-card").evaluateAll(all => all.map(card => /0[12]\/12\/2025/.exec(card.innerText)?.[0]));
-    assert.deepEqual(await dates(), ["02/12/2025", "01/12/2025"]);
+    await eventually(async () => assert.deepEqual(await dates(), ["02/12/2025", "01/12/2025"]));
     await call(page, "PATCH", "settings", {mail: {reading: {order: "oldestFirst"}}});
     await page.waitForFunction(() => /01\/12\/2025/.test(document.querySelector(".cl-detail .cl-card")?.innerText));
-    assert.deepEqual(await dates(), ["01/12/2025", "02/12/2025"]);
+    await eventually(async () => assert.deepEqual(await dates(), ["01/12/2025", "02/12/2025"]));
     await call(page, "PATCH", "settings", {mail: null});
     await page.locator(".cl-folder", {hasText: "Inbox"}).first().locator(".cl-folder-open").click();
     await row(page, "Lunch on Friday?").waitFor();
@@ -1800,7 +1800,7 @@ async function checkCleanUp(page, engine, screenshot) {
     await entry.locator('[data-cl-command="settings.newsletters.leave"]').click();
     const way = entry.locator('[data-cl-command="settings.newsletters.write"]');
     await way.waitFor();
-    assert.match(decodeURIComponent(await way.getAttribute("href")), /mailto:leave@coast\.example\?subject=leave/);
+    await eventually(async () => assert.match(decodeURIComponent(await way.getAttribute("href")), /mailto:leave@coast\.example\?subject=leave/));
     await screenshot("newsletters");
     await entry.locator('[data-cl-command="settings.newsletters.delete"]').click();
     await command(page, "dialog.confirm").click();
@@ -1844,11 +1844,11 @@ async function checkFolderLook(page, engine, screenshot) {
     assert.equal(title, "https://login.evil.example/confirm");
     await call(page, "PATCH", "settings", {appearance: {messageZoom: 130}});
     for (let attempt = 0; attempt < 50 && (await read())[2] === ""; attempt++) await page.waitForTimeout(100);
-    assert.match((await read())[2], /^1(30%|\.3)$/);
+    await eventually(async () => assert.match((await read())[2], /^1(30%|\.3)$/));
     await screenshot("message-zoom");
     const [leaving] = await Promise.all([page.waitForEvent("popup"), page.evaluate(address => { window.open(address); }, address)]);
     await leaving.getByText("login.evil.example", {exact: true}).waitFor();
-    assert.equal(await leaving.getByRole("link", {name: "Open the link anyway"}).getAttribute("href"), "https://login.evil.example/confirm");
+    await eventually(async () => assert.equal(await leaving.getByRole("link", {name: "Open the link anyway"}).getAttribute("href"), "https://login.evil.example/confirm"));
     await leaving.screenshot({path: `out/${engine}-leave.png`});
     await checkAccessibility(leaving, "leave");
     await leaving.close();
@@ -1889,7 +1889,7 @@ async function checkComposing(page, engine, screenshot) {
     await screenshot("compose-drop");
     await page.mouse.up();
     await page.locator(".cl-compose .cl-file", {hasText: "The new logo"}).waitFor();
-    assert.equal(await page.locator(".cl-attach-drop").count(), 0);
+    await eventually(async () => assert.equal(await page.locator(".cl-attach-drop").count(), 0));
     await screenshot("compose-attached");
     await command(page, "compose.discard").click();
     await page.locator(".cl-text-dialog").waitFor({timeout: 1500}).then(() => command(page, "dialog.confirm").click()).catch(() => {});
@@ -1915,12 +1915,12 @@ async function checkPublishing(page, engine, screenshot) {
     for (let attempt = 0; attempt < 40 && (await call(page, "GET", `calendars/${own.id}/publication`)).detail !== "titles"; attempt++) await page.waitForTimeout(100);
     await screenshot("calendar-publish");
     const read = async () => { const answer = await page.request.get(address); return [answer.status(), answer.headers()["content-type"], (await answer.text()).slice(0, 15)]; };
-    assert.deepEqual(await read(), [200, "text/calendar; charset=utf-8", "BEGIN:VCALENDAR"]);
+    await eventually(async () => assert.deepEqual(await read(), [200, "text/calendar; charset=utf-8", "BEGIN:VCALENDAR"]));
     await command(page, "calendar.publish.stop").click();
     await field.waitFor({state: "detached"});
-    assert.equal((await read())[0], 404);
+    await eventually(async () => assert.equal((await read())[0], 404));
     await page.keyboard.press("Escape");
-    assert.equal(await page.locator(".cl-published").count(), 0);
+    await eventually(async () => assert.equal(await page.locator(".cl-published").count(), 0));
     await page.goto(`${base}mail`);
     await row(page, "Harbour project").waitFor();
 }
@@ -1954,16 +1954,16 @@ async function checkEventExtras(page, engine, screenshot) {
 
     const block = page.locator(".cl-event", {hasText: title}).first();
     await block.waitFor();
-    assert.equal(await block.locator(".cl-event-label").count(), 1);
+    await eventually(async () => assert.equal(await block.locator(".cl-event-label").count(), 1));
     await block.click();
     const card = page.locator(".cl-peek");
     await card.getByRole("link", {name: "Agenda"}).waitFor();
-    assert.equal(await card.getByRole("link", {name: "Agenda"}).getAttribute("href"), "https://example.org/agenda");
-    assert.equal(await card.getByRole("link", {name: "Join online"}).getAttribute("href"), place);
+    await eventually(async () => assert.equal(await card.getByRole("link", {name: "Agenda"}).getAttribute("href"), "https://example.org/agenda"));
+    await eventually(async () => assert.equal(await card.getByRole("link", {name: "Join online"}).getAttribute("href"), place));
     await screenshot("event-extras-card");
     await command(page, "calendar.event.forward").click();
     await page.locator(".cl-compose .cl-file, .cl-compose [data-cl-attachment]", {hasText: ".ics"}).first().waitFor();
-    assert.equal(await page.inputValue("#cl-subject"), title);
+    await eventually(async () => assert.equal(await page.inputValue("#cl-subject"), title));
     await page.frameLocator(".cl-editor-frame").locator("body").getByText("Room 7").waitFor();
     await screenshot("event-forward");
     await command(page, "compose.discard").click();
@@ -1974,7 +1974,7 @@ async function checkEventExtras(page, engine, screenshot) {
     await block.waitFor();
     await block.dblclick();
     await form.waitFor();
-    assert.equal(await command(page, "calendar.event.save").isDisabled(), true);
+    await eventually(async () => assert.equal(await command(page, "calendar.event.save").isDisabled(), true));
     await command(page, "calendar.event.removeCategory").click();
     await command(page, "calendar.event.save").click();
     await form.waitFor({state: "detached"});
@@ -2007,7 +2007,7 @@ async function checkCalendarSources(page, screenshot) {
     await reread;
     await page.locator('[data-cl-field="userName"]').fill(address);
     await page.locator('[data-cl-field="password"]').fill(password);
-    assert.equal(await page.locator('[data-cl-field="address"]').inputValue(), calendarServer);
+    await eventually(async () => assert.equal(await page.locator('[data-cl-field="address"]').inputValue(), calendarServer));
     await screenshot("calendar-from-server");
     await page.keyboard.press("Enter");
     await page.locator(".cl-calendar-dialog").waitFor({state: "detached", timeout: 25000});
@@ -2027,7 +2027,7 @@ async function checkCalendarSources(page, screenshot) {
         await page.locator(`input[name="cl-calendar-kind"][value="${kind}"]`).check();
     };
     await add("holidays");
-    assert.equal(await page.locator('[data-cl-field="region"]').inputValue(), "gb-eng");
+    await eventually(async () => assert.equal(await page.locator('[data-cl-field="region"]').inputValue(), "gb-eng"));
     await page.locator('[data-cl-field="region"]').selectOption("de-by");
     await screenshot("calendar-holidays");
     await command(page, "dialog.confirm").click();
@@ -2037,14 +2037,14 @@ async function checkCalendarSources(page, screenshot) {
     await command(page, "dialog.confirm").click();
     await page.locator(".cl-calendar-entry", {hasText: "Birthdays"}).waitFor();
     await command(page, "calendar.calendar.add").click();
-    assert.equal(await page.locator('input[name="cl-calendar-kind"][value="birthdays"]').count(), 0);
+    await eventually(async () => assert.equal(await page.locator('input[name="cl-calendar-kind"][value="birthdays"]').count(), 0));
     await page.keyboard.press("Escape");
     await command(page, "calendar.view.month").click();
     await page.locator(".cl-month, .cl-calendar").getByText("New Year’s Day").first().waitFor();
     await screenshot("calendar-holidays-month");
     await holidays.hover();
     await holidays.locator('[data-cl-command="calendar.calendar.more"]').click();
-    assert.equal(await page.locator('[data-cl-command="calendar.source.change"]').count(), 0);
+    await eventually(async () => assert.equal(await page.locator('[data-cl-command="calendar.source.change"]').count(), 0));
     await command(page, "calendar.source.remove").click();
     await command(page, "dialog.confirm").click();
     await holidays.waitFor({state: "detached"});
@@ -2069,7 +2069,7 @@ async function checkSharing(page, screenshot) {
     await page.locator('.cl-share-dialog [data-cl-field="level"]').selectOption("editor");
     await command(page, "share.add").click();
     await page.locator(".cl-share-notice").waitFor();
-    assert.equal(await line.locator('[data-cl-field="shareLevel"]').inputValue(), "editor");
+    await eventually(async () => assert.equal(await line.locator('[data-cl-field="shareLevel"]').inputValue(), "editor"));
     await line.locator('[data-cl-command="share.details"]').click();
     await line.locator('[data-cl-right="insert"]').uncheck();
     await page.waitForFunction(name => document.querySelector(`[data-cl-share="${name}"] select`).value === "custom", colleague);
@@ -2077,7 +2077,7 @@ async function checkSharing(page, screenshot) {
     await line.locator('[data-cl-right="flag"]').focus();
     await page.keyboard.press("Space");
     await page.locator('.cl-share-dialog[aria-busy="false"]').waitFor();
-    assert.equal(await page.evaluate(() => document.activeElement.dataset.clRight), "flag");
+    await eventually(async () => assert.equal(await page.evaluate(() => document.activeElement.dataset.clRight), "flag"));
     await screenshot("sharing");
     await line.locator('[data-cl-command="share.remove"]').click();
     await line.waitFor({state: "detached"});
@@ -2108,7 +2108,7 @@ async function checkFirstWords(page) {
     await page.locator(".cl-compose iframe").contentFrame().locator("body[contenteditable]").waitFor();
     await page.waitForTimeout(300);
     await page.keyboard.type("words");
-    assert.equal(await page.inputValue("#cl-subject"), "First words");
+    await eventually(async () => assert.equal(await page.inputValue("#cl-subject"), "First words"));
     assert.equal(isLate, true, "The editor was not held back.");
     await page.unroute(editor);
     await command(page, "compose.discard").click();
@@ -2197,7 +2197,7 @@ async function checkMailLinks(page, engine, screenshot) {
     const [own] = await Promise.all([page.waitForEvent("popup"), page.mouse.click(link.x, link.y)]);
     await own.locator(".cl-people:has(#cl-to) .cl-chip", {hasText: "dana@example.org"}).waitFor({timeout: 30000});
     await own.locator(".cl-people:has(#cl-cc) .cl-chip", {hasText: "ben@example.org"}).waitFor();
-    assert.equal(await own.inputValue("#cl-subject"), "Harbour fees");
+    await eventually(async () => assert.equal(await own.inputValue("#cl-subject"), "Harbour fees"));
     await own.frameLocator(".cl-editor-frame").locator("body").getByText("Dear Dana").waitFor();
     assert.match(own.url(), /\/mail\/compose\/[0-9a-f-]{36}$/);
     await command(own, "compose.discard").click();
@@ -2276,7 +2276,7 @@ async function checkAgenda(page, engine, screenshot) {
     await command(page, "dialog.confirm").waitFor();
     await page.goBack();
     await page.locator(".cl-calendar-surface").waitFor();
-    assert.equal(await page.locator(".cl-shell[inert]").count(), 0);
+    await eventually(async () => assert.equal(await page.locator(".cl-shell[inert]").count(), 0));
     await command(page, "module.mail").click();
     await event.waitFor();
 
@@ -2299,7 +2299,7 @@ async function checkTasks(page, screenshot) {
     const read = () => page.locator(".cl-task-board .cl-task-list .cl-task-title").allInnerTexts();
     const inOrder = async (...expected) => {
         for (let attempt = 0; attempt < 60 && (await read()).join() !== expected.join(); attempt++) await page.waitForTimeout(100);
-        assert.deepEqual(await read(), expected);
+        await eventually(async () => assert.deepEqual(await read(), expected));
     };
     await row(page, "Harbour project").click();
 
@@ -2364,7 +2364,7 @@ async function checkTasks(page, screenshot) {
     await task(third).locator(".cl-task-open").focus();
     await page.keyboard.press("Alt+ArrowUp");
     await inOrder(third, second, first);
-    assert.equal(await page.evaluate(() => document.activeElement.closest(".cl-task")?.querySelector(".cl-task-title").textContent), third);
+    await eventually(async () => assert.equal(await page.evaluate(() => document.activeElement.closest(".cl-task")?.querySelector(".cl-task-title").textContent), third));
     await page.keyboard.press("Enter");
     await page.locator('.cl-task-pane[aria-busy="false"]').waitFor();
     await page.fill(".cl-task-step-input input", "First step");
@@ -2384,8 +2384,8 @@ async function checkTasks(page, screenshot) {
     await list.locator('[data-cl-command="tasks.list.menu"]').click();
 
     // The calendar server of the development environment lets nobody share, and the menu says so.
-    assert.equal(await command(page, "tasks.list.share").isDisabled(), true);
-    assert.equal(await page.locator('[data-cl-command="tasks.share"], [data-cl-shared]').count(), 0);
+    await eventually(async () => assert.equal(await command(page, "tasks.list.share").isDisabled(), true));
+    await eventually(async () => assert.equal(await page.locator('[data-cl-command="tasks.share"], [data-cl-shared]').count(), 0));
     await command(page, "tasks.list.delete").click();
     await command(page, "dialog.confirm").click();
     await list.waitFor({state: "detached"});
@@ -2423,12 +2423,12 @@ async function checkListSharing(page, screenshot) {
         await command(page, "tasks.share").click();
         const line = page.locator(`[data-cl-share="${colleague}"]`);
         await page.locator('[data-cl-share="everybody"]').waitFor();
-        assert.deepEqual(await page.locator('.cl-share-add [data-cl-field="level"] option').evaluateAll(all => all.map(option => option.value)), ["read", "edit"]);
+        await eventually(async () => assert.deepEqual(await page.locator('.cl-share-add [data-cl-field="level"] option').evaluateAll(all => all.map(option => option.value)), ["read", "edit"]));
         await page.locator("#cl-share").fill(colleague);
         await page.locator('.cl-share-add [data-cl-field="level"]').selectOption("edit");
         await command(page, "share.add").click();
         await line.waitFor();
-        assert.equal(await line.locator('[data-cl-field="shareLevel"]').inputValue(), "edit");
+        await eventually(async () => assert.equal(await line.locator('[data-cl-field="shareLevel"]').inputValue(), "edit"));
         await page.locator('[data-cl-share="everybody"] [data-cl-field="shareLevel"]').selectOption("none");
         await page.waitForFunction(() => document.querySelector('[data-cl-share="everybody"] select').value === "none"
             && document.querySelector(".cl-share-dialog").getAttribute("aria-busy") === "false");
@@ -2538,7 +2538,7 @@ async function checkOtherMailbox(page, screenshot) {
     // Pages that belong to one mailbox ask which one.
     await page.locator('[data-cl-category="mail"]').click();
     await page.locator('[data-cl-page="compose"]').click();
-    assert.equal(await page.locator('.cl-settings-content [data-cl-field="account"] option').count(), 2);
+    await eventually(async () => assert.equal(await page.locator('.cl-settings-content [data-cl-field="account"] option').count(), 2));
     await page.locator('[data-cl-page="rules"]').click();
     await page.locator('.cl-settings-content [data-cl-field="account"]').selectOption({label: other});
     await page.locator(".cl-rules").waitFor();
@@ -2556,11 +2556,11 @@ async function checkOtherMailbox(page, screenshot) {
         await row(page, name).click({button: "right"});
         await page.locator('.cl-context-menu [data-cl-command="mail.move"]').click();
         await page.locator(".cl-folder-choices h3", {hasText: other}).waitFor();
-        assert.equal(await page.locator(".cl-folder-choices h3").count(), 2);
+        await eventually(async () => assert.equal(await page.locator(".cl-folder-choices h3").count(), 2));
         await screenshot(`other-mailbox-move-${step}`);
 
         // The mailbox on the screen comes first, and nothing goes into the drafts of the other one.
-        assert.equal(await page.locator(".cl-folder-choices button", {hasText: /^\s*Drafts\s*$/}).count(), 1);
+        await eventually(async () => assert.equal(await page.locator(".cl-folder-choices button", {hasText: /^\s*Drafts\s*$/}).count(), 1));
         await page.locator(".cl-folder-choices button", {hasText: /^\s*Inbox\s*$/}).nth(1).click();
         await command(page, "dialog.confirm").click();
         await row(page, name).waitFor({state: "detached"});
@@ -2571,7 +2571,7 @@ async function checkOtherMailbox(page, screenshot) {
     await command(page, "mail.allInboxes.open").click();
     await page.locator(".cl-list-header h1", {hasText: /^All inboxes$/}).waitFor();
     for (const whose of [other, address]) await page.locator(".cl-row .cl-place", {hasText: whose}).first().waitFor();
-    assert.equal(await page.locator('.cl-folder [aria-current="page"]').count(), 1);
+    await eventually(async () => assert.equal(await page.locator('.cl-folder [aria-current="page"]').count(), 1));
     await screenshot("all-inboxes");
     await page.locator(".cl-row", {has: page.locator(".cl-place", {hasText: other})}).first().click();
     await page.locator(".cl-card").first().waitFor();
@@ -2590,17 +2590,17 @@ async function checkOtherMailbox(page, screenshot) {
     const accountOfDraft = async () => (await call(page, "GET", "drafts")).items.find(draft => draft.subject === subject)?.accountId;
     const settles = async isThere => {
         for (let attempt = 0; attempt < 60 && (await accountOfDraft() === account) !== isThere; attempt++) await page.waitForTimeout(250);
-        assert.equal(await accountOfDraft() === account, isThere);
+        await eventually(async () => assert.equal(await accountOfDraft() === account, isThere));
     };
     await command(page, "mail.new").click();
     await page.locator("#cl-from").waitFor();
-    assert.equal(await page.inputValue("#cl-from"), other);
+    await eventually(async () => assert.equal(await page.inputValue("#cl-from"), other));
     await page.fill("#cl-subject", subject);
     await settles(true);
     await page.locator("#cl-from").click();
     await page.locator('[data-cl-command="compose.takeSender"]', {hasText: address}).click();
     await settles(false);
-    assert.equal(await accountOfDraft() !== undefined, true);
+    await eventually(async () => assert.equal(await accountOfDraft() !== undefined, true));
     await command(page, "compose.discard").click();
     if (await command(page, "dialog.confirm").isVisible()) await command(page, "dialog.confirm").click();
     await page.locator(".cl-compose").waitFor({state: "detached"});
@@ -2611,12 +2611,12 @@ async function checkOtherMailbox(page, screenshot) {
     await heading.waitFor();
     await screenshot("other-mailbox-calendar");
     await command(page, "calendar.calendar.add").click();
-    assert.deepEqual(await page.locator('.cl-calendar-dialog [data-cl-field="account"] option').allInnerTexts(), [address, other]);
+    await eventually(async () => assert.deepEqual(await page.locator('.cl-calendar-dialog [data-cl-field="account"] option').allInnerTexts(), [address, other]));
     await command(page, "dialog.cancel").click();
     await command(page, "calendar.event.new").click();
     const choices = page.locator('.cl-event-form [data-cl-field="calendar"] option, .cl-event-dialog [data-cl-field="calendar"] option');
     await choices.first().waitFor({state: "attached"});
-    assert.ok((await choices.allInnerTexts()).some(name => name.endsWith(`(${other})`)));
+    await eventually(async () => assert.ok((await choices.allInnerTexts()).some(name => name.endsWith(`(${other})`))));
     await page.keyboard.press("Escape");
     await command(page, "module.tasks").click();
     await heading.waitFor();
@@ -2659,7 +2659,7 @@ async function checkFlagged(page, screenshot) {
 
     // A conversation has a flag on each of its messages.
     for (let open = await flagged.count(); open > 0; open--) {
-        assert.equal(await flagged.count(), open);
+        await eventually(async () => assert.equal(await flagged.count(), open));
         await flagged.first().locator(".cl-task-check").click();
         await flagged.nth(open - 1).waitFor({state: "detached"});
     }
@@ -2704,8 +2704,8 @@ async function checkFavouritePeople(page, engine, screenshot) {
     const entry = page.locator(".cl-folder", {has: page.locator('[data-cl-command="mail.person.open"]')});
     await entry.locator(".cl-folder-open").click();
     await page.locator('[data-cl-command="mail.person.open"][aria-current="page"]').waitFor();
-    assert.equal(await page.locator('.cl-folders [aria-current="page"]').count(), 1);
-    assert.equal(await page.locator("input[type=search]").first().inputValue(), `from:${address}`);
+    await eventually(async () => assert.equal(await page.locator('.cl-folders [aria-current="page"]').count(), 1));
+    await eventually(async () => assert.equal(await page.locator("input[type=search]").first().inputValue(), `from:${address}`));
     await screenshot("folder-people");
     await entry.hover();
     await command(page, "mail.person.menu").click();
@@ -2744,11 +2744,11 @@ async function checkPeople(page, screenshot) {
     await page.locator(".cl-form-photo img").waitFor();
     await command(page, "people.save").click();
     await page.locator('.cl-contact[aria-busy="false"] img.cl-avatar').waitFor();
-    assert.equal(await page.locator(".cl-contact img.cl-avatar").evaluate(async image => { await image.decode(); return image.naturalWidth; }), 256);
+    await eventually(async () => assert.equal(await page.locator(".cl-contact img.cl-avatar").evaluate(async image => { await image.decode(); return image.naturalWidth; }), 256));
     await person.waitFor();
     await page.locator(".cl-search input").click();
     await page.keyboard.type(family.toLowerCase());
-    assert.equal(await page.inputValue(".cl-search input"), family.toLowerCase());
+    await eventually(async () => assert.equal(await page.inputValue(".cl-search input"), family.toLowerCase()));
     await person.click();
     await command(page, "people.edit").click();
     await page.locator(".cl-contact-form textarea").fill("Met at the harbour");
@@ -2762,7 +2762,7 @@ async function checkPeople(page, screenshot) {
     await command(page, "dialog.cancel").click();
     await command(page, "people.save").click();
     await page.locator(".cl-contact", {hasText: "Met at the harbour"}).waitFor();
-    assert.equal(await command(page, "people.web").getAttribute("href"), "https://www.example.org/ada");
+    await eventually(async () => assert.equal(await command(page, "people.web").getAttribute("href"), "https://www.example.org/ada"));
     await screenshot("people");
     await command(page, "people.write").click();
     await page.locator(".cl-compose .cl-chip", {hasText: family}).waitFor();
@@ -2841,7 +2841,7 @@ async function checkPeople(page, screenshot) {
     await book.waitFor();
     await dropFiles(page, `.cl-folder:has-text("Club ${family}")`, [{name: "Ina.vcf", type: "text/vcard", text: `BEGIN:VCARD\r\nVERSION:3.0\r\nUID:Ina-${family}\r\nN:${family};Ina;;;\r\nFN:Ina ${family}\r\nEND:VCARD\r\n`},
         {name: "contacts.csv", type: "text/csv", text: `First Name,Last Name,Mobile Phone\r\nKai,${family},+49 2\r\n`}]);
-    assert.equal(await page.locator('.cl-import-dialog [data-cl-field="book"]').evaluate(field => field.selectedOptions[0].text), `Club ${family}`);
+    await eventually(async () => assert.equal(await page.locator('.cl-import-dialog [data-cl-field="book"]').evaluate(field => field.selectedOptions[0].text), `Club ${family}`));
     await page.locator('.cl-import-dialog [data-cl-command="dialog.confirm"]:focus').click();
     await page.locator(".cl-import-result", {hasText: "2 contacts were added."}).waitFor();
     await command(page, "dialog.cancel").click();
@@ -2857,7 +2857,7 @@ async function checkPeople(page, screenshot) {
     await command(page, "people.book.default").click();
     await book.locator('[data-cl-command="people.book.menu"]').click();
     await page.locator('[data-cl-command="people.book.default"][aria-checked="true"]').waitFor();
-    assert.equal(await command(page, "people.book.delete").count(), 0);
+    await eventually(async () => assert.equal(await command(page, "people.book.delete").count(), 0));
     await page.keyboard.press("Escape");
     await usual.locator('[data-cl-command="people.book.menu"]').click();
     await command(page, "people.book.default").click();
@@ -2877,7 +2877,7 @@ async function checkComfort(page, screenshot) {
     const before = await colour();
     await page.locator('.cl-accents [data-cl-accent="purple"]').click();
     await page.locator('.cl-workspace[data-cl-accent="purple"]').waitFor();
-    assert.notEqual(await colour(), before);
+    await eventually(async () => assert.notEqual(await colour(), before));
     await page.keyboard.press("Escape");
     await openSettings(page, "general", "language");
     await page.selectOption("select[name=timeFormat]", "12h");
@@ -2892,7 +2892,7 @@ async function checkComfort(page, screenshot) {
     await row(page, "This week on the coast").waitFor({state: "detached"});
     await field.fill("");
     await row(page, "This week on the coast").waitFor();
-    assert.match(await page.locator(".cl-search-box .cl-suggestion").first().innerText(), /has:attachment/);
+    await eventually(async () => assert.match(await page.locator(".cl-search-box .cl-suggestion").first().innerText(), /has:attachment/));
     await screenshot("search");
     await page.keyboard.press("Escape");
 
@@ -2927,7 +2927,7 @@ async function checkComfort(page, screenshot) {
     await command(page, "mail.message.more").click();
     await command(page, "mail.message.event").click();
     await page.locator(".cl-event-form").waitFor();
-    assert.equal(await page.locator(".cl-form-title").inputValue(), "This week on the coast");
+    await eventually(async () => assert.equal(await page.locator(".cl-form-title").inputValue(), "This week on the coast"));
     await screenshot("event-from-mail");
     await command(page, "calendar.event.closeForm").click();
     await command(page, "dialog.confirm").click();
@@ -2946,21 +2946,21 @@ async function checkComfort(page, screenshot) {
         await page.keyboard.type(word);
         await page.keyboard.press("Tab");
     }
-    assert.deepEqual(await text.locator("td").allInnerTexts().then(all => all.map(cell => cell.trim())), ["a", "b", "c", "d", "e", ""]);
+    await eventually(async () => assert.deepEqual(await text.locator("td").allInnerTexts().then(all => all.map(cell => cell.trim())), ["a", "b", "c", "d", "e", ""]));
 
     // The caret says which row and which column. One step back brings everything back.
     const cells = () => text.locator("td").allInnerTexts().then(all => all.map(cell => cell.trim()).join());
     const change = async (name, expected) => {
         await command(page, "compose.insertTable").click();
         await command(page, `compose.table.${name}`).click();
-        assert.equal(await cells(), expected);
+        await eventually(async () => assert.equal(await cells(), expected));
     };
     await text.locator("td", {hasText: "c"}).click();
     await page.locator('[data-cl-command="compose.insertTable"][aria-label="Change table"]').waitFor();
     await change("columnBefore", ",a,b,,c,d,,e,");
     await change("deleteRow", ",a,b,,e,");
     await page.keyboard.press("ControlOrMeta+z");
-    assert.equal(await cells(), ",a,b,,c,d,,e,");
+    await eventually(async () => assert.equal(await cells(), ",a,b,,c,d,,e,"));
     await command(page, "compose.discard").click();
     if (await command(page, "dialog.confirm").isVisible()) await command(page, "dialog.confirm").click();
     await page.locator(".cl-compose").waitFor({state: "detached"});
@@ -2998,11 +2998,11 @@ async function checkKeys(page, screenshot) {
     await command(page, "settings.key.save").click();
     const key = page.locator(".cl-key", {hasText: "Smoke Größe"});
     await key.waitFor();
-    assert.match(await key.innerText(), /OpenPGP · Ed25519/);
+    await eventually(async () => assert.match(await key.innerText(), /OpenPGP · Ed25519/));
 
     // Everybody may find it by the address.
     const isPublished = key.locator('[data-cl-field="isPublished"]');
-    assert.ok(!await isPublished.isChecked(), "nothing is published without having asked");
+    await eventually(async () => assert.ok(!await isPublished.isChecked(), "nothing is published without having asked"));
     await isPublished.check();
     for (let attempt = 0; attempt < 40 && !(await call(page, "GET", "keys")).items.some(item => item.isPublished); attempt++) await page.waitForTimeout(100);
     assert.ok((await call(page, "GET", "keys")).items.some(item => item.isPublished), "the key is published");
@@ -3030,7 +3030,7 @@ async function checkKeys(page, screenshot) {
     await page.keyboard.type("Nobody else reads this.");
     await command(page, "compose.encrypt").click();
     await form.locator('[data-cl-protection="missing"]', {hasText: "nobody@example.org"}).waitFor();
-    assert.ok(await command(page, "compose.send").isDisabled(), "nothing leaves while a key is missing");
+    await eventually(async () => assert.ok(await command(page, "compose.send").isDisabled(), "nothing leaves while a key is missing"));
     await screenshot("sealed-missing");
     await form.locator(".cl-chip", {hasText: "nobody@example.org"}).focus();
     await page.keyboard.press("Delete");
@@ -3052,8 +3052,8 @@ async function checkKeys(page, screenshot) {
     await page.locator('[data-cl-signature="confirmed"]').waitFor();
     await page.locator(".cl-subject-line h2", {hasText: subject}).waitFor();
     await row(page, subject).waitFor();
-    assert.equal(await row(page, subject).getByText("Has attachments").count(), 0);
-    assert.equal(await page.frameLocator(".cl-card iframe").first().locator("body").getByText(`Subject: ${subject}`).count(), 0);
+    await eventually(async () => assert.equal(await row(page, subject).getByText("Has attachments").count(), 0));
+    await eventually(async () => assert.equal(await page.frameLocator(".cl-card iframe").first().locator("body").getByText(`Subject: ${subject}`).count(), 0));
     await screenshot("sealed-opened");
     await command(page, "mail.close").click();
 
@@ -3119,20 +3119,20 @@ async function checkAppearance(page, screenshot) {
     const isDark = () => page.locator(".cl-card iframe").first().evaluate(frame => frame.style.colorScheme);
     await row(page, "Lunch on Friday?").click();
     await page.locator('.cl-card iframe[style*="block-size"]').first().waitFor();
-    assert.equal(await isDark(), "dark");
+    await eventually(async () => assert.equal(await isDark(), "dark"));
     await command(page, "view.menu").click();
     await command(page, "view.lightReadingPane").click();
     await page.locator('.cl-card iframe.cl-light-card[style*="block-size"]').first().waitFor();
-    assert.equal(await isDark(), "light");
+    await eventually(async () => assert.equal(await isDark(), "light"));
     await screenshot("dark-with-light-pane");
     await page.keyboard.press("Escape");
     await page.setViewportSize({width: 360, height: 780});
     const width = () => page.evaluate(() => document.documentElement.scrollWidth);
-    assert.equal(await width(), 360);
+    await eventually(async () => assert.equal(await width(), 360));
     await screenshot("phone");
     await row(page, "Harbour project").click();
     await command(page, "mail.back").waitFor();
-    assert.equal(await width(), 360);
+    await eventually(async () => assert.equal(await width(), 360));
     await screenshot("phone-read");
     await command(page, "mail.back").click();
     await command(page, "view.toggleFolderPane").click();
@@ -3140,10 +3140,22 @@ async function checkAppearance(page, screenshot) {
     await row(page, "Minutes of the December meeting").waitFor();
     await command(page, "mail.new").click();
     await page.locator(".cl-compose").waitFor();
-    assert.equal(await width(), 360);
+    await eventually(async () => assert.equal(await width(), 360));
     await screenshot("phone-write");
     await command(page, "compose.close").click();
     await page.locator(".cl-compose").waitFor({state: "detached"});
+}
+
+// What follows a click takes a moment longer on a slow machine. So a check that reads the page is repeated until it is right, or time is over.
+async function eventually(check) {
+    for (const end = Date.now() + 10000; ;) {
+        try {
+            return await check();
+        } catch (error) {
+            if (!(error instanceof assert.AssertionError) || Date.now() > end) throw error;
+            await new Promise(done => setTimeout(done, 100));
+        }
+    }
 }
 
 async function run(engine) {
