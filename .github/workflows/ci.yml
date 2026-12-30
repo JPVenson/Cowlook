@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   development-services:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04 # as the image and the devcontainer
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +22,7 @@ jobs:
           scripts/dev-services.sh test
 
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04 # as the image and the devcontainer
     timeout-minutes: 120 # on a fast machine the tests take 15 minutes and the journey about 20
     steps:
       - uses: actions/checkout@v4

@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04 # as the image and the devcontainer
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
