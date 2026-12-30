@@ -722,6 +722,18 @@ public sealed partial class CalendarPage : IDisposable
             await EndMoveAsync();
         }
 
+        if (!range.IsAllDay && range.End - range.Start == TimeSpan.FromMinutes(Settings.Calendar.StepMinutes))
+        {
+            // A click says when it begins and not how long it is.
+            range = range with { End = range.Start + Settings.Calendar.DefaultDuration };
+        }
+
+        if (!range.IsAllDay)
+        {
+            var (from, to) = Settings.Calendar.LeaveBreak(range.Start, range.End);
+            range = range with { Start = from, End = to };
+        }
+
         if (NewEdit(range.Start, range.End, range.IsAllDay, range.CalendarId) is not { } edit)
         {
             dialogs.Tell(new(Text["Calendar.NothingWritable"]));
@@ -750,7 +762,8 @@ public sealed partial class CalendarPage : IDisposable
         var start = days.Contains(Calendar.Today) ? now.Date.AddMinutes((Math.Floor(now.TimeOfDay.TotalMinutes / 30) + 1) * 30)
             : (view == CalendarView.Month ? anchor : days[0]) is var first ? first.ToDateTime(Settings.Calendar.HoursOn(first.DayOfWeek).Start) : default;
         ClosePanels();
-        continued = NewEdit(start, start.AddMinutes(30), isAllDay: false);
+        (start, var end) = Settings.Calendar.TimesFrom(start);
+        continued = NewEdit(start, end, isAllDay: false);
         _ = ContinueInFormAsync();
     }
 
@@ -837,7 +850,8 @@ public sealed partial class CalendarPage : IDisposable
         if (address.EventId is not { } id)
         {
             var start = address.Start ?? Calendar.Now.Date.AddHours(Calendar.Now.Hour + 1);
-            var edit = continued ?? NewEdit(start, address.End is { } end && end > start ? end : start.AddMinutes(30), isAllDay: false);
+            var (from, to) = address.End is { } end && end > start ? (start, end) : Settings.Calendar.TimesFrom(start);
+            var edit = continued ?? NewEdit(from, to, isAllDay: false);
             if (edit is not null && Calendar.Seed is { } seed)
             {
                 (edit.Title, edit.Description, edit.Required) = (seed.Title, seed.Description, Calendar.FindCalendar(edit.CalendarId)?.CanInvite == true ? seed.People : []);

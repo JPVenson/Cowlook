@@ -357,6 +357,9 @@ On mailcow the From row is always visible. With `showFrom` off it is hidden and 
 | `calendar.workingHours.start`, `calendar.workingHours.end` | string `HH:mm`, wall clock in the display zone, end after start | `08:00`, `17:00` | View | R1.2 |
 | `calendar.hoursByDay` | list of day, start and end, one for each day at most; end after start | empty: the usual hours every day | View | **today** built |
 | `calendar.secondTimeZone` | IANA id, or an empty text | empty | View | **today** built |
+| `calendar.defaultDurationMinutes` | `15` \| `30` \| `45` \| `60` \| `90` \| `120` | `30` | Events | **today** built |
+| `calendar.shorten` | `none` \| `endEarly` \| `startLate` | `none` | Events | **today** built |
+| `calendar.shortenShort`, `calendar.shortenLong` | minutes: `5`, `8`, `10`, `15` for events of less than an hour; `5`, `10`, `15`, `20`, `30` for longer ones | `5`, `10` | Events | **today** built |
 | `calendar.timeScaleMinutes` | int: 60, 30, 15, 10, 6, 5 | 30 | View; calendar View tab | R1.2 |
 | `calendar.meetingUrl` | address, at most 500 signs; `{id}` becomes a new name each time | empty: what the operator offers | Calendar | **today** built |
 | `appearance.messageZoom` | int: 100, 115, 130, 150 | 100 | Appearance | **today** built |
@@ -768,6 +771,7 @@ Page `accounts.autoReply`. Reference: R11 §2.7.
 | Senders outside my organisation | radio: the same message, a different message (second text field), no reply | needs the flag `autoReply.externalMessage`; "my organisation" is the domains of the account's own addresses. "Contacts only" exists only on Graph (R3) |
 
 - A status line derived by the server reads Off, Scheduled from a date, Active until a date, or Ended on a date. After the period has ended the line offers **Turn off**.
+- **Today** "Also put this time into my calendar" creates an event "Out of office" with the period in the default calendar and shows the time as out of office. It is offered for the own mailbox with both a start and an end, is done once with that save, and the event does not follow later changes of the reply.
 - One sentence explains who gets a reply: people who wrote to one of the user's addresses in To or Cc, never mailing lists or automatic messages.
 - **Two automatic replies.** If the previous filters are switched on and contain an automatic reply, saving with the switch on is refused (08, 10.4). The page then says "Your previous filters also contain an automatic reply. Only one can be active." with **Switch off the previous filters and turn this reply on** and **Cancel**. One write does both.
 - While cowlook's reply is on, the page says: "Do not also set an out-of-office message in SOGo or on a phone. The mail server then sends neither, and your rules stop working." If the server finds that this has happened (warning `two-replies`), this page and the Rules page show it with the choice which of the two to keep, and the mail module shows a banner that leads here.

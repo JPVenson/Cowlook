@@ -473,4 +473,14 @@ Planned so far: {1}
   <data name="Calendar.WorkHours.byDay" xml:space="preserve"><value>Different hours for each day</value></data>
   <data name="Calendar.SecondZone" xml:space="preserve"><value>Second time zone</value></data>
   <data name="Calendar.SecondZone.none" xml:space="preserve"><value>None</value></data>
+  <data name="Calendar.DefaultDuration" xml:space="preserve"><value>Length of new events</value></data>
+  <data name="Calendar.Shorten" xml:space="preserve"><value>Breaks between events</value></data>
+  <data name="Calendar.Shorten.none" xml:space="preserve"><value>None</value></data>
+  <data name="Calendar.Shorten.endEarly" xml:space="preserve"><value>End events early</value></data>
+  <data name="Calendar.Shorten.startLate" xml:space="preserve"><value>Start events late</value></data>
+  <data name="Calendar.Shorten.by" xml:space="preserve"><value>Shorter by</value></data>
+  <data name="Calendar.Shorten.short" xml:space="preserve"><value>Events of less than an hour</value></data>
+  <data name="Calendar.Shorten.long" xml:space="preserve"><value>Longer events</value></data>
+  <data name="Calendar.Shorten.hint" xml:space="preserve"><value>The first is for events of less than an hour, the second for longer ones. Events that are there already stay as they are.</value></data>
+  <data name="Calendar.Filter.Category.all" xml:space="preserve"><value>Every category</value></data>
 </root>

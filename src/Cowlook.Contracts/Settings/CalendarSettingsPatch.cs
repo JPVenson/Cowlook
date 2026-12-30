@@ -10,4 +10,8 @@ public sealed record CalendarSettingsPatch(
     bool? ShowWeekNumbers = null,
     string? MeetingUrl = null,
     IReadOnlyList<DayHours>? HoursByDay = null,
-    string? SecondTimeZone = null);
+    string? SecondTimeZone = null,
+    int? DefaultDurationMinutes = null,
+    string? Shorten = null,
+    int? ShortenShort = null,
+    int? ShortenLong = null);

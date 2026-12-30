@@ -281,4 +281,8 @@
   <data name="RuleRunBroken" xml:space="preserve"><value>Der Mailserver antwortet nicht mehr. Was erledigt ist, bleibt erledigt. Wenden Sie die Regel für den Rest noch einmal an.</value></data>
   <data name="Say.ignored" xml:space="preserve"><value>die Nachricht zu einer Unterhaltung gehört, die Sie ignorieren</value></data>
   <data name="Say.more" xml:space="preserve"><value>{0} weitere</value></data>
+  <data name="RepliesBlock" xml:space="preserve"><value>Diese Zeit auch als „Abwesend“ in meinen Kalender eintragen</value></data>
+  <data name="RepliesEvent" xml:space="preserve"><value>Abwesend</value></data>
+  <data name="RepliesBlocked" xml:space="preserve"><value>Die Zeit steht in Ihrem Kalender.</value></data>
+  <data name="RepliesNotBlocked" xml:space="preserve"><value>Die Antwort ist gespeichert, aber die Zeit konnte nicht in Ihren Kalender eingetragen werden.</value></data>
 </root>

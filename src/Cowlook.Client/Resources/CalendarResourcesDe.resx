@@ -473,4 +473,14 @@ Bisher geplant: {1}
   <data name="Calendar.WorkHours.byDay" xml:space="preserve"><value>Für jeden Tag eigene Zeiten</value></data>
   <data name="Calendar.SecondZone" xml:space="preserve"><value>Zweite Zeitzone</value></data>
   <data name="Calendar.SecondZone.none" xml:space="preserve"><value>Keine</value></data>
+  <data name="Calendar.DefaultDuration" xml:space="preserve"><value>Länge neuer Termine</value></data>
+  <data name="Calendar.Shorten" xml:space="preserve"><value>Pausen zwischen Terminen</value></data>
+  <data name="Calendar.Shorten.none" xml:space="preserve"><value>Keine</value></data>
+  <data name="Calendar.Shorten.endEarly" xml:space="preserve"><value>Termine früher enden lassen</value></data>
+  <data name="Calendar.Shorten.startLate" xml:space="preserve"><value>Termine später beginnen lassen</value></data>
+  <data name="Calendar.Shorten.by" xml:space="preserve"><value>Kürzer um</value></data>
+  <data name="Calendar.Shorten.short" xml:space="preserve"><value>Termine unter einer Stunde</value></data>
+  <data name="Calendar.Shorten.long" xml:space="preserve"><value>Längere Termine</value></data>
+  <data name="Calendar.Shorten.hint" xml:space="preserve"><value>Das erste gilt für Termine unter einer Stunde, das zweite für längere. Vorhandene Termine bleiben, wie sie sind.</value></data>
+  <data name="Calendar.Filter.Category.all" xml:space="preserve"><value>Jede Kategorie</value></data>
 </root>

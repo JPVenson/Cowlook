@@ -259,7 +259,8 @@ public sealed partial class MessageCard : IAsyncDisposable
             .Where(person => Senders.Find(person.Address) is null).DistinctBy(person => person.Address, StringComparer.OrdinalIgnoreCase);
         Calendar.Seed = new(Reading.SubjectOf(Message) ?? "", Body?.Text.Trim() is { Length: > MaxDescription } text ? $"{text[..MaxDescription]}…" : Body?.Text.Trim() ?? "", [.. people.Take(MaxPeople)]);
         var start = Calendar.Now.Date.AddHours(Calendar.Now.Hour + 1);
-        Navigation.NavigateTo(CalendarAddress.ForNewEvent(start, start.AddMinutes(30)));
+        var (from, to) = Settings.Calendar.TimesFrom(start);
+        Navigation.NavigateTo(CalendarAddress.ForNewEvent(from, to));
     }
 
     /// <summary>The subject becomes the title. The link finds the message as long as it is in the mailbox, the rest says how to find it anywhere.</summary>

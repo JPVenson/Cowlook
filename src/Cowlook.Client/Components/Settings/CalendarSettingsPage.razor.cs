@@ -11,6 +11,8 @@ namespace Cowlook.Client.Components.Settings;
 public sealed partial class CalendarSettingsPage
 {
     private static readonly int[] Scales = [60, 30, 15, 10, 6, 5];
+    private static readonly int[] Durations = [15, 30, 45, 60, 90, 120];
+    private static readonly string[] Breaks = ["none", "endEarly", "startLate"];
 
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private ISessionService Session { get; set; } = default!;

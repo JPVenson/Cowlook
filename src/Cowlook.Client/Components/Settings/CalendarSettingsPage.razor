@@ -51,6 +51,39 @@
                 <option value="@minutes">@Text.Length(minutes)</option>
             }
         </select></label>
+    <label class="cl-settings-field"><span>@Text["Calendar.DefaultDuration"]</span>
+        <select data-cl-setting="defaultDuration" value="@((int)Calendar.DefaultDuration.TotalMinutes)" @onchange="args => SaveAsync(new(DefaultDurationMinutes: Number(args)))">
+            @foreach (var minutes in Durations)
+            {
+                <option value="@minutes" selected="@(minutes == (int)Calendar.DefaultDuration.TotalMinutes)">@Text.Length(minutes)</option>
+            }
+        </select></label>
+    <label class="cl-settings-field"><span>@Text["Calendar.Shorten"]</span>
+        <select data-cl-setting="shorten" value="@Calendar.Shorten" @onchange="args => SaveAsync(new(Shorten: args.Value as string))">
+            @foreach (var choice in Breaks)
+            {
+                <option value="@choice" selected="@(choice == Calendar.Shorten)">@Text[$"Calendar.Shorten.{choice}"]</option>
+            }
+        </select></label>
+    @if (Calendar.Shorten != "none")
+    {
+        <div class="cl-settings-field"><span>@Text["Calendar.Shorten.by"]</span>
+            <span class="cl-settings-pair">
+                <select data-cl-setting="shortenShort" aria-label="@Text["Calendar.Shorten.short"]" value="@Calendar.ShortenShort" @onchange="args => SaveAsync(new(ShortenShort: Number(args)))">
+                    @foreach (var minutes in new[] { 5, 8, 10, 15 })
+                    {
+                        <option value="@minutes" selected="@(minutes == Calendar.ShortenShort)">@Text.Length(minutes)</option>
+                    }
+                </select>
+                <select data-cl-setting="shortenLong" aria-label="@Text["Calendar.Shorten.long"]" value="@Calendar.ShortenLong" @onchange="args => SaveAsync(new(ShortenLong: Number(args)))">
+                    @foreach (var minutes in new[] { 5, 10, 15, 20, 30 })
+                    {
+                        <option value="@minutes" selected="@(minutes == Calendar.ShortenLong)">@Text.Length(minutes)</option>
+                    }
+                </select>
+            </span></div>
+        <p class="cl-settings-note">@Text["Calendar.Shorten.hint"]</p>
+    }
     <label class="cl-settings-field"><span>@Text["Calendar.DefaultReminder"]</span>
         <select data-cl-setting="defaultReminder" value="@(Calendar.DefaultReminder ?? -1)" @onchange="args => SaveAsync(new(DefaultReminderMinutes: Number(args)))">
             <option value="-1">@Text["Calendar.Reminder.none"]</option>

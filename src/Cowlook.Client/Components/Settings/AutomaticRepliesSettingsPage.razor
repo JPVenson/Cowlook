@@ -43,14 +43,18 @@
                     @if (hasPeriod)
                     {
                         <div class="cl-period">
-                            <label><span>@Text["RepliesStart"]</span><input class="cl-input" type="datetime-local" aria-invalid="@(ErrorAt("/start") is null ? null : "true")" value="@Local(start)" @onchange="@(args => { start = Parse(args); Touch("/start"); })" /></label>
-                            <label><span>@Text["RepliesEnd"]</span><input class="cl-input" type="datetime-local" aria-invalid="@(ErrorAt("/end") is null ? null : "true")" value="@Local(end)" @onchange="@(args => { end = Parse(args); Touch("/end"); })" /></label>
+                            <label><span>@Text["RepliesStart"]</span><input class="cl-input" type="datetime-local" data-cl-field="start" aria-invalid="@(ErrorAt("/start") is null ? null : "true")" value="@Local(start)" @onchange="@(args => { start = Parse(args); Touch("/start"); })" /></label>
+                            <label><span>@Text["RepliesEnd"]</span><input class="cl-input" type="datetime-local" data-cl-field="end" aria-invalid="@(ErrorAt("/end") is null ? null : "true")" value="@Local(end)" @onchange="@(args => { end = Parse(args); Touch("/end"); })" /></label>
                         </div>
                         @if ((ErrorAt("/start") ?? ErrorAt("/end")) is { } periodError)
                         {
                             <p class="cl-field-error">@periodError</p>
                         }
                         <p class="cl-hint">@Text["RepliesPeriodHint"]</p>
+                        @if (Accounts.Own is { Capabilities.Calendar: true } own && own.Id == Filters.AccountId)
+                        {
+                            <label class="cl-check"><input type="checkbox" checked="@blocksCalendar" data-cl-command="replies.block" @onchange="args => { blocksCalendar = args.Value is true; Touch(); }" /> <span>@Text["RepliesBlock"]</span></label>
+                        }
                     }
                 }
                 <label class="cl-form-field"><span>@Text["RepliesText"]</span>
@@ -98,6 +102,10 @@
         <footer class="cl-form-footer">
             <button class="cl-primary" data-cl-command="replies.save" disabled="@(!Guard.IsDirty || Filters.IsSaving || !Filters.CanEdit)" @onclick="() => WriteAsync()">@Text[Filters.IsSaving ? "FiltersSaving" : "Save"]</button>
             <button data-cl-command="replies.discard" disabled="@(!Guard.IsDirty)" @onclick="Reset">@Text["Discard"]</button>
+            @if (hasBlocked is { } worked)
+            {
+                <span class="@(worked ? "cl-hint" : "cl-field-error")" role="status" data-cl-note="blocked">@Text[worked ? "RepliesBlocked" : "RepliesNotBlocked"]</span>
+            }
             <span class="cl-hint" role="status">@(Guard.IsDirty ? Text["FormUnsaved"] : isSaved ? Text["FiltersSaved"] : "")</span>
         </footer>
     }

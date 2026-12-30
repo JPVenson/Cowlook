@@ -29,6 +29,16 @@ public sealed class EventFilterTests
         Assert.Equal(expected.Split(' ').Length != events.Length, filter.IsOn);
     }
 
+    [Fact]
+    public void A_category_is_one_more_part_of_it()
+    {
+        var filter = new EventFilter(Category: "red");
+        Assert.True(filter.IsOn);
+        Assert.True(filter.Matches(Own with { Categories = ["Blue", "Red"] }));
+        Assert.False(filter.Matches(Own));
+        Assert.False((filter with { Kind = "meetings" }).Matches(Own with { Categories = ["Red"] }));
+    }
+
     private static EventSummary Event(bool busy, bool series) => new(Guid.NewGuid(), null, Guid.NewGuid(), Guid.NewGuid(), "single", "Event", null, new("zoned", "2026-12-14T09:00:00", "Europe/Berlin"),
         new("zoned", "2026-12-14T10:00:00", "Europe/Berlin"), "2026-12-14T09:00:00", "2026-12-14T10:00:00", false, busy ? "busy" : "free", "normal", "confirmed", series, false, null, null, false, false, false, [], null,
         true, false, "\"1\"");

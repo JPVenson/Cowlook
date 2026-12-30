@@ -1362,6 +1362,73 @@ async function checkCalendarHours(page, screenshot) {
     await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
 }
 
+// How long a new event is, the break after it, the events of one category, and an automatic reply that also takes its time in the calendar.
+async function checkCalendarHabits(page, screenshot) {
+    const range = {start: "2027-08-09T00:00:00Z", end: "2027-08-21T00:00:00Z", zone: "UTC"}, day = "2027-08-10", mine = /^(Smoke |Out of office$)/;
+    const events = async () => (await call(page, "POST", "events/query", range)).items.filter(item => mine.test(item.title));
+    const removeAll = async () => { for (const {eventId} of await events()) await call(page, "DELETE", `events/${eventId}`); };
+    await removeAll();
+    const own = (await call(page, "GET", "calendars")).items.find(calendar => calendar.isDefault);
+    for (const [hour, title, categories] of [["09", "Smoke red", ["Smoke habit"]], ["11", "Smoke plain", []]]) {
+        const id = await page.evaluate(() => crypto.randomUUID().replace(/^(.{14})./, "$17"));
+        await call(page, "POST", "events", {id, calendarId: own.id, zone: "UTC", event: {title, categories, start: {kind: "zoned", local: `${day}T${hour}:00:00`, zone: "UTC"}, end: {kind: "zoned", local: `${day}T${hour}:30:00`, zone: "UTC"}}});
+    }
+
+    await page.goto(`${base}calendar/week/2027-08-09`);
+    const red = page.locator(".cl-event", {hasText: "Smoke red"}), plain = page.locator(".cl-event", {hasText: "Smoke plain"});
+    await red.first().waitFor();
+    await plain.first().waitFor();
+    await openSettings(page, "calendar", "calendar");
+    await page.locator('[data-cl-setting="defaultDuration"]').selectOption("60");
+    await page.locator('[data-cl-setting="shorten"]').selectOption("endEarly");
+    await page.locator('[data-cl-setting="shortenLong"]').selectOption("20");
+    await screenshot("calendar-habits-settings");
+    await command(page, "settings.close").click();
+
+    const box = await page.locator('.cl-day[data-cl-day="2027-08-12"]').boundingBox(), scroller = await page.locator("[data-cl-scroller]").boundingBox();
+    await page.mouse.click(box.x + box.width / 2, scroller.y + scroller.height / 2);
+    const form = page.locator(".cl-popover");
+    await form.locator(".cl-length").waitFor();
+    await screenshot("calendar-habits-new");
+    assert.match(await form.locator(".cl-length").innerText(), /^40 min/);
+    const [slot, first] = [await page.locator("[data-cl-selection]").first().boundingBox(), await red.first().boundingBox()];
+    assert.ok(Math.abs(slot.height / first.height - 40 / 30) < 0.1, `${slot.height} is not 40 minutes beside ${first.height}`);
+    await page.keyboard.press("Escape");
+    await form.waitFor({state: "detached"});
+
+    await command(page, "calendar.filter").click();
+    await page.locator('[data-cl-command="calendar.filter.Category.Smoke habit"]').click();
+    await plain.first().waitFor({state: "detached"});
+    await red.first().waitFor();
+    await screenshot("calendar-habits-filter");
+    await command(page, "calendar.filter").click();
+    await page.locator('[data-cl-command="calendar.filter.Category.all"]').click();
+    await plain.first().waitFor();
+
+    await openSettings(page, "account", "replies");
+    await page.locator('[data-cl-command="replies.on"]').check();
+    await page.locator('[data-cl-command="replies.period"]').check();
+    await page.locator('[data-cl-field="start"]').fill("2027-08-16T08:00");
+    await page.locator('[data-cl-field="end"]').fill("2027-08-20T17:00");
+    await page.locator('[data-cl-command="replies.block"]').check();
+    await screenshot("calendar-habits-reply");
+    await command(page, "replies.save").click();
+    await page.locator('[data-cl-note="blocked"].cl-hint').waitFor();
+    const [away] = (await events()).filter(item => item.title === "Out of office");
+    assert.deepEqual([away.showAs, away.displayStart.slice(0, 10), away.displayEnd.slice(0, 10)], ["outOfOffice", "2027-08-16", "2027-08-20"]);
+    await page.locator('[data-cl-command="replies.on"]').uncheck();
+    await command(page, "replies.save").click();
+    await page.locator('[data-cl-status="off"]').waitFor();
+
+    await command(page, "settings.close").click();
+    await removeAll();
+    await call(page, "PATCH", "settings", {calendar: null});
+    await page.reload();
+    await page.locator(".cl-day").nth(6).waitFor();
+    await command(page, "module.mail").click();
+    await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
+}
+
 async function checkSplitView(page, screenshot) {
     const name = `Beside ${Date.now()}`, title = `Smoke ${name}`, day = "2027-06-15";
     const isMine = calendar => calendar.name.startsWith("Beside ");
@@ -2875,7 +2942,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), "temporary addresses": () => checkTemporaryAddresses(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            "calendar hours": () => checkCalendarHours(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             "favourite people": () => checkFavouritePeople(page, engine, screenshot), people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

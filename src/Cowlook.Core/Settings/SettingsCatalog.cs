@@ -53,6 +53,10 @@ public static class SettingsCatalog
     public const string WorkEnd = "calendar.workingHours.end";
     public const string HoursByDay = "calendar.hoursByDay";
     public const string SecondTimeZone = "calendar.secondTimeZone";
+    public const string DefaultDuration = "calendar.defaultDurationMinutes";
+    public const string Shorten = "calendar.shorten";
+    public const string ShortenShort = "calendar.shortenShort";
+    public const string ShortenLong = "calendar.shortenLong";
     public const string TimeScale = "calendar.timeScaleMinutes";
     public const string DefaultReminder = "calendar.defaultReminderMinutes";
     public const string ShowDeclined = "calendar.showDeclined";
@@ -120,6 +124,10 @@ public static class SettingsCatalog
         SettingDefinition.Time(WorkEnd, "17:00"),
         SettingDefinition.Hours(HoursByDay),
         SettingDefinition.OtherZone(SecondTimeZone),
+        SettingDefinition.Number(DefaultDuration, 30, 15, 45, 60, 90, 120),
+        SettingDefinition.Choice(Shorten, "none", "endEarly", "startLate"),
+        SettingDefinition.Number(ShortenShort, 5, 8, 10, 15),
+        SettingDefinition.Number(ShortenLong, 10, 5, 15, 20, 30),
         SettingDefinition.Number(TimeScale, 30, 60, 15, 10, 6, 5),
         SettingDefinition.Integer(DefaultReminder, fallback: 15, minimum: -1, maximum: 10_080),
         SettingDefinition.Boolean(ShowDeclined, fallback: false),

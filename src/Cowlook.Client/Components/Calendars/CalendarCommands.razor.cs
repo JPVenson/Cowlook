@@ -44,8 +44,24 @@ public sealed partial class CalendarCommands
     [
         .. Choices(EventFilter.Kinds, "Kind", Service.Filter.Kind, value => Service.Filter with { Kind = value }),
         .. Choices(EventFilter.ShowsAs, "ShowAs", Service.Filter.ShowAs, value => Service.Filter with { ShowAs = value }),
-        .. Choices(EventFilter.Repetitions, "Repetition", Service.Filter.Repetition, value => Service.Filter with { Repetition = value })
+        .. Choices(EventFilter.Repetitions, "Repetition", Service.Filter.Repetition, value => Service.Filter with { Repetition = value }),
+        .. CategoryItems
     ];
+
+    /// <summary>Those of the events that are shown, and the one that is filtered for even if nothing has it now.</summary>
+    private IEnumerable<MenuItem> CategoryItems
+    {
+        get
+        {
+            string[] names = [.. Service.Items.SelectMany(item => item.Event.Categories).Concat(Service.Filter.Category is { } chosen ? [chosen] : []).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase)];
+            return names.Length == 0 ? [] :
+            [
+                new("calendar.filter.Category.all", Text["Calendar.Filter.Category.all"], () => Filtered.InvokeAsync(Service.Filter with { Category = null }), IsChecked: Service.Filter.Category is null, StartsGroup: true),
+                .. names.Select(name => new MenuItem($"calendar.filter.Category.{name}", name, () => Filtered.InvokeAsync(Service.Filter with { Category = name }),
+                    IsChecked: name.Equals(Service.Filter.Category, StringComparison.OrdinalIgnoreCase)))
+            ];
+        }
+    }
 
     private IEnumerable<MenuItem> Choices(IReadOnlyList<string> values, string name, string current, Func<string, EventFilter> change) =>
         values.Select((value, index) => new MenuItem($"calendar.filter.{name}.{value}", Text[$"Calendar.Filter.{name}.{value}"], () => Filtered.InvokeAsync(change(value)), IsChecked: value == current, StartsGroup: index == 0 && name != "Kind"));

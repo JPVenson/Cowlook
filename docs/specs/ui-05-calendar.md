@@ -267,7 +267,7 @@ The agenda is a `Virtualize` list (D-31) over one flattened sequence of day rows
 
 ### 4.4 Filter and search (after R1)
 
-**The filter (today).** A menu in the command bar with three groups, each with one choice: all events, those without other people, meetings, or invitations without an answer; busy and free, or only one of them; single events and series, or only one of them. What does not fit is left out of every view and of the panel for a full day. A bar above the days says how many events are hidden and has "Show everything". The filter stays while somebody goes to mail and back and ends with the session, because a calendar that hides something next week without a reason in sight is dangerous. It does not touch the search, the agenda beside mail, reminders or conflicts.
+**The filter (today).** A menu in the command bar with groups of which each has one choice: all events, those without other people, meetings, or invitations without an answer; busy and free, or only one of them; single events and series, or only one of them; and one of the categories the events on the screen have, if they have any. What does not fit is left out of every view and of the panel for a full day. A bar above the days says how many events are hidden and has "Show everything". The filter stays while somebody goes to mail and back and ends with the session, because a calendar that hides something next week without a reason in sight is dangerous. It does not touch the search, the agenda beside mail, reminders or conflicts.
 
 **The search (today).** The field in the head, or `/`, looks in every calendar with events, also in hidden ones and those of colleagues, for events that contain all words in the title, the place, the description, the categories or the names and addresses of the people. Case, accents and umlauts do not matter, and parts of words count.
 
@@ -461,9 +461,10 @@ An own surface, if G10 prefers one, implements the same contract; its gestures r
 ### 7.3 Creating events
 
 1. **Quick form.** Selecting a range opens `QuickEventForm`, a popover anchored to the selection, with the focus in the title. Fields: title; date, start, end, All day; calendar (writable calendars, with colour dot); location. Buttons: Save, "More options" (opens the full form with the entered values), Close. Enter in the title saves. Escape, or a click elsewhere while the title is empty, closes it without a prompt; with a title, a click elsewhere asks "Discard changes?".
-2. A click on an empty slot selects one step of the time scale, at least 30 minutes.
+2. A click on an empty slot says when the event begins; it is as long as `calendar.defaultDurationMinutes` says. Dragging over several slots says both.
 3. A saved event gets the title, the selected time, the chosen calendar (default: 11.4), show-as Busy (Free for all-day) and the default reminder.
-4. `calendar.event.new` opens the full form. The time is the next half hour when today is shown, otherwise the start of the working hours of the anchor day. The duration is 30 minutes.
+4. `calendar.event.new` opens the full form. The time is the next half hour when today is shown, otherwise the start of the working hours of the anchor day. The duration is that of the setting.
+   **Breaks (today).** With `calendar.shorten` a new event ends some minutes early or begins some minutes late, less for one of less than an hour than for a longer one. The marked time and the form show the result, so nobody is surprised, and the times can be changed as always. Events that exist, whole days, and events too short for a break stay as they are.
 5. The client mints the id of a new event (D-24), so the card is shown at once and the write follows 7.8.
 
 ### 7.4 Moving and resizing

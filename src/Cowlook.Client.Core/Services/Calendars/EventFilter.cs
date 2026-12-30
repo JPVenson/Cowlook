@@ -6,7 +6,8 @@ namespace Cowlook.Client.Core.Services.Calendars;
 /// <param name="Kind"><c>all</c>, <c>appointments</c> without other people, <c>meetings</c>, or <c>unanswered</c> invitations.</param>
 /// <param name="ShowAs"><c>all</c>, <c>busy</c> for everything that takes time, or <c>free</c>.</param>
 /// <param name="Repetition"><c>all</c>, <c>single</c> or <c>series</c>.</param>
-public sealed record EventFilter(string Kind = "all", string ShowAs = "all", string Repetition = "all")
+/// <param name="Category">Its name, or null for every event.</param>
+public sealed record EventFilter(string Kind = "all", string ShowAs = "all", string Repetition = "all", string? Category = null)
 {
     public static readonly IReadOnlyList<string> Kinds = ["all", "appointments", "meetings", "unanswered"];
     public static readonly IReadOnlyList<string> ShowsAs = ["all", "busy", "free"];
@@ -30,5 +31,5 @@ public sealed record EventFilter(string Kind = "all", string ShowAs = "all", str
         "single" => !summary.IsRecurring,
         "series" => summary.IsRecurring,
         _ => true
-    };
+    } && (Category is null || summary.Categories.Contains(Category, StringComparer.OrdinalIgnoreCase));
 }

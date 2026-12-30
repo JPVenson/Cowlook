@@ -281,4 +281,8 @@
   <data name="RuleRunBroken" xml:space="preserve"><value>The mail server stopped answering. What was done stays done; run the rule again for the rest.</value></data>
   <data name="Say.ignored" xml:space="preserve"><value>the message belongs to a conversation you ignore</value></data>
   <data name="Say.more" xml:space="preserve"><value>{0} more</value></data>
+  <data name="RepliesBlock" xml:space="preserve"><value>Also put this time into my calendar as “Out of office”</value></data>
+  <data name="RepliesEvent" xml:space="preserve"><value>Out of office</value></data>
+  <data name="RepliesBlocked" xml:space="preserve"><value>The time is in your calendar.</value></data>
+  <data name="RepliesNotBlocked" xml:space="preserve"><value>The reply is saved, but the time could not be put into your calendar.</value></data>
 </root>

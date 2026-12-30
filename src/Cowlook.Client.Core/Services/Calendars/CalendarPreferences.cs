@@ -29,6 +29,29 @@ public sealed record CalendarPreferences(
     /// <summary>How far a dragged event moves at least.</summary>
     public int StepMinutes => Math.Min(SlotMinutes, 30);
 
+    /// <summary>How long a new event is if nobody says so.</summary>
+    public TimeSpan DefaultDuration { get; init; } = TimeSpan.FromMinutes(30);
+
+    /// <summary><c>endEarly</c>, <c>startLate</c> or <c>none</c>.</summary>
+    public string Shorten { get; init; } = "none";
+
+    /// <summary>Minutes that an event of less than an hour gives up.</summary>
+    public int ShortenShort { get; init; } = 5;
+
+    /// <summary>Minutes that a longer one gives up.</summary>
+    public int ShortenLong { get; init; } = 10;
+
+    /// <summary>Leaves a break beside a new event, if somebody wants that. Whole days and what would be over at once stay as they are.</summary>
+    public (DateTime Start, DateTime End) LeaveBreak(DateTime start, DateTime end)
+    {
+        var length = end - start;
+        var gap = TimeSpan.FromMinutes(length < TimeSpan.FromHours(1) ? ShortenShort : ShortenLong);
+        return Shorten == "none" || length >= TimeSpan.FromDays(1) || length < 2 * gap ? (start, end) : Shorten == "startLate" ? (start + gap, end) : (start, end - gap);
+    }
+
+    /// <summary>The times of a new event of which only the beginning is known.</summary>
+    public (DateTime Start, DateTime End) TimesFrom(DateTime start) => LeaveBreak(start, start + DefaultDuration);
+
     /// <summary>When work begins and ends on such a day, whether it is a work day or not.</summary>
     public (TimeOnly Start, TimeOnly End) HoursOn(DayOfWeek day) => HoursByDay.TryGetValue(day, out var hours) ? hours : (WorkStart, WorkEnd);
 
@@ -48,7 +71,11 @@ public sealed record CalendarPreferences(
         settings.MeetingUrl)
     {
         HoursByDay = (settings.HoursByDay ?? []).ToDictionary(hours => ParseDay(hours.Day), hours => (ParseTime(hours.Start, Default.WorkStart), ParseTime(hours.End, Default.WorkEnd))),
-        SecondZone = settings.SecondTimeZone.Length == 0 ? null : settings.SecondTimeZone
+        SecondZone = settings.SecondTimeZone.Length == 0 ? null : settings.SecondTimeZone,
+        DefaultDuration = TimeSpan.FromMinutes(settings.DefaultDurationMinutes),
+        Shorten = settings.Shorten,
+        ShortenShort = settings.ShortenShort,
+        ShortenLong = settings.ShortenLong
     };
 
     public static DayOfWeek ParseDay(string name) => Enum.Parse<DayOfWeek>(name, ignoreCase: true);

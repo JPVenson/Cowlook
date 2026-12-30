@@ -46,7 +46,7 @@ You stay signed in for seven days after you last used it, and for thirty days at
 
 **Settings > Mail > Rules** sorts incoming mail even while you are signed out. The first time you save a rule, your filters from SOGo keep running. To apply a rule to mail you already have, open its menu and choose **Run on existing mail…**. It says first how many messages that are.
 
-**Settings > Accounts > Automatic replies** answers for you while you are away, with another text for people outside your organisation if you like. While it does, a line above your inbox says so, and **Turn off** there ends it.
+**Settings > Accounts > Automatic replies** answers for you while you are away, with another text for people outside your organisation if you like. While it does, a line above your inbox says so, and **Turn off** there ends it. If you give it a start and an end, it can put that time into your calendar as “Out of office”, too.
 
 If your mail is forwarded, a line above the inbox names the address. If you did not set that up yourself, choose **Forwarding** in that line, turn it off and change your password.
 
@@ -59,7 +59,8 @@ They are the same calendars and tasks as on your phone and in SOGo.
 - **Look for an event** in the field at the top, by its name, its place or the people in it. It searches all your calendars, back and ahead.
 - **Put calendars side by side** with **Split view**, beside the views at the top. Each calendar has its own hours then, and you can drag an event from one calendar into another.
 - **Your hours.** Under **Settings > Calendar** you say when you work, for each day if you like, how close the lines are, and which other time zone stands beside the hours.
-- **Show less** with the filter in the bar above the days, for example only meetings, or only invitations you have not answered. A line says how many events are hidden, and "Show everything" brings them back.
+- **Show less** with the filter in the bar above the days, for example only meetings, only invitations you have not answered, or one category. A line says how many events are hidden, and "Show everything" brings them back.
+- **Back to back all day?** **Settings > Calendar > Breaks between events** makes new events end a little early or begin a little late. The length of new events is set there as well.
 - **Holidays and birthdays** come with the plus sign beside your calendars: choose **Holidays** and your state, or **Birthdays** for everybody in your address books.
 - **Let others follow a calendar** without an account here: **Publish…** in its menu makes an address they can add to their own program. You choose whether they see titles or only when you are busy, and can take the address back. The entry is there only if your administrator allows it.
 - **Rename an event** with **F2**, or right-click it to change how it is shown to others: free or busy, private or not.

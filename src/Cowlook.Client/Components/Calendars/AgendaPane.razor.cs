@@ -87,7 +87,8 @@ public sealed partial class AgendaPane : IDisposable
     private void Create()
     {
         var start = Calendar.Now.Date.AddHours(Calendar.Now.Hour + 1);
-        Navigation.NavigateTo(CalendarAddress.ForNewEvent(start, start.AddMinutes(30)));
+        var (from, to) = Settings.Calendar.TimesFrom(start);
+        Navigation.NavigateTo(CalendarAddress.ForNewEvent(from, to));
     }
 
     private void ShowMore() => Navigation.NavigateTo(CalendarAddress.Of(CalendarView.Agenda, Calendar.Today.AddDays(DayCount)));

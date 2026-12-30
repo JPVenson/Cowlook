@@ -23328,6 +23328,33 @@
                           "null",
                           "string"
                         ]
+                      },
+                      "defaultDurationMinutes": {
+                        "type": [
+                          "null",
+                          "integer"
+                        ],
+                        "format": "int32"
+                      },
+                      "shorten": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "shortenShort": {
+                        "type": [
+                          "null",
+                          "integer"
+                        ],
+                        "format": "int32"
+                      },
+                      "shortenLong": {
+                        "type": [
+                          "null",
+                          "integer"
+                        ],
+                        "format": "int32"
                       }
                     }
                   },
@@ -27936,6 +27963,25 @@
           "secondTimeZone": {
             "type": "string",
             "default": ""
+          },
+          "defaultDurationMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "default": 30
+          },
+          "shorten": {
+            "type": "string",
+            "default": "none"
+          },
+          "shortenShort": {
+            "type": "integer",
+            "format": "int32",
+            "default": 5
+          },
+          "shortenLong": {
+            "type": "integer",
+            "format": "int32",
+            "default": 10
           }
         }
       },

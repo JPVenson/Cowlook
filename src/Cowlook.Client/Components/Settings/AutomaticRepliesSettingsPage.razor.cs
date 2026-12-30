@@ -1,5 +1,6 @@
 using System.Globalization;
 using Cowlook.Client.Core.Services;
+using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
@@ -29,7 +30,15 @@ public sealed partial class AutomaticRepliesSettingsPage : IDisposable
     private bool hasTwoReplies;
     private bool isSaved;
 
+    /// <summary>The time of the reply also becomes an event.</summary>
+    private bool blocksCalendar;
+    private bool? hasBlocked;
+
     [Inject] private IFilterService Filters { get; set; } = default!;
+
+    [Inject] private IAccountService Accounts { get; set; } = default!;
+
+    [Inject] private ICalendarService Calendar { get; set; } = default!;
 
     [Inject] private TimeProvider Clock { get; set; } = default!;
 
@@ -68,7 +77,7 @@ public sealed partial class AutomaticRepliesSettingsPage : IDisposable
 
     private void Reset()
     {
-        (failure, hasConflict, hasTwoReplies, Guard.IsDirty) = (null, false, false, false);
+        (failure, hasConflict, hasTwoReplies, blocksCalendar, Guard.IsDirty) = (null, false, false, false, false);
         if (Filters.Reply is { } reply)
         {
             Take(reply);
@@ -83,7 +92,7 @@ public sealed partial class AutomaticRepliesSettingsPage : IDisposable
     }
 
     /// <param name="member">What is being changed, if something may have been said about it.</param>
-    private void Touch(string member = "") => (Guard.IsDirty, isSaved, failure) = (true, false, failure?.Without(member));
+    private void Touch(string member = "") => (Guard.IsDirty, isSaved, hasBlocked, failure) = (true, false, null, failure?.Without(member));
 
     private void SetPeriod(bool isWanted)
     {
@@ -110,6 +119,21 @@ public sealed partial class AutomaticRepliesSettingsPage : IDisposable
         _ => Text["Status.off"]
     };
 
+    /// <summary>An event in the usual calendar, so that others see that the person is away.</summary>
+    private async Task<bool> BlockAsync(DateTimeOffset from, DateTimeOffset to)
+    {
+        await Calendar.OpenAsync();
+        if (Calendar.DefaultCalendar is not { } target || !TimeZoneInfo.TryFindSystemTimeZoneById(Calendar.Zone, out var zone))
+        {
+            return false;
+        }
+
+        var edit = EventEdit.Create(target.Id, TimeZoneInfo.ConvertTime(from, zone).DateTime, TimeZoneInfo.ConvertTime(to, zone).DateTime, isAllDay: false, Calendar.Zone, defaultReminder: null);
+        edit.Title = Text["RepliesEvent"];
+        edit.SetShowAs("outOfOffice");
+        return (await Calendar.CreateAsync(edit.EventId, edit.CalendarId, edit.ToDraft())).IsDone;
+    }
+
     private string Show(DateTimeOffset? time) => time?.ToLocalTime().ToString("g", Text.Culture) ?? "";
 
     private async Task WriteAsync(bool overwrites = false, bool? includePrevious = null)
@@ -133,6 +157,7 @@ public sealed partial class AutomaticRepliesSettingsPage : IDisposable
             outsiders == "none" ? "none" : "all", outsiders == "other" ? externalText : null, days, includePrevious), overwrites);
         if (isSaved)
         {
+            hasBlocked = isOn && hasPeriod && blocksCalendar && start is { } from && end is { } to ? await BlockAsync(from, to) : null;
             Reset();
             return;
         }
