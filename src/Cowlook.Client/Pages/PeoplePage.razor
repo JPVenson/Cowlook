@@ -3,8 +3,8 @@
 <SearchField Label="@Text["Person.Search"]" Value="@Contacts.Search" ValueChanged="SearchAsync" @ref="searchBox" />
 <NavigationLock ConfirmExternalNavigation="IsDirty" OnBeforeInternalNavigation="HoldAsync" />
 <div class="cl-columns @(IsDetailOpen ? "cl-reading" : "")">
-    <aside class="cl-wide"><ContactBooks Select="id => GuardAsync(() => ShowAsync(id))" Shared="Share" SharedWanted="() => OpenShared(null)" ImportWanted="OpenImport" /></aside>
-    <ContactList Opened="contact => GuardAsync(() => OpenAsync(contact))" Created="() => GuardAsync(Create)" ListCreated="() => GuardAsync(CreateList)" @ref="list">
+    <aside class="cl-wide"><ContactBooks Select="id => GuardAsync(() => ShowAsync(id))" FavouritesSelected="() => GuardAsync(ShowFavouritesAsync)" Shared="Share" SharedWanted="() => OpenShared(null)" ImportWanted="OpenImport" /></aside>
+    <ContactList Opened="contact => GuardAsync(() => OpenAsync(contact))" Created="() => GuardAsync(Create)" ListCreated="() => GuardAsync(CreateList)" DuplicatesWanted="() => findsDuplicates = true" @ref="list">
         <LeadingContent>
             <button class="cl-icon-button cl-narrow" data-cl-command="people.books" title="@Text["Person.ShowBooks"]" aria-label="@Text["Person.ShowBooks"]" @onclick="OpenBooks" @ref="booksButton"><Icon Name="menu" /></button>
         </LeadingContent>
@@ -26,7 +26,7 @@
             }
             else if (Contacts.Selected is { } contact)
             {
-                <ContactCard Contact="contact" Write="WriteAsync" Edited="Edit" Deleted="DeleteAsync" @ref="card" />
+                <ContactCard Contact="contact" Write="WriteAsync" Edited="Edit" Deleted="DeleteAsync" FavouritesChanged="FollowFavouritesAsync" @ref="card" />
             }
             else
             {
@@ -40,7 +40,7 @@
     <Overlay>
         <section class="cl-drawer" role="dialog" aria-modal="true" aria-label="@Text["Person.Books"]" @onkeydown="CloseBooksOnEscape">
             <button class="cl-icon-button" data-cl-command="people.books" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="CloseBooks" @ref="booksClose"><Icon Name="close" /></button>
-            <ContactBooks Select="ShowAsync" Shared="Share" SharedWanted="() => OpenShared(null)" ImportWanted="OpenImport" />
+            <ContactBooks Select="ShowAsync" FavouritesSelected="ShowFavouritesAsync" Shared="Share" SharedWanted="() => OpenShared(null)" ImportWanted="OpenImport" />
         </section>
     </Overlay>
 }
@@ -60,6 +60,10 @@
 @if (Contacts.Books.Any(book => book.CanWrite))
 {
     <FileDrop Label="@Text["Person.Import.drop"]" Dropped="OpenDropped" />
+}
+@if (findsDuplicates)
+{
+    <Overlay><DuplicatesDialog Closed="() => findsDuplicates = false" /></Overlay>
 }
 @if (isImporting)
 {

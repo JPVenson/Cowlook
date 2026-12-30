@@ -110,6 +110,16 @@ public interface ISettingsService
     /// <summary>Whether new mail and reminders can be heard.</summary>
     bool NoticeSound { get; }
     IReadOnlyList<FolderColour> FolderColours { get; }
+
+    /// <summary>People who are close at hand, in this order.</summary>
+    IReadOnlyList<FavouritePerson> FavouritePeople { get; }
+
+    bool IsFavourite(string? address);
+
+    /// <summary>Adds somebody at the end, or takes them away.</summary>
+    Task ToggleFavouriteAsync(FavouritePerson person);
+
+    Task SetFavouritePeopleAsync(IReadOnlyList<FavouritePerson> value);
     IReadOnlyList<FolderSort> FolderOrders { get; }
     Task SetMessageZoomAsync(int value);
 

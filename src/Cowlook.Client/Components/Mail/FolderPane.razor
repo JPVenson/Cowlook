@@ -1,5 +1,5 @@
 <nav class="cl-folders" aria-label="@Text["Folders"]">
-    @if (Favourites.Count > 0)
+    @if (Favourites.Count > 0 || Settings.FavouritePeople.Count > 0)
     {
         <h2 class="cl-favourites-title">@Text["Favourites"]</h2>
         @foreach (var folder in Favourites)
@@ -14,6 +14,16 @@
                     }
                 </button>
                 <Menu Label="@string.Format(Text["FolderActions"], Text.FolderName(folder))" Icon="more" Command="folder.favourite.menu" ButtonClass="cl-icon-button cl-folder-more" Items="FavouriteItemsOf(folder)" />
+            </div>
+        }
+        @foreach (var person in Settings.FavouritePeople)
+        {
+            var mail = SearchFor(person);
+            <div @key="@($"person-{person.Address}")" class="cl-folder">
+                <button class="cl-folder-open" data-cl-command="mail.person.open" title="@person.Address" aria-current="@(IsOpen(person) ? "page" : null)" @onclick="() => SearchSelected.InvokeAsync(mail)">
+                    <Icon Name="person" /><span class="cl-truncate">@(person.Name ?? person.Address)</span>
+                </button>
+                <Menu Label="@Text.Format("FolderActions", person.Name ?? person.Address)" Icon="more" Command="mail.person.menu" ButtonClass="cl-icon-button cl-folder-more" Items="ItemsOf(person)" />
             </div>
         }
     }

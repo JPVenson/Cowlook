@@ -1,0 +1,46 @@
+<section class="cl-text-dialog cl-people-dialog" role="dialog" aria-modal="true" aria-label="@Text["Duplicates.title"]" @onkeydown="@(args => args.Key == "Escape" ? Closed.InvokeAsync() : Task.CompletedTask)" @onkeydown:stopPropagation>
+    <h2 tabindex="-1" @ref="title">@Text["Duplicates.title"]</h2>
+    @if (groups is null)
+    {
+        <p class="cl-hint" role="status">@Text[hasFailed ? "PeopleDialog.failed" : "Duplicates.looking"]</p>
+    }
+    else if (groups.Count == 0)
+    {
+        <p class="cl-hint" role="status" data-cl-note="none">@Text[merged > 0 ? "Duplicates.done" : "Duplicates.none"]</p>
+    }
+    else
+    {
+        <p class="cl-hint">@Text["Duplicates.hint"]</p>
+        @if (hasFailed)
+        {
+            <p class="cl-field-error" role="alert">@Text["Duplicates.failed"]</p>
+        }
+        <div class="cl-duplicates">
+            @foreach (var group in groups)
+            {
+                <fieldset @key="group[0].ContactId" data-cl-duplicates>
+                    <legend class="cl-sr-only">@group[0].DisplayName</legend>
+                    <ul class="cl-people-rows">
+                        @foreach (var contact in group)
+                        {
+                            <li @key="contact.ContactId">
+                                <label>
+                                    <input type="checkbox" checked="@(!left.Contains(contact.ContactId))" data-cl-person="@contact.DisplayName" @onchange="() => Toggle(contact)" />
+                                    <ContactAvatar Contact="contact" />
+                                    <span><strong class="cl-truncate">@contact.DisplayName</strong><small class="cl-truncate">@DescriptionOf(contact)</small></span>
+                                </label>
+                            </li>
+                        }
+                    </ul>
+                    <p>
+                        <button type="button" class="cl-primary" data-cl-command="people.merge" disabled="@(isBusy || Chosen(group).Count < 2)" @onclick="() => MergeAsync(group)">@Text["Duplicates.merge"]</button>
+                        <button type="button" data-cl-command="people.notSame" disabled="@isBusy" @onclick="() => groups.Remove(group)">@Text["Duplicates.different"]</button>
+                    </p>
+                </fieldset>
+            }
+        </div>
+    }
+    <footer>
+        <button type="button" data-cl-command="dialog.cancel" @onclick="Closed">@Text["Close"]</button>
+    </footer>
+</section>

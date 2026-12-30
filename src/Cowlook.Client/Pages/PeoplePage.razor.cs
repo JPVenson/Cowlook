@@ -13,7 +13,7 @@ namespace Cowlook.Client.Pages;
 /// <summary>Address books, their people, and one person. Where there is no room for both, the person takes the place of the list.</summary>
 public sealed partial class PeoplePage : IDisposable
 {
-    private bool showsBooks, isDeleting, opensShared, isImporting;
+    private bool showsBooks, isDeleting, opensShared, isImporting, findsDuplicates;
     private AddressBookSummary? sharedBook;
     private string? colleague;
     private ContactForm? form;
@@ -28,6 +28,7 @@ public sealed partial class PeoplePage : IDisposable
 
     [Inject] private IContactService Contacts { get; set; } = default!;
     [Inject] private IComposeService Compose { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
@@ -108,7 +109,21 @@ public sealed partial class PeoplePage : IDisposable
         return Contacts.ShowAsync(id, Contacts.Search);
     }
 
-    private Task SearchAsync(string text) => Contacts.ShowAsync(Contacts.BookId, text);
+    private Task ShowFavouritesAsync()
+    {
+        showsBooks = false;
+        Contacts.CloseSelected();
+        focusAfterRender = () => list?.FocusTitleAsync() ?? ValueTask.CompletedTask;
+        return Contacts.ShowAsync(null, Contacts.Search, AddressesOfFavourites);
+    }
+
+    /// <summary>Somebody has a star now or lost it. The person who is open stays open.</summary>
+    private Task FollowFavouritesAsync() => Contacts.Addresses is null ? Task.CompletedTask
+        : Contacts.ShowAsync(null, Contacts.Search, Settings.FavouritePeople.Count == 0 ? null : AddressesOfFavourites);
+
+    private IReadOnlyList<string> AddressesOfFavourites => [.. Settings.FavouritePeople.Select(person => person.Address)];
+
+    private Task SearchAsync(string text) => Contacts.ShowAsync(Contacts.BookId, text, Contacts.Addresses);
 
     private Task OpenAsync(ContactSummary contact)
     {

@@ -34,6 +34,9 @@ public sealed partial class ContactBooks : IDisposable
 
     public void Dispose() => Contacts.Changed -= Refresh;
 
+    [Inject] private ISettingsService Settings { get; set; } = default!;
+    [Parameter] public EventCallback FavouritesSelected { get; set; }
+
     protected override void OnInitialized() => Contacts.Changed += Refresh;
 
     private List<MenuItem> ItemsOf(AddressBookSummary book)

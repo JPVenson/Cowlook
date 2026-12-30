@@ -55,6 +55,7 @@ public static class SettingsCatalog
     public const string ShowsAgenda = "viewState.mail.showsAgenda";
     public const string FolderOrders = "viewState.mail.orders";
     public const string FolderColours = "mail.folders.colours";
+    public const string FavouritePeople = "mail.folders.people";
     public const string MessageZoom = "appearance.messageZoom";
     public const string NoticeSound = "general.noticeSound";
     public const string MoveTargets = "viewState.mail.moveTargets";
@@ -116,6 +117,7 @@ public static class SettingsCatalog
         SettingDefinition.Ids(MoveTargets, maximum: 5),
         SettingDefinition.Orders(FolderOrders, FolderSort.MaxCount),
         SettingDefinition.Colours(FolderColours, maximum: 200),
+        SettingDefinition.People(FavouritePeople, FavouritePerson.MaxCount),
         SettingDefinition.Number(MessageZoom, 100, 115, 130, 150),
         SettingDefinition.Boolean(NoticeSound, fallback: false),
         SettingDefinition.Choice(CalendarView, "week", "day", "workWeek", "month", "agenda"),

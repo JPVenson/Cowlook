@@ -131,6 +131,8 @@ public static class Routes
     public const string Contacts = "contacts";
     public const string ContactWindow = "contacts/query";
     public const string ContactMove = "actions/move-contact";
+    public const string ContactMerge = "actions/merge";
+    public const string ContactDuplicates = "contact-duplicates";
     public const string ContactPhotos = "contact-photos";
     public const string ClientErrors = "diagnostics/client-errors";
 

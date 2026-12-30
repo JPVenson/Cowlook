@@ -15,6 +15,14 @@ public sealed class ContactsController(IContactService contacts) : ApiController
     [HttpGet(Routes.ContactPhotos)]
     public Task<ContactPhotoList> ListPhotosAsync(CancellationToken cancellationToken) => contacts.ListPhotosAsync(Scope, cancellationToken);
 
+    /// <summary>Contacts that are probably the same person: they have an address or the whole name in common.</summary>
+    [HttpGet(Routes.ContactDuplicates)]
+    public Task<ContactDuplicateList> ListDuplicatesAsync(CancellationToken cancellationToken) => contacts.ListDuplicatesAsync(Scope, cancellationToken);
+
+    /// <summary>Makes one contact out of several.</summary>
+    [HttpPost(Routes.Contacts + "/{contactId:guid}/" + Routes.ContactMerge), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), GroupwareProblems, TakesBody, Problems(ProblemCodes.StateMismatch)]
+    public Task<ContactDetail> MergeAsync(Guid contactId, [FromBody] ContactMergeRequest request, CancellationToken cancellationToken) => contacts.MergeAsync(Scope, contactId, request, cancellationToken);
+
     [HttpGet(Routes.Contacts + "/{contactId:guid}"), Problems(ProblemCodes.NotFound)]
     public Task<ContactDetail> GetAsync(Guid contactId, CancellationToken cancellationToken) => contacts.GetAsync(Scope, contactId, cancellationToken);
 

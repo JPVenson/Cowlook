@@ -81,3 +81,10 @@
     .cl-workspace .cl-letters button { min-block-size: 18px; min-inline-size: 34px; }
     .cl-contact-form :is(input, select) { min-block-size: 44px; }
 }
+.cl-contact-star { flex: none; color: var(--cl-flag, var(--cl-accent)); }
+.cl-contact-star .cl-icon { inline-size: 16px; block-size: 16px; fill: currentColor; }
+.cl-contact-actions > button[aria-pressed="true"] .cl-icon { fill: currentColor; }
+.cl-duplicates { overflow: auto; display: grid; gap: 14px; }
+.cl-duplicates fieldset { margin: 0; padding: 8px 10px; border: 1px solid var(--cl-stroke); border-radius: var(--cl-radius); }
+.cl-duplicates fieldset > p { display: flex; gap: 8px; margin: 8px 0 0; }
+.cl-duplicates .cl-people-rows { min-block-size: 0; border: 0; }

@@ -39,5 +39,11 @@ public sealed class HttpContactRepository(ApiClient api) : IContactRepository
     public Task MoveAsync(Guid id, ContactMoveRequest request, CancellationToken cancellationToken) =>
         api.PostAsync($"{Routes.Contacts}/{id}/{Routes.ContactMove}", request, CowlookJsonContext.Default.ContactMoveRequest, cancellationToken);
 
+    public async Task<IReadOnlyList<ContactDuplicates>> ListDuplicatesAsync(CancellationToken cancellationToken) =>
+        (await api.GetAsync(Routes.ContactDuplicates, CowlookJsonContext.Default.ContactDuplicateList, cancellationToken)).Items;
+
+    public Task<ContactDetail> MergeAsync(Guid id, ContactMergeRequest request, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Post, $"{Routes.Contacts}/{id}/{Routes.ContactMerge}", request, CowlookJsonContext.Default.ContactMergeRequest, CowlookJsonContext.Default.ContactDetail, cancellationToken);
+
     public Task DeleteAsync(Guid id, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Delete, $"{Routes.Contacts}/{id}", cancellationToken);
 }

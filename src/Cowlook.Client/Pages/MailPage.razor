@@ -15,7 +15,7 @@
 <div class="cl-columns @(IsReading ? "cl-reading" : "") @(HasPane ? "" : "cl-pane-closed")" data-cl-reading-pane="@Settings.ReadingPosition" style="@Sizes" @ref="columns">
     @if (foldersVisible)
     {
-        <aside class="cl-wide" id="cl-folders" role="region" aria-label="@Text["Folders"]"><FolderPane Select="SelectFolderAsync" AllInboxesSelected="SelectAllInboxesAsync" ImportWanted="Import" SearchSelected="SelectSearchAsync" Dropped="DropAsync" OutboxOpened="OpenOutbox" /></aside>
+        <aside class="cl-wide" id="cl-folders" role="region" aria-label="@Text["Folders"]"><FolderPane Select="SelectFolderAsync" AllInboxesSelected="SelectAllInboxesAsync" ImportWanted="Import" SearchSelected="SelectSearchAsync" PersonWritten="WriteToAsync" Dropped="DropAsync" OutboxOpened="OpenOutbox" /></aside>
         <div class="cl-splitter cl-wide" data-cl-size="folderWidth" role="separator" aria-orientation="vertical" aria-label="@Text["FolderPaneSize"]" tabindex="0"></div>
     }
     <MessageList OpenRowLeft="CloseMessageAsync" Opened="OpenAsync" MessageOpened="OpenMessageAsync" ActOnMessage="wanted => ActOnMessageAsync(wanted.Message, wanted.Action)" DragStarted="id => dragged = id" DragEnded="EndDrag" Act="ActAsync" ActOn="ActOnAsync" Run="wanted => RunAsync(wanted.RowId, wanted.Step)" Write="WriteAsync" CreateRule="CreateRule" DraftOpened="ContinueAsync" SaveSearch="@(() => panel = "Search")" @ref="list" />
@@ -42,7 +42,7 @@
                         @onclick="Close" @ref="drawerClose" title="@Text["Close"]" aria-label="@Text["Close"]">
                     <Icon Name="close" />
                 </button>
-                <FolderPane Select="SelectFolderAsync" AllInboxesSelected="SelectAllInboxesAsync" ImportWanted="Import" SearchSelected="SelectSearchAsync" OutboxOpened="OpenOutbox" />
+                <FolderPane Select="SelectFolderAsync" AllInboxesSelected="SelectAllInboxesAsync" ImportWanted="Import" SearchSelected="SelectSearchAsync" PersonWritten="WriteToAsync" OutboxOpened="OpenOutbox" />
             </section>
         }
         else if (panel == "Search")

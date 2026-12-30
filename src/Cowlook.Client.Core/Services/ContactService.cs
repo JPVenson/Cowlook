@@ -33,6 +33,7 @@ public sealed class ContactService : IContactService
     public IReadOnlyList<AddressBookSummary> Books { get; private set; } = [];
     public Guid? BookId { get; private set; }
     public string Search { get; private set; } = "";
+    public IReadOnlyList<string>? Addresses { get; private set; }
     public MailAddress? NewPerson { get; set; }
     public int? Total { get; private set; }
     public IReadOnlyDictionary<string, int> Letters { get; private set; } = new Dictionary<string, int>();
@@ -49,7 +50,7 @@ public sealed class ContactService : IContactService
     public async Task OpenAsync()
     {
         _isOpen = true;
-        await Task.WhenAll(ReadBooksAsync(), ShowAsync(BookId, Search));
+        await Task.WhenAll(ReadBooksAsync(), ShowAsync(BookId, Search, Addresses));
     }
 
     public Task LoadBooksAsync() => ReadBooksAsync();
@@ -104,9 +105,9 @@ public sealed class ContactService : IContactService
         }
     }
 
-    public Task ShowAsync(Guid? bookId, string search)
+    public Task ShowAsync(Guid? bookId, string search, IReadOnlyList<string>? addresses = null)
     {
-        (BookId, Search, Total, Letters, HasReadError) = (bookId, search.Trim(), null, new Dictionary<string, int>(), false);
+        (BookId, Search, Addresses, Total, Letters, HasReadError) = (bookId, search.Trim(), addresses, null, new Dictionary<string, int>(), false);
         Reload();
         return ReadPageAsync(0);
     }
@@ -301,6 +302,25 @@ public sealed class ContactService : IContactService
         }
     }
 
+    public async Task<IReadOnlyList<ContactDuplicates>?> FindDuplicatesAsync() => await TryReadAsync(() => _repository.ListDuplicatesAsync(_session.Lifetime));
+
+    public async Task<bool> MergeAsync(ContactSummary contact, IReadOnlyList<ContactSummary> others)
+    {
+        if (await TryReadAsync(() => _repository.MergeAsync(contact.ContactId, new([.. others.Select(other => other.ContactId)]), _session.Lifetime)) is not { } merged)
+        {
+            return false;
+        }
+
+        if (_selection is { } open && (open == contact.ContactId || others.Any(other => other.ContactId == open)))
+        {
+            (_selection, Selected, IsSelectedLoaded) = (merged.Summary.ContactId, merged, true);
+        }
+
+        Reload();
+        Changed?.Invoke();
+        return true;
+    }
+
     public async Task<bool> DeleteAsync(ContactSummary contact)
     {
         var before = (_selection, Selected, IsSelectedLoaded);
@@ -404,7 +424,7 @@ public sealed class ContactService : IContactService
         var generation = _generation;
         try
         {
-            var window = await _repository.QueryAsync(new(BookId is { } id ? [id] : null, Search.Length == 0 ? null : Search, Position: position, Limit: PageSize), _session.Lifetime);
+            var window = await _repository.QueryAsync(new(BookId is { } id ? [id] : null, Search.Length == 0 ? null : Search, Position: position, Limit: PageSize, Addresses: Addresses), _session.Lifetime);
             if (generation != _generation)
             {
                 return true;

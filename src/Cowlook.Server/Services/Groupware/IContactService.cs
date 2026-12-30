@@ -29,6 +29,15 @@ public interface IContactService
     /// <summary>Puts a contact into another address book, also one of another account. A list stays with its people.</summary>
     Task MoveAsync(PrincipalScope scope, Guid id, ContactMoveRequest request, CancellationToken cancellationToken);
 
+    /// <summary>Contacts of writable address books that are probably the same person.</summary>
+    Task<ContactDuplicateList> ListDuplicatesAsync(PrincipalScope scope, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The contact gets everything the others have and it does not, then the others go. Distribution lists that named one of them name somebody
+    /// with the same address afterwards. It can be repeated.
+    /// </summary>
+    Task<ContactDetail> MergeAsync(PrincipalScope scope, Guid id, ContactMergeRequest request, CancellationToken cancellationToken);
+
     Task DeleteAsync(PrincipalScope scope, Guid id, string? ifMatch, CancellationToken cancellationToken);
 
     /// <summary>The picture of a contact. It comes from strangers, so only its bytes can say what it is.</summary>

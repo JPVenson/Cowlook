@@ -19,6 +19,7 @@ public sealed partial class ContactList : IAsyncDisposable
     private ScriptModule? script;
 
     [Inject] private IContactService Contacts { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private IJSRuntime Browser { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
@@ -27,8 +28,13 @@ public sealed partial class ContactList : IAsyncDisposable
     [Parameter] public EventCallback<ContactSummary> Opened { get; set; }
     [Parameter] public EventCallback Created { get; set; }
     [Parameter] public EventCallback ListCreated { get; set; }
+    [Parameter] public EventCallback DuplicatesWanted { get; set; }
 
-    private IReadOnlyList<MenuItem> NewItems => [new("people.newList", Text["Person.NewList"], () => ListCreated.InvokeAsync(), "people")];
+    private IReadOnlyList<MenuItem> NewItems =>
+    [
+        new("people.newList", Text["Person.NewList"], () => ListCreated.InvokeAsync(), "people"),
+        new("people.duplicates", Text["Duplicates.find"], () => DuplicatesWanted.InvokeAsync(), "copy", StartsGroup: true)
+    ];
 
     /// <summary>The same person stays the same row, wherever it stands.</summary>
     private static readonly IEqualityComparer<Entry> SamePerson =
@@ -36,7 +42,7 @@ public sealed partial class ContactList : IAsyncDisposable
 
     private sealed record Entry(int Position, ContactSummary? Contact);
 
-    private string Title => Contacts.Books.FirstOrDefault(book => book.Id == Contacts.BookId) is not { } book ? Text["Person.All"]
+    private string Title => Contacts.Addresses is not null ? Text["Favourites"] : Contacts.Books.FirstOrDefault(book => book.Id == Contacts.BookId) is not { } book ? Text["Person.All"]
         : book.Kind is "collected" or "directory" ? Text[$"Person.Kind.{book.Kind}"] : book.Name;
 
     /// <summary>The first row of each letter shows it.</summary>

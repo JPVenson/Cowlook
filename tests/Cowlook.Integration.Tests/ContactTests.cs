@@ -49,6 +49,53 @@ public sealed class ContactTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task Several_contacts_of_one_person_become_one()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var ann = await AddAsync(new(new("Ann", "Pier"), Emails: [new("ann@example.org", "work", IsPreferred: true)], Phones: [new("+49 40 123")], Company: "Harbour Ltd", Notes: "Met in Kiel"));
+        var other = await AddAsync(new(new("Ann", "Pier"), Emails: [new("ANN@example.org"), new("ann@home.example", "home", IsPreferred: true)], Phones: [new("(+49) 40-123"), new("0171 5", "mobile")], Company: "Another Ltd",
+            JobTitle: "Pilot", Birthday: new(5, 17, 1990), Notes: "Likes herring", Photo: Convert.FromBase64String(Picture)));
+        var mail = await AddAsync(new(Emails: [new("ann@home.example")]));
+        var ben = await AddAsync(new(new("Ben", "Carter"), Emails: [new("ben@example.org")]));
+        await AddAsync(new(new("Ben"), Emails: [new("another.ben@example.org")]));
+        var list = await AddAsync(new(DisplayName: "Crew", Members: [new("Ann", "ann@home.example"), new("Ben", "ben@example.org")]));
+
+        // The same address or the whole name. "Ben" alone says nothing.
+        var found = Assert.Single((await client.GetAsync("contact-duplicates", Contract.ContactDuplicateList)).Items).Contacts;
+        Assert.Equal(other, found[0].ContactId);
+        Assert.Equal(new[] { ann, other, mail }.Order(), found.Select(contact => contact.ContactId).Order());
+
+        var merged = await client.SendAsync("POST", $"contacts/{ann}/actions/merge", new([other, mail]), Contract.ContactMergeRequest, Contract.ContactDetail);
+        Assert.Equal(["ann@example.org", "ann@home.example"], merged.Emails.Select(email => email.Address));
+        Assert.Equal("ann@example.org", merged.Summary.Email);
+        Assert.Equal(["+49 40 123", "0171 5"], merged.Phones.Select(phone => phone.Number));
+        Assert.Equal(("Harbour Ltd", "Pilot", "Met in Kiel\n\nLikes herring", new ContactBirthday(5, 17, 1990), true), (merged.Company, merged.JobTitle, merged.Notes, merged.Birthday, merged.Summary.HasPhoto));
+        Assert.Empty((await client.GetAsync("contact-duplicates", Contract.ContactDuplicateList)).Items);
+        foreach (var gone in new[] { other, mail })
+        {
+            using var answer = await client.Browser.GetAsync($"api/v1/contacts/{gone}", _token);
+            await answer.AssertProblemAsync(404, ProblemCodes.NotFound);
+        }
+
+        // Whoever was in a distribution list still is.
+        var members = (await client.GetAsync($"contacts/{list}", Contract.ContactDetail)).Members;
+        Assert.Equal(new Guid?[] { ann, ben }.Order(), members.Select(member => member.ContactId).Order());
+
+        // Once more after a lost answer, and never with a list.
+        merged = await client.SendAsync("POST", $"contacts/{ann}/actions/merge", new([other, mail]), Contract.ContactMergeRequest, Contract.ContactDetail);
+        Assert.Equal(2, merged.Emails.Count);
+        using var refused = await client.SendAsync("POST", $"contacts/{ann}/actions/merge", new([list]), Contract.ContactMergeRequest);
+        await refused.AssertProblemAsync(400, ProblemCodes.ValidationFailed);
+
+        // The favourites are people with certain addresses, and nobody whose address only ends in the same way.
+        var some = await client.SendAsync("POST", "contacts/query", new(Addresses: ["Ben@example.org", "nobody@example.org"]), Contract.ContactQuery, Contract.ContactWindow);
+        Assert.Equal((ben, 1), (Assert.Single(some.Items).ContactId, some.Total));
+
+        async Task<Guid> AddAsync(ContactDraft draft) =>
+            (await client.SendAsync("POST", "contacts", new(Guid.CreateVersion7(), null, draft), Contract.ContactCreateRequest, Contract.ContactDetail)).Summary.ContactId;
+    }
+
+    [Fact]
     public async Task Postal_addresses_and_birthdays_are_kept_and_cleared()
     {
         using var client = await GroupwareClient.OpenAsync(server);

@@ -90,7 +90,7 @@ If the provider does not accept the password any more, cowlook asks you for the 
 
 ## People
 
-Your address books and the directory of your organisation are the same as on your phone. The arrow beside **New contact** makes a **distribution list**: type its name into the To field of a message, and everybody in it is added. Whoever is not in your address book yet gets a contact there. With several address books, **Use for new contacts** in the menu of one says where new contacts go.
+Your address books and the directory of your organisation are the same as on your phone. **Add to favourites** in the card of a contact puts somebody into the list of your favourites, and above your mail folders: a click there shows everything they have written. The arrow beside **New contact** also has **Find duplicates**, which makes one contact out of several. The arrow beside **New contact** makes a **distribution list**: type its name into the To field of a message, and everybody in it is added. Whoever is not in your address book yet gets a contact there. With several address books, **Use for new contacts** in the menu of one says where new contacts go.
 
 To bring contacts from another phone or program, save them there as a `.vcf` file and drop it on the page, or choose **Import contacts** in the plus menu beside your address books. Events work the same way: drop an `.ics` file on the calendar. A picture dropped on the form of a contact becomes the picture of that person. If somebody sends you such a file, the button below it in the message adds what is in it. **Save as a file** in the menu of an address book or a calendar gives you a copy that other programs can read.
 

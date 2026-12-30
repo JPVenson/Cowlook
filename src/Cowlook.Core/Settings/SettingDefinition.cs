@@ -51,8 +51,12 @@ internal sealed record SettingDefinition(string Key, string Default, Func<JsonEl
     /// <summary>Folders with an order of their own.</summary>
     public static SettingDefinition Orders(string key, int maximum) => List(key, maximum, CowlookJsonContext.Default.FolderSortArray, entry => entry.FolderId, entry => FolderSort.Orders.Contains(entry.By));
 
+    /// <summary>People by their addresses.</summary>
+    public static SettingDefinition People(string key, int maximum) => List(key, maximum, CowlookJsonContext.Default.FavouritePersonArray, person => person.Address?.ToLowerInvariant() ?? "",
+        person => person is { Address.Length: <= FavouritePerson.MaxAddressLength, Name: null or { Length: <= FavouritePerson.MaxNameLength } } && person.Address.Contains('@', StringComparison.Ordinal));
+
     /// <summary>Things with an id, in the order the person gave them.</summary>
-    private static SettingDefinition List<T>(string key, int maximum, JsonTypeInfo<T[]> type, Func<T, Guid> idOf, Func<T, bool> isValid) => new(key, "[]", value =>
+    private static SettingDefinition List<T, TId>(string key, int maximum, JsonTypeInfo<T[]> type, Func<T, TId> idOf, Func<T, bool> isValid) where TId : IEquatable<TId> => new(key, "[]", value =>
     {
         if (value.ValueKind != JsonValueKind.Array || value.GetArrayLength() > maximum)
         {
@@ -62,7 +66,7 @@ internal sealed record SettingDefinition(string Key, string Default, Func<JsonEl
         try
         {
             var items = value.Deserialize(type)!;
-            return items.All(item => item is not null && idOf(item) != Guid.Empty && isValid(item)) && items.DistinctBy(idOf).Count() == items.Length ? JsonSerializer.Serialize(items, type) : null;
+            return items.All(item => item is not null && !idOf(item).Equals(default) && isValid(item)) && items.DistinctBy(idOf).Count() == items.Length ? JsonSerializer.Serialize(items, type) : null;
         }
         catch (JsonException)
         {

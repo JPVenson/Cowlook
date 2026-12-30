@@ -7,10 +7,18 @@
         }
     </div>
     <div class="cl-folder">
-        <button class="cl-folder-open" data-cl-command="people.all" aria-current="@(Contacts.BookId is null ? "page" : null)" @onclick="() => Select.InvokeAsync(null)">
+        <button class="cl-folder-open" data-cl-command="people.all" aria-current="@(Contacts.BookId is null && Contacts.Addresses is null ? "page" : null)" @onclick="() => Select.InvokeAsync(null)">
             <Icon Name="people" /><span class="cl-truncate">@Text["Person.All"]</span>
         </button>
     </div>
+    @if (Settings.FavouritePeople.Count > 0)
+    {
+        <div class="cl-folder">
+            <button class="cl-folder-open" data-cl-command="people.favourites" aria-current="@(Contacts.Addresses is not null ? "page" : null)" @onclick="FavouritesSelected">
+                <Icon Name="star" /><span class="cl-truncate">@Text["Favourites"]</span>
+            </button>
+        </div>
+    }
     @foreach (var (index, book) in Contacts.Books.Index())
     {
         <AccountHeading @key="(book.Id, true)" Of="Contacts.Books.Select(other => other.AccountId)" Index="index" AddLabel="@Text["Person.NewBook"]" Command="people.book.newIn" Added="AskForNameIn" />

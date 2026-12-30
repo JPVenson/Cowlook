@@ -54,9 +54,14 @@ public sealed partial class FolderPane : IDisposable
     private IReadOnlyList<(AccountSummary? Account, IReadOnlyList<(FolderSummary Folder, int Depth, bool HasChildren)> Folders)> Sections => !Accounts.HasSeveral ? [(null, [.. LinesOf(Mail.Folders)])]
         : [.. Accounts.Accounts.Select(account => ((AccountSummary?)account, (IReadOnlyList<(FolderSummary, int, bool)>)(IsClosed(account) ? [] : [.. LinesOf([.. Mail.Folders.Where(folder => folder.AccountId == account.Id)])])))];
 
+    /// <summary>A message to a favourite person.</summary>
+    [Parameter] public EventCallback<MailAddress> PersonWritten { get; set; }
+
     private SavedSearch? OpenSearch => Settings.SavedSearches.FirstOrDefault(search => Mail.View.Shows(search, Mail.Folder?.Id));
 
-    private bool IsOpen(FolderSummary folder) => folder.Id == Mail.Folder?.Id && OpenSearch is null && !Mail.View.IsAllInboxes;
+    private bool IsOpen(FolderSummary folder) => folder.Id == Mail.Folder?.Id && OpenSearch is null && !Mail.View.IsAllInboxes && !Settings.FavouritePeople.Any(IsOpen);
+
+    private bool IsOpen(FavouritePerson person) => Mail.View.Shows(SearchFor(person), Mail.Folder?.Id);
 
     private IReadOnlyList<FolderSummary> Inboxes => [.. Mail.Folders.Where(folder => folder is { Role: "inbox", IsShared: false })];
 
@@ -153,6 +158,26 @@ public sealed partial class FolderPane : IDisposable
 
     private IReadOnlyList<FolderSummary> Favourites =>
         [.. Settings.FavouriteFolders.Select(id => Mail.Folders.FirstOrDefault(folder => folder.Id == id)).OfType<FolderSummary>()];
+
+    /// <summary>Everything somebody has sent, wherever it is.</summary>
+    private static SavedSearch SearchFor(FavouritePerson person) => new(Guid.Empty, person.Name ?? person.Address, $"from:{person.Address}");
+
+    private IReadOnlyList<MenuItem> ItemsOf(FavouritePerson person) =>
+    [
+        new("mail.person.write", Text["Person.Write"], () => PersonWritten.InvokeAsync(new(person.Name, person.Address)), "mail"),
+        new("mail.person.remove", Text["RemoveFavourite"], () => Settings.ToggleFavouriteAsync(person), "star"),
+        new("mail.person.up", Text["MoveUp"], () => MovePersonAsync(person, -1), IsDisabled: person == Settings.FavouritePeople[0], StartsGroup: true),
+        new("mail.person.down", Text["MoveDown"], () => MovePersonAsync(person, 1), IsDisabled: person == Settings.FavouritePeople[^1])
+    ];
+
+    private Task MovePersonAsync(FavouritePerson person, int offset)
+    {
+        var people = Settings.FavouritePeople.ToList();
+        var index = people.IndexOf(person);
+        people.RemoveAt(index);
+        people.Insert(index + offset, person);
+        return Settings.SetFavouritePeopleAsync(people);
+    }
 
     private Task ToggleFavouriteAsync(Guid id) => Settings.SetFavouriteFoldersAsync(
         Settings.FavouriteFolders.Contains(id) ? [.. Settings.FavouriteFolders.Where(other => other != id)] : [.. Settings.FavouriteFolders, id]);

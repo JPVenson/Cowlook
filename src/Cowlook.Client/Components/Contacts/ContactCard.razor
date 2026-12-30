@@ -18,6 +18,10 @@
         {
             <button class="cl-primary" data-cl-command="people.write" @onclick="() => Write.InvokeAsync(People)"><Icon Name="mail" />@Text[IsList ? "Person.WriteAll" : "Person.Write"]</button>
         }
+        @if (!IsList && Summary.Email is { } known)
+        {
+            <button data-cl-command="people.favourite" aria-pressed="@(Settings.IsFavourite(known) ? "true" : "false")" @onclick="() => ToggleFavouriteAsync(known)"><Icon Name="star" />@Text[Settings.IsFavourite(known) ? "Person.Favourite.remove" : "Person.Favourite.add"]</button>
+        }
         @if (Summary.CanEdit)
         {
             <button data-cl-command="people.edit" disabled="@(Contacts.IsSaving || !Contacts.IsSelectedLoaded)" @onclick="Edited"><Icon Name="compose" />@Text["Person.Edit"]</button>

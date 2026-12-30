@@ -32,5 +32,9 @@ public interface IContactRepository
 
     Task MoveAsync(Guid id, ContactMoveRequest request, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<ContactDuplicates>> ListDuplicatesAsync(CancellationToken cancellationToken);
+
+    Task<ContactDetail> MergeAsync(Guid id, ContactMergeRequest request, CancellationToken cancellationToken);
+
     Task DeleteAsync(Guid id, CancellationToken cancellationToken);
 }

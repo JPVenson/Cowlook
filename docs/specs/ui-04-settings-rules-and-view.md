@@ -356,6 +356,7 @@ On mailcow the From row is always visible. With `showFrom` off it is hidden and 
 | `appearance.messageZoom` | int: 100, 115, 130, 150 | 100 | Appearance | **today** built |
 | `general.noticeSound` | bool | `false` | Notifications | **today** built |
 | `mail.folders.colours` | list of folder and colour, at most 200 | empty | menu of a folder | **today** built |
+| `mail.folders.people` | list of address and name, at most 50 | empty | card of a contact; menu of the entry in the folders | **today** built |
 | `viewState.mail.orders` | list of folder, order and direction, at most 100 | empty | the sort menu | **today** built |
 | `calendar.defaultReminderMinutes` | int or null for none: 0, 5, 10, 15, 30, 60, 120, 720, 1440, 10080 | 15 | Events and invitations | R1.2 |
 | `calendar.defaultCalendarId` | string, or null for the default calendar of the primary account | null | Events and invitations | R1.2 |

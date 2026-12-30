@@ -381,6 +381,12 @@ public sealed partial class MailPage : IAsyncDisposable
         return ActAsync(new("move", FolderId: folderId));
     }
 
+    private Task WriteToAsync(MailAddress person)
+    {
+        panel = null;
+        return WriteAsync(new("new", To: [person]));
+    }
+
     private async Task WriteAsync(DraftSeed seed)
     {
         await Writer.ParkAsync();

@@ -192,6 +192,8 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 181 | WP-220 | Who clears away old messages every day, mailcow or cowlook? | cowlook, as an ordinary client of the mailbox. Sieve sees a message only when it arrives, and mailcow has no setting for it | A job in mailcow's Dovecot for the operator |
 | 182 | WP-220 | By which date does the trash get emptied? | By the time a message has been in the folder, which Dovecot knows. Otherwise everything old would be gone for good a day after it was deleted | By the date of the message |
 | 183 | WP-220 | Do flagged and pinned messages stay when old ones are cleared away? | Yes, except in the trash and the junk folder | Everything goes that is old enough |
+| 184 | WP-412 | What is a favourite person: a contact or an address? | An address with a name, kept with the settings of the person. So it works for the same person in several address books, also in those that can only be read, and nobody else who uses the address book sees it | A mark in the card, which everybody sees who shares the book |
+| 185 | WP-412 | When are two contacts probably the same person? | They have an address or the whole name in common. A person looks at each group and says so before anything is merged | Also the same phone number, which offices and families share |
 
 ## Where the build contradicts the decision log
 

@@ -91,15 +91,15 @@ internal sealed class ContactRepository(CowlookDbContext database) : IContactRep
     }
 
     public async Task<IReadOnlyList<ContactDto>> ListAsync(PrincipalScope scope, IReadOnlyCollection<AddressBookId> books, IReadOnlyList<string> words,
-        ContactKind? kind, int skip, int take, CancellationToken cancellationToken) =>
-        await Select(scope, books, words, kind).OrderBy(row => row.Initial).ThenBy(row => row.SortKey).ThenBy(row => row.Id).Skip(skip).Take(take)
+        ContactKind? kind, int skip, int take, CancellationToken cancellationToken, IReadOnlyList<string>? addresses = null) =>
+        await Select(scope, books, words, kind, addresses).OrderBy(row => row.Initial).ThenBy(row => row.SortKey).ThenBy(row => row.Id).Skip(skip).Take(take)
             .Select(row => new ContactDto(new ContactId(row.Id), new AccountId(row.AccountId), new AddressBookId(row.AddressBookId), row.RemoteKey,
                 row.RemoteVersion, null, row.Summary!, row.Change)).ToArrayAsync(cancellationToken);
 
     public async Task<IReadOnlyDictionary<char, int>> CountByInitialAsync(PrincipalScope scope, IReadOnlyCollection<AddressBookId> books,
-        IReadOnlyList<string> words, ContactKind? kind, CancellationToken cancellationToken)
+        IReadOnlyList<string> words, ContactKind? kind, CancellationToken cancellationToken, IReadOnlyList<string>? addresses = null)
     {
-        var counts = await Select(scope, books, words, kind).GroupBy(row => row.Initial).Select(group => new { group.Key, Count = group.Count() })
+        var counts = await Select(scope, books, words, kind, addresses).GroupBy(row => row.Initial).Select(group => new { group.Key, Count = group.Count() })
             .ToArrayAsync(cancellationToken);
         return counts.ToDictionary(item => item.Key == NoLetter ? '#' : char.ToUpperInvariant(item.Key), item => item.Count);
     }
@@ -214,11 +214,18 @@ internal sealed class ContactRepository(CowlookDbContext database) : IContactRep
         Of(scope).Where(row => row.Id == id.Value).ExecuteDeleteAsync(cancellationToken);
 
     private IQueryable<ContactEntity> Select(
-        PrincipalScope scope, IReadOnlyCollection<AddressBookId> books, IReadOnlyList<string> words, ContactKind? kind)
+        PrincipalScope scope, IReadOnlyCollection<AddressBookId> books, IReadOnlyList<string> words, ContactKind? kind, IReadOnlyList<string>? addresses)
     {
         var ids = books.Select(id => id.Value).ToArray();
         var rows = database.Contacts.Where(row => row.Account!.PrincipalId == scope.PrincipalId.Value && ids.Contains(row.AddressBookId) && row.Kind != null);
         rows = kind is { } wanted ? rows.Where(row => row.Kind == wanted) : rows;
+        if (addresses is not null)
+        {
+            // Every address of a contact has a line of its own in the text for the search. Distribution lists have those of their members there.
+            var lines = addresses.Select(address => $"\n{address}\n").ToArray();
+            rows = rows.Where(row => row.Kind != ContactKind.List && lines.Any(line => ("\n" + row.SearchText + "\n").Contains(line)));
+        }
+
         return words.Aggregate(rows, (current, word) => current.Where(row => row.SearchText.Contains(word)));
     }
 

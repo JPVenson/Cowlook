@@ -112,6 +112,10 @@ of people.
 Name, position, addresses, numbers, postal addresses, websites, birthday, organisation, notes, and for a distribution list its members. An address opens a new message, a number the telephone of the device, a website a new tab. "Write" writes to the preferred address, for a list to all members.
 Edit and delete are missing for people who cannot be changed.
 
+**Favourites.** "Add to favourites" on the card gives somebody a star, also in a book that can only be read. A favourite is an address with a name (`mail.folders.people`, 50 at most), so it is the same person in every book, and nobody else sees it. "Favourites" below "All people" lists the contacts with these addresses. Above the mail folders each favourite is an entry that shows everything the person has sent; its menu writes to them, moves the entry and takes the star away.
+
+**Duplicates.** The arrow beside "New contact" has "Find duplicates". It compares everybody in the books that can be changed and shows groups who have an address or the whole name (at least two words) in common, 100 at most. Whoever is somebody else is unticked, or the whole group is "Not the same", which is not remembered. "Merge" keeps the first one, which has the most in it, adds addresses, numbers, postal addresses, websites and notes the others have, fills in name, organisation, position, birthday and picture where they are missing, and then deletes the others. Nicknames, categories and fields cowlook does not know are not taken over from them. A distribution list that named one of them names somebody with the same address of the same book afterwards; if there is nobody, it gets a new contact.
+
 **Pictures.** Whoever has a picture in an address book is shown with it wherever their address appears: in the message list, above a message, on the card of a person and among the suggestions. Everybody else has initials.
 
 ### 3.4 Form

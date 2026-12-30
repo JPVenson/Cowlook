@@ -2263,6 +2263,55 @@ async function checkFlagged(page, screenshot) {
     await command(page, "module.mail").click();
 }
 
+// A star puts somebody at hand among the folders and the address books. Two contacts of one person become one.
+async function checkFavouritePeople(page, engine, screenshot) {
+    const stamp = `${engine} ${Date.now()}`, address = `star-${Date.now()}@example.org`;
+    await call(page, "PATCH", "settings", {mail: {folders: {people: []}}});
+    for (const contact of (await call(page, "POST", "contacts/query", {text: "Star"})).items.filter(contact => /^Star (chromium|firefox|webkit) \d{13}$/.test(contact.displayName))) await call(page, "DELETE", `contacts/${contact.contactId}`);
+    const id = () => { const hex = Date.now().toString(16).padStart(12, "0") + "7" + [...Array(3)].map(() => Math.floor(Math.random() * 16).toString(16)).join("") + "8" + [...Array(15)].map(() => Math.floor(Math.random() * 16).toString(16)).join(""); return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5"); };
+    for (const phones of [[], [{number: "+49 40 5555", kind: "voice", use: "work"}]])
+        await call(page, "POST", "contacts", {id: id(), addressBookId: null, contact: {name: {given: "Star", family: stamp}, emails: [{address}], phones}});
+    await command(page, "module.people").click();
+    await page.locator("input[type=search]").first().fill(stamp);
+    const people = page.locator(".cl-contact-row[data-cl-contact]");
+    await page.waitForFunction(() => document.querySelectorAll(".cl-contact-row[data-cl-contact]").length === 2);
+
+    await command(page, "people.newMore").click();
+    await command(page, "people.duplicates").click();
+    const group = page.locator("[data-cl-duplicates]", {hasText: stamp});
+    await group.waitFor();
+    await screenshot("duplicates");
+    await group.locator('[data-cl-command="people.merge"]').click();
+    await group.waitFor({state: "detached"});
+    await command(page, "dialog.cancel").click();
+    await page.waitForFunction(() => document.querySelectorAll(".cl-contact-row[data-cl-contact]").length === 1);
+    await people.first().click();
+    await page.locator(".cl-contact", {hasText: "+49 40 5555"}).waitFor();
+    await command(page, "people.favourite").click();
+    await page.locator(".cl-contact-row .cl-contact-star").waitFor();
+    await page.locator("input[type=search]").first().fill("");
+    await command(page, "people.favourites").click();
+    await page.locator(".cl-contact-list h1", {hasText: "Favourites"}).waitFor();
+    await page.waitForFunction(() => document.querySelectorAll(".cl-contact-row[data-cl-contact]").length === 1);
+    await screenshot("people-favourites");
+
+    await command(page, "module.mail").click();
+    const entry = page.locator(".cl-folder", {has: page.locator('[data-cl-command="mail.person.open"]')});
+    await entry.locator(".cl-folder-open").click();
+    await page.locator('[data-cl-command="mail.person.open"][aria-current="page"]').waitFor();
+    assert.equal(await page.locator('.cl-folders [aria-current="page"]').count(), 1);
+    assert.equal(await page.locator("input[type=search]").first().inputValue(), `from:${address}`);
+    await screenshot("folder-people");
+    await entry.hover();
+    await command(page, "mail.person.menu").click();
+    await command(page, "mail.person.remove").click();
+    await entry.waitFor({state: "detached"});
+    await page.locator("input[type=search]").first().fill("");
+    await page.locator("input[type=search]").first().press("Escape");
+    for (const contact of (await call(page, "POST", "contacts/query", {text: stamp})).items) await call(page, "DELETE", `contacts/${contact.contactId}`);
+    await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
+}
+
 // Somebody new is found, changed, written to and forgotten.
 async function checkPeople(page, screenshot) {
     const family = `Smoke${Date.now()}`;
@@ -2719,7 +2768,7 @@ async function run(engine) {
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
-            people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
+            "favourite people": () => checkFavouritePeople(page, engine, screenshot), people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)
         };
         const wanted = process.env.STEPS?.split(",");

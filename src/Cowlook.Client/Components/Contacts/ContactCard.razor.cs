@@ -16,11 +16,13 @@ public sealed partial class ContactCard
 
     [Inject] private IContactService Contacts { get; set; } = default!;
     [Inject] private IAccountService Accounts { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public ContactDetail Contact { get; set; } = default!;
     [Parameter] public EventCallback<IReadOnlyList<MailAddress>> Write { get; set; }
     [Parameter] public EventCallback Edited { get; set; }
     [Parameter] public EventCallback Deleted { get; set; }
+    [Parameter] public EventCallback FavouritesChanged { get; set; }
 
     private ContactSummary Summary => Contact.Summary;
     private bool IsList => Summary.Kind == "list";
@@ -54,6 +56,12 @@ public sealed partial class ContactCard
     }.Where(line => !string.IsNullOrEmpty(line)));
 
     public ValueTask FocusAsync() => name.FocusAsync();
+
+    private async Task ToggleFavouriteAsync(string address)
+    {
+        await Settings.ToggleFavouriteAsync(new(address, Summary.DisplayName == address ? null : Summary.DisplayName));
+        await FavouritesChanged.InvokeAsync();
+    }
 
     private string Describe(string? label, string use, bool isPreferred) => $"{label ?? Text[$"Person.Use.{use}"]}{(isPreferred ? $", {Text["Person.Preferred"]}" : "")}";
 }

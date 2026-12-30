@@ -16,6 +16,9 @@ public interface IContactService
     Guid? BookId { get; }
     string Search { get; }
 
+    /// <summary>Only people with one of these addresses are shown, or null for everybody. The favourites are such a list.</summary>
+    IReadOnlyList<string>? Addresses { get; }
+
     /// <summary>People of the whole list, or null until the first answer.</summary>
     int? Total { get; }
 
@@ -51,7 +54,7 @@ public interface IContactService
 
     void Leave();
 
-    Task ShowAsync(Guid? bookId, string search);
+    Task ShowAsync(Guid? bookId, string search, IReadOnlyList<string>? addresses = null);
 
     /// <summary>Reads rows of the list. A row that cannot be read is null.</summary>
     Task<(IReadOnlyList<ContactSummary?> Rows, int Total)> ReadAsync(int start, int count, CancellationToken cancellationToken);
@@ -103,6 +106,14 @@ public interface IContactService
     Task<bool> MoveAsync(ContactSummary contact, AddressBookSummary target);
 
     Task<bool> DeleteAsync(ContactSummary contact);
+
+    /// <summary>Contacts that are probably the same person.</summary>
+    /// <returns>Null without an answer.</returns>
+    Task<IReadOnlyList<ContactDuplicates>?> FindDuplicatesAsync();
+
+    /// <summary>Makes one contact out of several.</summary>
+    /// <param name="contact">The one that stays.</param>
+    Task<bool> MergeAsync(ContactSummary contact, IReadOnlyList<ContactSummary> others);
 
     /// <summary>For a dialog in which somebody picks people. The page of the address books does not notice it.</summary>
     /// <param name="bookId">Null for all books.</param>

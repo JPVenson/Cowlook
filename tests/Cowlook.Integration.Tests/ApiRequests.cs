@@ -188,6 +188,8 @@ internal static partial class ApiRequests
         ["getContact"] = new("GET contacts/{contactId}"),
         ["postContacts"] = new("""POST contacts {"id":"01a2b409-7ef6-7305-877e-000000000005","addressBookId":"{addressBookId}","contact":{"name":{"given":"New","family":"Person"}}}""", Ok),
         ["patchContact"] = new("""PATCH contacts/{contactId} {"company":"Renamed"}""", Ok),
+        ["getContactDuplicates"] = new("GET contact-duplicates"),
+        ["postContactMerge"] = new("""POST contacts/{contactId}/actions/merge {"contactIds":["01a2b409-7ef6-7305-877e-000000000005"]}""", Ok),
         ["postContactMove"] = new("""POST contacts/{contactId}/actions/move-contact {"addressBookId":"{addressBookId}","newId":"01a2b409-7ef6-7305-877e-000000000031"}""", HttpStatusCode.NoContent),
         ["deleteContact"] = new("DELETE contacts/{contactId}", HttpStatusCode.NotFound)
     };

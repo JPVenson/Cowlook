@@ -280,6 +280,10 @@ public sealed class ContactServiceTests : IDisposable
 
         public string GetExportAddress(Guid bookId) => throw new NotSupportedException();
 
+        public Task<IReadOnlyList<ContactDuplicates>> ListDuplicatesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<ContactDetail> MergeAsync(Guid id, ContactMergeRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<ContactPhoto>> ListPhotosAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ContactPhoto>>([]);
 
         public Task<ContactWindow> QueryAsync(ContactQuery query, CancellationToken cancellationToken)

@@ -17,12 +17,12 @@
         }
     </div>
     <div class="cl-contact-body">
-        <div class="cl-rows" @key="(Contacts.BookId, Contacts.Search)" @ref="host">
+        <div class="cl-rows" @key="(Contacts.BookId, Contacts.Search, Contacts.Addresses)" @ref="host">
             @if (Contacts.HasReadError && Contacts.Total is null)
             {
                 <div class="cl-empty" role="alert">
                     <p class="cl-error">@Text["Person.ReadError"]</p>
-                    <button data-cl-command="people.retry" @onclick="() => Contacts.ShowAsync(Contacts.BookId, Contacts.Search)">@Text["Retry"]</button>
+                    <button data-cl-command="people.retry" @onclick="() => Contacts.ShowAsync(Contacts.BookId, Contacts.Search, Contacts.Addresses)">@Text["Retry"]</button>
                 </div>
             }
             else if (Contacts.Total == 0)
@@ -43,6 +43,10 @@
                                     <span class="cl-truncate">@contact.DisplayName</span>
                                     <small class="cl-truncate">@SecondLineOf(contact)</small>
                                 </span>
+                                @if (Settings.IsFavourite(contact.Email))
+                                {
+                                    <span class="cl-contact-star" title="@Text["Favourite"]"><Icon Name="star" /><span class="cl-sr-only">@Text["Favourite"]</span></span>
+                                }
                             </button>
                         }
                     </ItemContent>

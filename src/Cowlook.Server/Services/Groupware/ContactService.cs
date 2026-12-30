@@ -19,6 +19,9 @@ internal sealed class ContactService(
 
     /// <summary>The whole list goes to the browser. Whoever knows more people sees initials for the rest.</summary>
     private const int MaxPhotos = 2_000;
+    private const int MaxCompared = 20_000;
+    private const int MaxDuplicates = 100;
+    private const int MaxMerged = 20;
 
     public async Task<IReadOnlyList<AddressBookSummary>> ListBooksAsync(PrincipalScope scope, CancellationToken cancellationToken)
     {
@@ -103,8 +106,9 @@ internal sealed class ContactService(
         IReadOnlyCollection<AddressBookId> chosen = query.AddressBookIds is { } wanted ? [.. wanted.Select(id => new AddressBookId(id))] : books.Keys;
         var words = SearchText.ToWords(query.Text) ?? [];
         Model.ContactKind? kind = query.Kind is { } name ? GroupwareInput.ToValue<Model.ContactKind>(name) : null;
-        var counts = await contacts.CountByInitialAsync(scope, chosen, words, kind, cancellationToken);
-        var rows = await contacts.ListAsync(scope, chosen, words, kind, query.Position, query.Limit, cancellationToken);
+        string[]? addresses = query.Addresses is null ? null : [.. query.Addresses.Select(address => SearchText.Fold(address))];
+        var counts = await contacts.CountByInitialAsync(scope, chosen, words, kind, cancellationToken, addresses);
+        var rows = await contacts.ListAsync(scope, chosen, words, kind, query.Position, query.Limit, cancellationToken, addresses);
         var letters = new Dictionary<string, int>();
         var position = 0;
         foreach (var letter in Letters.Where(counts.ContainsKey))
@@ -265,6 +269,95 @@ internal sealed class ContactService(
         {
             // It was deleted in between. Here it is where the person wants it.
         }
+    }
+
+    public async Task<ContactDuplicateList> ListDuplicatesAsync(PrincipalScope scope, CancellationToken cancellationToken)
+    {
+        var books = (await contacts.ListBooksAsync(scope, cancellationToken)).Where(book => book.Listed.IsWritable).ToDictionary(book => book.Id);
+        var people = await contacts.ListAsync(scope, books.Keys, [], null, 0, MaxCompared, cancellationToken);
+        return new([.. ContactMatches.Find([.. people.Where(contact => contact.Summary.Kind != Model.ContactKind.List)]).Take(MaxDuplicates)
+            .Select(group => new ContactDuplicates([.. group.Take(MaxMerged).Select(contact => ToSummary(contact, books[contact.AddressBookId]))]))]);
+    }
+
+    public async Task<ContactDetail> MergeAsync(PrincipalScope scope, Guid id, ContactMergeRequest request, CancellationToken cancellationToken)
+    {
+        var books = (await contacts.ListBooksAsync(scope, cancellationToken)).ToDictionary(book => book.Id);
+        var target = await FindAsync(contacts, scope, new(id), cancellationToken);
+        var others = new List<(ContactDto Stored, Model.Contact Content)>();
+        foreach (var other in request.ContactIds.Distinct().Where(other => other != id))
+        {
+            // One that is gone was merged by a request whose answer was lost.
+            if (await contacts.FindAsync(scope, new(other), cancellationToken) is { } stored)
+            {
+                CheckWritable(books[stored.AddressBookId]);
+                others.Add((stored, indexer.Parse(stored.Raw!) ?? throw new GroupwareRefusedException(ProblemCodes.ProviderRefused, "The stored contact is damaged.")));
+            }
+        }
+
+        if (others.Append((target, indexer.Parse(target.Raw!)!)).Any(entry => entry.Item2?.Kind != Model.ContactKind.Person && entry.Item2?.Kind != Model.ContactKind.Organization))
+        {
+            throw GroupwareRefusedException.Invalid("/contactIds", "A list cannot become one with somebody.");
+        }
+
+        if (others.Count == 0)
+        {
+            return await GetAsync(scope, id, cancellationToken);
+        }
+
+        // First everything is in one place, and only then the others go.
+        await WriteAsync(scope, new(id), null, raw =>
+        {
+            var contact = indexer.Parse(raw) ?? throw new GroupwareRefusedException(ProblemCodes.ProviderRefused, "The stored contact is damaged.");
+            var photo = contact.Photo is null ? others.Select(other => indexer.ReadPhoto(other.Stored.Raw!)).FirstOrDefault(picture => picture is not null) : null;
+            return editor.Update(raw, ContactMatches.Combine(contact, [.. others.Select(other => other.Content)], photo), Now());
+        }, cancellationToken);
+        foreach (var other in others)
+        {
+            await RenameInListsAsync(scope, other.Stored, async () =>
+            {
+                try
+                {
+                    await DeleteAsync(scope, other.Stored.Id.Value, null, CancellationToken.None);
+                }
+                catch (ResourceNotFoundException)
+                {
+                    // Somebody else has deleted it in between.
+                }
+            }, cancellationToken);
+        }
+
+        return await GetAsync(scope, id, cancellationToken);
+    }
+
+    /// <summary>Distribution lists name their members by the card. Those that name one that goes get another one with the same address.</summary>
+    private async Task RenameInListsAsync(PrincipalScope scope, ContactDto gone, Func<Task> delete, CancellationToken cancellationToken)
+    {
+        var account = new AccountScope(scope.PrincipalId, gone.AccountId);
+        var book = await FindBookAsync(scope, gone.AddressBookId.Value, cancellationToken);
+        var reference = UidKey.From(Uri.UnescapeDataString(gone.RemoteKey[(gone.RemoteKey.LastIndexOf('/') + 1)..]));
+        var uid = indexer.Parse(gone.Raw!)?.Uid is { } name ? UidKey.From(name) : null;
+        var affected = new List<(ContactId List, IReadOnlyList<Model.ContactMember> Staying, IReadOnlyList<ContactMemberDraft> Wanted)>();
+        foreach (var list in await contacts.ListAsync(scope, [book.Id], [], Model.ContactKind.List, 0, MaxCompared, cancellationToken))
+        {
+            var members = indexer.Parse((await FindAsync(contacts, scope, list.Id, cancellationToken)).Raw!)?.Members ?? [];
+            var leaving = members.Where(member => ContactWriter.ReferenceOf(member) is { } its && (its == reference || its == uid)).ToArray();
+            if (leaving.Length > 0)
+            {
+                var known = await contacts.FindMembersAsync(account, [.. members.Select(ContactWriter.ReferenceOf).OfType<string>()], cancellationToken);
+                affected.Add((list.Id, [.. members.Except(leaving)], [.. members.Select(member => (member.Name, Address: member.Address ?? AddressOf(member, known))).Where(member => member.Address is not null)
+                    .Select(member => new ContactMemberDraft(member.Name, member.Address!))]));
+            }
+        }
+
+        await delete();
+        foreach (var (list, staying, wanted) in affected)
+        {
+            var members = await engine.RunAsync(account, (providers, services) => services.GetRequiredService<ContactWriter>().FindMembersAsync(providers.Contacts, account, book, wanted, staying), CancellationToken.None);
+            await WriteAsync(scope, list, null, raw => editor.Update(raw, new() { Members = members }, Now()), CancellationToken.None);
+        }
+
+        static string? AddressOf(Model.ContactMember member, IReadOnlyDictionary<string, ContactDto> known) =>
+            ContactWriter.ReferenceOf(member) is { } its && known.GetValueOrDefault(its)?.Summary.Emails is [var first, ..] ? first : null;
     }
 
     public Task DeleteAsync(PrincipalScope scope, Guid id, string? ifMatch, CancellationToken cancellationToken) => WriteAsync(scope, new(id), ifMatch, _ => null, cancellationToken);

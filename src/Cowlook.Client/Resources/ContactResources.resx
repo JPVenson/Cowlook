@@ -134,4 +134,16 @@
   <data name="Person.Import.noFile" xml:space="preserve"><value>There are no contacts in this file. It has to be a .vcf file.</value></data>
   <data name="Person.Import.tooMuch" xml:space="preserve"><value>The file is too large. It may have 10 MB and 10,000 contacts.</value></data>
   <data name="Person.MoveTo" xml:space="preserve"><value>Move to</value></data>
+  <data name="Favourite" xml:space="preserve"><value>Favourite</value></data>
+  <data name="Person.Favourite.add" xml:space="preserve"><value>Add to favourites</value></data>
+  <data name="Person.Favourite.remove" xml:space="preserve"><value>Remove from favourites</value></data>
+  <data name="Duplicates.find" xml:space="preserve"><value>Find duplicates</value></data>
+  <data name="Duplicates.title" xml:space="preserve"><value>Duplicates</value></data>
+  <data name="Duplicates.looking" xml:space="preserve"><value>Comparing your contacts…</value></data>
+  <data name="Duplicates.none" xml:space="preserve"><value>No two contacts look like the same person.</value></data>
+  <data name="Duplicates.done" xml:space="preserve"><value>Everything is sorted out.</value></data>
+  <data name="Duplicates.hint" xml:space="preserve"><value>These have an address or the whole name in common. Merging keeps the first one, adds what the others have, and deletes them. Untick whoever is somebody else.</value></data>
+  <data name="Duplicates.merge" xml:space="preserve"><value>Merge</value></data>
+  <data name="Duplicates.different" xml:space="preserve"><value>Not the same</value></data>
+  <data name="Duplicates.failed" xml:space="preserve"><value>This did not work. Try again later.</value></data>
 </root>
