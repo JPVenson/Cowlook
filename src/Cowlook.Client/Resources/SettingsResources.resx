@@ -256,4 +256,36 @@
   <data name="Notices.unsupported" xml:space="preserve"><value>This browser cannot do that.</value></data>
   <data name="Keys.HidesSubject" xml:space="preserve"><value>Hide the subject of encrypted messages</value></data>
   <data name="Keys.Publish" xml:space="preserve"><value>Let everybody find this key by {0}</value></data>
+  <data name="CleanUps" xml:space="preserve"><value>Clean-up</value></data>
+  <data name="CleanUps.lede" xml:space="preserve"><value>Once a day cowlook clears away what is old, whether you are signed in or not. The list also has what you have ordered with “Sweep” for one sender.</value></data>
+  <data name="CleanUps.none" xml:space="preserve"><value>Nothing is cleared away by itself.</value></data>
+  <data name="CleanUps.new" xml:space="preserve"><value>Clean up a folder</value></data>
+  <data name="CleanUps.folder" xml:space="preserve"><value>Folder</value></data>
+  <data name="CleanUps.age" xml:space="preserve"><value>Delete messages after</value></data>
+  <data name="CleanUps.days" xml:space="preserve"><value>{0} days</value></data>
+  <data name="CleanUps.older" xml:space="preserve"><value>Deletes what is older than {0} days</value></data>
+  <data name="CleanUps.keepsNewest" xml:space="preserve"><value>Keeps only the latest message</value></data>
+  <data name="CleanUps.last" xml:space="preserve"><value>Last time {0}, {1} messages so far</value></data>
+  <data name="CleanUps.never" xml:space="preserve"><value>Not done yet</value></data>
+  <data name="CleanUps.toTrash" xml:space="preserve"><value>The messages go to the trash. Flagged and pinned ones stay.</value></data>
+  <data name="CleanUps.forGood" xml:space="preserve"><value>Here messages are deleted for good. The time counts from the day they came into this folder.</value></data>
+  <data name="CleanUps.question" xml:space="preserve"><value>Clean up {0} every day?</value></data>
+  <data name="CleanUps.questionToTrash" xml:space="preserve"><value>Now and once a day, everything older than {0} days goes to the trash. Flagged and pinned messages stay.</value></data>
+  <data name="CleanUps.questionForGood" xml:space="preserve"><value>Now and once a day, everything that has been there for more than {0} days is deleted for good.</value></data>
+  <data name="CleanUps.unsupported" xml:space="preserve"><value>This mail server does not note when a message has come into a folder. So this folder cannot be cleaned up by itself.</value></data>
+  <data name="CleanUps.failed" xml:space="preserve"><value>This did not work. Try again later.</value></data>
+  <data name="CleanUps.hint" xml:space="preserve"><value>Folders that others share with you are never cleaned up from here.</value></data>
+  <data name="Newsletters" xml:space="preserve"><value>Subscriptions</value></data>
+  <data name="Newsletters.lede" xml:space="preserve"><value>Everybody who sends you newsletters, those who write most first. Junk, trash and sent messages do not count.</value></data>
+  <data name="Newsletters.none" xml:space="preserve"><value>Nobody sends newsletters to this mailbox.</value></data>
+  <data name="Newsletters.count" xml:space="preserve"><value>{0} messages, {1} unread, the latest on {2}</value></data>
+  <data name="Newsletters.one" xml:space="preserve"><value>One message, {1} unread, on {2}</value></data>
+  <data name="Newsletters.write" xml:space="preserve"><value>Unsubscribe with a message</value></data>
+  <data name="Newsletters.delete" xml:space="preserve"><value>Delete all…</value></data>
+  <data name="Newsletters.deleteHint" xml:space="preserve"><value>All messages from this sender go to the trash, from every folder of this mailbox. This does not unsubscribe you.</value></data>
+  <data name="Newsletters.blockHint" xml:space="preserve"><value>Everything they send from now on goes to Junk. You can undo that in the rules.</value></data>
+  <data name="Newsletters.blocked" xml:space="preserve"><value>Blocked. New messages go to Junk.</value></data>
+  <data name="Newsletters.noWay" xml:space="preserve"><value>The newest message does not say how to unsubscribe. You can block the sender instead.</value></data>
+  <data name="Newsletters.failed" xml:space="preserve"><value>The sender’s server did not accept the request. You can block the sender instead.</value></data>
+  <data name="Newsletters.hint" xml:space="preserve"><value>Unsubscribing tells the sender that your address is in use. Do that only with senders you know; block all others.</value></data>
 </root>

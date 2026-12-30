@@ -489,8 +489,9 @@ body { margin: 0; }
     box-shadow: var(--cl-shadow-overlay);
 }
 
-/* The script has put it there, above everything else. */
+/* The script puts it there, above everything else. Until then nobody sees it. */
 .cl-menu-list:popover-open { position: fixed; outline: 0; }
+.cl-menu > .cl-menu-list[tabindex]:not(:popover-open), .cl-context-menu:not(:popover-open) { visibility: hidden; }
 .cl-command-bar .cl-menu-list { inset-inline: 0 auto; }
 .cl-menu-list button { inline-size: 100%; justify-content: flex-start; font-weight: 400; color: var(--cl-text); }
 .cl-menu-list button:disabled { opacity: .45; cursor: default; }

@@ -37,6 +37,9 @@ public sealed partial class IsolationTests(CowlookServer server)
             new(scope.PrincipalId, victim.Account), [new("stolen", "stolen", "#000000")], _token)),
         ["ISnoozeRepository.DeleteAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => services.GetRequiredService<ISnoozeRepository>().DeleteAsync(
             new(scope.PrincipalId, victim.Account), victim.Draft.Id, _token)),
+        ["ICleanUpRepository.ListAsync(AccountScope)"] = async (services, scope, victim) => await services.GetRequiredService<ICleanUpRepository>().ListAsync(new(scope.PrincipalId, victim.Account), _token),
+        ["ICleanUpRepository.NoteRunAsync(AccountScope)"] = (services, scope, victim) => RunAsync(services.GetRequiredService<ICleanUpRepository>().NoteRunAsync(new(scope.PrincipalId, victim.Account), victim.Draft.Id, Now, 7, _token)),
+        ["ICleanUpRepository.DeleteAsync(AccountScope)"] = (services, scope, victim) => RunAsync(services.GetRequiredService<ICleanUpRepository>().DeleteAsync(new(scope.PrincipalId, victim.Account), victim.Draft.Id, _token)),
         ["IPushTargetRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) => await services.GetRequiredService<IPushTargetRepository>().ListAsync(scope, _token),
         ["IPushTargetRepository.PutAsync(PrincipalScope)"] = async (services, scope, victim) =>
         {
@@ -103,6 +106,7 @@ public sealed partial class IsolationTests(CowlookServer server)
         ["IMessageRepository.ListTargetsAsync(PrincipalScope)"] = async (services, scope, victim) => await Messages(services).ListTargetsAsync(scope, [victim.Message], _token),
         ["IMessageRepository.FindByUidAsync(AccountScope)"] = async (services, scope, victim) =>
             (await Messages(services).FindByUidAsync(new(scope.PrincipalId, victim.Account), victim.Folder, [1], _token)).Values.ToArray(),
+        ["IMessageRepository.ListNewslettersAsync(AccountScope)"] = async (services, scope, victim) => await Messages(services).ListNewslettersAsync(new(scope.PrincipalId, victim.Account), 10, _token),
         ["IMessageRepository.ListSizesAsync(AccountScope)"] = async (services, scope, victim) =>
         {
             Assert.Empty(await Messages(services).ListSizesAsync(new(scope.PrincipalId, victim.Account), _token));
@@ -347,6 +351,7 @@ public sealed partial class IsolationTests(CowlookServer server)
                 Outbox(services).Add(account.Scope, operation);
                 Outbox(services).Add(account.Scope, operation with { Id = Guid.CreateVersion7(), State = SendStates.Scheduled, FinishedAt = null, PartOf = operation.Id });
                 await services.GetRequiredService<ICategoryRepository>().ReplaceAsync(account.Scope, [new("private", "Private", "#000000")], _token);
+                await services.GetRequiredService<ICleanUpRepository>().PutAsync(new(draft.Id, account.Scope, folders[0].Id, CleanUpKinds.Older, "private@example.org", 10, Now, LastRunAt: Now.AddYears(100)), _token);
                 await services.GetRequiredService<ISnoozeRepository>().PutAsync(new(draft.Id, account.Scope, "private@example.org", "INBOX", Now.AddDays(300)), _token);
                 await Identities(services).PutAsync(account.Scope, identity, _token);
                 await Identities(services).PutSignatureAsync(account.Scope, signature, _token);

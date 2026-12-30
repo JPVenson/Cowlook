@@ -164,6 +164,9 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddSingleton<SnoozeWorker>();
         services.AddHostedService(provider => provider.GetRequiredService<SnoozeWorker>());
+        services.AddScoped<ICleanUpService, CleanUpService>();
+        services.AddSingleton<CleanUpWorker>();
+        services.AddHostedService(provider => provider.GetRequiredService<CleanUpWorker>());
         services.AddScoped<ISenderService, SenderService>();
         services.AddScoped<IDraftService, DraftService>();
         services.AddScoped<IOutboxService, OutboxService>();

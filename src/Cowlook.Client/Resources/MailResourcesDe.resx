@@ -390,4 +390,8 @@
   <data name="Group.importance:high" xml:space="preserve"><value>Hohe Wichtigkeit</value></data>
   <data name="Group.importance:normal" xml:space="preserve"><value>Normale Wichtigkeit</value></data>
   <data name="Group.importance:low" xml:space="preserve"><value>Niedrige Wichtigkeit</value></data>
+  <data name="SweepAlwaysLatest" xml:space="preserve"><value>Ab jetzt nur die neueste behalten</value></data>
+  <data name="SweepAlwaysOld" xml:space="preserve"><value>Ab jetzt nach 10 Tagen löschen</value></data>
+  <data name="SweepHintAlwaysLatest" xml:space="preserve"><value>Jetzt und einmal am Tag kommen alle Nachrichten dieses Absenders in „{0}“ außer der neuesten in den Papierkorb. Gekennzeichnete und angeheftete bleiben. In den Einstellungen unter „Aufräumen“ können Sie das beenden.</value></data>
+  <data name="SweepHintAlwaysOld" xml:space="preserve"><value>Jetzt und einmal am Tag kommen Nachrichten dieses Absenders in „{0}“, die älter als 10 Tage sind, in den Papierkorb. Gekennzeichnete und angeheftete bleiben. In den Einstellungen unter „Aufräumen“ können Sie das beenden.</value></data>
 </root>

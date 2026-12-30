@@ -189,6 +189,9 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 178 | WP-221 | Is the subject of an encrypted message hidden? | Yes, as delivered, with a switch. Everybody else sees `[...]`. With S/MIME it also stands above the text for programs that do not know a protected header | Readable as delivered, because lists of such messages all look alike until they are opened |
 | 179 | WP-221 | What happens with Bcc and encryption? | Each of them gets a copy of their own, 20 at most. The message leaves first; a copy that is refused does not bring the draft back | Refuse, as before; or one message without the ids of the keys, which only OpenPGP has and which still shows how many there are |
 | 180 | WP-221 | Who may publish a key, and for which address? | The owner of the mailbox, for the address of that mailbox only, if the operator switches the directory on; off as delivered | Also for aliases, which several people can share; or on as delivered |
+| 181 | WP-220 | Who clears away old messages every day, mailcow or cowlook? | cowlook, as an ordinary client of the mailbox. Sieve sees a message only when it arrives, and mailcow has no setting for it | A job in mailcow's Dovecot for the operator |
+| 182 | WP-220 | By which date does the trash get emptied? | By the time a message has been in the folder, which Dovecot knows. Otherwise everything old would be gone for good a day after it was deleted | By the date of the message |
+| 183 | WP-220 | Do flagged and pinned messages stay when old ones are cleared away? | Yes, except in the trash and the junk folder | Everything goes that is old enough |
 
 ## Where the build contradicts the decision log
 

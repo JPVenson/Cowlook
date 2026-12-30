@@ -390,4 +390,8 @@
   <data name="Group.importance:high" xml:space="preserve"><value>High importance</value></data>
   <data name="Group.importance:normal" xml:space="preserve"><value>Normal importance</value></data>
   <data name="Group.importance:low" xml:space="preserve"><value>Low importance</value></data>
+  <data name="SweepAlwaysLatest" xml:space="preserve"><value>From now on keep only the latest</value></data>
+  <data name="SweepAlwaysOld" xml:space="preserve"><value>From now on delete after 10 days</value></data>
+  <data name="SweepHintAlwaysLatest" xml:space="preserve"><value>Now and once a day, all messages from this sender in {0} but the latest go to the trash. Flagged and pinned ones stay. You can end that in the settings under “Clean-up”.</value></data>
+  <data name="SweepHintAlwaysOld" xml:space="preserve"><value>Now and once a day, messages from this sender in {0} that are older than 10 days go to the trash. Flagged and pinned ones stay. You can end that in the settings under “Clean-up”.</value></data>
 </root>

@@ -19,6 +19,10 @@ public interface IMessageListService
 
     Task<MessageDetail?> FindAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Whose messages say how to leave a list.</summary>
+    /// <exception cref="Core.Errors.ResourceNotFoundException">There is no such account.</exception>
+    Task<NewsletterList> ListNewslettersAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken);
+
     /// <returns>The conversation, or null if it has no message any more.</returns>
     Task<ThreadResponse?> FindThreadAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 }

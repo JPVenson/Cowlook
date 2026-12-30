@@ -5,6 +5,7 @@ namespace Cowlook.Core.Mail;
 /// <param name="Importance">-1 low, 0 normal, 1 high.</param>
 /// <param name="Preview">Null if it was not asked for.</param>
 /// <param name="DraftKey">Content of <c>X-Cowlook-Draft</c>, or null.</param>
+/// <param name="IsNewsletter">It has the header <c>List-Unsubscribe</c>.</param>
 public sealed record RemoteMessage(
     long Uid,
     MessageMarks Marks,
@@ -25,4 +26,5 @@ public sealed record RemoteMessage(
     string? InvitationMethod,
     int Importance,
     string? Preview,
-    string? DraftKey);
+    string? DraftKey,
+    bool IsNewsletter = false);

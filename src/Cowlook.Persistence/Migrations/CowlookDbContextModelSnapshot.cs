@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230000446_PublishedKeys";
+    public override string LastMigrationId => "20261230002841_CleanUps";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -766,6 +766,53 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CleanUpEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<int>("Days")
+                    .HasColumnType("integer")
+                    .HasColumnName("days");
+
+                b.Property<Guid>("FolderId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("folder_id");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<DateTimeOffset?>("LastRunAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_run_at");
+
+                b.Property<int>("Removed")
+                    .HasColumnType("integer")
+                    .HasColumnName("removed");
+
+                b.Property<string>("Sender")
+                    .HasColumnType("text")
+                    .HasColumnName("sender");
+
+                b.HasKey("AccountId", "Id");
+
+                b.ToTable("clean_up", "core", t =>
+                    {
+                        t.HasCheckConstraint("CK_clean_up_kind", "kind IN ('older', 'newest')");
+                    });
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.ContactEntity", b =>
             {
                 b.Property<Guid>("AccountId")
@@ -1455,6 +1502,10 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("IsForwarded")
                     .HasColumnType("boolean")
                     .HasColumnName("is_forwarded");
+
+                b.Property<bool>("IsNewsletter")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_newsletter");
 
                 b.Property<bool>("IsPinned")
                     .HasColumnType("boolean")
@@ -2321,6 +2372,17 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("PrincipalId", "AccountId")
                     .HasPrincipalKey("PrincipalId", "Id")
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CleanUpEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.ContactEntity", b =>

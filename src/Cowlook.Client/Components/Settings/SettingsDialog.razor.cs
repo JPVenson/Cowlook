@@ -19,6 +19,8 @@ public sealed partial class SettingsDialog
     [
         new("list", "Mail", MailCategory, ["list", "density", "sender", "preview"]),
         new("rules", "Rules", MailCategory, ["rules", "filter", "sort", "move", "sieve", "Filter"]),
+        new("cleanUps", "CleanUps", MailCategory, ["sweep", "clean", "retention", "aufraeumen", "alt", "old", "trash", "papierkorb", "delete", "loeschen"]),
+        new("newsletters", "Newsletters", MailCategory, ["subscription", "abonnement", "abo", "unsubscribe", "abmelden", "abbestellen", "newsletter", "bulk"]),
         new("forwarding", "Forwarding", MailCategory, ["forward", "redirect", "Umleitung"]),
         new("reading", "SettingsReading", MailCategory, ["reading", "pane", "position"]),
         new("categories", "SettingsCategoriesPage", MailCategory, ["category", "label", "kategorie", "etikett", "colour", "farbe"]),

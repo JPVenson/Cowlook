@@ -35,6 +35,16 @@ public sealed class ImapMailStoreTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task The_server_knows_when_a_message_has_come_into_a_folder()
+    {
+        await Mail.DeliverAsync(_me, "INBOX", MailServer.Letter("one"));
+        await using var store = await Mail.ConnectAsync(_me);
+        var now = DateTimeOffset.UtcNow;
+        Assert.Empty((await store.SearchStoredBeforeAsync("INBOX", await ValidityAsync(store, "INBOX"), now.AddDays(-2), _token))!);
+        Assert.Equal([1], await store.SearchStoredBeforeAsync("INBOX", null, now.AddDays(2), _token));
+    }
+
+    [Fact]
     public async Task The_newest_messages_come_first_and_the_rest_in_steps()
     {
         await Mail.DeliverAsync(_me, "INBOX", [.. Enumerable.Range(1, 25).Select(number => MailServer.Letter($"Letter {number}"))]);

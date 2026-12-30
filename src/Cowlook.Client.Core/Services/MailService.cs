@@ -322,12 +322,21 @@ public sealed class MailService : IMailService
             return 0;
         }
 
+        return await SweepAsync([folder.Id], address, action, keepsLatest, olderThan);
+    }
+
+    public Task<int> DeleteAllFromAsync(string address, Guid accountId) => SweepAsync(
+        [.. Folders.Where(folder => folder.AccountId == accountId && folder is { IsShared: false, IsSelectable: true } && folder.Role is not ("trash" or "junk" or "sent" or "drafts")).Select(folder => folder.Id)],
+        address, new("delete"), keepsLatest: false, olderThan: null);
+
+    private async Task<int> SweepAsync(IReadOnlyList<Guid> folderIds, string address, MessageAction action, bool keepsLatest, DateTimeOffset? olderThan)
+    {
         var found = new List<MessageSummary>();
         try
         {
             for (int position = 0, total = 1; position < total && found.Count < MaxSwept; position += SweepPage)
             {
-                var window = await _repository.QueryAsync(new(new([folder.Id]), new(From: address, Before: olderThan), Position: position, Limit: SweepPage), _session.Lifetime);
+                var window = await _repository.QueryAsync(new(new(folderIds), new(From: address, Before: olderThan), Position: position, Limit: SweepPage), _session.Lifetime);
 
                 // The filter looks for a part of the address, so somebody with a longer one would be hit as well.
                 found.AddRange(window.Items.Select(row => row.Message).Where(message => message.From?.Address.Equals(address, StringComparison.OrdinalIgnoreCase) == true));
@@ -344,9 +353,9 @@ public sealed class MailService : IMailService
 
         var swept = found.OrderByDescending(message => message.ReceivedAt).Skip(keepsLatest ? 1 : 0).ToArray();
         var undo = new List<MessageBatchRequest>();
-        foreach (var chunk in swept.Chunk(MaxBatch))
+        foreach (var (folderId, chunk) in swept.GroupBy(message => message.FolderId).SelectMany(group => group.Chunk(MaxBatch).Select(chunk => (group.Key, chunk))))
         {
-            await ApplyAsync(new MessageBatchRequest(new(MessageIds: [.. chunk.Select(message => message.Id)], SourceFolderId: folder.Id), action));
+            await ApplyAsync(new MessageBatchRequest(new(MessageIds: [.. chunk.Select(message => message.Id)], SourceFolderId: folderId), action));
             undo.AddRange(_undo);
         }
 

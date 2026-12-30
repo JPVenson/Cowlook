@@ -9,6 +9,7 @@ internal static class MessageMapper
 {
     public const string ForwardedKeyword = "$Forwarded";
     public const string DraftHeader = "X-Cowlook-Draft";
+    public const string LeaveHeader = "List-Unsubscribe";
 
     private const int MaxTextLength = 1000;
     private const int MaxPreviewLength = 255;
@@ -40,7 +41,8 @@ internal static class MessageMapper
             method,
             ToImportance(summary.Headers),
             ToPreview(summary.PreviewText),
-            Clean(summary.Headers?[DraftHeader]));
+            Clean(summary.Headers?[DraftHeader]),
+            summary.Headers?[LeaveHeader] is { Length: > 0 });
     }
 
     public static MessageMarks ToMarks(MessageFlags flags, IEnumerable<string>? keywords)

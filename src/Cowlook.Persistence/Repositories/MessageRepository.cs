@@ -143,6 +143,19 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
             .GroupBy(row => row.FolderId).Select(group => new { group.Key, Messages = group.Count(), Bytes = group.Sum(row => row.Size) }).ToArrayAsync(cancellationToken))
             .Select(row => (new FolderId(row.Key), row.Messages, row.Bytes))];
 
+    public async Task<IReadOnlyList<NewsletterDto>> ListNewslettersAsync(AccountScope scope, int limit, CancellationToken cancellationToken)
+    {
+        string[] elsewhere = [FolderRoles.Junk, FolderRoles.Trash, FolderRoles.Sent, FolderRoles.Drafts];
+        var found = await InScope(new(scope.PrincipalId))
+            .Where(row => row.AccountId == scope.AccountId.Value && row.IsNewsletter && !row.IsDeleted && row.FromAddress != null && !elsewhere.Contains(row.Folder!.Container!.Role ?? ""))
+#pragma warning disable CA1304, CA1311 // This is lower() of the database, and no culture is involved.
+            .GroupBy(row => row.FromAddress!.ToLower())
+#pragma warning restore CA1304, CA1311
+            .Select(group => new { Address = group.Key, Count = group.Count(), Unread = group.Count(row => !row.IsSeen), Latest = group.OrderByDescending(row => row.ReceivedAt).Select(row => new { row.Id, row.FromName, row.ReceivedAt }).First() })
+            .OrderByDescending(row => row.Count).ThenBy(row => row.Address).Take(limit).ToArrayAsync(cancellationToken);
+        return [.. found.Select(row => new NewsletterDto(row.Address, row.Latest.FromName, row.Count, row.Unread, row.Latest.ReceivedAt, new(row.Latest.Id)))];
+    }
+
     public async Task ChangeMarksAsync(AccountScope scope, FolderId folderId, IReadOnlyCollection<long> uids, MarkChange marks, long change,
         CancellationToken cancellationToken)
     {
@@ -277,6 +290,7 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
             HasAttachments = message.HasAttachments,
             IsToMe = recipients.Any(recipient => recipient.Address.Equals(ownAddress, StringComparison.OrdinalIgnoreCase)),
             InvitationMethod = message.InvitationMethod,
+            IsNewsletter = message.IsNewsletter,
             Importance = (short)message.Importance,
             FromName = message.From?.Name,
             FromAddress = message.From?.Address,

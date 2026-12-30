@@ -19,6 +19,10 @@ public static class Routes
     public const string AccountPassword = "actions/reauthenticate";
     public const string AccountAuthorize = "accounts/actions/authorize";
 
+    /// <summary>Below an account: who sends newsletters, and what is cleared away once a day.</summary>
+    public const string Newsletters = "newsletters";
+    public const string CleanUps = "clean-ups";
+
     /// <summary>Below an account: what the spam filter has held back.</summary>
     public const string Quarantine = "quarantine";
     public const string QuarantinePreview = "preview";

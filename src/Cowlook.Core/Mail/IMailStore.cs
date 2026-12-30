@@ -47,6 +47,11 @@ public interface IMailStore : IAsyncDisposable
     /// <param name="header">Name of the header, or null for the text.</param>
     Task<IReadOnlyList<long>> SearchPartAsync(string path, string? header, string text, CancellationToken cancellationToken);
 
+    /// <summary>Messages that came into the folder before a day, whatever their own date says.</summary>
+    /// <param name="uidValidity">The numbering the caller knows, or null for any.</param>
+    /// <returns>Null if the server does not note that (RFC 8514).</returns>
+    Task<IReadOnlyList<long>?> SearchStoredBeforeAsync(string path, long? uidValidity, DateTimeOffset before, CancellationToken cancellationToken);
+
     /// <summary>Finds a message by its Message-ID.</summary>
     Task<long?> FindAsync(string path, string messageId, CancellationToken cancellationToken);
 

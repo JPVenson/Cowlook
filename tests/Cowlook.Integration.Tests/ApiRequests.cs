@@ -32,6 +32,10 @@ internal static partial class ApiRequests
         ["deleteAccount"] = new("DELETE accounts/{linkedAccountId}", Ok, IgnoresUnknown: true),
         ["getAccountStorage"] = new("GET accounts/{accountId}/storage"),
         ["postAccountSync"] = new("POST accounts/{accountId}/actions/sync", HttpStatusCode.NoContent),
+        ["getNewsletters"] = new("GET accounts/{accountId}/newsletters"),
+        ["getCleanUps"] = new("GET accounts/{accountId}/clean-ups"),
+        ["postCleanUps"] = new("""POST accounts/{accountId}/clean-ups {"folderId":"{folderId}","kind":"older","sender":"ben@example.org","days":30}""", Ok),
+        ["deleteCleanUp"] = new("DELETE accounts/{accountId}/clean-ups/{cleanUpId}", Ok, IgnoresUnknown: true),
         ["getQuarantine"] = new("GET accounts/{accountId}/quarantine"),
         ["getQuarantinePreview"] = new("GET accounts/{accountId}/quarantine/1/preview"),
         ["postQuarantineRelease"] = new("POST accounts/{accountId}/quarantine/1/actions/release", HttpStatusCode.NotFound),
@@ -281,6 +285,7 @@ internal static partial class ApiRequests
 
         await ReadAsync(browser.PutAsJsonAsync("api/v1/signatures", new(null, inbox.AccountId, "Own", "<p>Own</p>"), CowlookJsonContext.Default.SignatureRequest, token), CowlookJsonContext.Default.SenderOptions);
         var keys = await ReadAsync(browser.PostAsJsonAsync("api/v1/keys/actions/create", new("Own", "own@example.org", "correct horse"), CowlookJsonContext.Default.KeyCreateRequest, token), CowlookJsonContext.Default.KeyList);
+        var cleanUps = await ReadAsync(browser.PostAsJsonAsync($"api/v1/accounts/{inbox.AccountId}/clean-ups", new(own.Id, "older", "nobody@example.org"), CowlookJsonContext.Default.CleanUpRequest, token), CowlookJsonContext.Default.CleanUpList);
         var linked = new AccountLinkRequest(Guid.CreateVersion7(), "plain", $"{Guid.NewGuid():N}@example.test", MailServer.Password);
         await ReadAsync(browser.PostAsJsonAsync("api/v1/accounts", linked, CowlookJsonContext.Default.AccountLinkRequest, token), CowlookJsonContext.Default.AccountListResponse);
         var address = $"{Guid.NewGuid():N}@example.test";
@@ -305,6 +310,7 @@ internal static partial class ApiRequests
             ["identityId"] = options.Identities.Single(identity => identity.Origin == "user").Id!.Value,
             ["signatureId"] = options.Signatures[0].Id,
             ["keyId"] = keys.Items.Single(key => key.IsOwn).Id,
+            ["cleanUpId"] = cleanUps.Items[0].Id,
             ["threadId"] = message.ThreadId
         };
 

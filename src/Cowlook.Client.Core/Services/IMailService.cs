@@ -119,6 +119,10 @@ public interface IMailService
     /// <returns>How many messages it was.</returns>
     Task<int> SweepAsync(string address, MessageAction action, bool keepsLatest, DateTimeOffset? olderThan, Guid? folderId = null);
 
+    /// <summary>Moves everything of one sender to the trash, from every folder of the mailbox but sent messages and drafts.</summary>
+    /// <returns>How many messages it was.</returns>
+    Task<int> DeleteAllFromAsync(string address, Guid accountId);
+
     Task RefreshFoldersAsync();
 
     /// <summary>Reads again what could not be read, because the server answers again.</summary>

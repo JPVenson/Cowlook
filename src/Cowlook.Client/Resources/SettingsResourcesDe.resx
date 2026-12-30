@@ -256,4 +256,36 @@
   <data name="Notices.unsupported" xml:space="preserve"><value>Dieser Browser kann das nicht.</value></data>
   <data name="Keys.HidesSubject" xml:space="preserve"><value>Den Betreff verschlüsselter Nachrichten verbergen</value></data>
   <data name="Keys.Publish" xml:space="preserve"><value>Alle können diesen Schlüssel über {0} finden</value></data>
+  <data name="CleanUps" xml:space="preserve"><value>Aufräumen</value></data>
+  <data name="CleanUps.lede" xml:space="preserve"><value>Einmal am Tag räumt cowlook auf, was alt ist, auch wenn Sie nicht angemeldet sind. In der Liste steht auch, was Sie mit „Aufräumen“ für einen Absender festgelegt haben.</value></data>
+  <data name="CleanUps.none" xml:space="preserve"><value>Nichts wird von selbst aufgeräumt.</value></data>
+  <data name="CleanUps.new" xml:space="preserve"><value>Einen Ordner aufräumen</value></data>
+  <data name="CleanUps.folder" xml:space="preserve"><value>Ordner</value></data>
+  <data name="CleanUps.age" xml:space="preserve"><value>Nachrichten löschen nach</value></data>
+  <data name="CleanUps.days" xml:space="preserve"><value>{0} Tagen</value></data>
+  <data name="CleanUps.older" xml:space="preserve"><value>Löscht, was älter als {0} Tage ist</value></data>
+  <data name="CleanUps.keepsNewest" xml:space="preserve"><value>Behält nur die neueste Nachricht</value></data>
+  <data name="CleanUps.last" xml:space="preserve"><value>Zuletzt {0}, bisher {1} Nachrichten</value></data>
+  <data name="CleanUps.never" xml:space="preserve"><value>Noch nicht ausgeführt</value></data>
+  <data name="CleanUps.toTrash" xml:space="preserve"><value>Die Nachrichten kommen in den Papierkorb. Gekennzeichnete und angeheftete bleiben.</value></data>
+  <data name="CleanUps.forGood" xml:space="preserve"><value>Hier werden Nachrichten endgültig gelöscht. Es zählt die Zeit, seit sie in diesem Ordner sind.</value></data>
+  <data name="CleanUps.question" xml:space="preserve"><value>„{0}“ täglich aufräumen?</value></data>
+  <data name="CleanUps.questionToTrash" xml:space="preserve"><value>Jetzt und einmal am Tag kommt alles in den Papierkorb, was älter als {0} Tage ist. Gekennzeichnete und angeheftete Nachrichten bleiben.</value></data>
+  <data name="CleanUps.questionForGood" xml:space="preserve"><value>Jetzt und einmal am Tag wird alles endgültig gelöscht, was seit mehr als {0} Tagen dort liegt.</value></data>
+  <data name="CleanUps.unsupported" xml:space="preserve"><value>Dieser Mailserver merkt sich nicht, seit wann eine Nachricht in einem Ordner liegt. Deshalb kann dieser Ordner nicht von selbst aufgeräumt werden.</value></data>
+  <data name="CleanUps.failed" xml:space="preserve"><value>Das hat nicht geklappt. Versuchen Sie es später noch einmal.</value></data>
+  <data name="CleanUps.hint" xml:space="preserve"><value>Ordner, die andere für Sie freigegeben haben, werden von hier aus nie aufgeräumt.</value></data>
+  <data name="Newsletters" xml:space="preserve"><value>Abonnements</value></data>
+  <data name="Newsletters.lede" xml:space="preserve"><value>Alle, die Ihnen Newsletter schicken, die fleißigsten zuerst. Junk-Mail, Papierkorb und gesendete Nachrichten zählen nicht.</value></data>
+  <data name="Newsletters.none" xml:space="preserve"><value>Niemand schickt Newsletter an dieses Postfach.</value></data>
+  <data name="Newsletters.count" xml:space="preserve"><value>{0} Nachrichten, {1} ungelesen, die neueste vom {2}</value></data>
+  <data name="Newsletters.one" xml:space="preserve"><value>Eine Nachricht, {1} ungelesen, vom {2}</value></data>
+  <data name="Newsletters.write" xml:space="preserve"><value>Mit einer Nachricht abmelden</value></data>
+  <data name="Newsletters.delete" xml:space="preserve"><value>Alle löschen…</value></data>
+  <data name="Newsletters.deleteHint" xml:space="preserve"><value>Alle Nachrichten dieses Absenders kommen in den Papierkorb, aus jedem Ordner dieses Postfachs. Sie werden dadurch nicht abgemeldet.</value></data>
+  <data name="Newsletters.blockHint" xml:space="preserve"><value>Alles, was künftig von dort kommt, landet im Junk-Ordner. In den Regeln können Sie das rückgängig machen.</value></data>
+  <data name="Newsletters.blocked" xml:space="preserve"><value>Blockiert. Neue Nachrichten kommen in den Junk-Ordner.</value></data>
+  <data name="Newsletters.noWay" xml:space="preserve"><value>Die neueste Nachricht sagt nicht, wie man sich abmeldet. Sie können den Absender stattdessen blockieren.</value></data>
+  <data name="Newsletters.failed" xml:space="preserve"><value>Der Server des Absenders hat die Anfrage nicht angenommen. Sie können den Absender stattdessen blockieren.</value></data>
+  <data name="Newsletters.hint" xml:space="preserve"><value>Wer sich abmeldet, verrät dem Absender, dass die Adresse benutzt wird. Tun Sie das nur bei Absendern, die Sie kennen; alle anderen blockieren Sie besser.</value></data>
 </root>

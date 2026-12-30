@@ -21,6 +21,9 @@ internal sealed class MessageEntity
     public bool HasAttachments { get; init; }
     public bool IsToMe { get; init; }
     public string? InvitationMethod { get; init; }
+
+    /// <summary>It says how to leave the list it was sent to. Known for what was read since this is asked for.</summary>
+    public bool IsNewsletter { get; init; }
     public short Importance { get; init; }
     public string[] Keywords { get; set; } = [];
     public string? FromName { get; init; }

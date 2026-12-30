@@ -23,6 +23,7 @@ internal sealed class MessageListService(
 {
     private const int MaxPreviews = 100;
     private const int MaxSenders = 5;
+    private const int MaxNewsletters = 200;
 
     /// <summary>A long list grows with every answer, and only its ends help to find the conversation.</summary>
     private const int MaxReferences = 20;
@@ -43,6 +44,13 @@ internal sealed class MessageListService(
             ? DateGroups.Create(order.Rows, sort.PinnedFirst, DateGroups.FindZone(query.Zone), Enum.Parse<DayOfWeek>(query.FirstDayOfWeek, ignoreCase: true), clock.GetUtcNow())
             : null;
         return new(order.State, order.Rows.Count, position, isAnchorFound, rows, groups, isComplete, order.WasBodySearched);
+    }
+
+    public async Task<NewsletterList> ListNewslettersAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken)
+    {
+        var account = (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == accountId) ?? throw new ResourceNotFoundException("account");
+        return new([.. (await messages.ListNewslettersAsync(account.Scope, MaxNewsletters, cancellationToken))
+            .Select(sender => new Newsletter(sender.Address, sender.Name, sender.Count, sender.UnreadCount, sender.LatestAt, sender.LatestId.Value))]);
     }
 
     public async Task<MessageCounts> CountAsync(PrincipalScope scope, MessageCountRequest request, CancellationToken cancellationToken)

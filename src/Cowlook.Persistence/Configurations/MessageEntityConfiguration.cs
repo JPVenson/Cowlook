@@ -37,6 +37,7 @@ internal sealed class MessageEntityConfiguration : IEntityTypeConfiguration<Mess
         builder.Property(row => row.HasAttachments).HasColumnName("has_attachments");
         builder.Property(row => row.IsToMe).HasColumnName("is_to_me");
         builder.Property(row => row.InvitationMethod).HasColumnName("invitation_method");
+        builder.Property(row => row.IsNewsletter).HasColumnName("is_newsletter");
         builder.Property(row => row.Importance).HasColumnName("importance");
         builder.PrimitiveCollection(row => row.Keywords).HasColumnName("keywords");
         builder.Property(row => row.FromName).HasColumnName("from_name");

@@ -42,6 +42,9 @@ public interface IMessageRepository
     /// <summary>Number and size of the messages of each folder that has some.</summary>
     Task<IReadOnlyList<(FolderId Folder, int Messages, long Bytes)>> ListSizesAsync(AccountScope scope, CancellationToken cancellationToken);
 
+    /// <summary>Whose messages say how to leave a list, outside of junk, trash, sent messages and drafts. Who writes most comes first.</summary>
+    Task<IReadOnlyList<NewsletterDto>> ListNewslettersAsync(AccountScope scope, int limit, CancellationToken cancellationToken);
+
     /// <summary>Repeats in the store what the server has confirmed.</summary>
     Task ChangeMarksAsync(AccountScope scope, FolderId folderId, IReadOnlyCollection<long> uids, MarkChange marks, long change,
         CancellationToken cancellationToken);

@@ -23,7 +23,7 @@ internal sealed partial class ImapMailStore(ServerConnectors connectors, IProtoc
     private const MessageSummaryItems ListItems = MessageSummaryItems.UniqueId | MessageSummaryItems.Flags | MessageSummaryItems.InternalDate
         | MessageSummaryItems.Size | MessageSummaryItems.Envelope | MessageSummaryItems.BodyStructure | MessageSummaryItems.References;
 
-    private static readonly string[] ListHeaders = ["Importance", "X-Priority", MessageMapper.DraftHeader];
+    private static readonly string[] ListHeaders = ["Importance", "X-Priority", MessageMapper.DraftHeader, MessageMapper.LeaveHeader];
 
     /// <summary>Longer than the wait for news, which is a minute. While it works for long, for example on a search, Dovecot says so every few seconds.</summary>
     private static readonly TimeSpan Silence = TimeSpan.FromMinutes(2);
@@ -283,6 +283,17 @@ internal sealed partial class ImapMailStore(ServerConnectors connectors, IProtoc
         var folder = await OpenAsync(path, uidValidity: null);
         SearchQuery query = header is null ? SearchQuery.BodyContains(text) : SearchQuery.HeaderContains(header, text);
         return (IReadOnlyList<long>)[.. (await folder.SearchAsync(query, CancellationToken.None)).Select(uid => (long)uid.Id)];
+    });
+
+    public Task<IReadOnlyList<long>?> SearchStoredBeforeAsync(string path, long? uidValidity, DateTimeOffset before, CancellationToken cancellationToken) => RunAsync(path, async () =>
+    {
+        if (!_client.Capabilities.Contains(ImapCapability.SaveDate))
+        {
+            return null;
+        }
+
+        var folder = await OpenAsync(path, uidValidity);
+        return (IReadOnlyList<long>?)[.. (await folder.SearchAsync(SearchQuery.SavedBefore(before.UtcDateTime), CancellationToken.None)).Select(uid => (long)uid.Id)];
     });
 
     public Task<long?> FindAsync(string path, string messageId, CancellationToken cancellationToken) => RunAsync(path, async () =>

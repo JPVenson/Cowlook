@@ -36,7 +36,7 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Do several things at once.** Make a **quick step** under **Settings > Mail > Quick steps**, for example "mark as read, categorize, move to Projects". It is then in the menu with the lightning in the command bar, and the first nine have the keys **Ctrl+Shift+1** to **9**. **Undo** takes the whole step back.
 - **Give important mail a colour.** Under **Settings > Mail > Conditional formatting** you choose a colour for messages by their sender or subject, for those sent only to you, or for those marked as important.
 - **Have your commands at hand.** Under **Settings > Mail > Customise actions** you choose which commands appear on a message in the list, in the command bar and below an open message.
-- **Clean up.** **Sweep** deletes what one sender has sent: everything, all but the newest, or what is old. **Move to > Always move messages of this sender** also puts what is still to come into a folder.
+- **Clean up.** **Sweep** deletes what one sender has sent: everything, all but the newest, or what is old, once or every day from now on. **Settings > Mail > Clean-up** lists what happens every day and can also empty the trash or another folder of old messages. **Settings > Mail > Subscriptions** shows everybody who sends you newsletters and helps you to leave them. **Move to > Always move messages of this sender** also puts what is still to come into a folder.
 - **Leave a conversation.** **Ignore conversation** in the menu of a message puts it into the trash, and every later answer too. To take it back, open one of its messages in the trash and choose the entry again.
 
 ## Rules, automatic replies, forwarding

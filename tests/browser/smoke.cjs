@@ -1363,6 +1363,74 @@ async function checkSplitView(page, screenshot) {
     await command(page, "module.mail").click();
 }
 
+// Newsletters of a folder of its own: the server keeps only the newest one from now on, and the page of the subscriptions knows the way out.
+async function checkCleanUp(page, engine, screenshot) {
+    const stamp = `${engine} ${Date.now()}`, sender = `news-${Date.now()}@coast.example`;
+    const folders = (await call(page, "GET", "folders")).items, account = folders.find(folder => folder.role === "inbox").accountId;
+    for (const left of folders.filter(folder => /^News (chromium|firefox|webkit) \d{13}$/.test(folder.name))) await call(page, "DELETE", `folders/${left.id}?permanent=true`);
+    const news = await call(page, "POST", "folders", {accountId: account, parentId: null, name: `News ${stamp}`});
+    for (const number of [1, 2, 3]) {
+        const letter = [`From: Coast News <${sender}>`, "To: alice@example.test", `Subject: Tides ${number}`, `Date: Mon, 0${number} Dec 2025 08:00:00 +0000`, `Message-ID: <${number}.${sender}>`,
+            "List-Unsubscribe: <mailto:leave@coast.example?subject=leave%20me>", "MIME-Version: 1.0", "Content-Type: text/plain", "", "High water at noon.", ""].join("\r\n");
+        await page.evaluate(async ([id, letter]) => {
+            const headers = {"Cowlook-Client": "smoke"}, {session} = await (await fetch("/api/v1/bootstrap", {headers})).json();
+            const response = await fetch(`/api/v1/folders/${id}/actions/import-messages?start=0`, {method: "POST", body: new Blob([letter]), headers: {...headers, "Cowlook-Principal": session.principal.id, "Content-Type": "application/octet-stream"}});
+            if (!response.ok) throw new Error(`import failed with ${response.status}`);
+        }, [news.id, letter]);
+    }
+    await page.reload();
+    await page.locator(".cl-folder", {hasText: `News ${stamp}`}).locator(".cl-folder-open").click();
+    await row(page, "Tides 3").click();
+    await page.locator(".cl-card iframe").waitFor();
+    await command(page, "mail.sweep").click();
+    await command(page, "mail.sweep.alwaysLatest").waitFor();
+    const menu = await page.locator(".cl-menu-list:popover-open").boundingBox();
+    assert.ok(menu.x + menu.width <= page.viewportSize().width, "the menu stays inside the window");
+    await screenshot("sweep-menu");
+    await command(page, "mail.sweep.alwaysLatest").click();
+    await screenshot("sweep-daily");
+    await command(page, "dialog.confirm").click();
+    for (const number of [1, 2]) await row(page, `Tides ${number}`).waitFor({state: "detached", timeout: 30_000});
+    await row(page, "Tides 3").waitFor();
+
+    await openSettings(page, "mail", "cleanUps");
+    const rule = page.locator("[data-cl-clean-up]", {hasText: sender});
+    await rule.locator("em", {hasText: "2 messages so far"}).waitFor();
+    await page.locator('[data-cl-field="folder"]').selectOption({label: "Trash"});
+    await page.locator('[data-cl-field="days"]').selectOption("730");
+    await page.locator(".cl-settings-note", {hasText: "for good"}).waitFor();
+    await screenshot("clean-ups");
+    await command(page, "settings.cleanUps.add").click();
+    await command(page, "dialog.confirm").click();
+    const trash = page.locator("[data-cl-clean-up]", {hasText: "730 days"});
+    await trash.waitFor();
+    for (const entry of [trash, rule]) {
+        await entry.locator('[data-cl-command="settings.cleanUps.delete"]').click();
+        await entry.waitFor({state: "detached"});
+    }
+
+    await page.locator('[data-cl-page="newsletters"]').click();
+    const entry = page.locator(`[data-cl-newsletter="${sender}"]`);
+    await entry.locator("em", {hasText: "One message"}).waitFor();
+    await entry.locator('[data-cl-command="settings.newsletters.leave"]').click();
+    const way = entry.locator('[data-cl-command="settings.newsletters.write"]');
+    await way.waitFor();
+    assert.match(decodeURIComponent(await way.getAttribute("href")), /mailto:leave@coast\.example\?subject=leave/);
+    await screenshot("newsletters");
+    await entry.locator('[data-cl-command="settings.newsletters.delete"]').click();
+    await command(page, "dialog.confirm").click();
+    await entry.waitFor({state: "detached"});
+    await command(page, "settings.close").click();
+    await page.locator(".cl-folder", {hasText: "Inbox"}).first().locator(".cl-folder-open").click();
+    await row(page, "Lunch on Friday?").waitFor();
+    await call(page, "DELETE", `folders/${news.id}?permanent=true`);
+    const bin = folders.find(folder => folder.role === "trash" && folder.accountId === account).id;
+    const {items} = await call(page, "POST", "messages/query", {scope: {folderIds: [bin]}, filter: {from: sender}, limit: 50});
+    if (items.length > 0) await call(page, "POST", "messages/batch", {target: {messageIds: items.map(item => item.message.id), sourceFolderId: bin}, action: {type: "delete", isPermanent: true}});
+    await page.reload();
+    await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
+}
+
 // How a folder looks, in which order it stands, how large messages are, and what stands between a message and a link that pretends.
 async function checkFolderLook(page, engine, screenshot) {
     const archive = page.locator(".cl-folder", {has: page.locator('[data-cl-role="archive"]')}).first();
@@ -2649,7 +2717,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

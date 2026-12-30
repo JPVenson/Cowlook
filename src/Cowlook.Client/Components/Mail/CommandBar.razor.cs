@@ -11,6 +11,7 @@ namespace Cowlook.Client.Components.Mail;
 public sealed partial class CommandBar : IDisposable
 {
     [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private ICleanUpService CleanUps { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private ISelectionService Selection { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;
@@ -161,8 +162,16 @@ public sealed partial class CommandBar : IDisposable
     [
         new("mail.sweep.all", Text["SweepAll"], () => SweepAsync(keepsLatest: false, olderThan: null), "trash"),
         new("mail.sweep.keepLatest", Text["SweepKeepLatest"], () => SweepAsync(keepsLatest: true, olderThan: null), "trash"),
-        new("mail.sweep.old", Text["SweepOld"], () => SweepAsync(keepsLatest: false, olderThan: Clock.GetLocalNow().AddDays(-10)), "trash")
+        new("mail.sweep.old", Text["SweepOld"], () => SweepAsync(keepsLatest: false, olderThan: Clock.GetLocalNow().AddDays(-10)), "trash"),
+        .. !CanSweepDaily ? Array.Empty<MenuItem>() :
+        [
+            new("mail.sweep.alwaysLatest", Text["SweepAlwaysLatest"], () => SweepDailyAsync("newest"), "clock", StartsGroup: true),
+            new("mail.sweep.alwaysOld", Text["SweepAlwaysOld"], () => SweepDailyAsync("older"), "clock")
+        ]
     ];
+
+    /// <summary>Not in folders of others, and not where deleting means for good.</summary>
+    private bool CanSweepDaily => Mail.Folder is { IsShared: false } folder && folder.Role is not ("trash" or "junk" or "drafts" or "snoozed");
 
     public void Dispose()
     {
@@ -254,6 +263,17 @@ public sealed partial class CommandBar : IDisposable
         if (await Shell.ConfirmAsync(Text.Format("SweepQuestion", sender.Name ?? sender.Address), Text.Format(keepsLatest ? "SweepHintKeepLatest" : olderThan is null ? "SweepHintAll" : "SweepHintOld", Mail.Folder is { } folder ? Text.FolderName(folder) : ""), Text["Sweep"]))
         {
             await Mail.SweepAsync(sender.Address, new("delete"), keepsLatest, olderThan);
+        }
+    }
+
+    /// <summary>The server does it now and once a day from now on. Settings, "Clean-up", lists it.</summary>
+    private async Task SweepDailyAsync(string kind)
+    {
+        var (sender, folder) = (Targets[0].Message.From!, Mail.Folder!);
+        if (await Shell.ConfirmAsync(Text.Format("SweepQuestion", sender.Name ?? sender.Address), Text.Format(kind == "newest" ? "SweepHintAlwaysLatest" : "SweepHintAlwaysOld", Text.FolderName(folder)), Text["Sweep"])
+            && !await CleanUps.AddAsync(folder.AccountId, new(folder.Id, kind, sender.Address)))
+        {
+            Shell.OpenSettings("cleanUps");
         }
     }
 
