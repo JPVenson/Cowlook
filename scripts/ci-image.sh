@@ -41,8 +41,18 @@ database=$(docker run --detach --network "$network" --network-alias cowlook-db \
     --env POSTGRES_USER=cowlook --env POSTGRES_PASSWORD=image-check-only postgres:18.7)
 trap 'docker rm --force "$database" >/dev/null; docker network rm "$network" >/dev/null; rm -rf "$secrets"' EXIT
 
+# The page of a run on GitHub shows the last lines to everybody, the log only to those who have signed in.
+give_up() {
+    docker logs "$container" >&2
+    [[ -z ${GITHUB_ACTIONS:-} ]] || echo "::error title=The image for $platform does not work::$1%0A$(docker logs "$container" 2>&1 | tail -n 5 | cut -c1-300 | sed 's/%/%25/g' | paste -sd'|' | sed 's/|/%0A/g')"
+    exit 1
+}
+
 check_image() (
     platform=$1
+    # Another processor is emulated, and needs minutes for what takes seconds otherwise.
+    patience=60
+    [[ $platform == "$(docker version --format '{{.Server.Os}}/{{.Server.Arch}}')" ]] || patience=900
     echo "Starting production image for $platform"
     container=$(docker run --detach --pull=never --platform "$platform" \
         --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
@@ -55,14 +65,15 @@ check_image() (
     trap 'docker rm --force "$container" >/dev/null' EXIT
     [[ $(docker inspect --format '{{.Config.User}}' "$container") == 1654:1654 ]]
     [[ -z ${COWLOOK_VERSION:-} || $(docker exec "$container" /app/Cowlook.Server version) == "cowlook $COWLOOK_VERSION"* ]]
-    if ! address=$(docker port "$container" 8080/tcp) || \
-       ! curl --silent --show-error --fail --retry 20 --retry-delay 1 --retry-all-errors \
-        --max-time 10 --header 'Host: cowlook.invalid' "http://$address/status" || \
-       ! docker exec "$container" /app/Cowlook.Server healthcheck; then
-        docker logs "$container" >&2
-        exit 1
-    fi
-    echo
+    address=$(docker port "$container" 8080/tcp) || give_up 'It has no port.'
+    begin=$SECONDS
+    until curl --silent --fail --max-time 10 --header 'Host: cowlook.invalid' "http://$address/status"; do
+        [[ $(docker inspect --format '{{.State.Running}}' "$container") == true ]] || give_up 'It has ended.'
+        (( SECONDS - begin < patience )) || give_up "It does not answer after $patience seconds."
+        sleep 1
+    done
+    docker exec "$container" /app/Cowlook.Server healthcheck || give_up 'Its health check fails.'
+    echo " after $((SECONDS - begin)) seconds"
 )
 # A machine without emulation can only try its own platform.
 for platform in ${COWLOOK_TEST_PLATFORMS:-linux/amd64 linux/arm64}; do check_image "$platform"; done
