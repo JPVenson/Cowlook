@@ -413,4 +413,6 @@
   <data name="ReadAloud.pause" xml:space="preserve"><value>Anhalten</value></data>
   <data name="ReadAloud.goOn" xml:space="preserve"><value>Weiter</value></data>
   <data name="ReadAloud.stop" xml:space="preserve"><value>Beenden</value></data>
+  <data name="FollowUp" xml:space="preserve"><value>Nachverfolgen</value></data>
+  <data name="FollowUp.when" xml:space="preserve"><value>Wann möchten Sie auf diese Nachricht zurückkommen?</value></data>
 </root>

@@ -23,6 +23,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     [Inject] private IFilingService Filing { get; set; } = default!;
     [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private IProtectionService Protection { get; set; } = default!;
+    [Inject] private TimeProvider Clock { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private ITaskService Tasks { get; set; } = default!;
@@ -61,7 +62,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     /// <summary>What has become of a task made from this message: <c>Working</c>, <c>Done</c> or a code for why there is none.</summary>
     private string? taskState;
 
-    private bool isReadAloud;
+    private bool isReadAloud, picksFollowUp;
 
     /// <summary>What has become of the wish to let the sender through: <c>Done</c>, <c>Wrong</c> or <c>Failed</c>.</summary>
     private string? trustState;
@@ -111,6 +112,22 @@ public sealed partial class MessageCard : IAsyncDisposable
         new("mail.message.source", Text["ShowSource"], () => Open($"{Root}/{Message.Id}/raw?inline=true"), "drafts"),
         new("mail.message.save", Text["SaveMessage"], () => Open($"{Root}/{Message.Id}/raw"), "download")
     ];
+
+    /// <summary>As the flag of Outlook has them.</summary>
+    private IReadOnlyList<MenuItem> FollowUpItems =>
+    [
+        new("mail.followUp.flag", Text[Message.IsFlagged ? "Unflag" : "Flag"], () => Mail.ApplyToMessagesAsync([Message], new("setFlagged", !Message.IsFlagged)), "flag"),
+        .. LaterTimes.Create(Clock.GetLocalNow(), includesHours: true).Select((entry, index) => new MenuItem($"mail.followUp.{entry.Label}",
+            $"{Text[entry.Label]} ({entry.Time.ToString("ddd t", Text.Culture)})", () => FollowUpAsync(entry.Time), "clock", IsDisabled: taskState == "Working", StartsGroup: index == 0)),
+        new("mail.followUp.custom", Text["CustomTime"], PickFollowUp, "calendar", IsDisabled: taskState == "Working")
+    ];
+
+    private Task PickFollowUp()
+    {
+        picksFollowUp = true;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
 
     /// <summary>Only where the operator lets people change the spam filter of the mail server.</summary>
     private MenuItem[] TrustItem => Protection.IsOffered && Message.AccountId == Accounts.Own?.Id && Message.From is { } from
@@ -309,7 +326,21 @@ public sealed partial class MessageCard : IAsyncDisposable
     }
 
     /// <summary>The subject becomes the title. The link finds the message as long as it is in the mailbox, the rest says how to find it anywhere.</summary>
-    private async Task CreateTaskAsync()
+    private Task CreateTaskAsync() => CreateTaskAsync(null);
+
+    /// <summary>Marks the message and has the task with it say when to come back to it, on the phone as well.</summary>
+    private async Task FollowUpAsync(DateTimeOffset time)
+    {
+        picksFollowUp = false;
+        await CreateTaskAsync(time);
+        if (taskState == "Done" && !Message.IsFlagged)
+        {
+            await Mail.ApplyToMessagesAsync([Message], new("setFlagged", true));
+        }
+    }
+
+    /// <param name="time">When it is due and somebody wants to be reminded. Null for a task without a day.</param>
+    private async Task CreateTaskAsync(DateTimeOffset? time)
     {
         // Called from an entry of the menu, which renders only itself.
         taskState = "Working";
@@ -318,7 +349,8 @@ public sealed partial class MessageCard : IAsyncDisposable
         var notes = string.Join('\n', string.Format(Text.Culture, Text["Todo.FromMail.From"], sender), string.Format(Text.Culture, Text["Todo.FromMail.Date"], Message.ReceivedAt.ToLocalTime().ToString("f", Text.Culture)),
             string.Format(Text.Culture, Text["Todo.FromMail.Subject"], Reading.SubjectOf(Message) ?? Text["NoSubject"]), WindowAddress);
         var title = TaskEdit.CleanTitle(Reading.SubjectOf(Message) ?? "") is { Length: > 0 } subject ? subject : Text["NoSubject"];
-        taskState = await Tasks.AddAsync(new(title, Notes: notes, IsForPlace: false)) ? "Done" : Tasks.Problem ?? "offline";
+        var due = time?.ToLocalTime().DateTime;
+        taskState = await Tasks.AddAsync(new(title, Due: due is { } day ? DateOnly.FromDateTime(day) : null, RemindAt: due, Notes: notes, IsForPlace: false)) ? "Done" : Tasks.Problem ?? "offline";
         StateHasChanged();
     }
 

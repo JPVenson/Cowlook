@@ -213,10 +213,15 @@
             {
                 <button class="cl-icon-button" data-cl-command="@($"{item.Command}.direct")" title="@item.Label" aria-label="@item.Label" disabled="@item.IsDisabled" @onclick="item.Run"><Icon Name="@(item.Icon ?? "more")" /></button>
             }
+            <Menu Label="@Text["FollowUp"]" Icon="flag" Command="mail.message.followUp" OpensUpwards Items="FollowUpItems" />
             <Menu Label="@Text["MoreActions"]" Icon="more" Command="mail.message.more" OpensUpwards Items="MoreItems" />
         </footer>
     }
 </article>
+@if (picksFollowUp)
+{
+    <div class="cl-overlay"><TimeDialog Title="@Text["FollowUp.when"]" ConfirmLabel="@Text["FollowUp"]" Confirmed="FollowUpAsync" Cancelled="() => picksFollowUp = false" /></div>
+}
 @if (viewed is { } picture)
 {
     <PictureViewer Pictures="picture.PartId.Contains('~') ? [picture] : Pictures" Current="picture" AddressOf="AddressOf" Closed="() => viewed = null" />

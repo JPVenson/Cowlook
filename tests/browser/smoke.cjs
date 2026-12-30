@@ -2295,6 +2295,26 @@ async function checkTasks(page, screenshot) {
     await command(page, "dialog.confirm").click();
     await task("Harbour project").waitFor({state: "detached"});
 
+    // To follow up: flagged, and a task for tomorrow with a reminder.
+    await command(page, "module.mail").click();
+    await row(page, "Harbour project").click();
+    await page.locator('.cl-card iframe[style*="block-size"]').first().waitFor();
+    await command(page, "mail.message.followUp").click();
+    await screenshot("follow-up");
+    await command(page, "mail.followUp.TomorrowMorning").click();
+    await command(page, "mail.task.open").click();
+    await command(page, "tasks.view.all").click();
+    await task("Harbour project").getByText(/Tomorrow/).first().waitFor();
+    await task("Harbour project").first().click({button: "right"});
+    await page.locator('.cl-context-menu [data-cl-command="tasks.delete"]').click();
+    await command(page, "dialog.confirm").click();
+    await command(page, "module.mail").click();
+    await row(page, "Harbour project").click();
+    await command(page, "mail.message.followUp").click();
+    await page.locator('[data-cl-command="mail.followUp.flag"]').getByText("Remove flag").click();
+    await command(page, "module.tasks").click();
+    await command(page, "tasks.view.all").click();
+
     await command(page, "tasks.list.new").click();
     await page.fill(".cl-text-dialog input", name);
     await page.keyboard.press("Enter");

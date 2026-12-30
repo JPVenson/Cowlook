@@ -1168,7 +1168,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Choice of hover actions | later | **today** | later | `ui-04`, 12.9 |
 | Multiple selection, select all, select everything in the folder | must | R1.0 | must | 8.8, 8.10 |
 | Flag (two states) | must | R1.0 | must | |
-| Flag with due dates or "complete" | - | R3 | after R1 | Graph has three states |
+| Flag with due dates or "complete" | - | **today** with a task | after R1 | IMAP has no dates, so "Follow up" below a message flags it and creates a task that is due and reminds at the chosen time (`ui-06`); Graph has three states |
 | Pin, pinned group | after R1 | R1.0 | must | D-75 |
 | Categories: chips, assign, filter (**today** built, 8.15) | after R1 | after R1 | later | D-75; management in `ui-04` |
 | Categories as favourites | after R1 | after R1 | later | |
