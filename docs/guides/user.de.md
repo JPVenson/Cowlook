@@ -126,7 +126,7 @@ Um Kontakte von einem anderen Telefon oder Programm mitzubringen, speichern Sie 
 
 **Benutzen Sie es wie ein Programm.** Chrome und Edge bieten in der Adressleiste an, cowlook zu installieren, Telefone haben **Zum Startbildschirm hinzufügen** im Menü des Browsers. Es hat dann ein eigenes Symbol, mit der Zahl der ungelesenen Nachrichten, wo das Gerät sie zeigen kann.
 
-Drücken Sie **?** für alle Tastenkombinationen.
+Drücken Sie **?** für alle Tastenkombinationen. Sind Sie die Tasten von Gmail gewohnt, wählen Sie sie unter **Einstellungen > Allgemein > Tastenkombinationen**.
 
 <!-- limits -->
 ## Was cowlook noch nicht kann

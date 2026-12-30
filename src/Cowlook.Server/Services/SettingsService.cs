@@ -52,7 +52,7 @@ internal sealed class SettingsService(
             new AppearanceSettings(Value(SettingsCatalog.Theme), Value(SettingsCatalog.Accent), bool.Parse(Value(SettingsCatalog.LightReadingPane)), Number(SettingsCatalog.MessageZoom)),
             new GeneralSettings(Value(SettingsCatalog.Language), bool.Parse(Value(SettingsCatalog.DesktopNotifications)), Value(SettingsCatalog.TimeFormat),
                 Value(SettingsCatalog.DateFormat), Value(SettingsCatalog.TimeZone), bool.Parse(Value(SettingsCatalog.Shortcuts)), bool.Parse(Value(SettingsCatalog.MailNotices)),
-                bool.Parse(Value(SettingsCatalog.ReminderWindow)), bool.Parse(Value(SettingsCatalog.NoticeSound)), Value(SettingsCatalog.StartPage)),
+                bool.Parse(Value(SettingsCatalog.ReminderWindow)), bool.Parse(Value(SettingsCatalog.NoticeSound)), Value(SettingsCatalog.StartPage), Value(SettingsCatalog.KeyScheme)),
             new MailSettings(
                 new ListSettings(
                     Value(SettingsCatalog.Density),

@@ -1485,6 +1485,28 @@ async function checkHelp(page, screenshot) {
     await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
 }
 
+// The keys of Gmail: down and up the list, a star, a new message, and back to those of Outlook.
+async function checkGmailKeys(page, screenshot) {
+    await openSettings(page, "general", "keyboard");
+    await page.locator('input[name="keyScheme"][value="gmail"]').check();
+    await page.locator(".cl-settings-content dt", {hasText: "#"}).waitFor();
+    await screenshot("gmail-keys");
+    await command(page, "settings.close").click();
+    const subject = () => page.locator("h2[tabindex=\"-1\"]").first().innerText();
+    await page.locator(".cl-row:not(.cl-placeholder)").first().click();
+    await page.locator('[data-cl-command="mail.reply"]').first().waitFor();
+    const first = await subject();
+    await page.keyboard.press("j");
+    await page.waitForFunction(before => { const title = document.querySelector("h2[tabindex=\"-1\"]"); return title && title.innerText !== before; }, first);
+    await page.keyboard.press("k");
+    await page.waitForFunction(before => { const title = document.querySelector("h2[tabindex=\"-1\"]"); return title && title.innerText === before; }, first);
+    await page.keyboard.press("n");
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator(".cl-compose").count(), 0);
+    await page.keyboard.press("c");
+    await command(page, "compose.discard").click();
+}
+
 // Which answer is the usual one, what opens first, and a message that is read aloud. The browsers here have no voices, so one is lent to them.
 async function checkUsualWays(page, screenshot) {
     await openSettings(page, "mail", "compose");
@@ -3117,7 +3139,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), "spam filter": () => checkProtection(page, screenshot), "old mailbox": () => checkMailFetch(page, screenshot), "temporary addresses": () => checkTemporaryAddresses(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            help: () => checkHelp(page, screenshot), "usual ways": () => checkUsualWays(page, screenshot), "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            help: () => checkHelp(page, screenshot), "usual ways": () => checkUsualWays(page, screenshot), "gmail keys": () => checkGmailKeys(page, screenshot), "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             "favourite people": () => checkFavouritePeople(page, engine, screenshot), people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

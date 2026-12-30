@@ -5,6 +5,11 @@
         <label><input type="checkbox" checked="@Settings.Shortcuts" data-cl-command="settings.shortcuts" @onchange="args => Settings.SetGeneralAsync(new(Shortcuts: args.Value is true))" /><span>@Text["SingleKeys"]</span></label>
     </div>
     <p class="cl-settings-note">@Text["SingleKeysHint"]</p>
+    <h2>@Text["KeyScheme"]</h2>
+    <div class="cl-settings-stacked-radios" role="radiogroup" aria-label="@Text["KeyScheme"]">
+        <label><input type="radio" name="keyScheme" value="outlook" checked="@(!Settings.HasGmailKeys)" @onchange="@(() => Settings.SetGeneralAsync(new(KeyScheme: "outlook")))" /><span>@Text["KeyScheme.outlook"]</span></label>
+        <label><input type="radio" name="keyScheme" value="gmail" checked="@Settings.HasGmailKeys" @onchange="@(() => Settings.SetGeneralAsync(new(KeyScheme: "gmail")))" /><span>@Text["KeyScheme.gmail"]</span></label>
+    </div>
     <h2>@Text["AllKeys"]</h2>
     <ShortcutList />
 </section>

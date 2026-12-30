@@ -126,7 +126,7 @@ To bring contacts from another phone or program, save them there as a `.vcf` fil
 
 **Use it like an application.** Chrome and Edge offer to install cowlook in the address bar, phones have **Add to home screen** in the menu of the browser. It then has an icon of its own, with the number of unread messages where the device can show it.
 
-Press **?** for all keyboard shortcuts.
+Press **?** for all keyboard shortcuts. If you are used to the keys of Gmail, choose them under **Settings > General > Keyboard shortcuts**.
 
 <!-- limits -->
 ## What cowlook cannot do yet

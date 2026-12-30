@@ -178,6 +178,9 @@ public interface ISettingsService
     /// <summary>What opens with cowlook: <c>mail</c>, <c>calendar</c>, <c>people</c> or <c>tasks</c>.</summary>
     string StartPage { get; }
 
+    /// <summary>The keys of the mail page are those of Gmail and not of Outlook.</summary>
+    bool HasGmailKeys { get; }
+
     /// <summary>An invitation goes to the trash once it is answered.</summary>
     bool DeletesInvitations { get; }
 

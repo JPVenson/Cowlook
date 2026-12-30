@@ -23993,6 +23993,12 @@
                           "null",
                           "string"
                         ]
+                      },
+                      "keyScheme": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
                       }
                     }
                   },
@@ -32646,6 +32652,10 @@
           "startPage": {
             "type": "string",
             "default": "mail"
+          },
+          "keyScheme": {
+            "type": "string",
+            "default": "outlook"
           }
         }
       },

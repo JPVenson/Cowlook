@@ -6,7 +6,7 @@
             <dl>
                 @foreach (var (key, label) in keys)
                 {
-                    <dt>@foreach (var part in key.Split(' ')) {<kbd>@part</kbd>}</dt>
+                    <dt>@foreach (var part in KeysFor(title, key, label).Split(' ')) {<kbd>@part</kbd>}</dt>
                     <dd>@Text[label]</dd>
                 }
             </dl>

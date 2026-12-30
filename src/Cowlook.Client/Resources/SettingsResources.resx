@@ -393,4 +393,7 @@
   <data name="MailFetch.question" xml:space="preserve"><value>Stop fetching the mail of {0}?</value></data>
   <data name="MailFetch.questionHint" xml:space="preserve"><value>What has come stays, and nothing changes at the other server.</value></data>
   <data name="MailFetch.everyMinutes" xml:space="preserve"><value>every {0} minutes</value></data>
+  <data name="KeyScheme" xml:space="preserve"><value>Keys in mail</value></data>
+  <data name="KeyScheme.outlook" xml:space="preserve"><value>Those of Outlook</value></data>
+  <data name="KeyScheme.gmail" xml:space="preserve"><value>Those of Gmail</value></data>
 </root>

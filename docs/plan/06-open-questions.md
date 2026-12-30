@@ -65,7 +65,7 @@ Overrule any of these by number.
 | Q40 | Blocked and safe senders | mailcow's own lists; cowlook's page later |
 | Q41 | Calling back a sent message | 5 seconds |
 | Q42 | Deleting in a shared mailbox | Goes to your own Deleted Items, as in Outlook |
-| Q43 | Single-key shortcuts | On, can be switched off |
+| Q43 | Single-key shortcuts | On, can be switched off, and in mail those of Gmail instead of Outlook's |
 | Q44 | Position of reply text and signature | Above the quoted text |
 | Q45, Q46 | Microsoft: as main sign-in; shared mailboxes | Personal sign-in only. Shared company mailboxes are outside Q4. |
 | Q47 | Message list | Complete, about 160 MB per 50,000 messages |

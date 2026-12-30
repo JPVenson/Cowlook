@@ -227,7 +227,8 @@ public sealed partial class Shell : IAsyncDisposable
 
         // A program that types what somebody says would otherwise delete and archive with every word.
         var isSingle = args is { Key.Length: 1, CtrlKey: false, MetaKey: false, AltKey: false } && args.Key != " ";
-        return isSingle && !Settings.Shortcuts ? Task.CompletedTask : context.Shortcut?.Invoke(args) ?? Task.CompletedTask;
+        return isSingle && !Settings.Shortcuts ? Task.CompletedTask
+            : context.Shortcut?.Invoke(Settings.HasGmailKeys && ModuleBar.IsMail(Navigation) ? GmailKeys.Translate(args) : args) ?? Task.CompletedTask;
     }
 
     /// <summary>The number of unread messages of the inbox, where people look when cowlook is one of many tabs.</summary>

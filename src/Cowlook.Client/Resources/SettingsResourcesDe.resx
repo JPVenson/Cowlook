@@ -393,4 +393,7 @@
   <data name="MailFetch.question" xml:space="preserve"><value>Die E-Mail von {0} nicht mehr holen?</value></data>
   <data name="MailFetch.questionHint" xml:space="preserve"><value>Was angekommen ist, bleibt, und beim anderen Server ändert sich nichts.</value></data>
   <data name="MailFetch.everyMinutes" xml:space="preserve"><value>alle {0} Minuten</value></data>
+  <data name="KeyScheme" xml:space="preserve"><value>Tasten in E-Mail</value></data>
+  <data name="KeyScheme.outlook" xml:space="preserve"><value>Die von Outlook</value></data>
+  <data name="KeyScheme.gmail" xml:space="preserve"><value>Die von Gmail</value></data>
 </root>

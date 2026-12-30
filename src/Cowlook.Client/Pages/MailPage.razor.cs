@@ -567,6 +567,9 @@ public sealed partial class MailPage : IAsyncDisposable
             case "u":
                 await ActAsync(new("setRead", false));
                 break;
+            case "j":
+                await ActAsync(new(Mail.Folder?.Role == "junk" ? "markNotJunk" : "markJunk"));
+                break;
             case "Insert":
                 await ActAsync(new("setFlagged", true));
                 break;

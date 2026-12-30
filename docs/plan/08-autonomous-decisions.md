@@ -209,6 +209,7 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 198 | WP-504 | From where can mail be fetched? | From the sources the administrator has released in mailcow, with a password | Any server somebody types, which makes mailcow connect to addresses of their choice; sources with a consent, which only mailcow's own pages can ask for |
 | 199 | WP-504 | Can mail be deleted at the old provider once it is here? | No, there is no such choice | mailcow's `delete1`, with which one mistake costs a mailbox |
 | 200 | WP-410 | What happens to a delegated invitation when the person answers again? | They go themselves, and the other person is taken out, as SOGo does it | Both are invited, which the organiser did not ask for |
+| 201 | WP-213 | How does cowlook know the keys of Gmail (Q43)? | They are translated into those of Outlook before the mail page sees them, so there is one place for what a key does. Those with two letters in a row, such as G and I, are missing | A list of commands with keys for each scheme (D-37), once there are more schemes |
 
 ## Where the build contradicts the decision log
 

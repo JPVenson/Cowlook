@@ -1,3 +1,4 @@
+using Cowlook.Client.Core.Services;
 using Cowlook.Client.Services;
 using Microsoft.AspNetCore.Components;
 
@@ -10,7 +11,7 @@ public sealed partial class ShortcutList
     [
         ("Mail",
         [
-            ("n", "NewMail"), ("r", "Reply"), ("a", "ReplyAll"), ("f", "Forward"), ("e", "Archive"), ("Del", "Delete"), ("q", "MarkRead"), ("u", "MarkUnread"), ("Ins", "Flag"),
+            ("n", "NewMail"), ("r", "Reply"), ("a", "ReplyAll"), ("f", "Forward"), ("e", "Archive"), ("Del", "Delete"), ("q", "MarkRead"), ("u", "MarkUnread"), ("j", "MarkJunk"), ("Ins", "Flag"),
             ("↑ ↓", "NextMessage"), ("→ ←", "OpenOrCloseGroup"), ("Space", "SelectRow"), ("Ctrl A", "SelectAll"), ("Shift Del", "DeleteForGoodKey"), ("Ctrl Z", "Undo"), ("Ctrl Shift 1\u20119", "QuickSteps"), ("Esc", "ClearSelection"), ("F2", "RenameFolder"), ("/", "Search")
         ]),
         ("KeysWriting",
@@ -28,5 +29,14 @@ public sealed partial class ShortcutList
         ("KeysEverywhere", [("F6", "NextRegion"), ("Shift F6", "PreviousRegion"), ("F9", "SyncNow"), ("?", "KeyboardShortcuts")])
     ];
 
+    /// <summary>What is different with the keys of Gmail.</summary>
+    private static readonly Dictionary<string, string> Gmail = new(StringComparer.Ordinal)
+    {
+        ["NewMail"] = "c", ["Delete"] = "# Del", ["MarkRead"] = "Shift i", ["MarkUnread"] = "Shift u", ["MarkJunk"] = "!", ["Flag"] = "s", ["NextMessage"] = "j k", ["ClearSelection"] = "u Esc"
+    };
+
+    [Inject] private ISettingsService Settings { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
+
+    private string KeysFor(string group, string keys, string label) => group == "Mail" && Settings.HasGmailKeys ? Gmail.GetValueOrDefault(label, keys) : keys;
 }

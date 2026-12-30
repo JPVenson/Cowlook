@@ -69,6 +69,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public int FontSize => _values.Mail.Compose.FontSize;
     public bool RepliesToAll => _values.Mail.Compose.DefaultReply == "replyAll";
     public string StartPage => _values.General.StartPage;
+    public bool HasGmailKeys => _values.General.KeyScheme == "gmail";
     public bool DeletesInvitations => _values.Calendar.DeletesInvitations;
     public bool IsOldestFirst => _values.Mail.Reading.Order == "oldestFirst";
     public bool EmptiesTrash => _values.Mail.Reading.EmptiesTrash;
