@@ -46,5 +46,11 @@ public enum CalendarCapabilities : long
     /// A task that repeats is one task at a time. The server makes the next one when it is done, and a reminder is a time instead of a
     /// distance from the due date.
     /// </summary>
-    RollingTasks = 1 << 19
+    RollingTasks = 1 << 19,
+
+    /// <summary>The owner can decide whether events here make them busy for others (RFC 6638, 9.1).</summary>
+    BusyChoice = 1 << 20,
+
+    /// <summary>The state of that choice, which the server tells with everything else: nobody sees from outside that somebody is busy here.</summary>
+    LeftOutOfBusy = 1 << 21
 }

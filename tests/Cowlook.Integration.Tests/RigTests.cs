@@ -915,6 +915,47 @@ public sealed class RigTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_calendar_is_left_out_of_what_others_see_as_busy()
+    {
+        await using var rig = await RigInstallation.StartAsync(server);
+        var contract = CowlookJsonContext.Default;
+        var (browser, principal) = await SignInAsync(rig, "plain@rig.test");
+        using var _ = browser;
+        browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+        using var refreshed = await browser.PostAsync("api/v1/calendars/actions/refresh", null, _token);
+        var calendar = (await browser.GetFromJsonAsync("api/v1/calendars", contract.CalendarListResponse, _token))!.Items.First(item => item is { CanInvite: true, IsDefault: true });
+        Assert.True(calendar.MakesBusy);
+        var id = Guid.CreateVersion7();
+        using var made = await browser.PostAsJsonAsync("api/v1/events", new(id, calendar.Id, new(new("zoned", "2027-02-04T10:00:00", "UTC"), new("zoned", "2027-02-04T11:00:00", "UTC"), "Busy try"), "UTC"), contract.EventCreateRequest, _token);
+        Assert.True(made.IsSuccessStatusCode, await made.Content.ReadAsStringAsync(_token));
+        try
+        {
+            Assert.Equal(1, await CountBusyAsync());
+            Assert.False(await SetAsync(false));
+            Assert.Equal(0, await CountBusyAsync());
+        }
+        finally
+        {
+            Assert.True(await SetAsync(true));
+            (await browser.DeleteAsync($"api/v1/events/{id}", CancellationToken.None)).Dispose();
+        }
+
+        async Task<bool?> SetAsync(bool makesBusy)
+        {
+            using var response = await browser.PatchAsJsonAsync($"api/v1/calendars/{calendar.Id}", new(MakesBusy: makesBusy), contract.CalendarChangeRequest, CancellationToken.None);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(CancellationToken.None));
+            return (await response.Content.ReadFromJsonAsync(contract.CalendarSummary, CancellationToken.None))!.MakesBusy;
+        }
+
+        async Task<int> CountBusyAsync()
+        {
+            using var answer = await browser.PostAsJsonAsync("api/v1/busy-times/query", new(calendar.AccountId, ["plain@rig.test"], new(2027, 2, 4), new(2027, 2, 4), "UTC"), contract.BusyQuery, _token);
+            Assert.True(answer.IsSuccessStatusCode, await answer.Content.ReadAsStringAsync(_token));
+            return (await answer.Content.ReadFromJsonAsync(contract.BusyTimes, _token))!.People.Single().Periods.Count;
+        }
+    }
+
+    [Fact]
     public async Task What_belongs_to_an_event_survives_at_the_server()
     {
         await using var rig = await RigInstallation.StartAsync(server);

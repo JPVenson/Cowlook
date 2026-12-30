@@ -851,7 +851,7 @@ The document is `{ "schemaVersion": n, "etag": ..., "values": { ... }, "explicit
 
 **Today** one list holds calendars and task lists: `holdsEvents` and `holdsTasks` say what a collection takes, on SOGo always both. `GET calendars` also has `accounts` with
 the state of each calendar server. `POST` creates one (`id`, `accountId`, `name`, `color`, `holdsEvents`, `holdsTasks`), `PATCH` takes `name`, `color` (`#RRGGBB`), `isVisible`,
-`sortOrder`, `remindersEnabled`, `isDefault` and `isDefaultTaskList`, `DELETE` removes it with everything in it. `refresh` compares now and waits at most 20 seconds. There is no
+`sortOrder`, `remindersEnabled`, `isDefault`, `isDefaultTaskList` and `makesBusy` (whether others see that the owner is busy; null where nobody can choose it), `DELETE` removes it with everything in it. `refresh` compares now and waits at most 20 seconds. There is no
 `watch`: the server compares once a minute while somebody is here (09, 5). `calendars/{calendarId}/actions/import?zone=&start=` takes the file itself as body and answers with `total`, `created`, `existing`, `failed` and `next`; with `next` the client sends the same file once more from there. Not built: sharing.
 
 `GET calendars` also has `sources`: calendars from the web and from other servers (09, 12), each with `id`, `accountId`, `kind` (`web`, `server`), `name`, `host`, `userName`, `readAt` and

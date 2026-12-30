@@ -212,6 +212,7 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 201 | WP-213 | How does cowlook know the keys of Gmail (Q43)? | They are translated into those of Outlook before the mail page sees them, so there is one place for what a key does. Those with two letters in a row, such as G and I, are missing | A list of commands with keys for each scheme (D-37), once there are more schemes |
 | 202 | WP-220 | Where is the date of a message somebody wants to follow up? | In a task with a reminder, beside the flag. It is on the phone and in SOGo as well, and done there when it is done | A date in cowlook's own database, which nobody else sees |
 | 203 | WP-204 | Which files does a search find? | Those whose name contains the words, by the structure of the messages, which is read anyway | What is written in them; the mail server looks into files only where its index is set up for that |
+| 204 | WP-409 | Where is the choice whether a calendar makes its owner busy? | In the menu of the calendar, for the servers that know the property of RFC 6638. SOGo does, Radicale does not | A setting of cowlook, which SOGo would not follow when it answers others |
 
 ## Where the build contradicts the decision log
 

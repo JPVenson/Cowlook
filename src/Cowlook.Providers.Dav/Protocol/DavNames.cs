@@ -31,6 +31,9 @@ internal static class DavNames
     public static readonly XName CalendarData = CalDav + "calendar-data";
     public static readonly XName CalendarDescription = CalDav + "calendar-description";
     public static readonly XName Components = CalDav + "supported-calendar-component-set";
+
+    /// <summary>Whether a calendar counts when somebody asks if its owner is busy (RFC 6638, 9.1).</summary>
+    public static readonly XName Transparency = CalDav + "schedule-calendar-transp";
     public static readonly XName MaxCalendarSize = CalDav + "max-resource-size";
     public static readonly XName CalendarColor = Apple + "calendar-color";
 

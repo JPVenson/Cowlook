@@ -1044,6 +1044,7 @@ CalDAV cannot carry everything the calendar list shows, and SOGo keeps part of i
 | Visible or hidden (`isVisible`) | no |
 | Display-name override for a shared calendar (`nameOverride`) | no |
 | Reminders on or off for this calendar (`remindersEnabled`) | no |
+| Whether events here make the owner busy for others (`makesBusy`) | yes, `schedule-calendar-transp` (RFC 6638, 9.1); SOGo has it, Radicale has not |
 
 Initial values come from the server (name, colour); a calendar without a colour gets one by the order of `../specs/ui-01-design-system.md`, section 4.2.
 

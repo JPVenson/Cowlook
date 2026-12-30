@@ -15,7 +15,7 @@ internal sealed class CalendarProvider(DavSession session, DavOptions options, C
     private static readonly XName[] CollectionProperties =
     [
         DavNames.ResourceType, DavNames.DisplayName, DavNames.Owner, DavNames.Privileges, DavNames.CollectionTag, DavNames.SyncToken,
-        DavNames.CalendarColor, DavNames.CalendarDescription, DavNames.Components, DavNames.MaxCalendarSize
+        DavNames.CalendarColor, DavNames.CalendarDescription, DavNames.Components, DavNames.MaxCalendarSize, DavNames.Transparency
     ];
 
     protected override PayloadFormat Format => PayloadFormat.ICalendar;
@@ -109,7 +109,7 @@ internal sealed class CalendarProvider(DavSession session, DavOptions options, C
             var accepted = answer.Resources.SelectMany(resource => resource.Properties.Keys).ToHashSet();
             if (properties.Exists(property => !accepted.Contains(property.Name)))
             {
-                throw new ProviderException(ProviderErrorKind.Rejected, "The server does not store the name or the colour.");
+                throw new ProviderException(ProviderErrorKind.Rejected, "The server does not store this property.");
             }
         }
 
@@ -234,7 +234,7 @@ internal sealed class CalendarProvider(DavSession session, DavOptions options, C
         return new(path, SogoAcl.WithoutOwner(resource.Text(DavNames.DisplayName), isMine ? null : ownerName) ?? DavPath.Name(path), resource.Text(DavNames.CalendarDescription),
             CalendarValues.ReadColor(resource.Text(DavNames.CalendarColor)),
             isMine ? Session.Address : ownerName?.Contains('@', StringComparison.Ordinal) == true ? ownerName : null,
-            access, kind, contents, FindCapabilities(access, kind, path),
+            access, kind, contents, FindCapabilities(access, kind, path) | FindBusyChoice(resource, access),
             new(int.MaxValue, int.TryParse(resource.Text(DavNames.MaxCalendarSize), out var size) && size > 0 ? size : null, null), ReadTag(resource));
     }
 
@@ -252,6 +252,10 @@ internal sealed class CalendarProvider(DavSession session, DavOptions options, C
             : privileges.Contains("read") ? CalendarAccess.ReadOnly
             : CalendarAccess.FreeBusyOnly;
     }
+
+    private static CalendarCapabilities FindBusyChoice(DavResource resource, CalendarAccess access) =>
+        access != CalendarAccess.Owner || !resource.Properties.TryGetValue(DavNames.Transparency, out var choice) || !choice.HasElements ? CalendarCapabilities.None
+            : CalendarCapabilities.BusyChoice | (choice.Element(DavNames.CalDav + "transparent") is null ? CalendarCapabilities.None : CalendarCapabilities.LeftOutOfBusy);
 
     private CalendarCapabilities FindCapabilities(CalendarAccess access, CalendarKind kind, string path)
     {
@@ -297,6 +301,11 @@ internal sealed class CalendarProvider(DavSession session, DavOptions options, C
             }
 
             yield return new(DavNames.CalendarColor, Session.Profile.HasColorsWithAlpha ? color + "FF" : color);
+        }
+
+        if (patch.MakesBusy is { } makesBusy)
+        {
+            yield return new(DavNames.Transparency, new XElement(DavNames.CalDav + (makesBusy ? "opaque" : "transparent")));
         }
     }
 

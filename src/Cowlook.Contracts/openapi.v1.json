@@ -28985,6 +28985,12 @@
               "null",
               "boolean"
             ]
+          },
+          "makesBusy": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -29581,6 +29587,12 @@
           "isPublished": {
             "type": "boolean",
             "default": false
+          },
+          "makesBusy": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

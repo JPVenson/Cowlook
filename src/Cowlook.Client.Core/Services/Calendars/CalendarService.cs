@@ -133,7 +133,8 @@ public sealed class CalendarService : ICalendarService
             Color = request.Color ?? before.Color,
             IsVisible = request.IsVisible ?? before.IsVisible,
             SortOrder = request.SortOrder ?? before.SortOrder,
-            RemindersEnabled = request.RemindersEnabled ?? before.RemindersEnabled
+            RemindersEnabled = request.RemindersEnabled ?? before.RemindersEnabled,
+            MakesBusy = request.MakesBusy ?? before.MakesBusy
         });
         try
         {

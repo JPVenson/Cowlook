@@ -76,11 +76,17 @@ internal sealed class CalendarService(
         var capabilities = calendar.Listed.Capabilities;
         var renamesAtServer = name is not null && name != calendar.Name && calendar.Listed.Kind == Model.CalendarKind.Own && capabilities.HasFlag(Model.CalendarCapabilities.WriteEvents);
         var colorsAtServer = color is not null && color != calendar.Listed.Color && capabilities.HasFlag(Model.CalendarCapabilities.ServerColor);
-        if (renamesAtServer || colorsAtServer)
+        if (request.MakesBusy is not null && !capabilities.HasFlag(Model.CalendarCapabilities.BusyChoice))
+        {
+            throw new GroupwareRefusedException(ProblemCodes.UnsupportedByAccount, "The server of this calendar does not let anybody choose that.");
+        }
+
+        var makesBusy = request.MakesBusy is { } wanted && wanted == capabilities.HasFlag(Model.CalendarCapabilities.LeftOutOfBusy) ? request.MakesBusy : null;
+        if (renamesAtServer || colorsAtServer || makesBusy is not null)
         {
             await engine.RunAsync(account, async (providers, services) =>
             {
-                await providers.Calendars.UpdateCalendarAsync(calendar.Listed.RemoteKey, new(renamesAtServer ? name : null, colorsAtServer ? color : null), CancellationToken.None);
+                await providers.Calendars.UpdateCalendarAsync(calendar.Listed.RemoteKey, new(renamesAtServer ? name : null, colorsAtServer ? color : null, makesBusy), CancellationToken.None);
                 await ReaderFor(account).ListCalendarsAsync(providers.Calendars, await services.GetRequiredService<GroupwareStore>().GetAccountAsync(account, CancellationToken.None), CancellationToken.None);
                 return true;
             }, cancellationToken);

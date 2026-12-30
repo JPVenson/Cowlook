@@ -72,6 +72,7 @@ Es sind dieselben Kalender und Aufgaben wie auf Ihrem Telefon und in SOGo.
 - **Ein Termin nach dem anderen?** **Einstellungen > Kalender > Pausen zwischen Terminen** lässt neue Termine etwas früher enden oder etwas später beginnen. Die Dauer neuer Termine steht auch dort.
 - **Feiertage und Geburtstage** kommen mit dem Pluszeichen neben Ihren Kalendern: Wählen Sie **Feiertage** und Ihr Bundesland, oder **Geburtstage** für alle in Ihren Adressbüchern.
 - **Lassen Sie andere einem Kalender folgen**, auch ohne Konto hier: **Veröffentlichen…** in seinem Menü macht eine Adresse, die sie in ihr eigenes Programm aufnehmen können. Sie wählen, ob dort Titel stehen oder nur, wann Sie beschäftigt sind, und können die Adresse wieder zurücknehmen. Den Eintrag gibt es nur, wenn Ihr Administrator es erlaubt.
+- **Ein Kalender, der niemanden etwas angeht.** Nehmen Sie den Haken bei **Andere sehen, wann ich hier beschäftigt bin** in seinem Menü weg, dann gelten Sie durch seine Termine nicht als beschäftigt, wenn andere eine Besprechung planen.
 - **Benennen Sie einen Termin um** mit **F2**, oder klicken Sie ihn mit der rechten Taste an, um zu ändern, wie andere ihn sehen: frei oder beschäftigt, privat oder nicht.
 - **Drucken…** steht im Menü der Optionen. Gedruckt wird, was Sie sehen: ein Monat als Tabelle, alles andere als Liste der Tage.
 - **Beantworten Sie eine Einladung** in der Nachricht selbst. Sie zeigt, was Sie zu dieser Zeit sonst noch haben.

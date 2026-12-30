@@ -12,6 +12,7 @@ namespace Cowlook.Contracts;
 /// <param name="CanWrite">Events and tasks can be created, changed and deleted.</param>
 /// <param name="CanManage">The calendar can be deleted, and a new name is stored at the server.</param>
 /// <param name="CanRemindByMail">The calendar server sends reminders by mail.</param>
+/// <param name="MakesBusy">Whether others see that the owner is busy when there is an event here. Null where nobody can choose that.</param>
 /// <param name="CanInvite">Meetings with attendees are possible.</param>
 /// <param name="IsLoaded">False while its content is read for the first time.</param>
 /// <param name="SourceId">Set if the person has added it from somewhere else. It is removed together with its source.</param>
@@ -47,4 +48,5 @@ public sealed record CalendarSummary(
     bool CanRemindByMail = false,
     bool CanLink = false,
     bool CanPublish = false,
-    bool IsPublished = false);
+    bool IsPublished = false,
+    bool? MakesBusy = null);

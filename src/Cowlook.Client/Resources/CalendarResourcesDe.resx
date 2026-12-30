@@ -498,4 +498,5 @@ Bisher geplant: {1}
   <data name="Calendar.Delegate.one" xml:space="preserve"><value>Nur eine Person kann an Ihrer Stelle gehen.</value></data>
   <data name="Calendar.Delegate.hint" xml:space="preserve"><value>Die Person bekommt die Einladung, und der Organisator erfährt davon. Der Termin bleibt in Ihrem Kalender, und wenn Sie ihn noch einmal beantworten, gehen Sie selbst.</value></data>
   <data name="Calendar.Delegate.confirm" xml:space="preserve"><value>Senden</value></data>
+  <data name="Calendar.MakesBusy" xml:space="preserve"><value>Andere sehen, wann ich hier beschäftigt bin</value></data>
 </root>

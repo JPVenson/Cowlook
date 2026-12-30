@@ -61,6 +61,11 @@ public sealed partial class CalendarPane
         }
 
         items.Add(new("calendar.calendar.reminders", Text["Calendar.ItsReminders"], () => Service.ChangeCalendarAsync(calendar.Id, new(RemindersEnabled: !calendar.RemindersEnabled)), IsChecked: calendar.RemindersEnabled));
+        if (calendar.MakesBusy is { } makesBusy)
+        {
+            items.Add(new("calendar.calendar.busy", Text["Calendar.MakesBusy"], () => Service.ChangeCalendarAsync(calendar.Id, new(MakesBusy: !makesBusy)), IsChecked: makesBusy));
+        }
+
         items.Add(new("calendar.calendar.up", Text["Calendar.MoveUp"], () => Service.MoveCalendarAsync(calendar.Id, -1), IsDisabled: index == 0));
         items.Add(new("calendar.calendar.down", Text["Calendar.MoveDown"], () => Service.MoveCalendarAsync(calendar.Id, 1), IsDisabled: index == neighbours.Count - 1));
         items.Add(new("calendar.calendar.rename", Text["Calendar.Rename"], () => Renamed.InvokeAsync(calendar), "compose"));

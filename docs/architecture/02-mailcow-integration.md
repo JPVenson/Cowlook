@@ -593,7 +593,8 @@ This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 a
 | Delegate an invitation to someone else | **today** built | "Send somebody else…"; SOGo tells the organiser and the delegate (`ui-05`, 8.5a) |
 | Free/busy of attendees | **today** built (WP-506) | With a proposal of the next free time; `ui-05` 8.9 |
 | Rooms and equipment with automatic acceptance | **today** built | Chosen in the form, booked by SOGo when the event is written (5.8) |
-| Blocking invitations, free/busy exclusions | SOGo | Existing settings stay in force; changed in SOGo |
+| Leaving a calendar out of free/busy | **today** built | "Others see when I am busy here" in the menu of a calendar; the property `schedule-calendar-transp` of RFC 6638, which SOGo reads and writes |
+| Blocking invitations | SOGo | Existing settings stay in force; changed in SOGo, which tells no other program |
 | Reminders on screen | R1.2 | While cowlook is open |
 | Reminders by e-mail | **today** built, SOGo sends them | `ui-05` 8.6. mailcow runs `sogo-ealarms-notify` every minute |
 | Categories | **today** built (WP-408) | Those of other programs are kept, with their names |

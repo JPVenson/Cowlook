@@ -498,4 +498,5 @@ Planned so far: {1}
   <data name="Calendar.Delegate.one" xml:space="preserve"><value>Only one person can go instead of you.</value></data>
   <data name="Calendar.Delegate.hint" xml:space="preserve"><value>That person gets the invitation, and the organiser learns of it. The event stays in your calendar, and if you answer it again, you go yourself.</value></data>
   <data name="Calendar.Delegate.confirm" xml:space="preserve"><value>Send</value></data>
+  <data name="Calendar.MakesBusy" xml:space="preserve"><value>Others see when I am busy here</value></data>
 </root>

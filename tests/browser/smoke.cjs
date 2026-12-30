@@ -851,7 +851,7 @@ async function checkNotices(page, engine, screenshot) {
     const inbox = (await call(page, "GET", "folders")).items.find(folder => folder.role === "inbox");
     const [{message}] = (await call(page, "POST", "messages/query", {scope: {folderIds: [inbox.id]}, filter: {subject: "coast"}})).items;
     await page.goto(new URL(`mail?open=${message.id}`, base).href);
-    await page.locator(".cl-reading-pane, .cl-card").getByText("This week on the coast").first().waitFor();
+    await page.locator('h2[tabindex="-1"]', {hasText: "This week on the coast"}).waitFor();
     assert.equal(new URL(page.url()).search, "");
     await openSettings(page, "general", "notifications");
     await command(page, "settings.notices").uncheck();

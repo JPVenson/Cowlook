@@ -257,6 +257,35 @@ public sealed class SynchronizationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Whether_a_calendar_makes_its_owner_busy_is_read_and_changed()
+    {
+        const string All = "<d:privilege><d:read/></d:privilege><d:privilege><d:write-content/></d:privilege>";
+        var (state, change) = ("<c:opaque/>", "");
+        string Calendar(string name, string extra, string owner = Principal) => Resource($"{Principal}Calendar/{name}/",
+            $"<d:resourcetype><d:collection/><c:calendar/></d:resourcetype><d:displayname>{name}</d:displayname><d:owner><d:href>{owner}</d:href></d:owner><d:current-user-privilege-set>{All}</d:current-user-privilege-set>{extra}");
+        _server.Handler = (context, body) =>
+        {
+            if (context.Request.Method == "PROPPATCH")
+            {
+                (change, state) = (body, "<c:transparent/>");
+                return ReplyMultistatus(context, Resource(Personal, "<c:schedule-calendar-transp/>"));
+            }
+
+            return body.Contains("calendar-user-address-set", StringComparison.Ordinal) ? AnswerLikeSogo(context, body)
+                : ReplyMultistatus(context, Calendar("personal", $"<c:schedule-calendar-transp>{state}</c:schedule-calendar-transp>"), Calendar("old", ""),
+                    Calendar("team", "<c:schedule-calendar-transp><c:opaque/></c:schedule-calendar-transp>", "/dav/boss%40example.org/"));
+        };
+        var calendars = _server.Open(DavDialect.Sogo).Calendars;
+        var choices = (await calendars.ListCalendarsAsync(Token)).ToDictionary(item => item.Name, item => item.Capabilities & (CalendarCapabilities.BusyChoice | CalendarCapabilities.LeftOutOfBusy));
+        Assert.Equal((CalendarCapabilities.BusyChoice, CalendarCapabilities.None, CalendarCapabilities.None), (choices["personal"], choices["old"], choices["team"]));
+
+        var changed = await calendars.UpdateCalendarAsync(Personal, new(null, null, MakesBusy: false), Token);
+        Assert.True(changed.Capabilities.HasFlag(CalendarCapabilities.BusyChoice | CalendarCapabilities.LeftOutOfBusy));
+        Assert.Contains("transparent", change, StringComparison.Ordinal);
+        Assert.DoesNotContain("displayname", change, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Busy_times_are_read_as_the_server_writes_them()
     {
         var question = "";

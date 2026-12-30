@@ -72,6 +72,7 @@ They are the same calendars and tasks as on your phone and in SOGo.
 - **Back to back all day?** **Settings > Calendar > Breaks between events** makes new events end a little early or begin a little late. The length of new events is set there as well.
 - **Holidays and birthdays** come with the plus sign beside your calendars: choose **Holidays** and your state, or **Birthdays** for everybody in your address books.
 - **Let others follow a calendar** without an account here: **Publish…** in its menu makes an address they can add to their own program. You choose whether they see titles or only when you are busy, and can take the address back. The entry is there only if your administrator allows it.
+- **A calendar that is nobody's business.** Take the tick from **Others see when I am busy here** in its menu, and its events do not make you busy when colleagues plan a meeting.
 - **Rename an event** with **F2**, or right-click it to change how it is shown to others: free or busy, private or not.
 - **Print…** is in the menu of the options. It prints what you see: a month as a table, everything else as a list of days.
 - **Answer an invitation** in the message itself. It shows what else you have at that time.
