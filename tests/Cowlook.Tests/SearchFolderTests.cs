@@ -27,7 +27,7 @@ public sealed class SearchFolderTests : IDisposable
     public void Dispose() => _session.Dispose();
 
     [Fact]
-    public async Task Unread_messages_are_counted_in_one_question_and_only_where_there_can_be_some()
+    public Task Unread_messages_are_counted_in_one_question_and_only_where_there_can_be_some() => OneThread.RunAsync(async () =>
     {
         var folders = await OpenMailAsync("inbox", "junk", null);
         var project = new SavedSearch(Guid.CreateVersion7(), "Project", "before:2026-01-01", folders[2].Id);
@@ -44,7 +44,7 @@ public sealed class SearchFolderTests : IDisposable
         // The folder of the last one does not exist any more, so it looks everywhere, as it does when somebody opens it.
         Assert.Equal((3, 2), (asked.Count, asked[2].Scope.FolderIds!.Count));
         Assert.Equal((7, 0, 0, 0), (_folders.CountUnread(_invoices.Id), _folders.CountUnread(_read.Id), _folders.CountUnread(project.Id), _folders.CountUnread(gone.Id)));
-    }
+    });
 
     [Fact]
     public async Task Changes_count_again_and_another_name_does_not()

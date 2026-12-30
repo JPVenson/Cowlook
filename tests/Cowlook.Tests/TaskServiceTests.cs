@@ -239,7 +239,7 @@ public sealed class TaskServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task A_task_that_is_typed_while_its_list_is_being_made_goes_into_that_list()
+    public Task A_task_that_is_typed_while_its_list_is_being_made_goes_into_that_list() => OneThread.RunAsync(async () =>
     {
         await _tasks.OpenAsync();
         var gate = _store.Hold();
@@ -253,10 +253,10 @@ public sealed class TaskServiceTests : IDisposable
         await Task.WhenAll(making, showing);
         Assert.True(await adding);
         Assert.Equal((id, id, "Dig"), (_tasks.Place.ListId, Assert.Single(_tasks.Open).CalendarId, _tasks.Open[0].Title));
-    }
+    });
 
     [Fact]
-    public async Task Without_its_list_a_task_is_not_put_anywhere_else()
+    public Task Without_its_list_a_task_is_not_put_anywhere_else() => OneThread.RunAsync(async () =>
     {
         await _tasks.OpenAsync();
         var gate = _store.Hold();
@@ -271,7 +271,7 @@ public sealed class TaskServiceTests : IDisposable
         await _tasks.ShowAsync(TaskPlace.All);
         Assert.Empty(_tasks.Open);
         Assert.DoesNotContain(_tasks.Lists, list => list.CalendarId == id);
-    }
+    });
 
     [Fact]
     public async Task A_list_that_is_being_deleted_does_not_come_back_with_an_answer_from_before()
