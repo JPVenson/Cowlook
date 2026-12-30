@@ -35,7 +35,8 @@ internal sealed class MailboxSignInService(
         var account = (await accounts.ListAsync(scope, cancellationToken)).Single(account => account.IsPrimary).Scope;
         await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
         var stored = await passwords.FindAsync(account, cancellationToken);
-        if (stored?.GrantId != accepted.GrantId || stored.IsWithdrawn)
+        var isReplaced = stored?.GrantId != accepted.GrantId || stored.IsWithdrawn;
+        if (isReplaced)
         {
             if (accepted.Password is null)
             {
@@ -56,9 +57,9 @@ internal sealed class MailboxSignInService(
 
         var created = await sessionService.CreateAsync(scope, request, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        if (stored?.GrantId != accepted.GrantId)
+        if (isReplaced)
         {
-            // Connections with the former app password are of no use any more.
+            // Connections with the former app password are of no use any more, and nobody waits because an attempt without one has failed.
             engine.Drop(account);
         }
 

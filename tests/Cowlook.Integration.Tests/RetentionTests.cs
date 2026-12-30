@@ -61,6 +61,9 @@ public sealed class RetentionTests(CowlookServer server) : IAsyncLifetime
         // The access was given back, because the visits in the background would fetch everything again. The draft and its file stay.
         Assert.Null(await _host.Services.InScopeAsync(user.Scope, services => services.GetRequiredService<Core.Credentials.IBackEndCredentialProvider>().FindAsync(user.Account, _token)));
         Assert.Equal(draft.Attachments[0].Id.ToString("N"), Path.GetFileName(Assert.Single(Files("files"))));
+
+        // Something in the background, such as the copy of the draft, has just tried without the access. Whoever signs in does not wait for that.
+        await Assert.ThrowsAnyAsync<Exception>(() => user.SynchronizeAsync(_host));
         var back = await SignInAsync(user);
         await back.SynchronizeAsync(_host);
         Assert.Equal(2, await CountMessagesAsync(user));
