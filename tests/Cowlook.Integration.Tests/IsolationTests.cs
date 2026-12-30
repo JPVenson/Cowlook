@@ -234,6 +234,9 @@ public sealed partial class IsolationTests(CowlookServer server)
     public async Task No_repository_method_reads_or_changes_the_rows_of_somebody_else()
     {
         var victim = await CreateVictimAsync();
+
+        // The round of every minute takes note of what the victim was given. It would look like the work of an attack.
+        await victim.User.SynchronizeCalendarsAsync(server);
         var before = await SnapshotAsync(victim.User.Scope);
         var attacks = Attacks;
         var attackers = new List<TestUser>();
@@ -262,7 +265,8 @@ public sealed partial class IsolationTests(CowlookServer server)
                 });
                 var json = JsonSerializer.Serialize(result);
                 Assert.All(victim.Ids, id => Assert.False(json.Contains(id.ToString(), StringComparison.Ordinal), $"{name} returned {json}"));
-                Assert.True(before == await SnapshotAsync(victim.User.Scope), $"{name} changed the rows of somebody else.");
+                var after = await SnapshotAsync(victim.User.Scope);
+                Assert.True(before == after, $"{name} changed the rows of somebody else: {Difference(before, after)}");
             }
         }
     }
@@ -431,6 +435,12 @@ public sealed partial class IsolationTests(CowlookServer server)
             await SnapshotCalendarsAsync(database)
         });
     });
+
+    private static string Difference(string before, string after)
+    {
+        var start = Math.Max(0, before.Zip(after).TakeWhile(pair => pair.First == pair.Second).Count() - 200);
+        return $"{before[start..Math.Min(before.Length, start + 400)]} became {after[start..Math.Min(after.Length, start + 400)]}";
+    }
 
     private static IDraftRepository Drafts(IServiceProvider services) => services.GetRequiredService<IDraftRepository>();
 
