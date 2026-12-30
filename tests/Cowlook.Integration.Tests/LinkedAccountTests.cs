@@ -388,14 +388,7 @@ public sealed class LinkedAccountTests(CowlookServer server)
         return (await response.Content.ReadFromJsonAsync(type, TestContext.Current.CancellationToken))!;
     }
 
-    private static async Task EventuallyAsync(Func<Task<bool>> condition)
-    {
-        for (var attempt = 0; !await condition(); attempt++)
-        {
-            Assert.True(attempt < 150, "It has not happened in time.");
-            await Task.Delay(200, TestContext.Current.CancellationToken);
-        }
-    }
+    private static Task EventuallyAsync(Func<Task<bool>> condition) => OutlookAccount.EventuallyAsync(condition);
 
     private async Task<IReadOnlyList<AccountSummary>> LinkAsync(HttpClient browser, AccountLinkRequest request) =>
         (await ReadAsync(browser.PostAsJsonAsync("api/v1/accounts", request, CowlookJsonContext.Default.AccountLinkRequest, _token), CowlookJsonContext.Default.AccountListResponse)).Items;

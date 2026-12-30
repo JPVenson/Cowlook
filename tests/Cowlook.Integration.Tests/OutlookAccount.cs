@@ -51,11 +51,12 @@ internal sealed class OutlookAccount(CowlookServer server, GroupwareClient clien
         return found;
     }
 
+    /// <summary>Longer than a minute, because what fails once in passing comes with the next round.</summary>
     public static async Task EventuallyAsync(Func<Task<bool>> condition)
     {
         for (var attempt = 0; !await condition(); attempt++)
         {
-            Assert.True(attempt < 150, "It has not happened in time.");
+            Assert.True(attempt < 450, "It has not happened in time.");
             await Task.Delay(200, TestContext.Current.CancellationToken);
         }
     }

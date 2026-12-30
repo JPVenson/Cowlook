@@ -264,12 +264,5 @@ public sealed class LinkedCalendarTests(CowlookServer server)
         return found;
     }
 
-    private static async Task EventuallyAsync(Func<Task<bool>> condition)
-    {
-        for (var attempt = 0; !await condition(); attempt++)
-        {
-            Assert.True(attempt < 150, "It has not happened in time.");
-            await Task.Delay(200, TestContext.Current.CancellationToken);
-        }
-    }
+    private static Task EventuallyAsync(Func<Task<bool>> condition) => OutlookAccount.EventuallyAsync(condition);
 }
