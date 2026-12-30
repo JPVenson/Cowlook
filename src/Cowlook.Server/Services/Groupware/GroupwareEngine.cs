@@ -22,7 +22,7 @@ internal sealed partial class GroupwareEngine(
         scope => new(scope, scopes, providers, sources, parser, objects, contacts, clock, loggers.CreateLogger<GroupwareActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength },
         exception => LogStop(logger, exception));
     private readonly ConcurrentDictionary<PrincipalId, DateTimeOffset> _presence = new();
-    private readonly ConcurrentDictionary<PrincipalId, Task> _activations = new();
+    private readonly RunningWork<PrincipalId> _activations = new();
 
     /// <summary>People with an account that does not work yet, or not any more, although their others may.</summary>
     private readonly ConcurrentDictionary<PrincipalId, bool> _waiting = new();
@@ -32,11 +32,11 @@ internal sealed partial class GroupwareEngine(
         _presence[scope.PrincipalId] = clock.GetUtcNow();
         if (_waiting.ContainsKey(scope.PrincipalId) || _actors.Running.All(actor => actor.Scope.PrincipalId != scope.PrincipalId))
         {
-            _activations.GetOrAdd(scope.PrincipalId, _ => Task.Run(() => ActivateAsync(scope)));
+            _activations.GetOrStart(scope.PrincipalId, () => ActivateAsync(scope));
         }
     }
 
-    public void Visit(PrincipalScope scope) => _activations.GetOrAdd(scope.PrincipalId, _ => Task.Run(() => ActivateAsync(scope)));
+    public void Visit(PrincipalScope scope) => _activations.GetOrStart(scope.PrincipalId, () => ActivateAsync(scope));
 
     public void NoteAccount(PrincipalScope scope)
     {
@@ -101,10 +101,6 @@ internal sealed partial class GroupwareEngine(
         catch (DbException exception)
         {
             LogFailure(exception.Message);
-        }
-        finally
-        {
-            _activations.TryRemove(scope.PrincipalId, out _);
         }
     }
 

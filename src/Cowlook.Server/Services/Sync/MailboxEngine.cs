@@ -24,7 +24,7 @@ internal sealed partial class MailboxEngine(
         scope => new(scope, scopes, stores, refusals, storage, budget, clock, loggers.CreateLogger<AccountActor>()) { KeepUntil = clock.GetUtcNow() + VisitLength },
         exception => LogStop(logger, exception));
     private readonly ConcurrentDictionary<PrincipalId, DateTimeOffset> _presence = new();
-    private readonly ConcurrentDictionary<PrincipalId, Task> _activations = new();
+    private readonly RunningWork<PrincipalId> _activations = new();
 
     /// <summary>People with an account that does not work any more, although their others may.</summary>
     private readonly ConcurrentDictionary<PrincipalId, bool> _waiting = new();
@@ -43,7 +43,7 @@ internal sealed partial class MailboxEngine(
                 // After a start that may be everybody.
                 foreach (var person in added)
                 {
-                    await _activations.GetOrAdd(person, _ => ActivateAsync(new(person)));
+                    await _activations.GetOrStart(person, () => ActivateAsync(new(person)));
                 }
             });
         }
@@ -61,7 +61,7 @@ internal sealed partial class MailboxEngine(
 
         if (isNew || _waiting.ContainsKey(scope.PrincipalId) || _actors.Running.All(actor => actor.Scope.PrincipalId != scope.PrincipalId))
         {
-            _activations.GetOrAdd(scope.PrincipalId, _ => Task.Run(() => ActivateAsync(scope)));
+            _activations.GetOrStart(scope.PrincipalId, () => ActivateAsync(scope));
         }
     }
 
@@ -169,10 +169,6 @@ internal sealed partial class MailboxEngine(
         catch (DbException exception)
         {
             LogFailure(exception.Message);
-        }
-        finally
-        {
-            _activations.TryRemove(scope.PrincipalId, out _);
         }
     }
 
