@@ -10,32 +10,27 @@ A webmail client for [mailcow](https://mailcow.email/) with the look and the com
 
 People sign in on mailcow's own page, second factor included. cowlook never sees their password.
 
-> In development: tried with a mailcow test server, no release and no published image yet.
+> A young project: tried with a mailcow test server, not in daily use yet. The [releases](https://github.com/JPVenson/Cowlook/releases) say what is new.
 
 ## Install
 
-**1. Build the image** (needs the .NET SDK 11.0.100 and Docker with the containerd image store):
+**1. Set it up.** You need root on a host with Docker Compose, a DNS name for cowlook, and an administrator of mailcow.
 
 ```bash
-dotnet restore Cowlook.slnx --locked-mode
-COWLOOK_TEST_PLATFORMS=linux/amd64 scripts/release.sh 0.1.0 registry.example.org/cowlook
-```
-
-**2. Set it up.** You need root on a host with Docker Compose, a DNS name for cowlook, and an administrator of mailcow.
-
-```bash
-docker run --rm -it --user 0 -v /opt/cowlook:/opt/cowlook registry.example.org/cowlook:0.1 setup
+docker run --rm -it --user 0 -v /opt/cowlook:/opt/cowlook ghcr.io/jpvenson/cowlook:0.0 setup
 ```
 
 It makes the keys and passwords, asks for the names, says what to create in mailcow's administration, and writes everything to `/opt/cowlook`, `compose.yaml` included. Then it tries every connection, helps to correct what is wrong, and ends when all of them work. You can run it again at any time: it keeps what is there and checks again.
 
-**3. Start it:**
+**2. Start it:**
 
 ```bash
 cd /opt/cowlook && docker compose up -d --wait
 ```
 
-**4. Pass `https://webmail.example.org` to port 8480.** The finished nginx block is in `proxy/cowlook.conf`. Open cowlook in a private window and sign in with a mailbox.
+**3. Pass `https://webmail.example.org` to port 8480.** The finished nginx block is in `proxy/cowlook.conf`. Open cowlook in a private window and sign in with a mailbox.
+
+The image runs on amd64 and arm64. The tag `0.0` gets every correction: `docker compose pull && docker compose up -d`.
 
 <details>
 <summary>By hand, with a small compose file</summary>
@@ -45,7 +40,7 @@ cd /opt/cowlook && docker compose up -d --wait
 ```yaml
 services:
   cowlook:
-    image: registry.example.org/cowlook:0.1
+    image: ghcr.io/jpvenson/cowlook:0.0
     restart: always
     depends_on: [cowlook-db, cowlook-broker]
     ports: ["127.0.0.1:8480:8080"]            # for your reverse proxy
@@ -57,7 +52,7 @@ services:
       - ./data:/opt/cowlook/data
 
   cowlook-broker:                             # the only one with mailcow's API key
-    image: registry.example.org/cowlook:0.1
+    image: ghcr.io/jpvenson/cowlook:0.0
     restart: always
     command: ["broker"]
     volumes:
@@ -113,6 +108,18 @@ chown 999 secrets/server/db.password && chmod g+r secrets/server/db.password    
 ```bash
 docker compose run --rm cowlook-broker check-config --broker --probe
 docker compose up -d
+```
+
+</details>
+
+<details>
+<summary>Build the image yourself</summary>
+
+This needs the .NET SDK 11.0.100 and Docker with the containerd image store. The image is then called as you name it here, `registry.example.org/cowlook:0.1`.
+
+```bash
+dotnet restore Cowlook.slnx --locked-mode
+COWLOOK_TEST_PLATFORMS=linux/amd64 scripts/release.sh 0.1.0 registry.example.org/cowlook
 ```
 
 </details>

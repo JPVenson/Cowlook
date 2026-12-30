@@ -15,7 +15,7 @@ For administrators of a mailcow server. Read section 1 before the installation, 
 1. Run the set-up of the image. It asks for the names, makes keys and passwords, and writes everything into `/opt/cowlook`:
 
    ```bash
-   docker run --rm -it --user 0 -v /opt/cowlook:/opt/cowlook <image> setup
+   docker run --rm -it --user 0 -v /opt/cowlook:/opt/cowlook ghcr.io/jpvenson/cowlook:0.0 setup
    ```
 
 2. It then tells you what to enter in mailcow's administration: an OAuth2 app and a read-write API key. Paste the client ID, the client secret and the key when it asks. Secrets are not shown and never appear in a command line.
@@ -26,7 +26,7 @@ For administrators of a mailcow server. Read section 1 before the installation, 
 
 You can run the set-up again at any time. It keeps every setting and secret, goes on with what is missing, and checks every connection.
 
-**Another way:** a release also has `cowlook-<version>.tar.gz`. Unpacked in `/opt`, its `./setup.sh` asks the same on the host itself. It also finds free networks and starts cowlook at the end. `./setup.sh --check` only checks.
+**Another way:** a [release](https://github.com/JPVenson/Cowlook/releases) also has `cowlook-<version>.tar.gz`. Unpacked in `/opt`, its `./setup.sh` asks the same on the host itself. It also finds free networks and starts cowlook at the end. `./setup.sh --check` only checks.
 
 **If your mailcow has a certificate of an authority of your own**, put the certificate of that authority into `/opt/cowlook/config/ca.pem`; the set-up takes it from there.
 
