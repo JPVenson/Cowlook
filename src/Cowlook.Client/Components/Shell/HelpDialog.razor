@@ -1,0 +1,54 @@
+<section class="cl-settings-screen cl-help" role="dialog" aria-modal="true" aria-labelledby="cl-help-title" @onkeydown="@(args => args.Key == "Escape" ? Closed.InvokeAsync() : Task.CompletedTask)">
+    <header class="cl-settings-header">
+        <h2 id="cl-help-title">@Text["Help"]</h2>
+        <button type="button" class="cl-icon-button" data-cl-command="guide.close" aria-label="@Text["Close"]" title="@Text["Close"]" @onclick="Closed"><Icon Name="close" /></button>
+    </header>
+    <div class="cl-help-grid">
+        <aside class="cl-help-side">
+            <div role="search">
+                <label class="cl-settings-search"><Icon Name="search" />
+                    <input type="search" maxlength="100" autocomplete="off" placeholder="@Text["HelpSearch"]" aria-label="@Text["HelpSearch"]" data-cl-field="helpSearch" @bind="query" @bind:event="oninput" @ref="search" /></label>
+            </div>
+            <nav class="cl-settings-nav" aria-label="@Text["HelpChapters"]">
+                @foreach (var chapter in Book.Chapters)
+                {
+                    <button type="button" data-cl-chapter="@chapter.Id" class="@(IsOpen(chapter) ? "is-active" : "")" aria-current="@(IsOpen(chapter) ? "page" : null)" @onclick="() => OpenAsync(chapter)">@chapter.Title</button>
+                }
+            </nav>
+            <div class="cl-help-more">
+                <button type="button" class="cl-link" data-cl-command="guide.keys" @onclick="KeysWanted">@Text["KeyboardShortcuts"]</button>
+                @if (Session.Ui.HelpUrl is { } elsewhere)
+                {
+                    <a class="cl-link" data-cl-command="app.help" href="@elsewhere" target="_blank" rel="noopener noreferrer">@Text["HelpElsewhere"]</a>
+                }
+                <small data-cl-version>@Text.Format("HelpAbout", Version)</small>
+            </div>
+        </aside>
+        <section class="cl-settings-content cl-help-text" tabindex="-1" aria-label="@(IsSearching ? Text["HelpHits"] : current.Title)" @ref="content">
+            @foreach (var chapter in Shown)
+            {
+                <h1>@chapter.Title</h1>
+                @foreach (var part in Parts(chapter))
+                {
+                    if (part[0].IsItem)
+                    {
+                        <ul>
+                            @foreach (var item in part)
+                            {
+                                <li><HelpParagraph Block="item" SettingsWanted="SettingsWanted" /></li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p><HelpParagraph Block="part[0]" SettingsWanted="SettingsWanted" /></p>
+                    }
+                }
+            }
+            @if (Shown.Count == 0)
+            {
+                <p role="status">@Text["HelpNothing"]</p>
+            }
+        </section>
+    </div>
+</section>

@@ -21,7 +21,7 @@
         else
         {
             <CascadingValue Value="context" IsFixed>
-                <div class="cl-shell" inert="@(showsSettings || question is not null || folderQuestion is not null || showsHelp || context.IsCovered)" @onkeydown="HandleKeyAsync">
+                <div class="cl-shell" inert="@(showsSettings || question is not null || folderQuestion is not null || showsHelp || showsGuide || context.IsCovered)" @onkeydown="HandleKeyAsync">
                     @if (ComposePage.IsShown(Navigation))
                     {
                         <main class="cl-module">@Body</main>
@@ -44,16 +44,13 @@
                                     <button class="cl-icon-button cl-wide" data-cl-command="agenda.toggle" aria-pressed="@(showsAgenda ? "true" : "false")" @onclick="() => ShowAgendaAsync(!showsAgenda)"
                                             title="@Text["Agenda"]" aria-label="@Text["Agenda"]" @ref="agendaButton"><Icon Name="calendar" /></button>
                                 }
-                                @if (Session.Ui.HelpUrl is { } help)
-                                {
-                                    <a class="cl-icon-button" data-cl-command="app.help" href="@help" target="_blank" rel="noopener noreferrer"
-                                       title="@Text["Help"]" aria-label="@Text["Help"]"><Icon Name="help" /></a>
-                                }
+                                <button class="cl-icon-button cl-wide" data-cl-command="guide.open" @onclick="() => showsGuide = true"
+                                        title="@Text["Help"]" aria-label="@Text["Help"]" @ref="guideButton"><Icon Name="help" /></button>
                                 <button class="cl-icon-button" data-cl-command="settings.open" @onclick="() => OpenSettings(null, null)"
                                         title="@Text["Settings"]" aria-label="@Text["Settings"]" @ref="settingsButton">
                                     <Icon Name="settings" />
                                 </button>
-                                <ProfileMenu SettingsWanted="@(() => OpenSettings("account", null))" HelpWanted="() => showsHelp = true" />
+                                <ProfileMenu SettingsWanted="@(() => OpenSettings("account", null))" HelpWanted="() => showsHelp = true" GuideWanted="() => showsGuide = true" />
                             </span>
                         </header>
                         <div class="cl-modules">
@@ -82,6 +79,10 @@
                 @if (showsHelp)
                 {
                     <div class="cl-overlay"><ShortcutHelp Closed="() => showsHelp = false" /></div>
+                }
+                @if (showsGuide)
+                {
+                    <div class="cl-overlay"><HelpDialog Chapter="@ModuleBar.HelpChapterOf(Navigation)" Closed="CloseGuide" KeysWanted="() => (showsGuide, showsHelp) = (false, true)" SettingsWanted="OpenSettingsFromGuide" /></div>
                 }
                 @if (question is { } asked)
                 {

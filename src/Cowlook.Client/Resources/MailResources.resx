@@ -394,4 +394,10 @@
   <data name="SweepAlwaysOld" xml:space="preserve"><value>From now on delete after 10 days</value></data>
   <data name="SweepHintAlwaysLatest" xml:space="preserve"><value>Now and once a day, all messages from this sender in {0} but the latest go to the trash. Flagged and pinned ones stay. You can end that in the settings under “Clean-up”.</value></data>
   <data name="SweepHintAlwaysOld" xml:space="preserve"><value>Now and once a day, messages from this sender in {0} that are older than 10 days go to the trash. Flagged and pinned ones stay. You can end that in the settings under “Clean-up”.</value></data>
+  <data name="HelpSearch" xml:space="preserve"><value>Search help</value></data>
+  <data name="HelpChapters" xml:space="preserve"><value>Chapters</value></data>
+  <data name="HelpHits" xml:space="preserve"><value>What was found</value></data>
+  <data name="HelpNothing" xml:space="preserve"><value>The guide says nothing about that.</value></data>
+  <data name="HelpElsewhere" xml:space="preserve"><value>Help of your organisation</value></data>
+  <data name="HelpAbout" xml:space="preserve"><value>cowlook {0}, not affiliated with Microsoft or mailcow</value></data>
 </root>

@@ -16,6 +16,8 @@ public sealed partial class ProfileMenu
     [Parameter] public EventCallback SettingsWanted { get; set; }
     [Parameter] public EventCallback HelpWanted { get; set; }
 
+    [Parameter] public EventCallback GuideWanted { get; set; }
+
     private Task RunAsync(EventCallback command)
     {
         isOpen = false;

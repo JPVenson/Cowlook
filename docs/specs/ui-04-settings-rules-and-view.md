@@ -190,7 +190,7 @@ Order and names follow Outlook's tree of late 2026 (R11 §2.7) where a counterpa
 | `mail.readingPane` | Reading | principal | A | 6.2 |
 | `mail.compose` | Compose | principal | A | 6.2 |
 
-"About" (product name, version, third-party licence notices, the statement that cowlook is not affiliated with Microsoft, help link) is a link at the bottom of column 1, not a page of the tree.
+"About" (product name, version, third-party licence notices, the statement that cowlook is not affiliated with Microsoft, help link) is a link at the bottom of column 1, not a page of the tree. **Today** version and statement stand below the chapters of the guide (`ui-02-mail.md`, 4.1).
 
 **R1.1 adds three pages, R1.2 two**
 

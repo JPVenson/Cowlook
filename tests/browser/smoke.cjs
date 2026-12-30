@@ -1362,6 +1362,54 @@ async function checkCalendarHours(page, screenshot) {
     await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
 }
 
+// The guide opens where somebody is, finds words, speaks both languages and leads to the settings it names.
+async function checkHelp(page, screenshot) {
+    const guide = page.locator(".cl-help"), title = guide.locator(".cl-help-text h1");
+    await command(page, "guide.open").click();
+    await guide.locator('[data-cl-field="helpSearch"]:focus').waitFor();
+    assert.deepEqual(await title.allInnerTexts(), ["Mail"]);
+    await screenshot("help");
+    assert.match(await guide.locator("[data-cl-version]").innerText(), /^cowlook \d+\.\d+/);
+    await guide.locator('[data-cl-field="helpSearch"]').fill("holiday state");
+    await title.getByText("Calendar and to-do", {exact: true}).waitFor();
+    assert.equal(await guide.locator(".cl-help-text li").count(), 1);
+    await guide.locator('[data-cl-field="helpSearch"]').fill("zebra");
+    await guide.locator(".cl-help-text [role=status]").waitFor();
+    await guide.locator('[data-cl-chapter="calendar"]').click();
+    await title.getByText("Calendar and to-do", {exact: true}).waitFor();
+    assert.equal(await guide.locator('[data-cl-field="helpSearch"]').inputValue(), "");
+    await guide.locator('[data-cl-settings-page="calendar"]').first().click();
+    await guide.waitFor({state: "detached"});
+    await page.locator('.cl-settings-screen [data-cl-setting="workingHoursStart"], .cl-settings-screen [data-cl-setting="timeScale"]').first().waitFor();
+    await command(page, "settings.close").click();
+
+    await call(page, "PATCH", "settings", {general: {language: "de"}});
+    await page.reload();
+    await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
+    await command(page, "module.people").click();
+    await command(page, "people.new").waitFor();
+    await command(page, "guide.open").click();
+    await title.getByText("Personen", {exact: true}).waitFor();
+    await guide.locator('[data-cl-chapter="settings"]').click();
+    await guide.locator('[data-cl-settings-page="notifications"]').waitFor();
+    await screenshot("help-german");
+    await page.keyboard.press("Escape");
+    await guide.waitFor({state: "detached"});
+    await page.locator('[data-cl-command="guide.open"]:focus').waitFor();
+
+    await page.setViewportSize({width: 390, height: 844});
+    await command(page, "profile.open").click();
+    await command(page, "profile.help").click();
+    await guide.locator('[data-cl-chapter="trouble"]').click();
+    await title.getByText("Etwas stimmt nicht", {exact: true}).waitFor();
+    await screenshot("help-phone");
+    await command(page, "guide.keys").click();
+    await page.locator(".cl-shortcuts").waitFor();
+    await command(page, "help.close").click();
+    await page.locator('.cl-module-bar a[href="mail"]').click();
+    await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
+}
+
 // How long a new event is, the break after it, the events of one category, and an automatic reply that also takes its time in the calendar.
 async function checkCalendarHabits(page, screenshot) {
     const range = {start: "2027-08-09T00:00:00Z", end: "2027-08-21T00:00:00Z", zone: "UTC"}, day = "2027-08-10", mine = /^(Smoke |Out of office$)/;
@@ -2942,7 +2990,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), "temporary addresses": () => checkTemporaryAddresses(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            help: () => checkHelp(page, screenshot), "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             "favourite people": () => checkFavouritePeople(page, engine, screenshot), people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

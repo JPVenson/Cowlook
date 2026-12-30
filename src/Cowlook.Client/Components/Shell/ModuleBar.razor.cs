@@ -16,6 +16,9 @@ public sealed partial class ModuleBar : IDisposable
 
     public static bool IsMail(NavigationManager navigation) => PathOf(navigation) is "" or "mail";
 
+    /// <summary>The chapter of the guide about what is open.</summary>
+    public static string HelpChapterOf(NavigationManager navigation) => PathOf(navigation) switch { "calendar" or "tasks" => "calendar", "people" => "people", _ => "mail" };
+
     public void Dispose() => Navigation.LocationChanged -= Refresh;
 
     protected override void OnInitialized() => Navigation.LocationChanged += Refresh;

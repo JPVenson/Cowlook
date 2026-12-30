@@ -1,0 +1,19 @@
+@foreach (var run in Block.Runs)
+{
+    if (run.Kind == HelpRunKind.Code)
+    {
+        <code>@run.Text</code>
+    }
+    else if (PageOf(run) is { } settings)
+    {
+        <button type="button" class="cl-link" data-cl-settings-page="@settings" @onclick="() => SettingsWanted.InvokeAsync(settings)">@run.Text</button>
+    }
+    else if (run.Kind == HelpRunKind.Strong)
+    {
+        <strong>@run.Text</strong>
+    }
+    else
+    {
+        @run.Text
+    }
+}

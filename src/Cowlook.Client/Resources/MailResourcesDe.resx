@@ -394,4 +394,10 @@
   <data name="SweepAlwaysOld" xml:space="preserve"><value>Ab jetzt nach 10 Tagen löschen</value></data>
   <data name="SweepHintAlwaysLatest" xml:space="preserve"><value>Jetzt und einmal am Tag kommen alle Nachrichten dieses Absenders in „{0}“ außer der neuesten in den Papierkorb. Gekennzeichnete und angeheftete bleiben. In den Einstellungen unter „Aufräumen“ können Sie das beenden.</value></data>
   <data name="SweepHintAlwaysOld" xml:space="preserve"><value>Jetzt und einmal am Tag kommen Nachrichten dieses Absenders in „{0}“, die älter als 10 Tage sind, in den Papierkorb. Gekennzeichnete und angeheftete bleiben. In den Einstellungen unter „Aufräumen“ können Sie das beenden.</value></data>
+  <data name="HelpSearch" xml:space="preserve"><value>Hilfe durchsuchen</value></data>
+  <data name="HelpChapters" xml:space="preserve"><value>Kapitel</value></data>
+  <data name="HelpHits" xml:space="preserve"><value>Was gefunden wurde</value></data>
+  <data name="HelpNothing" xml:space="preserve"><value>Dazu steht nichts in der Anleitung.</value></data>
+  <data name="HelpElsewhere" xml:space="preserve"><value>Hilfe Ihrer Organisation</value></data>
+  <data name="HelpAbout" xml:space="preserve"><value>cowlook {0}, unabhängig von Microsoft und mailcow</value></data>
 </root>

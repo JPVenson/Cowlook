@@ -2,12 +2,14 @@
 
 For everybody with a mailbox. You need nothing but a browser, on a computer or a phone.
 
+<!-- start -->
 ## Sign in and out
 
 Open your organisation's cowlook address and choose to sign in. You are sent to mailcow, where you enter your address, your password and your second factor if you have one. Then confirm that cowlook may use your mailbox. cowlook never sees your password.
 
 You stay signed in for seven days after you last used it, and for thirty days at most. On a computer that is not yours, choose "This is a shared computer" and sign out when you leave. If you have lost a device, open **Settings > Accounts** and choose **Sign out everywhere**.
 
+<!-- mail -->
 ## Mail
 
 - **Send from any of your addresses.** Click the address in **From** and choose one, or just type it. cowlook asks the mail server whether you may use it before the message leaves. Replies go out from the address the message came to.
@@ -35,13 +37,14 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Give a folder a colour** with **Colour…** in its menu. The order you choose for a folder, for example by sender, stays with it.
 - **Links that pretend.** If a link shows one address and leads to another, cowlook asks before it opens.
 - **Encrypted mail.** Add your key once under **Settings > Mail > Signing and encryption**: a `.p12` file for S/MIME, or an OpenPGP key, which you can also make there. When you open an encrypted message, cowlook asks for the passphrase. Write it down somewhere safe, because nobody can recover it. For signed mail cowlook says whose key it was and whether anybody vouches for it. When you write an encrypted message, its subject is hidden as well: in a list others see only `[...]`, and so do you until you open it. People in Bcc get a copy of their own, so nobody learns of them.
-- **Write encrypted.** With a key of your own, a new message has **Encrypt** and **Sign**. cowlook needs a public key of everybody you write to. If somebody has sent you a signed message, it often brings the key along, and **Add the key** keeps it. Give your own with **Save public key** in the settings. The subject always stays readable.
+- **Write encrypted.** With a key of your own, a new message has **Encrypt** and **Sign**. cowlook needs a public key of everybody you write to. If somebody has sent you a signed message, it often brings the key along, and **Add the key** keeps it. Give your own with **Save public key** in the settings.
 - **Do several things at once.** Make a **quick step** under **Settings > Mail > Quick steps**, for example "mark as read, categorize, move to Projects". It is then in the menu with the lightning in the command bar, and the first nine have the keys **Ctrl+Shift+1** to **9**. **Undo** takes the whole step back.
 - **Give important mail a colour.** Under **Settings > Mail > Conditional formatting** you choose a colour for messages by their sender or subject, for those sent only to you, or for those marked as important.
 - **Have your commands at hand.** Under **Settings > Mail > Customise actions** you choose which commands appear on a message in the list, in the command bar and below an open message.
 - **Clean up.** **Sweep** deletes what one sender has sent: everything, all but the newest, or what is old, once or every day from now on. **Settings > Mail > Clean-up** lists what happens every day and can also empty the trash or another folder of old messages. **Settings > Mail > Subscriptions** shows everybody who sends you newsletters and helps you to leave them. **Move to > Always move messages of this sender** also puts what is still to come into a folder.
 - **Leave a conversation.** **Ignore conversation** in the menu of a message puts it into the trash, and every later answer too. To take it back, open one of its messages in the trash and choose the entry again.
 
+<!-- rules -->
 ## Rules, automatic replies, forwarding
 
 **Settings > Mail > Rules** sorts incoming mail even while you are signed out. The first time you save a rule, your filters from SOGo keep running. To apply a rule to mail you already have, open its menu and choose **Run on existing mail…**. It says first how many messages that are.
@@ -50,6 +53,7 @@ You stay signed in for seven days after you last used it, and for thirty days at
 
 If your mail is forwarded, a line above the inbox names the address. If you did not set that up yourself, choose **Forwarding** in that line, turn it off and change your password.
 
+<!-- calendar -->
 ## Calendar and to-do
 
 They are the same calendars and tasks as on your phone and in SOGo.
@@ -72,6 +76,7 @@ They are the same calendars and tasks as on your phone and in SOGo.
 - **Reminders** appear while cowlook is open in a tab. For the rest of the time let this device tell you (below), use your phone, or choose a reminder **By e-mail** in the form of the event.
 - **To do** has a list for today, **My Day**, which is empty again every morning, and shows your flagged messages beside the tasks.
 
+<!-- sharing -->
 ## Work together
 
 **Share…** in the menu of a mail folder, a calendar, a to-do list or an address book lets a colleague see it or work in it. You decide how much they may do, and can take it back at any time. Private events show them only that you are busy, unless you choose otherwise.
@@ -82,23 +87,29 @@ What a colleague changes in a shared list appears after a minute at most. If **S
 
 To see what a colleague shares with you, use the plus sign beside your calendars, lists or address books and choose the entry with **a colleague**. Shared mail folders appear by themselves within five minutes.
 
+<!-- mailboxes -->
 ## Mailboxes elsewhere
 
 If your administrator offers other mail servers, you can read a mailbox you have there in the same window: **Settings > Accounts > Your account > Add a mailbox**. Many providers want an **app password** here, which you create in their settings. Your password is stored encrypted on the server of cowlook, so that mail also arrives and leaves while you are signed out.
 
-The folders of the other mailbox stand below your own. A new message leaves from the mailbox you are looking at; choose another address in the **From** field to change that. To bring a message into the other mailbox, drag it onto a folder there, or choose **Move to > Find folder…**; many messages take a while, and cowlook shows how far it is. 
+The folders of the other mailbox stand below your own. A new message leaves from the mailbox you are looking at; choose another address in the **From** field to change that. To bring a message into the other mailbox, drag it onto a folder there, or choose **Move to > Find a folder…**; many messages take a while, and cowlook shows how far it is.
+
 If the other server has calendars, task lists and contacts, and your administrator has set them up, they appear below your own, each group under the address of its mailbox. Invitations are answered in the calendar of the mailbox they came to. New events, tasks and contacts go to your own calendar, list and address book until you choose another one in its menu (**Use for new events**). An event moves to the other mailbox when you choose a calendar there in its form, a task with **Move to** in its menu, a contact with **Move to** on its card. A meeting with other people stays where it was arranged, because they would get a cancellation. If mail works and the calendar list has a red mark, the app password is probably for mail only; make one for calendars too and enter it with **Password…**.
 
 **Outlook.com, Hotmail and Live** want no password here. First switch on IMAP in the settings of Outlook.com: **Mail > Forwarding and IMAP > Let devices and apps use IMAP**. Then choose **Outlook.com** as the server in cowlook and **Sign in at Outlook.com**: you sign in at Microsoft, agree, and come back. Mail, calendars, contacts and the lists of Microsoft To Do appear. If cowlook says that the provider does not let programs into the mailbox, IMAP is still off, or it was switched on only a moment ago. To take the consent back, remove the mailbox here and cowlook in your Microsoft account under **Privacy > Apps and services**.
 
 If the provider does not accept the password any more, cowlook asks you for the new one and does not try the old one again. **Remove** takes the mailbox out of cowlook; it stays as it is at the provider.
 
+<!-- people -->
 ## People
 
-Your address books and the directory of your organisation are the same as on your phone. **Add to favourites** in the card of a contact puts somebody into the list of your favourites, and above your mail folders: a click there shows everything they have written. The arrow beside **New contact** also has **Find duplicates**, which makes one contact out of several. The arrow beside **New contact** makes a **distribution list**: type its name into the To field of a message, and everybody in it is added. Whoever is not in your address book yet gets a contact there. With several address books, **Use for new contacts** in the menu of one says where new contacts go.
+Your address books and the directory of your organisation are the same as on your phone. **Add to favourites** in the card of a contact puts somebody into the list of your favourites, and above your mail folders: a click there shows everything they have written.
+
+The arrow beside **New contact** makes a **distribution list**: type its name into the To field of a message, and everybody in it is added. Whoever is not in your address book yet gets a contact there. **Find duplicates**, below the same arrow, makes one contact out of several. With several address books, **Use for new contacts** in the menu of one says where new contacts go.
 
 To bring contacts from another phone or program, save them there as a `.vcf` file and drop it on the page, or choose **Import contacts** in the plus menu beside your address books. Events work the same way: drop an `.ics` file on the calendar. A picture dropped on the form of a contact becomes the picture of that person. If somebody sends you such a file, the button below it in the message adds what is in it. **Save as a file** in the menu of an address book or a calendar gives you a copy that other programs can read.
 
+<!-- settings -->
 ## Make it yours
 
 **Settings > General > Appearance** has light and dark, and the button at the right above your mail changes the size of the rows and where a message opens. Everything you set goes with you to every browser.
@@ -109,10 +120,12 @@ To bring contacts from another phone or program, save them there as a `.vcf` fil
 
 Press **?** for all keyboard shortcuts.
 
+<!-- limits -->
 ## What cowlook cannot do yet
 
 Pictures of contacts and distribution lists of Outlook.com. Mailboxes at other providers that do not accept a password from other programs, such as Gmail without an app password. Moving a meeting with other people from one mailbox to another.
 
+<!-- trouble -->
 ## Something is wrong
 
 - **"No connection. Trying again…"**: the server is not reachable. What you have written is kept, and cowlook goes on by itself.

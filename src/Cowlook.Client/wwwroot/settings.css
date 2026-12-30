@@ -19,6 +19,7 @@
 .cl-settings-pages { padding-block: 18px; }
 .cl-settings-search { display: flex; align-items: center; gap: 8px; block-size: 32px; margin: 0 5px 17px; padding-inline: 8px; color: var(--cl-muted); background: var(--cl-surface); border: 1px solid var(--cl-border); border-radius: var(--cl-small); }
 .cl-settings-search:focus-within { outline: 2px solid var(--cl-accent); outline-offset: -2px; }
+.cl-workspace .cl-settings-search input:focus-visible { outline: 0; }
 .cl-settings-search input { inline-size: 100%; min-inline-size: 0; border: 0; outline: 0; background: transparent; }
 .cl-settings-nav, .cl-settings-results { display: grid; gap: 2px; }
 .cl-settings-nav button, .cl-settings-pages button { position: relative; inline-size: 100%; min-block-size: 34px; justify-content: flex-start; padding-inline: 12px; border-radius: 4px; color: var(--cl-text); background: transparent; }
@@ -221,3 +222,20 @@
 .cl-settings-links .cl-icon { inline-size: 17px; block-size: 17px; }
 .cl-settings-links small { display: block; color: var(--cl-muted); }
 .cl-day-hours { display: grid; grid-template-columns: max-content auto; justify-content: start; align-items: center; gap: 6px 16px; margin-block: 4px 14px; }
+
+/* The guide. It is as large as the settings, because one leads to the other. */
+.cl-help-grid { flex: 1; min-block-size: 0; display: grid; grid-template-columns: 270px minmax(0, 1fr); }
+.cl-help-side { min-block-size: 0; overflow: auto; display: flex; flex-direction: column; padding: 16px 10px 12px; background: var(--cl-pane); border-inline-end: 1px solid var(--cl-stroke); }
+.cl-help-side .cl-settings-nav button { padding-block: 6px; text-align: start; white-space: normal; }
+.cl-help-more { display: grid; justify-items: start; gap: 4px; margin-block-start: auto; padding: 16px 12px 0; }
+.cl-help-more small { margin-block-start: 8px; color: var(--cl-muted); overflow-wrap: anywhere; }
+.cl-help-text > * { max-inline-size: 70ch; }
+.cl-help-text h1 { margin-block: 0 12px; font-size: 20px; }
+.cl-help-text * + h1 { margin-block-start: 28px; }
+.cl-help-text p, .cl-help-text li { line-height: 1.55; }
+.cl-help-text p { margin-block: 0 14px; }
+.cl-help-text ul { margin: 0 0 14px; padding-inline-start: 20px; }
+.cl-help-text li { margin-block-end: 12px; }
+.cl-help-text code { padding: 1px 5px; border-radius: 4px; background: var(--cl-alt); border: 1px solid var(--cl-stroke); }
+.cl-workspace .cl-help-text button.cl-link { display: inline; min-block-size: 0; margin: 0; padding: 0; text-align: start; text-decoration: underline; white-space: normal; }
+@media (max-width: 639px) { .cl-help-grid { display: block; overflow: auto; } .cl-help-side { border: 0; overflow: visible; } }

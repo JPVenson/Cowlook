@@ -76,7 +76,7 @@ public sealed partial class SettingsDialog
     private SettingsCategory Category => Current.Category;
 
     /// <summary>What the operator does not offer has no page.</summary>
-    private IEnumerable<SettingsPage> Offered => Catalog.Where(page => page.Name switch { QuarantinePage => Quarantine.IsOffered, TemporaryPage => Temporary.IsOffered, _ => true });
+    private IEnumerable<SettingsPage> Offered => Catalog.Where(page => IsOffered(page.Name, Quarantine, Temporary));
 
     private IEnumerable<SettingsPage> Pages => Offered.Where(page => page.Category == Category);
 
@@ -88,6 +88,22 @@ public sealed partial class SettingsDialog
             return Offered.Where(page => page.SearchTerms.Append(Text[page.Label])
                 .Any(term => term.Contains(text, StringComparison.CurrentCultureIgnoreCase)));
         }
+    }
+
+    internal static bool IsOffered(string page, IQuarantineService quarantine, ITemporaryAddressService temporary) =>
+        page switch { QuarantinePage => quarantine.IsOffered, TemporaryPage => temporary.IsOffered, _ => true };
+
+    /// <summary>The page a guide means with "Settings > Mail > Rules". What comes after the page is on it, and a category with a single page needs no name for it.</summary>
+    internal static string? FindPage(MailText text, string path)
+    {
+        var parts = path.Split(" > ");
+        if (parts.Length < 2 || parts[0] != text["Settings"])
+        {
+            return null;
+        }
+
+        SettingsPage[] pages = [.. Catalog.Where(page => text[page.Category.Label] == parts[1])];
+        return parts.Length == 2 || pages.Length == 1 ? pages.FirstOrDefault()?.Name : pages.FirstOrDefault(page => text[page.Label] == parts[2])?.Name;
     }
 
     protected override void OnInitialized() => (Current, draft) = (Catalog.FirstOrDefault(page => page.Name == InitialPage) ?? Catalog[0], NewRule);

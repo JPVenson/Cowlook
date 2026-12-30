@@ -17,7 +17,7 @@ namespace Cowlook.Client.Components.Shell;
 public sealed partial class Shell : IAsyncDisposable
 {
     private readonly ShellContext context;
-    private bool showsSettings, showsHelp;
+    private bool showsSettings, showsHelp, showsGuide;
     private Question? question;
     private (FolderQuestion Asked, TaskCompletionSource<FolderAnswer?> Answer)? folderQuestion;
     private int? shownUnread;
@@ -25,8 +25,8 @@ public sealed partial class Shell : IAsyncDisposable
     private ScriptModule? module;
     private string? settingsPage;
     private RuleEntry? newRule;
-    private bool focusesSettingsButton, watchesKeys, showsAgenda, focusesAgenda;
-    private ElementReference settingsButton, agendaButton, workspace;
+    private bool focusesSettingsButton, focusesGuideButton, watchesKeys, showsAgenda, focusesAgenda;
+    private ElementReference settingsButton, guideButton, agendaButton, workspace;
 
     public Shell() => context = new(OpenSettings, ConfirmAsync, ChooseFolderAsync, SignOutAsync, Refresh);
 
@@ -115,6 +115,12 @@ public sealed partial class Shell : IAsyncDisposable
         {
             focusesSettingsButton = false;
             await settingsButton.FocusAsync();
+        }
+
+        if (focusesGuideButton)
+        {
+            focusesGuideButton = false;
+            await guideButton.FocusAsync();
         }
 
         if (!watchesKeys && Session.IsReady)
@@ -304,6 +310,14 @@ public sealed partial class Shell : IAsyncDisposable
     {
         (showsSettings, settingsPage, newRule) = (true, page, rule);
         StateHasChanged();
+    }
+
+    private void CloseGuide() => (showsGuide, focusesGuideButton) = (false, true);
+
+    private void OpenSettingsFromGuide(string page)
+    {
+        showsGuide = false;
+        OpenSettings(page, null);
     }
 
     private void CloseSettings()

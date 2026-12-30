@@ -1196,7 +1196,7 @@ Answered in `../architecture/12-configuration-and-operations.md`, section 4.15.
 2. Brand colour: `Ui:BrandColor`; default is the Fluent web brand.
 3. Product name: `Ui:ProductName`.
 4. Logo and icons in the sizes of §13.1: `Ui:BrandingDirectory`.
-5. Help link: `Ui:HelpUrl`; without it the command is hidden.
+5. Help of the operator: `Ui:HelpUrl`. It is a link inside the guide of cowlook (`ui-02-mail.md`, 4.1) and missing without the setting.
 6. Density, breakpoints, tokens and fonts are not configurable.
 
 ## 20. Open issues and conflicts

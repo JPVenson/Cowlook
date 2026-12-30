@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Cowlook.Tests" />
+    <EmbeddedResource Include="../../docs/guides/user.md" LogicalName="help.en.md" Link="Resources/user.md" />
+    <EmbeddedResource Include="../../docs/guides/user.de.md" LogicalName="help.de.md" Link="Resources/user.de.md" WithCulture="false" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
     <ProjectReference Include="../Cowlook.Client.Core/Cowlook.Client.Core.csproj" />
   </ItemGroup>

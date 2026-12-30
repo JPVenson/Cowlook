@@ -5,7 +5,7 @@
 cowlook is a responsive webmail client built with Blazor WebAssembly and ASP.NET Core. The first release targets
 one mailcow server alongside SOGo. The owner and multiple agents are building it for eventual open sourcing.
 
-**Guides:** [for operators](guides/operator.md) and [for users](guides/user.md).
+**Guides:** [for operators](guides/operator.md) and [for users](guides/user.md), also [in German](guides/user.de.md). The guide for users is what "Help" shows inside the application.
 
 **Try it** using the [development instructions](coding/03-development-environment.md), with a small mail server or a complete mailcow for tests.
 Sign-in through mailcow, reading, search, writing, sending, rules, automatic replies, calendars with invitations and reminders, tasks and contacts work there. What is missing in each part is in the

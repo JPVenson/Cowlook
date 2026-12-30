@@ -188,7 +188,9 @@ Account flags consulted by the mail module (`architecture/05-unified-api.md` 5.2
 
 ### 4.1 Header content
 
-Left to right: product mark and name (configurable, section 19), the search box, the agenda button (`ui-05` section 13, R1.2 should), help (opens the Help tab commands as a menu), settings (`app.openSettings`) and the account menu. The account menu shows the principal's name and address, the accounts with their status (read-only; the entry opens the accounts page of `ui-04`), a link to the mailbox settings of the mailcow UI when the account has one (`links.settings`), Keyboard shortcuts, and Sign out (`app.signOut`). The notification bell is later. App launcher and assistant entries are omitted.
+Left to right: product mark and name (configurable, section 19), the search box, the agenda button (`ui-05` section 13, R1.2 should), help (**today** the guide, below), settings (`app.openSettings`) and the account menu. The account menu shows the principal's name and address, the accounts with their status (read-only; the entry opens the accounts page of `ui-04`), a link to the mailbox settings of the mailcow UI when the account has one (`links.settings`), Keyboard shortcuts, and Sign out (`app.signOut`). The notification bell is later. App launcher and assistant entries are omitted.
+
+**The guide (today).** `guide.open`, in the menu of the account on a phone, opens the guide for users in a window as large as the settings: its chapters at the left, a search above them, and below the keyboard shortcuts, the operator's own help if `Ui:HelpUrl` names one, and the version. It begins with the chapter about the part of the application that is open. The search shows every paragraph with all the words. The path to a setting is a link that opens that page of the settings; where the operator does not offer the page it is plain text. The text is `../guides/user.md` and `../guides/user.de.md`, built into the client, so it always fits the version; a test keeps both languages parallel and every named setting real.
 
 ### 4.2 Search box
 

@@ -104,7 +104,7 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 93 | WP-107 | What may be in a protocol trace? | Names of folders and addresses, because without them it is useless. No password, no content, no search words | Addresses shortened as well, which makes it harder to read |
 | 94 | WP-506 | Are colleagues' busy times asked for without a click? | Yes, as soon as somebody is invited. SOGo shows the same to everybody who signs in | A button in the form |
 | 95 | WP-505 | Who carries out a rule on existing mail? | The browser, in steps of 200, after it has said how many messages that are. Closing the tab stops it, and there is no undo | A job on the server that goes on without the browser |
-| 96 | WP-219 | Where are the guides, and in which language? | `../guides/`, in English. They belong to the release package or the project's page once there is one | German as well |
+| 96 | WP-219 | Where are the guides, and in which language? | `../guides/`, in English. They belong to the release package or the project's page once there is one. Since row 190 the one for users is German as well | - |
 | 97 | WP-506 | What does "share an address book" offer at first? | Seeing everybody in it. Changing, adding and deleting come together as the second choice; each right alone is behind "Each right" | Asking for each right every time |
 | 98 | WP-506 | Which form of address do German texts use? | "Sie", everywhere. The texts about sharing and some of the calendar said "du" and were changed | "du" everywhere, as many programs do now |
 | 99 | WP-406 | What does a search in the calendar show? | One hit for each event: the next date, or the last one if it is over. All calendars are searched, hidden ones too | Every occurrence of a series, as outlook.com lists them; only the calendars that are shown |
@@ -198,6 +198,7 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 187 | WP-208 | What does an @ in a message do? | It suggests people, writes the name with a link to the address and adds the person to To. Programs of others see an ordinary link | A mark of Outlook's own, which only Exchange understands |
 | 188 | WP-409 | When does a new event leave a break? | When it is made, with the shorter time in the form at once | Outlook's way for existing series as well, which would change events other people have agreed to |
 | 189 | WP-409 | Does the event “Out of office” follow the automatic reply? | No. It is made once, when somebody asks for it with the reply | A link between both, which breaks as soon as SOGo or a phone changes one of them |
+| 190 | WP-219 | Where do people read the guide? | Inside the application, in their language, from the same files as the documentation. The guide of the operator is a link in it | The operator's address instead of ours, as before, or a page on the Internet that may describe another version |
 
 ## Where the build contradicts the decision log
 

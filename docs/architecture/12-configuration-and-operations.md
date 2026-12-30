@@ -349,7 +349,7 @@ Later: `Calendar:Subscriptions:*` (enabled, 20 per person, refresh 3 h, 10 MiB),
 | Key | Type | Default | Rule and meaning |
 |---|---|---|---|
 | `Ui:ProductName` | text | `cowlook` | Header, window title, start page. The About dialog always names cowlook. |
-| `Ui:HelpUrl` | URL | none | Without it the command is hidden. |
+| `Ui:HelpUrl` | URL | none | The operator's own help. A link inside the guide of cowlook, missing without this. |
 | `Ui:DefaultCulture` | `en` or `de` | `en` | Used when the browser asks for no shipped language (D-41, Q7). |
 | `Ui:MeetingUrl` | URL with `{id}` | none | Where people meet online, for example `https://meet.example.org/{id}`. cowlook puts a name nobody can guess in place of `{id}` and asks that server nothing. People can choose another one for themselves. |
 | `Features:Rules`, `Features:Calendar` | boolean | `true` | R1.1, R1.2. `false` removes the module for every account; the client learns it through capability flags, the API refuses its calls. |
