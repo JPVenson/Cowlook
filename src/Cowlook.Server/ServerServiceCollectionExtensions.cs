@@ -71,6 +71,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<AuthorizationProtector>();
         services.AddSingleton<AccountTokens>();
         services.AddScoped<IQuarantineService, QuarantineService>();
+        services.AddScoped<ITemporaryAddressService, TemporaryAddressService>();
         services.AddScoped<IAccountAuthorizationService, AccountAuthorizationService>();
         services.AddScoped<IBackEndCredentialProvider, AccountCredentialProvider>();
         services.AddScoped<IAccessService, AccessService>();

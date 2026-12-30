@@ -30,13 +30,21 @@ internal static partial class BrokerEndpoints
             Results.Json(await keeper.CheckAsync(grantId, cancellationToken), BrokerJson.Default.GrantCheck));
         group.MapGet("/grants/{grantId}/mailbox", GetMailboxAsync);
         group.MapGet("/grants/{grantId}/quarantine", (string grantId, QuarantineDesk desk, GrantList grants, MailcowOptions options, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
-            LookAsync(grantId, grants, options, logger, async mailbox => Results.Json(await desk.ListAsync(mailbox, cancellationToken), BrokerJson.Default.IReadOnlyListQuarantinedMessage)));
+            LookAsync(grantId, grants, options.ShowsQuarantine, logger, async mailbox => Results.Json(await desk.ListAsync(mailbox, cancellationToken), BrokerJson.Default.IReadOnlyListQuarantinedMessage)));
         group.MapGet("/grants/{grantId}/quarantine/{id:int}", (string grantId, int id, QuarantineDesk desk, GrantList grants, MailcowOptions options, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
-            LookAsync(grantId, grants, options, logger, async mailbox => await desk.ReadAsync(mailbox, id, cancellationToken) is { } content ? Results.Json(content, BrokerJson.Default.QuarantinedContent) : Results.NotFound()));
+            LookAsync(grantId, grants, options.ShowsQuarantine, logger, async mailbox => await desk.ReadAsync(mailbox, id, cancellationToken) is { } content ? Results.Json(content, BrokerJson.Default.QuarantinedContent) : Results.NotFound()));
         group.MapPost("/grants/{grantId}/quarantine/{id:int}/release", (string grantId, int id, QuarantineDesk desk, GrantList grants, MailcowOptions options, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
-            LookAsync(grantId, grants, options, logger, async mailbox => await desk.ReleaseAsync(mailbox, id, cancellationToken) ? Results.NoContent() : Results.NotFound()));
+            LookAsync(grantId, grants, options.ShowsQuarantine, logger, async mailbox => await desk.ReleaseAsync(mailbox, id, cancellationToken) ? Results.NoContent() : Results.NotFound()));
         group.MapDelete("/grants/{grantId}/quarantine/{id:int}", (string grantId, int id, QuarantineDesk desk, GrantList grants, MailcowOptions options, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
-            LookAsync(grantId, grants, options, logger, async mailbox => await desk.DeleteAsync(mailbox, id, cancellationToken) ? Results.NoContent() : Results.NotFound()));
+            LookAsync(grantId, grants, options.ShowsQuarantine, logger, async mailbox => await desk.DeleteAsync(mailbox, id, cancellationToken) ? Results.NoContent() : Results.NotFound()));
+        group.MapGet("/grants/{grantId}/temporary-addresses", (string grantId, TemporaryAddressDesk desk, GrantList grants, MailcowOptions options, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
+            LookAsync(grantId, grants, options.OffersTemporaryAddresses, logger, async mailbox => Results.Json(await desk.ListAsync(mailbox, cancellationToken), BrokerJson.Default.IReadOnlyListTemporaryAddress)));
+        group.MapPost("/grants/{grantId}/temporary-addresses", (string grantId, TemporaryAddressTerm term, TemporaryAddressDesk desk, GrantList grants, MailcowOptions options, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
+            LookAsync(grantId, grants, options.OffersTemporaryAddresses, logger, async mailbox => await desk.AddAsync(mailbox, term, cancellationToken) is { } all ? Results.Json(all, BrokerJson.Default.IReadOnlyListTemporaryAddress) : Results.NotFound()));
+        group.MapPut("/grants/{grantId}/temporary-addresses/{address}", (string grantId, string address, TemporaryAddressTerm term, TemporaryAddressDesk desk, GrantList grants, MailcowOptions options, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
+            LookAsync(grantId, grants, options.OffersTemporaryAddresses, logger, async mailbox => await desk.ChangeAsync(mailbox, address, term, cancellationToken) ? Results.NoContent() : Results.NotFound()));
+        group.MapDelete("/grants/{grantId}/temporary-addresses/{address}", (string grantId, string address, TemporaryAddressDesk desk, GrantList grants, MailcowOptions options, ILogger<GrantKeeper> logger, CancellationToken cancellationToken) =>
+            LookAsync(grantId, grants, options.OffersTemporaryAddresses, logger, async mailbox => await desk.DeleteAsync(mailbox, address, cancellationToken) ? Results.NoContent() : Results.NotFound()));
         group.MapPost("/grants/{grantId}/release", (string grantId, GrantKeeper keeper) =>
         {
             keeper.Release(grantId);
@@ -73,10 +81,10 @@ internal static partial class BrokerEndpoints
         }
     }
 
-    /// <summary>Only for a mailbox whose owner has signed in, and only if the operator shows people their quarantine. The server cannot decide that.</summary>
-    private static async Task<IResult> LookAsync(string grantId, GrantList grants, MailcowOptions options, ILogger logger, Func<string, Task<IResult>> look)
+    /// <summary>Only for a mailbox whose owner has signed in, and only if the operator offers it to people. The server cannot decide that.</summary>
+    private static async Task<IResult> LookAsync(string grantId, GrantList grants, bool isOffered, ILogger logger, Func<string, Task<IResult>> look)
     {
-        if (!options.ShowsQuarantine || grants.Find(grantId) is not { State: GrantState.Current } grant)
+        if (!isOffered || grants.Find(grantId) is not { State: GrantState.Current } grant)
         {
             return Results.NotFound();
         }

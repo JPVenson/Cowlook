@@ -11,4 +11,5 @@ public sealed record CapabilitySet(
     bool ReportJunk = true,
     bool Rules = true,
     bool Calendar = false,
-    bool Quarantine = false);
+    bool Quarantine = false,
+    bool TemporaryAddresses = false);

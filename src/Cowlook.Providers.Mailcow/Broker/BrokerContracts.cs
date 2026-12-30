@@ -22,4 +22,6 @@ internal sealed record Refusal(string Reason);
 [JsonSerializable(typeof(MailboxDetails))]
 [JsonSerializable(typeof(IReadOnlyList<QuarantinedMessage>))]
 [JsonSerializable(typeof(QuarantinedContent))]
+[JsonSerializable(typeof(IReadOnlyList<TemporaryAddress>))]
+[JsonSerializable(typeof(TemporaryAddressTerm))]
 internal sealed partial class BrokerJson : JsonSerializerContext;

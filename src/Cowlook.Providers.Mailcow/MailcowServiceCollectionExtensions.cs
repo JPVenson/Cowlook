@@ -31,6 +31,7 @@ public static class MailcowServiceCollectionExtensions
         services.AddSingleton<IGrantSweeper, GrantSweeper>();
         services.AddSingleton<SenderDirectory>();
         services.AddSingleton<QuarantineDesk>();
+        services.AddSingleton<TemporaryAddressDesk>();
         services.AddSingleton<IMailServerProbe, MailcowProbe>();
         services.AddHostedService<BrokerWorker>();
         services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, BrokerJson.Default));

@@ -133,6 +133,10 @@ internal sealed class SetupCommand(
                 terminal.Confirm("COWLOOK_QUARANTINE", "Show people their quarantine", """
                     People can see in cowlook what mailcow's spam filter has held back for them, and have it delivered or delete it. cowlook cannot tell
                     whom you have forbidden that in mailcow, so "yes" is for everybody.
+                    """),
+                terminal.Confirm("COWLOOK_TEMPORARY_ADDRESSES", "Let people make temporary addresses", """
+                    For shops and forums mailcow can make up addresses that end after some time. People find that in cowlook then, and here too "yes" is
+                    for everybody.
                     """));
             if (settings.Subnet == settings.BrokerSubnet)
             {

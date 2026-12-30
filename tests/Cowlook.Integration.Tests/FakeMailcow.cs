@@ -30,7 +30,7 @@ internal sealed class FakeMailcow : IAsyncDisposable
     private readonly WebApplication _broker;
     private int _nextId;
 
-    private FakeMailcow(TimeProvider clock, bool showsQuarantine)
+    private FakeMailcow(TimeProvider clock, bool showsQuarantine, bool offersTemporaryAddresses)
     {
         File.WriteAllText(Path.Combine(_directory, "secret"), ClientSecret);
         File.WriteAllText(Path.Combine(_directory, "key"), ApiKey);
@@ -41,7 +41,7 @@ internal sealed class FakeMailcow : IAsyncDisposable
         MapApi();
 
         var backEnd = new BackEndOptions("mailcow", "mailcow", "mailcow", "mailcow.example", new("https://mailcow.example/"), null, null,
-            new("client", new("secret", Path.Combine(_directory, "secret")), new("key", Path.Combine(_directory, "key")), "mail.example") { ShowsQuarantine = showsQuarantine },
+            new("client", new("secret", Path.Combine(_directory, "secret")), new("key", Path.Combine(_directory, "key")), "mail.example") { ShowsQuarantine = showsQuarantine, OffersTemporaryAddresses = offersTemporaryAddresses },
             new(new("mailcow.example", 993), 400), new("mailcow.example", 465), new(true, false, false), new(new("mailcow.example", 4190)));
         var hosting = new HostingOptions(new("https://mail.example/"), [], 1);
         var broker = WebApplication.CreateSlimBuilder();
@@ -61,6 +61,9 @@ internal sealed class FakeMailcow : IAsyncDisposable
     /// <summary>Everybody's held back mail, as mailcow keeps it in one list.</summary>
     public ConcurrentDictionary<int, JsonObject> Quarantine { get; } = [];
     public ConcurrentQueue<int> Released { get; } = [];
+
+    /// <summary>Everybody's temporary addresses.</summary>
+    public ConcurrentDictionary<string, (string Mailbox, string Description, int Hours, bool IsPermanent)> TemporaryAddresses { get; } = new(StringComparer.Ordinal);
     public int QuarantineRequests { get; private set; }
     public bool RefusesRelease { get; set; }
 
@@ -69,9 +72,9 @@ internal sealed class FakeMailcow : IAsyncDisposable
 
     public GrantKeeper Keeper => _broker.Services.GetRequiredService<GrantKeeper>();
 
-    public static async Task<FakeMailcow> StartAsync(TimeProvider clock, bool showsQuarantine = false)
+    public static async Task<FakeMailcow> StartAsync(TimeProvider clock, bool showsQuarantine = false, bool offersTemporaryAddresses = false)
     {
-        var fake = new FakeMailcow(clock, showsQuarantine);
+        var fake = new FakeMailcow(clock, showsQuarantine, offersTemporaryAddresses);
         await fake._mailcow.StartAsync();
         await fake._broker.StartAsync();
         return fake;
@@ -191,6 +194,32 @@ internal sealed class FakeMailcow : IAsyncDisposable
             Quarantine.TryRemove(id, out _);
             Released.Enqueue(id);
             return Results.Json(new[] { new { type = "danger", msg = new[] { "ham_learn_error", $"{id} already learned" } }, new { type = "success", msg = new[] { "item_released", $"{id}" } } });
+        });
+        api.MapGet("/get/time_limited_aliases/{mailbox}", (string mailbox) =>
+        {
+            var found = TemporaryAddresses.Where(entry => entry.Value.Mailbox == mailbox).Select(entry => new
+            {
+                address = entry.Key, @goto = entry.Value.Mailbox, description = entry.Value.Description, created = "2026-12-27 12:00:00", modified = (string?)null,
+                validity = $"{1_800_000_000 + entry.Value.Hours}", permanent = entry.Value.IsPermanent ? "1" : "0"
+            }).ToArray();
+            return found.Length == 0 ? Results.Json(new JsonObject()) : Results.Json(found);
+        });
+        api.MapPost("/add/time_limited_alias", (JsonObject body) =>
+        {
+            TemporaryAddresses[$"made.{++_nextId}@{body["domain"]}"] = ((string)body["username"]!, (string)body["description"]!, (int)body["validity"]!, (int)body["permanent"]! == 1);
+            return Results.Json(new[] { new { type = "success", msg = new[] { "mailbox_modified", (string)body["username"]! } } });
+        });
+        api.MapPost("/edit/time_limited_alias", (JsonObject body) =>
+        {
+            var address = (string)body["items"]![0]!;
+            var isPermanent = body["attr"]!["permanent"] is not null;
+            TemporaryAddresses[address] = TemporaryAddresses[address] with { IsPermanent = isPermanent, Hours = isPermanent ? 0 : (int)body["attr"]!["validity"]! };
+            return Results.Json(new[] { new { type = "success", msg = "mailbox_modified" } });
+        });
+        api.MapPost("/delete/time_limited_alias", (string[] addresses) =>
+        {
+            TemporaryAddresses.TryRemove(addresses[0], out _);
+            return Results.Json(new[] { new { type = "success", msg = "mailbox_modified" } });
         });
         api.MapPost("/delete/qitem", (string[] ids) =>
         {

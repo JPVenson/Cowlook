@@ -839,6 +839,10 @@ The sizes of folders come from the messages cowlook has read, so while the first
 
 Each message has its subject, sender, time and reason ("Refused as spam", "A copy is in Junk as well", "Contains a virus"). A click opens it below as text, without pictures and without links that can be clicked; attachments are named only. "Deliver" asks first, because the spam filter learns from it, and is off for a message with a virus. "Delete" removes it at once, "Delete all" asks. The page is for the mailbox of the sign-in, not for added ones.
 
+### 12.6a Temporary addresses
+
+**Today** the page `temporaryAddresses` under Accounts lists the addresses mailcow has made up for the own mailbox (`../architecture/02-mailcow-integration.md`, 5.6), if the operator offers them. Each has what it is for and its end; "Copy address", "New end" (a day, a week, 30 days, a year, or until it is deleted, counted from now) and "Delete", which asks, because the same address never comes back. A form below makes another one.
+
 ### 12.7 Quick steps
 
 **Today** the page `quickSteps` under Mail lists the quick steps with what each of them does, the key of the first nine, Move up, Move down, Edit and Delete, which asks. The editor has a name (50 characters) and up to eight actions: mark as read or unread, flag or take the flag off, pin or unpin, categorize, copy to a folder, move to a folder, archive, delete, mark as junk. Only one of them can take the message out of its folder; it is stored as the last one, and the editor says so. Answering and forwarding are no actions.

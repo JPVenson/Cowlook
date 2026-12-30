@@ -97,6 +97,7 @@ internal static class ApiDescription
     private static string SingularOf(string name) => name switch
     {
         nameof(Routes.People) => "Person",
+        _ when name.EndsWith("sses", StringComparison.Ordinal) => name[..^2],
         _ when name.EndsWith("ies", StringComparison.Ordinal) => $"{name[..^3]}y",
         _ => name.TrimEnd('s')
     };

@@ -10,6 +10,7 @@ namespace Cowlook.Server.Services.Development;
 internal sealed class DevelopmentBroker(TimeProvider clock) : IBroker
 {
     private readonly ConcurrentDictionary<string, ConcurrentDictionary<int, QuarantinedMessage>> _heldBack = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, TemporaryAddress>> _addresses = new(StringComparer.Ordinal);
 
     public Task<BrokerSignIn> SignInAsync(string code, IReadOnlyCollection<string> held, CancellationToken cancellationToken) =>
         throw new SignInRefusedException(SignInReasons.ConfigurationError);
@@ -67,6 +68,34 @@ internal sealed class DevelopmentBroker(TimeProvider clock) : IBroker
         Task.FromResult(HeldBackFor(grantId).TryGetValue(id, out var message) && !message.HasVirus && HeldBackFor(grantId).TryRemove(id, out _));
 
     public Task<bool> DeleteQuarantinedAsync(string grantId, int id, CancellationToken cancellationToken) => Task.FromResult(HeldBackFor(grantId).TryRemove(id, out _));
+
+    public Task<IReadOnlyList<TemporaryAddress>> ListTemporaryAddressesAsync(string grantId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<TemporaryAddress>>([.. AddressesOf(grantId).Values.OrderByDescending(address => address.CreatedAt)]);
+
+    /// <summary>Nobody delivers to it here.</summary>
+    public async Task<IReadOnlyList<TemporaryAddress>?> AddTemporaryAddressAsync(string grantId, TemporaryAddressTerm term, CancellationToken cancellationToken)
+    {
+        var address = $"{Guid.NewGuid().ToString("N")[..6]}.{Guid.NewGuid().ToString("N")[..5]}@{grantId[(grantId.LastIndexOf('@') + 1)..]}";
+        AddressesOf(grantId)[address] = new(address, term.Description, clock.GetUtcNow(), EndOf(term));
+        return await ListTemporaryAddressesAsync(grantId, cancellationToken);
+    }
+
+    public Task<bool> ChangeTemporaryAddressAsync(string grantId, string address, TemporaryAddressTerm term, CancellationToken cancellationToken)
+    {
+        var isKnown = AddressesOf(grantId).TryGetValue(address, out var known);
+        if (isKnown)
+        {
+            AddressesOf(grantId)[address] = known! with { EndsAt = EndOf(term) };
+        }
+
+        return Task.FromResult(isKnown);
+    }
+
+    public Task<bool> DeleteTemporaryAddressAsync(string grantId, string address, CancellationToken cancellationToken) => Task.FromResult(AddressesOf(grantId).TryRemove(address, out _));
+
+    private DateTimeOffset? EndOf(TemporaryAddressTerm term) => term.Days is { } days ? clock.GetUtcNow().AddDays(days) : null;
+
+    private ConcurrentDictionary<string, TemporaryAddress> AddressesOf(string grantId) => _addresses.GetOrAdd(grantId, _ => new(StringComparer.OrdinalIgnoreCase));
 
     public Task ReleaseAsync(string grantId, CancellationToken cancellationToken) => Task.CompletedTask;
 

@@ -12,6 +12,7 @@ target.
 |---|---|
 | `GET session`, `bootstrap`, `accounts`, `states`, `stream`; `POST session/sign-out`, `sessions/actions/end-all`, `diagnostics/client-errors` | as in 5.1, 5.2 and 6, with fewer members |
 | `GET accounts/{accountId}/storage`; `POST accounts/{accountId}/actions/sync` (all folders of the account, without `folderIds` and without calendars) | 5.2 |
+| `GET`, `POST accounts/{accountId}/temporary-addresses`; `PUT`, `DELETE .../{address}` | 5.2 |
 | `GET accounts/{accountId}/newsletters`; `GET`, `POST accounts/{accountId}/clean-ups`; `DELETE .../{cleanUpId}` | 5.2 |
 | `GET accounts/{accountId}/quarantine`, `.../{itemId}/preview`; `POST .../{itemId}/actions/release`; `DELETE .../{itemId}` | 5.2 |
 | `GET`, `PATCH settings` | as in 5.13, for the keys that exist (ui-04, 5) |
@@ -460,6 +461,8 @@ asks the mail server and answers `usedBytes`, `limitBytes` (both absent if it do
 **Today** `accounts/{accountId}/quarantine` has what the spam filter has held back (02, 5.5): `id` (a number of mailcow), `sender`, `subject`, `heldAt`, `score`, `reason` (`rejected`, `virus`, or `junk` if a copy is in Junk Email) and
 `canRelease`, the latest first. `preview` answers `from`, `to`, `subject`, `sentAt`, `html` for the frame of a message (text only, without links; absent if the message is too large) and the names of the `files`. Releasing something that is gone
 answers `not-found`, deleting it 204. Both are audited (`quarantine.released`, `quarantine.deleted`). Without the capability `quarantine` every call answers `unsupported-by-account`.
+
+**Today** `accounts/{accountId}/temporary-addresses` has the addresses mailcow has made up (02, 5.6): `address`, `description`, `createdAt`, `endsAt` (null for never), the latest first. `POST` with `days` (1 to 3,650, or null) and `description` makes one, `PUT .../{address}` with `days` gives it another end from now on, `DELETE .../{address}` ends it; each answers with the whole list. `limit-exceeded` beyond 100, `unsupported-by-account` without the capability `temporaryAddresses`.
 
 **Today** `accounts/{accountId}/newsletters` lists at most 200 senders whose messages have the header `List-Unsubscribe`: `address`, `name`, `count`, `unreadCount`, `latestAt` and `latestId`. Junk, trash, sent messages and drafts do not count, and neither does what was read into the cache before cowlook asked for that header. How to leave is in `info.unsubscribe` of the newest message.
 

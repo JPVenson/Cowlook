@@ -10,6 +10,12 @@ public sealed record MailcowOptions(string ClientId, SecretFile ClientSecretFile
     /// </summary>
     public bool ShowsQuarantine { get; init; }
 
+    /// <summary>
+    /// People can have mailcow make up addresses that end after some time. As for the quarantine, mailcow can forbid that to a single mailbox
+    /// but tells no other program.
+    /// </summary>
+    public bool OffersTemporaryAddresses { get; init; }
+
     /// <summary>The beginning of the name of every app password cowlook creates.</summary>
     public string AppPasswordName => $"cowlook webmail {InstanceLabel}";
 }

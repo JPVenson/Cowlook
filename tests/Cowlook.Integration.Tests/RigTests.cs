@@ -231,6 +231,55 @@ public sealed class RigTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task An_address_mailcow_makes_up_takes_mail_until_it_is_deleted()
+    {
+        var contract = CowlookJsonContext.Default;
+        await using var rig = await RigInstallation.StartAsync(server);
+        var (browser, principal) = await SignInAsync(rig, "plain@rig.test");
+        using var _ = browser;
+        browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+        var own = (await browser.GetFromJsonAsync("api/v1/accounts", contract.AccountListResponse, _token))!.Items.Single();
+        Assert.True(own.Capabilities.TemporaryAddresses);
+        var route = $"api/v1/accounts/{own.Id}/temporary-addresses";
+        var before = (await browser.GetFromJsonAsync(route, contract.TemporaryAddressList, _token))!.Items.Select(item => item.Address).ToHashSet();
+        var purpose = $"Rig {Guid.NewGuid():N}";
+        var made = (await ReadAsync(await browser.PostAsJsonAsync(route, new(7, purpose), contract.TemporaryAddressRequest, _token))).Items.Single(item => !before.Contains(item.Address));
+        try
+        {
+            Assert.Equal((purpose, "@rig.test"), (made.Description, made.Address[made.Address.IndexOf('@', StringComparison.Ordinal)..]));
+            Assert.InRange(made.EndsAt!.Value, DateTimeOffset.UtcNow.AddDays(6.9), DateTimeOffset.UtcNow.AddDays(7.1));
+            Assert.InRange(made.CreatedAt, DateTimeOffset.UtcNow.AddHours(-26), DateTimeOffset.UtcNow.AddHours(26));
+            Assert.Null((await ReadAsync(await browser.PutAsJsonAsync($"{route}/{Uri.EscapeDataString(made.Address)}", new(null), contract.TemporaryAddressRequest, _token))).Items.Single(item => item.Address == made.Address).EndsAt);
+            Assert.InRange((await ReadAsync(await browser.PutAsJsonAsync($"{route}/{Uri.EscapeDataString(made.Address)}", new(1), contract.TemporaryAddressRequest, _token))).Items.Single(item => item.Address == made.Address).EndsAt!.Value,
+                DateTimeOffset.UtcNow.AddHours(23), DateTimeOffset.UtcNow.AddHours(25));
+
+            // Somebody else cannot touch it, and does not even see it.
+            var (other, otherPrincipal) = await SignInAsync(rig, "alias@rig.test");
+            using var __ = other;
+            other.DefaultRequestHeaders.Add(ApiHeaders.Principal, otherPrincipal.Value.ToString("D"));
+            var theirs = $"api/v1/accounts/{(await other.GetFromJsonAsync("api/v1/accounts", contract.AccountListResponse, _token))!.Items.Single().Id}/temporary-addresses";
+            Assert.DoesNotContain((await other.GetFromJsonAsync(theirs, contract.TemporaryAddressList, _token))!.Items, item => item.Address == made.Address);
+            using var refused = await other.PutAsJsonAsync($"{theirs}/{Uri.EscapeDataString(made.Address)}", new(1), contract.TemporaryAddressRequest, _token);
+            await refused.AssertProblemAsync(404, ProblemCodes.NotFound);
+            (await other.DeleteAsync($"{theirs}/{Uri.EscapeDataString(made.Address)}", _token)).Dispose();
+            Assert.Contains((await browser.GetFromJsonAsync(route, contract.TemporaryAddressList, _token))!.Items, item => item.Address == made.Address);
+        }
+        finally
+        {
+            Assert.DoesNotContain((await ReadAsync(await browser.DeleteAsync($"{route}/{Uri.EscapeDataString(made.Address)}", _token))).Items, item => item.Address == made.Address);
+        }
+
+        async Task<TemporaryAddressList> ReadAsync(HttpResponseMessage response)
+        {
+            using (response)
+            {
+                Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+                return (await response.Content.ReadFromJsonAsync(contract.TemporaryAddressList, _token))!;
+            }
+        }
+    }
+
+    [Fact]
     public async Task What_the_spam_filter_has_held_back_is_read_delivered_and_deleted_by_whom_it_was_for()
     {
         var contract = CowlookJsonContext.Default;

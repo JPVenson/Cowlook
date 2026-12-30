@@ -59,6 +59,30 @@ internal sealed class BrokerClient : IBroker, IDisposable
         return response is not null;
     }
 
+    public async Task<IReadOnlyList<TemporaryAddress>> ListTemporaryAddressesAsync(string grantId, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Get, TemporaryAddressesOf(grantId), cancellationToken);
+        return response is null ? [] : await ReadAsync(response, BrokerJson.Default.IReadOnlyListTemporaryAddress, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<TemporaryAddress>?> AddTemporaryAddressAsync(string grantId, TemporaryAddressTerm term, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Post, TemporaryAddressesOf(grantId), cancellationToken, JsonContent.Create(term, BrokerJson.Default.TemporaryAddressTerm));
+        return response is null ? null : await ReadAsync(response, BrokerJson.Default.IReadOnlyListTemporaryAddress, cancellationToken);
+    }
+
+    public async Task<bool> ChangeTemporaryAddressAsync(string grantId, string address, TemporaryAddressTerm term, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Put, $"{TemporaryAddressesOf(grantId)}/{Uri.EscapeDataString(address)}", cancellationToken, JsonContent.Create(term, BrokerJson.Default.TemporaryAddressTerm));
+        return response is not null;
+    }
+
+    public async Task<bool> DeleteTemporaryAddressAsync(string grantId, string address, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Delete, $"{TemporaryAddressesOf(grantId)}/{Uri.EscapeDataString(address)}", cancellationToken);
+        return response is not null;
+    }
+
     public async Task ReleaseAsync(string grantId, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(HttpMethod.Post, $"v1/grants/{Uri.EscapeDataString(grantId)}/release", null, cancellationToken);
@@ -73,14 +97,16 @@ internal sealed class BrokerClient : IBroker, IDisposable
         return await ReadAsync(response, type, cancellationToken);
     }
 
+    private static string TemporaryAddressesOf(string grantId) => $"v1/grants/{Uri.EscapeDataString(grantId)}/temporary-addresses";
+
     private static string QuarantineOf(string grantId) => $"v1/grants/{Uri.EscapeDataString(grantId)}/quarantine";
 
     /// <returns>Null if there is no such thing.</returns>
-    private async Task<HttpResponseMessage?> TrySendAsync(HttpMethod method, string route, CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage?> TrySendAsync(HttpMethod method, string route, CancellationToken cancellationToken, HttpContent? body = null)
     {
         try
         {
-            return await SendAsync(method, route, null, cancellationToken);
+            return await SendAsync(method, route, body, cancellationToken);
         }
         catch (BrokerUnavailableException exception) when (exception.IsMissing)
         {

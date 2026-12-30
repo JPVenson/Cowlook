@@ -194,6 +194,8 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 183 | WP-220 | Do flagged and pinned messages stay when old ones are cleared away? | Yes, except in the trash and the junk folder | Everything goes that is old enough |
 | 184 | WP-412 | What is a favourite person: a contact or an address? | An address with a name, kept with the settings of the person. So it works for the same person in several address books, also in those that can only be read, and nobody else who uses the address book sees it | A mark in the card, which everybody sees who shares the book |
 | 185 | WP-412 | When are two contacts probably the same person? | They have an address or the whole name in common. A person looks at each group and says so before anything is merged | Also the same phone number, which offices and families share |
+| 186 | WP-212 | mailcow's temporary addresses: a link, as before, or a page of cowlook's own? | A page, through the broker and only for the mailbox of a grant, if the operator switches it on. mailcow lets an administrator's key do that for everybody and does not say whom it is forbidden | Only the link |
+| 187 | WP-208 | What does an @ in a message do? | It suggests people, writes the name with a link to the address and adds the person to To. Programs of others see an ordinary link | A mark of Outlook's own, which only Exchange understands |
 
 ## Where the build contradicts the decision log
 

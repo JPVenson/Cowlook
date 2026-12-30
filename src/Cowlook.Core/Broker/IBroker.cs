@@ -39,6 +39,23 @@ public interface IBroker
     /// <inheritdoc cref="ReleaseQuarantinedAsync"/>
     Task<bool> DeleteQuarantinedAsync(string grantId, int id, CancellationToken cancellationToken);
 
+    /// <summary>The temporary addresses of the mailbox behind a grant. Empty if the grant is over or the operator offers none.</summary>
+    /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
+    Task<IReadOnlyList<TemporaryAddress>> ListTemporaryAddressesAsync(string grantId, CancellationToken cancellationToken);
+
+    /// <summary>Has mailcow make up another address.</summary>
+    /// <returns>All of them, or null if the mailbox has too many already or none are offered.</returns>
+    /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
+    Task<IReadOnlyList<TemporaryAddress>?> AddTemporaryAddressAsync(string grantId, TemporaryAddressTerm term, CancellationToken cancellationToken);
+
+    /// <summary>Gives an address another end, counted from now.</summary>
+    /// <returns>False if the mailbox has no such address.</returns>
+    /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
+    Task<bool> ChangeTemporaryAddressAsync(string grantId, string address, TemporaryAddressTerm term, CancellationToken cancellationToken);
+
+    /// <inheritdoc cref="ChangeTemporaryAddressAsync"/>
+    Task<bool> DeleteTemporaryAddressAsync(string grantId, string address, CancellationToken cancellationToken);
+
     /// <summary>Gives a grant up. mailcow forgets the app password.</summary>
     /// <exception cref="BrokerUnavailableException">The broker cannot be asked.</exception>
     Task ReleaseAsync(string grantId, CancellationToken cancellationToken);

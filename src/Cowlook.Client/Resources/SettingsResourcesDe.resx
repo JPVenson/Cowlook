@@ -295,4 +295,25 @@
   <data name="SettingsReadingOrder.newest" xml:space="preserve"><value>Neueste Nachricht oben</value></data>
   <data name="SettingsReadingOrder.oldest" xml:space="preserve"><value>Älteste Nachricht oben</value></data>
   <data name="CleanUps.signOut" xml:space="preserve"><value>Papierkorb leeren, wenn ich mich abmelde</value></data>
+  <data name="TemporaryAddresses" xml:space="preserve"><value>Temporäre Adressen</value></data>
+  <data name="TemporaryAddresses.lede" xml:space="preserve"><value>Für Läden und Foren, die Ihre richtige Adresse nicht bekommen sollen. mailcow denkt sich eine aus, und Post dorthin kommt in Ihr Postfach, bis sie abläuft.</value></data>
+  <data name="TemporaryAddresses.none" xml:space="preserve"><value>Sie haben keine temporäre Adresse.</value></data>
+  <data name="TemporaryAddresses.until" xml:space="preserve"><value>bis {0}</value></data>
+  <data name="TemporaryAddresses.forever" xml:space="preserve"><value>läuft nicht von selbst ab</value></data>
+  <data name="TemporaryAddresses.copied" xml:space="preserve"><value>Kopiert</value></data>
+  <data name="TemporaryAddresses.extend" xml:space="preserve"><value>Neues Ende</value></data>
+  <data name="TemporaryAddresses.new" xml:space="preserve"><value>Neue Adresse</value></data>
+  <data name="TemporaryAddresses.purpose" xml:space="preserve"><value>Wofür</value></data>
+  <data name="TemporaryAddresses.term" xml:space="preserve"><value>Wie lange</value></data>
+  <data name="TemporaryAddresses.day" xml:space="preserve"><value>Einen Tag</value></data>
+  <data name="TemporaryAddresses.week" xml:space="preserve"><value>Eine Woche</value></data>
+  <data name="TemporaryAddresses.month" xml:space="preserve"><value>30 Tage</value></data>
+  <data name="TemporaryAddresses.year" xml:space="preserve"><value>Ein Jahr</value></data>
+  <data name="TemporaryAddresses.always" xml:space="preserve"><value>Bis ich sie lösche</value></data>
+  <data name="TemporaryAddresses.create" xml:space="preserve"><value>Anlegen</value></data>
+  <data name="TemporaryAddresses.tooMany" xml:space="preserve"><value>Sie haben 100 temporäre Adressen. Löschen Sie erst einige.</value></data>
+  <data name="TemporaryAddresses.failed" xml:space="preserve"><value>mailcow hat nicht geantwortet. Versuchen Sie es später noch einmal.</value></data>
+  <data name="TemporaryAddresses.hint" xml:space="preserve"><value>Nach dem Ende lehnt der Mailserver ab, was an die Adresse geht. Die Administration kann sehen, wem sie gehört hat.</value></data>
+  <data name="TemporaryAddresses.question" xml:space="preserve"><value>{0} löschen?</value></data>
+  <data name="TemporaryAddresses.questionHint" xml:space="preserve"><value>Post an diese Adresse kommt dann nicht mehr an, und dieselbe Adresse bekommen Sie nicht wieder.</value></data>
 </root>

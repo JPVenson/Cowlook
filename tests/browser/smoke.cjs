@@ -440,6 +440,27 @@ async function checkRules(page, screenshot) {
     await call(page, "PUT", `${settings}forwarding`, {enabled: false, addresses: [], keepCopy: true}, change);
 }
 
+// An address for a shop: made up, given another end, and deleted.
+async function checkTemporaryAddresses(page, screenshot) {
+    await openSettings(page, "account", "temporaryAddresses");
+    await page.locator('[data-cl-field="purpose"]').waitFor();
+    for (const left of await page.locator("[data-cl-temporary]").all()) assert.fail(`left over: ${await left.innerText()}`);
+    await page.locator('[data-cl-note="empty"]').waitFor();
+    await page.locator('[data-cl-field="purpose"]').fill("Shop with the green door");
+    await page.locator('[data-cl-field="term"]').selectOption("7");
+    await command(page, "settings.temporary.add").click();
+    const entry = page.locator("[data-cl-temporary]", {hasText: "Shop with the green door"});
+    await entry.locator("em", {hasText: /^until /}).waitFor();
+    await screenshot("temporary-addresses");
+    await entry.locator('[data-cl-command="settings.temporary.extend"]').click();
+    await command(page, "settings.temporary.extend.0").click();
+    await entry.locator("em", {hasText: "does not end by itself"}).waitFor();
+    await entry.locator('[data-cl-command="settings.temporary.delete"]').click();
+    await command(page, "dialog.confirm").click();
+    await entry.waitFor({state: "detached"});
+    await command(page, "settings.close").click();
+}
+
 // Mail that arrives above what somebody is reading does not move it, and a button leads there.
 async function checkQuarantine(page, screenshot) {
     await page.locator('.cl-folder [data-cl-role="junk"]').first().click();
@@ -2852,7 +2873,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
+            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), "temporary addresses": () => checkTemporaryAddresses(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             "calendar hours": () => checkCalendarHours(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),

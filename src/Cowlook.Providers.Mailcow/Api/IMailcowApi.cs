@@ -1,3 +1,5 @@
+using Cowlook.Core.Broker;
+
 namespace Cowlook.Providers.Mailcow.Api;
 
 /// <summary>
@@ -39,6 +41,18 @@ internal interface IMailcowApi
 
     /// <inheritdoc cref="ReadQuarantinedAsync"/>
     Task DeleteQuarantinedAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>The temporary addresses of a mailbox that have not ended.</summary>
+    Task<IReadOnlyList<TemporaryAddress>> ListTemporaryAddressesAsync(string mailbox, CancellationToken cancellationToken);
+
+    /// <summary>mailcow chooses the address, in the domain of the mailbox, and does not say which.</summary>
+    Task AddTemporaryAddressAsync(string mailbox, TemporaryAddressTerm term, CancellationToken cancellationToken);
+
+    /// <summary>mailcow does not check to whom the address belongs. Only change what was just listed for the mailbox.</summary>
+    Task ChangeTemporaryAddressAsync(string address, TemporaryAddressTerm term, CancellationToken cancellationToken);
+
+    /// <inheritdoc cref="ChangeTemporaryAddressAsync"/>
+    Task DeleteTemporaryAddressAsync(string address, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<MailcowAlias>> ListAliasesAsync(string domain, CancellationToken cancellationToken);
 

@@ -489,6 +489,18 @@ mailcow keeps mail its spam filter has rejected, and copies of what it put into 
 
 Tried with the test mailcow: list, preview, release and deletion, and a message of somebody else.
 
+### 5.6 Temporary addresses (**today**)
+
+mailcow can make up addresses such as `kebobu.namik@example.org` that end after some time (its "temporary e-mail aliases", which SOGo has not). cowlook has a page for them (`../specs/ui-04-settings-rules-and-view.md`, 12.6a), if the operator switches it on (`TemporaryAddresses:Enabled`, `12`).
+
+1. The calls are `get/time_limited_aliases/{mailbox}`, `add`, `edit` and `delete/time_limited_alias`. With an administrator's key mailcow does them for every mailbox, so the broker does them for the mailbox of a grant only, and looks for an address in the list of that mailbox before it changes or deletes it.
+2. It is off by default for the same reason as the quarantine: the permission `spam_alias` of a mailbox is not told to other programs.
+3. mailcow chooses the address and does not say which it was. cowlook takes the domain of the mailbox, and shows the list afterwards. mailcow has no limit; the broker stops at 100 for a mailbox.
+4. An end is counted in hours from now on, ten years at most, or there is none.
+5. The audit log keeps `temporary-address.added` and `temporary-address.deleted` with the address, because mailcow forgets whose one was.
+
+Tried with the test mailcow: made, given another end, deleted, and out of reach for somebody else.
+
 ## 6. SOGo parity statement
 
 This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 and 2.6) and the tier corrections of D-77.

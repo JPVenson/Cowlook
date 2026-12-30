@@ -28,7 +28,7 @@ public sealed class SetupTests : IDisposable
     public async Task What_it_writes_is_a_complete_installation_for_both_processes()
     {
         // The answers come with what people make of them: a word that is no host name, empty lines, a name with signs of JSON.
-        var (code, output) = await RunAsync("Mail", "mail.example.net", "", "Say \"hi\" \\ & more", "", "", "", "", "", "3f9a1c", " secret ", "key");
+        var (code, output) = await RunAsync("Mail", "mail.example.net", "", "Say \"hi\" \\ & more", "", "", "", "", "", "", "3f9a1c", " secret ", "key");
         Assert.True(code == 0, output);
         Assert.Contains("\"Mail\" does not fit here.", output, StringComparison.Ordinal);
         Assert.Contains("Redirect URI: https://webmail.example.net/auth/oauth/mailcow/callback", output, StringComparison.Ordinal);
@@ -51,8 +51,8 @@ public sealed class SetupTests : IDisposable
             var builder = WebApplication.CreateEmptyBuilder(new() { EnvironmentName = Environments.Production });
             using var report = new StringWriter();
             Assert.True(StartupConfiguration.TryLoad(builder.Configuration, builder.Environment, new(true, $"{view.FullName}/config/cowlook.json", view.FullName, process, false, false), report, out var options), $"{report}");
-            Assert.Equal(("Say \"hi\" \\ & more", "3f9a1c", true, IPNetwork.Parse("172.30.0.1/32")),
-                (options.BackEnd!.DisplayName, options.BackEnd.Mailcow.ClientId, options.BackEnd.Mailcow.ShowsQuarantine, options.Hosting.TrustedProxies[0]));
+            Assert.Equal(("Say \"hi\" \\ & more", "3f9a1c", true, true, IPNetwork.Parse("172.30.0.1/32")),
+                (options.BackEnd!.DisplayName, options.BackEnd.Mailcow.ClientId, options.BackEnd.Mailcow.ShowsQuarantine, options.BackEnd.Mailcow.OffersTemporaryAddresses, options.Hosting.TrustedProxies[0]));
             view.Delete(recursive: true);
         }
 
@@ -165,7 +165,7 @@ public sealed class SetupTests : IDisposable
         foreach (var (name, value) in new[]
         {
             ("MAILCOW_HOST", "mail.example.net"), ("COWLOOK_HOST", "webmail.example.net"), ("MAILCOW_NAME", "Example"), ("MAILCOW_ADDRESS", _place.IsHere ? "" : "192.0.2.7"),
-            ("COWLOOK_IMAGE", "registry.example/cowlook:1.0"), ("COWLOOK_CHECK_VERSION", "no"), ("COWLOOK_QUARANTINE", "no")
+            ("COWLOOK_IMAGE", "registry.example/cowlook:1.0"), ("COWLOOK_CHECK_VERSION", "no"), ("COWLOOK_QUARANTINE", "no"), ("COWLOOK_TEMPORARY_ADDRESSES", "no")
         })
         {
             _variables[name] = value;

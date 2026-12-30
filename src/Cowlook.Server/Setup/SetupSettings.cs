@@ -8,7 +8,8 @@ namespace Cowlook.Server.Setup;
 /// <param name="BrokerSubnet">Network from which mailcow's API is called.</param>
 /// <param name="Image">With the tag the operator follows.</param>
 internal sealed record SetupSettings(
-    string Host, string MailcowHost, string MailcowName, string MailcowAddress, string Bind, string Subnet, string BrokerSubnet, string Image, bool LooksForVersions, bool ShowsQuarantine)
+    string Host, string MailcowHost, string MailcowName, string MailcowAddress, string Bind, string Subnet, string BrokerSubnet, string Image, bool LooksForVersions, bool ShowsQuarantine,
+    bool OffersTemporaryAddresses)
 {
     public const string ThisHost = "host-gateway";
 }

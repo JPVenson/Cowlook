@@ -26,6 +26,8 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(NewsletterList))]
 [JsonSerializable(typeof(CleanUpList))]
 [JsonSerializable(typeof(CleanUpRequest))]
+[JsonSerializable(typeof(TemporaryAddressList))]
+[JsonSerializable(typeof(TemporaryAddressRequest))]
 [JsonSerializable(typeof(QuarantineList))]
 [JsonSerializable(typeof(QuarantinePreview))]
 [JsonSerializable(typeof(AccountAuthorizeRequest))]

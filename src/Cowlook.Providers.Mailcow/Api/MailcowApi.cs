@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Cowlook.Core.Broker;
 using Cowlook.Core.Configuration;
 
 namespace Cowlook.Providers.Mailcow.Api;
@@ -14,6 +15,7 @@ namespace Cowlook.Providers.Mailcow.Api;
 /// </remarks>
 internal sealed class MailcowApi(HttpClient http, BackEndOptions backEnd) : IMailcowApi
 {
+    private const int HoursPerDay = 24;
     private readonly SecretFileReader _key = new(backEnd.Mailcow.ApiKeyFile);
     private int _refusedVersion;
 
@@ -105,6 +107,25 @@ internal sealed class MailcowApi(HttpClient http, BackEndOptions backEnd) : IMai
 
     public Task DeleteQuarantinedAsync(int id, CancellationToken cancellationToken) =>
         PostAsync("delete/qitem", new JsonArray(id.ToString(CultureInfo.InvariantCulture)), cancellationToken);
+
+    public async Task<IReadOnlyList<TemporaryAddress>> ListTemporaryAddressesAsync(string mailbox, CancellationToken cancellationToken) =>
+        [.. Items(await GetAsync($"get/time_limited_aliases/{Uri.EscapeDataString(mailbox)}", cancellationToken)).OfType<JsonObject>()
+            .Where(entry => Text(entry, "address") is not null && mailbox.Equals(Text(entry, "goto"), StringComparison.OrdinalIgnoreCase))
+            .Select(entry => new TemporaryAddress(Text(entry, "address")!, Text(entry, "description"),
+                DateTimeOffset.TryParse(Text(entry, "created"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var created) ? created : DateTimeOffset.UnixEpoch,
+                Number(entry, "permanent") == 1 ? null : DateTimeOffset.FromUnixTimeSeconds(Number(entry, "validity") ?? 0)))];
+
+    public Task AddTemporaryAddressAsync(string mailbox, TemporaryAddressTerm term, CancellationToken cancellationToken) => PostAsync("add/time_limited_alias", new JsonObject
+    {
+        ["username"] = mailbox, ["domain"] = mailbox[(mailbox.LastIndexOf('@') + 1)..], ["description"] = term.Description ?? "", ["validity"] = (term.Days ?? 1) * HoursPerDay, ["permanent"] = term.Days is null ? 1 : 0
+    }, cancellationToken);
+
+    public Task ChangeTemporaryAddressAsync(string address, TemporaryAddressTerm term, CancellationToken cancellationToken) => PostAsync("edit/time_limited_alias", new JsonObject
+    {
+        ["items"] = new JsonArray(address), ["attr"] = term.Days is { } days ? new JsonObject { ["validity"] = days * HoursPerDay } : new JsonObject { ["permanent"] = 1 }
+    }, cancellationToken);
+
+    public Task DeleteTemporaryAddressAsync(string address, CancellationToken cancellationToken) => PostAsync("delete/time_limited_alias", new JsonArray(address), cancellationToken);
 
     public async Task<IReadOnlyList<MailcowAlias>> ListAliasesAsync(string domain, CancellationToken cancellationToken) =>
         [.. Items(await GetAsync($"get/alias/all/{Uri.EscapeDataString(domain)}", cancellationToken)).OfType<JsonObject>()

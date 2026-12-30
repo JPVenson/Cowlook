@@ -1,3 +1,4 @@
+using Cowlook.Core.Broker;
 using Cowlook.Providers.Mailcow.Api;
 
 namespace Cowlook.Tests;
@@ -81,6 +82,14 @@ internal sealed class FakeMailcowApi : IMailcowApi
     }
 
     public Task DeleteQuarantinedAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<TemporaryAddress>> ListTemporaryAddressesAsync(string mailbox, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task AddTemporaryAddressAsync(string mailbox, TemporaryAddressTerm term, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task ChangeTemporaryAddressAsync(string address, TemporaryAddressTerm term, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task DeleteTemporaryAddressAsync(string address, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     private Task<T> Answer<T>(string call, Func<T> work)
     {

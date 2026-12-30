@@ -10,7 +10,7 @@ finding in one run, with file and line or the name of the environment variable.
 | Keys | Today |
 |---|---|
 | `Hosting:*`, `Session:*`, `Broker:*`, `Storage:Database:*`, `DataProtection:*`, `Ui:*`, `Security:*` (Development), `Logging:LogLevel:*` | have an effect |
-| `BackEnds:*`: `Type`, `Hostname`, `WebUrl`, `AllowedUsers`, `Tls:TrustAnchorFile`, `OAuth2:*`, `MailcowApi:*`, `Credentials:*`, `Imap:Host`, `Imap:Port`, `Smtp:*`, `Sieve:*`, `Dav:BaseUrl`, `Dav:MaxConcurrentRequests`, `Identities:*`, `Rules:AllowedRedirectDomains`, `Quarantine:Enabled` | have an effect |
+| `BackEnds:*`: `Type`, `Hostname`, `WebUrl`, `AllowedUsers`, `Tls:TrustAnchorFile`, `OAuth2:*`, `MailcowApi:*`, `Credentials:*`, `Imap:Host`, `Imap:Port`, `Smtp:*`, `Sieve:*`, `Dav:BaseUrl`, `Dav:MaxConcurrentRequests`, `Identities:*`, `Rules:AllowedRedirectDomains`, `Quarantine:Enabled`, `TemporaryAddresses:Enabled` | have an effect |
 | `Storage:Blobs:QuotaTotal`, `Storage:MinFreeSpace`, `Retention:BodyIdleExpiry`, `Retention:AccountPurgeAfter`, `Retention:AuditLogAge`, `Rendering:TextOnly`, `RemoteContent:Enabled`, `Outbound:AdditionalDeniedNetworks` | have an effect |
 | `Updates:*` | have an effect, as soon as an image is published (4.15) |
 | `Notifications:Push`, `Publishing:Calendars`, `Publishing:Keys` | have an effect (4.15) |
@@ -239,6 +239,7 @@ The certificate must match `Hostname` (D-64); there is no switch for that. A sel
 | `MailcowApi:KeyFile` | secret | `/opt/cowlook/secrets/mailcow-api.key` | Broker only. A dedicated **read-write** key; mailcow has no narrower kind (D-10). Its allow-list must contain the broker's address as mailcow sees it (02, 3.3). Never use mailcow's option to skip the address check. |
 | `Credentials:AppPassword:InstanceLabel` | text | host of `PublicUrl` | Letters, digits, dot, hyphen. Part of the name of every app password cowlook creates, visible to the user in mailcow; cowlook deletes only entries with its own label. Two installations on one mailcow need different labels. Before changing it run `app-password sweep --all`. |
 | `Quarantine:Enabled` | boolean | `false` | **Today.** People see in cowlook what the spam filter has held back for them, and can have it delivered or delete it (02, 5.5). cowlook cannot see whom you have forbidden the quarantine in mailcow, so this is for everybody. Server and broker both read it, and the broker decides. |
+| `TemporaryAddresses:Enabled` | boolean | `false` | **Today.** People can have mailcow make up addresses that end after some time (02, 5.6). Like the quarantine it is for everybody, whatever you have forbidden single people in mailcow, and server and broker both read it. |
 
 - Later: `Credentials:WorkWhileSignedOut` (`false`; the operator's permission for scheduled sending and stored passwords, D-48, D-60); `MailcowDatabase:*` (reading sender permissions from mailcow's database) is not planned any more outside Appendix A.
 
