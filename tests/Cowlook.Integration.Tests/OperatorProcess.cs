@@ -35,6 +35,7 @@ internal sealed class OperatorProcess : IDisposable
         if (environment == "Development")
         {
             _environment["Cowlook__BackEnds__mailcow__Type"] = "imap";
+            _environment["Cowlook__BackEnds__mailcow__Dav__BaseUrl"] = server.Calendars.BaseUrl.AbsoluteUri;
             _environment["Cowlook__Hosting__PublicUrl"] = $"http://localhost:{Port}/";
             _environment["Cowlook__Security__AllowInsecureCookies"] = "true";
 
@@ -42,6 +43,7 @@ internal sealed class OperatorProcess : IDisposable
             _environment["Cowlook__BackEnds__neighbour__Imap__Port"] = $"{server.PartnerMail.Endpoint.Port}";
             _environment["Cowlook__BackEnds__neighbour__Smtp__Port"] = $"{server.PartnerSubmission.Port}";
             _environment["Cowlook__BackEnds__neighbour__Sieve__Port"] = $"{server.Mail.Sieve.Port}";
+            _environment["Cowlook__BackEnds__neighbour__Dav__BaseUrl"] = server.PartnerCalendars.BaseUrl.AbsoluteUri;
         }
         else
         {

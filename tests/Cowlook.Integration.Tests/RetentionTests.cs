@@ -309,8 +309,9 @@ public sealed class RetentionTests(CowlookServer server) : IAsyncLifetime
             new(user.Address, DisplayName: null, "test", $"development-{user.Address}", MailServer.Password), new("test", IsSharedComputer: false), _token)).Secret)
     };
 
+    /// <summary>Without drafts, because the server puts them into the mailbox at a time of its own.</summary>
     private Task<int> CountMessagesAsync(TestUser user) =>
-        _host.Services.InScopeAsync(user.Scope, services => services.GetRequiredService<CowlookDbContext>().Messages.CountAsync(_token));
+        _host.Services.InScopeAsync(user.Scope, services => services.GetRequiredService<CowlookDbContext>().Messages.CountAsync(message => !message.IsDraft, _token));
 
     private Task<string> TokensAsync(TestUser user) => _host.Services.InScopeAsync(user.Scope, async services =>
         string.Join(' ', (await services.GetRequiredService<IStateService>().GetAsync(user.Scope, _token)).Accounts[user.Account.AccountId.Value].Values));

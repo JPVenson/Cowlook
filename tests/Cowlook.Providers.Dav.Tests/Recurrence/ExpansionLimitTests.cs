@@ -103,16 +103,22 @@ public sealed class ExpansionLimitTests
     {
         string[] rules = ["FREQ=WEEKLY;BYDAY=MO,WE", "FREQ=DAILY;COUNT=2500", "FREQ=MONTHLY;BYDAY=TU;BYSETPOS=2", "FREQ=YEARLY;BYMONTH=5;BYMONTHDAY=1"];
         var window = new Interval(Instant.FromUtc(2026, 1, 1, 0, 0), Instant.FromUtc(2029, 1, 1, 0, 0));
-        var watch = Stopwatch.StartNew();
-        for (var index = 0; index < 1_000; index++)
+        var fastest = TimeSpan.MaxValue;
+        for (var round = 0; round < 10; round++)
         {
-            Assert.NotEmpty(Samples.Expander.Expand(new(Samples.In("Europe/Berlin", "2020-01-06T09:00"), [rules[index % 4]], []),
-                window, ExpansionLimits.Default).Starts);
+            var watch = Stopwatch.StartNew();
+            for (var index = 0; index < 100; index++)
+            {
+                Assert.NotEmpty(Samples.Expander.Expand(new(Samples.In("Europe/Berlin", "2020-01-06T09:00"), [rules[index % 4]], []),
+                    window, ExpansionLimits.Default).Starts);
+            }
+
+            fastest = watch.Elapsed < fastest ? watch.Elapsed : fastest;
         }
 
-        // G9 allows 30 seconds for 10,000 series. A tenth of them has a tenth of the time, and some reserve for a busy machine.
-        Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(6));
-        TestContext.Current.TestOutputHelper?.WriteLine($"1,000 series: {watch.Elapsed.TotalMilliseconds:0} ms");
+        // G9 allows 30 seconds for 10,000 series. Other work on the machine only makes a round longer, so the fastest one counts, with some reserve.
+        TestContext.Current.TestOutputHelper?.WriteLine($"100 series: {fastest.TotalMilliseconds:0} ms");
+        Assert.InRange(fastest, TimeSpan.Zero, TimeSpan.FromMilliseconds(600));
     }
 
     private static ExpansionResult Expand(string rule, Interval window) =>
