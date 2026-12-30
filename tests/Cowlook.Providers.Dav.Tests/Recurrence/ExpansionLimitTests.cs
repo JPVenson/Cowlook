@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Cowlook.Core.Calendar;
 using Cowlook.Providers.Dav.Recurrence;
 using NodaTime;
@@ -106,20 +107,39 @@ public sealed class ExpansionLimitTests
         var fastest = TimeSpan.MaxValue;
         for (var round = 0; round < 50; round++)
         {
-            var watch = Stopwatch.StartNew();
+            var begin = ReadThreadTime();
             for (var index = 0; index < 20; index++)
             {
                 Assert.NotEmpty(Samples.Expander.Expand(new(Samples.In("Europe/Berlin", "2020-01-06T09:00"), [rules[index % 4]], []),
                     window, ExpansionLimits.Default).Starts);
             }
 
-            fastest = watch.Elapsed < fastest ? watch.Elapsed : fastest;
+            var took = ReadThreadTime() - begin;
+            fastest = took < fastest ? took : fastest;
         }
 
-        // G9 allows 30 seconds for 10,000 series, which are 60 ms for a round. Other work on the machine only makes a round longer, so the fastest
-        // one counts. Rounds are short, or none of them would be left alone on a busy machine.
+        // G9 allows 30 seconds for 10,000 series, which are 60 ms for a round. What counts is the time this thread has worked and not the clock,
+        // which goes on while other tests have the processor, and the fastest round, because the first ones are compiled.
         TestContext.Current.TestOutputHelper?.WriteLine($"20 series: {fastest.TotalMilliseconds:0.0} ms");
         Assert.InRange(fastest, TimeSpan.Zero, TimeSpan.FromMilliseconds(120));
+    }
+
+    /// <summary>How long this thread has had a processor. .NET knows that only for the whole process.</summary>
+    private static TimeSpan ReadThreadTime()
+    {
+        const int threadTime = 3;
+        Assert.Equal(0, ClockGetTime(threadTime, out var time));
+        return TimeSpan.FromSeconds(time.Seconds) + TimeSpan.FromMicroseconds(time.Nanoseconds / 1000.0);
+    }
+
+    [DllImport("libc", EntryPoint = "clock_gettime", ExactSpelling = true), DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    private static extern int ClockGetTime(int clock, out ThreadTime time);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly struct ThreadTime
+    {
+        public readonly nint Seconds;
+        public readonly nint Nanoseconds;
     }
 
     private static ExpansionResult Expand(string rule, Interval window) =>
