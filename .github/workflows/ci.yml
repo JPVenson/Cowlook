@@ -30,7 +30,15 @@ jobs:
         with:
           global-json-file: global.json
       - name: Restore locked packages, build and test
-        run: scripts/test.sh
+        run: |
+          set -o pipefail
+          scripts/test.sh | tee "$RUNNER_TEMP/test.log"
+      # The log is for those who have signed in. The page of the run says it to everybody.
+      - name: Name the tests that failed
+        if: failure()
+        run: |
+          sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/test.log" |
+            awk '/^failed / { name = $2; getline; sub(/^ +/, ""); print "::error title=" name "::" $0 }' | head -10
       - name: Audit direct and transitive NuGet packages at every severity
         run: |
           report="$RUNNER_TEMP/nuget-audit.json"

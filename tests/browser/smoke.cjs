@@ -603,6 +603,14 @@ async function checkActions(page, screenshot) {
     const line = row(page, "Lunch on Friday?"), bar = page.locator(".cl-command-bar");
     const names = selector => page.locator(selector).evaluateAll(buttons => buttons.map(button => button.dataset.clCommand));
     const choose = async (place, name) => page.locator(`[data-cl-place="${place}"] input[value="${name}"]`).click();
+
+    // A menu that follows another one comes by itself, while nothing else happens in the mailbox.
+    await page.waitForTimeout(3000);
+    await line.click({button: "right"});
+    await page.locator('.cl-context-menu [data-cl-command="mail.categorize"]').click();
+    await page.locator('.cl-context-menu [data-cl-command="mail.categorize.one"]').first().waitFor({timeout: 3000});
+    await page.keyboard.press("Escape");
+    await page.locator(".cl-context-menu").waitFor({state: "detached"});
     await line.hover();
     await eventually(async () => assert.deepEqual(await line.locator(".cl-row-actions button").evaluateAll(buttons => buttons.map(button => button.dataset.clCommand)), ["mail.row.read", "mail.row.flag", "mail.row.archive", "mail.row.trash"]));
     await openSettings(page, "mail", "actions");
@@ -3225,6 +3233,8 @@ async function run(engine) {
     } catch (error) {
         await screenshot("failed").catch(() => {});
         console.error(engine, "failed at", step, errors.slice(0, 10));
+        // GitHub shows this on the page of the run, where nobody has to sign in.
+        if (process.env.GITHUB_ACTIONS) console.log(`::error title=${engine} failed at ${step}::${`${error.stack || error}\n${errors.join("\n")}`.slice(0, 1500).replaceAll("%", "%25").replaceAll("\r", "").replaceAll("\n", "%0A")}`);
         throw error;
     } finally {
         await browser.close();
