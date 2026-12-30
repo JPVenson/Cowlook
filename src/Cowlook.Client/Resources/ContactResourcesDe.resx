@@ -146,4 +146,5 @@
   <data name="Duplicates.merge" xml:space="preserve"><value>Zusammenführen</value></data>
   <data name="Duplicates.different" xml:space="preserve"><value>Nicht dieselbe Person</value></data>
   <data name="Duplicates.failed" xml:space="preserve"><value>Das hat nicht geklappt. Versuchen Sie es später noch einmal.</value></data>
+  <data name="AttachedContacts.more" xml:space="preserve"><value>Die ersten {0} von {1}</value></data>
 </root>

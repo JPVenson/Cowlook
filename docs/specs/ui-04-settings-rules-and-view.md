@@ -339,6 +339,10 @@ Until a key marked "after R1" exists, the module behaves as its default says. Th
 | `mail.compose.replyAllDefault`, `mail.compose.openIn` | bool; enum `inline`, `window` | `true`, `inline` | Compose | after R1 |
 | `mail.compose.defaultAccountId` | string, or null for the primary account | null | Your account | R2 |
 | `mail.reading.receipts` (planned as `mail.handling.readReceiptResponse`) | enum: `ask`, `always`, `never` | `ask` | Reading | **today** built |
+| `mail.reading.order` | enum: `newestFirst`, `oldestFirst` | `newestFirst` | Reading | **today** built |
+| `mail.reading.emptiesTrash` | bool | `false` | Clean-up | **today** built: signing out empties the trash of every own mailbox and waits 20 seconds at most |
+| `mail.compose.font` | enum: empty, `sans`, `serif`, `mono` | empty: what the recipient's program uses | Compose | **today** built |
+| `mail.compose.fontSize` | int: 0, 9, 10, 11, 12, 14, 16, 18 (points) | 0: as above | Compose | **today** built |
 
 On mailcow the From row is always visible. With `showFrom` off it is hidden and appears by itself where ui-03, section 5, says so.
 

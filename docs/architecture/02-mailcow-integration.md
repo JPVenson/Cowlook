@@ -516,11 +516,11 @@ This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 a
 | S/MIME: checking signatures, decrypting, keeping certificates | **today** built (WP-221), with OpenPGP, which SOGo 5 has not | `ui-02` 9.11. SOGo stores the private key in the clear; here a passphrase protects it. A certificate in SOGo has to be added here once more |
 | S/MIME: signing and encrypting while writing | **today** built (WP-221), with OpenPGP, a hidden subject and separate copies for Bcc | `ui-03` 10.5 |
 | Outlook attachment container (`winmail.dat`) | **today** built | `ui-02` 9.7 |
-| Contact card viewer | later | A card can be added to the contacts |
+| Contact card viewer | **today** built | `ui-02` 9.7. A card can be added to the contacts |
 | Work in folders and mailboxes shared by others | R1.0 | |
 | Grant folder rights to others | **today** built (WP-506) | `ui-02` 7.8 |
 | External IMAP accounts added by the user | dropped in this form | R2 brings several accounts, with servers declared by the operator |
-| "Delete mail older than …" | dropped | "Sweep" does it for one sender, and a folder can be emptied; SOGo until mailcow offers retention |
+| "Delete mail older than …" | **today** built, once a day | `ui-02` 8.15, and the trash can be emptied at every sign-out |
 | Remote images blocked, allowed per sender | R1.0 | Fetched through the server |
 | **Sending and preferences** | | |
 | Several identities, reply address, signature, default identity | R1.0 | |

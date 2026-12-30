@@ -23,6 +23,13 @@
         @ChildContent
     </div>
     <iframe class="cl-editor-frame" title="@Label" @ref="frame"></iframe>
+    @if (people is { Found.Count: > 0 } found)
+    {
+        <div class="cl-mention" style="@MentionStyle">
+            <PeopleOptions Name="mention" Suggestions="found" Taken="MentionAsync" />
+            <span class="cl-sr-only" role="status">@(found.Chosen is { } choice ? choice.Group?.Name ?? choice.People[0].Name ?? choice.People[0].Address : "")</span>
+        </div>
+    }
 </div>
 @if (link is not null)
 {

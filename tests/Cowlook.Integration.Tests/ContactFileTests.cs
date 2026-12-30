@@ -11,6 +11,26 @@ public sealed class ContactFileTests(CowlookServer server)
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task The_contacts_of_an_attached_file_can_be_looked_at_first()
+    {
+        var builder = new MimeKit.BodyBuilder { TextBody = "My card" };
+        builder.Attachments.Add("ann.vcf", Encoding.UTF8.GetBytes("BEGIN:VCARD\r\nVERSION:3.0\r\nUID:ann\r\nFN:Ann Pier\r\nN:Pier;Ann;;;\r\nORG:Harbour Ltd\r\nEMAIL:ann@example.org\r\nTEL:+49 40 1\r\nBDAY:1990-05-17\r\nEND:VCARD\r\n"), new("text", "vcard"));
+        builder.Attachments.Add("notes.txt", "Nobody here"u8.ToArray(), new("text", "plain"));
+        var letter = MailServer.Letter("Card");
+        letter.Body = builder.ToMessageBody();
+        var user = await TestUser.SignInAsync(server, letter);
+        using var browser = user.OpenBrowser(server);
+        var message = await ComposeCalls.FindFirstAsync(browser, "inbox");
+        var files = (await ComposeCalls.GetAsync(browser, $"messages/{message.Id}/body", Contract.MessageBody)).Attachments;
+        var people = await ComposeCalls.GetAsync(browser, $"messages/{message.Id}/parts/{files[0].PartId}/attached-contacts", Contract.AttachedContacts);
+        var ann = Assert.Single(people.Items);
+        Assert.Equal(("Ann Pier", "Harbour Ltd", "ann@example.org", "+49 40 1", new ContactBirthday(5, 17, 1990), 1),
+            (ann.Summary.DisplayName, ann.Company, ann.Emails.Single().Address, ann.Phones.Single().Number, ann.Birthday, people.Total));
+        using var refused = await browser.GetAsync($"api/v1/messages/{message.Id}/parts/{files[1].PartId}/attached-contacts", _token);
+        await refused.AssertProblemAsync(422, ProblemCodes.NoContacts);
+    }
+
+    [Fact]
     public async Task The_contacts_of_a_file_are_there_once_with_their_lists_and_can_be_taken_elsewhere()
     {
         using var client = await GroupwareClient.OpenAsync(server);

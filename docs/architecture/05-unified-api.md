@@ -665,6 +665,7 @@ The aggregate (`thread` of a window row) has `messageCount`, `unreadCount`, `sen
 | GET | `blobs/{blobId}` | Download of an upload. | content | R1.0 |
 | GET | `messages/{messageId}/parts/{partId}` | Attachment; `?disposition=inline` for the preview list (10, 6). May fetch from the back end. Supports ranges. | content | R1.0 |
 | GET | `messages/{messageId}/parts/{partId}/text` | **Today** built: the first MiB of a text file as text, with `isTruncated`. Anything that is no text gives `unsupported-media-type`. | read | R1.0 |
+| GET | `messages/{messageId}/parts/{partId}/attached-contacts` | **Today** built: the contacts of an attached file as `items` (50 at most, like `contacts/{contactId}` without ids) and `total`. `no-contacts` for a file without any. | read | R1.0 |
 | GET | `messages/{messageId}/raw` | The message source as `message/rfc822`; `?disposition=inline` shows it as plain text. | content | R1.0 |
 | GET | `messages/{messageId}/attachments/archive` | All attachments as one zip download. | content | R1.0 |
 | GET | `images/parts/{messageId}/{partId}` | Inline image of a message. | content | R1.0 |

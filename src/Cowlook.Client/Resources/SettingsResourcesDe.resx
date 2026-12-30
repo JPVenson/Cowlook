@@ -288,4 +288,11 @@
   <data name="Newsletters.noWay" xml:space="preserve"><value>Die neueste Nachricht sagt nicht, wie man sich abmeldet. Sie können den Absender stattdessen blockieren.</value></data>
   <data name="Newsletters.failed" xml:space="preserve"><value>Der Server des Absenders hat die Anfrage nicht angenommen. Sie können den Absender stattdessen blockieren.</value></data>
   <data name="Newsletters.hint" xml:space="preserve"><value>Wer sich abmeldet, verrät dem Absender, dass die Adresse benutzt wird. Tun Sie das nur bei Absendern, die Sie kennen; alle anderen blockieren Sie besser.</value></data>
+  <data name="SettingsFont" xml:space="preserve"><value>Schrift</value></data>
+  <data name="SettingsFont.lede" xml:space="preserve"><value>Was Sie in neuen Nachrichten und Antworten schreiben, beginnt in dieser Schrift. Die Empfänger sehen sie ebenfalls.</value></data>
+  <data name="SettingsFont.usual" xml:space="preserve"><value>Wie üblich</value></data>
+  <data name="SettingsReadingOrder" xml:space="preserve"><value>Unterhaltungen</value></data>
+  <data name="SettingsReadingOrder.newest" xml:space="preserve"><value>Neueste Nachricht oben</value></data>
+  <data name="SettingsReadingOrder.oldest" xml:space="preserve"><value>Älteste Nachricht oben</value></data>
+  <data name="CleanUps.signOut" xml:space="preserve"><value>Papierkorb leeren, wenn ich mich abmelde</value></data>
 </root>

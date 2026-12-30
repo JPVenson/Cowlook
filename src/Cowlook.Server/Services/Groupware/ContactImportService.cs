@@ -3,14 +3,26 @@ using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Providers;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Mail;
 using NodaTime;
 using Model = Cowlook.Core.Contacts;
 
 namespace Cowlook.Server.Services.Groupware;
 
 internal sealed class ContactImportService(
-    IContactRepository contacts, IGroupwareEngine engine, Model.IContactFileReader reader, Model.IContactCardEditor editor, ContactIndexer indexer, TimeProvider clock) : IContactImportService
+    IContactRepository contacts, IGroupwareEngine engine, Model.IContactFileReader reader, Model.IContactCardEditor editor, ContactIndexer indexer, IMessageContentService messages, TimeProvider clock) : IContactImportService
 {
+    private const int MostShown = 50;
+
+    public async Task<AttachedContacts> PreviewAsync(PrincipalScope scope, Guid messageId, string partId, CancellationToken cancellationToken)
+    {
+        await using var file = (await messages.OpenPartAsync(scope, messageId, partId, cancellationToken)).Content;
+        var items = await ReadAsync(file, Model.ContactCardVersion.V4, cancellationToken);
+        return new([.. items.Where(item => item.List is null).Take(MostShown).Select(item => indexer.Parse(item.Raw)).OfType<Model.Contact>().Select(contact => ContactDescription.Create(
+            new(Guid.Empty, Guid.Empty, Guid.Empty, contact.Kind.ToName(), contact.DisplayName, contact.DisplayName, contact.Emails is [var email, ..] ? email.Address : null, contact.Phones is [var phone, ..] ? phone.Number : null,
+                contact.Organization?.Name, contact.JobTitle, null, HasPhoto: false, CanEdit: false, ""), contact, []))], items.Count);
+    }
+
     public async Task<ImportResponse> ImportAsync(PrincipalScope scope, Guid bookId, Stream file, int start, CancellationToken cancellationToken)
     {
         var book = (await contacts.ListBooksAsync(scope, cancellationToken)).FirstOrDefault(book => book.Id.Value == bookId) ?? throw new ResourceNotFoundException("address book");

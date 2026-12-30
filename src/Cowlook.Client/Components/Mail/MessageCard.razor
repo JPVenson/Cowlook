@@ -215,6 +215,10 @@ else if (read is { } textFile)
 {
     <TextViewer MessageId="Message.Id" File="textFile" Address="@AddressOf(textFile)" Closed="() => read = null" />
 }
+else if (people is { } cards)
+{
+    <ContactsViewer MessageId="Message.Id" File="cards" Address="@AddressOf(cards)" Added="() => ImportContactsAsync(cards)" Closed="() => people = null" />
+}
 else if (importing is { } import)
 {
     <Overlay>

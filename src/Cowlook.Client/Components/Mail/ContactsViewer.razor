@@ -1,0 +1,46 @@
+<Overlay>
+    <section class="cl-text-dialog cl-text-viewer cl-contacts-viewer" role="dialog" aria-modal="true" aria-label="@File.Name" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+        <div class="cl-viewer-head">
+            <h2 class="cl-truncate">@File.Name</h2>
+            <a class="cl-icon-button" href="@Address" download="@File.Name" title="@Text["Download"]" aria-label="@Text["Download"]" data-cl-command="viewer.download"><Icon Name="download" /></a>
+            <button type="button" class="cl-icon-button" title="@Text["Close"]" aria-label="@Text["Close"]" data-cl-command="viewer.close" @onclick="Closed" @ref="close"><Icon Name="close" /></button>
+        </div>
+        @if (content is { } known)
+        {
+            <div class="cl-viewed-contacts" tabindex="0" role="group" aria-label="@File.Name">
+                @foreach (var contact in known.Items)
+                {
+                    <article class="cl-contact" data-cl-viewed-contact>
+                        <header>
+                            <Avatar Name="@contact.Summary.DisplayName" Address="@(contact.Summary.Email ?? contact.Summary.DisplayName)" />
+                            <div>
+                                <h3>@contact.Summary.DisplayName</h3>
+                                @if (PositionOf(contact) is { Length: > 0 } position)
+                                {
+                                    <p>@position</p>
+                                }
+                            </div>
+                        </header>
+                        <dl>
+                            @foreach (var (label, value) in FactsOf(contact))
+                            {
+                                <div><dt>@Text[label]</dt><dd class="cl-body">@value</dd></div>
+                            }
+                        </dl>
+                    </article>
+                }
+                @if (known.Total > known.Items.Count)
+                {
+                    <p class="cl-hint">@Text.Format("AttachedContacts.more", known.Items.Count, known.Total)</p>
+                }
+            </div>
+            <footer>
+                <button type="button" class="cl-primary" data-cl-command="mail.attachment.addContacts" @onclick="Added">@Text["Person.Import.fromMail"]</button>
+            </footer>
+        }
+        else
+        {
+            <p class="@(hasFailed ? "cl-error" : "cl-list-note")" role="@(hasFailed ? "alert" : "status")">@Text[hasFailed ? "NotReadable" : "LoadingMessages"]</p>
+        }
+    </section>
+</Overlay>

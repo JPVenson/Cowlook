@@ -10,6 +10,7 @@ public sealed partial class ReadingPane : IAsyncDisposable
 {
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private IComposeService Compose { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     /// <summary>Back to the list, where the message has taken its place.</summary>

@@ -106,6 +106,25 @@
         <p role="status">@Text["LoadingMessages"]</p>
     }
 
+    <h2>@Text["SettingsFont"]</h2>
+    <p class="cl-settings-lede">@Text["SettingsFont.lede"]</p>
+    <span class="cl-settings-pair">
+        <select aria-label="@Text["Font"]" data-cl-field="font" value="@Settings.Font" @onchange="@(args => Settings.SetFontAsync(font: args.Value as string ?? ""))">
+            <option value="">@Text["SettingsFont.usual"]</option>
+            @foreach (var (value, label) in Fonts)
+            {
+                <option value="@value" selected="@(value == Settings.Font)">@Text[label]</option>
+            }
+        </select>
+        <select aria-label="@Text["FontSize"]" data-cl-field="fontSize" value="@Settings.FontSize" @onchange="args => Settings.SetFontAsync(size: int.Parse((string)args.Value!, CultureInfo.InvariantCulture))">
+            <option value="0">@Text["SettingsFont.usual"]</option>
+            @foreach (var size in FontSizes)
+            {
+                <option value="@size" selected="@(size == Settings.FontSize)">@size</option>
+            }
+        </select>
+    </span>
+
     <h2>@Text["SettingsUndoSend"]</h2>
     <label class="cl-settings-field"><span>@Text["SettingsUndoSendHint"]</span>
         <select value="@Settings.UndoSeconds" @onchange="SetUndoSecondsAsync">

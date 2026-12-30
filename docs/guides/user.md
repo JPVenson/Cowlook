@@ -13,6 +13,8 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Send from any of your addresses.** Click the address in **From** and choose one, or just type it. cowlook asks the mail server whether you may use it before the message leaves. Replies go out from the address the message came to.
 - **Take a message back.** After you press Send there are some seconds to undo it. How many is up to you: **Settings > Mail > Compose and reply**. **Schedule send**, in the arrow beside Send, keeps it until the time you choose.
 - **Choose people from your address books.** Click **To**, **Cc** or **Bcc** in front of the field, tick everybody you want, and add them at once.
+- **Name somebody in the text.** Type `@` and the beginning of a name, choose the person, and they get the message as well.
+- **Your letters.** **Settings > Mail > Compose and reply** has the font and the size you want to write in.
 - **Attach a message to the one you are writing** by dragging it from the list onto it.
 - **Get the answers elsewhere.** **More actions > Send answers to another address** is for this message only.
 - **Send something once more.** **Edit as new** in the menu of a message opens it as a new one, with its recipients, text and files.

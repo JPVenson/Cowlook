@@ -809,7 +809,7 @@ Reference: R11 2.5.
 ### 9.2 Conversation stack
 
 1. A subject card: the subject in semibold on its own card.
-2. One card per message of the conversation, newest on top (default) or newest on bottom per setting. Without conversation grouping, or with the setting "show only the selected message" (after R1), there is exactly one card.
+2. One card per message of the conversation, newest on top (default) or newest on bottom per setting (**today** `mail.reading.order`). Without conversation grouping, or with the setting "show only the selected message" (after R1), there is exactly one card.
 3. On opening, the selected message is expanded. For a conversation row that is the newest member in the folder; unread members are expanded too, at most ten. All other cards are collapsed.
 4. A collapsed card is one row: avatar, sender, one line of preview, date; unread ones with a semibold sender. Click or Enter expands it and loads its body. The layout of collapsed cards in the reference is unverified.
 5. Cards of messages from other folders show the folder name as a neutral chip. A draft in the conversation shows a draft card: "[Draft]" or the marker of its send operation (8.5), recipients, the first line and the buttons Continue editing, which opens the inline reply surface (`ui-03` 3.1), and Discard. Its body is not rendered in the card.
@@ -897,6 +897,7 @@ The well sits directly under the info bars and above the body. **Today** a click
 - More than two rows of cards collapse behind "Show all N attachments" (after R1).
 - Downloads and previews are plain browser requests to server addresses with a download disposition (D-45); attachment bytes never pass through WebAssembly memory (D-31).
 - **Today** a click on a PDF (`.pdf`) opens it in the viewer of the browser, in a new tab; "Save" stands below it. The server looks into the file first: what does not begin like a PDF is saved instead. Tried in Chromium and Firefox; a browser without a viewer saves it.
+- **Today** a click on a card with contacts shows them first: name, organisation, addresses, numbers, birthday and notes of the first 50, as text without links, because anybody can write such a file.
 - **Today** a card with contacts (`.vcf`) or events (`.ics`) has a button below it: "Add to contacts…" or "Add to calendar…". It opens the dialog for importing with this file (`ui-05`, 3.6; `ui-06`, 3.6), and only there the bytes pass through the application. An invitation has its own card instead (9.6).
 - **Today** an attached message opens above the message: subject, sender, recipients, date, its files, and the text in the same protected frame. One in it opens in the same way, and closing it leads back. A file that ends in `.eml` counts as a message, because many programs, cowlook too, attach them like that. Nobody has checked the header of such a message, so no sender in it is trusted and pictures from the Internet need a click every time. It cannot be answered; it can be saved. Saving to cloud storage, opening in a desktop application and dragging a card to the desktop are not built.
 
@@ -1153,7 +1154,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Two-tab inbox with automatic sorting | omit | - | omit | needs a classifier |
 | Filters All, Unread, Flagged, To me, Has attachments | must | R1.0 | must | 8.2 |
 | Filter Has invitations; filter by category (**today** built) | after R1 | after R1 | later | 8.2 |
-| Filter Mentions me; assistant priority filter | after R1 | - | omit | no mentions in cowlook |
+| Filter Mentions me; assistant priority filter | after R1 | - | omit | mentions are written (`ui-03`, 8.2), but nothing in a message of another program marks one |
 | Sort by date, from, subject, size | must | R1.0 | must | 8.2 |
 | Sort by importance (**today** built), category; stored sort per folder (**today** built, for 100 folders) | - | after R1 | later | 8.2 |
 | Sort by type; groups for sorts other than date (**today** built for sender, size and importance) | - | after R1 | later | By sender the list begins with A, by size and importance with the most |
@@ -1224,7 +1225,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | 1 | Own name, logo, illustrations, wording and system font stack | D-43 |
 | 2 | No File tab; Print and Download are in More actions and the overflow, Settings in the header. Compose has its toolbar inside its own surface instead of tabs in the command bar | fewer surfaces; `ui-03` section 17 |
 | 3 | The Report group is a Junk split button; nothing is reported to a vendor | junk handling is the back end's (3.6) |
-| 4 | No two-tab inbox, no assistant filter, no "Mentions me" | no classifier, no mentions |
+| 4 | No two-tab inbox, no assistant filter, no "Mentions me" | no classifier, no mark for mentions |
 | 5 | "Has files" is called "Has attachments" | own wording |
 | 6 | Sorts other than date give a flat list without groups, conversations and pins; no sort by type | scope |
 | 7 | Date groups and row dates follow cowlook's own rules (8.5, 8.6) | reference rules not verified |

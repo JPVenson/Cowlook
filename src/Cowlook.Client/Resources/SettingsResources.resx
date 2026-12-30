@@ -288,4 +288,11 @@
   <data name="Newsletters.noWay" xml:space="preserve"><value>The newest message does not say how to unsubscribe. You can block the sender instead.</value></data>
   <data name="Newsletters.failed" xml:space="preserve"><value>The sender’s server did not accept the request. You can block the sender instead.</value></data>
   <data name="Newsletters.hint" xml:space="preserve"><value>Unsubscribing tells the sender that your address is in use. Do that only with senders you know; block all others.</value></data>
+  <data name="SettingsFont" xml:space="preserve"><value>Font</value></data>
+  <data name="SettingsFont.lede" xml:space="preserve"><value>What you write in new messages and answers begins in these letters. Recipients see them too.</value></data>
+  <data name="SettingsFont.usual" xml:space="preserve"><value>As usual</value></data>
+  <data name="SettingsReadingOrder" xml:space="preserve"><value>Conversations</value></data>
+  <data name="SettingsReadingOrder.newest" xml:space="preserve"><value>Newest message at the top</value></data>
+  <data name="SettingsReadingOrder.oldest" xml:space="preserve"><value>Oldest message at the top</value></data>
+  <data name="CleanUps.signOut" xml:space="preserve"><value>Empty the trash whenever I sign out</value></data>
 </root>

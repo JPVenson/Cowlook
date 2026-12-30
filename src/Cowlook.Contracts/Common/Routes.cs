@@ -57,6 +57,7 @@ public static class Routes
     /// <summary>Below a part of a message.</summary>
     public const string AttachmentText = "text";
     public const string AttachedMessage = "message";
+    public const string AttachedContacts = "attached-contacts";
     public const string MessageUnsubscribe = "actions/unsubscribe";
     public const string MessageReceipt = "actions/answer-receipt";
     public const string Drafts = "drafts";

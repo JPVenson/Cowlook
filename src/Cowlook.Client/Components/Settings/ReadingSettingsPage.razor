@@ -9,6 +9,12 @@
     </div>
     <p class="cl-settings-note">@Text["SettingsNarrow"]</p>
 
+    <h2>@Text["SettingsReadingOrder"]</h2>
+    <div class="cl-settings-stacked-radios" role="radiogroup" aria-label="@Text["SettingsReadingOrder"]">
+        <label><input type="radio" name="readingOrder" value="newestFirst" checked="@(!Settings.IsOldestFirst)" @onchange="@(() => Settings.SetReadingAsync(new(Order: "newestFirst")))" /><span>@Text["SettingsReadingOrder.newest"]</span></label>
+        <label><input type="radio" name="readingOrder" value="oldestFirst" checked="@Settings.IsOldestFirst" @onchange="@(() => Settings.SetReadingAsync(new(Order: "oldestFirst")))" /><span>@Text["SettingsReadingOrder.oldest"]</span></label>
+    </div>
+
     <h2>@Text["SettingsMarkAsRead"]</h2>
     <div class="cl-settings-stacked-radios" role="radiogroup" aria-label="@Text["SettingsMarkAsRead"]">
         @foreach (var (value, label) in ReadChoices)

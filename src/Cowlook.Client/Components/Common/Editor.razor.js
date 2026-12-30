@@ -30,7 +30,11 @@ export function open(frame, html, isPlain, callback) {
         const page = frame.contentDocument;
         page.execCommand("defaultParagraphSeparator", false, "div");
         page.execCommand("styleWithCSS", false, true);
-        page.body.addEventListener("input", () => noteChange(editor));
+        page.body.addEventListener("input", () => {
+            noteChange(editor);
+            findMention(editor);
+        });
+        page.body.addEventListener("blur", () => endMention(editor));
         page.body.addEventListener("keydown", event => handleKey(editor, event));
         page.body.addEventListener("paste", event => paste(editor, event));
         page.addEventListener("selectionchange", () => showState(editor));
@@ -169,6 +173,66 @@ export function execute(frame, command, value) {
 
     noteChange(editor);
     showState(editor);
+}
+
+/** While people are suggested, the arrows and Enter choose one of them. */
+export function holdKeys(frame, isHeld) {
+    const editor = editors.get(frame);
+    if (editor) {
+        editor.holdsKeys = isHeld;
+    }
+}
+
+/** Puts somebody in the place of what was typed after the @. Without an address it is only a name. */
+export function mention(frame, name, address) {
+    const editor = editors.get(frame), place = editor.mention, page = frame.contentDocument;
+    editor.mention = null;
+    editor.holdsKeys = false;
+    if (!place?.node.isConnected) {
+        return;
+    }
+
+    enter(frame);
+    const range = page.createRange();
+    range.setStart(place.node, place.start);
+    range.setEnd(place.node, Math.min(place.end, place.node.length));
+    select(frame, range);
+    if (editor.isPlain || !address) {
+        page.execCommand("insertText", false, `@${name} `);
+    } else {
+        const link = page.createElement("a");
+        link.href = `mailto:${address}`;
+        link.textContent = `@${name}`;
+        page.execCommand("insertHTML", false, `${link.outerHTML}&nbsp;`);
+    }
+
+    noteChange(editor);
+}
+
+function findMention(editor) {
+    const selection = editor.frame.contentWindow.getSelection(), node = selection.anchorNode;
+    const found = selection.isCollapsed && node?.nodeType === Node.TEXT_NODE && !closest(node, "a[href]")
+        ? /(?:^|[\s\u00a0(])@([^\s@\u00a0][^@\n]{0,40})$/.exec(node.data.slice(0, selection.anchorOffset)) : null;
+    if (!found || found[1].split(/[\s\u00a0]/).length > 3) {
+        endMention(editor);
+        return;
+    }
+
+    const start = selection.anchorOffset - found[1].length - 1;
+    editor.mention = { node, start, end: selection.anchorOffset };
+    const range = editor.frame.contentDocument.createRange();
+    range.setStart(node, start);
+    range.setEnd(node, start + 1);
+    const spot = range.getBoundingClientRect();
+    tell(editor, "MentionAsync", found[1].replaceAll("\u00a0", " "), editor.frame.offsetLeft + spot.left, editor.frame.offsetTop + spot.bottom);
+}
+
+function endMention(editor) {
+    if (editor.mention) {
+        editor.mention = null;
+        editor.holdsKeys = false;
+        tell(editor, "MentionAsync", null, 0, 0);
+    }
 }
 
 export function beginLink(frame) {
@@ -529,6 +593,13 @@ function follow(editor) {
 }
 
 function handleKey(editor, event) {
+    if (editor.holdsKeys && ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(event.key) && !event.ctrlKey && !event.metaKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        tell(editor, "MentionKeyAsync", event.key);
+        return;
+    }
+
     handleCommand(editor, event);
     if (event.key === "Tab" && !event.ctrlKey && !event.altKey && !event.metaKey) {
         const page = editor.frame.contentDocument;

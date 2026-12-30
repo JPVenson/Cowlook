@@ -304,6 +304,23 @@ public sealed class ClientTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task Signing_out_empties_the_trash_only_for_whoever_wants_it()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("Kept"));
+        await user.DeliverAsync(server, "Trash", MailServer.Letter("Old"), MailServer.Letter("Older"));
+        using var tab = new Tab((await user.SignInAgainAsync(server)).OpenBrowser(server, withApiHeaders: false));
+        await tab.Session.LoadAsync();
+        await tab.Session.SignOutAsync();
+        Assert.Equal(2, await server.Mail.CountAsync(user.Address, "Trash"));
+
+        using var next = new Tab((await user.SignInAgainAsync(server)).OpenBrowser(server, withApiHeaders: false));
+        await next.Session.LoadAsync();
+        await next.Settings.SetReadingAsync(new(EmptiesTrash: true));
+        await next.Session.SignOutAsync();
+        Assert.Equal((0, 1), (await server.Mail.CountAsync(user.Address, "Trash"), await server.Mail.CountAsync(user.Address, "INBOX")));
+    }
+
+    [Fact]
     public async Task Signing_out_empties_the_tab_and_ends_the_session()
     {
         var user = await TestUser.SignInAsync(server);

@@ -33,6 +33,8 @@ public static class SettingsCatalog
     public const string MarkAsRead = "mail.reading.markAsRead";
     public const string AfterRemoval = "mail.reading.afterRemoval";
     public const string Receipts = "mail.reading.receipts";
+    public const string ReadingOrder = "mail.reading.order";
+    public const string EmptiesTrash = "mail.reading.emptiesTrash";
     public const string FolderWidth = "mail.layout.folderWidth";
     public const string ListWidth = "mail.layout.listWidth";
     public const string ListHeight = "mail.layout.listHeight";
@@ -41,6 +43,8 @@ public static class SettingsCatalog
     public const string AlwaysShowBcc = "mail.compose.alwaysShowBcc";
     public const string SignByDefault = "mail.compose.signByDefault";
     public const string HidesSubject = "mail.compose.hidesSubject";
+    public const string Font = "mail.compose.font";
+    public const string FontSize = "mail.compose.fontSize";
     public const string RemindOfAttachments = "mail.compose.remindOfAttachments";
     public const string DefaultFormat = "mail.compose.defaultFormat";
     public const string FirstDayOfWeek = "calendar.firstDayOfWeek";
@@ -96,6 +100,8 @@ public static class SettingsCatalog
         SettingDefinition.Choice(MarkAsRead, "immediately", "delayed", "never"),
         SettingDefinition.Choice(AfterRemoval, "next", "previous", "list"),
         SettingDefinition.Choice(Receipts, "ask", "always", "never"),
+        SettingDefinition.Choice(ReadingOrder, "newestFirst", "oldestFirst"),
+        SettingDefinition.Boolean(EmptiesTrash, fallback: false),
         SettingDefinition.Integer(FolderWidth, fallback: 0, minimum: 0, maximum: 600),
         SettingDefinition.Integer(ListWidth, fallback: 0, minimum: 0, maximum: 1200),
         SettingDefinition.Integer(ListHeight, fallback: 0, minimum: 0, maximum: 2000),
@@ -104,6 +110,8 @@ public static class SettingsCatalog
         SettingDefinition.Boolean(AlwaysShowBcc, fallback: false),
         SettingDefinition.Boolean(SignByDefault, fallback: false),
         SettingDefinition.Boolean(HidesSubject, fallback: true),
+        SettingDefinition.Choice(Font, "", "sans", "serif", "mono"),
+        SettingDefinition.Number(FontSize, 0, 9, 10, 11, 12, 14, 16, 18),
         SettingDefinition.Boolean(RemindOfAttachments, fallback: true),
         SettingDefinition.Choice(DefaultFormat, "html", "plainText"),
         SettingDefinition.Choice(FirstDayOfWeek, ["auto", .. SettingDefinition.Weekdays]),

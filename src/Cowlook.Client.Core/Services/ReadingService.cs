@@ -116,6 +116,8 @@ public sealed class ReadingService : IReadingService
 
     public Task<AttachmentText?> GetAttachmentTextAsync(Guid messageId, string partId) => TryGetAsync(token => _repository.GetAttachmentTextAsync(messageId, partId, token));
 
+    public Task<AttachedContacts?> GetAttachedContactsAsync(Guid messageId, string partId) => TryGetAsync(token => _repository.GetAttachedContactsAsync(messageId, partId, token));
+
     public Task<AttachedMessage?> GetAttachedMessageAsync(Guid messageId, string partId, bool showRemote) =>
         TryGetAsync(token => _repository.GetAttachedMessageAsync(messageId, partId, showRemote, token));
 

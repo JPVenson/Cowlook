@@ -356,7 +356,9 @@ Further commands: `compose.send`, `compose.scheduleSend` (after R1), `compose.di
 - Tables in pasted or quoted content are kept. **Today** a table can also be inserted (`compose.insertTable`, seven sizes from 2 × 2). Tab goes to the next cell, Shift+Tab back, and Tab in the last cell makes a new row. In the quote Tab keeps its usual meaning. While the caret is in a table the button is called "Change table": a row above or below, a column to the left or to the right, and the row, the column or the table away. Joined cells of a pasted table grow and shrink with it. Each change is one step for undo. Tables in the quote are the layout of the original and are left alone.
 - The link form has "Text" and "Address". Accepted schemes are `http`, `https`, `mailto` and `tel` (R15); a bare host name gets `https://`.
 - The default font is a user setting (should). Without it the body uses the sans-serif stack at 12 pt and sets no text colour, so that the recipient's client decides. Font stacks name no font that cowlook ships. The text palette is one fixed list of light-mode colours with localised names.
-- Omitted: drawing, mentions, polls, dictation, assistant features, cloud files.
+- Omitted: drawing, polls, dictation, assistant features, cloud files.
+- **Mentions (today).** An `@` at the beginning of a word and at least one more sign suggest the same people as the fields for addresses, up to three words long. Arrows choose, Enter or Tab takes, Escape closes. The person stands in the text as `@Name` with a link to their address and is added to To, unless they get the message already. A distribution list adds everybody in it and stands there without a link. In plain text it is only the name.
+- **Letters (today).** `mail.compose.font` and `mail.compose.fontSize` say in which letters new messages and answers begin. They are in the first line of the draft, and the editor keeps them in the lines that follow. Without a choice nothing is set, and the program of the recipient decides.
 
 ### 8.3 Paste rules
 

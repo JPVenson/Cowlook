@@ -1,7 +1,7 @@
 <ul class="cl-attachments" aria-label="@Text["Attachments"]">
     @foreach (var file in Files)
     {
-        var isOpened = file.IsImage || file.IsText || file.IsMessage;
+        var isOpened = file.IsImage || file.IsText || file.IsMessage || AttachedFile.HasContacts(file);
         <li>
             <a href="@(file.IsPdf ? $"{AddressOf(file)}?pdf=true" : AddressOf(file))" download="@(file.IsPdf ? null : file.Name)" target="@(file.IsPdf ? "_blank" : null)" rel="@(file.IsPdf ? "noopener" : null)" data-cl-command="@(isOpened || file.IsPdf ? "mail.attachment.view" : "mail.attachment")" @onclick="() => Opened.InvokeAsync(file)" @onclick:preventDefault="@(isOpened || RiskyFiles.Contains(file.Name))">
                 @if (file.IsImage)
@@ -10,7 +10,7 @@
                 }
                 else
                 {
-                    <Icon Name="@(RiskyFiles.Contains(file.Name) ? "important" : file.IsMessage ? "mail" : file.IsText ? "drafts" : "attachment")" />
+                    <Icon Name="@(RiskyFiles.Contains(file.Name) ? "important" : file.IsMessage ? "mail" : AttachedFile.HasContacts(file) ? "people" : file.IsText ? "drafts" : "attachment")" />
                 }
                 <span><strong class="cl-truncate">@file.Name</strong><small>@Text.Size(file.Size)</small></span>
             </a>

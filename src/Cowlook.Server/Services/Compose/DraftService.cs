@@ -20,7 +20,7 @@ namespace Cowlook.Server.Services.Compose;
 internal sealed partial class DraftService(
     IDraftRepository drafts, IMessageRepository messages, IAccountRepository accounts, ISenderService senders, IMessageContentService contents,
     IQuoteRenderer quotes, IOutgoingHtmlSanitizer sanitizer, IPlainTextConverter plain, ComposeFiles files, StorageGuard storage, DraftCopier copier, IUnitOfWork unitOfWork, IChangeScopeRepository changes,
-    ChangePublisher publisher, HostingOptions hosting, IStringLocalizer<QuoteTexts> texts, IInvitationService invitations, IEventService events, TimeProvider clock) : IDraftService
+    ChangePublisher publisher, HostingOptions hosting, IStringLocalizer<QuoteTexts> texts, IInvitationService invitations, IEventService events, ISettingsService settings, TimeProvider clock) : IDraftService
 {
     /// <summary>The copy in the mailbox follows much sooner if nothing is wrong.</summary>
     private static readonly TimeSpan UsualDelay = TimeSpan.FromMinutes(2);
@@ -45,7 +45,7 @@ internal sealed partial class DraftService(
             var copy = seed.EventId is { } eventId ? await events.CopyAsync(scope, eventId, seed.OccurrenceKey, cancellationToken) : null;
             var draft = await AddAsync(account, "new", null, null, [], new(sender.DisplayName, sender.Address),
                 proposal is not null ? [proposal.Organizer] : [.. (seed.To ?? []).Select(address => new RemoteAddress(address.Name, address.Address))], [], seed.Subject ?? subject,
-                (string.IsNullOrWhiteSpace(seed.Text) ? "" : plain.ToHtml(seed.Text)) + (signature is null ? EmptyLine : $"{EmptyLine}{EmptyLine}{Mark(signature, seed)}"), 0, attached, null, null, cancellationToken, isPlainText: seed.IsPlainText, proposal: proposal?.Text, signs: seed.Signs);
+                (string.IsNullOrWhiteSpace(seed.Text) ? "" : plain.ToHtml(seed.Text)) + await FirstLineAsync(scope, seed, cancellationToken) + (signature is null ? "" : $"{EmptyLine}{Mark(signature, seed)}"), 0, attached, null, null, cancellationToken, isPlainText: seed.IsPlainText, proposal: proposal?.Text, signs: seed.Signs);
             if (copy is null)
             {
                 return draft;
@@ -429,7 +429,7 @@ internal sealed partial class DraftService(
         var signature = options.Signatures.FirstOrDefault(signature => signature.Id == profile.SignatureForReply)?.Html;
         var references = original.References.Append(original.InternetMessageId).OfType<string>().TakeLast(50).ToArray();
         return await AddAsync(account, mode, original.Message.Id, original.InternetMessageId, references, new(sender.DisplayName ?? profile.DisplayName, sender.Address), plan.To, plan.Cc, plan.Subject,
-            $"{EmptyLine}{(signature is null ? "" : EmptyLine + Mark(signature, seed))}{EmptyLine}{(seed.IsPlainText ? plain.ToHtml(quote.Text) : quote.Html)}", 0, attachments, id, plan.AddressToCheck, cancellationToken, isPlainText: seed.IsPlainText,
+            $"{await FirstLineAsync(scope, seed, cancellationToken)}{(signature is null ? "" : EmptyLine + Mark(signature, seed))}{EmptyLine}{(seed.IsPlainText ? plain.ToHtml(quote.Text) : quote.Html)}", 0, attachments, id, plan.AddressToCheck, cancellationToken, isPlainText: seed.IsPlainText,
             signs: seed.Signs, encrypts: encryption == EncryptionState.Opened);
     }
 
@@ -489,6 +489,15 @@ internal sealed partial class DraftService(
             }
         });
         return (QuoteElement().Replace(quote.Html, "$1"), pictures);
+    }
+
+    /// <summary>Where somebody begins to write, in the letters they have chosen. The browser keeps them in the lines that follow.</summary>
+    private async Task<string> FirstLineAsync(PrincipalScope scope, DraftSeed seed, CancellationToken cancellationToken)
+    {
+        var chosen = seed.IsPlainText ? null : (await settings.GetAsync(scope, cancellationToken)).Values.Mail.Compose;
+        var family = chosen?.Font switch { "sans" => "Arial, Helvetica, sans-serif", "serif" => "Georgia, 'Times New Roman', serif", "mono" => "Consolas, 'Courier New', monospace", _ => null };
+        string[] styles = [.. family is null ? Array.Empty<string>() : [$"font-family: {family}"], .. chosen is { FontSize: > 0 } ? [$"font-size: {chosen.FontSize}pt"] : Array.Empty<string>()];
+        return styles.Length == 0 ? EmptyLine : $"<div style=\"{string.Join("; ", styles)}\"><br></div>";
     }
 
     private static IReadOnlyList<DraftAttachmentDto> ListFiles(MessageBody body, MessageDetailDto original) => [.. body.Attachments.Where(attachment => !attachment.IsInline)

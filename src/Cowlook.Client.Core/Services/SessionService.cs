@@ -5,6 +5,8 @@ namespace Cowlook.Client.Core.Services;
 
 public sealed class SessionService : ISessionService
 {
+    private static readonly TimeSpan LongestEmptying = TimeSpan.FromSeconds(20);
+
     private readonly ISessionRepository _repository;
     private readonly IMailService _mail;
     private readonly IAccountService _accounts;
@@ -65,6 +67,11 @@ public sealed class SessionService : ISessionService
     public async Task SignOutAsync(bool everywhere = false)
     {
         HasSignOutError = false;
+        if (_settings.EmptiesTrash)
+        {
+            await EmptyTrashAsync();
+        }
+
         try
         {
             _session.End(await _repository.SignOutAsync(everywhere, _session.Lifetime));
@@ -73,6 +80,19 @@ public sealed class SessionService : ISessionService
         {
             HasSignOutError = true;
             _session.EndIfRefused(exception);
+        }
+    }
+
+    /// <summary>The person waits for it, but not for ever. What is left goes the next time.</summary>
+    private async Task EmptyTrashAsync()
+    {
+        try
+        {
+            await Task.WhenAll(_mail.Folders.Where(folder => folder is { Role: "trash", IsShared: false, Total: > 0 }).Select(folder => _mail.EmptyFolderAsync(folder.Id))).WaitAsync(LongestEmptying);
+        }
+        catch (TimeoutException)
+        {
+            // The server goes on with what it has begun.
         }
     }
 

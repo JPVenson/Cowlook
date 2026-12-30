@@ -20,6 +20,7 @@
         {
             <p class="cl-settings-note" data-cl-note="empty">@Text["CleanUps.none"]</p>
         }
+        <label class="cl-settings-check"><input type="checkbox" data-cl-field="emptiesTrash" checked="@Settings.EmptiesTrash" @onchange="args => Settings.SetReadingAsync(new(EmptiesTrash: args.Value is true))" /><span>@Text["CleanUps.signOut"]</span></label>
         <h2>@Text["CleanUps.new"]</h2>
         <form class="cl-clean-up-form" @onsubmit="AddAsync">
             <label class="cl-field"><span>@Text["CleanUps.folder"]</span>

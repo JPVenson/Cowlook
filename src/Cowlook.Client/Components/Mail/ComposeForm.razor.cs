@@ -277,6 +277,16 @@ public sealed partial class ComposeForm : IAsyncDisposable
         Compose.ForgetProblem(Session);
     }
 
+    /// <summary>Whoever is named in the text gets the message.</summary>
+    private void AddMentioned(IReadOnlyList<MailAddress> people)
+    {
+        var missing = people.Where(person => !Session.To.Concat(Session.Cc).Concat(Session.Bcc).Any(other => other.Address.Equals(person.Address, StringComparison.OrdinalIgnoreCase))).ToArray();
+        if (missing.Length > 0)
+        {
+            Compose.Edit(Session, content => content with { To = [.. content.To, .. missing] });
+        }
+    }
+
     private void ToggleEncryption()
     {
         if (Session.Encrypts && Session.Mode is "reply" or "replyAll" or "forward")

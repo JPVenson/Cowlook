@@ -161,6 +161,23 @@ public interface ISettingsService
 
     Task SetSignByDefaultAsync(bool value);
 
+    /// <summary>How new messages look: <c>sans</c>, <c>serif</c>, <c>mono</c>, or empty for what the recipient's program uses.</summary>
+    string Font { get; }
+
+    /// <summary>In points, or 0.</summary>
+    int FontSize { get; }
+
+    /// <summary>What is null stays as it is.</summary>
+    Task SetFontAsync(string? font = null, int? size = null);
+
+    /// <summary>The oldest message of a conversation stands at the top.</summary>
+    bool IsOldestFirst { get; }
+
+    /// <summary>Signing out empties the trash.</summary>
+    bool EmptiesTrash { get; }
+
+    Task SetReadingAsync(ReadingSettingsPatch patch);
+
     /// <summary>Whether the subject of an encrypted message is encrypted as well.</summary>
     bool HidesSubject { get; }
 

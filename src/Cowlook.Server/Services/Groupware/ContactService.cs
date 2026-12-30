@@ -541,20 +541,13 @@ internal sealed class ContactService(
         var contact = indexer.Parse(stored.Raw!) ?? throw new ResourceNotFoundException("contact");
         var members = contact.Members.Count == 0 ? new Dictionary<string, ContactDto>() : await repository.FindMembersAsync(new(scope.PrincipalId, stored.AccountId),
             [.. contact.Members.Select(ContactWriter.ReferenceOf).OfType<string>()], cancellationToken);
-        return new(ToSummary(stored, book),
-            contact.Name is { IsEmpty: false } name ? new(name.Given, name.Family, name.Additional, name.Prefix, name.Suffix) : null, contact.Nickname,
-            [.. contact.Emails.Select(email => new ContactEmail(email.Address, email.Use.ToName(), email.IsPreferred, email.Label))],
-            [.. contact.Phones.Select(phone => new ContactPhone(phone.Number, phone.Kind.ToName(), phone.Use.ToName(), phone.IsPreferred, phone.Label))],
-            contact.Organization?.Name, contact.Organization?.Units is [var unit, ..] ? unit : null, contact.JobTitle, contact.Note, contact.Categories,
-            [.. contact.Members.Select(member =>
+        return ContactDescription.Create(ToSummary(stored, book), contact,
+        [
+            .. contact.Members.Select(member =>
             {
                 var known = ContactWriter.ReferenceOf(member) is { } reference ? members.GetValueOrDefault(reference) : null;
                 return new ContactMember(member.Name ?? known?.Summary.DisplayName, member.Address ?? (known?.Summary.Emails is [var email, ..] ? email : null), known?.Id.Value);
-            })],
-            contact.LastModifiedAt?.ToDateTimeOffset(),
-            [.. contact.Addresses.Select(address => new ContactAddress(address.Street, address.PostalCode, address.City, address.Region, address.Country, address.PostOfficeBox, address.Extension,
-                address.Use.ToName(), address.IsPreferred, address.Label))],
-            contact.Birthday is { } birthday ? new(birthday.Month, birthday.Day, birthday.Year) : null,
-            [.. contact.WebAddresses.Select(page => new ContactWebAddress(page.Address, page.Use.ToName(), page.IsPreferred, page.Label))]);
+            })
+        ]);
     }
 }

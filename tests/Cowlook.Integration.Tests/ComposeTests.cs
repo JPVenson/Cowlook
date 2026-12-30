@@ -110,6 +110,23 @@ public sealed class ComposeTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task Somebody_writes_in_the_letters_they_have_chosen()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("Plan"));
+        using var browser = user.OpenBrowser(server);
+        Assert.StartsWith("<div><br></div>", (await CreateAsync(browser, new("new"))).Html, StringComparison.Ordinal);
+        using var chosen = await browser.PatchAsync("api/v1/settings", new StringContent("""{"mail":{"compose":{"font":"serif","fontSize":14}}}""", System.Text.Encoding.UTF8, "application/json"), _token);
+        Assert.True(chosen.IsSuccessStatusCode, await chosen.Content.ReadAsStringAsync(_token));
+        foreach (var seed in new DraftSeed[] { new("new"), new("reply", (await FindFirstAsync(browser, "inbox")).Id) })
+        {
+            var html = (await CreateAsync(browser, seed)).Html;
+            Assert.Matches("^<div style=\"font-family: ?Georgia, [^\"]*; ?font-size: ?14pt", html);
+        }
+
+        Assert.DoesNotContain("Georgia", (await CreateAsync(browser, new("new", IsPlainText: true))).Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_message_in_plain_text_has_no_second_version_with_formatting()
     {
         var user = await TestUser.SignInAsync(server);

@@ -19,6 +19,7 @@ public sealed partial class CleanUpSettingsPage : IDisposable
     [Inject] private ICleanUpService CleanUps { get; set; } = default!;
     [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
 

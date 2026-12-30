@@ -48,7 +48,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     private bool showsOriginal;
     private bool? hasUnsubscribed;
     private bool hasReceiptFailed;
-    private AttachmentSummary? viewed, read;
+    private AttachmentSummary? viewed, read, people;
 
     /// <summary>Attached messages that are open. One can lie in another one, and closing it leads back.</summary>
     private readonly Stack<AttachmentSummary> attached = new();
@@ -181,6 +181,10 @@ public sealed partial class MessageCard : IAsyncDisposable
         {
             attached.Push(file);
         }
+        else if (AttachedFile.HasContacts(file))
+        {
+            people = file;
+        }
         else if (!RiskyFiles.Contains(file.Name))
         {
             (viewed, read) = (file.IsImage ? file : null, file.IsText ? file : null);
@@ -193,6 +197,8 @@ public sealed partial class MessageCard : IAsyncDisposable
 
     private async Task ImportContactsAsync(AttachmentSummary file)
     {
+        people = null;
+
         // The dialog asks for the address book, so it has to know them.
         await Contacts.LoadBooksAsync();
         importing = (Reading.ToFile(Message.Id, file), IsForPeople: true);

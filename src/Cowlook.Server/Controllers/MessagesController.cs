@@ -1,6 +1,7 @@
 using Cowlook.Contracts;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services.Compose;
+using Cowlook.Server.Services.Groupware;
 using Cowlook.Server.Services.Mail;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -9,7 +10,7 @@ namespace Cowlook.Server.Controllers;
 
 [Route(Routes.ApiPrefix)]
 public sealed class MessagesController(
-    IMessageListService messages, IMessageActionService actions, IMessageContentService contents, IReceiptService receipts) : ApiControllerBase
+    IMessageListService messages, IMessageActionService actions, IMessageContentService contents, IReceiptService receipts, IContactImportService people) : ApiControllerBase
 {
     [HttpPost(Routes.MessageWindow), RequestSizeLimit(32 * 1024)]
     [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
@@ -63,6 +64,11 @@ public sealed class MessagesController(
     [HttpGet(Routes.Messages + "/{messageId:guid}/parts/{partId}/" + Routes.AttachmentText)]
     [Problems(ProblemCodes.NotFound, ProblemCodes.UnsupportedMediaType, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
     public Task<AttachmentText> GetAttachmentTextAsync(Guid messageId, string partId, CancellationToken cancellationToken) => contents.GetTextAsync(Scope, messageId, partId, cancellationToken);
+
+    /// <summary>The contacts of an attached file, to be looked at before somebody adds them.</summary>
+    [HttpGet(Routes.Messages + "/{messageId:guid}/parts/{partId}/" + Routes.AttachedContacts)]
+    [Problems(ProblemCodes.NotFound, ProblemCodes.NoContacts, ProblemCodes.LimitExceeded, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+    public Task<AttachedContacts> GetAttachedContactsAsync(Guid messageId, string partId, CancellationToken cancellationToken) => people.PreviewAsync(Scope, messageId, partId, cancellationToken);
 
     /// <summary>A message that is attached to another one, as something to read.</summary>
     /// <param name="partId">Of an attachment whose <c>isMessage</c> is true.</param>

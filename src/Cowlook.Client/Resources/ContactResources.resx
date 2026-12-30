@@ -146,4 +146,5 @@
   <data name="Duplicates.merge" xml:space="preserve"><value>Merge</value></data>
   <data name="Duplicates.different" xml:space="preserve"><value>Not the same</value></data>
   <data name="Duplicates.failed" xml:space="preserve"><value>This did not work. Try again later.</value></data>
+  <data name="AttachedContacts.more" xml:space="preserve"><value>The first {0} of {1}</value></data>
 </root>

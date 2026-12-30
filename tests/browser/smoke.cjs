@@ -47,6 +47,13 @@ const call = (page, method, path, body, more = {}) => page.evaluate(async ([meth
     return response.status === 204 ? null : response.json();
 }, [method, path, body, more]);
 
+// Puts a message into a folder, as if it had come from elsewhere.
+const bringLetter = (page, folderId, letter) => page.evaluate(async ([id, letter]) => {
+    const headers = {"Cowlook-Client": "smoke"}, {session} = await (await fetch("/api/v1/bootstrap", {headers})).json();
+    const response = await fetch(`/api/v1/folders/${id}/actions/import-messages?start=0`, {method: "POST", body: new Blob([letter]), headers: {...headers, "Cowlook-Principal": session.principal.id, "Content-Type": "application/octet-stream"}});
+    if (!response.ok) throw new Error(`import failed with ${response.status}`);
+}, [folderId, letter]);
+
 // Sends a message to the person themselves, past the form. Its subject finds it again.
 async function sendToMyself(page, subject, html, sendAt) {
     const {id, from} = await call(page, "POST", "drafts", {mode: "new"});
@@ -1393,6 +1400,61 @@ async function checkSplitView(page, screenshot) {
     await command(page, "module.mail").click();
 }
 
+// Somebody named with an @ gets the message. The letters are the chosen ones, a card is looked at before it is added, and conversations can begin with the oldest message.
+async function checkComforts(page, engine, screenshot) {
+    const stamp = `${engine} ${Date.now()}`, address = `mention-${Date.now()}@example.org`;
+    const folders = (await call(page, "GET", "folders")).items, account = folders.find(folder => folder.role === "inbox").accountId;
+    for (const left of folders.filter(folder => /^Cards (chromium|firefox|webkit) \d{13}$/.test(folder.name))) await call(page, "DELETE", `folders/${left.id}?permanent=true`);
+    for (const contact of (await call(page, "POST", "contacts/query", {text: "Mentioned"})).items.filter(contact => /^Mentioned (chromium|firefox|webkit) \d{13}$/.test(contact.displayName))) await call(page, "DELETE", `contacts/${contact.contactId}`);
+    await call(page, "POST", "contacts", {id: await page.evaluate(() => { const hex = Date.now().toString(16).padStart(12, "0"); return `${hex.slice(0, 8)}-${hex.slice(8)}-7000-8000-${crypto.randomUUID().slice(-12)}`; }),
+        contact: {name: {given: "Mentioned", family: stamp}, emails: [{address}]}});
+    await openSettings(page, "mail", "compose");
+    await page.locator('[data-cl-field="font"]').selectOption("serif");
+    await page.locator('[data-cl-field="fontSize"]').selectOption("14");
+    await screenshot("compose-font");
+    await command(page, "settings.close").click();
+
+    await command(page, "mail.new").click();
+    const editor = page.frameLocator(".cl-editor-frame").locator("body");
+    await editor.click();
+    await page.keyboard.type(`Ask @Mentioned ${engine}`);
+    await page.locator(".cl-mention .cl-suggestion", {hasText: address}).waitFor();
+    await screenshot("mention");
+    await page.keyboard.press("Enter");
+    await page.locator(".cl-people:has(#cl-to) .cl-chip", {hasText: `Mentioned ${stamp}`}).waitFor();
+    assert.equal(await editor.locator(`a[href="mailto:${address}"]`).innerText(), `@Mentioned ${stamp}`);
+    await page.keyboard.type("about it, not me@home.");
+    assert.match(await editor.innerText(), /Ask\s@Mentioned .*\sabout it, not me@home\./);
+    assert.equal(await page.locator(".cl-mention").count(), 0);
+    assert.match(await editor.locator("div").first().evaluate(line => getComputedStyle(line).fontFamily + getComputedStyle(line).fontSize), /^Georgia.*18\.6/);
+    await command(page, "compose.discard").click();
+    if (await page.locator('[data-cl-command="dialog.confirm"]').isVisible()) await command(page, "dialog.confirm").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+
+    const cards = await call(page, "POST", "folders", {accountId: account, parentId: null, name: `Cards ${stamp}`});
+    const letter = (number, more, body) => [`From: Ina Kai <ina@coast.example>`, "To: alice@example.test", `Subject: Card ${stamp}`, `Date: Mon, 0${number} Dec 2025 08:00:00 +0000`, `Message-ID: <${number}.${address}>`, "MIME-Version: 1.0", ...more, "", ...body, ""].join("\r\n");
+    await bringLetter(page, cards.id, letter(1, ["Content-Type: text/plain"], ["The first letter."]));
+    await bringLetter(page, cards.id, letter(2, [`In-Reply-To: <1.${address}>`, `References: <1.${address}>`, 'Content-Type: multipart/mixed; boundary="cut"'], ["--cut", "Content-Type: text/plain", "", "The second letter.",
+        "--cut", 'Content-Type: text/vcard; name="ina.vcf"', 'Content-Disposition: attachment; filename="ina.vcf"', "", "BEGIN:VCARD", "VERSION:3.0", "UID:ina", "FN:Ina Kai", "N:Kai;Ina;;;", "ORG:Harbour Ltd", "TEL:+49 40 1", "END:VCARD", "--cut--"]));
+    await page.reload();
+    await page.locator(".cl-folder", {hasText: `Cards ${stamp}`}).locator(".cl-folder-open").click();
+    await row(page, `Card ${stamp}`).click();
+    await page.locator(".cl-attachments [data-cl-command='mail.attachment.view']", {hasText: "ina.vcf"}).click();
+    await page.locator("[data-cl-viewed-contact]", {hasText: "Harbour Ltd"}).waitFor();
+    await screenshot("contact-viewer");
+    await command(page, "viewer.close").click();
+    const dates = () => page.locator(".cl-detail .cl-card").evaluateAll(all => all.map(card => /0[12]\/12\/2025/.exec(card.innerText)?.[0]));
+    assert.deepEqual(await dates(), ["02/12/2025", "01/12/2025"]);
+    await call(page, "PATCH", "settings", {mail: {reading: {order: "oldestFirst"}}});
+    await page.waitForFunction(() => /01\/12\/2025/.test(document.querySelector(".cl-detail .cl-card")?.innerText));
+    assert.deepEqual(await dates(), ["01/12/2025", "02/12/2025"]);
+    await call(page, "PATCH", "settings", {mail: null});
+    await page.locator(".cl-folder", {hasText: "Inbox"}).first().locator(".cl-folder-open").click();
+    await row(page, "Lunch on Friday?").waitFor();
+    await call(page, "DELETE", `folders/${cards.id}?permanent=true`);
+    for (const contact of (await call(page, "POST", "contacts/query", {text: `Mentioned ${stamp}`})).items) await call(page, "DELETE", `contacts/${contact.contactId}`);
+}
+
 // Newsletters of a folder of its own: the server keeps only the newest one from now on, and the page of the subscriptions knows the way out.
 async function checkCleanUp(page, engine, screenshot) {
     const stamp = `${engine} ${Date.now()}`, sender = `news-${Date.now()}@coast.example`;
@@ -1402,11 +1464,7 @@ async function checkCleanUp(page, engine, screenshot) {
     for (const number of [1, 2, 3]) {
         const letter = [`From: Coast News <${sender}>`, "To: alice@example.test", `Subject: Tides ${number}`, `Date: Mon, 0${number} Dec 2025 08:00:00 +0000`, `Message-ID: <${number}.${sender}>`,
             "List-Unsubscribe: <mailto:leave@coast.example?subject=leave%20me>", "MIME-Version: 1.0", "Content-Type: text/plain", "", "High water at noon.", ""].join("\r\n");
-        await page.evaluate(async ([id, letter]) => {
-            const headers = {"Cowlook-Client": "smoke"}, {session} = await (await fetch("/api/v1/bootstrap", {headers})).json();
-            const response = await fetch(`/api/v1/folders/${id}/actions/import-messages?start=0`, {method: "POST", body: new Blob([letter]), headers: {...headers, "Cowlook-Principal": session.principal.id, "Content-Type": "application/octet-stream"}});
-            if (!response.ok) throw new Error(`import failed with ${response.status}`);
-        }, [news.id, letter]);
+        await bringLetter(page, news.id, letter);
     }
     await page.reload();
     await page.locator(".cl-folder", {hasText: `News ${stamp}`}).locator(".cl-folder-open").click();
@@ -2796,7 +2854,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            "calendar hours": () => checkCalendarHours(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            "calendar hours": () => checkCalendarHours(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             "favourite people": () => checkFavouritePeople(page, engine, screenshot), people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

@@ -18,7 +18,7 @@
         {
             <p class="cl-error" role="alert">@Text["ReadError"]</p>
         }
-        @foreach (var message in Reading.Messages)
+        @foreach (var message in Settings.IsOldestFirst ? Reading.Messages.Reverse() : Reading.Messages)
         {
             <MessageCard @key="message.Id" Message="message" IsExpanded="Reading.IsExpanded(message.Id)" CanCollapse="Reading.Messages.Count > 1"
                          Toggled="() => Reading.ToggleAsync(message.Id)" Compose="Write" CreateRule="CreateRule" Left="MessageClosed" />

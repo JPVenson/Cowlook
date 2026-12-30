@@ -60,7 +60,16 @@ public sealed partial class Editor : IAsyncDisposable
     private string? link;
 
     [Inject] private IJSRuntime Script { get; set; } = default!;
+    [Inject] private ISenderService Senders { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
+
+    /// <summary>Somebody is named with an @ in the text. Without a handler nobody is suggested.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<MailAddress>> Mentioned { get; set; }
+
+    private PeopleSuggestions? people;
+    private (double Left, double Top) spot;
+
+    private string MentionStyle => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"inset-block-start: {spot.Top + 4:0}px; inset-inline-start: min({spot.Left:0}px, calc(100% - 330px));");
 
     /// <summary>For screen readers.</summary>
     [Parameter, EditorRequired] public string Label { get; set; } = "";
@@ -102,6 +111,7 @@ public sealed partial class Editor : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        people?.Dispose();
         opened.TrySetResult(null);
         if (module is not null)
         {
@@ -150,6 +160,60 @@ public sealed partial class Editor : IAsyncDisposable
 
     [JSInvokable]
     public Task ChangeAsync(string html) => HtmlChanged.InvokeAsync(html);
+
+    /// <param name="typed">What follows the @, or null if the caret is somewhere else now.</param>
+    /// <param name="left">Where the @ stands, seen from the editor.</param>
+    [JSInvokable]
+    public async Task MentionAsync(string? typed, double left, double top)
+    {
+        if (!Mentioned.HasDelegate)
+        {
+            return;
+        }
+
+        people ??= new(Senders);
+        spot = (left, top);
+        if (typed is null)
+        {
+            people.Clear();
+        }
+        else
+        {
+            await people.FindAsync(typed, _ => false);
+        }
+
+        await RunAsync("holdKeys", frame, people.Found.Count > 0);
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public async Task MentionKeyAsync(string key)
+    {
+        if (people is null || people.Move(key))
+        {
+            StateHasChanged();
+            return;
+        }
+
+        if (key is "Enter" or "Tab" && people.Chosen is { } choice)
+        {
+            await MentionAsync(choice);
+        }
+        else
+        {
+            people.Clear();
+            await RunAsync("holdKeys", frame, false);
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task MentionAsync(PeopleChoice choice)
+    {
+        people!.Clear();
+        await RunAsync("mention", frame, choice.Group?.Name ?? choice.People[0].Name ?? choice.People[0].Address, choice.Group is null ? choice.People[0].Address : null);
+        await Mentioned.InvokeAsync(choice.People);
+    }
 
     [JSInvokable]
     public void ShowState(string[] commands)
