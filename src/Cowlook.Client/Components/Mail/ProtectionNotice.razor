@@ -3,7 +3,7 @@
     <div class="cl-notice @(Protection.Encryption is "failed" or "noKey" ? "cl-warning" : "")" data-cl-protection="@Protection.Encryption">
         <Icon Name="lock" />
         <div>
-            <span>@Text[$"Protection.{Protection.Encryption}"] @(Protection.Subject is { } subject ? Text.Format("Protection.subject", subject) : "")</span>
+            <span>@Text[$"Protection.{Protection.Encryption}"] @(Protection.Subject is not null ? Text["Protection.subject"] : "")</span>
             @if (Protection.Encryption == "locked")
             {
                 <form class="cl-unlock" @onsubmit="UnlockAsync">

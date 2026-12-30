@@ -234,7 +234,7 @@
   <data name="Problem.key-missing" xml:space="preserve"><value>Die Nachricht wurde nicht gesendet, weil ein Schlüssel fehlt für:</value></data>
   <data name="Problem.key-unusable" xml:space="preserve"><value>Die Nachricht wurde nicht gesendet, weil einer der Schlüssel nicht verwendet werden kann.</value></data>
   <data name="Problem.key-locked" xml:space="preserve"><value>Die Nachricht wurde nicht gesendet. Sie muss neu signiert werden, weil die fertige Datei verloren gegangen ist. Senden Sie sie noch einmal.</value></data>
-  <data name="Problem.hidden-recipients" xml:space="preserve"><value>Die Nachricht wurde nicht gesendet, weil in einer verschlüsselten Nachricht alle die verborgenen Empfänger sehen könnten.</value></data>
+  <data name="Problem.hidden-recipients" xml:space="preserve"><value>Die Nachricht wurde nicht gesendet, weil eine verschlüsselte Nachricht höchstens 20 verborgene Empfänger haben kann.</value></data>
   <data name="Seal.encrypt" xml:space="preserve"><value>Verschlüsseln</value></data>
   <data name="Seal.encryptHint" xml:space="preserve"><value>Nur die Empfänger und Sie können die Nachricht lesen</value></data>
   <data name="Seal.sign" xml:space="preserve"><value>Signieren</value></data>
@@ -247,7 +247,7 @@
   <data name="Seal.checking" xml:space="preserve"><value>Die Schlüssel werden gesucht…</value></data>
   <data name="Seal.missing" xml:space="preserve"><value>Kein Schlüssel für: {0}</value></data>
   <data name="Seal.noOwn" xml:space="preserve"><value>Sie haben keinen Schlüssel für {0}. Unter Einstellungen &gt; E-Mail &gt; Signieren und Verschlüsseln können Sie einen hinzufügen.</value></data>
-  <data name="Seal.hidden" xml:space="preserve"><value>In einer verschlüsselten Nachricht könnten alle die verborgenen Empfänger sehen. Entfernen Sie sie, oder schreiben Sie ihnen getrennt.</value></data>
+  <data name="Seal.hidden" xml:space="preserve"><value>Eine verschlüsselte Nachricht kann höchstens 20 verborgene Empfänger haben, weil jeder eine eigene Kopie erhält.</value></data>
   <data name="Seal.lookUp" xml:space="preserve"><value>Bei ihren Mailservern suchen</value></data>
   <data name="Seal.notFound" xml:space="preserve"><value>Nicht alle haben einen Schlüssel veröffentlicht.</value></data>
   <data name="Seal.cannotSend" xml:space="preserve"><value>Es fehlt ein Schlüssel</value></data>
@@ -274,4 +274,8 @@
   <data name="SetReplyTo" xml:space="preserve"><value>Antworten an eine andere Adresse</value></data>
   <data name="AttachToDraft" xml:space="preserve"><value>An die offene Nachricht anhängen</value></data>
   <data name="AttachDropped" xml:space="preserve"><value>Zum Anhängen hier ablegen</value></data>
+  <data name="Seal.subjectHidden" xml:space="preserve"><value>Auch der Betreff ist verborgen.</value></data>
+  <data name="Seal.copies" xml:space="preserve"><value>Alle in Bcc erhalten eine eigene Kopie, sodass niemand von ihnen erfährt.</value></data>
+  <data name="HiddenCopyNotSent" xml:space="preserve"><value>{0} in Bcc hat Ihre Nachricht nicht erhalten.</value></data>
+  <data name="HiddenCopyUnknown" xml:space="preserve"><value>Es ist nicht bekannt, ob {0} in Bcc Ihre Nachricht erhalten hat.</value></data>
 </root>

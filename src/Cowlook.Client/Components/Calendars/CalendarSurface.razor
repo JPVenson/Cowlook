@@ -15,7 +15,7 @@
     {
         var parts = Split.Select(calendar => (Of: calendar, Items: Items.Where(item => item.Event.CalendarId == calendar.Id).ToList())).ToList();
         var lanes = parts.Max(part => TimeGrid.CountLanes(part.Items, Days));
-        <div class="cl-split" data-cl-scroller>
+        <div class="cl-side-by-side" data-cl-scroller>
             @foreach (var (calendar, items) in parts)
             {
                 <TimeGrid Of="calendar" Days="Days" Items="items" LaneCount="Math.Max(1, lanes)" Preferences="Preferences" Actions="Actions" Label="@Label" Now="Now" SelectedKey="@SelectedKey"

@@ -234,7 +234,7 @@
   <data name="Problem.key-missing" xml:space="preserve"><value>The message was not sent, because a key is missing for:</value></data>
   <data name="Problem.key-unusable" xml:space="preserve"><value>The message was not sent, because one of the keys cannot be used.</value></data>
   <data name="Problem.key-locked" xml:space="preserve"><value>The message was not sent. It has to be signed again, because the finished file was lost. Send it once more.</value></data>
-  <data name="Problem.hidden-recipients" xml:space="preserve"><value>The message was not sent, because everybody could see the hidden recipients in an encrypted message.</value></data>
+  <data name="Problem.hidden-recipients" xml:space="preserve"><value>The message was not sent, because an encrypted message can have 20 hidden recipients at most.</value></data>
   <data name="Seal.encrypt" xml:space="preserve"><value>Encrypt</value></data>
   <data name="Seal.encryptHint" xml:space="preserve"><value>Only the recipients and you can read the message</value></data>
   <data name="Seal.sign" xml:space="preserve"><value>Sign</value></data>
@@ -247,7 +247,7 @@
   <data name="Seal.checking" xml:space="preserve"><value>Looking for the keys…</value></data>
   <data name="Seal.missing" xml:space="preserve"><value>No key for: {0}</value></data>
   <data name="Seal.noOwn" xml:space="preserve"><value>You have no key for {0}. You can add one under Settings &gt; Mail &gt; Signing and encryption.</value></data>
-  <data name="Seal.hidden" xml:space="preserve"><value>Everybody could see the hidden recipients in an encrypted message. Take them out, or write to them separately.</value></data>
+  <data name="Seal.hidden" xml:space="preserve"><value>An encrypted message can have 20 hidden recipients at most, because each of them gets a copy of their own.</value></data>
   <data name="Seal.lookUp" xml:space="preserve"><value>Ask their mail servers</value></data>
   <data name="Seal.notFound" xml:space="preserve"><value>Not everybody has published a key.</value></data>
   <data name="Seal.cannotSend" xml:space="preserve"><value>A key is missing</value></data>
@@ -274,4 +274,8 @@
   <data name="SetReplyTo" xml:space="preserve"><value>Send answers to another address</value></data>
   <data name="AttachToDraft" xml:space="preserve"><value>Attach to the message being written</value></data>
   <data name="AttachDropped" xml:space="preserve"><value>Drop here to attach</value></data>
+  <data name="Seal.subjectHidden" xml:space="preserve"><value>The subject is hidden as well.</value></data>
+  <data name="Seal.copies" xml:space="preserve"><value>Everybody in Bcc gets a copy of their own, so that nobody learns of them.</value></data>
+  <data name="HiddenCopyNotSent" xml:space="preserve"><value>{0} in Bcc did not get your message.</value></data>
+  <data name="HiddenCopyUnknown" xml:space="preserve"><value>It is not known whether {0} in Bcc got your message.</value></data>
 </root>

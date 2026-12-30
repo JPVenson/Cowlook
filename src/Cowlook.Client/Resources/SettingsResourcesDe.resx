@@ -254,4 +254,6 @@
   <data name="Notices.shared" xml:space="preserve"><value>Sie haben bei der Anmeldung angegeben, dass dies ein gemeinsam genutzter Computer ist. Andere würden Ihre Mitteilungen hier sehen.</value></data>
   <data name="Notices.homeScreen" xml:space="preserve"><value>Auf diesem Gerät muss cowlook zuerst auf den Home-Bildschirm: Wählen Sie „Teilen“ und dann „Zum Home-Bildschirm“, und öffnen Sie es von dort.</value></data>
   <data name="Notices.unsupported" xml:space="preserve"><value>Dieser Browser kann das nicht.</value></data>
+  <data name="Keys.HidesSubject" xml:space="preserve"><value>Den Betreff verschlüsselter Nachrichten verbergen</value></data>
+  <data name="Keys.Publish" xml:space="preserve"><value>Alle können diesen Schlüssel über {0} finden</value></data>
 </root>

@@ -33,7 +33,9 @@ public sealed class KeyService : IKeyService
 
     public Task<bool> LockAsync(Guid id) => ChangeAsync(token => _repository.LockAsync(id, token));
 
-    public Task<bool> ConfirmAsync(Guid id, bool isConfirmed) => ChangeAsync(token => _repository.ConfirmAsync(id, isConfirmed, token));
+    public Task<bool> ConfirmAsync(Guid id, bool isConfirmed) => ChangeAsync(token => _repository.UpdateAsync(id, new(IsConfirmed: isConfirmed), token));
+
+    public Task<bool> PublishAsync(Guid id, bool isPublished) => ChangeAsync(token => _repository.UpdateAsync(id, new(IsPublished: isPublished), token), changesMessages: false);
 
     public Task<bool> DeleteAsync(Guid id) => ChangeAsync(token => _repository.DeleteAsync(id, token));
 

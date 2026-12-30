@@ -8,6 +8,7 @@ namespace Cowlook.Contracts;
 /// <param name="Detail">What the mail server said.</param>
 /// <param name="Warnings">Constants of <see cref="OutboxWarnings"/>.</param>
 /// <param name="HasMessage">The message as it left, or was to leave, can be downloaded.</param>
+/// <param name="IsHiddenCopy">The copy of an encrypted message for one hidden recipient. The message itself has left, so there is no draft to return to.</param>
 public sealed record OutboxItem(
     Guid Id,
     Guid AccountId,
@@ -23,4 +24,5 @@ public sealed record OutboxItem(
     IReadOnlyList<string> Warnings,
     DateTimeOffset CreatedAt,
     DateTimeOffset? FinishedAt,
-    bool HasMessage = false);
+    bool HasMessage = false,
+    bool IsHiddenCopy = false);

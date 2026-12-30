@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using Cowlook.Contracts;
 using Cowlook.Core.Cryptography;
+using Cowlook.Server.Services.Keys;
 using Microsoft.Extensions.DependencyInjection;
 using MimeKit;
 using Xunit;
@@ -16,6 +17,67 @@ public sealed class KeyTests(CowlookServer server)
     private static readonly CowlookJsonContext Contract = CowlookJsonContext.Default;
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
     private readonly IKeyLibrary _library = server.Services.GetRequiredService<IKeyLibrary>();
+
+    [Fact]
+    public async Task Everybody_finds_a_published_key_by_the_mailbox_it_belongs_to()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        using var stranger = server.CreateClient();
+        var name = KeyDirectoryName.Of(user.Address);
+        var place = $".well-known/openpgpkey/{name.Domain}/hu/{name.Hash}?l=whatever";
+        var own = await CreateAsync(browser, user.Address);
+        Assert.Equal((user.Address, false), (Assert.Single(own.PublishableAddresses), own.IsPublished));
+        Assert.Equal(HttpStatusCode.NotFound, await AskAsync(place));
+
+        var published = (await SendAsync(browser, "PATCH", $"keys/{own.Id}", """{"isPublished":true}""")).Items.Single(key => key.Id == own.Id);
+        Assert.True(published.IsPublished);
+        using (var answer = await stranger.GetAsync(place, _token))
+        {
+            Assert.Equal((HttpStatusCode.OK, "application/octet-stream", "*"), (answer.StatusCode, answer.Content.Headers.ContentType!.MediaType, Assert.Single(answer.Headers.GetValues("Access-Control-Allow-Origin"))));
+            var found = Assert.Single(_library.ReadPublic(await answer.Content.ReadAsByteArrayAsync(_token)));
+            Assert.Equal((own.Fingerprint, user.Address.ToLowerInvariant()), (found.Fingerprint, Assert.Single(found.Addresses)));
+        }
+
+        Assert.Equal(HttpStatusCode.OK, await AskAsync($".well-known/openpgpkey/{name.Domain}/policy"));
+        Assert.Equal(HttpStatusCode.NotFound, await AskAsync($".well-known/openpgpkey/example.org/hu/{name.Hash}"));
+
+        // Confirming, or reading the public half once more, changes nothing about it.
+        await SendAsync(browser, "PATCH", $"keys/{own.Id}", """{"isConfirmed":true}""");
+        Assert.Equal(HttpStatusCode.OK, await AskAsync(place));
+
+        // Nobody speaks for an address that is not a mailbox of theirs, and nobody publishes the key of somebody else.
+        var pretended = await CreateAsync(browser, "director@example.test");
+        Assert.Empty(pretended.PublishableAddresses);
+        using (var refused = await browser.PatchAsync($"api/v1/keys/{pretended.Id}", new StringContent("""{"isPublished":true}""", Encoding.UTF8, "application/json"), _token))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+        }
+
+        await SendAsync(browser, "PATCH", $"keys/{own.Id}", """{"isPublished":false}""");
+        Assert.Equal(HttpStatusCode.NotFound, await AskAsync(place));
+        await SendAsync(browser, "PATCH", $"keys/{own.Id}", """{"isPublished":true}""");
+        await SendAsync(browser, "DELETE", $"keys/{own.Id}", null);
+        Assert.Equal(HttpStatusCode.NotFound, await AskAsync(place));
+
+        async Task<HttpStatusCode> AskAsync(string address)
+        {
+            using var answer = await stranger.GetAsync(address, _token);
+            return answer.StatusCode;
+        }
+    }
+
+    [Fact]
+    public async Task There_is_no_directory_of_keys_unless_the_operator_wants_one()
+    {
+        await using var host = server.StartAnother(await server.CreateDatabaseAsync(), null, ("Cowlook:Publishing:Keys", "false"));
+        var user = await TestUser.SignInAsync(host);
+        using var browser = user.OpenBrowser(host);
+        using var stranger = host.CreateClient();
+        Assert.Empty((await CreateAsync(browser, user.Address)).PublishableAddresses);
+        using var policy = await stranger.GetAsync($".well-known/openpgpkey/{KeyDirectoryName.Of(user.Address).Domain}/policy", _token);
+        Assert.Equal(HttpStatusCode.NotFound, policy.StatusCode);
+    }
 
     [Fact]
     public async Task An_encrypted_message_opens_with_the_passphrase_only()
@@ -170,6 +232,9 @@ public sealed class KeyTests(CowlookServer server)
     private async Task<MessageBody> ReadAsync(HttpClient browser, Guid id, string query = "") => (await browser.GetFromJsonAsync($"api/v1/messages/{id}/body{query}", Contract.MessageBody, _token))!;
 
     private async Task<(string?, string?)> StateAsync(HttpClient browser, Guid id) => (await ReadAsync(browser, id)).Info.Protection is { } protection ? (protection.Kind, protection.Encryption) : default;
+
+    private async Task<KeyInfo> CreateAsync(HttpClient browser, string address) => (await SendAsync(browser, "POST", "keys/actions/create", $$"""{"name":"Me","address":"{{address}}","passphrase":"{{Passphrase}}"}"""))
+        .Items.Single(key => key.IsOwn && key.Addresses.Contains(address.ToLowerInvariant()));
 
     private async Task<KeyList> SendAsync(HttpClient browser, string method, string path, string? body)
     {

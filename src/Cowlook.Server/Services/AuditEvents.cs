@@ -66,4 +66,6 @@ internal static class AuditEvents
     public const string KeyAdded = "key.added";
     public const string KeyRemoved = "key.removed";
     public const string KeyExported = "key.exported";
+    public const string KeyPublished = "key.published";
+    public const string KeyWithdrawn = "key.withdrawn";
 }

@@ -16,6 +16,7 @@ public sealed partial class MessageItem
     [Inject] private TimeProvider Clock { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;
     [Inject] private IAccountService Accounts { get; set; } = default!;
+    [Inject] private IReadingService Reading { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter, EditorRequired] public MessageRow Row { get; set; } = default!;
 
@@ -55,7 +56,7 @@ public sealed partial class MessageItem
     private bool IsPinned => Row.Thread?.IsPinned ?? Message.IsPinned;
     private bool HasAttachments => Row.Thread?.HasAttachments ?? Message.HasAttachments;
     private bool HasInvitation => Row.Thread?.HasInvitation ?? Message.HasInvitation;
-    private string Subject => Message.Subject ?? Text["NoSubject"];
+    private string Subject => Reading.SubjectOf(Message) ?? Text["NoSubject"];
     private string Address => (ShowsRecipients ? Message.To is [var first, ..] ? first : null : Message.From)?.Address ?? "";
 
     private string Person => ShowsRecipients ? Text.People(Message.To, Message.ToCount)

@@ -189,6 +189,7 @@ public sealed partial class IsolationTests(CowlookServer server)
             new(scope.PrincipalId, victim.Account), victim.Draft.Copy!.Path, [victim.Draft.Copy.Uid], _token)),
         ["IOutboxRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) => await Outbox(services).ListAsync(scope, DateTimeOffset.MinValue, _token),
         ["IOutboxRepository.FindAsync(PrincipalScope)"] = async (services, scope, victim) => await Outbox(services).FindAsync(scope, victim.Operation.Id, _token),
+        ["IOutboxRepository.ListHeldAsync(PrincipalScope)"] = async (services, scope, victim) => await Outbox(services).ListHeldAsync(scope, victim.Operation.Id, _token),
         ["IOutboxRepository.UpdateAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Outbox(services).UpdateAsync(
             new(scope.PrincipalId, victim.Account), victim.Operation with { State = SendStates.Scheduled }, [victim.Operation.State], _token)),
         ["IOutboxRepository.BringForwardAsync(PrincipalScope)"] = (services, scope, _) => RunAsync(Outbox(services).BringForwardAsync(scope, Now, _token)),
@@ -344,6 +345,7 @@ public sealed partial class IsolationTests(CowlookServer server)
             {
                 Drafts(services).Add(account.Scope, draft, change: 1);
                 Outbox(services).Add(account.Scope, operation);
+                Outbox(services).Add(account.Scope, operation with { Id = Guid.CreateVersion7(), State = SendStates.Scheduled, FinishedAt = null, PartOf = operation.Id });
                 await services.GetRequiredService<ICategoryRepository>().ReplaceAsync(account.Scope, [new("private", "Private", "#000000")], _token);
                 await services.GetRequiredService<ISnoozeRepository>().PutAsync(new(draft.Id, account.Scope, "private@example.org", "INBOX", Now.AddDays(300)), _token);
                 await Identities(services).PutAsync(account.Scope, identity, _token);

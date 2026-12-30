@@ -75,12 +75,12 @@ internal sealed class KeyLibrary(TrustedAuthorities authorities, TimeProvider cl
             ? ReadPublic(buffer.AsMemory(0, length)).FirstOrDefault(key => key.Kind == KeyKinds.OpenPgp && key.Addresses.Contains(sender.ToLowerInvariant())) : null;
     }
 
-    public string? WriteAutocrypt(ReadOnlyMemory<byte> publicData, string address, DateTimeOffset now) => ExportForHeader(publicData, address, now) is { } data
+    public string? WriteAutocrypt(ReadOnlyMemory<byte> publicData, string address, DateTimeOffset now) => ExportFor(publicData, address, now) is { } data
 
         // In pieces, because a line of a header has at most 998 characters and can be divided at a space only.
         ? $"addr={address.ToLowerInvariant()}; prefer-encrypt=mutual; keydata= {string.Join(' ', Convert.ToBase64String(data).Chunk(72).Select(piece => new string(piece)))}" : null;
 
-    private static byte[]? ExportForHeader(ReadOnlyMemory<byte> publicData, string address, DateTimeOffset now)
+    public byte[]? ExportFor(ReadOnlyMemory<byte> publicData, string address, DateTimeOffset now)
     {
         try
         {

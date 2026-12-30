@@ -254,4 +254,6 @@
   <data name="Notices.shared" xml:space="preserve"><value>You have said at the sign-in that this is a shared computer. Others would see your notices here.</value></data>
   <data name="Notices.homeScreen" xml:space="preserve"><value>On this device cowlook has to be on the home screen first: choose Share and then Add to Home Screen, and open it from there.</value></data>
   <data name="Notices.unsupported" xml:space="preserve"><value>This browser cannot do that.</value></data>
+  <data name="Keys.HidesSubject" xml:space="preserve"><value>Hide the subject of encrypted messages</value></data>
+  <data name="Keys.Publish" xml:space="preserve"><value>Let everybody find this key by {0}</value></data>
 </root>

@@ -32,7 +32,8 @@ public interface IMessageContentService
     Task<MessageFile> OpenRawAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 
     /// <summary>The message as it can be read: decrypted if it was encrypted and the key is unlocked in this session.</summary>
-    Task<(Stream Content, EncryptionState Encryption)> OpenReadableAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+    /// <returns>Its subject is the one the sender has protected, or null if everybody could see the same one.</returns>
+    Task<(Stream Content, EncryptionState Encryption, string? Subject)> OpenReadableAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 
     /// <summary>The keys a message brings along for its sender.</summary>
     Task<IReadOnlyList<KeyDescription>> FindKeysAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);

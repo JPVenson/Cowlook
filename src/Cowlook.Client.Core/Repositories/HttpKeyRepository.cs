@@ -20,8 +20,8 @@ public sealed class HttpKeyRepository(ApiClient api) : IKeyRepository
     public Task<KeyList> LockAsync(Guid id, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Post, $"{Routes.Keys}/{id}/{Routes.KeyLock}", body: null, Contract.KeyList, cancellationToken);
 
-    public Task<KeyList> ConfirmAsync(Guid id, bool isConfirmed, CancellationToken cancellationToken) =>
-        api.SendAsync(HttpMethod.Patch, $"{Routes.Keys}/{id}", new(isConfirmed), Contract.KeyConfirmation, Contract.KeyList, cancellationToken);
+    public Task<KeyList> UpdateAsync(Guid id, KeyPatch patch, CancellationToken cancellationToken) =>
+        api.SendAsync(HttpMethod.Patch, $"{Routes.Keys}/{id}", patch, Contract.KeyPatch, Contract.KeyList, cancellationToken);
 
     public Task<KeyList> DeleteAsync(Guid id, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Delete, $"{Routes.Keys}/{id}", body: null, Contract.KeyList, cancellationToken);

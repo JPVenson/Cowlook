@@ -14,6 +14,7 @@ internal static class MessageMapper
     private const int MaxPreviewLength = 255;
     private const int MaxReferences = 50;
     private const int MaxMethodLength = 32;
+    private static readonly string[] Protections = ["mime", "signature"];
 
     public static RemoteMessage ToMessage(IMessageSummary summary)
     {
@@ -113,12 +114,15 @@ internal static class MessageMapper
     }
 
     /// <summary>
-    /// Finds attachments and an invitation in the structure. Pictures a related group carries for its HTML do not count.
+    /// Finds attachments and an invitation in the structure. Pictures a related group carries for its HTML do not count, and neither do signatures.
+    /// Whether there is a file in an encrypted message cannot be seen from outside.
     /// </summary>
     private static (bool HasAttachments, string? Method) Inspect(BodyPart? part, bool isRelated = false)
     {
         switch (part)
         {
+            case BodyPartMultipart encrypted when encrypted.ContentType.IsMimeType("multipart", "encrypted"):
+                return (false, null);
             case BodyPartMultipart multipart:
                 var related = multipart.ContentType.IsMimeType("multipart", "related");
                 var parts = multipart.BodyParts.Select(child => Inspect(child, related)).ToArray();
@@ -129,9 +133,9 @@ internal static class MessageMapper
                 var method = basic.ContentType.IsMimeType("text", "calendar") ? Shorten(basic.ContentType.Parameters["method"], MaxMethodLength)?.ToUpperInvariant() : null;
                 var isShownInText = isRelated && basic.ContentId is { Length: > 0 } && !basic.IsAttachment;
                 var isBody = basic.ContentType.IsMimeType("text", "plain") || basic.ContentType.IsMimeType("text", "html");
-                var isSignature = basic.ContentType.IsMimeType("application", "pgp-signature") || basic.ContentType.IsMimeType("application", "pkcs7-signature")
-                    || basic.ContentType.IsMimeType("application", "x-pkcs7-signature");
-                return (basic.IsAttachment || (!isShownInText && !isSignature && method is null && (!isBody || basic.FileName is { Length: > 0 })), method);
+                var isProtection = basic.ContentType.IsMimeType("application", "pgp-signature")
+                    || Protections.Any(type => basic.ContentType.IsMimeType("application", $"pkcs7-{type}") || basic.ContentType.IsMimeType("application", $"x-pkcs7-{type}"));
+                return (!isProtection && (basic.IsAttachment || (!isShownInText && method is null && (!isBody || basic.FileName is { Length: > 0 }))), method);
             default:
                 return (false, null);
         }

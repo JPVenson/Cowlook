@@ -55,6 +55,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public int UndoSeconds => _values.Mail.Compose.UndoSeconds;
     public bool AlwaysShowBcc => _values.Mail.Compose.AlwaysShowBcc;
     public bool SignByDefault => _values.Mail.Compose.SignByDefault;
+    public bool HidesSubject => _values.Mail.Compose.HidesSubject;
     public bool RemindOfAttachments => _values.Mail.Compose.RemindOfAttachments;
     public bool ShowsAgenda => _values.ViewState.Mail?.ShowsAgenda == true;
     public IReadOnlyList<Guid> MoveTargets => _values.ViewState.Mail?.MoveTargets ?? [];
@@ -119,6 +120,8 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public Task SetAlwaysShowBccAsync(bool value) => SaveComposeAsync(new(AlwaysShowBcc: value));
 
     public Task SetSignByDefaultAsync(bool value) => SaveComposeAsync(new(SignByDefault: value));
+
+    public Task SetHidesSubjectAsync(bool value) => SaveComposeAsync(new(HidesSubject: value));
     public Task SetRemindOfAttachmentsAsync(bool value) => SaveComposeAsync(new(RemindOfAttachments: value));
     public Task SetShowsAgendaAsync(bool value) => SaveAsync(new(ViewState: new(Mail: new(value))));
     public Task SetMoveTargetsAsync(IReadOnlyList<Guid> value) => SaveAsync(new(ViewState: new(Mail: new(MoveTargets: value))));

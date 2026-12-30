@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Identifiers;
+using Cowlook.Core.Repositories;
 
 namespace Cowlook.Server.Services.Compose;
 
@@ -17,6 +18,14 @@ internal sealed class ComposeFiles(StorageOptions storage)
     public string PathOfAttachment(AccountId account, Guid id) => Path.Combine(FilesPath, account.Value.ToString("N"), id.ToString("N"));
 
     public string PathOfMessage(Guid operation) => Path.Combine(SpoolPath, $"{operation:N}.eml");
+
+    public void DeleteMessages(IEnumerable<SendOperationDto> operations)
+    {
+        foreach (var operation in operations)
+        {
+            Delete(PathOfMessage(operation.Id));
+        }
+    }
 
     public static FileStream Create(string path)
     {

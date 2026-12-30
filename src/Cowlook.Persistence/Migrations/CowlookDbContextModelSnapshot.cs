@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229232951_AddDraftReplyTo";
+    public override string LastMigrationId => "20261230000446_PublishedKeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1319,7 +1319,18 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bytea")
                     .HasColumnName("public_data");
 
+                b.PrimitiveCollection<string[]>("PublishedAs")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("text[]")
+                    .HasColumnName("published_as")
+                    .HasDefaultValueSql("'{}'");
+
                 b.HasKey("PrincipalId", "Id");
+
+                var index = b.HasIndex("PublishedAs");
+
+                NpgsqlIndexBuilderExtensions.HasMethod(index, "gin");
 
                 b.HasIndex("PrincipalId", "Fingerprint")
                     .IsUnique();
@@ -1820,6 +1831,10 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("NotBefore")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("not_before");
+
+                b.Property<Guid?>("PartOf")
+                    .HasColumnType("uuid")
+                    .HasColumnName("part_of");
 
                 b.Property<string>("Problem")
                     .HasColumnType("text")

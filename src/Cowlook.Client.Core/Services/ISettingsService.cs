@@ -150,6 +150,11 @@ public interface ISettingsService
     bool SignByDefault { get; }
 
     Task SetSignByDefaultAsync(bool value);
+
+    /// <summary>Whether the subject of an encrypted message is encrypted as well.</summary>
+    bool HidesSubject { get; }
+
+    Task SetHidesSubjectAsync(bool value);
     Task SetRemindOfAttachmentsAsync(bool value);
     Task SetDefaultFormatAsync(string value);
     Task SetShowsAgendaAsync(bool value);

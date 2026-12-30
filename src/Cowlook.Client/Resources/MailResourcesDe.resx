@@ -307,7 +307,7 @@
   <data name="Protection.locked" xml:space="preserve"><value>Diese Nachricht ist verschlüsselt. Geben Sie das Kennwort Ihres Schlüssels ein, um sie zu lesen.</value></data>
   <data name="Protection.noKey" xml:space="preserve"><value>Diese Nachricht ist verschlüsselt, und keiner Ihrer Schlüssel öffnet sie. Unter Einstellungen &gt; E-Mail &gt; Signieren und Verschlüsseln können Sie einen hinzufügen.</value></data>
   <data name="Protection.failed" xml:space="preserve"><value>Diese Nachricht ist verschlüsselt, aber ihr Inhalt ist beschädigt oder nicht gegen Änderungen geschützt. Er wird nicht angezeigt.</value></data>
-  <data name="Protection.subject" xml:space="preserve"><value>Der eigentliche Betreff: {0}</value></data>
+  <data name="Protection.subject" xml:space="preserve"><value>Ihr Betreff war für alle anderen verborgen.</value></data>
   <data name="Signature.confirmed" xml:space="preserve"><value>Signiert von {0}. Die Nachricht ist unverändert.</value></data>
   <data name="Signature.unconfirmed" xml:space="preserve"><value>Mit einem Schlüssel von {0} ({1}) signiert und seitdem unverändert. Niemand bürgt dafür, dass der Schlüssel echt ist.</value></data>
   <data name="Signature.otherAddress" xml:space="preserve"><value>Signiert von {0} ({1}). Das ist nicht der Absender dieser Nachricht.</value></data>

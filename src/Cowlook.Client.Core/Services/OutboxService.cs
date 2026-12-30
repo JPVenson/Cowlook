@@ -33,9 +33,9 @@ public sealed class OutboxService : IOutboxService
         .. _items.Where(item => !_dismissed.Contains(item.Id) && IsLatest(item) && item.State switch
         {
             "failed" or "unknown" => true,
-            "scheduled" => IsWatched(item) && item.NotBefore - _clock.GetUtcNow() < FarAway,
-            "running" or "waiting" => IsWatched(item),
-            "done" => IsWatched(item) || item.Warnings.Count > 0,
+            "scheduled" => IsWatched(item) && !item.IsHiddenCopy && item.NotBefore - _clock.GetUtcNow() < FarAway,
+            "running" or "waiting" => IsWatched(item) && !item.IsHiddenCopy,
+            "done" => (IsWatched(item) && !item.IsHiddenCopy) || item.Warnings.Count > 0,
             _ => false
         })
     ];
@@ -74,7 +74,7 @@ public sealed class OutboxService : IOutboxService
         {
             var item = await _repository.CancelAsync(id, _session.Lifetime);
             Replace(item);
-            return item.DraftId;
+            return item.IsHiddenCopy ? null : item.DraftId;
         }
         catch (Exception exception) when (RequestFailure.Matches(exception))
         {
@@ -107,7 +107,7 @@ public sealed class OutboxService : IOutboxService
     public IReadOnlyList<string> FindRefused(OutboxItem item)
     {
         // The detail begins with the addresses, and then says what the server has answered.
-        if (item is not { State: "failed", Problem: ProblemCodes.RecipientRefused, Detail: { } detail } || detail.IndexOf(": ", StringComparison.Ordinal) is not (> 0 and var end))
+        if (item is not { State: "failed", IsHiddenCopy: false, Problem: ProblemCodes.RecipientRefused, Detail: { } detail } || detail.IndexOf(": ", StringComparison.Ordinal) is not (> 0 and var end))
         {
             return [];
         }
@@ -141,7 +141,7 @@ public sealed class OutboxService : IOutboxService
     /// A failed attempt is history as soon as the same draft is sent again. The times decide only between two failures, because the clock of
     /// a server can step back, and then what was sent last looks older than what was taken back before it.
     /// </summary>
-    private bool IsLatest(OutboxItem item) => item.State != "failed" || !_items.Any(other => other.DraftId == item.DraftId && other.Id != item.Id
+    private bool IsLatest(OutboxItem item) => item.State != "failed" || item.IsHiddenCopy || !_items.Any(other => other.DraftId == item.DraftId && other.Id != item.Id && !other.IsHiddenCopy
         && (other.State is not ("failed" or "canceled") || other.CreatedAt > item.CreatedAt));
 
     private bool IsWatched(OutboxItem item) => _watched.Contains(item.Id) || _expected.Contains(item.DraftId);

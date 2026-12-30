@@ -25,6 +25,10 @@ public interface IKeyLibrary
     /// <summary>Value of the header <c>Autocrypt</c>, by which the recipients learn the key of the sender. Null if the key cannot go there.</summary>
     string? WriteAutocrypt(ReadOnlyMemory<byte> publicData, string address, DateTimeOffset now);
 
+    /// <summary>The public half of an OpenPGP key with one address in it and nothing else that says who its owner is.</summary>
+    /// <returns>Null if the key has not got this address, or nobody could encrypt with it now.</returns>
+    byte[]? ExportFor(ReadOnlyMemory<byte> publicData, string address, DateTimeOffset now);
+
     /// <summary>Reads the key from that header.</summary>
     /// <param name="sender">Of the message. A key for anybody else does not count.</param>
     KeyDescription? ReadAutocrypt(string header, string sender);

@@ -23,5 +23,6 @@ internal sealed class SendOperationEntity
     public string[] Warnings { get; set; } = [];
     public required DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset? FinishedAt { get; set; }
+    public Guid? PartOf { get; init; }
     public AccountEntity? Account { get; init; }
 }

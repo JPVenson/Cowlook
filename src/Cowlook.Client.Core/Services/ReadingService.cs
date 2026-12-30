@@ -12,12 +12,17 @@ public sealed class ReadingService : IReadingService
     private readonly ClientSession _session;
     private readonly HashSet<Guid> _expanded = [];
     private readonly Dictionary<Guid, OpenBody> _bodies = [];
+    private readonly Dictionary<Guid, string> _subjects = [];
     private MessageRow? _row;
 
     public ReadingService(IMailRepository repository, ClientSession session)
     {
         (_repository, _session) = (repository, session);
-        session.Ended += Close;
+        session.Ended += () =>
+        {
+            _subjects.Clear();
+            Close();
+        };
     }
 
     public event Action? Changed;
@@ -41,11 +46,21 @@ public sealed class ReadingService : IReadingService
         return body;
     }
 
+    public string? SubjectOf(MessageSummary message) => _subjects.GetValueOrDefault(message.Id) ?? message.Subject;
+
+    public string? Subject => Messages is not [var latest, ..] ? null
+        : _subjects.GetValueOrDefault(latest.Id) ?? Messages.Where(message => message.Subject == latest.Subject).Select(message => _subjects.GetValueOrDefault(message.Id)).FirstOrDefault(subject => subject is not null) ?? latest.Subject;
+
     public async Task ReloadBodyAsync(Guid messageId, bool showRemote = false, bool asText = false)
     {
         try
         {
-            _bodies[messageId] = new(await _repository.GetBodyAsync(messageId, showRemote, asText, _session.Lifetime));
+            var body = await _repository.GetBodyAsync(messageId, showRemote, asText, _session.Lifetime);
+            _bodies[messageId] = new(body);
+            if (body.Info.Protection?.Subject is { } subject)
+            {
+                _subjects[messageId] = subject;
+            }
         }
         catch (Exception exception) when (RequestFailure.Matches(exception))
         {
@@ -63,6 +78,7 @@ public sealed class ReadingService : IReadingService
             _bodies.Remove(id);
         }
 
+        _subjects.Clear();
         Changed?.Invoke();
     }
 

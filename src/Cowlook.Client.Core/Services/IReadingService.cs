@@ -24,6 +24,13 @@ public interface IReadingService
     /// <summary>The body of a message that is open. Asking for it starts fetching it.</summary>
     OpenBody GetBody(Guid messageId);
 
+    /// <summary>What a message is about. Null if it does not say so.</summary>
+    /// <remarks>Everybody else saw only <c>[...]</c> if the subject was encrypted. The real one is known as soon as the message was opened, and until the keys are locked.</remarks>
+    string? SubjectOf(MessageSummary message);
+
+    /// <summary>What the open conversation is about: the subject of the latest message, even if only an earlier one was opened. Null if it does not say so.</summary>
+    string? Subject { get; }
+
     /// <summary>Reads again what could not be read, because the server answers again.</summary>
     Task RecoverAsync();
 

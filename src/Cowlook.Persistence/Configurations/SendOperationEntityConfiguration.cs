@@ -34,5 +34,6 @@ internal sealed class SendOperationEntityConfiguration : IEntityTypeConfiguratio
         builder.Property(row => row.Warnings).HasColumnName("warnings");
         builder.Property(row => row.CreatedAt).HasColumnName("created_at");
         builder.Property(row => row.FinishedAt).HasColumnName("finished_at");
+        builder.Property(row => row.PartOf).HasColumnName("part_of");
     }
 }

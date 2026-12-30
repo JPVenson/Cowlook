@@ -242,7 +242,7 @@ public sealed partial class MessageCard : IAsyncDisposable
             [Text["From"], People(Message.From is { } from ? [from] : [])], [Text["To"], People(detail.To)], .. detail.Cc.Count == 0 ? Array.Empty<string[]>() : [[Text["Cc"], People(detail.Cc)]],
             [Text["SortDate"], Message.ReceivedAt.ToLocalTime().ToString("f", Text.Culture)]
         ];
-        return module.RunAsync("print", Body.Html, Message.Subject ?? Text["NoSubject"], lines);
+        return module.RunAsync("print", Body.Html, Reading.SubjectOf(Message) ?? Text["NoSubject"], lines);
     }
 
     /// <summary>Everybody of the message is asked to come, except the person who makes the event.</summary>
@@ -251,7 +251,7 @@ public sealed partial class MessageCard : IAsyncDisposable
         await Senders.LoadAsync();
         var people = new[] { Message.From }.Concat(Body?.Message.To ?? []).Concat(Body?.Message.Cc ?? []).OfType<MailAddress>()
             .Where(person => Senders.Find(person.Address) is null).DistinctBy(person => person.Address, StringComparer.OrdinalIgnoreCase);
-        Calendar.Seed = new(Message.Subject ?? "", Body?.Text.Trim() is { Length: > MaxDescription } text ? $"{text[..MaxDescription]}…" : Body?.Text.Trim() ?? "", [.. people.Take(MaxPeople)]);
+        Calendar.Seed = new(Reading.SubjectOf(Message) ?? "", Body?.Text.Trim() is { Length: > MaxDescription } text ? $"{text[..MaxDescription]}…" : Body?.Text.Trim() ?? "", [.. people.Take(MaxPeople)]);
         var start = Calendar.Now.Date.AddHours(Calendar.Now.Hour + 1);
         Navigation.NavigateTo(CalendarAddress.ForNewEvent(start, start.AddMinutes(30)));
     }
@@ -264,8 +264,8 @@ public sealed partial class MessageCard : IAsyncDisposable
         StateHasChanged();
         var sender = Message.From is { } from ? People([from]) : Text["UnknownSender"];
         var notes = string.Join('\n', string.Format(Text.Culture, Text["Todo.FromMail.From"], sender), string.Format(Text.Culture, Text["Todo.FromMail.Date"], Message.ReceivedAt.ToLocalTime().ToString("f", Text.Culture)),
-            string.Format(Text.Culture, Text["Todo.FromMail.Subject"], Message.Subject ?? Text["NoSubject"]), WindowAddress);
-        var title = TaskEdit.CleanTitle(Message.Subject ?? "") is { Length: > 0 } subject ? subject : Text["NoSubject"];
+            string.Format(Text.Culture, Text["Todo.FromMail.Subject"], Reading.SubjectOf(Message) ?? Text["NoSubject"]), WindowAddress);
+        var title = TaskEdit.CleanTitle(Reading.SubjectOf(Message) ?? "") is { Length: > 0 } subject ? subject : Text["NoSubject"];
         taskState = await Tasks.AddAsync(new(title, Notes: notes, IsForPlace: false)) ? "Done" : Tasks.Problem ?? "offline";
         StateHasChanged();
     }

@@ -34,7 +34,7 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(KeyImportRequest))]
 [JsonSerializable(typeof(KeyCreateRequest))]
 [JsonSerializable(typeof(KeyPassphrase))]
-[JsonSerializable(typeof(KeyConfirmation))]
+[JsonSerializable(typeof(KeyPatch))]
 [JsonSerializable(typeof(KeyFile))]
 [JsonSerializable(typeof(KeyCheckRequest))]
 [JsonSerializable(typeof(KeyCheck))]

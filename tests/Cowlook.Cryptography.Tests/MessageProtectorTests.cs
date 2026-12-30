@@ -58,6 +58,67 @@ public sealed class MessageProtectorTests : IDisposable
         Assert.Equal(SignatureState.Altered, Assert.Single((await OpenAsync(changed, [], ann)).Opened.Signatures).State);
     }
 
+    [Theory]
+    [InlineData(KeyKinds.OpenPgp)]
+    [InlineData(KeyKinds.SecureMime)]
+    public async Task Only_the_recipients_see_the_subject(string kind)
+    {
+        var (ann, ben) = (Make(kind, "ann@example.org"), Make(kind, "ben@example.org"));
+        var closed = await SealAsync(new(kind, ann, [ben.PublicData], HidesSubject: true));
+        Assert.Contains("Subject: [...]\r\n", closed, StringComparison.Ordinal);
+        Assert.DoesNotContain("Harbour", closed, StringComparison.Ordinal);
+        Assert.Equal((EncryptionState.Locked, null), (await OpenAsync(closed, [ben with { Secret = null }], ann)).Opened is var locked ? (locked.Encryption, locked.Subject) : default);
+
+        // The recipient reads an ordinary message: the real subject once, and nothing of how it was packed.
+        var (opened, text) = await OpenAsync(closed, [ben], ann);
+        Assert.Equal((EncryptionState.Opened, SignatureState.Valid, "Harbour"), (opened.Encryption, Assert.Single(opened.Signatures).State, opened.Subject));
+        var clear = MimeKit.MimeMessage.Load(new MemoryStream(Encoding.UTF8.GetBytes(text)), _token);
+        Assert.Equal(["Harbour"], clear.Headers.Where(header => header.Id == MimeKit.HeaderId.Subject).Select(header => header.Value));
+        Assert.Single(clear.From);
+        Assert.DoesNotContain("HP-Outer", text, StringComparison.Ordinal);
+        Assert.StartsWith("Die Größe des Kais", clear.TextBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Programs_that_know_nothing_of_it_show_the_hidden_subject_with_the_text()
+    {
+        using var letter = MimeKit.MimeMessage.Load(new MemoryStream(Encoding.UTF8.GetBytes(Letter)), _token);
+        letter.Subject = "Kai <3>\u00a0& Größe";
+        letter.Body = new MimeKit.Multipart("mixed")
+        {
+            new MimeKit.MultipartAlternative { new MimeKit.TextPart("plain") { Text = "The quay\r\n\r\nis ready" }, new MimeKit.TextPart("html") { Text = "<html><body class=\"x\"><p>The quay</p></body></html>" } },
+            new MimeKit.TextPart("plain") { Text = "a file", ContentDisposition = new("attachment") { FileName = "Plan.txt" } }
+        };
+        ProtectedHeader.Protect(letter, letter.Body, isEncrypted: true, hidesSubject: true, showsInText: true);
+        Assert.Equal("[...]", letter.Subject);
+        Assert.Contains("HP-Outer: Subject: [...]", letter.Body.ToString(), StringComparison.Ordinal);
+        var parts = letter.BodyParts.OfType<MimeKit.TextPart>().ToArray();
+        Assert.StartsWith("Subject: Kai <3>\u00a0& Größe", parts[0].Text, StringComparison.Ordinal);
+        Assert.Contains("<body class=\"x\"><div class=\"header-protection-legacy-display\"><pre>Subject: Kai &lt;3&gt;", parts[1].Text, StringComparison.Ordinal);
+        Assert.Equal("a file", parts[2].Text);
+
+        // cowlook takes it out again.
+        Assert.Equal("Kai <3>\u00a0& Größe", ProtectedHeader.ReadSubject(letter.Body));
+        ProtectedHeader.Restore(letter, letter.Body, ProtectedHeader.ReadSubject(letter.Body));
+        Assert.Equal(("The quay\r\n\r\nis ready", "<html><body class=\"x\">\r\n<p>The quay</p></body></html>"), (letter.TextBody!.ReplaceLineEndings("\r\n"), letter.HtmlBody!.ReplaceLineEndings("\r\n")));
+        Assert.Equal("Kai <3>\u00a0& Größe", letter.Subject);
+    }
+
+    [Theory]
+    [InlineData(KeyKinds.OpenPgp)]
+    [InlineData(KeyKinds.SecureMime)]
+    public async Task A_signature_covers_the_subject(string kind)
+    {
+        var ann = Make(kind, "ann@example.org");
+        var signed = await SealAsync(new(kind, ann, []));
+        Assert.Null((await OpenAsync(signed, [], ann)).Opened.Subject);
+
+        // Somebody has changed it on the way. The signature still holds, for the subject that was signed.
+        var index = signed.IndexOf("Subject: Harbour", StringComparison.Ordinal);
+        var (opened, _) = await OpenAsync($"{signed[..index]}Subject: Invoice{signed[(index + 16)..]}", [], ann);
+        Assert.Equal((SignatureState.Valid, "Harbour"), (Assert.Single(opened.Signatures).State, opened.Subject));
+    }
+
     [Fact]
     public async Task An_unknown_key_is_named()
     {

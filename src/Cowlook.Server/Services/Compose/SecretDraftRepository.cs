@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.DataProtection;
 namespace Cowlook.Server.Services.Compose;
 
 /// <summary>
-/// Keeps the text of a message that will be encrypted unreadable in the store. It can hold what somebody else has sent in confidence, and
-/// a copy of the database should not give that away.
+/// Keeps subject and text of a message that will be encrypted unreadable in the store. They can hold what somebody else has sent in
+/// confidence, and a copy of the database should not give that away.
 /// </summary>
 internal sealed class SecretDraftRepository(IDraftRepository inner, IDataProtectionProvider protection) : IDraftRepository
 {
@@ -41,23 +41,27 @@ internal sealed class SecretDraftRepository(IDraftRepository inner, IDataProtect
 
     public Task<IReadOnlyList<(AccountScope Account, Guid Id)>> ListUntouchedAsync(DateTimeOffset before, CancellationToken cancellationToken) => inner.ListUntouchedAsync(before, cancellationToken);
 
-    private DraftDto Close(DraftDto draft) => draft.Encrypts ? draft with { Html = Mark + Convert.ToBase64String(_protector.Protect(Encoding.UTF8.GetBytes(draft.Html))) } : draft;
+    private DraftDto Close(DraftDto draft) => draft.Encrypts ? draft with { Subject = Close(draft.Subject), Html = Close(draft.Html) } : draft;
 
-    private DraftDto Open(DraftDto draft)
+    private string Close(string text) => Mark + Convert.ToBase64String(_protector.Protect(Encoding.UTF8.GetBytes(text)));
+
+    private DraftDto Open(DraftDto draft) => draft.Encrypts ? draft with { Subject = Open(draft.Subject), Html = Open(draft.Html) } : draft;
+
+    private string Open(string text)
     {
-        if (!draft.Html.StartsWith(Mark, StringComparison.Ordinal))
+        if (!text.StartsWith(Mark, StringComparison.Ordinal))
         {
-            return draft;
+            return text;
         }
 
         try
         {
-            return draft with { Html = Encoding.UTF8.GetString(_protector.Unprotect(Convert.FromBase64String(draft.Html[Mark.Length..]))) };
+            return Encoding.UTF8.GetString(_protector.Unprotect(Convert.FromBase64String(text[Mark.Length..])));
         }
         catch (Exception exception) when (exception is CryptographicException or FormatException)
         {
             // The key ring of the server is another one than when this was written.
-            return draft with { Html = "" };
+            return "";
         }
     }
 }

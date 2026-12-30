@@ -333,6 +333,34 @@ What stays: mail, calendars and contacts, which were never moved, and the Sieve 
 
 Tried in a terminal against the test mailcow with a certificate nobody trusts, a wrong key and their correction; the installation it wrote was started and led to mailcow's sign-in.
 
+### 3.10 The key directory (optional)
+
+With `Publishing:Keys` other people's mail programs find the public keys of your users (`10-security.md`, 7.5). They ask `https://openpgpkey.<domain>/` first, for each mail domain. Not tried with a real domain.
+
+1. DNS: `openpgpkey.<domain>` leads to the host with the web server.
+2. The certificate has to hold that name. With recipe b add `openpgpkey.*` to `ADDITIONAL_SAN`; mailcow puts its mail domains in place of the star.
+3. One more server block beside the one for cowlook. `Host` is cowlook's own name, because cowlook answers under no other:
+
+```nginx
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name openpgpkey.example.org;
+    ssl_certificate     /etc/letsencrypt/live/openpgpkey.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/openpgpkey.example.org/privkey.pem;
+
+    location /.well-known/openpgpkey/ {
+        proxy_pass http://127.0.0.1:8480;
+        proxy_set_header Host              webmail.example.org;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For   $remote_addr;
+    }
+    location / { return 404; }
+}
+```
+
+Without such a name, programs ask the web server of the domain itself: `https://<domain>/.well-known/openpgpkey/hu/<hash>`. That one has to pass the question on as `/.well-known/openpgpkey/<domain>/hu/<hash>`. If the name `openpgpkey.<domain>` exists in DNS, this second way is not used.
+
 ## 4. Entry points and navigation
 
 ### 4.1 How users reach cowlook
@@ -486,7 +514,7 @@ This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 a
 | Export a folder as archive | **today** built | `ui-02` 7.6 |
 | Read receipts | built | `ui-03` 10.2; tried between two people of the test server |
 | S/MIME: checking signatures, decrypting, keeping certificates | **today** built (WP-221), with OpenPGP, which SOGo 5 has not | `ui-02` 9.11. SOGo stores the private key in the clear; here a passphrase protects it. A certificate in SOGo has to be added here once more |
-| S/MIME: signing and encrypting while writing | **today** built (WP-221), with OpenPGP | `ui-03` 10.5 |
+| S/MIME: signing and encrypting while writing | **today** built (WP-221), with OpenPGP, a hidden subject and separate copies for Bcc | `ui-03` 10.5 |
 | Outlook attachment container (`winmail.dat`) | **today** built | `ui-02` 9.7 |
 | Contact card viewer | later | A card can be added to the contacts |
 | Work in folders and mailboxes shared by others | R1.0 | |

@@ -8,7 +8,7 @@ namespace Cowlook.Tests;
 
 public sealed class KeyServiceTests : IDisposable
 {
-    private static readonly KeyInfo Key = new(Guid.CreateVersion7(), "openpgp", "0123ABCD", "Ann", ["ann@example.org"], "Ed25519", null, DateTimeOffset.UnixEpoch, null, true, false, false, true, true);
+    private static readonly KeyInfo Key = new(Guid.CreateVersion7(), "openpgp", "0123ABCD", "Ann", ["ann@example.org"], "Ed25519", null, DateTimeOffset.UnixEpoch, null, true, false, false, true, true, []);
     private readonly FakeKeyRepository _repository = new();
     private readonly ClientSession _session = new(new ClientServiceTests.FakeNavigator());
     private readonly KeyService _keys;
@@ -45,6 +45,26 @@ public sealed class KeyServiceTests : IDisposable
         Assert.Null(_keys.Problem);
     }
 
+    [Fact]
+    public async Task The_real_subject_is_known_from_opening_the_message_until_the_keys_are_locked()
+    {
+        var repository = new ClientServiceTests.FakeMailRepository
+        {
+            Body = _ => new(null!, new("ok", false, false, 0, false, 0, [], false, false, false, Protection: new("openpgp", "opened", [], [], "Plans")), "", "", [])
+        };
+        var reading = new ReadingService(repository, _session);
+        var message = new MessageSummary(Guid.CreateVersion7(), Guid.Empty, Guid.Empty, Guid.Empty, "mail", "[...]", null, [], 0, DateTimeOffset.UnixEpoch, null, 1, "", false, false, false, false, false, false, "normal",
+            false, false, []);
+        Assert.Equal("[...]", reading.SubjectOf(message));
+        await reading.ReloadBodyAsync(message.Id);
+        Assert.Equal("Plans", reading.SubjectOf(message));
+        reading.ForgetProtected();
+        Assert.Equal("[...]", reading.SubjectOf(message));
+        await reading.ReloadBodyAsync(message.Id);
+        _session.EndIfRefused(new ApiException(HttpStatusCode.Unauthorized, null));
+        Assert.Equal("[...]", reading.SubjectOf(message));
+    }
+
     private sealed class FakeKeyRepository : IKeyRepository
     {
         private bool _isUnlocked;
@@ -70,7 +90,7 @@ public sealed class KeyServiceTests : IDisposable
 
         public Task<KeyList> LockAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<KeyList> ConfirmAsync(Guid id, bool isConfirmed, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<KeyList> UpdateAsync(Guid id, KeyPatch patch, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<KeyList> DeleteAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
 

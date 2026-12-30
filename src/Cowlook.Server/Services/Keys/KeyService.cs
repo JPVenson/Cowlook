@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Cowlook.Contracts;
+using Cowlook.Core.Configuration;
 using Cowlook.Core.Cryptography;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
@@ -10,13 +11,18 @@ using Microsoft.AspNetCore.DataProtection;
 namespace Cowlook.Server.Services.Keys;
 
 internal sealed class KeyService(
-    IKeyRepository keys, IKeyLibrary library, UnlockedKeys unlocked, CurrentSession session, IDataProtectionProvider protection, IAuditRepository audit, IUnitOfWork unitOfWork, TimeProvider clock) : IKeyService
+    IKeyRepository keys, IKeyLibrary library, UnlockedKeys unlocked, CurrentSession session, IDataProtectionProvider protection, IAuditRepository audit, IUnitOfWork unitOfWork,
+    IAccountRepository accounts, MailServers servers, PublishingOptions publishing, TimeProvider clock) : IKeyService
 {
     private const int MostKeys = 1000;
     private const int YearsOfNewKeys = 3;
     private readonly IDataProtector _protector = protection.CreateProtector("Cowlook.Key.v1");
 
-    public async Task<KeyList> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) => new([.. (await keys.ListAsync(scope, cancellationToken)).Select(ToInfo)]);
+    public async Task<KeyList> ListAsync(PrincipalScope scope, CancellationToken cancellationToken)
+    {
+        var mailboxes = await ListMailboxesAsync(scope, cancellationToken);
+        return new([.. (await keys.ListAsync(scope, cancellationToken)).Select(key => ToInfo(key, mailboxes))]);
+    }
 
     public Task<KeyList> ImportAsync(PrincipalScope scope, KeyImportRequest request, CancellationToken cancellationToken)
     {
@@ -69,10 +75,23 @@ internal sealed class KeyService(
         return ListAsync(scope, cancellationToken);
     }
 
-    public async Task<KeyList> ConfirmAsync(PrincipalScope scope, Guid id, bool isConfirmed, CancellationToken cancellationToken)
+    public async Task<KeyList> UpdateAsync(PrincipalScope scope, Guid id, KeyPatch patch, CancellationToken cancellationToken)
     {
         var key = (await keys.ListAsync(scope, cancellationToken)).FirstOrDefault(key => key.Id == id) ?? throw new ResourceNotFoundException("key");
-        await keys.PutAsync(scope, key with { IsConfirmed = isConfirmed }, cancellationToken);
+        await using (var transaction = await unitOfWork.BeginAsync(cancellationToken))
+        {
+            key = key with { IsConfirmed = patch.IsConfirmed ?? key.IsConfirmed };
+            if (patch.IsPublished is { } isPublished)
+            {
+                var addresses = isPublished ? PublishableAddressesOf(key, await ListMailboxesAsync(scope, cancellationToken)) : [];
+                key = key with { PublishedAs = isPublished && addresses.Count == 0 ? throw new ResourceNotFoundException("address") : [.. addresses.Select(address => KeyDirectoryName.Of(address).ToString())] };
+                Note(scope, isPublished ? AuditEvents.KeyPublished : AuditEvents.KeyWithdrawn, key);
+            }
+
+            await keys.PutAsync(scope, key, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return await ListAsync(scope, cancellationToken);
     }
 
@@ -132,7 +151,7 @@ internal sealed class KeyService(
             {
                 var before = known.FirstOrDefault(other => other.Fingerprint == key.Fingerprint);
                 var stored = new StoredKeyDto(before?.Id ?? Guid.CreateVersion7(), key.Kind, key.Fingerprint, key.Name, key.Addresses, key.Algorithm, key.Issuer, key.CreatedAt, key.ExpiresAt, key.PublicData.ToArray(), key.KeyIds,
-                    secret is null ? null : _protector.Protect(library.Protect(secret, passphrase!)), before?.IsConfirmed == true, now);
+                    secret is null ? null : _protector.Protect(library.Protect(secret, passphrase!)), before?.IsConfirmed == true, now, before?.PublishedAs);
                 await keys.PutAsync(scope, stored, cancellationToken);
                 Note(scope, AuditEvents.KeyAdded, stored);
                 if (secret is not null && session.Id is { } current)
@@ -170,10 +189,21 @@ internal sealed class KeyService(
     /// <summary>Whether a key can still be used changes with the time, so it is read from the key and not from the store.</summary>
     private KeyDescription? Read(StoredKeyDto key) => library.ReadPublic(key.PublicData).FirstOrDefault(found => found.Fingerprint == key.Fingerprint);
 
-    private KeyInfo ToInfo(StoredKeyDto key)
+    private async Task<IReadOnlyList<string>> ListMailboxesAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
+        publishing.Keys ? [.. (await accounts.ListAsync(scope, cancellationToken)).Where(account => account.BackEndId == servers.Own.Id).Select(account => account.Address)] : [];
+
+    /// <summary>
+    /// Whoever finds a key in the directory of a domain takes it for genuine. So nobody publishes one for an address that is not a mailbox of
+    /// theirs on this server, neither for an alias others may have as well nor for a mailbox somewhere else.
+    /// </summary>
+    private IReadOnlyList<string> PublishableAddressesOf(StoredKeyDto key, IReadOnlyList<string> mailboxes) => key.Kind != KeyKinds.OpenPgp || key.ProtectedSecret is null ? []
+        : [.. mailboxes.Where(mailbox => key.Addresses.Contains(mailbox.ToLowerInvariant()) && library.ExportFor(key.PublicData, mailbox, clock.GetUtcNow()) is not null)];
+
+    private KeyInfo ToInfo(StoredKeyDto key, IReadOnlyList<string> mailboxes)
     {
         var now = Read(key);
         return new(key.Id, key.Kind, key.Fingerprint, key.Name, key.Addresses, key.Algorithm, key.Issuer, key.CreatedAt, key.ExpiresAt, key.ProtectedSecret is not null,
-            key.ProtectedSecret is not null && session.Id is { } id && unlocked.Find(id, key.Id) is not null, key.IsConfirmed, now?.CanSign == true, now?.CanEncrypt == true);
+            key.ProtectedSecret is not null && session.Id is { } id && unlocked.Find(id, key.Id) is not null, key.IsConfirmed, now?.CanSign == true, now?.CanEncrypt == true,
+            PublishableAddressesOf(key, mailboxes), publishing.Keys && key.PublishedAs is { Count: > 0 });
     }
 }

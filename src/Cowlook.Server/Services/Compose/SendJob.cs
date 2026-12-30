@@ -152,7 +152,7 @@ internal sealed partial class SendJob(
     private async Task<SendOperationDto> BuildAsync(AccountScope account, PrincipalScope scope, SendOperationDto item, string path)
     {
         var draft = await drafts.FindAsync(scope, item.DraftId, CancellationToken.None) ?? throw new RequestRefusedException(ProblemCodes.MessageRefused, "The draft is gone.");
-        if (draft.Signs || draft.Encrypts)
+        if (draft.Signs || draft.Encrypts || item.PartOf is not null)
         {
             // It was signed and encrypted when the person sent it, and that file is gone. Nothing leaves in its place that everybody can read.
             throw new RequestRefusedException(ProblemCodes.KeyLocked);
@@ -186,6 +186,14 @@ internal sealed partial class SendJob(
     {
         var scope = new PrincipalScope(account.PrincipalId);
         var path = files.PathOfMessage(item.Id);
+        if (item.PartOf is not null)
+        {
+            // The message itself has done everything else before.
+            await StoreAsync(account, item with { State = SendStates.Done, Stage = null, NextAttemptAt = null, FinishedAt = clock.GetUtcNow() }, SendStates.Running, SendStates.Scheduled, SendStates.Waiting);
+            ComposeFiles.Delete(path);
+            return;
+        }
+
         var draft = await drafts.FindAsync(scope, item.DraftId, CancellationToken.None);
         try
         {
@@ -224,12 +232,19 @@ internal sealed partial class SendJob(
             item = item with { Warnings = [OutboxWarnings.SentCopyNotSaved] };
         }
 
+        var held = await outbox.ListHeldAsync(scope, item.Id, CancellationToken.None);
         await using (var transaction = await unitOfWork.BeginAsync(CancellationToken.None))
         {
+            var now = clock.GetUtcNow();
             await changes.AdvanceAsync(account, StateTypes.Outbox, CancellationToken.None);
             await changes.AdvanceAsync(account, StateTypes.Draft, CancellationToken.None);
-            await outbox.UpdateAsync(account, item with { State = SendStates.Done, Stage = null, NextAttemptAt = null, FinishedAt = clock.GetUtcNow() },
+            await outbox.UpdateAsync(account, item with { State = SendStates.Done, Stage = null, NextAttemptAt = null, FinishedAt = now },
                 [SendStates.Running, SendStates.Scheduled, SendStates.Waiting], CancellationToken.None);
+            foreach (var copy in held)
+            {
+                await outbox.UpdateAsync(account, copy with { NotBefore = now, NextAttemptAt = now, Deadline = now + (item.Deadline - item.NotBefore) }, [SendStates.Scheduled], CancellationToken.None);
+            }
+
             await drafts.DeleteAsync(account, item.DraftId, CancellationToken.None);
             if (draft is not null)
             {
@@ -332,12 +347,18 @@ internal sealed partial class SendJob(
     /// <summary>Nobody has received anything. The person gets the draft back with the reason.</summary>
     private async Task FailAsync(AccountScope account, SendOperationDto item, string problem, string? detail)
     {
+        var held = await outbox.ListHeldAsync(new(account.PrincipalId), item.Id, CancellationToken.None);
         await using (var transaction = await unitOfWork.BeginAsync(CancellationToken.None))
         {
             await changes.AdvanceAsync(account, StateTypes.Outbox, CancellationToken.None);
             var change = await changes.AdvanceAsync(account, StateTypes.Draft, CancellationToken.None);
             await outbox.UpdateAsync(account, item with { State = SendStates.Failed, Stage = null, NextAttemptAt = null, Problem = problem, Detail = detail, FinishedAt = clock.GetUtcNow() },
                 [SendStates.Scheduled, SendStates.Running, SendStates.Waiting], CancellationToken.None);
+            foreach (var copy in held)
+            {
+                await outbox.UpdateAsync(account, copy with { State = SendStates.Canceled, FinishedAt = clock.GetUtcNow() }, [SendStates.Scheduled], CancellationToken.None);
+            }
+
             if (await drafts.FindAsync(new(account.PrincipalId), item.DraftId, CancellationToken.None) is { } draft && draft.LockedBy == item.Id)
             {
                 await drafts.UpdateAsync(account, draft with { LockedBy = null, UpdatedAt = clock.GetUtcNow() }, draft.Revision, expectedLock: item.Id, change, CancellationToken.None);
@@ -346,7 +367,7 @@ internal sealed partial class SendJob(
             await transaction.CommitAsync(CancellationToken.None);
         }
 
-        ComposeFiles.Delete(files.PathOfMessage(item.Id));
+        files.DeleteMessages([item, .. held]);
         await publisher.PublishAsync(account, [StateTypes.Outbox, StateTypes.Draft], null, null, CancellationToken.None);
     }
 

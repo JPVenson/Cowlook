@@ -45,7 +45,7 @@ internal sealed class MessageProtector(TrustedAuthorities authorities, TimeProvi
                     kind ??= isPgp ? KeyKinds.OpenPgp : KeyKinds.SecureMime;
                     signatures.AddRange(isPgp ? await PgpProtection.VerifyAsync(signed, pgp, now, cancellationToken) : await CertificateProtection.VerifyAsync(signed, certificates, now, cancellationToken));
                     entity = signed[0];
-                    subject ??= ReadSubject(entity);
+                    subject ??= ProtectedHeader.ReadSubject(entity);
                     continue;
                 }
 
@@ -71,11 +71,14 @@ internal sealed class MessageProtector(TrustedAuthorities authorities, TimeProvi
                 }
 
                 (entity, hasNewContent) = (layer.Content, true);
-                subject = ReadSubject(entity) ?? subject;
+                subject = ProtectedHeader.ReadSubject(entity) ?? subject;
             }
 
-            if (hasNewContent)
+            // Only what differs from what everybody could see is worth a word.
+            subject = subject == parsed.Subject ? null : subject;
+            if (hasNewContent && entity is not null)
             {
+                ProtectedHeader.Restore(parsed, entity, subject);
                 parsed.Body = entity;
                 await parsed.WriteToAsync(readable, cancellationToken);
             }
@@ -91,6 +94,9 @@ internal sealed class MessageProtector(TrustedAuthorities authorities, TimeProvi
         var body = parsed.Body ?? throw new KeyException(KeyProblem.Unusable);
         try
         {
+            // The certificates are for programs that mostly do not know a protected header. Those for OpenPGP do.
+            var isEncrypted = options.Recipients.Count > 0;
+            ProtectedHeader.Protect(parsed, body, isEncrypted, isEncrypted && options.HidesSubject, showsInText: options.Kind == KeyKinds.SecureMime);
             parsed.Body = options.Kind == KeyKinds.OpenPgp
                 ? await PgpProtection.SealAsync(body, options.Signer, options.Recipients, clock.GetUtcNow(), cancellationToken)
                 : await CertificateProtection.SealAsync(body, options.Signer, options.Recipients, clock.GetUtcNow(), cancellationToken);
@@ -127,10 +133,6 @@ internal sealed class MessageProtector(TrustedAuthorities authorities, TimeProvi
         return type.IsMimeType("multipart", "signed") || type.IsMimeType("multipart", "encrypted") || type.IsMimeType("application", "pkcs7-mime") || type.IsMimeType("application", "x-pkcs7-mime")
             || (type.IsMimeType("text", "plain") && message.Length <= ProtectionLimits.MaxInlineText);
     }
-
-    /// <summary>Programs that also protect the header repeat it inside and say so (RFC 9788, and the draft before it).</summary>
-    private static string? ReadSubject(MimeEntity entity) =>
-        entity.ContentType.Parameters.Contains("hp") || entity.ContentType.Parameters.Contains("protected-headers") ? entity.Headers[HeaderId.Subject] : null;
 
     private static ParserOptions CreateOptions()
     {

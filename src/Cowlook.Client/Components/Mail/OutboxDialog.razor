@@ -30,7 +30,7 @@
                 {
                     <button type="button" data-cl-command="outbox.cancel" @onclick="() => CancelAsync(item.Id)">@Text["CancelSend"]</button>
                 }
-                else if (item.State == "failed")
+                else if (item is { State: "failed", IsHiddenCopy: false })
                 {
                     <button type="button" data-cl-command="outbox.open" @onclick="() => DraftOpened.InvokeAsync(item.DraftId)">@Text["OpenDraft"]</button>
                 }
@@ -42,7 +42,10 @@
                 {
                     <button type="button" data-cl-command="outbox.sendAgain" title="@Text["SendAgainHint"]" @onclick="@(() => Outbox.ResolveAsync(item.Id, "sendAgain"))">@Text["SendAgain"]</button>
                     <button type="button" data-cl-command="outbox.treatAsSent" @onclick="@(() => Outbox.ResolveAsync(item.Id, "treatAsSent"))">@Text["TreatAsSent"]</button>
-                    <button type="button" data-cl-command="outbox.returnToDraft" @onclick="@(() => Outbox.ResolveAsync(item.Id, "returnToDraft"))">@Text["ReturnToDraft"]</button>
+                    @if (!item.IsHiddenCopy)
+                    {
+                        <button type="button" data-cl-command="outbox.returnToDraft" @onclick="@(() => Outbox.ResolveAsync(item.Id, "returnToDraft"))">@Text["ReturnToDraft"]</button>
+                    }
                 }
                 @if (item.HasMessage)
                 {

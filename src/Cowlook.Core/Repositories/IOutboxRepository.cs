@@ -9,6 +9,9 @@ public interface IOutboxRepository
 
     Task<SendOperationDto?> FindAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 
+    /// <summary>The copies for hidden recipients that wait for the operation.</summary>
+    Task<IReadOnlyList<SendOperationDto>> ListHeldAsync(PrincipalScope scope, Guid partOf, CancellationToken cancellationToken);
+
     void Add(AccountScope scope, SendOperationDto operation);
 
     /// <summary>Stores a new state, unless somebody else has changed the old one meanwhile.</summary>

@@ -1319,7 +1319,7 @@ async function checkSplitView(page, screenshot) {
     await call(page, "POST", "calendars", {id: second, accountId: own.accountId, name, color: "#107c10"});
     await call(page, "POST", "events", {id: await newId(), calendarId: own.id, zone: "UTC", event: {title, start: {kind: "zoned", local: `${day}T09:00:00`, zone: "UTC"}, end: {kind: "zoned", local: `${day}T10:00:00`, zone: "UTC"}}});
     await page.goto(`${base}calendar/week/2027-06-14`);
-    const side = id => page.locator(`.cl-split > .cl-grid[data-cl-hours-of="${id}"]`);
+    const side = id => page.locator(`.cl-side-by-side > .cl-grid[data-cl-hours-of="${id}"]`);
     const spot = async (id, hour) => {
         const box = await side(id).locator(`.cl-day[data-cl-day="${day}"]`).boundingBox();
         return [box.x + box.width / 2, box.y + box.height * hour / 24];
@@ -1330,9 +1330,9 @@ async function checkSplitView(page, screenshot) {
     assert.equal(await side(second).locator(".cl-event").count(), 0);
 
     // The hours of both begin at the same height, also if only one of them has whole days.
-    const tops = await page.locator(".cl-split .cl-grid-body").evaluateAll(all => all.map(body => Math.round(body.getBoundingClientRect().top)));
+    const tops = await page.locator(".cl-side-by-side .cl-grid-body").evaluateAll(all => all.map(body => Math.round(body.getBoundingClientRect().top)));
     assert.equal(new Set(tops).size, 1);
-    await page.waitForFunction(() => document.querySelector(".cl-split").scrollTop > 0);
+    await page.waitForFunction(() => document.querySelector(".cl-side-by-side").scrollTop > 0);
     await screenshot("calendar-split");
 
     // Dropped into the other calendar an event belongs there, at the time it was dropped at.
@@ -1358,7 +1358,7 @@ async function checkSplitView(page, screenshot) {
     await page.reload();
     await side(second).locator(".cl-event", {hasText: title}).waitFor();
     await command(page, "calendar.view.split").click();
-    await page.locator(".cl-split").waitFor({state: "detached"});
+    await page.locator(".cl-side-by-side").waitFor({state: "detached"});
     await removeAll();
     await command(page, "module.mail").click();
 }
@@ -2444,7 +2444,15 @@ async function checkKeys(page, screenshot) {
         await command(page, "settings.key.create").waitFor();
     };
     const fill = (name, value) => page.locator(`.cl-key-form [data-cl-field="${name}"]`).fill(value);
+    const removeSealed = async () => {
+        for (const folder of (await call(page, "GET", "folders")).items.filter(item => ["inbox", "sent"].includes(item.role))) {
+            const {items} = await call(page, "POST", "messages/query", {scope: {folderIds: [folder.id]}, limit: 50});
+            const messageIds = items.map(item => item.message).filter(message => message.subject === "[...]" && message.from?.address === "alice@example.test").map(message => message.id);
+            if (messageIds.length > 0) await call(page, "POST", "messages/batch", {target: {messageIds, sourceFolderId: folder.id}, action: {type: "delete", isPermanent: true}});
+        }
+    };
     for (const {id} of (await call(page, "GET", "keys")).items) await call(page, "DELETE", `keys/${id}`);
+    await removeSealed();
     await openKeys();
     await command(page, "settings.key.create").click();
     await fill("name", "Smoke Größe");
@@ -2458,6 +2466,13 @@ async function checkKeys(page, screenshot) {
     const key = page.locator(".cl-key", {hasText: "Smoke Größe"});
     await key.waitFor();
     assert.match(await key.innerText(), /OpenPGP · Ed25519/);
+
+    // Everybody may find it by the address.
+    const isPublished = key.locator('[data-cl-field="isPublished"]');
+    assert.ok(!await isPublished.isChecked(), "nothing is published without having asked");
+    await isPublished.check();
+    for (let attempt = 0; attempt < 40 && !(await call(page, "GET", "keys")).items.some(item => item.isPublished); attempt++) await page.waitForTimeout(100);
+    assert.ok((await call(page, "GET", "keys")).items.some(item => item.isPublished), "the key is published");
     await command(page, "settings.key.lock").click();
     await command(page, "settings.key.unlock").click();
     await fill("passphrase", "correct horse");
@@ -2496,17 +2511,32 @@ async function checkKeys(page, screenshot) {
     await screenshot("sealed-passphrase");
     await command(page, "dialog.confirm").click();
     await form.waitFor({state: "detached"});
-    await row(page, subject).waitFor({timeout: 40_000});
-    await row(page, subject).click();
-    await page.locator('.cl-card [data-cl-protection="opened"]').waitFor();
+
+    // Nobody else can read the subject. It is known here as soon as the message is open.
+    await row(page, "[...]").first().waitFor({timeout: 40_000});
+    await row(page, "[...]").first().click();
+    await page.locator('.cl-card [data-cl-protection="opened"]', {hasText: "hidden"}).waitFor();
     await page.locator('[data-cl-signature="confirmed"]').waitFor();
+    await page.locator(".cl-subject-line h2", {hasText: subject}).waitFor();
+    await row(page, subject).waitFor();
+    assert.equal(await row(page, subject).getByText("Has attachments").count(), 0);
+    assert.equal(await page.frameLocator(".cl-card iframe").first().locator("body").getByText(`Subject: ${subject}`).count(), 0);
     await screenshot("sealed-opened");
     await command(page, "mail.close").click();
-    for (const folder of (await call(page, "GET", "folders")).items.filter(item => ["inbox", "sent"].includes(item.role))) {
-        const {items} = await call(page, "POST", "messages/query", {scope: {folderIds: [folder.id]}, limit: 50});
-        const messageIds = items.map(item => item.message).filter(message => message.subject === subject).map(message => message.id);
-        if (messageIds.length > 0) await call(page, "POST", "messages/batch", {target: {messageIds, sourceFolderId: folder.id}, action: {type: "delete", isPermanent: true}});
-    }
+
+    // Everybody in Bcc gets a copy of their own.
+    await command(page, "mail.new").click();
+    await command(page, "compose.showBcc").click();
+    await form.getByRole("combobox", {name: "Bcc", exact: true}).fill("alice@example.test");
+    await page.keyboard.press("Enter");
+    await command(page, "compose.encrypt").click();
+    await form.locator('[data-cl-protection="ready"]', {hasText: "a copy of their own"}).waitFor();
+    await screenshot("sealed-hidden");
+    await command(page, "compose.discard").click();
+    if (await command(page, "dialog.confirm").isVisible()) await command(page, "dialog.confirm").click();
+    await form.waitFor({state: "detached"});
+    await removeSealed();
+    await row(page, "[...]").waitFor({state: "detached"});
     await row(page, subject).waitFor({state: "detached"});
 
     await page.evaluate(() => {
@@ -2531,7 +2561,8 @@ async function checkKeys(page, screenshot) {
     await screenshot("message-locked");
     await page.locator('[data-cl-protection] [data-cl-field="passphrase"]').fill("correct horse");
     await page.keyboard.press("Enter");
-    await page.locator('[data-cl-protection="opened"]', {hasText: "The quay"}).waitFor();
+    await page.locator('[data-cl-protection="opened"]', {hasText: "hidden"}).waitFor();
+    await page.locator(".cl-subject-line h2", {hasText: "The quay"}).waitFor();
     await page.locator('[data-cl-signature="altered"]').waitFor();
     await screenshot("message-altered");
     await page.evaluate(() => window.endKeys());

@@ -1,7 +1,5 @@
 using System.Net;
 using System.Net.Sockets;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace Cowlook.Server.Services.Keys;
 
@@ -13,8 +11,6 @@ internal sealed class KeyDirectoryClient : IDisposable
 {
     private const int MaxSize = 256 * 1024;
 
-    /// <summary>The alphabet of z-base-32, in which the directory writes names.</summary>
-    private const string Alphabet = "ybndrfg8ejkmcpqxot1uwisza345h769";
     private static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(10);
     private readonly HttpClient _http;
     private readonly OutboundGuard _guard;
@@ -51,27 +47,13 @@ internal sealed class KeyDirectoryClient : IDisposable
     /// <summary>First the server that is only for keys, then the web server of the domain.</summary>
     internal static IReadOnlyList<Uri> AddressesOf(string address)
     {
-        var at = address.LastIndexOf('@');
-        var (local, domain) = (address[..at], new System.Globalization.IdnMapping().GetAscii(address[(at + 1)..]).ToLowerInvariant());
-#pragma warning disable CA5350 // The directory names its entries with SHA-1. Nothing depends on its strength.
-        var name = $"{Encode(SHA1.HashData(Encoding.UTF8.GetBytes(local.ToLowerInvariant())))}?l={Uri.EscapeDataString(local)}";
-#pragma warning restore CA5350
+        var (domain, hash) = KeyDirectoryName.Of(address);
+        var name = $"{hash}?l={Uri.EscapeDataString(address[..address.LastIndexOf('@')])}";
         return [new($"https://openpgpkey.{domain}/.well-known/openpgpkey/{domain}/hu/{name}"), new($"https://{domain}/.well-known/openpgpkey/hu/{name}")];
     }
 
     public void Dispose() => _http.Dispose();
 
-    private static string Encode(byte[] data)
-    {
-        var result = new StringBuilder();
-        for (var bit = 0; bit < data.Length * 8; bit += 5)
-        {
-            var value = data[bit / 8] << 8 | (bit / 8 + 1 < data.Length ? data[bit / 8 + 1] : 0);
-            result.Append(Alphabet[value >> (11 - bit % 8) & 31]);
-        }
-
-        return result.ToString();
-    }
 
     private async Task<byte[]?> FetchAsync(Uri target, CancellationToken cancellationToken)
     {

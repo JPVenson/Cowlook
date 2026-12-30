@@ -10,7 +10,7 @@ internal sealed class OutboxRepository(CowlookDbContext database) : IOutboxRepos
 {
     private static readonly Expression<Func<SendOperationEntity, SendOperationDto>> ToDto = row => new SendOperationDto(row.Id, new AccountId(row.AccountId), row.DraftId,
         row.State, row.Stage, row.FromAddress, row.Subject, row.Recipients, row.InternetMessageId, row.NotBefore, row.Deadline, row.NextAttemptAt, row.Attempts,
-        row.DataStartedAt, row.BccHeader, row.Problem, row.Detail, row.Warnings, row.CreatedAt, row.FinishedAt);
+        row.DataStartedAt, row.BccHeader, row.Problem, row.Detail, row.Warnings, row.CreatedAt, row.FinishedAt, row.PartOf);
 
     public async Task<IReadOnlyList<SendOperationDto>> ListAsync(PrincipalScope scope, DateTimeOffset endedAfter, CancellationToken cancellationToken) =>
         await InScope(scope).Where(row => row.FinishedAt == null || row.FinishedAt > endedAfter).OrderByDescending(row => row.CreatedAt)
@@ -18,6 +18,10 @@ internal sealed class OutboxRepository(CowlookDbContext database) : IOutboxRepos
 
     public Task<SendOperationDto?> FindAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
         InScope(scope).Where(row => row.Id == id).Select(ToDto).SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<SendOperationDto>> ListHeldAsync(PrincipalScope scope, Guid partOf, CancellationToken cancellationToken) =>
+        await InScope(scope).Where(row => row.PartOf == partOf && row.State == SendStates.Scheduled && row.NextAttemptAt == null).OrderBy(row => row.Id)
+            .Select(ToDto).ToArrayAsync(cancellationToken);
 
     public void Add(AccountScope scope, SendOperationDto operation) => database.SendOperations.Add(new SendOperationEntity
     {
@@ -40,7 +44,8 @@ internal sealed class OutboxRepository(CowlookDbContext database) : IOutboxRepos
         Detail = operation.Detail,
         Warnings = [.. operation.Warnings],
         CreatedAt = operation.CreatedAt,
-        FinishedAt = operation.FinishedAt
+        FinishedAt = operation.FinishedAt,
+        PartOf = operation.PartOf
     });
 
     public async Task<bool> UpdateAsync(
@@ -63,7 +68,7 @@ internal sealed class OutboxRepository(CowlookDbContext database) : IOutboxRepos
             .Select(row => (new AccountScope(new(row.PrincipalId), new(row.AccountId)), row.Id))];
 
     public async Task<IReadOnlyList<(AccountScope Account, Guid Id)>> ListArrivedAsync(DateTimeOffset createdAfter, CancellationToken cancellationToken) =>
-        [.. (await database.SendOperations.Unscoped("messages of unknown fate that have arrived").Where(row => row.State == SendStates.Unknown && row.CreatedAt > createdAfter
+        [.. (await database.SendOperations.Unscoped("messages of unknown fate that have arrived").Where(row => row.State == SendStates.Unknown && row.PartOf == null && row.CreatedAt > createdAfter
                 && database.MessageDetails.Any(message => message.AccountId == row.AccountId && message.InternetMessageId == row.InternetMessageId))
             .Select(row => new { row.Id, row.AccountId, row.Account!.PrincipalId }).ToArrayAsync(cancellationToken))
             .Select(row => (new AccountScope(new(row.PrincipalId), new(row.AccountId)), row.Id))];

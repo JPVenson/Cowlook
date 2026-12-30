@@ -47,7 +47,7 @@ public sealed class KeysController(IKeyService keys, IKeyFinder finder) : ApiCon
     public Task<KeyFile> ExportAsync(Guid keyId, [FromBody] KeyPassphrase request, CancellationToken cancellationToken) => keys.ExportAsync(Scope, keyId, request.Passphrase, cancellationToken);
 
     [HttpPatch("{keyId:guid}"), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), TakesBody, Problems(ProblemCodes.NotFound)]
-    public Task<KeyList> ConfirmAsync(Guid keyId, [FromBody] KeyConfirmation request, CancellationToken cancellationToken) => keys.ConfirmAsync(Scope, keyId, request.IsConfirmed, cancellationToken);
+    public Task<KeyList> UpdateAsync(Guid keyId, [FromBody] KeyPatch request, CancellationToken cancellationToken) => keys.UpdateAsync(Scope, keyId, request, cancellationToken);
 
     [HttpDelete("{keyId:guid}"), EnableRateLimiting(RateLimits.Write)]
     public Task<KeyList> DeleteAsync(Guid keyId, CancellationToken cancellationToken) => keys.DeleteAsync(Scope, keyId, cancellationToken);

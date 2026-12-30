@@ -32,6 +32,9 @@ public interface IKeyService
 
     Task<bool> ConfirmAsync(Guid id, bool isConfirmed);
 
+    /// <summary>Lets everybody find an own key by the addresses of the person, or no longer.</summary>
+    Task<bool> PublishAsync(Guid id, bool isPublished);
+
     Task<bool> DeleteAsync(Guid id);
 
     /// <summary>Adds the keys a message brings along for its sender.</summary>

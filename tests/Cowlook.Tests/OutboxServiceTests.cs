@@ -59,6 +59,27 @@ public sealed class OutboxServiceTests
     }
 
     [Fact]
+    public async Task A_copy_for_a_hidden_recipient_speaks_up_only_if_it_fails()
+    {
+        var message = new OutboxItem(Guid.CreateVersion7(), Guid.NewGuid(), Guid.CreateVersion7(), "done", null, "[...]", "bob@example.test", ["ann@example.org"], false, null, null, [], Now, Now);
+        var copy = message with { Id = Guid.CreateVersion7(), Recipients = ["eve@example.org"], IsHiddenCopy = true };
+        var (service, repository, session) = Create(message, copy);
+        using (session)
+        {
+            service.Expect(message.DraftId);
+            foreach (var (state, shown) in new[] { ("scheduled", 1), ("running", 1), ("done", 1), ("failed", 2), ("unknown", 2) })
+            {
+                repository.Items = [message, copy with { State = state, NotBefore = Now }];
+                await service.LoadAsync();
+                Assert.Equal((state, shown), (state, service.Notices.Count));
+            }
+
+            // Nobody can take somebody out of a draft that has left.
+            Assert.Empty(service.FindRefused(copy with { State = "failed", Problem = ProblemCodes.RecipientRefused, Recipients = ["eve@example.org", "x@example.org"], Detail = "eve@example.org: 550 No such user" }));
+        }
+    }
+
+    [Fact]
     public async Task The_window_a_message_comes_from_tells_that_it_has_left()
     {
         var item = new OutboxItem(Guid.CreateVersion7(), Guid.NewGuid(), Guid.CreateVersion7(), "running", null, "Hello", "bob@example.test", ["ann@example.org"], false, null, null, [], Now, null);

@@ -12,6 +12,7 @@ internal sealed class KeyEntityConfiguration : IEntityTypeConfiguration<KeyEntit
         builder.HasKey(row => new { row.PrincipalId, row.Id });
         builder.HasOne<PrincipalEntity>().WithMany().HasForeignKey(row => row.PrincipalId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(row => new { row.PrincipalId, row.Fingerprint }).IsUnique();
+        builder.HasIndex(row => row.PublishedAs).HasMethod("gin");
 
         builder.Property(row => row.PrincipalId).HasColumnName("principal_id");
         builder.Property(row => row.Id).HasColumnName("id").ValueGeneratedNever();
@@ -28,5 +29,6 @@ internal sealed class KeyEntityConfiguration : IEntityTypeConfiguration<KeyEntit
         builder.Property(row => row.ProtectedSecret).HasColumnName("secret_protected");
         builder.Property(row => row.IsConfirmed).HasColumnName("is_confirmed");
         builder.Property(row => row.AddedAt).HasColumnName("added_at");
+        builder.PrimitiveCollection(row => row.PublishedAs).HasColumnName("published_as").HasDefaultValueSql("'{}'");
     }
 }

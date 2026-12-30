@@ -17,7 +17,8 @@ public interface IKeyService
 
     Task<KeyList> LockAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 
-    Task<KeyList> ConfirmAsync(PrincipalScope scope, Guid id, bool isConfirmed, CancellationToken cancellationToken);
+    /// <exception cref="Core.Errors.ResourceNotFoundException">There is no such key, or it can be published under no address of the person.</exception>
+    Task<KeyList> UpdateAsync(PrincipalScope scope, Guid id, KeyPatch patch, CancellationToken cancellationToken);
 
     Task<KeyList> DeleteAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 

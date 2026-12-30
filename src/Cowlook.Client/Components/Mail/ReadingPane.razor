@@ -3,7 +3,7 @@
     {
         <ComposeForm Session="Compose.Active!" Closed="Closed" @key="Compose.Active!.Id" />
     }
-    else if (Reading.RowId is not null && Reading.Messages is [var latest, ..])
+    else if (Reading.RowId is not null && Reading.Messages.Count > 0)
     {
         <button class="cl-back" data-cl-command="mail.back" @onclick="Back"><Icon Name="back" />@Text["Back"]</button>
         @if (Compose.Active is { } answer)
@@ -11,7 +11,7 @@
             <ComposeForm Session="answer" IsInline Closed="Closed" @key="answer.Id" />
         }
         <div class="cl-subject-line">
-            <h2 tabindex="-1" @ref="subject">@(latest.Subject ?? Text["NoSubject"])</h2>
+            <h2 tabindex="-1" @ref="subject">@(Reading.Subject ?? Text["NoSubject"])</h2>
             <button type="button" class="cl-icon-button cl-close-message" data-cl-command="mail.close" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="MessageClosed"><Icon Name="close" /></button>
         </div>
         @if (Reading.HasError)

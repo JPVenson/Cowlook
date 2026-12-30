@@ -186,6 +186,9 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 175 | WP-411 | Who may publish a calendar, and how safe is that? | Whoever owns it, if the operator allows it; off as delivered. The address holds 256 random bits, only its hash finds the calendar, and 60 requests a minute from one place are the limit. Private events show only their time, people never | Take over the links of SOGo, which name the person and the calendar and cannot be changed |
 | 176 | WP-205 | May a PDF be opened in the browser? | Yes, in its own viewer and a new tab, after a look at the first bytes, and in the same sandbox as every file | Download only; or a viewer of cowlook's own, which has to be kept up to date against attacks |
 | 177 | WP-205 | What happens with a link that pretends to lead somewhere else? | A page asks first. Its address is sealed, so that nobody can use cowlook to make another link look harmless | Only the bar above the message |
+| 178 | WP-221 | Is the subject of an encrypted message hidden? | Yes, as delivered, with a switch. Everybody else sees `[...]`. With S/MIME it also stands above the text for programs that do not know a protected header | Readable as delivered, because lists of such messages all look alike until they are opened |
+| 179 | WP-221 | What happens with Bcc and encryption? | Each of them gets a copy of their own, 20 at most. The message leaves first; a copy that is refused does not bring the draft back | Refuse, as before; or one message without the ids of the keys, which only OpenPGP has and which still shows how many there are |
+| 180 | WP-221 | Who may publish a key, and for which address? | The owner of the mailbox, for the address of that mailbox only, if the operator switches the directory on; off as delivered | Also for aliases, which several people can share; or on as delivered |
 
 ## Where the build contradicts the decision log
 

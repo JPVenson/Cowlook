@@ -515,7 +515,7 @@ come from mailcow and have no id. A signature with `isTemplate` is a text to ins
 
 An address that no known grant covers is probed, not refused, because side-by-side the list of grants is incomplete (D-21). A plus-tagged sender is allowed only after the probe accepted it (D-83). When too many probes ran, the answer is `unknown` with the reason `check-unavailable`, never `rate-limited`. The probe predicts the real answer in all cells of G6.
 
-**Keys** (**today**, WP-221). Every change answers with the whole list `items` of `id`, `kind` (`smime`, `openpgp`), `fingerprint`, `name`, `addresses`, `algorithm`, `issuer`, `createdAt`, `expiresAt`, `isOwn`, `isUnlocked`, `isConfirmed`, `canSign`, `canEncrypt`.
+**Keys** (**today**, WP-221). Every change answers with the whole list `items` of `id`, `kind` (`smime`, `openpgp`), `fingerprint`, `name`, `addresses`, `algorithm`, `issuer`, `createdAt`, `expiresAt`, `isOwn`, `isUnlocked`, `isConfirmed`, `canSign`, `canEncrypt`, `publishableAddresses`, `isPublished`.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -526,11 +526,11 @@ An address that no known grant covers is probed, not refused, because side-by-si
 | POST | `keys/actions/from-message`, `keys/actions/look-up` | Adds the key a message (`messageId`) brings along, or the one the domain of an `address` publishes. `not-found`, `key-unusable` |
 | GET | `keys/{keyId}/public` | The public half as `name` and `content` |
 | POST | `keys/{keyId}/actions/unlock`, `…/lock`, `…/export` | For this session; the last one answers with `name` and `content` |
-| PATCH, DELETE | `keys/{keyId}` | `isConfirmed` for a key of somebody else; removes one |
+| PATCH, DELETE | `keys/{keyId}` | `isConfirmed` for a key of somebody else, `isPublished` for an own one (`not-found` without an address it can stand under); removes one |
 
-The body of a message says in `info.protection` what is known: `kind`, `encryption` (`none`, `opened`, `locked`, `noKey`, `failed`), `keyIds` that would open it, `subject`, and `signatures` with `verdict` (`confirmed`, `unconfirmed`, `otherAddress`, `altered`, `unknownKey`, `expired`, `unreadable`), `name`, `address`, `issuer`, `fingerprint` and `signedAt`. `bringsKey` says that `from-message` would add something.
+The body of a message says in `info.protection` what is known: `kind`, `encryption` (`none`, `opened`, `locked`, `noKey`, `failed`), `keyIds` that would open it, `subject` if everybody else saw another one, and `signatures` with `verdict` (`confirmed`, `unconfirmed`, `otherAddress`, `altered`, `unknownKey`, `expired`, `unreadable`), `name`, `address`, `issuer`, `fingerprint` and `signedAt`. `bringsKey` says that `from-message` would add something.
 
-A draft has `signs` and `encrypts`. `send` refuses with `key-missing` (the detail names the addresses), `key-locked` (the detail is the id of the key), `hidden-recipients` or `key-unusable`, and then nothing is sent.
+A draft has `signs` and `encrypts`. `send` refuses with `key-missing` (the detail names the addresses), `key-locked` (the detail is the id of the key), `hidden-recipients` (more than 20) or `key-unusable`, and then nothing is sent. In the outbox `isHiddenCopy` marks the copy for one hidden recipient; it appears as soon as the message itself has left.
 
 ### 5.4 Folders
 

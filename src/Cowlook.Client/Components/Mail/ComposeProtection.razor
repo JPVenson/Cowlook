@@ -20,7 +20,7 @@
                 <span>@Text[Session.Encrypts ? (Session.Signs ? "Seal.both" : "Seal.encrypted") : "Seal.signed"]</span>
                 @if (Session.Encrypts)
                 {
-                    <small>@Text["Seal.subject"] @(Choice is { Unconfirmed: { Count: > 0 } doubtful } ? Text.Format("Seal.unconfirmed", string.Join(", ", doubtful)) : "")</small>
+                    <small>@Text[Settings.HidesSubject ? "Seal.subjectHidden" : "Seal.subject"] @(Session.Bcc.Count > 0 ? Text["Seal.copies"] : "") @(Choice is { Unconfirmed: { Count: > 0 } doubtful } ? Text.Format("Seal.unconfirmed", string.Join(", ", doubtful)) : "")</small>
                 }
             }
             else

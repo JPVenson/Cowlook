@@ -16,6 +16,9 @@ internal sealed class OutboxService(
     TimeProvider clock) : IOutboxService
 {
     private const int MaxRecipients = 500;
+
+    /// <summary>The outbox lies readable in the store, so it knows no more of a hidden subject than everybody else.</summary>
+    private const string HiddenSubject = "[...]";
     private static readonly TimeSpan Patience = TimeSpan.FromHours(24);
     private static readonly TimeSpan ShownFor = TimeSpan.FromDays(1);
 
@@ -69,14 +72,16 @@ internal sealed class OutboxService(
         var now = clock.GetUtcNow();
         var notBefore = request.SendAt is { } later && later > now ? (later < now + FurthestDate ? later.ToUniversalTime() : now + FurthestDate) : now.AddSeconds(request.UndoSeconds);
         var domain = draft.From.Address[(draft.From.Address.LastIndexOf('@') + 1)..].ToLowerInvariant();
-        var item = new SendOperationDto(Guid.CreateVersion7(), draft.AccountId, draft.Id, SendStates.Scheduled, Stage: null, draft.From.Address, draft.Subject, recipients,
+        var subject = seal is { Options: { Recipients.Count: > 0, HidesSubject: true } } ? HiddenSubject : draft.Subject;
+        var item = new SendOperationDto(Guid.CreateVersion7(), draft.AccountId, draft.Id, SendStates.Scheduled, Stage: null, draft.From.Address, subject, seal?.Recipients ?? recipients,
             $"{Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant()}@{domain}", notBefore, Deadline: notBefore + Patience, NextAttemptAt: notBefore,
             Attempts: 0, DataStartedAt: null, BccHeader: null, Problem: null, Detail: null, Warnings: [], CreatedAt: now, FinishedAt: null);
+        IReadOnlyList<SendOperationDto> held = [.. (seal?.Hidden ?? []).Select(copy => item with { Id = Guid.CreateVersion7(), Recipients = [copy.Address], NextAttemptAt = null, PartOf = item.Id })];
         var account = new AccountScope(scope.PrincipalId, draft.AccountId);
         var isLocked = false;
         try
         {
-            item = seal is null ? item : item with { BccHeader = await WriteSealedAsync(account, draft, item, seal, cancellationToken) };
+            item = seal is null ? item : item with { BccHeader = await WriteSealedAsync(account, draft, item, held, seal, cancellationToken) };
             await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
             await changes.AdvanceAsync(account, StateTypes.Outbox, cancellationToken);
             var change = await changes.AdvanceAsync(account, StateTypes.Draft, cancellationToken);
@@ -84,6 +89,11 @@ internal sealed class OutboxService(
             if (isLocked)
             {
                 outbox.Add(account, item);
+                foreach (var copy in held)
+                {
+                    outbox.Add(account, copy);
+                }
+
                 await transaction.CommitAsync(cancellationToken);
             }
         }
@@ -96,7 +106,7 @@ internal sealed class OutboxService(
         {
             if (!isLocked)
             {
-                ComposeFiles.Delete(files.PathOfMessage(item.Id));
+                files.DeleteMessages([item, .. held]);
             }
         }
 
@@ -116,20 +126,24 @@ internal sealed class OutboxService(
     /// makes another one.
     /// </summary>
     /// <returns>The header with the hidden recipients, for the copy.</returns>
-    private async Task<string?> WriteSealedAsync(AccountScope account, DraftDto draft, SendOperationDto item, SealOptions seal, CancellationToken cancellationToken)
+    private async Task<string?> WriteSealedAsync(AccountScope account, DraftDto draft, SendOperationDto item, IReadOnlyList<SendOperationDto> held, SealPlan seal, CancellationToken cancellationToken)
     {
         // The readable form stays in memory.
         using var clear = new MemoryStream();
         var composed = await builder.BuildAsync(account, draft, item.InternetMessageId, item.NotBefore, clear, cancellationToken);
-        long size;
-        await using (var target = ComposeFiles.Create(files.PathOfMessage(item.Id)))
+        var most = await FindLimitAsync(new(account.PrincipalId), account.AccountId, cancellationToken);
+        foreach (var (operation, options) in held.Zip(seal.Hidden, (copy, hidden) => (copy, hidden.Options)).Prepend((item, seal.Options)))
         {
-            await sealer.SealAsync(clear, seal, target, cancellationToken);
+            await using var target = ComposeFiles.Create(files.PathOfMessage(operation.Id));
+            await sealer.SealAsync(clear, options, target, cancellationToken);
             await target.FlushAsync(cancellationToken);
-            size = target.Length;
+            if (target.Length > most)
+            {
+                throw new RequestRefusedException(ProblemCodes.MessageTooLarge);
+            }
         }
 
-        return await FindLimitAsync(new(account.PrincipalId), account.AccountId, cancellationToken) is { } most && size > most ? throw new RequestRefusedException(ProblemCodes.MessageTooLarge) : composed.BccHeader;
+        return composed.BccHeader;
     }
 
     private async Task<long?> FindLimitAsync(PrincipalScope scope, AccountId account, CancellationToken cancellationToken) =>
@@ -137,7 +151,7 @@ internal sealed class OutboxService(
 
     public async Task<IReadOnlyList<OutboxItem>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
         [.. (await outbox.ListAsync(scope, clock.GetUtcNow() - TroubleShownFor, cancellationToken))
-            .Where(item => item.FinishedAt is not { } end || end > clock.GetUtcNow() - ShownFor || item.State == SendStates.Failed || item.Warnings.Count != 0).Select(ToItem)];
+            .Where(item => !item.IsHeld).Where(item => item.FinishedAt is not { } end || end > clock.GetUtcNow() - ShownFor || item.State == SendStates.Failed || item.Warnings.Count != 0).Select(ToItem)];
 
     public async Task<OutboxItem> CancelAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
     {
@@ -181,7 +195,10 @@ internal sealed class OutboxService(
         var account = new AccountScope(scope.PrincipalId, item.AccountId);
         if (item is { Stage: null, State: SendStates.Scheduled or SendStates.Waiting })
         {
-            await files.RedateAsync(files.PathOfMessage(id), time, cancellationToken);
+            foreach (var operation in (await outbox.ListHeldAsync(scope, id, cancellationToken)).Append(item))
+            {
+                await files.RedateAsync(files.PathOfMessage(operation.Id), time, cancellationToken);
+            }
         }
 
         await StoreAsync(account, async () => item.Stage != SendStages.Submitted && await outbox.UpdateAsync(account, changed, [SendStates.Scheduled, SendStates.Waiting], cancellationToken)
@@ -231,18 +248,24 @@ internal sealed class OutboxService(
     private OutboxItem ToItem(SendOperationDto item) => new(item.Id, item.AccountId.Value, item.DraftId, item.State,
         item.State is SendStates.Scheduled or SendStates.Waiting ? item.NextAttemptAt : null, item.Subject, item.FromAddress, item.Recipients,
         IsCancellable: item.State is SendStates.Scheduled or SendStates.Waiting && item.Stage != SendStages.Submitted, item.Problem, item.Detail, item.Warnings, item.CreatedAt, item.FinishedAt,
-        HasMessage(item));
+        HasMessage(item), IsHiddenCopy: item.PartOf is not null);
 
     /// <summary>Ends the operation and gives the draft back.</summary>
     private async Task<OutboxItem> ReturnAsync(PrincipalScope scope, SendOperationDto item, string[] expected, CancellationToken cancellationToken)
     {
         var account = new AccountScope(scope.PrincipalId, item.AccountId);
         var ended = item with { State = SendStates.Canceled, Stage = null, NextAttemptAt = null, FinishedAt = clock.GetUtcNow() };
+        var held = await outbox.ListHeldAsync(scope, item.Id, cancellationToken);
         await StoreAsync(account, async () =>
         {
             if (item.Stage == SendStages.Submitted || !await outbox.UpdateAsync(account, ended, expected, cancellationToken))
             {
                 throw new RequestRefusedException(ProblemCodes.TooLate);
+            }
+
+            foreach (var copy in held)
+            {
+                await outbox.UpdateAsync(account, copy with { State = SendStates.Canceled, FinishedAt = ended.FinishedAt }, [SendStates.Scheduled], cancellationToken);
             }
 
             if (await drafts.FindAsync(scope, item.DraftId, cancellationToken) is { } draft && draft.LockedBy == item.Id)
@@ -253,7 +276,7 @@ internal sealed class OutboxService(
 
             return true;
         }, cancellationToken);
-        ComposeFiles.Delete(files.PathOfMessage(item.Id));
+        files.DeleteMessages([item, .. held]);
         return ToItem(ended);
     }
 

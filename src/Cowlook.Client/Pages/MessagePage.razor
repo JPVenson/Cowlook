@@ -7,7 +7,7 @@
     }
     @if (message is not null)
     {
-        <h2 tabindex="-1">@(message.Subject ?? Text["NoSubject"])</h2>
+        <h2 tabindex="-1">@(Reading.SubjectOf(message) ?? Text["NoSubject"])</h2>
         <MessageCard Message="message" IsExpanded Compose="WriteAsync" CreateRule="CreateRule" />
     }
     else

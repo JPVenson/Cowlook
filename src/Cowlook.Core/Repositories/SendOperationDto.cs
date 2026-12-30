@@ -12,6 +12,10 @@ namespace Cowlook.Core.Repositories;
 /// <param name="BccHeader">Belongs only into the copy in the Sent folder.</param>
 /// <param name="Problem">A problem code of the API.</param>
 /// <param name="Detail">What the server said.</param>
+/// <param name="PartOf">
+/// The operation this one belongs to: it is the copy for one hidden recipient of an encrypted message, and leaves after the message itself.
+/// Until then it is scheduled and has no next attempt.
+/// </param>
 public sealed record SendOperationDto(
     Guid Id,
     AccountId AccountId,
@@ -32,4 +36,9 @@ public sealed record SendOperationDto(
     string? Detail,
     IReadOnlyList<string> Warnings,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? FinishedAt);
+    DateTimeOffset? FinishedAt,
+    Guid? PartOf = null)
+{
+    /// <summary>It waits for the message it belongs to.</summary>
+    public bool IsHeld => PartOf is not null && State == SendStates.Scheduled && NextAttemptAt is null;
+}

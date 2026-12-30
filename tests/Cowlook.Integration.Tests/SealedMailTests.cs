@@ -58,8 +58,10 @@ public sealed class SealedMailTests(CowlookServer server)
         await WaitAsync(browser, (await SendAsync(browser, draft)).Id, SendStates.Done);
         var data = Assert.Single(server.Submission.Received, message => message.From == user.Address).Data;
         Assert.DoesNotContain(Secret, data, StringComparison.Ordinal);
-        Assert.Contains("Subject: Plans", data, StringComparison.Ordinal);
+        Assert.DoesNotContain("Plans", data, StringComparison.Ordinal);
+        Assert.Contains("Subject: [...]", data, StringComparison.Ordinal);
         var (opened, readable) = await OpenAsync(data, ann, own.Fingerprint, browser);
+        Assert.Equal("Plans", readable.Subject);
         Assert.Equal((EncryptionState.Opened, SignatureState.Valid, own.Fingerprint), (opened.Encryption, Assert.Single(opened.Signatures).State, opened.Signatures[0].Signer!.Fingerprint));
         Assert.Contains(Secret, readable.HtmlBody, StringComparison.Ordinal);
         Assert.Equal("plan.txt", Assert.Single(readable.Attachments).ContentDisposition!.FileName);
@@ -71,6 +73,100 @@ public sealed class SealedMailTests(CowlookServer server)
         var body = await GetAsync(browser, $"messages/{sent.Id}/body", Contract.MessageBody);
         Assert.Equal(("opened", "confirmed"), (body.Info.Protection!.Encryption, Assert.Single(body.Info.Protection.Signatures).Verdict));
         Assert.Contains(Secret, body.Text, StringComparison.Ordinal);
+
+        // Whoever opens it learns the real subject, and answers under it.
+        Assert.Equal(("[...]", "Plans", false), (sent.Subject, body.Info.Protection.Subject, sent.HasAttachments));
+        var answer = await CreateAsync(browser, new("forward", sent.Id));
+        Assert.Equal(("FW: Plans", true), (answer.Subject, answer.Encrypts));
+        Assert.DoesNotContain("Plans", await ReadStoredAsync(user, answer.Id), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Nobody_learns_of_the_hidden_recipients_of_an_encrypted_message()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        await CreateOwnAsync(browser, user.Address);
+        var (ann, eve, kim) = (await KnowAsync(browser, "ann@example.org"), await KnowAsync(browser, "eve@example.org"), await KnowAsync(browser, "kim@example.org"));
+        var content = new DraftContent(new(null, user.Address), [new(null, "ann@example.org")], [], [new(null, "eve@example.org"), new(null, "Ann@example.org"), new(null, "kim@example.org")], "Quiet", $"<p>{Secret}</p>", Encrypts: true);
+        var draft = await SaveAsync(browser, await CreateAsync(browser, new("new")), content);
+
+        // Taken back in time, nobody gets anything, and nothing stays behind.
+        var item = await SendAsync(browser, draft, undoSeconds: 60);
+        Assert.Equal(("ann@example.org", "[...]", false), (Assert.Single(item.Recipients), item.Subject, item.IsHiddenCopy));
+        Assert.Single((await GetAsync(browser, "outbox", Contract.OutboxList)).Items);
+        var spool = server.Services.GetRequiredService<ComposeFiles>().SpoolPath;
+        Assert.Equal(3, await CountAsync());
+        using (var canceled = await browser.PostAsync($"api/v1/outbox/{item.Id}/actions/cancel", null, _token))
+        {
+            canceled.EnsureSuccessStatusCode();
+        }
+
+        Assert.Equal(0, await CountAsync());
+        Assert.False(File.Exists(Path.Combine(spool, $"{item.Id:N}.eml")));
+
+        // Then for good: one message for Ann and one for each of the others, all the same letter.
+        draft = await GetAsync(browser, $"drafts/{draft.Id}", Contract.Draft);
+        await WaitAsync(browser, (await SendAsync(browser, draft)).Id, SendStates.Done);
+        for (var attempt = 0; attempt < 100 && server.Submission.Received.Count(message => message.From == user.Address) < 3; attempt++)
+        {
+            await Task.Delay(100, _token);
+        }
+
+        var received = server.Submission.Received.Where(message => message.From == user.Address).OrderBy(message => message.Recipients[0], StringComparer.Ordinal).ToArray();
+        Assert.Equal(["ann@example.org", "eve@example.org", "kim@example.org"], received.Select(message => Assert.Single(message.Recipients)));
+        foreach (var (message, reader, stranger) in new[] { (received[0], ann, eve), (received[1], eve, ann), (received[2], kim, eve) })
+        {
+            Assert.DoesNotContain("eve@", message.Data, StringComparison.Ordinal);
+            Assert.DoesNotContain("kim@", message.Data, StringComparison.Ordinal);
+            var (opened, readable) = await OpenAsync(message.Data, reader, null, browser);
+            Assert.Equal((EncryptionState.Opened, "Quiet", "ann@example.org"), (opened.Encryption, readable.Subject, Assert.Single(readable.To.Mailboxes).Address));
+            Assert.Empty(readable.Bcc);
+            Assert.Equal(EncryptionState.NoKey, (await OpenAsync(message.Data, stranger, null, browser)).Opened.Encryption);
+        }
+
+        Assert.Single(received.Select(message => MimeMessage.Load(new MemoryStream(Encoding.Latin1.GetBytes(message.Data)), _token).MessageId).Distinct());
+
+        // The copy of the sender names everybody, once.
+        await user.SynchronizeAsync(server);
+        Assert.Single(await ReadFolderAsync(user, "Sent"));
+        Assert.Equal(3, (await GetAsync(browser, $"messages/{(await FindFirstAsync(browser, "sent")).Id}/body", Contract.MessageBody)).Message.Bcc.Count);
+        Assert.Equal(0, await CountAsync());
+
+        // Only hidden recipients: one of them gets the message itself.
+        draft = await SaveAsync(browser, await CreateAsync(browser, new("new")), content with { To = [], Bcc = [new(null, "eve@example.org"), new(null, "kim@example.org")] });
+        Assert.Equal(["eve@example.org"], (await SendAsync(browser, draft, undoSeconds: 60)).Recipients);
+
+        // Twenty copies are the most.
+        draft = await SaveAsync(browser, await CreateAsync(browser, new("new")), content with { Bcc = [.. Enumerable.Range(1, 21).Select(number => new MailAddress(null, $"p{number}@example.org"))] });
+        await RefuseAsync(browser, draft, ProblemCodes.HiddenRecipients, null);
+
+        Task<int> CountAsync() => server.Services.InScopeAsync(user.Scope, async services =>
+        {
+            var open = await services.GetRequiredService<IOutboxRepository>().ListAsync(user.Scope, DateTimeOffset.MinValue, _token);
+            return open.Count(operation => File.Exists(Path.Combine(spool, $"{operation.Id:N}.eml")));
+        });
+    }
+
+    [Fact]
+    public async Task A_hidden_recipient_who_is_refused_does_not_bring_the_draft_back()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        await CreateOwnAsync(browser, user.Address);
+        await KnowAsync(browser, "ann@example.org");
+        await KnowAsync(browser, "someone@nobody.test");
+        var draft = await SaveAsync(browser, await CreateAsync(browser, new("new")), new(new(null, user.Address), [new(null, "ann@example.org")], [], [new(null, "someone@nobody.test")], "Quiet", $"<p>{Secret}</p>", Encrypts: true));
+        await WaitAsync(browser, (await SendAsync(browser, draft)).Id, SendStates.Done);
+        OutboxItem? copy = null;
+        for (var attempt = 0; attempt < 100 && copy is null; attempt++)
+        {
+            await Task.Delay(100, _token);
+            copy = (await GetAsync(browser, "outbox", Contract.OutboxList)).Items.FirstOrDefault(item => item is { IsHiddenCopy: true, State: SendStates.Failed });
+        }
+
+        Assert.Equal((ProblemCodes.RecipientRefused, "someone@nobody.test"), (copy!.Problem, Assert.Single(copy.Recipients)));
+        Assert.Empty((await GetAsync(browser, "drafts", Contract.DraftList)).Items);
     }
 
     [Fact]
@@ -138,14 +234,14 @@ public sealed class SealedMailTests(CowlookServer server)
         using var browser = user.OpenBrowser(server);
         var content = new DraftContent(new(null, user.Address), [new(null, "ann@example.org")], [], [], "Plans", $"<p>{Secret}</p>", Encrypts: true);
 
-        // No key at all, then none of the recipient, then a hidden recipient, then a locked key.
+        // No key at all, then none of the recipient, then none of a hidden recipient, then a locked key.
         var draft = await SaveAsync(browser, await CreateAsync(browser, new("new")), content);
         await RefuseAsync(browser, draft, ProblemCodes.KeyMissing, user.Address);
         var own = await CreateOwnAsync(browser, user.Address);
         await RefuseAsync(browser, draft, ProblemCodes.KeyMissing, "ann@example.org");
         await KnowAsync(browser, "ann@example.org");
         draft = await SaveAsync(browser, draft, content with { Bcc = [new(null, "hidden@example.org")] });
-        await RefuseAsync(browser, draft, ProblemCodes.HiddenRecipients, null);
+        await RefuseAsync(browser, draft, ProblemCodes.KeyMissing, "hidden@example.org");
         using (var locked = await browser.PostAsync($"api/v1/keys/{own.Id}/actions/lock", null, _token))
         {
             locked.EnsureSuccessStatusCode();
@@ -331,7 +427,7 @@ public sealed class SealedMailTests(CowlookServer server)
     }
 
     private Task<string> ReadStoredAsync(TestUser user, Guid draft) => server.Services.InScopeAsync(user.Scope, async services =>
-        (await services.GetRequiredService<CowlookDbContext>().Drafts.AsNoTracking().SingleAsync(row => row.Id == draft, _token)).Html);
+        await services.GetRequiredService<CowlookDbContext>().Drafts.AsNoTracking().SingleAsync(row => row.Id == draft, _token) is var row ? $"{row.Subject}\n{row.Html}" : "");
 
     private async Task<IReadOnlyList<string>> ReadFolderAsync(TestUser user, string name)
     {
@@ -358,10 +454,10 @@ public sealed class SealedMailTests(CowlookServer server)
     }
 
     /// <summary>Opens a message as its recipient, who knows the key of the sender.</summary>
-    private async Task<(OpenedMessage Opened, MimeMessage Readable)> OpenAsync(string data, KeyPair recipient, string sender, HttpClient browser)
+    private async Task<(OpenedMessage Opened, MimeMessage Readable)> OpenAsync(string data, KeyPair recipient, string? sender, HttpClient browser)
     {
-        var key = (await GetAsync(browser, "keys", Contract.KeyList)).Items.Single(item => item.Fingerprint == sender);
-        var known = Assert.Single(_library.ReadPublic((await GetAsync(browser, $"keys/{key.Id}/public", Contract.KeyFile)).Content)).PublicData.ToArray();
+        var key = (await GetAsync(browser, "keys", Contract.KeyList)).Items.SingleOrDefault(item => item.Fingerprint == sender);
+        var known = key is null ? null : Assert.Single(_library.ReadPublic((await GetAsync(browser, $"keys/{key.Id}/public", Contract.KeyFile)).Content)).PublicData.ToArray();
         using var readable = new MemoryStream();
         var source = new MemoryStream(Encoding.Latin1.GetBytes(data));
         var opened = await _protector.OpenAsync(source, new([ToOwn(recipient)], (_, _) => Task.FromResult<byte[]?>(known)), readable, _token);

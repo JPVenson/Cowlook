@@ -14,4 +14,9 @@ public interface IKeyRepository
     Task PutAsync(PrincipalScope scope, StoredKeyDto key, CancellationToken cancellationToken);
 
     Task DeleteAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>What anybody may find under a name of the key directory. Whoever asks is not signed in.</summary>
+    /// <param name="backEndId">The own mail server. Only its mailboxes say who somebody is.</param>
+    /// <returns>The latest first.</returns>
+    Task<IReadOnlyList<PublishedKeyDto>> ListPublishedAsync(string name, string backEndId, CancellationToken cancellationToken);
 }

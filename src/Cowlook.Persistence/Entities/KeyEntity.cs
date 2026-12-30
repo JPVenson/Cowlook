@@ -20,4 +20,7 @@ internal sealed class KeyEntity
     public byte[]? ProtectedSecret { get; set; }
     public bool IsConfirmed { get; set; }
     public required DateTimeOffset AddedAt { get; init; }
+
+    /// <summary>Hash of the part before the @, an @ and the domain, for each address under which everybody finds the key.</summary>
+    public string[] PublishedAs { get; set; } = [];
 }

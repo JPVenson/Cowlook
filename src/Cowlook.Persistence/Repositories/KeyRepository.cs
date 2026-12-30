@@ -10,7 +10,7 @@ namespace Cowlook.Persistence.Repositories;
 internal sealed class KeyRepository(CowlookDbContext database) : IKeyRepository
 {
     private static readonly Expression<Func<KeyEntity, StoredKeyDto>> ToDto = row => new StoredKeyDto(row.Id, row.Kind, row.Fingerprint, row.Name, row.Addresses, row.Algorithm, row.Issuer,
-        row.CreatedAt, row.ExpiresAt, row.PublicData, row.KeyIds, row.ProtectedSecret, row.IsConfirmed, row.AddedAt);
+        row.CreatedAt, row.ExpiresAt, row.PublicData, row.KeyIds, row.ProtectedSecret, row.IsConfirmed, row.AddedAt, row.PublishedAs);
 
     public async Task<IReadOnlyList<StoredKeyDto>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
         await Of(scope).OrderBy(row => row.ProtectedSecret == null).ThenBy(row => row.Name).ThenBy(row => row.AddedAt).Select(ToDto).ToArrayAsync(cancellationToken);
@@ -34,11 +34,16 @@ internal sealed class KeyRepository(CowlookDbContext database) : IKeyRepository
         (row.CreatedAt, row.ExpiresAt, row.PublicData, row.KeyIds) = (key.CreatedAt.ToUniversalTime(), key.ExpiresAt?.ToUniversalTime(), key.PublicData, [.. key.KeyIds]);
 
         // The public half of an own key can come once more, for example from a message. That is no reason to forget the secret one.
-        (row.ProtectedSecret, row.IsConfirmed) = (key.ProtectedSecret ?? row.ProtectedSecret, key.IsConfirmed);
+        (row.ProtectedSecret, row.IsConfirmed, row.PublishedAs) = (key.ProtectedSecret ?? row.ProtectedSecret, key.IsConfirmed, [.. key.PublishedAs ?? []]);
         await database.SaveChangesAsync(cancellationToken);
     }
 
     public Task DeleteAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) => Of(scope).Where(row => row.Id == id).ExecuteDeleteAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<PublishedKeyDto>> ListPublishedAsync(string name, string backEndId, CancellationToken cancellationToken) =>
+        await database.Keys.Unscoped("who has published a key").Where(row => row.PublishedAs.Contains(name) && row.ProtectedSecret != null).OrderByDescending(row => row.AddedAt)
+            .Select(row => new PublishedKeyDto(row.PublicData, database.Accounts.Where(account => account.PrincipalId == row.PrincipalId && account.BackEndId == backEndId).Select(account => account.Address).ToArray()))
+            .ToArrayAsync(cancellationToken);
 
     private IQueryable<KeyEntity> Of(PrincipalScope scope) => database.Keys.Where(row => row.PrincipalId == scope.PrincipalId.Value);
 }

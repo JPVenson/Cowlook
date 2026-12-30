@@ -57,7 +57,8 @@ public sealed partial class OutboxNotices : IDisposable
         "scheduled" or "running" => Text["Sending"],
         "waiting" => Text["WaitingToSend"],
         "done" => Text[item.Warnings.Count > 0 ? "SentWithoutCopy" : "MessageSent"],
-        "failed" => $"{Text["NotSent"]} {Text.Problem(item.Problem ?? "")}",
+        "failed" => $"{(item.IsHiddenCopy ? Text.Format("HiddenCopyNotSent", string.Join(", ", item.Recipients)) : Text["NotSent"])} {Text.Problem(item.Problem ?? "")}",
+        "unknown" when item.IsHiddenCopy => Text.Format("HiddenCopyUnknown", string.Join(", ", item.Recipients)),
         _ => Text["UnknownOutcome"]
     };
 

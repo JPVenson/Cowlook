@@ -14,7 +14,7 @@ public interface IKeyRepository
 
     Task<KeyList> LockAsync(Guid id, CancellationToken cancellationToken);
 
-    Task<KeyList> ConfirmAsync(Guid id, bool isConfirmed, CancellationToken cancellationToken);
+    Task<KeyList> UpdateAsync(Guid id, KeyPatch patch, CancellationToken cancellationToken);
 
     Task<KeyList> DeleteAsync(Guid id, CancellationToken cancellationToken);
 

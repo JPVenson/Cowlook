@@ -40,6 +40,7 @@ public static class SettingsCatalog
     public const string UndoSeconds = "mail.compose.undoSeconds";
     public const string AlwaysShowBcc = "mail.compose.alwaysShowBcc";
     public const string SignByDefault = "mail.compose.signByDefault";
+    public const string HidesSubject = "mail.compose.hidesSubject";
     public const string RemindOfAttachments = "mail.compose.remindOfAttachments";
     public const string DefaultFormat = "mail.compose.defaultFormat";
     public const string FirstDayOfWeek = "calendar.firstDayOfWeek";
@@ -99,6 +100,7 @@ public static class SettingsCatalog
         SettingDefinition.Integer(UndoSeconds, fallback: 5, minimum: 0, maximum: 30),
         SettingDefinition.Boolean(AlwaysShowBcc, fallback: false),
         SettingDefinition.Boolean(SignByDefault, fallback: false),
+        SettingDefinition.Boolean(HidesSubject, fallback: true),
         SettingDefinition.Boolean(RemindOfAttachments, fallback: true),
         SettingDefinition.Choice(DefaultFormat, "html", "plainText"),
         SettingDefinition.Choice(FirstDayOfWeek, ["auto", .. SettingDefinition.Weekdays]),

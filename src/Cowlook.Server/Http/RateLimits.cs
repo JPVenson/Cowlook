@@ -21,7 +21,7 @@ internal static class RateLimits
     /// <summary>Whatever lets this server speak to an address, or try a password, that the caller has chosen.</summary>
     public const string Connect = nameof(Connect);
 
-    /// <summary>Published calendars. Programs come every hour or so, and somebody who guesses addresses comes more often.</summary>
+    /// <summary>Published calendars and keys. Programs come every hour or so, and somebody who guesses addresses comes more often.</summary>
     public const string Published = nameof(Published);
 
     private const string UnknownAddress = "unknown";

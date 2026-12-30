@@ -646,6 +646,16 @@ A browser that wants to be told about news while no tab is open names an address
 5. The entry belongs to the session: signing out, "sign out everywhere", the operator's `session end` and both time limits end it. It is not offered on a shared computer. The browser keeps whose wish it was, so that nobody else who signs in there gets notices.
 6. The script in the browser (`notices.js`) stores nothing and answers no requests, so no page and no message comes from it.
 
+### 7.5 The key directory (today)
+
+With `Publishing:Keys` cowlook answers where mail programs look for the OpenPGP key of an address (Web Key Directory, draft-koch-openpgp-webkey-service): `/.well-known/openpgpkey/{domain}/hu/{hash}` and `…/policy`. Setting it up at the web server: `02`, 3.10.
+
+1. Whoever finds a key there takes it for genuine. So a key stands only under an address that is a mailbox of its owner on the own mail server: not under an alias, which others may have as well, not under a mailbox somewhere else, and not under whatever name the key itself claims. Whether the mailbox is still theirs is looked up at every question.
+2. Nothing is published without a tick by the owner, and taking it back works at once (other servers keep an answer for ten minutes).
+3. The answer holds the key with this one address. Other names in the key stay private.
+4. An address without a key looks like one that does not exist, and 60 questions a minute from one place are the limit. Whoever knows an address can still find out that it has published a key; that is the purpose.
+5. The audit log notes `key.published` and `key.withdrawn`.
+
 ## 8. Credential custody (D-48)
 
 `03` defines sign-in, sessions, the life cycle of app passwords, the split-key scheme and every data-protection purpose; `00-core`, section 3 defines the broker. This section states what an attacker gains and the rules that protect the secrets.

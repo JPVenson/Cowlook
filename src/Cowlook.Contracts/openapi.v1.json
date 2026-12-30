@@ -13740,17 +13740,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KeyConfirmation"
+                "$ref": "#/components/schemas/KeyPatch"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/KeyConfirmation"
+                "$ref": "#/components/schemas/KeyPatch"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/KeyConfirmation"
+                "$ref": "#/components/schemas/KeyPatch"
               }
             }
           },
@@ -21917,6 +21917,12 @@
                               "null",
                               "boolean"
                             ]
+                          },
+                          "hidesSubject": {
+                            "type": [
+                              "null",
+                              "boolean"
+                            ]
                           }
                         }
                       },
@@ -26645,6 +26651,10 @@
           "signByDefault": {
             "type": "boolean",
             "default": false
+          },
+          "hidesSubject": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -29807,17 +29817,6 @@
           }
         }
       },
-      "KeyConfirmation": {
-        "required": [
-          "isConfirmed"
-        ],
-        "type": "object",
-        "properties": {
-          "isConfirmed": {
-            "type": "boolean"
-          }
-        }
-      },
       "KeyCreateRequest": {
         "required": [
           "name",
@@ -29899,7 +29898,8 @@
           "isUnlocked",
           "isConfirmed",
           "canSign",
-          "canEncrypt"
+          "canEncrypt",
+          "publishableAddresses"
         ],
         "type": "object",
         "properties": {
@@ -29956,6 +29956,16 @@
           },
           "canEncrypt": {
             "type": "boolean"
+          },
+          "publishableAddresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isPublished": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -30006,6 +30016,23 @@
           "passphrase": {
             "maxLength": 200,
             "type": "string"
+          }
+        }
+      },
+      "KeyPatch": {
+        "type": "object",
+        "properties": {
+          "isConfirmed": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "isPublished": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -31400,6 +31427,10 @@
             "format": "date-time"
           },
           "hasMessage": {
+            "type": "boolean",
+            "default": false
+          },
+          "isHiddenCopy": {
             "type": "boolean",
             "default": false
           }

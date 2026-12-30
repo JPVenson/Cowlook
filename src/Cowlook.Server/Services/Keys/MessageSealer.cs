@@ -7,26 +7,30 @@ using Cowlook.Core.Repositories;
 namespace Cowlook.Server.Services.Keys;
 
 /// <summary>Signs and encrypts what somebody has written. Whatever is missing stops the message: it never leaves with less protection than was asked for.</summary>
-internal sealed class MessageSealer(IKeyRepository keys, IKeyLibrary library, IMessageProtector protector, UnlockedKeys unlocked, CurrentSession session, TimeProvider clock)
+internal sealed class MessageSealer(
+    IKeyRepository keys, IKeyLibrary library, IMessageProtector protector, ISettingsService settings, UnlockedKeys unlocked, CurrentSession session, TimeProvider clock)
 {
+    /// <summary>Each of them gets a message of their own, with all files.</summary>
+    private const int MaxHidden = 20;
+
     /// <summary>Finds the keys for a message that leaves now.</summary>
     /// <returns>Null for a message without protection.</returns>
-    /// <exception cref="RequestRefusedException">A key is missing or locked, or hidden recipients would be seen.</exception>
-    public async Task<SealOptions?> PrepareAsync(PrincipalScope scope, DraftDto draft, CancellationToken cancellationToken)
+    /// <exception cref="RequestRefusedException">A key is missing or locked, or there are too many hidden recipients.</exception>
+    public async Task<SealPlan?> PrepareAsync(PrincipalScope scope, DraftDto draft, CancellationToken cancellationToken)
     {
         if (!draft.Signs && !draft.Encrypts)
         {
             return null;
         }
 
-        if (draft.Encrypts && draft.Bcc.Count > 0)
+        string[] open = [.. draft.To.Concat(draft.Cc).Select(address => address.Address).Distinct(StringComparer.OrdinalIgnoreCase)];
+        string[] hidden = [.. draft.Bcc.Select(address => address.Address).Except(open, StringComparer.OrdinalIgnoreCase)];
+        if (draft.Encrypts && hidden.Length > MaxHidden)
         {
-            // An encrypted message names the key of everybody who can open it.
             throw new RequestRefusedException(ProblemCodes.HiddenRecipients);
         }
 
-        string[] recipients = draft.Encrypts ? [.. draft.To.Concat(draft.Cc).Select(address => address.Address)] : [];
-        var choices = KeyChoice.Find(await keys.ListAsync(scope, cancellationToken), Read, draft.From.Address, recipients);
+        var choices = KeyChoice.Find(await keys.ListAsync(scope, cancellationToken), Read, draft.From.Address, draft.Encrypts ? [.. open, .. hidden] : []);
         if (choices.FirstOrDefault(choice => (!draft.Signs || choice.Signer is not null) && (!draft.Encrypts || (choice.Reader is not null && choice.Missing.Count == 0))) is not { } choice)
         {
             throw new RequestRefusedException(ProblemCodes.KeyMissing, string.Join(", ", choices is [var closest, ..] && closest.Missing.Count > 0 ? closest.Missing : [draft.From.Address]));
@@ -39,15 +43,31 @@ internal sealed class MessageSealer(IKeyRepository keys, IKeyLibrary library, IM
             signer = new(choice.Signer!.Id, choice.Kind, choice.Signer.PublicData, secret?.ToArray() ?? throw new RequestRefusedException(ProblemCodes.KeyLocked, choice.Signer.Id.ToString("D")));
         }
 
-        return new(choice.Kind, signer, draft.Encrypts ? [.. choice.Recipients.Select(entry => entry.Key!).Append(choice.Reader!).DistinctBy(key => key.Id).Select(key => new ReadOnlyMemory<byte>(key.PublicData))] : [],
-            choice.Kind == KeyKinds.OpenPgp ? library.WriteAutocrypt((choice.Signer ?? choice.Reader!).PublicData, draft.From.Address, clock.GetUtcNow()) : null);
+        var autocrypt = choice.Kind == KeyKinds.OpenPgp ? library.WriteAutocrypt((choice.Signer ?? choice.Reader!).PublicData, draft.From.Address, clock.GetUtcNow()) : null;
+        if (!draft.Encrypts)
+        {
+            return new(new(choice.Kind, signer, [], autocrypt), [.. open, .. hidden], []);
+        }
+
+        var hidesSubject = await HidesSubjectAsync(scope, cancellationToken);
+        if (open.Length == 0)
+        {
+            // Somebody has to get the message itself. Nobody can tell from it that it is one of several.
+            (open, hidden) = (hidden[..1], hidden[1..]);
+        }
+
+        return new(OptionsFor(open), open, [.. hidden.Select(address => (address, OptionsFor([address])))]);
+
+        SealOptions OptionsFor(string[] recipients) => new(choice.Kind, signer,
+            [.. choice.Recipients.Where(entry => recipients.Contains(entry.Address, StringComparer.OrdinalIgnoreCase)).Select(entry => entry.Key!).Append(choice.Reader!).DistinctBy(key => key.Id)
+                .Select(key => new ReadOnlyMemory<byte>(key.PublicData))], autocrypt, hidesSubject);
     }
 
     /// <summary>The same for the copy in the Drafts folder, which only its writer reads. That needs no passphrase.</summary>
     /// <returns>Null if there is no key for it, and then there can be no copy.</returns>
     public async Task<SealOptions?> PrepareForSelfAsync(PrincipalScope scope, DraftDto draft, CancellationToken cancellationToken) =>
         KeyChoice.Find(await keys.ListAsync(scope, cancellationToken), Read, draft.From.Address, []).FirstOrDefault(choice => choice.Reader is not null) is { } choice
-            ? new(choice.Kind, null, [choice.Reader!.PublicData]) : null;
+            ? new(choice.Kind, null, [choice.Reader!.PublicData], HidesSubject: await HidesSubjectAsync(scope, cancellationToken)) : null;
 
     /// <exception cref="RequestRefusedException">One of the keys cannot be used after all.</exception>
     public async Task SealAsync(Stream message, SealOptions options, Stream target, CancellationToken cancellationToken)
@@ -61,6 +81,8 @@ internal sealed class MessageSealer(IKeyRepository keys, IKeyLibrary library, IM
             throw new RequestRefusedException(ProblemCodes.KeyUnusable);
         }
     }
+
+    private async Task<bool> HidesSubjectAsync(PrincipalScope scope, CancellationToken cancellationToken) => (await settings.GetAsync(scope, cancellationToken)).Values.Mail.Compose.HidesSubject;
 
     private KeyDescription? Read(StoredKeyDto key) => library.ReadPublic(key.PublicData).FirstOrDefault(found => found.Fingerprint == key.Fingerprint);
 }

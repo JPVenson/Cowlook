@@ -130,7 +130,7 @@ internal sealed class DraftCopier(IMailboxEngine engine, IServiceScopeFactory sc
     {
         await using var services = Open(account);
         var sealer = services.ServiceProvider.GetRequiredService<MessageSealer>();
-        var seal = draft.Encrypts ? await sealer.PrepareForSelfAsync(new(account.PrincipalId), draft, cancellationToken) : null;
+        var seal = draft.Encrypts ? await sealer.PrepareForSelfAsync(new PrincipalScope(account.PrincipalId), draft, cancellationToken) : null;
         if (draft.Encrypts && seal is null)
         {
             return null;

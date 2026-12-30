@@ -83,9 +83,9 @@
 
 /* Hours. Head and lane stay on top while the rest scrolls below them, so all columns have the same width. */
 .cl-grid { flex: 1; min-block-size: 0; overflow: auto; position: relative; }
-.cl-split { flex: 1; min-block-size: 0; overflow: auto; display: flex; align-items: flex-start; }
-.cl-split > .cl-grid { flex: 1 0 auto; overflow: visible; min-inline-size: calc(var(--cl-gutter) + var(--cl-days) * 72px); }
-.cl-split > .cl-grid + .cl-grid { border-inline-start: 3px double var(--cl-border); }
+.cl-side-by-side { flex: 1; min-block-size: 0; overflow: auto; display: flex; align-items: flex-start; }
+.cl-side-by-side > .cl-grid { flex: 1 0 auto; overflow: visible; min-inline-size: calc(var(--cl-gutter) + var(--cl-days) * 72px); }
+.cl-side-by-side > .cl-grid + .cl-grid { border-inline-start: 3px double var(--cl-border); }
 .cl-grid-calendar { display: flex; align-items: center; block-size: 30px; padding-inline: 10px; font-size: 13px; font-weight: 600; color: var(--cl-swatch-fg); background: var(--cl-swatch-bg); }
 .cl-grid-top { position: sticky; inset-block-start: 0; z-index: 4; background: var(--cl-surface); border-block-end: 1px solid var(--cl-stroke); }
 .cl-grid-head, .cl-lane, .cl-grid-body { display: grid; grid-template-columns: var(--cl-gutter) repeat(var(--cl-days), minmax(0, 1fr)); }

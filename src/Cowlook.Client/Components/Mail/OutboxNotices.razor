@@ -18,7 +18,7 @@
                 case "scheduled" or "waiting" when item.IsCancellable:
                     <button type="button" data-cl-command="compose.undoSend" @onclick="() => CancelAsync(item.Id)">@Text[item.State == "scheduled" ? "Undo" : "CancelSend"]@(item.State == "scheduled" && SecondsLeft(item) is > 0 and var left ? $" ({left})" : "")</button>
                     break;
-                case "failed":
+                case "failed" when !item.IsHiddenCopy:
                     @if (Outbox.FindRefused(item) is { Count: > 0 } refused)
                     {
                         <button type="button" data-cl-command="compose.sendWithout" disabled="@(sending == item.Id)" @onclick="() => SendWithoutAsync(item)">@Text.Format("SendWithout", string.Join(", ", refused))</button>
@@ -31,7 +31,10 @@
                 case "unknown":
                     <button type="button" data-cl-command="compose.sendAgain" title="@Text["SendAgainHint"]" @onclick="@(() => Outbox.ResolveAsync(item.Id, "sendAgain"))">@Text["SendAgain"]</button>
                     <button type="button" data-cl-command="compose.treatAsSent" @onclick="@(() => Outbox.ResolveAsync(item.Id, "treatAsSent"))">@Text["TreatAsSent"]</button>
-                    <button type="button" data-cl-command="compose.returnToDraft" @onclick="@(() => Outbox.ResolveAsync(item.Id, "returnToDraft"))">@Text["ReturnToDraft"]</button>
+                    @if (!item.IsHiddenCopy)
+                    {
+                        <button type="button" data-cl-command="compose.returnToDraft" @onclick="@(() => Outbox.ResolveAsync(item.Id, "returnToDraft"))">@Text["ReturnToDraft"]</button>
+                    }
                     break;
             }
             @if (item.State is "failed" or "done")

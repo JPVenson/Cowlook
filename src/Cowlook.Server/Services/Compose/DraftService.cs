@@ -394,14 +394,15 @@ internal sealed partial class DraftService(
         var headers = await RawHeaders.ReadAsync(source, cancellationToken);
         var mailbox = (await accounts.ListAsync(scope, cancellationToken)).Single(item => item.Id == account.AccountId).Address;
         var own = options.Identities.Where(identity => identity.AccountId == account.AccountId.Value && !identity.IsHidden && !AddressPattern.IsPattern(identity.Address)).OrderByDescending(identity => identity.IsDefault).ToArray();
+
+        // What came encrypted is quoted only in an answer that will be encrypted as well. A closed message quotes nothing.
+        var (readable, encryption, subject) = await contents.OpenReadableAsync(scope, original.Message.Id.Value, cancellationToken);
+        await using var readableSource = readable;
+        var isSecret = encryption != EncryptionState.None;
+        original = WithSubject(original, subject);
         var plan = ReplyPlan.Create(mode, original, [.. own.Select(identity => identity.Address)], mailbox, FindDelivery(headers, mailbox));
         var sender = own.FirstOrDefault(identity => identity.Address.Equals(plan.From, StringComparison.OrdinalIgnoreCase)) ?? own[0];
         var profile = AddressPattern.Choose(options.Identities.Where(identity => identity.AccountId == account.AccountId.Value), identity => (identity.Address, identity.Origin), sender.Address) ?? own[0];
-
-        // What came encrypted is quoted only in an answer that will be encrypted as well. A closed message quotes nothing.
-        var (readable, encryption) = await contents.OpenReadableAsync(scope, original.Message.Id.Value, cancellationToken);
-        await using var readableSource = readable;
-        var isSecret = encryption != EncryptionState.None;
 
         // Pictures of the original become attachments of the answer. Only then can the mail that leaves show them.
         var pictures = new List<DraftAttachmentDto>();
@@ -458,8 +459,9 @@ internal sealed partial class DraftService(
         var (account, id) = (new AccountScope(scope.PrincipalId, original.Message.AccountId), Guid.CreateVersion7());
         var own = options.Identities.Where(identity => identity.AccountId == account.AccountId.Value && !identity.IsHidden && !AddressPattern.IsPattern(identity.Address)).OrderByDescending(identity => identity.IsDefault).ToArray();
         var sender = own.FirstOrDefault(identity => identity.Address.Equals(original.Message.From?.Address, StringComparison.OrdinalIgnoreCase)) ?? own[0];
-        var (readable, encryption) = await contents.OpenReadableAsync(scope, original.Message.Id.Value, cancellationToken);
+        var (readable, encryption, subject) = await contents.OpenReadableAsync(scope, original.Message.Id.Value, cancellationToken);
         await using var source = readable;
+        original = WithSubject(original, subject);
         var (html, pictures) = ReadForEditor(readable, original, id);
         var body = await contents.GetBodyAsync(scope, original.Message.Id.Value, showRemote: false, asText: false, cancellationToken);
 
@@ -468,6 +470,9 @@ internal sealed partial class DraftService(
         return await AddAsync(account, "new", null, null, [], new(sender.DisplayName, sender.Address), original.To, original.Cc, original.Message.Subject ?? "", html, original.Message.Importance, [.. files, .. pictures], id, null,
             cancellationToken, bcc: original.Bcc, encrypts: encryption == EncryptionState.Opened);
     }
+
+    /// <param name="subject">The one the sender has protected, if there is another one for everybody else.</param>
+    private static MessageDetailDto WithSubject(MessageDetailDto original, string? subject) => subject is null ? original : original with { Message = original.Message with { Subject = subject } };
 
     /// <summary>The text of a message as the editor takes it, and its pictures, which become attachments of the draft.</summary>
     private (string Html, IReadOnlyList<DraftAttachmentDto> Pictures) ReadForEditor(Stream message, MessageDetailDto original, Guid draftId)

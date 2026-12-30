@@ -154,6 +154,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<UnlockedKeys>();
         services.AddScoped<CurrentSession>();
         services.AddScoped<IKeyService, KeyService>();
+        services.AddScoped<IPublishedKeys, PublishedKeys>();
         services.AddScoped<MessageOpener>();
         services.AddScoped<MessageSealer>();
         ProtectDrafts(services);

@@ -521,13 +521,15 @@ A scheduled message needs a credential when it is due, long after the user has l
 1. S/MIME or OpenPGP is chosen by itself: the one for which every recipient and the sender have a key, S/MIME if both would do.
 2. Nothing leaves with less protection than was asked for. While a key is missing, Send is off, and the server refuses it as well. If the key is locked, the form asks for the passphrase and then sends.
 3. The message is built, signed and encrypted when Send is pressed, because only this session has the key. The outbox sends exactly this file. If it is lost, the draft comes back and nothing is sent in its place.
-4. Hidden recipients are refused together with encryption, because an encrypted message names the key of everybody who can open it.
-5. The subject stays readable, and the form says so.
+4. An encrypted message names the key of everybody who can open it, so everybody in Bcc gets a copy of their own that names only their key and that of the sender. The message itself leaves first; the copies follow, and undoing takes them back as well. If one of them is refused, a notice names that person, and there is no draft to return to, because the message has left. 20 hidden recipients are the most, because each copy carries all files.
+5. The subject is encrypted as well, and everybody else sees `[...]` (RFC 9788, with the mark `protected-headers` that older programs look for). A setting turns that off (`mail.compose.hidesSubject`, on), and then the form says that everybody can read the subject. With S/MIME the subject also stands above the text, because Outlook and phones mostly do not know a protected header; cowlook and others leave that line out. Subject, sender and recipients are in the signature too, so nobody can change them unnoticed. Not the date, which is written anew when a message leaves at another time than planned.
 6. The copy in Drafts is encrypted for the writer alone, the one in Sent for the writer and the recipients. Until it is sent, the text lies encrypted with the key ring of the server in the database; files that were attached lie as they are in the data directory.
 7. Turning encryption off for an answer asks first, because it can quote what came encrypted.
 8. An OpenPGP message carries the public key of its sender along (header `Autocrypt`), so that the answer can be encrypted.
 
-Not built: hiding the subject, separate copies for hidden recipients, one key for several addresses of a person.
+9. The outbox shows `[...]` for a message with a hidden subject, because it lies readable in the database.
+
+Not built: one key for several addresses of a person.
 
 ## 11. Drafts
 

@@ -307,7 +307,7 @@
   <data name="Protection.locked" xml:space="preserve"><value>This message is encrypted. Enter the passphrase of your key to read it.</value></data>
   <data name="Protection.noKey" xml:space="preserve"><value>This message is encrypted, and none of your keys opens it. You can add one under Settings &gt; Mail &gt; Signing and encryption.</value></data>
   <data name="Protection.failed" xml:space="preserve"><value>This message is encrypted, and what came out of it is damaged or not protected against changes. It is not shown.</value></data>
-  <data name="Protection.subject" xml:space="preserve"><value>Its real subject: {0}</value></data>
+  <data name="Protection.subject" xml:space="preserve"><value>Its subject was hidden from everybody else.</value></data>
   <data name="Signature.confirmed" xml:space="preserve"><value>Signed by {0}. The message is unchanged.</value></data>
   <data name="Signature.unconfirmed" xml:space="preserve"><value>Signed with a key of {0} ({1}), and unchanged since. Nobody vouches that the key is genuine.</value></data>
   <data name="Signature.otherAddress" xml:space="preserve"><value>Signed by {0} ({1}), who is not the sender of this message.</value></data>

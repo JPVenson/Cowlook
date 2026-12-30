@@ -71,7 +71,7 @@ internal sealed class MessageContentService(
         var isShown = content.RemoteContentEnabled && showRemote && !isSecret;
         var within = $"{partId}{Inside}";
         var rendered = await RenderAsync(scope, id, within, async () => (await OpenAttachedAsync(CancellationToken.None)).Message, isShown, asText: false, cancellationToken);
-        return new(letterhead.From?.ToAddress(), letterhead.To.ToAddresses(), letterhead.Cc.ToAddresses(), letterhead.Subject, letterhead.Date,
+        return new(letterhead.From?.ToAddress(), letterhead.To.ToAddresses(), letterhead.Cc.ToAddresses(), opened.Subject ?? letterhead.Subject, letterhead.Date,
             Describe(rendered, isShown) with { Protection = await opener.DescribeAsync(scope, opened, letterhead.From?.Address, cancellationToken) },
             rendered.Body.Html, ListAttachments(rendered, within));
 
@@ -167,10 +167,10 @@ internal sealed class MessageContentService(
         return await opener.OpenAsync(scope, copy, cancellationToken);
     }
 
-    public async Task<(Stream Content, EncryptionState Encryption)> OpenReadableAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
+    public async Task<(Stream Content, EncryptionState Encryption, string? Subject)> OpenReadableAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
     {
         var (readable, opened) = await ReadOpenedAsync(scope, id, cancellationToken);
-        return (readable, opened.Encryption);
+        return (readable, opened.Encryption, opened.Subject);
     }
 
     public async Task<IReadOnlyList<KeyDescription>> FindKeysAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)

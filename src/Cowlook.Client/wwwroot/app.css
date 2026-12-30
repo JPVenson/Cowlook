@@ -583,7 +583,7 @@ body { margin: 0; }
 .cl-compose-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 14px; border-block-end: 1px solid var(--cl-stroke); }
 .cl-compose-actions > button:first-of-type { margin-inline-start: 8px; }
 .cl-compose-actions > button[aria-pressed="true"] { background: var(--cl-selected); color: var(--cl-accent-strong); }
-.cl-split { display: inline-flex; }
+.cl-split { display: inline-flex; flex: none; }
 .cl-workspace .cl-split > button { border-start-end-radius: 0; border-end-end-radius: 0; }
 .cl-workspace .cl-split .cl-split-more { padding-inline: 5px; min-inline-size: 28px; border-inline-start: 1px solid var(--cl-tint); border-start-start-radius: 0; border-end-start-radius: 0; }
 .cl-split .cl-menu-list { inset-inline: 0 auto; }

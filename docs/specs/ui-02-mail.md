@@ -954,7 +954,7 @@ Keyboard in the pane: Tab moves through subject, card headers, toolbar, info-bar
 | State | What the message says |
 |---|---|
 | Encrypted, key locked | A field for the passphrase in the message. The technical parts are not listed as files |
-| Encrypted, opened | That it was encrypted, and its real subject if the sender has hidden it |
+| Encrypted, opened | That it was encrypted, and whether its subject was hidden as well. The real one then stands as the heading, in the list and in an answer, until the key is locked. In the database it stays `[...]`, so searching and sorting do not know it |
 | Encrypted, no key fits | So, with the way to the settings. The encrypted file can still be saved |
 | Encrypted, damaged or not protected against changes | It is not shown, because the text could have been put together by somebody else |
 | Signature: confirmed | Unchanged, the key names the address of the sender, and an authority the server trusts or the person vouches for it |
@@ -969,6 +969,8 @@ Keyboard in the pane: Tab moves through subject, card headers, toolbar, info-bar
 
 6. A message can bring the key of its sender along: as the certificate of its signature, as a file, or in the header `Autocrypt`. The message then offers to add it. Only a key for the address of the sender counts, and it is not confirmed by that.
 7. A message that is attached to another one opens in the same way.
+8. If a signed message has another subject outside than the one that was signed, the signed one is shown.
+9. The list shows no paperclip for signatures and for encrypted messages. Whether there is a file in one cannot be seen from outside.
 
 Not built: key servers that hold the keys of everybody.
 
