@@ -1304,6 +1304,36 @@ async function checkHighlights(page, screenshot) {
     await screenshot("highlighted-dark");
 }
 
+// Hours of their own for each work day, the clock of another place beside the hours, and finer lines.
+async function checkCalendarHours(page, screenshot) {
+    await page.goto(`${base}calendar/week/2027-06-14`);
+    await page.locator(".cl-day .cl-work").nth(4).waitFor();
+    const works = () => page.locator(".cl-day .cl-work").evaluateAll(all => all.map(work => Math.round(work.getBoundingClientRect().height / work.closest(".cl-day").getBoundingClientRect().height * 24 * 10) / 10));
+    assert.deepEqual(await works(), [9, 9, 9, 9, 9]);
+    await openSettings(page, "calendar", "calendar");
+    await page.locator('[data-cl-setting="hoursByDay"]').check();
+    await page.locator('[data-cl-day-end="friday"]').fill("13:00");
+    await page.locator('[data-cl-day-end="friday"]').blur();
+    await page.locator('[data-cl-setting="secondTimeZone"]').selectOption("America/New_York");
+    await page.locator('[data-cl-setting="timeScale"]').selectOption("10");
+    await screenshot("calendar-hours-settings");
+    await command(page, "settings.close").click();
+    await page.locator(".cl-two-zones .cl-other-hour").nth(22).waitFor();
+    assert.deepEqual(await works(), [9, 9, 9, 9, 5]);
+    assert.equal(await page.locator(".cl-day").first().evaluate(day => Math.round(day.getBoundingClientRect().height)), 24 * 168);
+    await page.waitForFunction(() => Math.abs(document.querySelector("[data-cl-scroller]").scrollTop - 7 * 168) < 3);
+    assert.match(await page.locator("[data-cl-zones]").innerText(), /New York/);
+    const [own, other] = [await page.locator(".cl-hours span:not(.cl-other-hour)").nth(11).innerText(), await page.locator(".cl-other-hour").nth(11).innerText()];
+    assert.notEqual(own, other);
+    await screenshot("calendar-hours");
+    await call(page, "PATCH", "settings", {calendar: null});
+    await page.reload();
+    await page.locator(".cl-day").nth(6).waitFor();
+    assert.equal(await page.locator(".cl-two-zones").count(), 0);
+    await command(page, "module.mail").click();
+    await page.locator(".cl-row:not(.cl-placeholder)").first().waitFor();
+}
+
 async function checkSplitView(page, screenshot) {
     const name = `Beside ${Date.now()}`, title = `Smoke ${name}`, day = "2027-06-15";
     const isMine = calendar => calendar.name.startsWith("Beside ");
@@ -2766,7 +2796,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            "calendar hours": () => checkCalendarHours(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             "favourite people": () => checkFavouritePeople(page, engine, screenshot), people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

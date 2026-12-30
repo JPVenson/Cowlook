@@ -5,7 +5,7 @@ namespace Cowlook.Client.Core.Services.Calendars;
 
 /// <summary>The calendar settings in the types the client works with.</summary>
 /// <param name="FirstDayOfWeek">Null for what is usual in the language.</param>
-/// <param name="SlotMinutes">How far the lines of a day are apart: 60, 30 or 15.</param>
+/// <param name="SlotMinutes">How far the lines of a day are apart: 60, 30, 15, 10, 6 or 5.</param>
 /// <param name="DefaultReminder">Minutes before a new event with a time, or null for none.</param>
 /// <param name="DayCount">How many days the day view shows.</param>
 /// <param name="IsWebNoticeSeen">Somebody has read the notice about calendars from the web in SOGo.</param>
@@ -15,6 +15,12 @@ public sealed record CalendarPreferences(
     DayOfWeek? FirstDayOfWeek, IReadOnlyList<DayOfWeek> WorkDays, TimeOnly WorkStart, TimeOnly WorkEnd, int SlotMinutes, int? DefaultReminder,
     bool ShowDeclined, bool ShowWeekNumbers, CalendarView View, int DayCount, bool IsWebNoticeSeen = false, bool IsSplit = false, string MeetingUrl = "")
 {
+    /// <summary>Days whose working hours differ from the usual ones.</summary>
+    public IReadOnlyDictionary<DayOfWeek, (TimeOnly Start, TimeOnly End)> HoursByDay { get; init; } = new Dictionary<DayOfWeek, (TimeOnly, TimeOnly)>();
+
+    /// <summary>IANA id of a zone whose hours stand beside the others, or null.</summary>
+    public string? SecondZone { get; init; }
+
     /// <summary>Shown until the settings have been read.</summary>
     public static readonly CalendarPreferences Default = new(
         null, [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday],
@@ -22,6 +28,9 @@ public sealed record CalendarPreferences(
 
     /// <summary>How far a dragged event moves at least.</summary>
     public int StepMinutes => Math.Min(SlotMinutes, 30);
+
+    /// <summary>When work begins and ends on such a day, whether it is a work day or not.</summary>
+    public (TimeOnly Start, TimeOnly End) HoursOn(DayOfWeek day) => HoursByDay.TryGetValue(day, out var hours) ? hours : (WorkStart, WorkEnd);
 
     public static CalendarPreferences From(CalendarSettings settings, CalendarViewState? state) => new(
         settings.FirstDayOfWeek == "auto" ? null : ParseDay(settings.FirstDayOfWeek),
@@ -36,7 +45,11 @@ public sealed record CalendarPreferences(
         Math.Clamp(state?.DayCount ?? 1, 1, 7),
         state?.WebCalendarNoticeSeen == true,
         state?.IsSplit == true,
-        settings.MeetingUrl);
+        settings.MeetingUrl)
+    {
+        HoursByDay = (settings.HoursByDay ?? []).ToDictionary(hours => ParseDay(hours.Day), hours => (ParseTime(hours.Start, Default.WorkStart), ParseTime(hours.End, Default.WorkEnd))),
+        SecondZone = settings.SecondTimeZone.Length == 0 ? null : settings.SecondTimeZone
+    };
 
     public static DayOfWeek ParseDay(string name) => Enum.Parse<DayOfWeek>(name, ignoreCase: true);
 

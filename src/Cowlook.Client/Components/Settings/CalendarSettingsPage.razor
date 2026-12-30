@@ -20,6 +20,30 @@
             <input type="time" data-cl-setting="workStart" aria-label="@Text["Calendar.StartTime"]" value="@Print(Calendar.WorkStart)" @onchange="args => SaveHoursAsync(args, Calendar.WorkEnd, isStart: true)" /> –
             <input type="time" data-cl-setting="workEnd" aria-label="@Text["Calendar.EndTime"]" value="@Print(Calendar.WorkEnd)" @onchange="args => SaveHoursAsync(args, Calendar.WorkStart, isStart: false)" />
         </span></div>
+    <label class="cl-settings-check"><input type="checkbox" data-cl-setting="hoursByDay" checked="@(Calendar.HoursByDay.Count > 0)" @onchange="args => SetByDayAsync(args.Value is true)" /><span>@Text["Calendar.WorkHours.byDay"]</span></label>
+    @if (Calendar.HoursByDay.Count > 0)
+    {
+        <div class="cl-day-hours" data-cl-day-hours>
+            @foreach (var day in Week.Where(Calendar.WorkDays.Contains))
+            {
+                var hours = Calendar.HoursOn(day);
+                var name = Text.Culture.DateTimeFormat.GetDayName(day);
+                <span>@name</span>
+                <span class="cl-settings-pair" @key="day">
+                    <input type="time" data-cl-day-start="@CalendarPreferences.NameOf(day)" aria-label="@($"{name}, {Text["Calendar.StartTime"]}")" value="@Print(hours.Start)" @onchange="args => SaveDayAsync(day, args, isStart: true)" /> –
+                    <input type="time" data-cl-day-end="@CalendarPreferences.NameOf(day)" aria-label="@($"{name}, {Text["Calendar.EndTime"]}")" value="@Print(hours.End)" @onchange="args => SaveDayAsync(day, args, isStart: false)" />
+                </span>
+            }
+        </div>
+    }
+    <label class="cl-settings-field"><span>@Text["Calendar.SecondZone"]</span>
+        <select data-cl-setting="secondTimeZone" value="@(Calendar.SecondZone ?? "")" @onchange="@(args => SaveAsync(new(SecondTimeZone: args.Value as string ?? "")))">
+            <option value="">@Text["Calendar.SecondZone.none"]</option>
+            @foreach (var (id, offset) in Zones)
+            {
+                <option value="@id" selected="@(id == Calendar.SecondZone)">@id.Replace('_', ' ') (@offset)</option>
+            }
+        </select></label>
     <label class="cl-settings-field"><span>@Text["Calendar.TimeScale"]</span>
         <select data-cl-setting="timeScale" value="@Calendar.SlotMinutes" @onchange="args => SaveAsync(new(TimeScaleMinutes: Number(args)))">
             @foreach (var minutes in Scales)

@@ -30,8 +30,9 @@ public sealed class BusyPlan(IReadOnlyList<PersonBusyTimes> people, DateOnly unt
                 continue;
             }
 
-            var end = day.ToDateTime(preferences.WorkEnd);
-            for (var start = day.ToDateTime(preferences.WorkStart); start + length <= end; start += Step)
+            var hours = preferences.HoursOn(day.DayOfWeek);
+            var end = day.ToDateTime(hours.End);
+            for (var start = day.ToDateTime(hours.Start); start + length <= end; start += Step)
             {
                 if (start >= from && _people.Keys.All(person => !IsBusy(person, start, start + length)))
                 {

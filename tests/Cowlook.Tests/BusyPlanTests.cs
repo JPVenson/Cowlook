@@ -52,6 +52,15 @@ public sealed class BusyPlanTests
         Assert.Equal(new DateTime(2027, 1, 4, 8, 0, 0), plan.FindFree(At("08:00"), TimeSpan.FromHours(1), preferences));
     }
 
+    [Fact]
+    public void Each_day_can_have_hours_of_its_own()
+    {
+        var preferences = CalendarPreferences.From(new("auto", ["tuesday", "wednesday"], new("08:00", "17:00"), 30, 15, false, false, HoursByDay: [new("tuesday", "12:00", "13:00"), new("wednesday", "10:30", "18:00")]), null);
+        var plan = new BusyPlan([Person("ann", ("12:00", "13:00"))], new(2026, 12, 31));
+        Assert.Equal(new DateTime(2026, 12, 30, 10, 30, 0), plan.FindFree(At("08:00"), TimeSpan.FromHours(1), preferences));
+        Assert.Equal((new TimeOnly(8, 0), new TimeOnly(17, 0)), preferences.HoursOn(DayOfWeek.Friday));
+    }
+
     private static DateTime At(string time) => Day.ToDateTime(TimeOnly.Parse(time, null));
 
     private static PersonBusyTimes Person(string name, params (string Start, string End)[] periods) =>

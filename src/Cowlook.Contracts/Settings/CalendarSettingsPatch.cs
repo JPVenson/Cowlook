@@ -8,4 +8,6 @@ public sealed record CalendarSettingsPatch(
     int? DefaultReminderMinutes = null,
     bool? ShowDeclined = null,
     bool? ShowWeekNumbers = null,
-    string? MeetingUrl = null);
+    string? MeetingUrl = null,
+    IReadOnlyList<DayHours>? HoursByDay = null,
+    string? SecondTimeZone = null);

@@ -86,7 +86,9 @@ internal sealed class SettingsService(
                 int.Parse(Value(SettingsCatalog.DefaultReminder), CultureInfo.InvariantCulture),
                 bool.Parse(Value(SettingsCatalog.ShowDeclined)),
                 bool.Parse(Value(SettingsCatalog.ShowWeekNumbers)),
-                Value(SettingsCatalog.MeetingUrl)),
+                Value(SettingsCatalog.MeetingUrl),
+                JsonSerializer.Deserialize(Value(SettingsCatalog.HoursByDay), CowlookJsonContext.Default.DayHoursArray)!,
+                Value(SettingsCatalog.SecondTimeZone)),
             new ViewState(new CalendarViewState(
                 Value(SettingsCatalog.CalendarView), int.Parse(Value(SettingsCatalog.CalendarDayCount), CultureInfo.InvariantCulture),
                 bool.Parse(Value(SettingsCatalog.WebCalendarNoticeSeen)), bool.Parse(Value(SettingsCatalog.CalendarIsSplit))),

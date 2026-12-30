@@ -45,7 +45,7 @@ public sealed partial class TimeGrid
     /// <summary>How many lanes a grid needs for the whole days among its events.</summary>
     public static int CountLanes(IEnumerable<CalendarItem> items, IReadOnlyList<DateOnly> days) => LaneLayout.Arrange(items.Where(item => item.IsBar), days, MaxLanes).LaneCount;
 
-    public static int HeightOf(int slotMinutes) => slotMinutes switch { 60 => 48, 15 => 128, _ => 80 };
+    public static int HeightOf(int slotMinutes) => slotMinutes switch { 60 => 48, 15 => 128, 10 => 168, 6 => 240, 5 => 288, _ => 80 };
 
     protected override void OnParametersSet()
     {

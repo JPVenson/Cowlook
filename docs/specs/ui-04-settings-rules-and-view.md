@@ -351,7 +351,9 @@ On mailcow the From row is always visible. With `showFrom` off it is hidden and 
 | `calendar.firstDayOfWeek` | enum: `auto`, `monday` to `sunday` | `auto`: by language region | View | R1.2 |
 | `calendar.workDays` | array of weekday names, at least one | Monday to Friday | View | R1.2 |
 | `calendar.workingHours.start`, `calendar.workingHours.end` | string `HH:mm`, wall clock in the display zone, end after start | `08:00`, `17:00` | View | R1.2 |
-| `calendar.timeScaleMinutes` | int: 60, 30, 15; after R1 also 10, 6, 5 | 30 | View; calendar View tab | R1.2 |
+| `calendar.hoursByDay` | list of day, start and end, one for each day at most; end after start | empty: the usual hours every day | View | **today** built |
+| `calendar.secondTimeZone` | IANA id, or an empty text | empty | View | **today** built |
+| `calendar.timeScaleMinutes` | int: 60, 30, 15, 10, 6, 5 | 30 | View; calendar View tab | R1.2 |
 | `calendar.meetingUrl` | address, at most 500 signs; `{id}` becomes a new name each time | empty: what the operator offers | Calendar | **today** built |
 | `appearance.messageZoom` | int: 100, 115, 130, 150 | 100 | Appearance | **today** built |
 | `general.noticeSound` | bool | `false` | Notifications | **today** built |

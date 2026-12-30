@@ -54,6 +54,7 @@
 .cl-settings-stacked-radios label { display: flex; align-items: center; gap: 9px; min-block-size: 34px; cursor: pointer; }
 .cl-settings-stacked-radios input { accent-color: var(--cl-accent); inline-size: 17px; block-size: 17px; }
 .cl-settings-note { margin-block-start: 22px !important; color: var(--cl-muted); }
+.cl-day-hours input { min-inline-size: 0; padding: 7px 10px; border: 1px solid var(--cl-border); border-radius: var(--cl-small); background: var(--cl-alt); }
 .cl-settings-field input { min-inline-size: 0; padding: 9px 10px; border: 1px solid var(--cl-border); border-radius: var(--cl-small); background: var(--cl-alt); }
 .cl-settings-entry { display: flex; align-items: center; gap: 8px; padding-block: 6px; border-block-end: 1px solid var(--cl-stroke); }
 .cl-settings-entry strong, .cl-settings-entry input { flex: 1; min-inline-size: 0; }
@@ -219,3 +220,4 @@
 .cl-settings-links a { display: inline-flex; align-items: center; gap: 9px; min-block-size: 30px; color: var(--cl-accent); }
 .cl-settings-links .cl-icon { inline-size: 17px; block-size: 17px; }
 .cl-settings-links small { display: block; color: var(--cl-muted); }
+.cl-day-hours { display: grid; grid-template-columns: max-content auto; justify-content: start; align-items: center; gap: 6px 16px; margin-block: 4px 14px; }

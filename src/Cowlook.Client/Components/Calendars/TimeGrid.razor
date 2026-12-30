@@ -1,4 +1,4 @@
-<div class="cl-grid" data-cl-scroller="@(Of is null ? "true" : null)" data-cl-hours-of="@Of?.Id" style="--cl-days: @Days.Count; --cl-hour: @(HourHeight)px" role="group" aria-label="@(Of is null ? Label : $"{Accounts.NameIn(Of.AccountId, Of.Name)}, {Label}")">
+<div class="cl-grid @(Preferences.SecondZone is null ? "" : "cl-two-zones")" data-cl-scroller="@(Of is null ? "true" : null)" data-cl-hours-of="@Of?.Id" style="--cl-days: @Days.Count; --cl-hour: @(HourHeight)px; --cl-parts: @(Math.Max(2, SlotsPerHour))" role="group" aria-label="@(Of is null ? Label : $"{Accounts.NameIn(Of.AccountId, Of.Name)}, {Label}")">
     <div class="cl-grid-top">
         @if (Of is not null)
         {
@@ -14,6 +14,12 @@
                 </button>
             }
         </div>
+        @if (Preferences.SecondZone is { } elsewhere)
+        {
+            <div class="cl-grid-zones">
+                <span class="cl-gutter" data-cl-zones><span class="cl-truncate" title="@elsewhere">@SecondZone.NameOf(elsewhere)</span><span class="cl-truncate" title="@Service.Zone">@SecondZone.NameOf(Service.Zone)</span></span>
+            </div>
+        }
         <div class="cl-lane" style="--cl-lanes: @Math.Max(LaneCount, Lane.LaneCount)">
             <span class="cl-gutter">@Text["Calendar.AllDayWord"]</span>
             @foreach (var (index, day) in Days.Index())
@@ -37,6 +43,10 @@
             @for (var hour = 1; hour < 24; hour++)
             {
                 <span style="inset-block-start: calc(var(--cl-hour) * @hour)">@Text.Time(new DateTime(2000, 1, 1, hour, 0, 0))</span>
+                @if (Preferences.SecondZone is { } place && SecondZone.Convert(Days[0], hour, Service.Zone, place) is { } there)
+                {
+                    <span class="cl-other-hour" style="inset-block-start: calc(var(--cl-hour) * @hour)">@Text.Time(there)</span>
+                }
             }
         </div>
         @foreach (var day in Days)
@@ -44,9 +54,9 @@
             var layout = DayLayout.Arrange(Timed, day, Shortest);
             var isWorkDay = Preferences.WorkDays.Contains(day.DayOfWeek);
             <div class="cl-day" data-cl-day="@EventTimes.Print(day)" data-cl-slots="@SlotsPerHour" @key="day">
-                @if (isWorkDay)
+                @if (isWorkDay && Preferences.HoursOn(day.DayOfWeek) is var work)
                 {
-                    <div class="cl-work" style="@Span(Minutes(Preferences.WorkStart), Minutes(Preferences.WorkEnd))"></div>
+                    <div class="cl-work" style="@Span(Minutes(work.Start), Minutes(work.End))"></div>
                 }
                 <div class="cl-lines" aria-hidden="true"></div>
                 @if (Selection is { IsAllDay: false } chosen && DateOnly.FromDateTime(chosen.Start) == day)

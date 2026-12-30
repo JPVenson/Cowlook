@@ -53,7 +53,8 @@ public sealed partial class BusyTimesPanel
                 return (midnight, midnight.AddDays(1));
             }
 
-            var (first, last) = (Math.Min(Settings.Calendar.WorkStart.Hour, Edit.StartTime.Hour), Math.Max(LastHour(Settings.Calendar.WorkEnd), LastHour(Edit.EndTime)));
+            var work = Settings.Calendar.HoursOn(Edit.StartDate.DayOfWeek);
+            var (first, last) = (Math.Min(work.Start.Hour, Edit.StartTime.Hour), Math.Max(LastHour(work.End), LastHour(Edit.EndTime)));
             return (midnight.AddHours(first), midnight.AddHours(Math.Max(last, first + 1)));
 
             static int LastHour(TimeOnly time) => time.Minute == 0 ? time.Hour : time.Hour + 1;

@@ -23120,6 +23120,37 @@
                           "null",
                           "string"
                         ]
+                      },
+                      "hoursByDay": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "required": [
+                            "day",
+                            "start",
+                            "end"
+                          ],
+                          "type": "object",
+                          "properties": {
+                            "day": {
+                              "type": "string"
+                            },
+                            "start": {
+                              "type": "string"
+                            },
+                            "end": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "secondTimeZone": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
                       }
                     }
                   },
@@ -27004,6 +27035,19 @@
           "meetingUrl": {
             "type": "string",
             "default": ""
+          },
+          "hoursByDay": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DayHours"
+            }
+          },
+          "secondTimeZone": {
+            "type": "string",
+            "default": ""
           }
         }
       },
@@ -28623,6 +28667,25 @@
               "type": "integer",
               "format": "int32"
             }
+          }
+        }
+      },
+      "DayHours": {
+        "required": [
+          "day",
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
           }
         }
       },

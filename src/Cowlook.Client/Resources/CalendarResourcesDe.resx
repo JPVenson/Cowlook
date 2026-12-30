@@ -470,4 +470,7 @@ Bisher geplant: {1}
   <data name="Calendar.Publish.confirm" xml:space="preserve"><value>Veröffentlichen</value></data>
   <data name="Calendar.Publish.failed" xml:space="preserve"><value>Das hat nicht funktioniert. Versuchen Sie es später noch einmal.</value></data>
   <data name="Calendar.Published" xml:space="preserve"><value>Veröffentlicht: Andere können ihn über eine Adresse lesen</value></data>
+  <data name="Calendar.WorkHours.byDay" xml:space="preserve"><value>Für jeden Tag eigene Zeiten</value></data>
+  <data name="Calendar.SecondZone" xml:space="preserve"><value>Zweite Zeitzone</value></data>
+  <data name="Calendar.SecondZone.none" xml:space="preserve"><value>Keine</value></data>
 </root>

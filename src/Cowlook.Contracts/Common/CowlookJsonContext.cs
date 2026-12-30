@@ -19,6 +19,7 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(AccountListResponse))]
 [JsonSerializable(typeof(AccountLinkRequest))]
 [JsonSerializable(typeof(FavouritePerson[]))]
+[JsonSerializable(typeof(DayHours[]))]
 [JsonSerializable(typeof(ContactDuplicateList))]
 [JsonSerializable(typeof(ContactMergeRequest))]
 [JsonSerializable(typeof(NewsletterList))]

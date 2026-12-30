@@ -17,15 +17,7 @@ public sealed partial class LanguageSettingsPage
     /// <summary>With the offset of today, because that is how people check that they have found the right one.</summary>
     private IReadOnlyList<(string Id, string Offset)> Zones { get; set; } = [];
 
-    protected override void OnInitialized()
-    {
-        var now = Clock.GetUtcNow();
-        Zones = [.. TimeZoneInfo.GetSystemTimeZones().Where(zone => zone.HasIanaId && (zone.Id.Contains('/', StringComparison.Ordinal) || zone.Id == "UTC"))
-            .Where(zone => !zone.Id.StartsWith("Etc/", StringComparison.Ordinal) && !zone.Id.StartsWith("posix/", StringComparison.Ordinal) && !zone.Id.StartsWith("right/", StringComparison.Ordinal))
-            .OrderBy(zone => zone.Id, StringComparer.Ordinal).Select(zone => (zone.Id, Write(zone.GetUtcOffset(now))))];
-    }
-
-    private static string Write(TimeSpan offset) => offset < TimeSpan.Zero ? $"−{offset:hh\\:mm}" : $"+{offset:hh\\:mm}";
+    protected override void OnInitialized() => Zones = ZoneChoices.At(Clock.GetUtcNow());
 
     private async Task SetLanguageAsync(string value)
     {

@@ -313,11 +313,17 @@ The header row and the all-day lane are fixed; the grid body scrolls vertically 
 | 60 minutes | 48 px | 30 minutes | R1.2 |
 | 30 minutes (default) | 80 px | 30 minutes | R1.2 |
 | 15 minutes | 128 px | 15 minutes | R1.2 |
-| 10, 6, 5 minutes | 168, 240, 288 px | the scale | after R1 |
+| 10, 6, 5 minutes | 168, 240, 288 px | the scale | **today** |
+
+**Today** another scale scrolls to the beginning of work again, because the same place would show other hours. The thin lines stand at every step of the scale, for 60 minutes at the half hour.
 
 ### 5.3 Working hours
 
 Work days and working hours come from the settings. A column has the background `colorNeutralBackground2`; inside a work day one block from start to end of the working hours has `colorNeutralBackground1`. Days that are not work days are shaded as a whole.
+
+**Today** each work day can have hours of its own (`calendar.hoursByDay`). They count for the shade, for the hour the grid begins with, for new events without a time, and for the time the form proposes when everybody is free.
+
+**Second time zone (today).** With `calendar.secondTimeZone` the hours of another place stand to the left of the others, with the names of both places above. They are those of the first day that is shown, so in the week in which one of the clocks changes the other days can be an hour off. Events stay in the display zone.
 
 ### 5.4 Current-time line
 
@@ -1041,7 +1047,7 @@ This table is the scope of the calendar module. The SOGo parity table in 02, sec
 | Area | R1.2 | after R1 | R2, R3 | later | omit |
 |---|---|---|---|---|---|
 | Views | Day with 1 to 7 days, Work week, Week, Month, Agenda; Today, previous, next, range title | Filter, calendar search and print (built), split view (built), month day pane, week numbers | | | |
-| Time grid | Time scale 60, 30, 15; working hours; current-time line; all-day lane; overlap | Time scale 10, 6, 5; additional time zones; slot cursor | | Working hours per day | Weather, work location |
+| Time grid | Time scale 60, 30, 15; working hours; current-time line; all-day lane; overlap | Time scale 10, 6, 5, one more time zone and working hours per day (**today** built); slot cursor | | | Weather, work location |
 | Left pane | Month navigator; calendar list with show, hide, colour, order, default | Custom colour, rename, details, stored width, dragging | Several account groups (R2) | Export | User-defined groups, charms |
 | Add calendar | Link to SOGo | Blank calendar, subscribe from web, upload from file, from a person | | Holidays, birthdays (**today** built) | |
 | Creating and editing | Quick form, full form, move, resize, "Change time", move mode, peek card, context menus, delete | Copy, duplicate and rename (built), undo, drag between all-day lane and grid | | Move between calendars | |

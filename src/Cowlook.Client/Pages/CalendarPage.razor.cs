@@ -31,6 +31,7 @@ public sealed partial class CalendarPage : IDisposable
     private IReadOnlyList<DateOnly> days = [];
     private CalendarAddress address = new();
     private double? wantedHour;
+    private int slotMinutes;
     private bool isRefreshing;
     private bool showsPane = true, showsJump, hasScrolled, wasSplit, keepsPanels, isLeaving;
     private SlotRange? selection;
@@ -152,10 +153,10 @@ public sealed partial class CalendarPage : IDisposable
             await main.FocusAsync(preventScroll: true);
         }
 
-        if (wasSplit != IsSplit)
+        if (wasSplit != IsSplit || slotMinutes != Settings.Calendar.SlotMinutes)
         {
-            // These are other hours, which begin at midnight.
-            (wasSplit, hasScrolled) = (IsSplit, false);
+            // These are other hours, which begin at midnight, or higher ones, so that something else would be in sight.
+            (wasSplit, slotMinutes, hasScrolled) = (IsSplit, Settings.Calendar.SlotMinutes, false);
         }
 
         if (!hasScrolled && capacity > 0 && surface is not null && view is not (CalendarView.Month or CalendarView.Agenda))
@@ -207,7 +208,8 @@ public sealed partial class CalendarPage : IDisposable
     /// <summary>An hour before work begins, or the present if that lies outside of it.</summary>
     private double StartOfDay()
     {
-        var work = Settings.Calendar.WorkStart.ToTimeSpan().TotalHours;
+        var work = days.Where(day => Settings.Calendar.WorkDays.Contains(day.DayOfWeek)).Select(day => Settings.Calendar.HoursOn(day.DayOfWeek).Start)
+            .DefaultIfEmpty(Settings.Calendar.WorkStart).Min().ToTimeSpan().TotalHours;
         var now = Calendar.Now.TimeOfDay.TotalHours;
         return Math.Max(0, days.Contains(Calendar.Today) && (now < work - 1 || now > work + 7) ? now - 2 : work - 1);
     }
@@ -746,7 +748,7 @@ public sealed partial class CalendarPage : IDisposable
         // The next half hour if today is on the screen, otherwise the beginning of work on that day.
         var now = Calendar.Now;
         var start = days.Contains(Calendar.Today) ? now.Date.AddMinutes((Math.Floor(now.TimeOfDay.TotalMinutes / 30) + 1) * 30)
-            : (view == CalendarView.Month ? anchor : days[0]).ToDateTime(Settings.Calendar.WorkStart);
+            : (view == CalendarView.Month ? anchor : days[0]) is var first ? first.ToDateTime(Settings.Calendar.HoursOn(first.DayOfWeek).Start) : default;
         ClosePanels();
         continued = NewEdit(start, start.AddMinutes(30), isAllDay: false);
         _ = ContinueInFormAsync();

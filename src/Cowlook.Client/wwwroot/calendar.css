@@ -101,9 +101,12 @@
 .cl-grid-body { position: relative; block-size: calc(var(--cl-hour) * 24); }
 .cl-hours { position: relative; }
 .cl-hours span { position: absolute; inset-inline-end: 8px; transform: translateY(-50%); color: var(--cl-muted); font-size: 11px; white-space: nowrap; }
+.cl-two-zones { --cl-gutter: 112px; }
+.cl-hours .cl-other-hour { inset-inline-end: 64px; }
+.cl-grid-zones .cl-gutter { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; inline-size: var(--cl-gutter); padding: 2px 8px 2px 4px; }
 .cl-day { position: relative; border-inline-start: 1px solid var(--cl-stroke); background: var(--cl-pane); }
 .cl-work { position: absolute; inset-inline: 0; background: var(--cl-surface); }
-.cl-lines { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to bottom, var(--cl-stroke) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--cl-stroke) 45%, transparent) 1px, transparent 1px); background-size: 100% var(--cl-hour), 100% calc(var(--cl-hour) / 2); background-position: 0 -1px; }
+.cl-lines { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to bottom, var(--cl-stroke) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--cl-stroke) 45%, transparent) 1px, transparent 1px); background-size: 100% var(--cl-hour), 100% calc(var(--cl-hour) / var(--cl-parts)); background-position: 0 -1px; }
 .cl-now { position: absolute; z-index: 3; inset-inline: 0; block-size: 2px; margin-block-start: -1px; background: var(--cl-danger); pointer-events: none; }
 .cl-now::before { content: ""; position: absolute; inset-block-start: -4px; inset-inline-start: -5px; inline-size: 10px; block-size: 10px; border-radius: 50%; background: inherit; }
 .cl-selection { position: absolute; z-index: 2; inset-inline: 1px; padding: 3px 8px; overflow: hidden; font-size: 12px; color: var(--cl-accent-strong); background: var(--cl-selected); border: 1px solid var(--cl-accent); border-radius: 4px; pointer-events: none; }

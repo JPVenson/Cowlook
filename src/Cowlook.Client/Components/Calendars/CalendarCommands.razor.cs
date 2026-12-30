@@ -14,7 +14,7 @@ public sealed partial class CalendarCommands
         [(CalendarView.Day, "day"), (CalendarView.WorkWeek, "workWeek"), (CalendarView.Week, "week"), (CalendarView.Month, "month"), (CalendarView.Agenda, "agenda")];
 
     private static readonly int[] DayCounts = [1, 2, 3, 4, 5, 6, 7];
-    private static readonly int[] Scales = [60, 30, 15];
+    private static readonly int[] Scales = [60, 30, 15, 10, 6, 5];
 
     [Inject] private ICalendarService Service { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;

@@ -10,7 +10,7 @@ namespace Cowlook.Client.Components.Settings;
 /// <summary>Weeks, working hours and what a new event begins with (specs/ui-04, section 6.3).</summary>
 public sealed partial class CalendarSettingsPage
 {
-    private static readonly int[] Scales = [60, 30, 15];
+    private static readonly int[] Scales = [60, 30, 15, 10, 6, 5];
 
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private ISessionService Session { get; set; } = default!;
@@ -21,6 +21,30 @@ public sealed partial class CalendarSettingsPage
     private IReadOnlyList<DayOfWeek> Week => CalendarDays.Week(Calendar.FirstDay(Text.Culture));
 
     private static string Print(TimeOnly time) => time.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>With the offset of today, as for the zone the times are shown in.</summary>
+    private IReadOnlyList<(string Id, string Offset)> Zones { get; set; } = [];
+
+    [Inject] private TimeProvider Clock { get; set; } = default!;
+
+    protected override void OnInitialized() => Zones = ZoneChoices.At(Clock.GetUtcNow());
+
+    /// <summary>Every work day begins with the usual hours, and then each has its own.</summary>
+    private Task SetByDayAsync(bool isByDay) => SaveAsync(new(HoursByDay: isByDay ? [.. Calendar.WorkDays.Select(day => ToHours(day, Calendar.WorkStart, Calendar.WorkEnd))] : []));
+
+    /// <summary>Hours that end before they begin are not taken.</summary>
+    private Task SaveDayAsync(DayOfWeek day, ChangeEventArgs args, bool isStart)
+    {
+        var (start, end) = Calendar.HoursOn(day);
+        if (!TimeOnly.TryParse(args.Value as string, CultureInfo.InvariantCulture, out var time) || (isStart ? time >= end : time <= start))
+        {
+            return Task.CompletedTask;
+        }
+
+        return SaveAsync(new(HoursByDay: [.. Calendar.HoursByDay.Where(entry => entry.Key != day).Select(entry => ToHours(entry.Key, entry.Value.Start, entry.Value.End)), isStart ? ToHours(day, time, end) : ToHours(day, start, time)]));
+    }
+
+    private static DayHours ToHours(DayOfWeek day, TimeOnly start, TimeOnly end) => new(CalendarPreferences.NameOf(day), Print(start), Print(end));
 
     private static int Number(ChangeEventArgs args) => int.Parse((string)args.Value!, CultureInfo.InvariantCulture);
 

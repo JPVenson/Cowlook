@@ -47,6 +47,8 @@ public static class SettingsCatalog
     public const string WorkDays = "calendar.workDays";
     public const string WorkStart = "calendar.workingHours.start";
     public const string WorkEnd = "calendar.workingHours.end";
+    public const string HoursByDay = "calendar.hoursByDay";
+    public const string SecondTimeZone = "calendar.secondTimeZone";
     public const string TimeScale = "calendar.timeScaleMinutes";
     public const string DefaultReminder = "calendar.defaultReminderMinutes";
     public const string ShowDeclined = "calendar.showDeclined";
@@ -108,7 +110,9 @@ public static class SettingsCatalog
         SettingDefinition.Part(WorkDays, SettingDefinition.Weekdays, SettingDefinition.Weekdays[..5], minimum: 1),
         SettingDefinition.Time(WorkStart, "08:00"),
         SettingDefinition.Time(WorkEnd, "17:00"),
-        SettingDefinition.Number(TimeScale, 30, 60, 15),
+        SettingDefinition.Hours(HoursByDay),
+        SettingDefinition.OtherZone(SecondTimeZone),
+        SettingDefinition.Number(TimeScale, 30, 60, 15, 10, 6, 5),
         SettingDefinition.Integer(DefaultReminder, fallback: 15, minimum: -1, maximum: 10_080),
         SettingDefinition.Boolean(ShowDeclined, fallback: false),
         SettingDefinition.Boolean(ShowWeekNumbers, fallback: false),

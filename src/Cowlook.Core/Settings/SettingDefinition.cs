@@ -88,6 +88,15 @@ internal sealed record SettingDefinition(string Key, string Default, Func<JsonEl
         value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 and <= 64 } id
             && (id == "auto" || (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) && zone.HasIanaId)) ? id : null);
 
+    /// <summary>The id of another time zone, or an empty text for none.</summary>
+    public static SettingDefinition OtherZone(string key) => new(key, "", value =>
+        value.ValueKind == JsonValueKind.String && value.GetString() is { Length: <= 64 } id && (id.Length == 0 || (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) && zone.HasIanaId)) ? id : null);
+
+    /// <summary>Hours of single days, each of which ends after it begins.</summary>
+    public static SettingDefinition Hours(string key) => List(key, Weekdays.Length, CowlookJsonContext.Default.DayHoursArray, hours => hours.Day ?? "", hours => Weekdays.Contains(hours.Day)
+        && TimeOnly.TryParseExact(hours.Start, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
+        && TimeOnly.TryParseExact(hours.End, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end) && start < end);
+
     /// <summary>An address of the web, or an empty text for none.</summary>
     public static SettingDefinition WebAddress(string key) => new(key, "", value =>
         value.ValueKind == JsonValueKind.String && value.GetString()?.Trim() is { Length: <= 500 } text

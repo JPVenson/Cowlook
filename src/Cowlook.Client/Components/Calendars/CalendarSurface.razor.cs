@@ -13,7 +13,8 @@ namespace Cowlook.Client.Components.Calendars;
 /// </summary>
 public sealed partial class CalendarSurface : IAsyncDisposable
 {
-    private const int GutterWidth = 56;
+    /// <summary>The same widths are in calendar.css.</summary>
+    private const int GutterWidth = 56, WideGutterWidth = 112;
     private const int ColumnWidth = 88;
     private const int MonthHeadHeight = 32;
     private const int DayNumberHeight = 30;
@@ -60,7 +61,7 @@ public sealed partial class CalendarSurface : IAsyncDisposable
     public async Task ResizeAsync(int width, int newHeight)
     {
         height = newHeight;
-        await CapacityChanged.InvokeAsync(Math.Max(1, (width - GutterWidth) / ColumnWidth));
+        await CapacityChanged.InvokeAsync(Math.Max(1, (width - (Preferences.SecondZone is null ? GutterWidth : WideGutterWidth)) / ColumnWidth));
         StateHasChanged();
     }
 
