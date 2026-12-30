@@ -270,7 +270,7 @@
   <data name="PeopleDialog.members" xml:space="preserve"><value>Verteilerliste, Mitglieder: {0}</value></data>
   <data name="PeopleDialog.more" xml:space="preserve"><value>Das sind die ersten {0} von {1}. Suchen Sie, um andere zu finden.</value></data>
   <data name="PeopleDialog.add" xml:space="preserve"><value>Hinzufügen</value></data>
-  <data name="ReplyTo" xml:space="preserve"><value>Antwort an</value></data>
+  <data name="ReplyToField" xml:space="preserve"><value>Antwort an</value></data>
   <data name="SetReplyTo" xml:space="preserve"><value>Antworten an eine andere Adresse</value></data>
   <data name="AttachToDraft" xml:space="preserve"><value>An die offene Nachricht anhängen</value></data>
   <data name="AttachDropped" xml:space="preserve"><value>Zum Anhängen hier ablegen</value></data>

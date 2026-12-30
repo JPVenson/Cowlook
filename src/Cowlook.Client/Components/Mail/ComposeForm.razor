@@ -79,7 +79,7 @@
         }
         @if (showsReplyTo || Session.ReplyTo.Count > 0)
         {
-            <RecipientField Name="replyTo" Label="@Text["ReplyTo"]" People="Session.ReplyTo" PeopleChanged="@(people => Compose.Edit(Session, content => content with { ReplyTo = people }))" @ref="replyTo" />
+            <RecipientField Name="replyTo" Label="@Text["ReplyToField"]" People="Session.ReplyTo" PeopleChanged="@(people => Compose.Edit(Session, content => content with { ReplyTo = people }))" @ref="replyTo" />
         }
         <div class="cl-subject-row">
             @if (Session.RequestsReceipt)
