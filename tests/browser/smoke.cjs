@@ -609,7 +609,7 @@ async function checkActions(page, screenshot) {
     await line.click({button: "right"});
     await page.locator('.cl-context-menu [data-cl-command="mail.categorize"]').click();
     await page.locator('.cl-context-menu [data-cl-command="mail.categorize.one"]').first().waitFor({timeout: 3000});
-    await page.keyboard.press("Escape");
+    await escapeFrom(page, ".cl-context-menu");
     await page.locator(".cl-context-menu").waitFor({state: "detached"});
     await line.hover();
     await eventually(async () => assert.deepEqual(await line.locator(".cl-row-actions button").evaluateAll(buttons => buttons.map(button => button.dataset.clCommand)), ["mail.row.read", "mail.row.flag", "mail.row.archive", "mail.row.trash"]));
@@ -1304,7 +1304,7 @@ async function checkCalendar(page, engine, screenshot) {
     await eventually(async () => assert.equal(await found.count(), 1));
     await found.click();
     await page.locator(".cl-peek", {hasText: title}).waitFor();
-    await page.keyboard.press("Escape");
+    await escapeFrom(page, ".cl-peek");
     await page.locator(".cl-peek").waitFor({state: "detached"});
     await screenshot("calendar-search");
     await page.locator(".cl-search input").press("Escape");
@@ -2275,7 +2275,7 @@ async function checkAgenda(page, engine, screenshot) {
     await screenshot("agenda");
     await event.click();
     await page.locator(".cl-popover", {hasText: title}).waitFor();
-    await page.keyboard.press("Escape");
+    await escapeFrom(page, ".cl-popover");
     await page.locator(".cl-popover").waitFor({state: "detached"});
 
     // Whoever leaves while something is asked can go on elsewhere.
@@ -3166,6 +3166,12 @@ async function eventually(check) {
     }
 }
 
+// Escape goes to what has the focus, and a panel that has just opened gets it a moment later.
+async function escapeFrom(page, selector) {
+    await page.waitForFunction(selector => document.activeElement?.closest(selector), selector);
+    await page.keyboard.press("Escape");
+}
+
 async function run(engine) {
     // The full browser instead of the one that only draws pages: that refuses every notice.
     const browser = await playwright[engine].launch(engine === "chromium" ? {channel: "chromium"} : {});
@@ -3175,6 +3181,11 @@ async function run(engine) {
     await page.addInitScript(() => document.addEventListener("securitypolicyviolation", event =>
         console.error(JSON.stringify({page: location.pathname, directive: event.effectiveDirective, blocked: event.blockedURI, source: event.sourceFile, line: event.lineNumber}))));
     let step = "sign in";
+
+    // The server answers one person 600 times a minute, which is plenty for somebody who also looks at what comes. This one has to rest.
+    const asked = [];
+    page.context().on("request", request => request.url().includes("/api/") && asked.push(Date.now()));
+    const rest = async () => { while (asked.filter(time => time > Date.now() - 60000).length > 300) await page.waitForTimeout(500); };
     const report = text => errors.push(`${step}: ${text}`);
     page.on("pageerror", error => report(error.stack || error.message));
     page.on("console", message => message.type() === "error" && report(message.text()));
@@ -3217,6 +3228,7 @@ async function run(engine) {
         const wanted = process.env.STEPS?.split(",");
         for (const [name, check] of Object.entries(steps).filter(([name]) => !wanted || wanted.includes(name))) {
             step = name;
+            await rest();
             await check();
             await page.setViewportSize({width: 1440, height: 920});
             await reset();
