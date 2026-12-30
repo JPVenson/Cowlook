@@ -236,6 +236,9 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<ICalendarService, CalendarService>();
         services.AddScoped<ICalendarSourceService, CalendarSourceService>();
         services.AddScoped<ICalendarSharingService, CalendarSharingService>();
+        services.AddSingleton(cowlook.Publishing);
+        services.AddSingleton<PublicationProtector>();
+        services.AddScoped<ICalendarPublishingService, CalendarPublishingService>();
         services.AddScoped<IAddressBookSharingService, AddressBookSharingService>();
         services.AddScoped<ICalendarImportService, CalendarImportService>();
         services.AddScoped<EventService>();

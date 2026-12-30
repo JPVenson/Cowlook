@@ -94,6 +94,16 @@ public interface ICalendarService
     /// <summary>Where the browser gets a calendar with its events and tasks as a file.</summary>
     string GetExportAddress(Guid calendarId);
 
+    /// <returns>Whether others can read the calendar without signing in, or null without an answer.</returns>
+    Task<CalendarPublication?> GetPublicationAsync(Guid calendarId);
+
+    /// <summary>Publishes a calendar, or changes how it is published.</summary>
+    /// <returns>Null if that did not work.</returns>
+    Task<CalendarPublication?> PublishAsync(Guid calendarId, CalendarPublicationRequest request);
+
+    /// <returns>Whether it worked.</returns>
+    Task<bool> WithdrawAsync(Guid calendarId);
+
     /// <summary>Where the browser gets a file that lies inside of an event.</summary>
     string GetFileAddress(Guid eventId, string fileId);
 

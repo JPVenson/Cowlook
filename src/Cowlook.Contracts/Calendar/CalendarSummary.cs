@@ -17,6 +17,8 @@ namespace Cowlook.Contracts;
 /// <param name="SourceId">Set if the person has added it from somewhere else. It is removed together with its source.</param>
 /// <param name="CanShare">The person can decide who else may use it.</param>
 /// <param name="CanLeave">It belongs to a colleague. Deleting it only takes it out of the list.</param>
+/// <param name="CanPublish">Whether the operator lets people publish calendars, and this one is their own.</param>
+/// <param name="IsPublished">Whether others can read it at a secret address.</param>
 /// <param name="CanLink">Whether events can have links and an address to meet online.</param>
 public sealed record CalendarSummary(
     Guid Id,
@@ -43,4 +45,6 @@ public sealed record CalendarSummary(
     bool CanShare = false,
     bool CanLeave = false,
     bool CanRemindByMail = false,
-    bool CanLink = false);
+    bool CanLink = false,
+    bool CanPublish = false,
+    bool IsPublished = false);

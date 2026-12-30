@@ -24,6 +24,9 @@ public sealed partial class CalendarPane
     [Parameter] public EventCallback<CalendarSummary> Deleted { get; set; }
     [Parameter] public EventCallback<CalendarSummary> Shared { get; set; }
 
+    /// <summary>Others are to read a calendar without signing in.</summary>
+    [Parameter] public EventCallback<CalendarSummary> Published { get; set; }
+
     /// <summary>A source needs another address or password.</summary>
     [Parameter] public EventCallback<CalendarSourceSummary> SourceChanged { get; set; }
     [Parameter] public EventCallback<CalendarSourceSummary> SourceRemoved { get; set; }
@@ -64,6 +67,11 @@ public sealed partial class CalendarPane
         if (calendar.CanShare)
         {
             items.Add(new("calendar.calendar.share", Text["Share.menu"], () => Shared.InvokeAsync(calendar), "people"));
+        }
+
+        if (calendar.CanPublish)
+        {
+            items.Add(new("calendar.calendar.publish", Text["Calendar.Publish.menu"], () => Published.InvokeAsync(calendar), "link", IsChecked: calendar.IsPublished ? true : null));
         }
 
         items.Add(MenuItem.ForFile("calendar.calendar.export", Text["Calendar.Export"], Service.GetExportAddress(calendar.Id)));

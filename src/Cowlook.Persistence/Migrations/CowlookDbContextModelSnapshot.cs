@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229222410_AddPushTargets";
+    public override string LastMigrationId => "20261229231529_AddCalendarPublications";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -589,6 +589,52 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("AccountId", "CalendarId");
 
                 b.ToTable("calendar_preference", "core");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarPublicationEntity", b =>
+            {
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("CalendarId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("calendar_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Detail")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("detail");
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("language");
+
+                b.Property<byte[]>("ProtectedSecret")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("protected_secret");
+
+                b.Property<DateTimeOffset?>("ReadAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("read_at");
+
+                b.Property<byte[]>("SecretHash")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("secret_hash");
+
+                b.HasKey("AccountId", "CalendarId");
+
+                b.HasIndex("SecretHash")
+                    .IsUnique();
+
+                b.ToTable("calendar_publication", "core");
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarSourceEntity", b =>
@@ -2197,6 +2243,23 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("Cowlook.Persistence.Entities.ContainerEntity", null)
                     .WithOne()
                     .HasForeignKey("Cowlook.Persistence.Entities.CalendarPreferenceEntity", "AccountId", "CalendarId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.CalendarPublicationEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.AccountEntity", "Account")
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Cowlook.Persistence.Entities.ContainerEntity", null)
+                    .WithOne()
+                    .HasForeignKey("Cowlook.Persistence.Entities.CalendarPublicationEntity", "AccountId", "CalendarId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 

@@ -40,6 +40,11 @@ public sealed partial class IsolationTests
             new(scope.PrincipalId, victim.Account), victim.Groupware.Calendar, StolenPreference, _token)),
         ["ICalendarRepository.SetCheckpointAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Calendars(services).SetCheckpointAsync(
             new(scope.PrincipalId, victim.Account), victim.Groupware.Calendar, new("stolen", 1, "stolen"), Now, _token)),
+        ["ICalendarPublicationRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) => await services.GetRequiredService<ICalendarPublicationRepository>().ListAsync(scope, _token),
+        ["ICalendarPublicationRepository.DeleteAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => services.GetRequiredService<ICalendarPublicationRepository>()
+            .DeleteAsync(new(scope.PrincipalId, victim.Account), victim.Groupware.Calendar, _token)),
+        ["ICalendarPublicationRepository.NoteReadAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => services.GetRequiredService<ICalendarPublicationRepository>()
+            .NoteReadAsync(new(scope.PrincipalId, victim.Account), victim.Groupware.Calendar, Now, _token)),
         ["ICalendarSourceRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) => await Sources(services).ListAsync(scope, _token),
         ["ICalendarSourceRepository.SetAccessAsync(AccountScope)"] = (services, scope, victim) => CommitAsync(services, () => Sources(services).SetAccessAsync(
             new(scope.PrincipalId, victim.Account), victim.Groupware.Source, "stolen.example", "stolen", [6, 6, 6], Now, _token)),
@@ -160,6 +165,7 @@ public sealed partial class IsolationTests
             await services.GetRequiredService<IReminderStateRepository>().PutAsync(user.Account, new(user.Account.AccountId, calendar.Id, VictimUid, "", "alarm", Now, Never), Now, _token);
             var source = new CalendarSourceDto(Guid.CreateVersion7(), user.Account, CalendarSourceKind.Web, "Private", "private.example", null, [1, 2, 3], new(null, null, Never));
             Sources(services).Add(source, Now);
+            await services.GetRequiredService<ICalendarPublicationRepository>().PutAsync(new(user.Account, calendar.Id, Guid.NewGuid().ToByteArray(), [2], "busy", "en", Now, null), _token);
             await transaction.CommitAsync(_token);
             return new GroupwareVictim(calendar.Id, new(items.Single(item => !item.IsTask).Id), new(items.Single(item => item.IsTask).Id), new(contact.AddressBookId), new(contact.Id), source.Id);
         });
@@ -170,6 +176,7 @@ public sealed partial class IsolationTests
         await database.GroupwareAccounts.AsNoTracking().ToListAsync(_token),
         await database.Calendars.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
         await database.CalendarSources.AsNoTracking().ToListAsync(_token),
+        await database.CalendarPublications.AsNoTracking().ToListAsync(_token),
         await database.CalendarPreferences.AsNoTracking().OrderBy(row => row.CalendarId).ToListAsync(_token),
         await database.CalendarObjects.AsNoTracking().OrderBy(row => row.Id).ToListAsync(_token),
         await database.CalendarItems.AsNoTracking().OrderBy(row => row.ObjectId).ToListAsync(_token),

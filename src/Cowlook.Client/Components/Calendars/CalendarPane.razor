@@ -40,6 +40,10 @@
                         <small>@Text["Calendar.Default"]</small>
                     }
                 </button>
+                @if (calendar.IsPublished)
+                {
+                    <span class="cl-published" title="@Text["Calendar.Published"]" role="img" aria-label="@Text["Calendar.Published"]"><Icon Name="link" /></span>
+                }
                 @if (source is { Problem: not null })
                 {
                     <span class="cl-danger cl-source-problem" title="@Text.Describe(source)" role="img" aria-label="@Text.Describe(source)"><Icon Name="important" /></span>

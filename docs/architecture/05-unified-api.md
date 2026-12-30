@@ -855,6 +855,7 @@ instead of `capabilities`, `scheduling` as below and `isLoaded`.
 | POST | `calendars/actions/watch` | A calendar view or the agenda pane is open: `calendarIds`, `seconds` (at most 300). Checks once unless the last check is younger than 15 s, and keeps the fast polling interval until the time is over (D-25); repeated while the view is visible. | simple | R1.2 |
 | POST | `calendars` | Creates a calendar at the own server. | write | **today** built |
 | POST, PATCH, DELETE | `calendar-sources` | Calendars from elsewhere, see above. Takes the place of `kind` and `address` here and of `check-subscription`. | write | **today** built |
+| GET, PUT, DELETE | `calendars/{calendarId}/publication` | Whether others can read the calendar without signing in: `address`, `detail` (`busy`, `titles`, `everything`), `readAt`. `PUT` publishes or changes it, `isRenewed` gives it a new address. The file itself is at `/publish/{secret}.ics`, outside of the API. | write | **today** built |
 | DELETE | `calendars/{calendarId}` | Deletes a calendar; for a subscription or an opened shared calendar only removes it from the list. | write | after R1 |
 | POST | `calendars/{calendarId}/actions/import` | **Today** in a simpler form (head of 5.14). Imports an uploaded file: `blobId`, `existing` (`skip`, `update`), `isDryRun` for the preview. Result: `created`, `updated`, `skipped`, `failed`. | queued | after R1 |
 | POST | `calendars/actions/find-shared` | Calendars that a person (`accountId`, `address`) shares with the user. | read | after R1 |

@@ -420,6 +420,7 @@ public sealed class ConfigurationTests : IDisposable
             ["Updates:Check"] = "true",
             ["Updates:Image"] = "(not set)",
             ["Notifications:Push"] = "true",
+            ["Publishing:Calendars"] = "false",
             ["Diagnostics:ProtocolTrace:Accounts"] = "(not set)"
         };
         Assert.True(_check.Run(out _, Without("\"TrustedProxies\": [ \"172.30.0.1\" ]")

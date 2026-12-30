@@ -34,6 +34,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<ITrustedSenderRepository, TrustedSenderRepository>();
         services.AddScoped<IKeyRepository, KeyRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<ICalendarPublicationRepository, CalendarPublicationRepository>();
         services.AddScoped<ISnoozeRepository, SnoozeRepository>();
         services.AddScoped<IDraftRepository, DraftRepository>();
         services.AddScoped<IOutboxRepository, OutboxRepository>();

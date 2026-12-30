@@ -1020,6 +1020,12 @@ public sealed partial class CalendarPage : IDisposable
         Shell.Cover(this, true);
     }
 
+    private void PublishCalendar(CalendarSummary calendar)
+    {
+        (renamed, panel) = (calendar, "Publish");
+        Shell.Cover(this, true);
+    }
+
     private void ChangeSource(CalendarSourceSummary source) => OpenCalendarDialog(source);
 
     private void ImportDropped(Guid? into)

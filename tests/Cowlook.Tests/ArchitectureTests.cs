@@ -7,6 +7,7 @@ using Cowlook.Persistence;
 using Cowlook.Server.Controllers;
 using Cowlook.Server.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.RateLimiting;
 using Xunit;
 
@@ -50,7 +51,7 @@ public sealed partial class ArchitectureTests
             "drafts nobody has written in", "drafts whose copy is out of date", "every token from before a restore", "folders that are gone for long",
             "how many grants the server holds", "how many messages wait", "how many people there are", "how many sessions are open", "messages of unknown fate that have arrived", "operations that ended long ago",
             "sessions past a time limit", "sessions that ended long ago", "the operator asks who is here", "what comes back from a snooze", "what is due to be sent", "what was on its way before a restore",
-            "whether anybody is known", "which grants the server holds", "which messages on the disk are still to be sent", "who is signing in", "who is told about news", "whose cookie is this",
+            "whether anybody is known", "which grants the server holds", "which messages on the disk are still to be sent", "who is signing in", "who is told about news", "whose calendar is published there", "whose cookie is this",
             "whose directories are on the disk", "whose messages are on the disk", "whose messages have not left", "whose uploads are on the disk"],
             sources.SelectMany(source => UnscopedReason().Matches(source)).Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal));
     }
@@ -107,6 +108,14 @@ public sealed partial class ArchitectureTests
                 Assert.NotNull(controller.GetCustomAttribute<EnableRateLimitingAttribute>());
                 Assert.All(controller.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly),
                     action => Assert.NotNull(action.GetCustomAttribute<RequestSizeLimitAttribute>()));
+                continue;
+            }
+
+            if (controller == typeof(PublishedCalendarsController))
+            {
+                // Whoever has the secret of a published calendar may read it, and nothing else can be done there.
+                Assert.NotNull(controller.GetCustomAttribute<EnableRateLimitingAttribute>());
+                Assert.IsType<HttpGetAttribute>(Assert.Single(controller.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)).GetCustomAttribute<HttpMethodAttribute>());
                 continue;
             }
 

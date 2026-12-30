@@ -1,0 +1,37 @@
+<section class="cl-text-dialog cl-share-dialog" role="dialog" tabindex="-1" aria-modal="true" aria-label="@Title" aria-busy="@(isBusy ? "true" : "false")" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation @ref="host">
+    <h2>@Title</h2>
+    <p class="cl-hint">@Text["Calendar.Publish.hint"]</p>
+    <div class="cl-choices" role="radiogroup" aria-label="@Text["Calendar.Publish.detail"]">
+        @foreach (var choice in Details)
+        {
+            <label>
+                <input type="radio" name="cl-publish-detail" value="@choice" checked="@(choice == detail)" disabled="@isBusy" @onchange="() => ChooseAsync(choice)" />
+                <span>@Text[$"Calendar.Publish.{choice}"] <small>@Text[$"Calendar.Publish.{choice}.hint"]</small></span>
+            </label>
+        }
+    </div>
+    @if (publication?.Address is { } address)
+    {
+        <label class="cl-field">
+            <span>@Text["Calendar.Publish.address"]</span>
+            <input readonly value="@address" data-cl-field="publicAddress" @ref="field" />
+            <small>@Text["Calendar.Publish.address.hint"] @(publication.ReadAt is { } last ? Text.Format("Calendar.Publish.read", last.ToLocalTime().ToString("g", Text.Culture)) : "")</small>
+        </label>
+        <p class="cl-publish-actions">
+            <button type="button" class="cl-primary" data-cl-command="calendar.publish.copy" @onclick="CopyAsync">@Text[isCopied ? "Calendar.Publish.copied" : "Calendar.Publish.copy"]</button>
+            <button type="button" data-cl-command="calendar.publish.renew" disabled="@isBusy" @onclick="() => PublishAsync(isRenewed: true)">@Text["Calendar.Publish.renew"]</button>
+            <button type="button" data-cl-command="calendar.publish.stop" disabled="@isBusy" @onclick="StopAsync">@Text["Calendar.Publish.stop"]</button>
+        </p>
+    }
+    @if (hasFailed)
+    {
+        <p class="cl-dialog-problem" role="alert">@Text["Calendar.Publish.failed"]</p>
+    }
+    <footer>
+        @if (publication is { Address: null })
+        {
+            <button type="button" class="cl-primary" data-cl-command="dialog.confirm" disabled="@isBusy" @onclick="() => PublishAsync()">@Text["Calendar.Publish.confirm"]</button>
+        }
+        <button type="button" data-cl-command="dialog.cancel" @onclick="Closed">@Text["Close"]</button>
+    </footer>
+</section>

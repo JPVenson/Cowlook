@@ -183,6 +183,7 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 172 | WP-408 | How does cowlook make online meetings? | It makes an address with a secret name for a server the operator or the person names. That fits Jitsi Meet and similar | An account at a provider, with rights for cowlook there |
 | 173 | WP-408 | Can files be put into an event? | Links can; files inside of an event are shown and saved only. Each of them would be sent to every phone with every change of the event | Files up to some size |
 | 174 | WP-408 | What does forwarding an event send? | A message with the event as a file, without people and personal marks | An invitation in the name of the organiser, as Outlook does; other programs refuse it or answer to the wrong person |
+| 175 | WP-411 | Who may publish a calendar, and how safe is that? | Whoever owns it, if the operator allows it; off as delivered. The address holds 256 random bits, only its hash finds the calendar, and 60 requests a minute from one place are the limit. Private events show only their time, people never | Take over the links of SOGo, which name the person and the calendar and cannot be changed |
 
 ## Where the build contradicts the decision log
 

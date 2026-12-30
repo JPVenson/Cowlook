@@ -1100,6 +1100,16 @@ Not tried: a real provider on the Internet. Tests use Radicale, SOGo in the rig 
 
 Tried against Radicale and against SOGo on the test server: a meeting of the person arrives without its people, and nothing appears at the attendee.
 
+### 12.3 Publishing a calendar (today)
+
+`CalendarPublishingService` answers `GET /publish/{secret}.ics` without a session, if `Publishing:Calendars` allows it. It is for programs that subscribe to calendars.
+
+1. The secret has 256 random bits. The store has its SHA-256 to find the calendar and the secret itself encrypted, so that its owner can see the address again. An unknown, renewed or withdrawn address answers 404 and nothing else.
+2. Only the owner's own calendars at their server, with events of the last 90 days and everything to come. Tasks, cancelled events and what the owner has declined are left out.
+3. `ICalendarObjectEditor.CreateCopy` makes the text: never people, reminders, categories or properties of programs. `titles` keeps times and title, `busy` only times, and then free events are left out. A private event is always `busy`, and one private occurrence makes the whole series so. Below `everything` the UID is replaced, because it can say where an event comes from.
+4. Before it answers, the calendar server is asked for changes, at most every ten minutes for one account and for 15 seconds at most. So a calendar stays right although its owner uses only a phone.
+5. `ETag` changes with the events, the name, the detail and the day. 60 requests a minute from one address are the limit (`RateLimits.Published`).
+
 ## 13. Contacts and recipient suggestions (R1.0)
 
 ### 13.1 Address-book synchronisation (read-only, *should*)

@@ -52,6 +52,7 @@ They are the same calendars and tasks as on your phone and in SOGo.
 - **Put calendars side by side** with **Split view**, beside the views at the top. Each calendar has its own hours then, and you can drag an event from one calendar into another.
 - **Show less** with the filter in the bar above the days, for example only meetings, or only invitations you have not answered. A line says how many events are hidden, and "Show everything" brings them back.
 - **Holidays and birthdays** come with the plus sign beside your calendars: choose **Holidays** and your state, or **Birthdays** for everybody in your address books.
+- **Let others follow a calendar** without an account here: **Publish…** in its menu makes an address they can add to their own program. You choose whether they see titles or only when you are busy, and can take the address back. The entry is there only if your administrator allows it.
 - **Rename an event** with **F2**, or right-click it to change how it is shown to others: free or busy, private or not.
 - **Print…** is in the menu of the options. It prints what you see: a month as a table, everything else as a list of days.
 - **Answer an invitation** in the message itself. It shows what else you have at that time.

@@ -13,7 +13,7 @@ finding in one run, with file and line or the name of the environment variable.
 | `BackEnds:*`: `Type`, `Hostname`, `WebUrl`, `AllowedUsers`, `Tls:TrustAnchorFile`, `OAuth2:*`, `MailcowApi:*`, `Credentials:*`, `Imap:Host`, `Imap:Port`, `Smtp:*`, `Sieve:*`, `Dav:BaseUrl`, `Dav:MaxConcurrentRequests`, `Identities:*`, `Rules:AllowedRedirectDomains`, `Quarantine:Enabled` | have an effect |
 | `Storage:Blobs:QuotaTotal`, `Storage:MinFreeSpace`, `Retention:BodyIdleExpiry`, `Retention:AccountPurgeAfter`, `Retention:AuditLogAge`, `Rendering:TextOnly`, `RemoteContent:Enabled`, `Outbound:AdditionalDeniedNetworks` | have an effect |
 | `Updates:*` | have an effect, as soon as an image is published (4.15) |
-| `Notifications:Push` | has an effect (4.15) |
+| `Notifications:Push`, `Publishing:Calendars` | have an effect (4.15) |
 | `BackEnds:*:Imap:MaxConnections`, `Diagnostics:ProtocolTrace:Accounts` | have an effect (04, 7 and 6.6) |
 | `Features:Rules`, `Features:Calendar` | are refused as keys of a later release, **although rules and the calendar are built** |
 | the other keys of `BackEnds:*:Dav` | are refused as keys of R2 |
@@ -355,6 +355,7 @@ Later: `Calendar:Subscriptions:*` (enabled, 20 per person, refresh 3 h, 10 MiB),
 | `Updates:Check` | boolean | `true` | Once a day the server asks the registry of its image for the tags and writes a notice to log and status if one of them is a newer version (D-117, 7.8). Nothing about the installation is sent. The set-up script asks. |
 | `Updates:Image` | image without a tag | the image this build was published as | As after `image:` in the Compose file, for example `ghcr.io/owner/cowlook`; without a host it is Docker Hub. For an installation that takes its images from a registry of its own. A build that was published nowhere has no default, and then nobody is asked. The registry has to show its tags to everybody; an account cannot be configured. |
 | `Notifications:Push` | boolean | `true` | Whether people may let a browser be told about new mail and reminders while no tab is open (10, 7.4). The server needs a way to `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com` on port 443 for that. Nobody is told without having asked. |
+| `Publishing:Calendars` | boolean | `false` | Whether people may publish their own calendars at a secret address that works without signing in (09, 12.3). Off until the operator wants it, because it is the only thing cowlook shows to strangers. mailcow's SOGo allows the same as delivered. |
 
 - Constants: all other features on, among them `Features:DesktopNotifications` and `Features:ClientErrorReports`.
 - Later: `Ui:SupportUrl`, `Ui:Cultures`, `Ui:BrandColor`, `Ui:BrandingDirectory` (logo and icons, `../specs/ui-01-design-system.md`, 13.1), `Ui:UserDefaults` (partial settings document of `../specs/ui-04-settings-rules-and-view.md`, section 5), `Features:UserCachePurge`, `Features:RawRuleEditor`, `Features:RunRuleNow`.

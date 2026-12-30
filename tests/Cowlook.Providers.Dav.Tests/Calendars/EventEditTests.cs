@@ -84,6 +84,24 @@ public sealed class EventEditTests
         Assert.DoesNotContain("RECURRENCE-ID", one, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(CopyDetail.Titles, "SUMMARY;LANGUAGE=de:Team")]
+    [InlineData(CopyDetail.Busy, "SUMMARY:Belegt")]
+    public void A_copy_with_less_detail_has_only_times_and_a_title(CopyDetail detail, string title)
+    {
+        var copy = Samples.Editor.CreateCopy(Series, null, Samples.Context, detail, "Belegt", "abc");
+        Assert.Contains(title, copy, StringComparison.Ordinal);
+        Assert.Equal(2, copy.Split("UID:abc").Length - 1);
+        foreach (var hidden in new[] { "LOCATION", "DESCRIPTION", "X-", "CATEGORIES", "UID:series" })
+        {
+            Assert.DoesNotContain(hidden, copy, StringComparison.Ordinal);
+        }
+
+        var content = Samples.Parser.Parse(copy, ParseLimits.Stored);
+        Assert.Equal((2, 1), (content.Events.Count(), content.Events.First().Recurrence!.ExcludedDates.Count));
+        Assert.Equal(detail == CopyDetail.Busy ? "Belegt" : "Team, later", content.Events.Last().Title);
+    }
+
     [Fact]
     public void An_edit_without_a_difference_returns_the_same_text()
     {

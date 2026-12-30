@@ -74,7 +74,9 @@ public interface ICalendarObjectEditor
     /// it is.
     /// </summary>
     /// <param name="occurrenceKey">The only occurrence that is passed on, as an event of its own, or null for everything.</param>
-    string CreateCopy(string raw, string? occurrenceKey, EditContext context);
+    /// <param name="detail">With <see cref="CopyDetail.Busy"/> the title becomes <paramref name="busy"/>.</param>
+    /// <param name="uid">Another name for the event, or null to keep its own.</param>
+    string CreateCopy(string raw, string? occurrenceKey, EditContext context, CopyDetail detail = CopyDetail.Everything, string busy = "", string? uid = null);
 
     /// <summary>
     /// For a server that tells attendees itself, but only of one change per write: SOGo passes on the last occurrence that differs and

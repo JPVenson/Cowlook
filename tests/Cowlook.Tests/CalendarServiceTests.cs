@@ -453,6 +453,12 @@ public sealed class CalendarServiceTests : IDisposable
         public Task DeleteAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public string GetExportAddress(Guid id) => throw new NotSupportedException();
 
+        public Task<CalendarPublication> GetPublicationAsync(Guid calendarId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<CalendarPublication> PublishAsync(Guid calendarId, CalendarPublicationRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task WithdrawAsync(Guid calendarId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public string GetFileAddress(Guid eventId, string fileId) => $"{eventId}/{fileId}";
         public Task<CalendarRefreshResponse> RefreshAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<CalendarSourceSummary> AddSourceAsync(CalendarSourceCreateRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();

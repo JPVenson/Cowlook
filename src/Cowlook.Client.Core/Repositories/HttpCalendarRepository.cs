@@ -25,6 +25,15 @@ public sealed class HttpCalendarRepository(ApiClient api) : ICalendarRepository
 
     public string GetFileAddress(Guid eventId, string fileId) => $"/{Routes.ApiPrefix}/{Routes.Events}/{eventId}/files/{fileId}";
 
+    public Task<CalendarPublication> GetPublicationAsync(Guid calendarId, CancellationToken cancellationToken) =>
+        api.GetAsync($"{Routes.Calendars}/{calendarId}/{Routes.CalendarPublication}", CowlookJsonContext.Default.CalendarPublication, cancellationToken);
+
+    public Task<CalendarPublication> PublishAsync(Guid calendarId, CalendarPublicationRequest request, CancellationToken cancellationToken) => api.SendAsync(
+        HttpMethod.Put, $"{Routes.Calendars}/{calendarId}/{Routes.CalendarPublication}", request, CowlookJsonContext.Default.CalendarPublicationRequest, CowlookJsonContext.Default.CalendarPublication, cancellationToken);
+
+    public Task WithdrawAsync(Guid calendarId, CancellationToken cancellationToken) =>
+        api.SendAsync(HttpMethod.Delete, $"{Routes.Calendars}/{calendarId}/{Routes.CalendarPublication}", cancellationToken);
+
     public string GetExportAddress(Guid id) => $"/{Routes.ApiPrefix}/{Routes.Calendars}/{id}/export";
 
     public Task<CalendarSourceSummary> AddSourceAsync(CalendarSourceCreateRequest request, CancellationToken cancellationToken) => api.SendAsync(

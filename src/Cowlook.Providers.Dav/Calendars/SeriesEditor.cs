@@ -11,6 +11,9 @@ internal sealed class SeriesEditor
 {
     private static readonly string[] RecurrenceProperties = ["RRULE", "RDATE", "EXDATE", "EXRULE"];
 
+    /// <summary>When an event takes place, and nothing more.</summary>
+    private static readonly string[] TimeProperties = ["UID", "DTSTAMP", "SEQUENCE", "DTSTART", "DTEND", "DURATION", "RECURRENCE-ID", "TRANSP", "STATUS", .. RecurrenceProperties];
+
     /// <summary>What says something about a person and is nobody else's business.</summary>
     private static readonly string[] PersonalProperties = ["ORGANIZER", "ATTENDEE", "CATEGORIES", "CLASS", "PRIORITY", "CONTACT", "COMMENT", "REQUEST-STATUS"];
 
@@ -358,7 +361,7 @@ internal sealed class SeriesEditor
     }
 
     /// <summary>Leaves only what somebody else may know, of one occurrence or of everything.</summary>
-    public void PassOn(string? key)
+    public void PassOn(string? key, CopyDetail detail, string busy, string? uid)
     {
         if (key is not null)
         {
@@ -375,6 +378,21 @@ internal sealed class SeriesEditor
             component.Components.Where(part => part.Name == "VALARM").ToList().ForEach(component.Remove);
             component.Lines.Where(line => PersonalProperties.Contains(line.Name) || (line.Name.StartsWith("X-", StringComparison.Ordinal) && !ItemReader.JoinProperties.Contains(line.Name)
                 && line.Name is not "X-ALT-DESC")).ToList().ForEach(component.Remove);
+            if (detail != CopyDetail.Everything)
+            {
+                // What is new or unknown stays away by itself.
+                component.Lines.Where(line => !TimeProperties.Contains(line.Name) && line.Name != "SUMMARY").ToList().ForEach(component.Remove);
+            }
+
+            if (detail == CopyDetail.Busy)
+            {
+                component.Set(ContentLine.CreateText("SUMMARY", busy));
+            }
+
+            if (uid is not null)
+            {
+                component.Set(ContentLine.Create("UID", uid));
+            }
         }
 
         Refresh();

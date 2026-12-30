@@ -450,4 +450,24 @@ Planned so far: {1}
   <data name="Calendar.Link.address" xml:space="preserve"><value>Address of the page or file</value></data>
   <data name="Calendar.Link.name" xml:space="preserve"><value>Name (optional)</value></data>
   <data name="Calendar.File" xml:space="preserve"><value>File</value></data>
+  <data name="Calendar.Publish.menu" xml:space="preserve"><value>Publish…</value></data>
+  <data name="Calendar.Publish.title" xml:space="preserve"><value>Publish “{0}”</value></data>
+  <data name="Calendar.Publish.hint" xml:space="preserve"><value>Others can add this calendar to their own program with an address, without an account here. Whoever has the address can read it, so give it only to people you trust. Nobody can change anything, and of private events nobody sees more than the time.</value></data>
+  <data name="Calendar.Publish.detail" xml:space="preserve"><value>What others see</value></data>
+  <data name="Calendar.Publish.busy" xml:space="preserve"><value>Only when I am busy</value></data>
+  <data name="Calendar.Publish.busy.hint" xml:space="preserve"><value>No titles, no places</value></data>
+  <data name="Calendar.Publish.titles" xml:space="preserve"><value>Titles and times</value></data>
+  <data name="Calendar.Publish.titles.hint" xml:space="preserve"><value>No places, no notes</value></data>
+  <data name="Calendar.Publish.everything" xml:space="preserve"><value>Everything</value></data>
+  <data name="Calendar.Publish.everything.hint" xml:space="preserve"><value>Also places, notes and links, but not who takes part</value></data>
+  <data name="Calendar.Publish.address" xml:space="preserve"><value>Address</value></data>
+  <data name="Calendar.Publish.address.hint" xml:space="preserve"><value>Programs look every few hours for something new.</value></data>
+  <data name="Calendar.Publish.read" xml:space="preserve"><value>Last read: {0}</value></data>
+  <data name="Calendar.Publish.copy" xml:space="preserve"><value>Copy address</value></data>
+  <data name="Calendar.Publish.copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="Calendar.Publish.renew" xml:space="preserve"><value>New address</value></data>
+  <data name="Calendar.Publish.stop" xml:space="preserve"><value>Stop publishing</value></data>
+  <data name="Calendar.Publish.confirm" xml:space="preserve"><value>Publish</value></data>
+  <data name="Calendar.Publish.failed" xml:space="preserve"><value>That did not work. Try again later.</value></data>
+  <data name="Calendar.Published" xml:space="preserve"><value>Published: others can read it with an address</value></data>
 </root>

@@ -21,6 +21,9 @@ internal static class RateLimits
     /// <summary>Whatever lets this server speak to an address, or try a password, that the caller has chosen.</summary>
     public const string Connect = nameof(Connect);
 
+    /// <summary>Published calendars. Programs come every hour or so, and somebody who guesses addresses comes more often.</summary>
+    public const string Published = nameof(Published);
+
     private const string UnknownAddress = "unknown";
 
     public static void Configure(RateLimiterOptions options)
@@ -31,6 +34,7 @@ internal static class RateLimits
         options.AddPolicy(Send, http => Limit(CallerOf(http), permits: 30, TimeSpan.FromMinutes(1)));
         options.AddPolicy(Connect, http => Limit(CallerOf(http), permits: 20, TimeSpan.FromMinutes(1)));
         options.AddPolicy(Diagnostics, http => Limit(CallerOf(http), permits: 10, TimeSpan.FromMinutes(1)));
+        options.AddPolicy(Published, http => Limit(AddressOf(http), permits: 60, TimeSpan.FromMinutes(1)));
         options.AddPolicy(SignIn, http => Limit(AddressOf(http), permits: 30, TimeSpan.FromMinutes(10)));
         options.OnRejected = (context, _) => new(RejectAsync(context.HttpContext, context.Lease));
     }

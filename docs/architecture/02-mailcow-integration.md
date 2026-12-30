@@ -522,7 +522,7 @@ This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 a
 | Subscribed web calendars | **today** built, cowlook's own | Those of SOGo are frozen while nobody opens SOGo (5.3) |
 | Import a calendar file | **today** built | |
 | Print a calendar | **today** built | `ui-05` 4.5 |
-| Export a calendar, public links | later | SOGo until then; existing public links keep working |
+| Export a calendar, public links | **today** built; links only if the operator switches them on (`Publishing:Calendars`) | `ui-05` 11.9. Links from SOGo keep working and are managed there |
 | Tasks | **today** built, beyond R1 | Lists are SOGo's calendars, so phones and SOGo show the same tasks (`../specs/ui-06-tasks-and-people.md`) |
 | **Contacts** | | |
 | Suggestions from personal, collected and global address books | R1.0 | cowlook lists and caches the global book (D-26, G4) |

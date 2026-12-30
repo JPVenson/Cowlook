@@ -219,6 +219,33 @@ public sealed class CalendarService : ICalendarService
     public Task<ImportOutcome> ImportAsync(Guid calendarId, IReadOnlyList<LocalFile> files, Action<ImportProgress> progressed) =>
         FileImport.RunAsync(_session, files, (file, start) => _repository.ImportAsync(calendarId, file, Zone, start, _session.Lifetime), progressed, ProblemCodes.NoCalendar, EventResult.NoAnswer);
 
+    public Task<CalendarPublication?> GetPublicationAsync(Guid calendarId) => TryPublicationAsync(() => _repository.GetPublicationAsync(calendarId, _session.Lifetime), calendarId);
+
+    public Task<CalendarPublication?> PublishAsync(Guid calendarId, CalendarPublicationRequest request) =>
+        TryPublicationAsync(() => _repository.PublishAsync(calendarId, request, _session.Lifetime), calendarId);
+
+    public async Task<bool> WithdrawAsync(Guid calendarId) => await TryPublicationAsync(async () =>
+    {
+        await _repository.WithdrawAsync(calendarId, _session.Lifetime);
+        return new CalendarPublication(null);
+    }, calendarId) is not null;
+
+    private async Task<CalendarPublication?> TryPublicationAsync(Func<Task<CalendarPublication>> request, Guid calendarId)
+    {
+        try
+        {
+            var publication = await request();
+            Calendars = [.. Calendars.Select(calendar => calendar.Id == calendarId ? calendar with { IsPublished = publication.Address is not null } : calendar)];
+            Notify();
+            return publication;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return null;
+        }
+    }
+
     public string GetFileAddress(Guid eventId, string fileId) => _repository.GetFileAddress(eventId, fileId);
 
     public string GetExportAddress(Guid calendarId) => _repository.GetExportAddress(calendarId);

@@ -51,7 +51,8 @@ internal sealed partial class CowlookOptionsBinder(
             new UpdateOptions(
                 reader.Boolean("Cowlook:Updates:Check", true),
                 reader.Image("Cowlook:Updates:Image", BuildInfo.Image)),
-            new NotificationOptions(reader.Boolean("Cowlook:Notifications:Push", true)))
+            new NotificationOptions(reader.Boolean("Cowlook:Notifications:Push", true)),
+            new PublishingOptions(reader.Boolean("Cowlook:Publishing:Calendars", false)))
         {
             LinkableServers = linkable
         };

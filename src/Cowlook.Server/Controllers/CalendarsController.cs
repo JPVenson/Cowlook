@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Cowlook.Server.Controllers;
 
 [Route(Routes.ApiPrefix)]
-public sealed class CalendarsController(ICalendarService calendars, ICalendarImportService imports, ICalendarSharingService sharing) : ApiControllerBase
+public sealed class CalendarsController(ICalendarService calendars, ICalendarImportService imports, ICalendarSharingService sharing, ICalendarPublishingService publishing) : ApiControllerBase
 {
     [HttpGet(Routes.Calendars)]
     public Task<CalendarListResponse> ListAsync(CancellationToken cancellationToken) => calendars.ListAsync(Scope, cancellationToken);
@@ -53,6 +53,23 @@ public sealed class CalendarsController(ICalendarService calendars, ICalendarImp
     [HttpDelete(Routes.Calendars + "/{calendarId:guid}/" + Routes.CalendarShares), EnableRateLimiting(RateLimits.Write), GroupwareProblems]
     public Task<CalendarShareList> UnshareAsync(Guid calendarId, [FromQuery, Required, StringLength(320)] string person, CancellationToken cancellationToken) =>
         sharing.UnshareAsync(Scope, calendarId, person, cancellationToken);
+
+    /// <summary>Whether others can read the calendar at a secret address.</summary>
+    [HttpGet(Routes.Calendars + "/{calendarId:guid}/" + Routes.CalendarPublication), Problems(ProblemCodes.NotFound)]
+    public Task<CalendarPublication> GetPublicationAsync(Guid calendarId, CancellationToken cancellationToken) => publishing.GetAsync(Scope, calendarId, cancellationToken);
+
+    /// <summary>Publishes it, or changes how much others get to see.</summary>
+    [HttpPut(Routes.Calendars + "/{calendarId:guid}/" + Routes.CalendarPublication), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), GroupwareProblems, TakesBody]
+    public Task<CalendarPublication> PublishAsync(Guid calendarId, [FromBody] CalendarPublicationRequest request, CancellationToken cancellationToken) =>
+        publishing.PublishAsync(Scope, calendarId, request, cancellationToken);
+
+    /// <summary>The address leads nowhere from then on.</summary>
+    [HttpDelete(Routes.Calendars + "/{calendarId:guid}/" + Routes.CalendarPublication), EnableRateLimiting(RateLimits.Write), GroupwareProblems]
+    public async Task<IActionResult> WithdrawAsync(Guid calendarId, CancellationToken cancellationToken)
+    {
+        await publishing.WithdrawAsync(Scope, calendarId, cancellationToken);
+        return NoContent();
+    }
 
     /// <summary>The calendars of a colleague that this person may see.</summary>
     /// <param name="owner">Address of the colleague.</param>

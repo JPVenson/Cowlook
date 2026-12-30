@@ -450,4 +450,24 @@ Bisher geplant: {1}
   <data name="Calendar.Link.address" xml:space="preserve"><value>Adresse der Seite oder Datei</value></data>
   <data name="Calendar.Link.name" xml:space="preserve"><value>Name (optional)</value></data>
   <data name="Calendar.File" xml:space="preserve"><value>Datei</value></data>
+  <data name="Calendar.Publish.menu" xml:space="preserve"><value>Veröffentlichen…</value></data>
+  <data name="Calendar.Publish.title" xml:space="preserve"><value>„{0}“ veröffentlichen</value></data>
+  <data name="Calendar.Publish.hint" xml:space="preserve"><value>Andere können diesen Kalender über eine Adresse in ihr eigenes Programm aufnehmen, ohne ein Konto hier. Wer die Adresse hat, kann mitlesen. Geben Sie sie deshalb nur Menschen, denen Sie vertrauen. Ändern kann niemand etwas, und von privaten Terminen ist nur die Zeit zu sehen.</value></data>
+  <data name="Calendar.Publish.detail" xml:space="preserve"><value>Was andere sehen</value></data>
+  <data name="Calendar.Publish.busy" xml:space="preserve"><value>Nur wann ich beschäftigt bin</value></data>
+  <data name="Calendar.Publish.busy.hint" xml:space="preserve"><value>Keine Titel, keine Orte</value></data>
+  <data name="Calendar.Publish.titles" xml:space="preserve"><value>Titel und Zeiten</value></data>
+  <data name="Calendar.Publish.titles.hint" xml:space="preserve"><value>Keine Orte, keine Notizen</value></data>
+  <data name="Calendar.Publish.everything" xml:space="preserve"><value>Alles</value></data>
+  <data name="Calendar.Publish.everything.hint" xml:space="preserve"><value>Auch Orte, Notizen und Links, aber nicht, wer teilnimmt</value></data>
+  <data name="Calendar.Publish.address" xml:space="preserve"><value>Adresse</value></data>
+  <data name="Calendar.Publish.address.hint" xml:space="preserve"><value>Programme sehen alle paar Stunden nach Neuem.</value></data>
+  <data name="Calendar.Publish.read" xml:space="preserve"><value>Zuletzt gelesen: {0}</value></data>
+  <data name="Calendar.Publish.copy" xml:space="preserve"><value>Adresse kopieren</value></data>
+  <data name="Calendar.Publish.copied" xml:space="preserve"><value>Kopiert</value></data>
+  <data name="Calendar.Publish.renew" xml:space="preserve"><value>Neue Adresse</value></data>
+  <data name="Calendar.Publish.stop" xml:space="preserve"><value>Nicht mehr veröffentlichen</value></data>
+  <data name="Calendar.Publish.confirm" xml:space="preserve"><value>Veröffentlichen</value></data>
+  <data name="Calendar.Publish.failed" xml:space="preserve"><value>Das hat nicht funktioniert. Versuchen Sie es später noch einmal.</value></data>
+  <data name="Calendar.Published" xml:space="preserve"><value>Veröffentlicht: Andere können ihn über eine Adresse lesen</value></data>
 </root>

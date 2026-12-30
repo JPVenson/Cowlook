@@ -9,7 +9,7 @@ using Model = Cowlook.Core.Calendar;
 namespace Cowlook.Server.Services.Groupware;
 
 internal sealed class CalendarService(
-    ICalendarRepository calendars, ICalendarSourceRepository sources, IGroupwareAccountRepository groupware, IAccountRepository accounts, MailServers servers, GroupwareStore store, IGroupwareEngine engine,
+    ICalendarRepository calendars, ICalendarSourceRepository sources, ICalendarPublicationRepository publications, PublishingOptions publishing, IGroupwareAccountRepository groupware, IAccountRepository accounts, MailServers servers, GroupwareStore store, IGroupwareEngine engine,
     IServiceScopeFactory scopes, ObjectIndexer objects, ContactIndexer contacts, TimeProvider clock) : ICalendarService
 {
     private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(20);
@@ -22,11 +22,12 @@ internal sealed class CalendarService(
         var known = await calendars.ListAsync(scope, cancellationToken);
         var infos = await ReadAccountsAsync(scope, cancellationToken);
         var added = await sources.ListAsync(scope, cancellationToken);
+        var published = await ListPublishedAsync(scope, cancellationToken);
         return new(
             [
                 // A calendar whose source was just removed is gone for the person, although the next synchronisation has yet to clean up.
                 .. known.Where(calendar => CalendarSourceKey.FindSource(calendar.Listed.RemoteKey) is not { } id || added.Any(source => source.Id == id))
-                    .Select(calendar => calendar.ToSummary(infos[calendar.AccountId]))
+                    .Select(calendar => ToSummary(calendar, infos[calendar.AccountId], published))
             ],
             ToStatus(infos, known), [.. added.Select(source => source.ToSummary())]);
     }
@@ -172,7 +173,15 @@ internal sealed class CalendarService(
     }
 
     private async Task<CalendarSummary> DescribeAsync(PrincipalScope scope, CalendarDto calendar, CancellationToken cancellationToken) =>
-        calendar.ToSummary(await groupware.FindAsync(new(scope.PrincipalId, calendar.AccountId), cancellationToken));
+        ToSummary(calendar, await groupware.FindAsync(new(scope.PrincipalId, calendar.AccountId), cancellationToken), await ListPublishedAsync(scope, cancellationToken));
+
+    private CalendarSummary ToSummary(CalendarDto calendar, GroupwareAccountDto? account, IReadOnlySet<CalendarId> published) => calendar.ToSummary(account) with
+    {
+        CanPublish = publishing.Calendars && CalendarPublishingService.IsPublishable(calendar), IsPublished = published.Contains(calendar.Id)
+    };
+
+    private async Task<IReadOnlySet<CalendarId>> ListPublishedAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
+        publishing.Calendars ? (await publications.ListAsync(scope, cancellationToken)).Select(publication => publication.CalendarId).ToHashSet() : new HashSet<CalendarId>();
 
     private async Task<CalendarDto> FindAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
         (await calendars.ListAsync(scope, cancellationToken)).FirstOrDefault(calendar => calendar.Id.Value == id) ?? throw new ResourceNotFoundException("calendar");

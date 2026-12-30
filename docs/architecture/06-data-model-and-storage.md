@@ -502,6 +502,7 @@ They are durable and keyed by the durable calendar id, which stands for the remo
 | `core.calendar_preference` (A) | `calendar_id`, `color`? (palette key or `#rrggbb`), `auto_color`, `sort_order`, `group_name`?, `is_visible`, `name_override`?, `reminders_enabled`?, `updated_at` | PK `(account_id, calendar_id)`; a change bumps the `calendar` type |
 | `core.reminder_state` (A) | `calendar_id`, `uid`, `occurrence_key`, `alarm_key`, `dismissed_at`?, `snoozed_until`?, `occurrence_end`, `updated_at` | PK the first four with the account; CHECK: exactly one of the two times; a `uid` or `alarm_key` above 512 bytes is stored as `sha256:<hex>` |
 | `core.calendar_source` (A, **today** built; planned as `calendar_subscription`) | `id` (made by the client), `kind` (`Web`, `Server`, `Holidays`, `Birthdays`), `name`, `host`, `user_name`?, `protected_access` (address, user name and password as one encrypted value), `created_at`, `read_at`?, `tried_at`?, `next_at`, `failures`, `problem`? | PK `(account_id, id)`. The keys of its calendars begin with `source/{id}`. A new problem, or the end of one, bumps the `calendar` type; an ordinary look does not. What was read is in the tables of the cache like every calendar |
+| `core.calendar_publication` (A, **today** built) | `calendar_id`, goes with the calendar; `secret_hash` (unique, finds it), `protected_secret` (for the owner, who wants to see the address again), `detail`, `language`, `created_at`, `read_at`? | PK `(account_id, calendar_id)` |
 
 ### 4.14 Contacts and suggestions
 

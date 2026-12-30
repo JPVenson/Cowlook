@@ -380,3 +380,6 @@
 .cl-peek-files > div { flex: 1; min-inline-size: 0; }
 @media (max-width: 639px) { .cl-event-new-link { grid-template-columns: minmax(0, 1fr); } }
 .cl-peek-files .cl-event-link { min-block-size: 28px; }
+.cl-published { flex: none; color: var(--cl-muted); }
+.cl-published .cl-icon { inline-size: 15px; block-size: 15px; }
+.cl-publish-actions { display: flex; flex-wrap: wrap; gap: 8px; }

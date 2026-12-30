@@ -75,10 +75,10 @@ internal sealed class CalendarObjectEditor(ITimeZoneCatalog catalog, RecurrenceE
         return editor.Write();
     }
 
-    public string CreateCopy(string raw, string? occurrenceKey, EditContext context)
+    public string CreateCopy(string raw, string? occurrenceKey, EditContext context, CopyDetail detail = CopyDetail.Everything, string busy = "", string? uid = null)
     {
         var editor = Open(raw, context);
-        editor.PassOn(occurrenceKey);
+        editor.PassOn(occurrenceKey, detail, busy, uid);
         return editor.Write();
     }
 

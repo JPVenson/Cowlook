@@ -821,6 +821,10 @@ A calendar is a to-do list as well (`ui-06`), so everything here applies to both
 
 Whoever loses access to a calendar gets a message from SOGo. When somebody gets access, nobody is told unless the owner writes: cowlook does not use the request that would make SOGo send its own message, whose links lead to SOGo.
 
+### 11.9 Publishing (today)
+
+"Publish…" in the menu of one's own calendar opens `PublishDialog`. It is there only if the operator allows it (`canPublish`). A radio group says what others see: only when the person is busy (the choice at the beginning), titles and times, or everything but the people. Of private events nobody sees more than the time, whatever is chosen. "Publish" makes an address; "Copy address", "New address" and "Stop publishing" follow, and when a program was there last. The last two make the old address useless at once. A published calendar has a chain in the list, so that nobody forgets it. The address ends in `.ics` and works in every program that subscribes to calendars, cowlook too (3.6).
+
 ## 12. Reminders window
 
 **Today** it also has the reminders of tasks; a click opens the event or the task. It shows twenty at most and says how many more there are. Snooze offers 5, 10, 15 and 30 minutes, 1 and 2 hours and one day. When it is closed, a small button with the number stays at the edge of the window. There is no settings button; the page for

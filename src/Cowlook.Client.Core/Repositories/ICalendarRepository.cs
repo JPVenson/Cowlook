@@ -18,6 +18,13 @@ public interface ICalendarRepository
     Task<ImportResponse> ImportAsync(Guid id, byte[] file, string zone, int start, CancellationToken cancellationToken);
 
     /// <summary>Where the browser gets the calendar as a file.</summary>
+    /// <summary>Whether others can read the calendar without signing in.</summary>
+    Task<CalendarPublication> GetPublicationAsync(Guid calendarId, CancellationToken cancellationToken);
+
+    Task<CalendarPublication> PublishAsync(Guid calendarId, CalendarPublicationRequest request, CancellationToken cancellationToken);
+
+    Task WithdrawAsync(Guid calendarId, CancellationToken cancellationToken);
+
     string GetExportAddress(Guid id);
 
     string GetFileAddress(Guid eventId, string fileId);

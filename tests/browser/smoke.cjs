@@ -1363,6 +1363,34 @@ async function checkSplitView(page, screenshot) {
     await command(page, "module.mail").click();
 }
 
+// Others read a calendar without an account, at an address nobody can guess, until its owner takes it back.
+async function checkPublishing(page, engine, screenshot) {
+    const own = (await call(page, "GET", "calendars")).items.find(calendar => calendar.canPublish);
+    await call(page, "DELETE", `calendars/${own.id}/publication`);
+    await page.goto(`${base}calendar`);
+    const entry = page.locator(`.cl-calendar-entry[data-cl-calendar="${own.name}"]`).first();
+    await entry.hover();
+    await entry.locator('[data-cl-command="calendar.calendar.more"]').click();
+    await command(page, "calendar.calendar.publish").click();
+    await command(page, "dialog.confirm").click();
+    const field = page.locator('[data-cl-field="publicAddress"]');
+    await field.waitFor();
+    const address = await field.inputValue();
+    assert.match(address, /\/publish\/[0-9a-f]{64}\.ics$/);
+    await page.locator('input[name="cl-publish-detail"][value="titles"]').check();
+    for (let attempt = 0; attempt < 40 && (await call(page, "GET", `calendars/${own.id}/publication`)).detail !== "titles"; attempt++) await page.waitForTimeout(100);
+    await screenshot("calendar-publish");
+    const read = async () => { const answer = await page.request.get(address); return [answer.status(), answer.headers()["content-type"], (await answer.text()).slice(0, 15)]; };
+    assert.deepEqual(await read(), [200, "text/calendar; charset=utf-8", "BEGIN:VCALENDAR"]);
+    await command(page, "calendar.publish.stop").click();
+    await field.waitFor({state: "detached"});
+    assert.equal((await read())[0], 404);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(".cl-published").count(), 0);
+    await page.goto(`${base}mail`);
+    await row(page, "Harbour project").waitFor();
+}
+
 // What belongs to an event besides its time: where to meet online, categories and links. Then it is passed on.
 async function checkEventExtras(page, engine, screenshot) {
     await call(page, "PATCH", "settings", {calendar: {meetingUrl: "https://meet.example.org/{id}"}});
@@ -2509,7 +2537,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)
