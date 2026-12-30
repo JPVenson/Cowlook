@@ -54,6 +54,31 @@ internal interface IMailcowApi
     /// <inheritdoc cref="ChangeTemporaryAddressAsync"/>
     Task DeleteTemporaryAddressAsync(string address, CancellationToken cancellationToken);
 
+    /// <summary>From how many points a message is junk, and from how many it is refused.</summary>
+    /// <param name="mailbox">Null for what counts where nobody has chosen anything.</param>
+    Task<(double Junk, double Refuse)> GetSpamScoreAsync(string? mailbox, CancellationToken cancellationToken);
+
+    /// <param name="score">Null for what counts for everybody.</param>
+    Task SetSpamScoreAsync(string mailbox, (double Junk, double Refuse)? score, CancellationToken cancellationToken);
+
+    /// <summary>The senders a mailbox or its domain has listed.</summary>
+    Task<IReadOnlyList<MailcowListedSender>> ListSendersAsync(string mailbox, CancellationToken cancellationToken);
+
+    Task AddSenderAsync(string mailbox, string pattern, bool isTrusted, CancellationToken cancellationToken);
+
+    /// <summary>mailcow does not check to whom the entry belongs. Only delete what was just listed for the mailbox.</summary>
+    Task DeleteSenderAsync(int id, CancellationToken cancellationToken);
+
+    /// <returns>Null if there is no such mailbox.</returns>
+    Task<MailcowTransport?> FindTransportAsync(string mailbox, CancellationToken cancellationToken);
+
+    Task SetQuarantineMailAsync(string mailbox, string often, CancellationToken cancellationToken);
+
+    Task SetQuarantineKindsAsync(string mailbox, string kinds, CancellationToken cancellationToken);
+
+    /// <summary>What is null stays as it is.</summary>
+    Task SetEncryptedWaysAsync(string mailbox, bool? arrival, bool? sending, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<MailcowAlias>> ListAliasesAsync(string domain, CancellationToken cancellationToken);
 
     /// <summary>Alias domains by name, each with the domain it stands for.</summary>

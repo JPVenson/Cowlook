@@ -75,6 +75,10 @@
         {
             <InvitationPanel MessageId="Message.Id" Written="@(() => Compose.InvokeAsync(new("reply", Message.Id)))" Proposed="Compose" />
         }
+        @if (trustState is { } trust)
+        {
+            <p class="cl-notice @(trust == "Done" ? "" : "cl-warning")" role="status" data-cl-note="trust"><Icon Name="@(trust == "Done" ? "check" : "important")" /><span>@Text[trust switch { "Done" => "TrustDone", "Wrong" => "Protection.wrongSender", _ => "Protection.failed" }]</span></p>
+        }
         @if (taskState is { } state)
         {
             <p class="cl-notice @(state is "Working" or "Done" ? "" : "cl-warning")" role="status">

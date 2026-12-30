@@ -316,4 +316,39 @@
   <data name="TemporaryAddresses.hint" xml:space="preserve"><value>Nach dem Ende lehnt der Mailserver ab, was an die Adresse geht. Die Administration kann sehen, wem sie gehört hat.</value></data>
   <data name="TemporaryAddresses.question" xml:space="preserve"><value>{0} löschen?</value></data>
   <data name="TemporaryAddresses.questionHint" xml:space="preserve"><value>Post an diese Adresse kommt dann nicht mehr an, und dieselbe Adresse bekommen Sie nicht wieder.</value></data>
+  <data name="Protection" xml:space="preserve"><value>Spamfilter</value></data>
+  <data name="Protection.lede" xml:space="preserve"><value>Was Ihr Mailserver tut, bevor eine Nachricht bei Ihnen ankommt. Für alles Verdächtige vergibt er Punkte.</value></data>
+  <data name="Protection.failed" xml:space="preserve"><value>Der Mailserver hat nicht geantwortet. Versuchen Sie es gleich noch einmal.</value></data>
+  <data name="Protection.wrongSender" xml:space="preserve"><value>Das ist weder eine Adresse noch eine Domain, oder Ihre Liste ist voll. Erlaubt sind Buchstaben, Ziffern, Punkte, Binde- und Unterstriche.</value></data>
+  <data name="Protection.strictness" xml:space="preserve"><value>Wie streng der Filter ist</value></data>
+  <data name="Protection.strictness.usual" xml:space="preserve"><value>Wie auf Ihrem Mailserver üblich</value></data>
+  <data name="Protection.strictness.strict" xml:space="preserve"><value>Strenger: Mehr kommt in den Junk-Ordner, manchmal auch Erwünschtes</value></data>
+  <data name="Protection.strictness.lenient" xml:space="preserve"><value>Nachsichtiger: Weniger kommt in den Junk-Ordner, dafür mehr Spam in den Posteingang</value></data>
+  <data name="Protection.strictness.own" xml:space="preserve"><value>Eigene Werte, am Mailserver eingestellt</value></data>
+  <data name="Protection.scores" xml:space="preserve"><value>Ab {0} Punkten kommt eine Nachricht in den Junk-Ordner, ab {1} nimmt der Server sie nicht an.</value></data>
+  <data name="Protection.senders" xml:space="preserve"><value>Absender</value></data>
+  <data name="Protection.pattern" xml:space="preserve"><value>Adresse oder Domain</value></data>
+  <data name="Protection.example" xml:space="preserve"><value>anna@example.org oder example.org</value></data>
+  <data name="Protection.what" xml:space="preserve"><value>Ihre E-Mail</value></data>
+  <data name="Protection.trust" xml:space="preserve"><value>Immer durchlassen</value></data>
+  <data name="Protection.refuse" xml:space="preserve"><value>Immer abweisen</value></data>
+  <data name="Protection.byAdministrator" xml:space="preserve"><value>vom Administrator festgelegt</value></data>
+  <data name="Protection.removeOf" xml:space="preserve"><value>{0} entfernen</value></data>
+  <data name="Protection.everybodyAt" xml:space="preserve"><value>Alle bei {0}</value></data>
+  <data name="Protection.none" xml:space="preserve"><value>Sie haben niemanden eingetragen.</value></data>
+  <data name="Protection.sendersHint" xml:space="preserve"><value>Absender lassen sich leicht fälschen. Lassen Sie nur durch, von wem Ihnen E-Mail fehlt. Was abgewiesen wird, erreicht Sie nie, auch nicht im Junk-Ordner. Soll E-Mail von jemandem in den Junk-Ordner, nehmen Sie „Absender blockieren“ im Menü einer Nachricht.</value></data>
+  <data name="Protection.heldBack" xml:space="preserve"><value>Zurückgehaltene Nachrichten</value></data>
+  <data name="Protection.often" xml:space="preserve"><value>Per E-Mail informieren</value></data>
+  <data name="Protection.often.never" xml:space="preserve"><value>Nie</value></data>
+  <data name="Protection.often.hourly" xml:space="preserve"><value>Stündlich</value></data>
+  <data name="Protection.often.daily" xml:space="preserve"><value>Täglich</value></data>
+  <data name="Protection.often.weekly" xml:space="preserve"><value>Wöchentlich</value></data>
+  <data name="Protection.kinds" xml:space="preserve"><value>Über</value></data>
+  <data name="Protection.kinds.refused" xml:space="preserve"><value>Was der Server abgewiesen hat</value></data>
+  <data name="Protection.kinds.junk" xml:space="preserve"><value>Was in den Junk-Ordner kam</value></data>
+  <data name="Protection.kinds.all" xml:space="preserve"><value>Beides</value></data>
+  <data name="Protection.encrypted" xml:space="preserve"><value>Verschlüsselte Verbindungen</value></data>
+  <data name="Protection.sending" xml:space="preserve"><value>Nur über verschlüsselte Verbindungen senden</value></data>
+  <data name="Protection.arrival" xml:space="preserve"><value>E-Mail nur über verschlüsselte Verbindungen annehmen</value></data>
+  <data name="Protection.encryptedHint" xml:space="preserve"><value>Heute verschlüsseln fast alle Server. Mit diesen Einstellungen kommt E-Mail an die übrigen oder von ihnen an den Absender zurück.</value></data>
 </root>

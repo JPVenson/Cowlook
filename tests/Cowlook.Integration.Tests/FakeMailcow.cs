@@ -30,7 +30,7 @@ internal sealed class FakeMailcow : IAsyncDisposable
     private readonly WebApplication _broker;
     private int _nextId;
 
-    private FakeMailcow(TimeProvider clock, bool showsQuarantine, bool offersTemporaryAddresses)
+    private FakeMailcow(TimeProvider clock, bool showsQuarantine, bool offersTemporaryAddresses, bool offersSpamFilter)
     {
         File.WriteAllText(Path.Combine(_directory, "secret"), ClientSecret);
         File.WriteAllText(Path.Combine(_directory, "key"), ApiKey);
@@ -41,7 +41,7 @@ internal sealed class FakeMailcow : IAsyncDisposable
         MapApi();
 
         var backEnd = new BackEndOptions("mailcow", "mailcow", "mailcow", "mailcow.example", new("https://mailcow.example/"), null, null,
-            new("client", new("secret", Path.Combine(_directory, "secret")), new("key", Path.Combine(_directory, "key")), "mail.example") { ShowsQuarantine = showsQuarantine, OffersTemporaryAddresses = offersTemporaryAddresses },
+            new("client", new("secret", Path.Combine(_directory, "secret")), new("key", Path.Combine(_directory, "key")), "mail.example") { ShowsQuarantine = showsQuarantine, OffersTemporaryAddresses = offersTemporaryAddresses, OffersSpamFilter = offersSpamFilter },
             new(new("mailcow.example", 993), 400), new("mailcow.example", 465), new(true, false, false), new(new("mailcow.example", 4190)));
         var hosting = new HostingOptions(new("https://mail.example/"), [], 1);
         var broker = WebApplication.CreateSlimBuilder();
@@ -64,6 +64,11 @@ internal sealed class FakeMailcow : IAsyncDisposable
 
     /// <summary>Everybody's temporary addresses.</summary>
     public ConcurrentDictionary<string, (string Mailbox, string Description, int Hours, bool IsPermanent)> TemporaryAddresses { get; } = new(StringComparer.Ordinal);
+    /// <summary>Of those who have chosen some.</summary>
+    public ConcurrentDictionary<string, string> SpamScores { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The senders everybody has listed, of mailboxes and of domains.</summary>
+    public ConcurrentDictionary<int, (string Owner, string List, string Pattern)> Policies { get; } = new();
     public int QuarantineRequests { get; private set; }
     public bool RefusesRelease { get; set; }
 
@@ -72,13 +77,15 @@ internal sealed class FakeMailcow : IAsyncDisposable
 
     public GrantKeeper Keeper => _broker.Services.GetRequiredService<GrantKeeper>();
 
-    public static async Task<FakeMailcow> StartAsync(TimeProvider clock, bool showsQuarantine = false, bool offersTemporaryAddresses = false)
+    public static async Task<FakeMailcow> StartAsync(TimeProvider clock, bool showsQuarantine = false, bool offersTemporaryAddresses = false, bool offersSpamFilter = false)
     {
-        var fake = new FakeMailcow(clock, showsQuarantine, offersTemporaryAddresses);
+        var fake = new FakeMailcow(clock, showsQuarantine, offersTemporaryAddresses, offersSpamFilter);
         await fake._mailcow.StartAsync();
         await fake._broker.StartAsync();
         return fake;
     }
+
+    private static IResult Done(bool isDone) => Results.Json(new[] { new { type = isDone ? "success" : "danger", msg = "mailbox_modified" } });
 
     public BrokerClient CreateBrokerClient(string token = BrokerToken) =>
         new(new("http://broker/"), token, _broker.GetTestServer().CreateHandler());
@@ -221,6 +228,38 @@ internal sealed class FakeMailcow : IAsyncDisposable
             TemporaryAddresses.TryRemove(addresses[0], out _);
             return Results.Json(new[] { new { type = "success", msg = "mailbox_modified" } });
         });
+        api.MapGet("/get/spam-score/{mailbox}", (string mailbox) => Results.Json(new { score = SpamScores.GetValueOrDefault(mailbox, "8,15") }));
+        api.MapPost("/edit/spam-score", (JsonObject body) =>
+        {
+            var (mailbox, score) = ((string)body["items"]![0]!, (string)body["attr"]!["spam_score"]!);
+            SpamScores.TryRemove(mailbox, out _);
+            return Done(score == "default" || SpamScores.TryAdd(mailbox, score));
+        });
+        foreach (var list in new[] { "wl", "bl" })
+        {
+            api.MapGet($"/get/policy_{list}_mailbox/{{mailbox}}", (string mailbox) =>
+            {
+                var found = Policies.Where(entry => entry.Value.List == list && (entry.Value.Owner == mailbox || entry.Value.Owner == mailbox[(mailbox.IndexOf('@') + 1)..]))
+                    .Select(entry => new { @object = entry.Value.Owner, value = entry.Value.Pattern, prefid = $"{entry.Key}" }).ToArray();
+                return found.Length == 0 ? Results.Json(new JsonObject()) : Results.Json(found);
+            });
+        }
+
+        api.MapPost("/add/mailbox-policy", (JsonObject body) => Done(Policies.TryAdd(++_nextId, ((string)body["username"]!, (string)body["object_list"]!, (string)body["object_from"]!))));
+        api.MapPost("/delete/mailbox-policy", (string[] ids) => Done(Policies.TryRemove(int.Parse(ids[0], System.Globalization.CultureInfo.InvariantCulture), out _)));
+        foreach (var what in new[] { "quarantine_notification", "quarantine_category", "tls_policy" })
+        {
+            api.MapPost($"/edit/{what}", (JsonObject body) =>
+            {
+                foreach (var (name, value) in body["attr"]!.AsObject())
+                {
+                    ((JsonObject)Mailboxes[(string)body["items"]![0]!]["attributes"]!)[name] = value!.ToString();
+                }
+
+                return Done(true);
+            });
+        }
+
         api.MapPost("/delete/qitem", (string[] ids) =>
         {
             foreach (var id in ids)

@@ -392,6 +392,7 @@ public sealed class ConfigurationTests : IDisposable
             ["BackEnds:mailcow:Dav:MaxConcurrentRequests"] = "4",
             ["BackEnds:mailcow:Quarantine:Enabled"] = "false",
             ["BackEnds:mailcow:TemporaryAddresses:Enabled"] = "false",
+            ["BackEnds:mailcow:SpamFilter:Enabled"] = "false",
             ["BackEnds:mailcow:Smtp:Host"] = "mail.example.org",
             ["BackEnds:mailcow:Smtp:Port"] = "465",
             ["BackEnds:mailcow:Sieve:Host"] = "mail.example.org",

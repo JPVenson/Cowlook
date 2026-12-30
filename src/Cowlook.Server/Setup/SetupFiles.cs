@@ -104,6 +104,7 @@ internal sealed partial class SetupFiles(string root, string installedAt = "/opt
             .Replace($"\"{ExampleHost}\"", $"\"{settings.MailcowHost}\"", StringComparison.Ordinal)
             .Replace("\"Example Mail\"", $"\"{JavaScriptEncoder.UnsafeRelaxedJsonEscaping.Encode(settings.MailcowName)}\"", StringComparison.Ordinal);
         text = settings.LooksForVersions ? text : text.Replace("\"Hosting\": {", "\"Updates\": { \"Check\": false },\n    \"Hosting\": {", StringComparison.Ordinal);
+        text = settings.OffersSpamFilter ? text.Replace("\"OAuth2\": {", "\"SpamFilter\": { \"Enabled\": true },\n        \"OAuth2\": {", StringComparison.Ordinal) : text;
         text = settings.OffersTemporaryAddresses ? text.Replace("\"OAuth2\": {", "\"TemporaryAddresses\": { \"Enabled\": true },\n        \"OAuth2\": {", StringComparison.Ordinal) : text;
         text = settings.ShowsQuarantine ? text.Replace("\"OAuth2\": {", "\"Quarantine\": { \"Enabled\": true },\n        \"OAuth2\": {", StringComparison.Ordinal) : text;
 

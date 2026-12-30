@@ -1,0 +1,73 @@
+<section class="cl-settings-page" data-cl-protection>
+    <h1>@Text["Protection"]</h1>
+    <p class="cl-settings-lede">@Text["Protection.lede"]</p>
+    @if (Protection.Current is { } current)
+    {
+        @if (Protection.Problem is { } problem)
+        {
+            <p class="cl-field-error" role="alert" data-cl-note="failed">@Text[problem == ProblemCodes.ValidationFailed ? "Protection.wrongSender" : "Protection.failed"]</p>
+        }
+        <h2>@Text["Protection.strictness"]</h2>
+        <div class="cl-settings-stacked-radios" role="radiogroup" aria-label="@Text["Protection.strictness"]">
+            @foreach (var choice in Choices(current))
+            {
+                <label><input type="radio" name="strictness" value="@choice" checked="@(choice == current.Strictness)" disabled="@(isBusy || choice == JunkStrictness.Own)" @onchange="() => ChangeAsync(new(Strictness: choice))" /><span>@Text[$"Protection.strictness.{choice}"]</span></label>
+            }
+        </div>
+        <p class="cl-hint" data-cl-note="scores">@Text.Format("Protection.scores", current.JunkScore.ToString("0.#", Text.Culture), current.RefuseScore.ToString("0.#", Text.Culture))</p>
+
+        <h2>@Text["Protection.senders"]</h2>
+        <form class="cl-clean-up-form" @onsubmit="AddAsync">
+            <label class="cl-field"><span>@Text["Protection.pattern"]</span><input type="text" maxlength="255" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@Text["Protection.example"]" data-cl-field="sender" @bind="sender" @bind:event="oninput" /></label>
+            <label class="cl-field"><span>@Text["Protection.what"]</span>
+                <select data-cl-field="listing" @bind="listing">
+                    <option value="trust">@Text["Protection.trust"]</option>
+                    <option value="refuse">@Text["Protection.refuse"]</option>
+                </select></label>
+            <p><button type="submit" class="cl-primary" data-cl-command="settings.protection.add" disabled="@(isBusy || sender.Trim().Length < 3)">@Text["Add"]</button></p>
+        </form>
+        @foreach (var item in current.Senders)
+        {
+            <div class="cl-settings-entry cl-sender-entry" @key="item" data-cl-listed="@item.Pattern">
+                <div><strong>@NameOf(item)</strong><em>@Text[item.IsTrusted ? "Protection.trust" : "Protection.refuse"]@(item.IsForDomain ? $" · {Text["Protection.byAdministrator"]}" : "")</em></div>
+                @if (!item.IsForDomain)
+                {
+                    <button type="button" data-cl-command="settings.protection.remove" disabled="@isBusy" aria-label="@Text.Format("Protection.removeOf", NameOf(item))" @onclick="() => ChangeAsync(new(Sender: new(item.Pattern, null)))">@Text["Remove"]</button>
+                }
+            </div>
+        }
+        @if (current.Senders.Count == 0)
+        {
+            <p class="cl-settings-note" data-cl-note="empty">@Text["Protection.none"]</p>
+        }
+        <p class="cl-hint">@Text["Protection.sendersHint"]</p>
+
+        <h2>@Text["Protection.heldBack"]</h2>
+        <label class="cl-settings-field"><span>@Text["Protection.often"]</span>
+            <select data-cl-setting="heldBackMail" value="@current.HeldBackMail" disabled="@isBusy" @onchange="args => ChangeAsync(new(HeldBackMail: args.Value as string))">
+                @foreach (var choice in Often)
+                {
+                    <option value="@choice" selected="@(choice == current.HeldBackMail)">@Text[$"Protection.often.{choice}"]</option>
+                }
+            </select></label>
+        @if (current.HeldBackMail != "never")
+        {
+            <label class="cl-settings-field"><span>@Text["Protection.kinds"]</span>
+                <select data-cl-setting="heldBackKinds" value="@current.HeldBackKinds" disabled="@isBusy" @onchange="args => ChangeAsync(new(HeldBackKinds: args.Value as string))">
+                    @foreach (var choice in Kinds)
+                    {
+                        <option value="@choice" selected="@(choice == current.HeldBackKinds)">@Text[$"Protection.kinds.{choice}"]</option>
+                    }
+                </select></label>
+        }
+
+        <h2>@Text["Protection.encrypted"]</h2>
+        <label class="cl-settings-check"><input type="checkbox" data-cl-setting="encryptedSending" checked="@current.EncryptedSending" disabled="@isBusy" @onchange="args => ChangeAsync(new(EncryptedSending: args.Value is true))" /><span>@Text["Protection.sending"]</span></label>
+        <label class="cl-settings-check"><input type="checkbox" data-cl-setting="encryptedArrival" checked="@current.EncryptedArrival" disabled="@isBusy" @onchange="args => ChangeAsync(new(EncryptedArrival: args.Value is true))" /><span>@Text["Protection.arrival"]</span></label>
+        <p class="cl-hint">@Text["Protection.encryptedHint"]</p>
+    }
+    else
+    {
+        <p class="cl-settings-note" role="status">@Text[Protection.Problem is null ? "LoadingMessages" : "Protection.failed"]</p>
+    }
+</section>

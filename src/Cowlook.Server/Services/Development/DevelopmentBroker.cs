@@ -11,6 +11,7 @@ internal sealed class DevelopmentBroker(TimeProvider clock) : IBroker
 {
     private readonly ConcurrentDictionary<string, ConcurrentDictionary<int, QuarantinedMessage>> _heldBack = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, TemporaryAddress>> _addresses = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, MailProtection> _protection = new(StringComparer.Ordinal);
 
     public Task<BrokerSignIn> SignInAsync(string code, IReadOnlyCollection<string> held, CancellationToken cancellationToken) =>
         throw new SignInRefusedException(SignInReasons.ConfigurationError);
@@ -92,6 +93,38 @@ internal sealed class DevelopmentBroker(TimeProvider clock) : IBroker
     }
 
     public Task<bool> DeleteTemporaryAddressAsync(string grantId, string address, CancellationToken cancellationToken) => Task.FromResult(AddressesOf(grantId).TryRemove(address, out _));
+
+    public Task<MailProtection?> FindProtectionAsync(string grantId, CancellationToken cancellationToken) => Task.FromResult<MailProtection?>(ProtectionOf(grantId));
+
+    /// <summary>The filter is not here, so nothing changes but what is said about it.</summary>
+    public Task<bool> ChangeProtectionAsync(string grantId, MailProtectionPatch patch, CancellationToken cancellationToken)
+    {
+        var now = ProtectionOf(grantId);
+        if (patch.Sender is { } listing)
+        {
+            var pattern = listing.Pattern.Contains('@', StringComparison.Ordinal) ? listing.Pattern : $"*@{listing.Pattern}";
+            if (!pattern.Contains('.', StringComparison.Ordinal) || pattern.Contains(' ', StringComparison.Ordinal))
+            {
+                return Task.FromResult(false);
+            }
+
+            now = now with { Senders = [.. now.Senders.Where(sender => sender.IsForDomain || sender.Pattern != pattern), .. listing.IsTrusted is { } isTrusted ? new[] { new FilteredSender(pattern, isTrusted) } : []] };
+        }
+
+        _protection[grantId] = now with
+        {
+            Strictness = patch.Strictness ?? now.Strictness,
+            JunkScore = (patch.Strictness ?? now.Strictness) switch { JunkStrictness.Strict => 4.8, JunkStrictness.Lenient => 12.8, _ => 8 },
+            HeldBackMail = patch.HeldBackMail ?? now.HeldBackMail,
+            HeldBackKinds = patch.HeldBackKinds ?? now.HeldBackKinds,
+            EncryptedArrival = patch.EncryptedArrival ?? now.EncryptedArrival,
+            EncryptedSending = patch.EncryptedSending ?? now.EncryptedSending
+        };
+        return Task.FromResult(true);
+    }
+
+    private MailProtection ProtectionOf(string grantId) =>
+        _protection.GetOrAdd(grantId, _ => new(JunkStrictness.Usual, 8, 15, [new("*@partner.example", IsTrusted: true, IsForDomain: true)], "hourly", "refused", EncryptedArrival: false, EncryptedSending: false));
 
     private DateTimeOffset? EndOf(TemporaryAddressTerm term) => term.Days is { } days ? clock.GetUtcNow().AddDays(days) : null;
 

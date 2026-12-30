@@ -137,6 +137,10 @@ internal sealed class SetupCommand(
                 terminal.Confirm("COWLOOK_TEMPORARY_ADDRESSES", "Let people make temporary addresses", """
                     For shops and forums mailcow can make up addresses that end after some time. People find that in cowlook then, and here too "yes" is
                     for everybody.
+                    """),
+                terminal.Confirm("COWLOOK_SPAM_FILTER", "Let people change their spam filter", """
+                    How strict mailcow's spam filter is, whom it lets through and whom it refuses can be different for each mailbox. With "yes" everybody
+                    can change that for their own in cowlook.
                     """));
             if (settings.Subnet == settings.BrokerSubnet)
             {

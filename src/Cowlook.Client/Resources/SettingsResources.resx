@@ -316,4 +316,39 @@
   <data name="TemporaryAddresses.hint" xml:space="preserve"><value>After the end the mail server refuses what is sent to the address. The administrator can see whose address it was.</value></data>
   <data name="TemporaryAddresses.question" xml:space="preserve"><value>Delete {0}?</value></data>
   <data name="TemporaryAddresses.questionHint" xml:space="preserve"><value>Mail to this address does not arrive any more, and you cannot get the same one again.</value></data>
+  <data name="Protection" xml:space="preserve"><value>Spam filter</value></data>
+  <data name="Protection.lede" xml:space="preserve"><value>What your mail server does before a message reaches you. It gives points for everything suspicious.</value></data>
+  <data name="Protection.failed" xml:space="preserve"><value>The mail server did not answer. Try again in a moment.</value></data>
+  <data name="Protection.wrongSender" xml:space="preserve"><value>This is neither an address nor a domain, or your list is full. Allowed are letters, digits, dots, hyphens and underscores.</value></data>
+  <data name="Protection.strictness" xml:space="preserve"><value>How strict the filter is</value></data>
+  <data name="Protection.strictness.usual" xml:space="preserve"><value>As usual on your mail server</value></data>
+  <data name="Protection.strictness.strict" xml:space="preserve"><value>Stricter: more goes to Junk, sometimes also what you want</value></data>
+  <data name="Protection.strictness.lenient" xml:space="preserve"><value>More lenient: less goes to Junk, and more spam to your inbox</value></data>
+  <data name="Protection.strictness.own" xml:space="preserve"><value>Your own numbers, set at the mail server</value></data>
+  <data name="Protection.scores" xml:space="preserve"><value>From {0} points a message goes to Junk, from {1} the server does not take it.</value></data>
+  <data name="Protection.senders" xml:space="preserve"><value>Senders</value></data>
+  <data name="Protection.pattern" xml:space="preserve"><value>Address or domain</value></data>
+  <data name="Protection.example" xml:space="preserve"><value>ann@example.org or example.org</value></data>
+  <data name="Protection.what" xml:space="preserve"><value>Their mail</value></data>
+  <data name="Protection.trust" xml:space="preserve"><value>Always let through</value></data>
+  <data name="Protection.refuse" xml:space="preserve"><value>Always refuse</value></data>
+  <data name="Protection.byAdministrator" xml:space="preserve"><value>set by your administrator</value></data>
+  <data name="Protection.removeOf" xml:space="preserve"><value>Remove {0}</value></data>
+  <data name="Protection.everybodyAt" xml:space="preserve"><value>Everybody at {0}</value></data>
+  <data name="Protection.none" xml:space="preserve"><value>You have not listed anybody.</value></data>
+  <data name="Protection.sendersHint" xml:space="preserve"><value>Senders are easy to forge. Let through only whom you miss mail from. What is refused never reaches you, not even the junk folder; to have mail of somebody go to Junk, use “Block sender” in the menu of a message.</value></data>
+  <data name="Protection.heldBack" xml:space="preserve"><value>Messages held back</value></data>
+  <data name="Protection.often" xml:space="preserve"><value>Tell me by mail</value></data>
+  <data name="Protection.often.never" xml:space="preserve"><value>Never</value></data>
+  <data name="Protection.often.hourly" xml:space="preserve"><value>Every hour</value></data>
+  <data name="Protection.often.daily" xml:space="preserve"><value>Every day</value></data>
+  <data name="Protection.often.weekly" xml:space="preserve"><value>Every week</value></data>
+  <data name="Protection.kinds" xml:space="preserve"><value>About</value></data>
+  <data name="Protection.kinds.refused" xml:space="preserve"><value>What the server has refused</value></data>
+  <data name="Protection.kinds.junk" xml:space="preserve"><value>What went to Junk</value></data>
+  <data name="Protection.kinds.all" xml:space="preserve"><value>Both</value></data>
+  <data name="Protection.encrypted" xml:space="preserve"><value>Encrypted connections</value></data>
+  <data name="Protection.sending" xml:space="preserve"><value>Send only over encrypted connections</value></data>
+  <data name="Protection.arrival" xml:space="preserve"><value>Take mail only over encrypted connections</value></data>
+  <data name="Protection.encryptedHint" xml:space="preserve"><value>Nearly all servers encrypt today. With these switched on, mail to or from the others comes back to its sender.</value></data>
 </root>

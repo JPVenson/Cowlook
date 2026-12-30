@@ -70,8 +70,10 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<AccountPasswordProtector>();
         services.AddSingleton<AuthorizationProtector>();
         services.AddSingleton<AccountTokens>();
+        services.AddScoped<OwnMailbox>();
         services.AddScoped<IQuarantineService, QuarantineService>();
         services.AddScoped<ITemporaryAddressService, TemporaryAddressService>();
+        services.AddScoped<IProtectionService, ProtectionService>();
         services.AddScoped<IAccountAuthorizationService, AccountAuthorizationService>();
         services.AddScoped<IBackEndCredentialProvider, AccountCredentialProvider>();
         services.AddScoped<IAccessService, AccessService>();

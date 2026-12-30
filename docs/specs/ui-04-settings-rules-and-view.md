@@ -847,6 +847,17 @@ Each message has its subject, sender, time and reason ("Refused as spam", "A cop
 
 **Today** the page `temporaryAddresses` under Accounts lists the addresses mailcow has made up for the own mailbox (`../architecture/02-mailcow-integration.md`, 5.6), if the operator offers them. Each has what it is for and its end; "Copy address", "New end" (a day, a week, 30 days, a year, or until it is deleted, counted from now) and "Delete", which asks, because the same address never comes back. A form below makes another one.
 
+### 12.6b Spam filter
+
+**Today** the page `protection` under Mail changes what the mail server does before a message arrives (`../architecture/02-mailcow-integration.md`, 5.7), if the operator offers it. Every choice takes effect at once.
+
+- **How strict**: more lenient, as usual, stricter; below stand the points from which a message goes to Junk and from which it is not taken. Numbers from mailcow's own page appear as a fourth choice that can be left but not chosen.
+- **Senders**: an address or a domain is always let through or always refused. The list has both, with "Remove"; entries of the administrator have none. A note says that senders can be forged, and that refused mail never arrives, not even in Junk, unlike "Block sender".
+- **Messages held back**: how often mailcow writes about them, and about which.
+- **Encrypted connections**: for sending and for arriving mail.
+
+"Always let sender through" in the menu of a message puts its sender on the list after a question, and brings a message out of Junk.
+
 ### 12.7 Quick steps
 
 **Today** the page `quickSteps` under Mail lists the quick steps with what each of them does, the key of the first nine, Move up, Move down, Edit and Delete, which asks. The editor has a name (50 characters) and up to eight actions: mark as read or unread, flag or take the flag off, pin or unpin, categorize, copy to a folder, move to a folder, archive, delete, mark as junk. Only one of them can take the message out of its folder; it is stored as the last one, and the editor says so. Answering and forwarding are no actions.

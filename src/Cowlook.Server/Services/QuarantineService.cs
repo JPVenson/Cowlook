@@ -5,26 +5,23 @@ using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Rendering;
-using Cowlook.Core.Repositories;
 using Cowlook.Server.Services.Mail;
 
 namespace Cowlook.Server.Services;
 
-internal sealed class QuarantineService(
-    IAccountRepository accounts, IAppPasswordRepository passwords, IAuditRepository audit, IUnitOfWork unitOfWork, IBroker broker, IMessageReader reader, RenderPool renderer, MailServers servers,
-    HostingOptions hosting, TimeProvider clock) : IQuarantineService
+internal sealed class QuarantineService(OwnMailbox mailbox, IBroker broker, IMessageReader reader, RenderPool renderer, HostingOptions hosting) : IQuarantineService
 {
     public async Task<QuarantineList> ListAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken)
     {
-        var (_, grantId) = await FindAsync(scope, accountId, cancellationToken);
-        return new([.. (await AskAsync(() => broker.ListQuarantineAsync(grantId, cancellationToken)))
+        var (_, grantId) = await mailbox.FindAsync(scope, accountId, options => options.ShowsQuarantine, cancellationToken);
+        return new([.. (await OwnMailbox.AskAsync(() => broker.ListQuarantineAsync(grantId, cancellationToken)))
             .Select(item => new QuarantineItem(item.Id, item.Sender, item.Subject, item.HeldAt, item.Score, item.HasVirus ? "virus" : item.IsRejected ? "rejected" : "junk", !item.HasVirus))]);
     }
 
     public async Task<QuarantinePreview> PreviewAsync(PrincipalScope scope, Guid accountId, int id, CancellationToken cancellationToken)
     {
-        var (_, grantId) = await FindAsync(scope, accountId, cancellationToken);
-        var content = await AskAsync(() => broker.ReadQuarantinedAsync(grantId, id, cancellationToken)) ?? throw new ResourceNotFoundException("quarantined message");
+        var (_, grantId) = await mailbox.FindAsync(scope, accountId, options => options.ShowsQuarantine, cancellationToken);
+        var content = await OwnMailbox.AskAsync(() => broker.ReadQuarantinedAsync(grantId, id, cancellationToken)) ?? throw new ResourceNotFoundException("quarantined message");
         if (content.Message is not { } message)
         {
             return new(null, [], content.Facts.Subject, null, null, []);
@@ -56,35 +53,14 @@ internal sealed class QuarantineService(
     /// <returns>False if there is no such message, or not any more.</returns>
     private async Task<bool> ChangeAsync(PrincipalScope scope, Guid accountId, int id, string name, Func<string, Task<bool>> change, CancellationToken cancellationToken)
     {
-        var (account, grantId) = await FindAsync(scope, accountId, cancellationToken);
-        if (!await AskAsync(() => change(grantId)))
+        var (account, grantId) = await mailbox.FindAsync(scope, accountId, options => options.ShowsQuarantine, cancellationToken);
+        if (!await OwnMailbox.AskAsync(() => change(grantId)))
         {
             return false;
         }
 
         // Whoever looks for the way of a harmful message has to find who let it in.
-        await using var transaction = await unitOfWork.BeginAsync(CancellationToken.None);
-        audit.Add(new(clock.GetUtcNow(), name, PrincipalId: account.PrincipalId, AccountId: account.AccountId, Detail: $"{id}"));
-        await transaction.CommitAsync(CancellationToken.None);
+        await mailbox.NoteAsync(account, name, $"{id}");
         return true;
-    }
-
-    private async Task<(AccountScope Account, string GrantId)> FindAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken)
-    {
-        var account = (await accounts.ListAsync(scope, cancellationToken)).FirstOrDefault(account => account.Id.Value == accountId) ?? throw new ResourceNotFoundException("account");
-        return account.BackEndId != servers.Own.Id || !servers.Own.Mailcow.ShowsQuarantine ? throw new RequestRefusedException(ProblemCodes.UnsupportedByAccount)
-            : (account.Scope, (await passwords.FindAsync(account.Scope, cancellationToken))?.GrantId ?? throw new RequestRefusedException(ProblemCodes.AccessEnded));
-    }
-
-    private static async Task<T> AskAsync<T>(Func<Task<T>> ask)
-    {
-        try
-        {
-            return await ask();
-        }
-        catch (BrokerUnavailableException exception)
-        {
-            throw new BackEndUnavailableException("mailcow's quarantine did not answer.", exception);
-        }
     }
 }

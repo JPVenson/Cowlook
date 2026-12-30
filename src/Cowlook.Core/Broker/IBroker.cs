@@ -1,3 +1,5 @@
+using Cowlook.Contracts;
+
 namespace Cowlook.Core.Broker;
 
 /// <summary>
@@ -55,6 +57,15 @@ public interface IBroker
 
     /// <inheritdoc cref="ChangeTemporaryAddressAsync"/>
     Task<bool> DeleteTemporaryAddressAsync(string grantId, string address, CancellationToken cancellationToken);
+
+    /// <summary>What mailcow does with mail for the mailbox behind a grant.</summary>
+    /// <returns>Null if the grant is over or the operator does not offer it.</returns>
+    /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
+    Task<MailProtection?> FindProtectionAsync(string grantId, CancellationToken cancellationToken);
+
+    /// <returns>False if a sender cannot be listed: it is no address, or there are too many.</returns>
+    /// <exception cref="BrokerUnavailableException">The broker cannot be asked, or mailcow did not answer it.</exception>
+    Task<bool> ChangeProtectionAsync(string grantId, MailProtectionPatch patch, CancellationToken cancellationToken);
 
     /// <summary>Gives a grant up. mailcow forgets the app password.</summary>
     /// <exception cref="BrokerUnavailableException">The broker cannot be asked.</exception>

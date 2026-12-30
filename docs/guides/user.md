@@ -29,6 +29,7 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Put it off.** **Snooze** takes a message out of the inbox and brings it back at the time you choose.
 - **An address for a shop.** If your administrator offers it, **Settings > Accounts > Temporary addresses** has mailcow make one up that ends after a day, a week or whenever you say. Mail to it comes into your mailbox, and the shop never learns your real address.
 - **Something never arrived?** It may have been held back by the spam filter. If your administrator offers it, **Settings > Accounts > Quarantine** shows what was. Read it there without risk, and choose **Deliver** only if you expected it.
+- **Too much spam, or too little mail?** If your administrator offers it, **Settings > Mail > Spam filter** makes the filter of your mail server stricter or more lenient, and lists senders it always lets through or refuses. **Always let sender through** in the menu of a message does the same for its sender.
 - **Pictures from the Internet are not loaded**, because they tell the sender that you have read the message. Allow them once, or always for one sender.
 - **Mail addresses on web pages.** With **Open mail links here** under **Settings > Mail > Compose and reply** a click on one opens a new message in cowlook. Your browser asks first.
 - **Forward as attachment**, in the menu of a message or of several you have ticked, sends them along unchanged. A message that is attached to one you got opens with a click.

@@ -239,3 +239,4 @@
 .cl-help-text code { padding: 1px 5px; border-radius: 4px; background: var(--cl-alt); border: 1px solid var(--cl-stroke); }
 .cl-workspace .cl-help-text button.cl-link { display: inline; min-block-size: 0; margin: 0; padding: 0; text-align: start; text-decoration: underline; white-space: normal; }
 @media (max-width: 639px) { .cl-help-grid { display: block; overflow: auto; } .cl-help-side { border: 0; overflow: visible; } }
+.cl-clean-up-form > p:last-child { margin-block: 10px 14px; }

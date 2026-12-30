@@ -244,7 +244,8 @@ internal sealed partial class CowlookOptionsBinder(
                     LabelPattern().IsMatch(text) ? (text, null) : (null, "must consist of letters, digits, dots and hyphens"), "CFG204")!)
             {
                 ShowsQuarantine = reader.Boolean($"{section}:Quarantine:Enabled", false),
-                OffersTemporaryAddresses = reader.Boolean($"{section}:TemporaryAddresses:Enabled", false)
+                OffersTemporaryAddresses = reader.Boolean($"{section}:TemporaryAddresses:Enabled", false),
+                OffersSpamFilter = reader.Boolean($"{section}:SpamFilter:Enabled", false)
             },
             new ImapOptions(ReadEndpoint($"{section}:Imap", hostname, 993), reader.Integer($"{section}:Imap:MaxConnections", 400, 1, 100_000)),
             ReadEndpoint($"{section}:Smtp", hostname, 465),
@@ -339,7 +340,12 @@ internal sealed partial class CowlookOptionsBinder(
     {
         var hostname = reader.Host($"{section}:Hostname", "localhost")!;
         return new(id, "imap", reader.Text($"{section}:DisplayName", id, maxLength: 64)!, hostname, new Uri($"http://{hostname}/"),
-            AllowedUsers: null, TrustAnchorFile: null, new("", new("", ""), new("", ""), id) { ShowsQuarantine = reader.Boolean($"{section}:Quarantine:Enabled", true), OffersTemporaryAddresses = reader.Boolean($"{section}:TemporaryAddresses:Enabled", true) },
+            AllowedUsers: null, TrustAnchorFile: null, new("", new("", ""), new("", ""), id)
+            {
+                ShowsQuarantine = reader.Boolean($"{section}:Quarantine:Enabled", true),
+                OffersTemporaryAddresses = reader.Boolean($"{section}:TemporaryAddresses:Enabled", true),
+                OffersSpamFilter = reader.Boolean($"{section}:SpamFilter:Enabled", true)
+            },
             new(ReadEndpoint($"{section}:Imap", hostname, imapPort, TransportSecurity.None), reader.Integer($"{section}:Imap:MaxConnections", 400, 1, 100_000)),
             ReadEndpoint($"{section}:Smtp", hostname, smtpPort, TransportSecurity.None),
             new(AllowFreeFormFrom: true, AllowUnenforcedSenders: false, AddSenderHeader: false),

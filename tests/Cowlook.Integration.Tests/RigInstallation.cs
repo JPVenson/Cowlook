@@ -130,6 +130,7 @@ internal sealed class RigInstallation : IAsyncDisposable
             ("Cowlook:BackEnds:mailcow:OAuth2:ClientId", (string)client["client_id"]!),
             ("Cowlook:BackEnds:mailcow:Tls:TrustAnchorFile", TrustAnchor), ("Cowlook:BackEnds:mailcow:Quarantine:Enabled", "true"),
             ("Cowlook:BackEnds:mailcow:TemporaryAddresses:Enabled", "true"),
+            ("Cowlook:BackEnds:mailcow:SpamFilter:Enabled", "true"),
             ("Cowlook:BackEnds:mailcow:Credentials:AppPassword:InstanceLabel", _label),
 
             // The same server once more as one of somebody else, with the ways that are usual there.

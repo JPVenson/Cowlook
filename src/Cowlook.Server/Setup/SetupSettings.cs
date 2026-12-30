@@ -9,7 +9,7 @@ namespace Cowlook.Server.Setup;
 /// <param name="Image">With the tag the operator follows.</param>
 internal sealed record SetupSettings(
     string Host, string MailcowHost, string MailcowName, string MailcowAddress, string Bind, string Subnet, string BrokerSubnet, string Image, bool LooksForVersions, bool ShowsQuarantine,
-    bool OffersTemporaryAddresses)
+    bool OffersTemporaryAddresses, bool OffersSpamFilter)
 {
     public const string ThisHost = "host-gateway";
 }

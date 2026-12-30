@@ -58,9 +58,14 @@ internal static class AuditEvents
 
     public const string FilterReleased = "rules.released";
 
-    /// <summary>A message the spam filter had held back. The detail is its number at mailcow.</summary>
+    /// <summary>An address mailcow has made up. The detail is the address.</summary>
     public const string TemporaryAddressAdded = "temporary-address.added";
     public const string TemporaryAddressDeleted = "temporary-address.deleted";
+
+    /// <summary>What the mail server does with mail before it reaches a mailbox. The detail says what was changed.</summary>
+    public const string ProtectionChanged = "protection.changed";
+
+    /// <summary>A message the spam filter had held back. The detail is its number at mailcow.</summary>
     public const string QuarantineReleased = "quarantine.released";
     public const string QuarantineDeleted = "quarantine.deleted";
 

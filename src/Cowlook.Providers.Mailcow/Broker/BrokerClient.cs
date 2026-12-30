@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using Cowlook.Contracts;
 using Cowlook.Core.Broker;
 
 namespace Cowlook.Providers.Mailcow.Broker;
@@ -83,6 +84,18 @@ internal sealed class BrokerClient : IBroker, IDisposable
         return response is not null;
     }
 
+    public async Task<MailProtection?> FindProtectionAsync(string grantId, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Get, ProtectionOf(grantId), cancellationToken);
+        return response is null ? null : await ReadAsync(response, BrokerJson.Default.MailProtection, cancellationToken);
+    }
+
+    public async Task<bool> ChangeProtectionAsync(string grantId, MailProtectionPatch patch, CancellationToken cancellationToken)
+    {
+        using var response = await TrySendAsync(HttpMethod.Post, ProtectionOf(grantId), cancellationToken, JsonContent.Create(patch, BrokerJson.Default.MailProtectionPatch));
+        return response is not null;
+    }
+
     public async Task ReleaseAsync(string grantId, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(HttpMethod.Post, $"v1/grants/{Uri.EscapeDataString(grantId)}/release", null, cancellationToken);
@@ -96,6 +109,8 @@ internal sealed class BrokerClient : IBroker, IDisposable
         using var response = await SendAsync(method, route, body, cancellationToken);
         return await ReadAsync(response, type, cancellationToken);
     }
+
+    private static string ProtectionOf(string grantId) => $"v1/grants/{Uri.EscapeDataString(grantId)}/protection";
 
     private static string TemporaryAddressesOf(string grantId) => $"v1/grants/{Uri.EscapeDataString(grantId)}/temporary-addresses";
 

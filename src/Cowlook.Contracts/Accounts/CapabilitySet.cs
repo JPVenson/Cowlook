@@ -12,4 +12,5 @@ public sealed record CapabilitySet(
     bool Rules = true,
     bool Calendar = false,
     bool Quarantine = false,
-    bool TemporaryAddresses = false);
+    bool TemporaryAddresses = false,
+    bool SpamFilter = false);

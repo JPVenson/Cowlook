@@ -5,8 +5,8 @@
 #   ./setup.sh --check    checks the connection only, for example after an update of mailcow
 #
 # Without a terminal it asks nothing and starts nothing. Then the answers can be given as variables: COWLOOK_HOST, MAILCOW_HOST,
-# MAILCOW_NAME, MAILCOW_ADDRESS, COWLOOK_PROXY (own or mailcow), COWLOOK_CHECK_VERSION, COWLOOK_QUARANTINE, COWLOOK_TEMPORARY_ADDRESSES
-# (each yes or no) and MAILCOW_CLIENT_ID.
+# MAILCOW_NAME, MAILCOW_ADDRESS, COWLOOK_PROXY (own or mailcow), COWLOOK_CHECK_VERSION, COWLOOK_QUARANTINE, COWLOOK_TEMPORARY_ADDRESSES,
+# COWLOOK_SPAM_FILTER (each yes or no) and MAILCOW_CLIENT_ID.
 set -Eeuo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
@@ -158,6 +158,9 @@ collect() {
     echo "For shops and forums mailcow can make up addresses that end after some time. People find that in cowlook then, and here too \"yes\" is"
     echo "for everybody."
     ask COWLOOK_TEMPORARY_ADDRESSES "Let people make temporary addresses" yes '^(yes|no)$'
+    echo "How strict mailcow's spam filter is, whom it lets through and whom it refuses can be different for each mailbox. With \"yes\" everybody"
+    echo "can change that for their own in cowlook."
+    ask COWLOOK_SPAM_FILTER "Let people change their spam filter" yes '^(yes|no)$'
     if [[ $COWLOOK_PROXY == mailcow ]]; then
         COWLOOK_BIND=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
     else
@@ -181,6 +184,8 @@ write_settings() {
     text=${text/'"mail.example.org"'/"\"$MAILCOW_HOST\""}
     [[ $COWLOOK_CHECK_VERSION == yes ]] || text=${text/'"Hosting": {'/'"Updates": { "Check": false },
     "Hosting": {'}
+    [[ $COWLOOK_SPAM_FILTER == no ]] || text=${text/'"OAuth2": {'/'"SpamFilter": { "Enabled": true },
+        "OAuth2": {'}
     [[ $COWLOOK_TEMPORARY_ADDRESSES == no ]] || text=${text/'"OAuth2": {'/'"TemporaryAddresses": { "Enabled": true },
         "OAuth2": {'}
     [[ $COWLOOK_QUARANTINE == no ]] || text=${text/'"OAuth2": {'/'"Quarantine": { "Enabled": true },
@@ -285,7 +290,7 @@ fi
 if is_open; then
     if [[ -n $asks || ( -n ${COWLOOK_HOST:-} && -n ${MAILCOW_HOST:-} ) ]]; then
         if [[ -z $asks ]]; then
-            : "${MAILCOW_NAME:=${MAILCOW_HOST#*.}}" "${COWLOOK_CHECK_VERSION:=yes}" "${COWLOOK_QUARANTINE:=no}" "${COWLOOK_TEMPORARY_ADDRESSES:=no}" "${COWLOOK_PROXY:=own}" "${MAILCOW_ADDRESS:=host-gateway}"
+            : "${MAILCOW_NAME:=${MAILCOW_HOST#*.}}" "${COWLOOK_CHECK_VERSION:=yes}" "${COWLOOK_QUARANTINE:=no}" "${COWLOOK_TEMPORARY_ADDRESSES:=no}" "${COWLOOK_SPAM_FILTER:=no}" "${COWLOOK_PROXY:=own}" "${MAILCOW_ADDRESS:=host-gateway}"
         fi
         collect
         echo

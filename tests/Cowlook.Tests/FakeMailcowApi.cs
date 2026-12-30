@@ -91,6 +91,41 @@ internal sealed class FakeMailcowApi : IMailcowApi
 
     public Task DeleteTemporaryAddressAsync(string address, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+    /// <summary>What counts for everybody.</summary>
+    public (double Junk, double Refuse) UsualScore { get; set; } = (8, 15);
+    public Dictionary<string, (double Junk, double Refuse)> Scores { get; } = new(StringComparer.Ordinal);
+    public List<MailcowListedSender> Senders { get; } = [];
+    public MailcowTransport Transport { get; set; } = new("hourly", "reject", false, false);
+
+    public Task<(double Junk, double Refuse)> GetSpamScoreAsync(string? mailbox, CancellationToken cancellationToken) =>
+        Answer("score", () => mailbox is not null && Scores.TryGetValue(mailbox, out var score) ? score : UsualScore);
+
+    public Task SetSpamScoreAsync(string mailbox, (double Junk, double Refuse)? score, CancellationToken cancellationToken) => Answer("set-score", () =>
+    {
+        Scores.Remove(mailbox);
+        return score is { } wanted && Scores.TryAdd(mailbox, wanted);
+    });
+
+    public Task<IReadOnlyList<MailcowListedSender>> ListSendersAsync(string mailbox, CancellationToken cancellationToken) =>
+        Answer<IReadOnlyList<MailcowListedSender>>("senders", () => [.. Senders.Where(sender => sender.Owner == mailbox || sender.Owner == mailbox[(mailbox.IndexOf('@') + 1)..])]);
+
+    public Task AddSenderAsync(string mailbox, string pattern, bool isTrusted, CancellationToken cancellationToken) => Answer("add-sender", () =>
+    {
+        Senders.Add(new(++_nextId, mailbox, pattern, isTrusted));
+        return true;
+    });
+
+    public Task DeleteSenderAsync(int id, CancellationToken cancellationToken) => Answer("delete-sender", () => Senders.RemoveAll(sender => sender.Id == id));
+
+    public Task<MailcowTransport?> FindTransportAsync(string mailbox, CancellationToken cancellationToken) => Answer("transport", () => Mailboxes.ContainsKey(mailbox) ? Transport : null);
+
+    public Task SetQuarantineMailAsync(string mailbox, string often, CancellationToken cancellationToken) => Answer("set-notices", () => Transport = Transport with { QuarantineMail = often });
+
+    public Task SetQuarantineKindsAsync(string mailbox, string kinds, CancellationToken cancellationToken) => Answer("set-kinds", () => Transport = Transport with { QuarantineKinds = kinds });
+
+    public Task SetEncryptedWaysAsync(string mailbox, bool? arrival, bool? sending, CancellationToken cancellationToken) =>
+        Answer("set-ways", () => Transport = Transport with { EncryptedArrival = arrival ?? Transport.EncryptedArrival, EncryptedSending = sending ?? Transport.EncryptedSending });
+
     private Task<T> Answer<T>(string call, Func<T> work)
     {
         Calls.Add(call);

@@ -280,6 +280,46 @@ public sealed class RigTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task The_spam_filter_of_a_mailbox_is_changed_and_put_back()
+    {
+        var contract = CowlookJsonContext.Default;
+        await using var rig = await RigInstallation.StartAsync(server);
+        var (browser, principal) = await SignInAsync(rig, "plain@rig.test");
+        using var _ = browser;
+        browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+        var own = (await browser.GetFromJsonAsync("api/v1/accounts", contract.AccountListResponse, _token))!.Items.Single();
+        Assert.True(own.Capabilities.SpamFilter);
+        var route = $"api/v1/accounts/{own.Id}/protection";
+        var before = (await browser.GetFromJsonAsync(route, contract.MailProtection, _token))!;
+        Assert.Equal(JunkStrictness.Usual, before.Strictness);
+        var domain = $"rig-{Guid.NewGuid():N}.example";
+        try
+        {
+            var changed = await ChangeAsync(new(JunkStrictness.Strict, "weekly", "all", !before.EncryptedArrival, !before.EncryptedSending, new(domain, true)));
+            Assert.Equal((JunkStrictness.Strict, before.RefuseScore, "weekly", "all", !before.EncryptedArrival, !before.EncryptedSending),
+                (changed.Strictness, changed.RefuseScore, changed.HeldBackMail, changed.HeldBackKinds, changed.EncryptedArrival, changed.EncryptedSending));
+            Assert.True(changed.JunkScore < before.JunkScore);
+            Assert.Contains(new($"*@{domain}", IsTrusted: true), changed.Senders);
+            changed = await ChangeAsync(new(JunkStrictness.Lenient, Sender: new($"*@{domain}", false)));
+            Assert.True(changed.JunkScore > before.JunkScore);
+            Assert.Equal([new($"*@{domain}", IsTrusted: false)], changed.Senders.Where(sender => sender.Pattern.Contains(domain, StringComparison.Ordinal)));
+        }
+        finally
+        {
+            var after = await ChangeAsync(new(JunkStrictness.Usual, before.HeldBackMail, before.HeldBackKinds, before.EncryptedArrival, before.EncryptedSending, new(domain, null)));
+            Assert.Equal(before with { Senders = [] }, after with { Senders = [] });
+            Assert.Equal(before.Senders, after.Senders);
+        }
+
+        async Task<MailProtection> ChangeAsync(MailProtectionPatch patch)
+        {
+            using var response = await browser.PatchAsJsonAsync(route, patch, contract.MailProtectionPatch, _token);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+            return (await response.Content.ReadFromJsonAsync(contract.MailProtection, _token))!;
+        }
+    }
+
+    [Fact]
     public async Task What_the_spam_filter_has_held_back_is_read_delivered_and_deleted_by_whom_it_was_for()
     {
         var contract = CowlookJsonContext.Default;

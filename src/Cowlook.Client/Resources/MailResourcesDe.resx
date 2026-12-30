@@ -400,4 +400,9 @@
   <data name="HelpNothing" xml:space="preserve"><value>Dazu steht nichts in der Anleitung.</value></data>
   <data name="HelpElsewhere" xml:space="preserve"><value>Hilfe Ihrer Organisation</value></data>
   <data name="HelpAbout" xml:space="preserve"><value>cowlook {0}, unabhängig von Microsoft und mailcow</value></data>
+  <data name="TrustSender" xml:space="preserve"><value>Absender immer durchlassen</value></data>
+  <data name="TrustQuestion" xml:space="preserve"><value>E-Mail von {0} immer durchlassen?</value></data>
+  <data name="TrustHint" xml:space="preserve"><value>Der Spamfilter beurteilt sie dann nicht mehr. Zurücknehmen können Sie das unter Einstellungen &gt; E-Mail &gt; Spamfilter.</value></data>
+  <data name="TrustConfirm" xml:space="preserve"><value>Durchlassen</value></data>
+  <data name="TrustDone" xml:space="preserve"><value>E-Mail von diesem Absender wird ab jetzt immer durchgelassen.</value></data>
 </root>

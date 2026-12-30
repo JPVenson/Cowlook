@@ -22,6 +22,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     [Inject] private IFilterService Filters { get; set; } = default!;
     [Inject] private IFilingService Filing { get; set; } = default!;
     [Inject] private IAccountService Accounts { get; set; } = default!;
+    [Inject] private IProtectionService Protection { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private ITaskService Tasks { get; set; } = default!;
@@ -60,6 +61,9 @@ public sealed partial class MessageCard : IAsyncDisposable
     /// <summary>What has become of a task made from this message: <c>Working</c>, <c>Done</c> or a code for why there is none.</summary>
     private string? taskState;
 
+    /// <summary>What has become of the wish to let the sender through: <c>Done</c>, <c>Wrong</c> or <c>Failed</c>.</summary>
+    private string? trustState;
+
     private MessageBody? Body { get; set; }
     private bool HasError { get; set; }
 
@@ -92,6 +96,7 @@ public sealed partial class MessageCard : IAsyncDisposable
         new("mail.message.task", Text["Todo.FromMail"], CreateTaskAsync, "tasks", IsDisabled: taskState == "Working"),
         new("mail.message.event", Text["Calendar.FromMail"], CreateEventAsync, "calendar"),
         new("mail.message.block", Text["BlockSender"], BlockAsync, "block", IsDisabled: Message.From is null || !Accounts.HasRules(Message.AccountId), StartsGroup: true),
+        .. TrustItem,
         new("mail.message.always", $"{Text["AlwaysMove"]}…", () => LeaveAsync(FilingDialogs.AlwaysMoveAsync(Filing, Shell, Text, Mail.Folders, Message)), "move", IsDisabled: Message.From is null || !Accounts.HasRules(Message.AccountId)),
         new("mail.message.ignore", Text["Ignore"], () => LeaveAsync(IsIgnored ? Filing.StopIgnoringAsync(Message) : FilingDialogs.IgnoreAsync(Filing, Shell, Text, Message)), "mute", IsChecked: IsIgnored, IsDisabled: !Accounts.HasRules(Message.AccountId)),
         new("mail.message.rule", Text["CreateRule"], () => CreateRule.InvokeAsync(Message), "filter", IsDisabled: Message.From is null || !Accounts.HasRules(Message.AccountId)),
@@ -103,6 +108,10 @@ public sealed partial class MessageCard : IAsyncDisposable
         new("mail.message.source", Text["ShowSource"], () => Open($"{Root}/{Message.Id}/raw?inline=true"), "drafts"),
         new("mail.message.save", Text["SaveMessage"], () => Open($"{Root}/{Message.Id}/raw"), "download")
     ];
+
+    /// <summary>Only where the operator lets people change the spam filter of the mail server.</summary>
+    private MenuItem[] TrustItem => Protection.IsOffered && Message.AccountId == Accounts.Own?.Id && Message.From is { } from
+        ? [new("mail.message.trust", Text["TrustSender"], () => TrustAsync(from.Address), "check")] : [];
 
     public ValueTask DisposeAsync() => module?.DisposeAsync() ?? ValueTask.CompletedTask;
 
@@ -166,6 +175,23 @@ public sealed partial class MessageCard : IAsyncDisposable
                 Shell.OpenSettings("rules");
             }
         }
+    }
+
+    private async Task TrustAsync(string address)
+    {
+        if (!await Shell.ConfirmAsync(Text.Format("TrustQuestion", address), Text["TrustHint"], Text["TrustConfirm"]))
+        {
+            return;
+        }
+
+        trustState = await Protection.ChangeAsync(new(Sender: new(address, IsTrusted: true))) ? "Done" : Protection.Problem == ProblemCodes.ValidationFailed ? "Wrong" : "Failed";
+        if (trustState == "Done" && IsInJunk)
+        {
+            await Mail.ApplyToMessagesAsync([Message], new("markNotJunk"));
+            await Left.InvokeAsync();
+        }
+
+        StateHasChanged();
     }
 
     private Task ShowOriginal()

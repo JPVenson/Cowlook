@@ -26,7 +26,7 @@ cmp .env env.example
 sudo cmp config/cowlook.json cowlook.json.example
 
 # Now with somebody who answers. The proposals are taken where a line is empty, and "s" stops at the check, which finds no mailcow.
-answers=(mail.cowlook.invalid '' 'Say "hi" \ & more' host-gateway own no '' '' yes a-client-id a-secret-of-enough-length a-key-of-enough-length s)
+answers=(mail.cowlook.invalid '' 'Say "hi" \ & more' host-gateway own no '' '' '' yes a-client-id a-secret-of-enough-length a-key-of-enough-length s)
 status=0
 output=$(printf '%s\n' "${answers[@]}" | timeout 90 env COMPOSE_PROJECT_NAME=$project script --quiet --return --command 'sudo --preserve-env=COMPOSE_PROJECT_NAME ./setup.sh' /dev/null) || status=$?
 [[ $status == 1 && $output == *'https://webmail.cowlook.invalid/auth/oauth/mailcow/callback'* && $output == *'PRB510'* && $output == *'Stopped.'* ]] \
@@ -37,6 +37,7 @@ sudo grep -qF '"DisplayName": "Say \"hi\" \\ & more"' config/cowlook.json
 sudo grep -q '"Updates": { "Check": false }' config/cowlook.json
 sudo grep -q '"Quarantine": { "Enabled": true }' config/cowlook.json
 sudo grep -q '"TemporaryAddresses": { "Enabled": true }' config/cowlook.json
+sudo grep -q '"SpamFilter": { "Enabled": true }' config/cowlook.json
 [[ $(sudo cat secrets/broker/mailcow-oauth.secret secrets/broker/mailcow-api.key) == a-secret-of-enough-lengtha-key-of-enough-length ]]
 digest() { sudo sh -c 'sha256sum .env config/* secrets/*/* proxy/*'; }
 before=$(digest)
@@ -50,7 +51,7 @@ mkdir "$other"
 status=0
 output=$(sudo docker run --rm "$image" setup 2>&1) || status=$?
 [[ $status == 64 && $output == *"--volume /opt/cowlook:/opt/cowlook $image setup"* ]] || { echo "Without a directory it said ($status): $output"; exit 1; } >&2
-answers=(mail.cowlook.invalid '' 'Say "hi" \ & more' host-gateway own no '' '' yes a-client-id a-secret-of-enough-length a-key-of-enough-length s)
+answers=(mail.cowlook.invalid '' 'Say "hi" \ & more' host-gateway own no '' '' '' yes a-client-id a-secret-of-enough-length a-key-of-enough-length s)
 status=0
 output=$(printf '%s\n' "${answers[@]}" | sudo docker run --rm --interactive --user 0 --volume "$other:/opt/cowlook" \
     --env "COWLOOK_SUBNET=$(sed -n 's/^COWLOOK_SUBNET=//p' .env)" --env "BROKER_SUBNET=$(sed -n 's/^BROKER_SUBNET=//p' .env)" "$image" setup) || status=$?

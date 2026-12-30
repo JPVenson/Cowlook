@@ -10,6 +10,7 @@ public sealed partial class SettingsDialog
 {
     private const string QuarantinePage = "quarantine";
     private const string TemporaryPage = "temporaryAddresses";
+    private const string ProtectionPage = "protection";
     private static readonly SettingsCategory Account = new("account", "SettingsAccounts", Icon: "person");
     private static readonly SettingsCategory General = new("general", "SettingsGeneral", Icon: "settings");
     private static readonly SettingsCategory MailCategory = new("mail", "Mail", Icon: "mail");
@@ -20,6 +21,7 @@ public sealed partial class SettingsDialog
     [
         new("list", "Mail", MailCategory, ["list", "density", "sender", "preview"]),
         new("rules", "Rules", MailCategory, ["rules", "filter", "sort", "move", "sieve", "Filter"]),
+        new(ProtectionPage, "Protection", MailCategory, ["spam", "junk", "whitelist", "blacklist", "safe senders", "sichere absender", "allow", "block", "erlauben", "sperren", "tls", "encryption", "verschluesselung", "quarantine", "quarantaene", "score"]),
         new("cleanUps", "CleanUps", MailCategory, ["sweep", "clean", "retention", "aufraeumen", "alt", "old", "trash", "papierkorb", "delete", "loeschen"]),
         new("newsletters", "Newsletters", MailCategory, ["subscription", "abonnement", "abo", "unsubscribe", "abmelden", "abbestellen", "newsletter", "bulk"]),
         new("forwarding", "Forwarding", MailCategory, ["forward", "redirect", "Umleitung"]),
@@ -57,8 +59,7 @@ public sealed partial class SettingsDialog
     [Inject] private ISessionService Session { get; set; } = default!;
     [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private IFilterService Filters { get; set; } = default!;
-    [Inject] private IQuarantineService Quarantine { get; set; } = default!;
-    [Inject] private ITemporaryAddressService Temporary { get; set; } = default!;
+
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [Parameter] public EventCallback Close { get; set; }
 
@@ -76,7 +77,7 @@ public sealed partial class SettingsDialog
     private SettingsCategory Category => Current.Category;
 
     /// <summary>What the operator does not offer has no page.</summary>
-    private IEnumerable<SettingsPage> Offered => Catalog.Where(page => IsOffered(page.Name, Quarantine, Temporary));
+    private IEnumerable<SettingsPage> Offered => Catalog.Where(page => IsOffered(page.Name, Accounts));
 
     private IEnumerable<SettingsPage> Pages => Offered.Where(page => page.Category == Category);
 
@@ -90,8 +91,13 @@ public sealed partial class SettingsDialog
         }
     }
 
-    internal static bool IsOffered(string page, IQuarantineService quarantine, ITemporaryAddressService temporary) =>
-        page switch { QuarantinePage => quarantine.IsOffered, TemporaryPage => temporary.IsOffered, _ => true };
+    internal static bool IsOffered(string page, IAccountService accounts) => page switch
+    {
+        QuarantinePage => accounts.Own?.Capabilities.Quarantine == true,
+        TemporaryPage => accounts.Own?.Capabilities.TemporaryAddresses == true,
+        ProtectionPage => accounts.Own?.Capabilities.SpamFilter == true,
+        _ => true
+    };
 
     /// <summary>The page a guide means with "Settings > Mail > Rules". What comes after the page is on it, and a category with a single page needs no name for it.</summary>
     internal static string? FindPage(MailText text, string path)

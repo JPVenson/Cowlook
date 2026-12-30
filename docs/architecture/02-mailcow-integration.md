@@ -400,7 +400,7 @@ For the operator: leave the switch on where signing in at mailcow should end in 
 
 ### 4.4 Links back to mailcow
 
-cowlook links to mailcow's pages for what it does not manage itself: password and second factor, app passwords for phones, spam filter, sender lists, quarantine, temporary aliases, device profiles. The targets and their places in the UI are in `../specs/ui-04-settings-rules-and-view.md`, section 13. The links lead to another host name and open in a new tab; mailcow asks for a sign-in if its session has ended (idle limit three hours).
+cowlook links to mailcow's pages for what it does not manage itself: password and second factor, app passwords for phones, device profiles, and spam filter, sender lists, quarantine and temporary aliases where the operator does not offer them in cowlook (5.5 to 5.7). The targets and their places in the UI are in `../specs/ui-04-settings-rules-and-view.md`, section 13. The links lead to another host name and open in a new tab; mailcow asks for a sign-in if its session has ended (idle limit three hours).
 
 Links to SOGo, above all the calendar button before R1.2, must point to a longer address, because with the redirect the short ones lead back to cowlook: `/SOGo/so/<mailbox>/Calendar/view`, `.../Mail/view` or `.../Contacts/view` (unverified, G1). SOGo opens only with a live mailcow session. Saving filters there has the side effect of 5.2.
 
@@ -500,6 +500,20 @@ mailcow can make up addresses such as `kebobu.namik@example.org` that end after 
 5. The audit log keeps `temporary-address.added` and `temporary-address.deleted` with the address, because mailcow forgets whose one was.
 
 Tried with the test mailcow: made, given another end, deleted, and out of reach for somebody else.
+
+### 5.7 The spam filter of a mailbox (**today**)
+
+What SOGo never had and mailcow's own pages offer: how strict the filter is, whom it lets through and whom it refuses, how often mailcow writes about what it holds back, and whether mail has to travel encrypted. cowlook has a page for it (`../specs/ui-04-settings-rules-and-view.md`, 12.6b), if the operator switches it on (`SpamFilter:Enabled`, `12`).
+
+1. Read with `get/spam-score/{mailbox}`, `get/policy_wl_mailbox/{mailbox}`, `get/policy_bl_mailbox/{mailbox}` and the attributes in `get/mailbox/{mailbox}`. For a name that is no address the first one answers with the numbers for everybody, which cowlook needs to say "as usual".
+2. Written with `edit/spam-score`, `add/mailbox-policy`, `delete/mailbox-policy`, `edit/quarantine_notification`, `edit/quarantine_category` and `edit/tls_policy`, always for the mailbox of the grant. An entry of a list is deleted by a number, for which mailcow does not check whose it is; the broker takes only numbers it has just read for that mailbox.
+3. Stricter and more lenient move only the points from which a message is junk: 0.6 and 1.6 times the usual ones, and always below those from which mail is refused. Numbers somebody has chosen in mailcow are shown as "your own" and stay until something else is chosen.
+4. mailcow compares the whole address, with `*` for anything. A domain becomes `*@domain`, umlauts their ASCII form. Addresses with other characters than letters, digits, `.`, `-` and `_`, for example a plus sign, are not taken by mailcow, so cowlook refuses them. A sender is in one list only; the broker stops at 500 for a mailbox.
+5. Entries of the domain, which only an administrator can make, are shown and cannot be taken away. Contacts in SOGo's address books, and so those of cowlook, are let through by mailcow anyway.
+6. mailcow offers no way to read what it does with addresses such as `name+tag@`, so that stays on its own pages.
+7. The audit log keeps `protection.changed` with what was changed.
+
+Tried with the test mailcow: every setting changed, read again and put back.
 
 ## 6. SOGo parity statement
 

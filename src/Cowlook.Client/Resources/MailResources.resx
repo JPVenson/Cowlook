@@ -400,4 +400,9 @@
   <data name="HelpNothing" xml:space="preserve"><value>The guide says nothing about that.</value></data>
   <data name="HelpElsewhere" xml:space="preserve"><value>Help of your organisation</value></data>
   <data name="HelpAbout" xml:space="preserve"><value>cowlook {0}, not affiliated with Microsoft or mailcow</value></data>
+  <data name="TrustSender" xml:space="preserve"><value>Always let sender through</value></data>
+  <data name="TrustQuestion" xml:space="preserve"><value>Always let mail from {0} through?</value></data>
+  <data name="TrustHint" xml:space="preserve"><value>The spam filter does not judge it any more. You can take that back under Settings &gt; Mail &gt; Spam filter.</value></data>
+  <data name="TrustConfirm" xml:space="preserve"><value>Let through</value></data>
+  <data name="TrustDone" xml:space="preserve"><value>Mail from this sender is always let through from now on.</value></data>
 </root>

@@ -41,7 +41,7 @@ internal sealed class AccountService(
             : new(activity.Connection, activity.Reason, Since: activity.Since);
         return new(account.Id.Value, account.BackEndId, account.BackEndType, account.Address, account.DisplayName, account.IsPrimary, account.IsPrimary ? "signIn" : "linked",
             new CapabilitySet(FreeFormFrom: server?.Identities.AllowFreeFormFrom == true, Rules: server?.Filters.Endpoint is not null, Calendar: server?.HasCalendars == true, Quarantine: isOwn && servers.Own.Mailcow.ShowsQuarantine,
-                TemporaryAddresses: isOwn && servers.Own.Mailcow.OffersTemporaryAddresses),
+                TemporaryAddresses: isOwn && servers.Own.Mailcow.OffersTemporaryAddresses, SpamFilter: isOwn && servers.Own.Mailcow.OffersSpamFilter),
             connection, new SyncSummary(activity.Sync), server is null ? new() : MailServerLinks.Create(server, account.Address), server?.DisplayName);
     }
 

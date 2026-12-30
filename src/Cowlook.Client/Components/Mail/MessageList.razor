@@ -54,10 +54,14 @@
     {
         <FilterBanner />
     }
-    @if (Mail.Folder?.Role == "junk" && !Mail.IsAcrossFolders && Accounts.Find(Mail.Folder.AccountId) is { } mailbox && (mailbox.Links.SpamFilter is not null || mailbox.Capabilities.Quarantine))
+    @if (Mail.Folder?.Role == "junk" && !Mail.IsAcrossFolders && Accounts.Find(Mail.Folder.AccountId) is { } mailbox && (mailbox.Links.SpamFilter is not null || mailbox.Capabilities.Quarantine || mailbox.Capabilities.SpamFilter))
     {
         <div class="cl-message-bar"><span>@Text["JunkLinks"]</span>
-            @if (mailbox.Links.SpamFilter is { } spamFilter)
+            @if (mailbox.Capabilities.SpamFilter)
+            {
+                <button type="button" data-cl-command="mail.junk.filter" @onclick="@(() => Shell.OpenSettings("protection"))">@Text["Link.spamFilter"]</button>
+            }
+            else if (mailbox.Links.SpamFilter is { } spamFilter)
             {
                 <a href="@spamFilter" target="_blank" rel="noopener noreferrer" data-cl-link="spamFilter">@Text["Link.spamFilter"]<span class="cl-sr-only">@Text["OpensInNewTab"]</span></a>
             }

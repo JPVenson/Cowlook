@@ -127,6 +127,62 @@ internal sealed class MailcowApi(HttpClient http, BackEndOptions backEnd) : IMai
 
     public Task DeleteTemporaryAddressAsync(string address, CancellationToken cancellationToken) => PostAsync("delete/time_limited_alias", new JsonArray(address), cancellationToken);
 
+    public async Task<(double Junk, double Refuse)> GetSpamScoreAsync(string? mailbox, CancellationToken cancellationToken)
+    {
+        // For a name that is no address mailcow answers with what counts for everybody.
+        var answer = await GetAsync($"get/spam-score/{Uri.EscapeDataString(mailbox ?? "usual")}", cancellationToken) as JsonObject;
+        return answer is not null && Text(answer, "score")?.Split(',') is [var junk, var refuse]
+            && double.TryParse(junk, NumberStyles.Float, CultureInfo.InvariantCulture, out var first) && double.TryParse(refuse, NumberStyles.Float, CultureInfo.InvariantCulture, out var second)
+                ? (first, second) : throw Unexpected("get/spam-score");
+    }
+
+    public Task SetSpamScoreAsync(string mailbox, (double Junk, double Refuse)? score, CancellationToken cancellationToken) => EditAsync("spam-score", mailbox, new()
+    {
+        ["spam_score"] = score is { } wanted ? string.Create(CultureInfo.InvariantCulture, $"{wanted.Junk},{wanted.Refuse}") : "default"
+    }, cancellationToken);
+
+    public async Task<IReadOnlyList<MailcowListedSender>> ListSendersAsync(string mailbox, CancellationToken cancellationToken) =>
+        [.. await ListSendersAsync("policy_wl_mailbox", mailbox, isTrusted: true, cancellationToken), .. await ListSendersAsync("policy_bl_mailbox", mailbox, isTrusted: false, cancellationToken)];
+
+    private async Task<IEnumerable<MailcowListedSender>> ListSendersAsync(string route, string mailbox, bool isTrusted, CancellationToken cancellationToken) =>
+        Items(await GetAsync($"get/{route}/{Uri.EscapeDataString(mailbox)}", cancellationToken)).OfType<JsonObject>()
+            .Where(entry => Number(entry, "prefid") is not null && Text(entry, "object") is not null && Text(entry, "value") is not null)
+            .Select(entry => new MailcowListedSender((int)Number(entry, "prefid")!.Value, Text(entry, "object")!, Text(entry, "value")!, isTrusted));
+
+    public Task AddSenderAsync(string mailbox, string pattern, bool isTrusted, CancellationToken cancellationToken) => PostAsync("add/mailbox-policy", new JsonObject
+    {
+        ["username"] = mailbox, ["object_list"] = isTrusted ? "wl" : "bl", ["object_from"] = pattern
+    }, cancellationToken);
+
+    public Task DeleteSenderAsync(int id, CancellationToken cancellationToken) =>
+        PostAsync("delete/mailbox-policy", new JsonArray(id.ToString(CultureInfo.InvariantCulture)), cancellationToken);
+
+    public async Task<MailcowTransport?> FindTransportAsync(string mailbox, CancellationToken cancellationToken) =>
+        await GetAsync($"get/mailbox/{Uri.EscapeDataString(mailbox)}", cancellationToken) is JsonObject found && found["attributes"] is JsonObject attributes
+            ? new(Text(attributes, "quarantine_notification") ?? "never", Text(attributes, "quarantine_category") ?? "reject", Number(attributes, "tls_enforce_in") == 1, Number(attributes, "tls_enforce_out") == 1) : null;
+
+    public Task SetQuarantineMailAsync(string mailbox, string often, CancellationToken cancellationToken) =>
+        EditAsync("quarantine_notification", mailbox, new() { ["quarantine_notification"] = often }, cancellationToken);
+
+    public Task SetQuarantineKindsAsync(string mailbox, string kinds, CancellationToken cancellationToken) =>
+        EditAsync("quarantine_category", mailbox, new() { ["quarantine_category"] = kinds }, cancellationToken);
+
+    public Task SetEncryptedWaysAsync(string mailbox, bool? arrival, bool? sending, CancellationToken cancellationToken)
+    {
+        var attributes = new JsonObject();
+        if (arrival is { } isInWanted)
+        {
+            attributes["tls_enforce_in"] = isInWanted ? 1 : 0;
+        }
+
+        if (sending is { } isOutWanted)
+        {
+            attributes["tls_enforce_out"] = isOutWanted ? 1 : 0;
+        }
+
+        return EditAsync("tls_policy", mailbox, attributes, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<MailcowAlias>> ListAliasesAsync(string domain, CancellationToken cancellationToken) =>
         [.. Items(await GetAsync($"get/alias/all/{Uri.EscapeDataString(domain)}", cancellationToken)).OfType<JsonObject>()
             .Where(alias => Number(alias, "active_int") == 1 || Number(alias, "active") == 1)
@@ -140,6 +196,9 @@ internal sealed class MailcowApi(HttpClient http, BackEndOptions backEnd) : IMai
             .Where(entry => Number(entry, "active_int") == 1 || Number(entry, "active") == 1)
             .Where(entry => Text(entry, "alias_domain") is not null && Text(entry, "target_domain") is not null)
             .ToDictionary(entry => Text(entry, "alias_domain")!, entry => Text(entry, "target_domain")!, StringComparer.OrdinalIgnoreCase);
+
+    private Task EditAsync(string what, string mailbox, JsonObject attributes, CancellationToken cancellationToken) =>
+        PostAsync($"edit/{what}", new JsonObject { ["items"] = new JsonArray(mailbox), ["attr"] = attributes }, cancellationToken);
 
     private Task<JsonNode?> GetAsync(string route, CancellationToken cancellationToken) =>
         SendAsync(new(HttpMethod.Get, $"api/v1/{route}"), cancellationToken);

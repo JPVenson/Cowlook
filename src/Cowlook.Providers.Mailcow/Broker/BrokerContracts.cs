@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Cowlook.Contracts;
 using Cowlook.Core.Broker;
 
 namespace Cowlook.Providers.Mailcow.Broker;
@@ -24,4 +25,6 @@ internal sealed record Refusal(string Reason);
 [JsonSerializable(typeof(QuarantinedContent))]
 [JsonSerializable(typeof(IReadOnlyList<TemporaryAddress>))]
 [JsonSerializable(typeof(TemporaryAddressTerm))]
+[JsonSerializable(typeof(MailProtection))]
+[JsonSerializable(typeof(MailProtectionPatch))]
 internal sealed partial class BrokerJson : JsonSerializerContext;

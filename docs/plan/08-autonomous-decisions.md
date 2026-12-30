@@ -199,6 +199,8 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 188 | WP-409 | When does a new event leave a break? | When it is made, with the shorter time in the form at once | Outlook's way for existing series as well, which would change events other people have agreed to |
 | 189 | WP-409 | Does the event “Out of office” follow the automatic reply? | No. It is made once, when somebody asks for it with the reply | A link between both, which breaks as soon as SOGo or a phone changes one of them |
 | 190 | WP-219 | Where do people read the guide? | Inside the application, in their language, from the same files as the documentation. The guide of the operator is a link in it | The operator's address instead of ours, as before, or a page on the Internet that may describe another version |
+| 191 | WP-220 | Which spam settings of mailcow does cowlook offer, and in which words? | All that can be read and written for one mailbox, with three steps instead of two sliders. What is refused stays as the administrator wants it | mailcow's two numbers, which hardly anybody can judge |
+| 192 | WP-220 | Who may change their spam filter? | Everybody or nobody, by `SpamFilter:Enabled`, off without the set-up; the set-up proposes yes | mailcow's permissions for single mailboxes, which it tells no other program |
 
 ## Where the build contradicts the decision log
 

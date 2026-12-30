@@ -440,6 +440,51 @@ async function checkRules(page, screenshot) {
     await call(page, "PUT", `${settings}forwarding`, {enabled: false, addresses: [], keepCopy: true}, change);
 }
 
+// How strict the spam filter is, whom it lets through and refuses, and the way there from a message.
+async function checkProtection(page, screenshot) {
+    const inbox = (await call(page, "GET", "folders")).items.find(folder => folder.role === "inbox"), route = `accounts/${inbox.accountId}/protection`;
+    for (const {pattern} of (await call(page, "GET", route)).senders.filter(sender => !sender.isForDomain)) await call(page, "PATCH", route, {sender: {pattern, isTrusted: null}});
+    await openSettings(page, "mail", "protection");
+    const scores = page.locator('[data-cl-note="scores"]'), listed = pattern => page.locator(`[data-cl-listed="${pattern}"]`);
+    await scores.getByText(/^From 8 points .* from 15 /).waitFor();
+    await page.locator('input[name="strictness"][value="strict"]').check();
+    await scores.getByText(/^From 4\.8 points/).waitFor();
+    await page.locator('[data-cl-field="sender"]').fill("shop.example");
+    await command(page, "settings.protection.add").click();
+    await listed("*@shop.example").getByText("Everybody at shop.example").waitFor();
+    await page.locator('[data-cl-field="sender"]').fill("spam@evil.example");
+    await page.locator('[data-cl-field="listing"]').selectOption("refuse");
+    await command(page, "settings.protection.add").click();
+    await listed("spam@evil.example").getByText("Always refuse").waitFor();
+    assert.equal(await listed("*@partner.example").locator("button").count(), 0);
+    await page.locator('[data-cl-setting="heldBackMail"]').selectOption("weekly");
+    await page.locator('[data-cl-setting="encryptedSending"]').check();
+    await page.locator('[data-cl-setting="encryptedSending"]:enabled').waitFor();
+    await screenshot("protection");
+    await listed("*@shop.example").locator("button").click();
+    await listed("*@shop.example").waitFor({state: "detached"});
+    await page.locator('input[name="strictness"][value="usual"]').check();
+    await scores.getByText(/^From 8 points/).waitFor();
+    const now = await call(page, "GET", route);
+    assert.deepEqual([now.heldBackMail, now.encryptedSending, now.encryptedArrival], ["weekly", true, false]);
+    await command(page, "settings.close").click();
+
+    await row(page, "Harbour project").click();
+    await page.locator('[data-cl-command="mail.message.more"]').last().click();
+    await command(page, "mail.message.trust").click();
+    await page.locator(".cl-question .cl-primary").click();
+    await page.locator('[data-cl-note="trust"]:not(.cl-warning)').waitFor();
+    await screenshot("protection-trust");
+    const added = (await call(page, "GET", route)).senders.filter(sender => sender.isTrusted && !sender.isForDomain);
+    assert.equal(added.length, 1);
+    for (const pattern of [added[0].pattern, "spam@evil.example"]) await call(page, "PATCH", route, {sender: {pattern, isTrusted: null}});
+    await call(page, "PATCH", route, {heldBackMail: "hourly", encryptedSending: false});
+    await page.locator('[data-cl-folder-role="junk"], .cl-folder', {hasText: "Junk"}).first().click();
+    await command(page, "mail.junk.filter").click();
+    await scores.waitFor();
+    await command(page, "settings.close").click();
+}
+
 // An address for a shop: made up, given another end, and deleted.
 async function checkTemporaryAddresses(page, screenshot) {
     await openSettings(page, "account", "temporaryAddresses");
@@ -2988,7 +3033,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), "temporary addresses": () => checkTemporaryAddresses(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
+            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), "spam filter": () => checkProtection(page, screenshot), "temporary addresses": () => checkTemporaryAddresses(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             help: () => checkHelp(page, screenshot), "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
