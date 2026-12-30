@@ -113,6 +113,23 @@ public sealed class ContactServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Picking_people_gives_each_address_once_and_the_members_of_lists()
+    {
+        _store.Fill(3);
+        _store.Change(person => person with
+        {
+            Summary = person.Summary with { Kind = "list", DisplayName = "Crew" }, Members = [new("Ann", "ann@example.org", null), new("Ben", "ben@example.org", null), new("Nobody", null, null)]
+        });
+        var found = (await _contacts.BrowseAsync(null, " crew "))!;
+        Assert.Equal(3, found.Total);
+        var ann = found.Items[1] with { DisplayName = "Ann Pier", Email = "ANN@example.org" };
+        Assert.Equal([new("Ann Pier", "ANN@example.org"), new("Ben", "ben@example.org")], await _contacts.ResolveAsync([ann, found.Items[0], found.Items[2]]));
+
+        // The page of the address books has not moved.
+        Assert.Equal(("", null), (_contacts.Search, _contacts.Total));
+    }
+
+    [Fact]
     public async Task A_conflict_shows_the_other_version_and_can_be_overwritten()
     {
         _store.Fill(1);

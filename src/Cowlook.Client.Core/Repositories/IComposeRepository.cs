@@ -22,6 +22,7 @@ public interface IComposeRepository
 
     UploadTarget GetUploadTarget(Guid id, string name, bool isInline);
 
+    Task<IReadOnlyList<DraftAttachment>> AttachMessagesAsync(Guid id, IReadOnlyList<Guid> messageIds, CancellationToken cancellationToken);
     Task DeleteAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken);
 
     Task<OutboxItem> SendAsync(Guid id, SendRequest request, CancellationToken cancellationToken);

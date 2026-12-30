@@ -26,6 +26,9 @@ public sealed class HttpComposeRepository(ApiClient api) : IComposeRepository
     public UploadTarget GetUploadTarget(Guid id, string name, bool isInline) => api.CreateUploadTarget(
         $"{Routes.Drafts}/{id}/{Routes.DraftAttachments}?name={Uri.EscapeDataString(name)}&inline={(isInline ? "true" : "false")}");
 
+    public async Task<IReadOnlyList<DraftAttachment>> AttachMessagesAsync(Guid id, IReadOnlyList<Guid> messageIds, CancellationToken cancellationToken) => (await api.SendAsync(
+        HttpMethod.Post, $"{Routes.Drafts}/{id}/{Routes.DraftAttachMessages}", new(messageIds), CowlookJsonContext.Default.DraftMessagesRequest, CowlookJsonContext.Default.DraftAttachmentList, cancellationToken)).Items;
+
     public Task DeleteAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Delete, $"{Routes.Drafts}/{id}/{Routes.DraftAttachments}/{attachmentId}", cancellationToken);
 

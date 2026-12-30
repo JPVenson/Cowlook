@@ -14,10 +14,11 @@ namespace Cowlook.Client.Components.Mail;
 public sealed partial class ComposeForm : IAsyncDisposable
 {
     private SenderField? sender;
-    private RecipientField? to, cc, bcc;
+    private RecipientField? to, cc, bcc, replyTo;
     private Editor? editor;
     private ElementReference host;
-    private bool showsCc, showsBcc, hasInvalid, picksTime, namesTemplate, isBlocked;
+    private string? picksFor;
+    private bool showsReplyTo, showsCc, showsBcc, hasInvalid, picksTime, namesTemplate, isBlocked;
     private ScriptModule? module;
     private IReadOnlyList<string> tooLarge = [];
     private Question? question;
@@ -93,7 +94,8 @@ public sealed partial class ComposeForm : IAsyncDisposable
         new("compose.importance.high", Text["ImportanceHigh"], () => SetImportance("high"), IsChecked: Session.Importance == "high", StartsGroup: true),
         new("compose.importance.normal", Text["ImportanceNormal"], () => SetImportance("normal"), IsChecked: Session.Importance == "normal"),
         new("compose.importance.low", Text["ImportanceLow"], () => SetImportance("low"), IsChecked: Session.Importance == "low"),
-        new("compose.receipt", Text["RequestReceipt"], ToggleReceipt, IsChecked: Session.RequestsReceipt, StartsGroup: true)
+        new("compose.replyTo", Text["SetReplyTo"], ToggleReplyToAsync, IsChecked: showsReplyTo || Session.ReplyTo.Count > 0, StartsGroup: true),
+        new("compose.receipt", Text["RequestReceipt"], ToggleReceipt, IsChecked: Session.RequestsReceipt)
     ];
 
     private IReadOnlyList<MenuItem> SignatureItems =>
@@ -169,7 +171,7 @@ public sealed partial class ComposeForm : IAsyncDisposable
     private async Task CommitAsync()
     {
         await (sender?.CommitAsync() ?? Task.CompletedTask);
-        foreach (var field in new[] { to, cc, bcc })
+        foreach (var field in new[] { to, cc, bcc, replyTo })
         {
             await (field?.CommitAsync() ?? Task.CompletedTask);
         }
@@ -368,6 +370,34 @@ public sealed partial class ComposeForm : IAsyncDisposable
         Compose.Edit(Session, content => content with { To = Place(content.To, "to"), Cc = Place(content.Cc, "cc"), Bcc = Place(content.Bcc, "bcc") });
 
         IReadOnlyList<MailAddress> Place(IReadOnlyList<MailAddress> people, string name) => [.. people.Where(other => other != person), .. field == name ? [person] : Array.Empty<MailAddress>()];
+    }
+
+    /// <summary>Answers go somewhere else than to the sender, for this message only.</summary>
+    private Task ToggleReplyToAsync()
+    {
+        showsReplyTo = !showsReplyTo && Session.ReplyTo.Count == 0;
+        if (!showsReplyTo)
+        {
+            Compose.Edit(Session, content => content with { ReplyTo = null });
+        }
+
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task AddPeopleAsync(string field, IReadOnlyList<MailAddress> people)
+    {
+        picksFor = null;
+        await CommitAsync();
+        var known = Session.To.Concat(Session.Cc).Concat(Session.Bcc).Select(person => person.Address).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var added = people.Where(person => !known.Contains(person.Address)).ToArray();
+        Compose.Edit(Session, content => field switch
+        {
+            "cc" => content with { Cc = [.. content.Cc, .. added] },
+            "bcc" => content with { Bcc = [.. content.Bcc, .. added] },
+            _ => content with { To = [.. content.To, .. added] }
+        });
+        StateHasChanged();
     }
 
     private Task ToggleReceipt()

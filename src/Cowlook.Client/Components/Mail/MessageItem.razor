@@ -1,6 +1,6 @@
 <div @key="Row.RowId" class="cl-row @(IsUnread ? "cl-unread" : "")"
      role="listitem" tabindex="0" draggable="true" aria-current="@(IsActive ? "true" : null)" data-cl-row="@Row.RowId" data-cl-swatch="@Highlights.ColorOf(Settings.Highlights, Message, Accounts.Find(Message.AccountId)?.Address)"
-     data-cl-command="mail.open" @onclick="OpenOnClick" @ondblclick="WindowWanted" @onkeydown="OpenOnKeyDown" @oncontextmenu="MenuWanted" @oncontextmenu:preventDefault @ondragstart="() => DragStarted.InvokeAsync(Row.RowId)">
+     data-cl-command="mail.open" @onclick="OpenOnClick" @ondblclick="WindowWanted" @onkeydown="OpenOnKeyDown" @oncontextmenu="MenuWanted" @oncontextmenu:preventDefault @ondragstart="() => DragStarted.InvokeAsync(Row.RowId)" @ondragend="DragEnded">
     <input class="cl-row-select" type="checkbox" checked="@IsSelected"
            @onclick:stopPropagation @onkeydown:stopPropagation @onchange="Toggle"
            aria-label="@string.Format(Text["SelectMessage"], Subject)" />

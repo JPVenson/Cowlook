@@ -14,6 +14,7 @@ internal sealed class DraftEntity
     public AddressColumn[] To { get; set; } = [];
     public AddressColumn[] Cc { get; set; } = [];
     public AddressColumn[] Bcc { get; set; } = [];
+    public AddressColumn[] ReplyTo { get; set; } = [];
     public required string Subject { get; set; }
     public required string Html { get; set; }
     public bool IsPlainText { get; set; }

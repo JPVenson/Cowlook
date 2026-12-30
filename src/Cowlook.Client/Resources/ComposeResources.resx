@@ -260,4 +260,18 @@
   <data name="Library.deleteTemplate" xml:space="preserve"><value>Messages you have written with it stay as they are.</value></data>
   <data name="Library.deleteSignature" xml:space="preserve"><value>Senders who use it have no signature then. Messages you have sent stay as they are.</value></data>
   <data name="ManageTemplates" xml:space="preserve"><value>Manage templates…</value></data>
+  <data name="PeopleDialog.title" xml:space="preserve"><value>Choose people</value></data>
+  <data name="PeopleDialog.open" xml:space="preserve"><value>Choose from the address books</value></data>
+  <data name="PeopleDialog.search" xml:space="preserve"><value>Search by name, address or company</value></data>
+  <data name="PeopleDialog.book" xml:space="preserve"><value>Address book</value></data>
+  <data name="PeopleDialog.loading" xml:space="preserve"><value>Loading people…</value></data>
+  <data name="PeopleDialog.failed" xml:space="preserve"><value>The address books cannot be read right now.</value></data>
+  <data name="PeopleDialog.nobody" xml:space="preserve"><value>Nobody was found.</value></data>
+  <data name="PeopleDialog.members" xml:space="preserve"><value>Distribution list, members: {0}</value></data>
+  <data name="PeopleDialog.more" xml:space="preserve"><value>These are the first {0} of {1}. Search to find somebody else.</value></data>
+  <data name="PeopleDialog.add" xml:space="preserve"><value>Add</value></data>
+  <data name="ReplyTo" xml:space="preserve"><value>Reply to</value></data>
+  <data name="SetReplyTo" xml:space="preserve"><value>Send answers to another address</value></data>
+  <data name="AttachToDraft" xml:space="preserve"><value>Attach to the message being written</value></data>
+  <data name="AttachDropped" xml:space="preserve"><value>Drop here to attach</value></data>
 </root>

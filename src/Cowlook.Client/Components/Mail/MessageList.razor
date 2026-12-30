@@ -124,7 +124,7 @@
                     {
                         <MessageItem @key="row.RowId" Row="row" Words="Hits" ShowsRecipients="ShowsRecipients" Place="@PlaceOf(row)" IsActive="row.RowId == Reading.RowId" IsSelected="Selection.Contains(row.RowId)" IsOpen="Mail.IsConversationOpen(row.RowId)" OpenChanged="() => Mail.ToggleConversationAsync(row.RowId)"
                                      Opened="() => Opened.InvokeAsync(row)" SelectionChanged="isRange => Select(row.RowId, isRange)"
-                                     Act="action => ActOn.InvokeAsync((row.RowId, action))" MoveWanted="@(() => MoveAsync(row))" DragStarted="DragStarted" MenuWanted="args => OpenMenu(row, args)" WindowWanted="() => OpenWindowAsync(row)" />
+                                     Act="action => ActOn.InvokeAsync((row.RowId, action))" MoveWanted="@(() => MoveAsync(row))" DragStarted="DragStarted" DragEnded="DragEnded" MenuWanted="args => OpenMenu(row, args)" WindowWanted="() => OpenWindowAsync(row)" />
                     }
                 </ItemContent>
                 <Placeholder>

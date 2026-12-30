@@ -11,7 +11,7 @@ public sealed class DraftContentTests
     {
         MailAddress[] people = [new("Ann", "ann@example.org")];
         var draft = new Draft(Guid.CreateVersion7(), Guid.CreateVersion7(), "\"2\"", "new", null, new("Me", "me@example.org"), people, [.. people], [.. people], "Subject", "<p>Text</p>", "high", [],
-            DateTimeOffset.UnixEpoch, IsPlainText: true, RequestsReceipt: true, Signs: true, Encrypts: true);
+            DateTimeOffset.UnixEpoch, IsPlainText: true, RequestsReceipt: true, Signs: true, Encrypts: true, ReplyTo: [.. people]);
         var content = draft.ToContent();
         Assert.All(typeof(DraftContent).GetProperties(), property =>
         {

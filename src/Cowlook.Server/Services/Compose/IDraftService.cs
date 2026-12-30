@@ -23,6 +23,10 @@ public interface IDraftService
     Task<DraftAttachment> AddFileAsync(
         PrincipalScope scope, Guid id, string name, string? mediaType, bool isInline, Stream content, CancellationToken cancellationToken);
 
+    /// <summary>Lets messages go along as files.</summary>
+    /// <returns>Those that were not there yet.</returns>
+    Task<DraftAttachmentList> AttachAsync(PrincipalScope scope, Guid id, IReadOnlyList<Guid> messageIds, CancellationToken cancellationToken);
+
     Task DeleteFileAsync(PrincipalScope scope, Guid id, Guid attachmentId, CancellationToken cancellationToken);
 
     /// <summary>Opens a picture of the text for the editor.</summary>

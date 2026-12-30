@@ -12,6 +12,9 @@ You stay signed in for seven days after you last used it, and for thirty days at
 
 - **Send from any of your addresses.** Click the address in **From** and choose one, or just type it. cowlook asks the mail server whether you may use it before the message leaves. Replies go out from the address the message came to.
 - **Take a message back.** After you press Send there are some seconds to undo it. How many is up to you: **Settings > Mail > Compose and reply**. **Schedule send**, in the arrow beside Send, keeps it until the time you choose.
+- **Choose people from your address books.** Click **To**, **Cc** or **Bcc** in front of the field, tick everybody you want, and add them at once.
+- **Attach a message to the one you are writing** by dragging it from the list onto it.
+- **Get the answers elsewhere.** **More actions > Send answers to another address** is for this message only.
 - **Send something once more.** **Edit as new** in the menu of a message opens it as a new one, with its recipients, text and files.
 - **Write beside your mail.** The button with the arrow, next to the cross of a message you are writing, moves it into a window of its own. It closes when you send, and you can undo it in the main window.
 - **Find something.** Type in the search field at the top. You can narrow it: `from:ann`, `subject:invoice`, `after:7d` for the last seven days, `before:2026-12-01`, `has:attachment`. Below the field you choose where to look: everywhere, in this folder, or in its subfolders too.

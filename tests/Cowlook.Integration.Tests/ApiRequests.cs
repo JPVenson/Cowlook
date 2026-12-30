@@ -81,6 +81,7 @@ internal static partial class ApiRequests
         ["deleteDraft"] = new("DELETE drafts/{draftId}", HttpStatusCode.NoContent, IgnoresUnknown: true),
         ["postDraftAttachments"] = new("POST drafts/{draftId}/attachments?name=a.txt&inline=false hello", Ok, IsFile: true),
         ["deleteDraftAttachment"] = new("DELETE drafts/{draftId}/attachments/{attachmentId}", HttpStatusCode.NoContent, IgnoresUnknown: true),
+        ["postDraftAttachMessages"] = new("""POST drafts/{draftId}/actions/attach-messages {"messageIds":["{messageId}"]}""", Ok),
         ["postDraftStoreCopy"] = new("POST drafts/{draftId}/actions/store-copy", HttpStatusCode.NoContent, IgnoresUnknown: true),
         ["postDraftSend"] = new("""POST drafts/{writtenDraftId}/actions/send {"etag":"\"2\"","undoSeconds":60}""", Ok),
         ["getOutbox"] = new("GET outbox"),

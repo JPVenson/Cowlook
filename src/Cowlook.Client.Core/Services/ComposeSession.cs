@@ -29,6 +29,8 @@ public sealed class ComposeSession
 
     /// <summary>The recipients are asked to say when they have opened it.</summary>
     public bool RequestsReceipt => Content.RequestsReceipt;
+    /// <summary>Where answers go, if that was chosen for this message.</summary>
+    public IReadOnlyList<MailAddress> ReplyTo => Content.ReplyTo ?? [];
     public bool Signs => Content.Signs;
     public bool Encrypts => Content.Encrypts;
 
@@ -63,7 +65,7 @@ public sealed class ComposeSession
     public bool HasRecipients => To.Concat(Cc).Concat(Bcc).Any();
 
     /// <summary>Entries that are no addresses. They are never saved, and nothing is sent while there is one.</summary>
-    public bool HasInvalidRecipients => To.Concat(Cc).Concat(Bcc).Any(person => !RecipientParser.IsAddress(person.Address));
+    public bool HasInvalidRecipients => To.Concat(Cc).Concat(Bcc).Concat(ReplyTo).Any(person => !RecipientParser.IsAddress(person.Address));
 
     internal Draft Draft { get; private set; } = null!;
     internal DateTimeOffset? FirstChangeAt { get; set; }
@@ -108,7 +110,7 @@ public sealed class ComposeSession
         return item;
     }
 
-    internal DraftContent GetValidContent() => Content with { To = Valid(To), Cc = Valid(Cc), Bcc = Valid(Bcc) };
+    internal DraftContent GetValidContent() => Content with { To = Valid(To), Cc = Valid(Cc), Bcc = Valid(Bcc), ReplyTo = ReplyTo.Count == 0 ? null : Valid(ReplyTo) };
 
     private static IReadOnlyList<MailAddress> Valid(IReadOnlyList<MailAddress> people) => [.. people.Where(person => RecipientParser.IsAddress(person.Address))];
 }

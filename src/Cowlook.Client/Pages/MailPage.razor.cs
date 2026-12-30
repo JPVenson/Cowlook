@@ -23,6 +23,7 @@ public sealed partial class MailPage : IAsyncDisposable
     private bool reading;
     private string? readingPosition;
     private Guid? dragged;
+    private bool isOverDraft;
     private MessageList? list;
     private ReadingPane? pane;
     private SearchBox? searchBox;
@@ -349,6 +350,18 @@ public sealed partial class MailPage : IAsyncDisposable
 
     private bool IsForGood(MessageAction action) =>
         action.Type == "delete" && (action.IsPermanent || (!Mail.IsAcrossFolders && Mail.Folder?.Role is "trash" or "junk"));
+
+    private void EndDrag() => (dragged, isOverDraft) = (null, false);
+
+    private async Task AttachDroppedAsync()
+    {
+        var rowId = dragged;
+        EndDrag();
+        if (rowId is { } id && Mail.FindRow(id) is { } row && Writer.Active is { } session && list is not null)
+        {
+            await Writer.AttachMessagesAsync(session, list.MessagesOf(row));
+        }
+    }
 
     private Task DropAsync(Guid folderId)
     {

@@ -68,6 +68,10 @@ public interface IComposeService
 
     void ForgetUpload(ComposeSession session, int key);
 
+    /// <summary>Lets messages go along as files.</summary>
+    /// <returns>Whether it worked.</returns>
+    Task<bool> AttachMessagesAsync(ComposeSession session, IReadOnlyList<Guid> messageIds);
+
     Task RemoveAttachmentAsync(ComposeSession session, DraftAttachment attachment);
 
     /// <returns>True if the server has it. The session is closed then.</returns>

@@ -718,6 +718,7 @@ The quoted original stands in the text. The state of the copy in the mailbox is 
 | Method | Path | Purpose | Class | Delivery |
 |---|---|---|---|---|
 | POST | `outbox` | Submits a draft for sending, at once or later (example 7.4). | queued | R1.0 |
+| POST | `drafts/{draftId}/actions/attach-messages` | **Today**: lets messages go along as files (`messageIds`, at most 50). The answer names those that were not there yet. | simple | after R1 |
 | GET | `outbox` | Items that are not final, and failed ones until their draft is changed, sent again or discarded. `?include=recent` adds everything that ended in the last seven days. | read | R1.0 |
 | GET | `outbox/{operationId}` | One item. | read | R1.0 |
 | PATCH | `outbox/{operationId}` | Changes `sendAt` while the item is `scheduled`. | write | after R1 |

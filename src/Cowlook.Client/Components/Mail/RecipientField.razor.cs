@@ -32,6 +32,9 @@ public sealed partial class RecipientField : IAsyncDisposable
     [Parameter] public IReadOnlyList<MailAddress> Others { get; set; } = [];
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Somebody wants to pick people out of the address books. Without a handler the label is only a label.</summary>
+    [Parameter] public EventCallback PeopleWanted { get; set; }
+
     /// <summary>Somebody wants a person in another field, whose name comes with it.</summary>
     [Parameter] public EventCallback<(MailAddress Person, string Field)> Moved { get; set; }
 

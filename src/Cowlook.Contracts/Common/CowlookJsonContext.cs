@@ -7,6 +7,8 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(BootstrapResponse))]
 [JsonSerializable(typeof(SignOutResponse))]
 [JsonSerializable(typeof(HolidayRegion))]
+[JsonSerializable(typeof(DraftMessagesRequest))]
+[JsonSerializable(typeof(DraftAttachmentList))]
 [JsonSerializable(typeof(CalendarPublication))]
 [JsonSerializable(typeof(CalendarPublicationRequest))]
 [JsonSerializable(typeof(NoticeTargetRequest))]

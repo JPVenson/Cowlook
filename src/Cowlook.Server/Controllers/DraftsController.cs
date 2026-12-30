@@ -54,6 +54,11 @@ public sealed class DraftsController(IDraftService drafts, IOutboxService outbox
     public async Task<ActionResult<OutboxItem>> SendAsync(Guid draftId, [FromBody] SendRequest request, CancellationToken cancellationToken) =>
         await outbox.SendAsync(Scope, draftId, request, cancellationToken) is { } item ? item : CreateProblem(ProblemCodes.StateMismatch).ToResult();
 
+    /// <summary>Lets messages go along as files.</summary>
+    [HttpPost("{draftId:guid}/" + Routes.DraftAttachMessages), RequestSizeLimit(8 * 1024), EnableRateLimiting(RateLimits.Write), TakesBody]
+    [Problems(ProblemCodes.NotFound, ProblemCodes.DraftLocked, ProblemCodes.LimitExceeded)]
+    public Task<DraftAttachmentList> AttachAsync(Guid draftId, [FromBody] DraftMessagesRequest request, CancellationToken cancellationToken) => drafts.AttachAsync(Scope, draftId, request.MessageIds, cancellationToken);
+
     [HttpDelete("{draftId:guid}/" + Routes.DraftAttachments + "/{attachmentId:guid}"), EnableRateLimiting(RateLimits.Write), Problems(ProblemCodes.DraftLocked)]
     public async Task<IActionResult> DeleteFileAsync(Guid draftId, Guid attachmentId, CancellationToken cancellationToken)
     {

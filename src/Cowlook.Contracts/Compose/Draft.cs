@@ -14,6 +14,7 @@ namespace Cowlook.Contracts;
 /// <param name="Encrypts">As in <see cref="DraftContent"/>. On for the answer to a message that came encrypted.</param>
 /// <param name="IsOnlyHere">The mailbox has had no copy of this version for some minutes, so other devices do not see it.</param>
 /// <param name="IsPlainText">The message leaves as text only. <paramref name="Html"/> has one block for each line then.</param>
+/// <param name="ReplyTo">As in <see cref="DraftContent"/>.</param>
 public sealed record Draft(
     Guid Id,
     Guid AccountId,
@@ -36,8 +37,9 @@ public sealed record Draft(
     bool HasProposal = false,
     bool RequestsReceipt = false,
     bool Signs = false,
-    bool Encrypts = false)
+    bool Encrypts = false,
+    IReadOnlyList<MailAddress>? ReplyTo = null)
 {
     /// <summary>Everything the person can change, for saving it with a change. Written once, so that no part of it is lost on the way.</summary>
-    public DraftContent ToContent() => new(From, To, Cc, Bcc, Subject, Html, Importance, IsPlainText, RequestsReceipt, Signs, Encrypts, AccountId);
+    public DraftContent ToContent() => new(From, To, Cc, Bcc, Subject, Html, Importance, IsPlainText, RequestsReceipt, Signs, Encrypts, AccountId, ReplyTo);
 }

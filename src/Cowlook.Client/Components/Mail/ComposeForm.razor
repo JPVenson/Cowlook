@@ -59,7 +59,7 @@
     }
     <div class="cl-compose-fields">
         <SenderField Session="Session" SenderChanged="FollowSenderAsync" @ref="sender" />
-        <RecipientField Name="to" Label="@Text["To"]" People="Session.To" Others="@([.. Session.Cc, .. Session.Bcc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { To = people }))" Moved="MoveRecipient" @ref="to">
+        <RecipientField Name="to" Label="@Text["To"]" People="Session.To" Others="@([.. Session.Cc, .. Session.Bcc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { To = people }))" Moved="MoveRecipient" PeopleWanted="@(() => picksFor = "to")" @ref="to">
             @if (!ShowsCc)
             {
                 <button type="button" class="cl-more-people" data-cl-command="compose.showCc" @onclick="() => showsCc = true">@Text["Cc"]</button>
@@ -71,11 +71,15 @@
         </RecipientField>
         @if (ShowsCc)
         {
-            <RecipientField Name="cc" Label="@Text["Cc"]" People="Session.Cc" Others="@([.. Session.To, .. Session.Bcc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { Cc = people }))" Moved="MoveRecipient" @ref="cc" />
+            <RecipientField Name="cc" Label="@Text["Cc"]" People="Session.Cc" Others="@([.. Session.To, .. Session.Bcc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { Cc = people }))" Moved="MoveRecipient" PeopleWanted="@(() => picksFor = "cc")" @ref="cc" />
         }
         @if (ShowsBcc)
         {
-            <RecipientField Name="bcc" Label="@Text["Bcc"]" People="Session.Bcc" Others="@([.. Session.To, .. Session.Cc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { Bcc = people }))" Moved="MoveRecipient" @ref="bcc" />
+            <RecipientField Name="bcc" Label="@Text["Bcc"]" People="Session.Bcc" Others="@([.. Session.To, .. Session.Cc])" PeopleChanged="@(people => Compose.Edit(Session, content => content with { Bcc = people }))" Moved="MoveRecipient" PeopleWanted="@(() => picksFor = "bcc")" @ref="bcc" />
+        }
+        @if (showsReplyTo || Session.ReplyTo.Count > 0)
+        {
+            <RecipientField Name="replyTo" Label="@Text["ReplyTo"]" People="Session.ReplyTo" PeopleChanged="@(people => Compose.Edit(Session, content => content with { ReplyTo = people }))" @ref="replyTo" />
         }
         <div class="cl-subject-row">
             @if (Session.RequestsReceipt)
@@ -146,6 +150,10 @@
 @if (namesTemplate)
 {
     <div class="cl-overlay"><TextDialog Title="@Text["SaveAsTemplate"]" ConfirmLabel="@Text["Save"]" HasInput Value="@Session.Subject" Confirmed="SaveTemplateAsync" Cancelled="() => namesTemplate = false" /></div>
+}
+@if (picksFor is { } field)
+{
+    <div class="cl-overlay"><PeopleDialog Chosen="people => AddPeopleAsync(field, people)" Closed="() => picksFor = null" /></div>
 }
 @if (picksTime)
 {

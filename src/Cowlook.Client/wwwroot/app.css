@@ -838,3 +838,21 @@ body { margin: 0; }
 
 .cl-workspace .cl-quota { display: grid; grid-template-columns: 1fr; justify-content: stretch; justify-items: start; gap: 4px; inline-size: calc(100% - 20px); margin: 14px 10px 6px; padding: 6px 12px; text-align: start; font-size: 12px; color: var(--cl-muted); }
 .cl-quota meter { inline-size: 100%; block-size: 8px; }
+
+/* Picking people out of the address books. */
+.cl-workspace button.cl-people-label { justify-content: flex-start; padding: 6px 0; min-block-size: 0; border: 0; background: transparent; text-align: start; color: var(--cl-accent); }
+.cl-workspace button.cl-people-label:hover { text-decoration: underline; background: transparent; }
+.cl-overlay > section.cl-people-dialog { inline-size: min(560px, calc(100vw - 32px)); max-block-size: calc(100dvh - 48px); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.cl-people-search { display: flex; gap: 8px; }
+.cl-people-search > input { flex: 1; min-inline-size: 0; }
+.cl-people-rows { margin: 0; padding: 0; list-style: none; overflow: auto; min-block-size: 160px; border: 1px solid var(--cl-stroke); border-radius: 6px; }
+.cl-people-rows label { display: flex; align-items: center; gap: 10px; padding: 6px 10px; cursor: pointer; }
+.cl-people-rows label:hover { background: var(--cl-hover); }
+.cl-people-rows label > span:last-child { display: grid; min-inline-size: 0; }
+.cl-people-rows small { color: var(--cl-muted); }
+
+/* A message is held over the one somebody is writing. The editor is a page of its own and would not notice. */
+.cl-pane { position: relative; }
+.cl-attach-drop { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: color-mix(in srgb, var(--cl-surface) 82%, transparent); border: 2px dashed var(--cl-stroke); }
+.cl-attach-drop.cl-drop { border-color: var(--cl-accent); }
+.cl-attach-drop > p { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 18px; border-radius: 8px; background: var(--cl-surface); box-shadow: 0 2px 10px rgb(0 0 0 / .2); pointer-events: none; }

@@ -28,7 +28,7 @@ internal sealed class MessageBuilder(
             {
                 From = new(draft.From.Name, draft.From.Address),
                 Sender = servers.Find(owner.BackEndId) is { Identities.AddSenderHeader: true } && !draft.From.Address.Equals(mailbox, StringComparison.OrdinalIgnoreCase) ? new(null, mailbox) : null,
-                ReplyTo = replyTo is null || replyTo.Equals(draft.From.Address, StringComparison.OrdinalIgnoreCase) ? [] : [new(null, replyTo)],
+                ReplyTo = draft.ReplyTo.Count != 0 ? [.. draft.ReplyTo.Select(address => new OutgoingAddress(address.Name, address.Address))] : replyTo is null || replyTo.Equals(draft.From.Address, StringComparison.OrdinalIgnoreCase) ? [] : [new(null, replyTo)],
                 To = [.. draft.To.Select(address => new OutgoingAddress(address.Name, address.Address))],
                 Cc = [.. draft.Cc.Select(address => new OutgoingAddress(address.Name, address.Address))],
                 Bcc = [.. draft.Bcc.Select(address => new OutgoingAddress(address.Name, address.Address))],

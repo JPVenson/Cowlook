@@ -1363,6 +1363,46 @@ async function checkSplitView(page, screenshot) {
     await command(page, "module.mail").click();
 }
 
+// People out of the address books, messages as files, and another address for the answers.
+async function checkComposing(page, engine, screenshot) {
+    const name = `Pick ${engine} ${Date.now()}`;
+    const contact = await call(page, "POST", "contacts", {id: await page.evaluate(() => { const hex = Date.now().toString(16).padStart(12, "0"); return `${hex.slice(0, 8)}-${hex.slice(8)}-7000-8000-${crypto.randomUUID().slice(-12)}`; }),
+        contact: {name: {given: name}, emails: [{address: "picked@example.org"}]}});
+    await command(page, "mail.new").click();
+    await page.locator(".cl-compose").waitFor();
+    await command(page, "compose.people.to").click();
+    await page.locator('[data-cl-field="peopleSearch"]').fill(name);
+    await page.locator(`[data-cl-person="${name}"]`).check();
+    await screenshot("compose-people");
+    await command(page, "dialog.confirm").click();
+    await page.locator(".cl-people:has(#cl-to) .cl-chip", {hasText: name}).waitFor();
+    await command(page, "compose.more").click();
+    await command(page, "compose.replyTo").click();
+    await page.locator("#cl-replyTo").fill("office@example.org ");
+    await page.locator(".cl-people:has(#cl-replyTo) .cl-chip", {hasText: "office@example.org"}).waitFor();
+
+    // By hand first, and then with the pointer: the editor is a page of its own, so a place to drop lies over it.
+    await row(page, "Lunch on Friday?").click({button: "right"});
+    await command(page, "mail.attachToDraft").click();
+    await page.locator(".cl-compose .cl-file", {hasText: "Lunch on Friday"}).waitFor();
+    const dragged = row(page, "The new logo");
+    const [from, over] = [await dragged.boundingBox(), await page.locator(".cl-pane").boundingBox()];
+    await page.mouse.move(from.x + 90, from.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 110, from.y + 26, {steps: 4});
+    await page.locator(".cl-attach-drop").waitFor();
+    await page.mouse.move(over.x + over.width / 2, over.y + over.height / 2, {steps: 6});
+    await screenshot("compose-drop");
+    await page.mouse.up();
+    await page.locator(".cl-compose .cl-file", {hasText: "The new logo"}).waitFor();
+    assert.equal(await page.locator(".cl-attach-drop").count(), 0);
+    await screenshot("compose-attached");
+    await command(page, "compose.discard").click();
+    await page.locator(".cl-text-dialog").waitFor({timeout: 1500}).then(() => command(page, "dialog.confirm").click()).catch(() => {});
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+    await call(page, "DELETE", `contacts/${contact.summary.contactId}`);
+}
+
 // Others read a calendar without an account, at an address nobody can guess, until its owner takes it back.
 async function checkPublishing(page, engine, screenshot) {
     const own = (await call(page, "GET", "calendars")).items.find(calendar => calendar.canPublish);
@@ -2537,7 +2577,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

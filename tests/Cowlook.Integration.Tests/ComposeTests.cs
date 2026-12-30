@@ -481,6 +481,50 @@ public sealed class ComposeTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task Answers_can_go_somewhere_else_for_one_message()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var draft = await WriteAsync(browser, user.Address, "ann@example.org");
+        Assert.Empty(draft.ReplyTo!);
+        draft = await SaveAsync(browser, draft, ContentOf(draft) with { ReplyTo = [new("The office", "office@example.org")] });
+        Assert.Equal(new MailAddress("The office", "office@example.org"), Assert.Single(draft.ReplyTo!));
+        Assert.Equal("office@example.org", Assert.Single((await GetAsync(browser, $"drafts/{draft.Id}", CowlookJsonContext.Default.Draft)).ReplyTo!).Address);
+        await WaitAsync(browser, (await SendAsync(browser, draft)).Id, SendStates.Done);
+        var data = Assert.Single(server.Submission.Received, message => message.From == user.Address).Data;
+        var message = await MimeMessage.LoadAsync(new MemoryStream(Encoding.Latin1.GetBytes(data)), _token);
+        Assert.Equal("office@example.org", message.ReplyTo.Mailboxes.Single().Address);
+    }
+
+    [Fact]
+    public async Task Messages_are_attached_while_somebody_writes()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("First"), MailServer.Letter("Second"));
+        using var browser = user.OpenBrowser(server);
+        var folder = (await GetAsync(browser, "folders", CowlookJsonContext.Default.FolderListResponse)).Items.Single(folder => folder.Role == "inbox").Id;
+        using var listed = await browser.PostAsJsonAsync("api/v1/messages/query", new(new([folder])), CowlookJsonContext.Default.MessageQuery, _token);
+        var ids = (await listed.Content.ReadFromJsonAsync(CowlookJsonContext.Default.MessageWindow, _token))!.Items.Select(row => row.Message).OrderBy(message => message.Subject).Select(message => message.Id).ToArray();
+        var draft = await WriteAsync(browser, user.Address, "ann@example.org");
+        Assert.Equal(["First.eml"], await AttachAsync(browser, ids[0]));
+
+        // Dropped once more it is there already.
+        Assert.Equal(["Second.eml"], await AttachAsync(browser, ids[0], ids[1]));
+        Assert.Equal(["First.eml", "Second.eml"], (await GetAsync(browser, $"drafts/{draft.Id}", CowlookJsonContext.Default.Draft)).Attachments.Select(file => file.Name));
+
+        using var other = (await TestUser.SignInAsync(server)).OpenBrowser(server);
+        var foreign = await CreateAsync(other, new("new"));
+        using var refused = await other.PostAsJsonAsync($"api/v1/drafts/{foreign.Id}/actions/attach-messages", new([ids[0]]), CowlookJsonContext.Default.DraftMessagesRequest, _token);
+        await refused.AssertProblemAsync(404, ProblemCodes.NotFound);
+
+        async Task<IEnumerable<string>> AttachAsync(HttpClient writer, params Guid[] messages)
+        {
+            using var response = await writer.PostAsJsonAsync($"api/v1/drafts/{draft.Id}/actions/attach-messages", new(messages), CowlookJsonContext.Default.DraftMessagesRequest, _token);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+            return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.DraftAttachmentList, _token))!.Items.Select(file => file.Name);
+        }
+    }
+
+    [Fact]
     public async Task A_draft_is_in_the_mailbox_for_other_devices_and_is_continued_from_there()
     {
         var user = await TestUser.SignInAsync(server);

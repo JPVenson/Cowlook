@@ -260,4 +260,18 @@
   <data name="Library.deleteTemplate" xml:space="preserve"><value>Nachrichten, die Sie damit geschrieben haben, bleiben, wie sie sind.</value></data>
   <data name="Library.deleteSignature" xml:space="preserve"><value>Absender, die sie verwenden, haben dann keine Signatur. Gesendete Nachrichten bleiben, wie sie sind.</value></data>
   <data name="ManageTemplates" xml:space="preserve"><value>Vorlagen verwalten…</value></data>
+  <data name="PeopleDialog.title" xml:space="preserve"><value>Personen auswählen</value></data>
+  <data name="PeopleDialog.open" xml:space="preserve"><value>Aus den Adressbüchern auswählen</value></data>
+  <data name="PeopleDialog.search" xml:space="preserve"><value>Nach Name, Adresse oder Firma suchen</value></data>
+  <data name="PeopleDialog.book" xml:space="preserve"><value>Adressbuch</value></data>
+  <data name="PeopleDialog.loading" xml:space="preserve"><value>Personen werden geladen…</value></data>
+  <data name="PeopleDialog.failed" xml:space="preserve"><value>Die Adressbücher können gerade nicht gelesen werden.</value></data>
+  <data name="PeopleDialog.nobody" xml:space="preserve"><value>Niemand gefunden.</value></data>
+  <data name="PeopleDialog.members" xml:space="preserve"><value>Verteilerliste, Mitglieder: {0}</value></data>
+  <data name="PeopleDialog.more" xml:space="preserve"><value>Das sind die ersten {0} von {1}. Suchen Sie, um andere zu finden.</value></data>
+  <data name="PeopleDialog.add" xml:space="preserve"><value>Hinzufügen</value></data>
+  <data name="ReplyTo" xml:space="preserve"><value>Antwort an</value></data>
+  <data name="SetReplyTo" xml:space="preserve"><value>Antworten an eine andere Adresse</value></data>
+  <data name="AttachToDraft" xml:space="preserve"><value>An die offene Nachricht anhängen</value></data>
+  <data name="AttachDropped" xml:space="preserve"><value>Zum Anhängen hier ablegen</value></data>
 </root>

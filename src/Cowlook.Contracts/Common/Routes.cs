@@ -58,6 +58,7 @@ public static class Routes
     public const string Drafts = "drafts";
     public const string DraftAttachments = "attachments";
     public const string DraftSend = "actions/send";
+    public const string DraftAttachMessages = "actions/attach-messages";
     public const string DraftStoreCopy = "actions/store-copy";
     public const string Outbox = "outbox";
     public const string OutboxCancel = "actions/cancel";

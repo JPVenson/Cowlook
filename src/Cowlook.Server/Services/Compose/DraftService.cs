@@ -91,6 +91,7 @@ internal sealed partial class DraftService(
             RequestsReceipt = content.RequestsReceipt,
             Signs = content.Signs,
             Encrypts = content.Encrypts,
+            ReplyTo = [.. (content.ReplyTo ?? []).Select(ToAddress)],
             Importance = content.Importance switch { "high" => 1, "low" => -1, _ => 0 },
             Revision = draft.Revision + 1,
             UpdatedAt = clock.GetUtcNow()
@@ -276,6 +277,35 @@ internal sealed partial class DraftService(
         }
     }
 
+    public async Task<DraftAttachmentList> AttachAsync(PrincipalScope scope, Guid id, IReadOnlyList<Guid> messageIds, CancellationToken cancellationToken)
+    {
+        var draft = await RequireAsync(scope, id, cancellationToken);
+        var account = new AccountScope(scope.PrincipalId, draft.AccountId);
+        RefuseIfLocked(draft);
+
+        // The same message twice is one too many. Somebody has dropped it once more.
+        var known = draft.Attachments.Where(attachment => attachment.SourcePart == DraftAttachmentDto.WholeMessage).Select(attachment => attachment.SourceId?.Value).ToHashSet();
+        var wanted = messageIds.Where(message => !known.Contains(message)).Distinct().ToArray();
+        if (draft.Attachments.Count + wanted.Length > DraftLimits.MaxAttachments)
+        {
+            throw new RequestRefusedException(ProblemCodes.LimitExceeded);
+        }
+
+        var names = draft.Attachments.Select(attachment => attachment.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var files = await BringAlongAsync(scope, account.AccountId, [.. (await AttachMessagesAsync(scope, wanted, cancellationToken)).Files.Select(file => file with { Name = FileNames.MakeUnique(file.Name, names) })], cancellationToken);
+        await StoreAsync(account, async _ =>
+        {
+            await RefuseIfSentAsync(scope, id, cancellationToken);
+            foreach (var file in files)
+            {
+                drafts.AddAttachment(account, id, file);
+            }
+
+            return true;
+        }, cancellationToken);
+        return new([.. files.Select(file => ToContract(id, file))]);
+    }
+
     public async Task DeleteFileAsync(PrincipalScope scope, Guid id, Guid attachmentId, CancellationToken cancellationToken)
     {
         if (await drafts.FindAsync(scope, id, cancellationToken) is not { } draft)
@@ -352,7 +382,7 @@ internal sealed partial class DraftService(
         ContentReference().Replace(draft.Html, match => Guid.TryParseExact(match.Groups[1].Value, "N", out var id) ? AddressOf(draft.Id, id) : ""),
         MessageMapping.ToImportance(draft.Importance), [.. FilesOf(draft).Select(attachment => ToContract(draft.Id, attachment))], draft.UpdatedAt, draft.LockedBy, addressToCheck, draft.IsPlainText,
         IsOnlyHere: draft is { Revision: > 1, LockedBy: null } && draft.Copy?.Revision != draft.Revision && draft.UpdatedAt < clock.GetUtcNow() - UsualDelay, HasProposal: draft.Proposal is not null, RequestsReceipt: draft.RequestsReceipt,
-        Signs: draft.Signs, Encrypts: draft.Encrypts);
+        Signs: draft.Signs, Encrypts: draft.Encrypts, ReplyTo: draft.ReplyTo.ToAddresses());
 
     private async Task<Draft> AnswerAsync(PrincipalScope scope, DraftSeed seed, MessageDetailDto original, SenderOptions options, CancellationToken cancellationToken)
     {
@@ -481,7 +511,15 @@ internal sealed partial class DraftService(
         var attachments = await KeepFilesAsync(scope, account, [.. parts, .. pictures], cancellationToken);
         return await AddAsync(account, "edit", null, null, original.References, original.Message.From ?? new(null, ""), original.To, original.Cc, original.Message.Subject ?? "",
             html, original.Message.Importance, attachments, id, null, cancellationToken,
-            new(target.Path, target.UidValidity, target.Uid, Revision: 1), original.Bcc);
+            new(target.Path, target.UidValidity, target.Uid, Revision: 1), original.Bcc, replyTo: await FindOwnReplyToAsync(scope, original, cancellationToken));
+    }
+
+    /// <summary>Where answers go, unless that is what the sender always has. The next version would otherwise keep it when somebody changes the sender.</summary>
+    private async Task<IReadOnlyList<RemoteAddress>> FindOwnReplyToAsync(PrincipalScope scope, MessageDetailDto original, CancellationToken cancellationToken)
+    {
+        var usual = (await senders.GetOptionsAsync(scope, cancellationToken)).Identities.Where(identity => identity.AccountId == original.Message.AccountId.Value).Select(identity => identity.ReplyTo)
+            .Append(original.Message.From?.Address).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return original.ReplyTo.All(address => usual.Contains(address.Address)) ? [] : original.ReplyTo;
     }
 
     /// <summary>The first copy of the draft takes the place of the original, so what is in there has to be kept as files.</summary>
@@ -518,11 +556,11 @@ internal sealed partial class DraftService(
     private async Task<Draft> AddAsync(AccountScope account, string mode, MessageId? source, string? inReplyTo, IReadOnlyList<string> references, RemoteAddress from,
         IReadOnlyList<RemoteAddress> to, IReadOnlyList<RemoteAddress> cc, string subject, string html, int importance, IReadOnlyList<DraftAttachmentDto> attachments, Guid? id,
         string? addressToCheck, CancellationToken cancellationToken, DraftCopyDto? copy = null, IReadOnlyList<RemoteAddress>? bcc = null, bool isPlainText = false, string? proposal = null,
-        bool signs = false, bool encrypts = false)
+        bool signs = false, bool encrypts = false, IReadOnlyList<RemoteAddress>? replyTo = null)
     {
         var now = clock.GetUtcNow();
         var draft = new DraftDto(id ?? Guid.CreateVersion7(), account.AccountId, mode, source, inReplyTo, references, from, to, cc, bcc ?? [], subject,
-            Clean(html, attachments, isPlainText), importance, Revision: 1, LockedBy: null, copy, CreatedAt: now, UpdatedAt: now, attachments, isPlainText, proposal, Signs: signs, Encrypts: encrypts);
+            Clean(html, attachments, isPlainText), importance, Revision: 1, LockedBy: null, copy, CreatedAt: now, UpdatedAt: now, attachments, isPlainText, proposal, Signs: signs, Encrypts: encrypts) { ReplyTo = replyTo ?? [] };
         await StoreAsync(account, change =>
         {
             drafts.Add(account, draft, change);

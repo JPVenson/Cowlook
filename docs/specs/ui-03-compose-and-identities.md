@@ -130,7 +130,7 @@ Rules:
 1. The order is fixed. Rows 1 to 8 do not scroll; rows 9 and 10 scroll together.
 2. Initial focus: To for a new message and for a forward; the body for a reply or reply all; the body for a reopened draft that has recipients, otherwise To. The form decides this when it opens. To has the focus before the editor has loaded, and an editor that arrives late takes the focus from no other field of the form.
 3. Send is disabled while the draft has no recipient, while the sender is refused (5.7), and while the client is offline or the session has ended. The reason is in the button's description and tooltip.
-4. To, Cc and Bcc are plain labels in R1. An address-book dialog behind them is later (Q6).
+4. **Today** To, Cc and Bcc are buttons that open `PeopleDialog`: a search over all address books or one of them, people and distribution lists with a check box each, and "Add" with their number. What is ticked stays while somebody looks for the next one. Of a contact the preferred address is taken, a list is replaced by its members, and whoever is in the message already is left out.
 5. The subject is a single-line input of at most 255 characters; line breaks in pasted text are removed. The tab title and window title follow it.
 
 ## 5. The From field
@@ -442,7 +442,7 @@ HTML mode: an HTML fragment without document wrapper, in UTF-8. Plain-text mode:
 | Forward: the attachments of the original are attached by reference, without download and upload. The server fetches them from the mailbox when the message is sent (07 section 8.5). Their cards say "From the original message" | must |
 | "Forward as attachment" (**today** built: the messages are files with the name of their subject and `.eml`, byte for byte as they came, and count as forwarded once the new message has left); pasting files | should |
 | A reminder for a forgotten attachment: the text speaks of one and none is there, in English or German | later (built) |
-| Dragging messages from the list | later |
+| Dragging messages from the list | later (**today** built: while a message of the list is dragged, "Drop here to attach" lies over the form; "Attach to the message being written" in the menu of a message does the same. Everything chosen goes along, each message once) |
 
 Attachment cards sit above the body: file-type icon, name with ellipsis, size, remove button. The strip wraps to three rows, then scrolls. A reply does not carry the attachments of the original; inline images in the quote are kept.
 
@@ -478,7 +478,7 @@ A file must fit into one request in R1; after a network failure "Try again" star
 | Schedule send | after R1 (built, 10.3) |
 | Receipts | **today** built, 10.2 |
 | Signing and encryption | **today** built, 10.5 |
-| Reply-to for a single message | later |
+| Reply-to for a single message | later (**today** built: "Send answers to another address" in "More actions" shows a field "Reply to" for up to ten addresses. It takes the place of the reply address of the sender, and is kept when a draft is continued in another program) |
 
 ### 10.1 Importance
 

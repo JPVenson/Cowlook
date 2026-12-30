@@ -25,6 +25,7 @@ internal sealed class DraftEntityConfiguration : IEntityTypeConfiguration<DraftE
         builder.Property(row => row.To).HasColumnName("recipients_to").HasAddresses();
         builder.Property(row => row.Cc).HasColumnName("recipients_cc").HasAddresses();
         builder.Property(row => row.Bcc).HasColumnName("recipients_bcc").HasAddresses();
+        builder.Property(row => row.ReplyTo).HasColumnName("reply_to").HasAddresses();
         builder.Property(row => row.Subject).HasColumnName("subject");
         builder.Property(row => row.Html).HasColumnName("html");
         builder.Property(row => row.IsPlainText).HasColumnName("is_plain_text");

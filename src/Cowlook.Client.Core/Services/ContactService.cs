@@ -70,6 +70,40 @@ public sealed class ContactService : IContactService
         }
     }
 
+    public Task<ContactWindow?> BrowseAsync(Guid? bookId, string search) =>
+        TryReadAsync(() => _repository.QueryAsync(new(bookId is { } id ? [id] : null, string.IsNullOrWhiteSpace(search) ? null : search.Trim(), Limit: 200), _session.Lifetime));
+
+    public async Task<IReadOnlyList<MailAddress>> ResolveAsync(IReadOnlyList<ContactSummary> contacts)
+    {
+        var people = new List<MailAddress>();
+        foreach (var contact in contacts)
+        {
+            if (contact.Kind != "list")
+            {
+                people.AddRange(contact.Email is { } address ? [new MailAddress(contact.DisplayName, address)] : []);
+            }
+            else if (await TryReadAsync(() => _repository.GetAsync(contact.ContactId, _session.Lifetime)) is { } list)
+            {
+                people.AddRange(list.Members.Where(member => member.Address is not null).Select(member => new MailAddress(member.Name, member.Address!)));
+            }
+        }
+
+        return [.. people.DistinctBy(person => person.Address, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    private async Task<T?> TryReadAsync<T>(Func<Task<T>> request) where T : class
+    {
+        try
+        {
+            return await request();
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return null;
+        }
+    }
+
     public Task ShowAsync(Guid? bookId, string search)
     {
         (BookId, Search, Total, Letters, HasReadError) = (bookId, search.Trim(), null, new Dictionary<string, int>(), false);

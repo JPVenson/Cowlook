@@ -40,6 +40,7 @@ public sealed partial class MessageItem
     [Parameter] public EventCallback<MessageAction> Act { get; set; }
     [Parameter] public EventCallback MoveWanted { get; set; }
     [Parameter] public EventCallback<Guid> DragStarted { get; set; }
+    [Parameter] public EventCallback DragEnded { get; set; }
     [Parameter] public EventCallback<MouseEventArgs> MenuWanted { get; set; }
 
     /// <summary>A double click opens the message in a window of its own.</summary>

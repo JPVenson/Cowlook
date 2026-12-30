@@ -1,5 +1,12 @@
 <div class="cl-people @(IsFocused ? "cl-focused" : "")" @ref="host">
-    <span class="cl-people-label" id="@($"cl-{Name}-label")">@Label</span>
+    @if (PeopleWanted.HasDelegate)
+    {
+        <button type="button" class="cl-people-label" id="@($"cl-{Name}-label")" data-cl-command="@($"compose.people.{Name}")" title="@Text["PeopleDialog.open"]" @onclick="PeopleWanted">@Label</button>
+    }
+    else
+    {
+        <span class="cl-people-label" id="@($"cl-{Name}-label")">@Label</span>
+    }
     <div class="cl-chips" @onclick="FocusAsync">
         @foreach (var (index, person) in People.Index())
         {

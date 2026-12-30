@@ -1,0 +1,47 @@
+<section class="cl-text-dialog cl-people-dialog" role="dialog" aria-modal="true" aria-label="@Text["PeopleDialog.title"]" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <h2>@Text["PeopleDialog.title"]</h2>
+    <div class="cl-people-search">
+        <input type="search" maxlength="200" autocomplete="off" placeholder="@Text["PeopleDialog.search"]" aria-label="@Text["PeopleDialog.search"]" data-cl-field="peopleSearch" value="@search" @oninput="SearchAsync" @ref="input" />
+        @if (Contacts.Books.Count > 1)
+        {
+            <select aria-label="@Text["PeopleDialog.book"]" data-cl-field="peopleBook" @bind="book" @bind:after="LoadAsync">
+                <option value="@Guid.Empty">@Text["Person.All"]</option>
+                @foreach (var item in Contacts.Books)
+                {
+                    <option value="@item.Id">@Accounts.NameIn(item.AccountId, item.Name)</option>
+                }
+            </select>
+        }
+    </div>
+    @if (window is null)
+    {
+        <p class="cl-hint" role="status">@Text[hasFailed ? "PeopleDialog.failed" : "PeopleDialog.loading"]</p>
+    }
+    else if (Rows.Count == 0)
+    {
+        <p class="cl-hint" role="status">@Text["PeopleDialog.nobody"]</p>
+    }
+    else
+    {
+        <ul class="cl-people-rows" aria-label="@Text["PeopleDialog.title"]">
+            @foreach (var contact in Rows)
+            {
+                <li @key="contact.ContactId">
+                    <label>
+                        <input type="checkbox" checked="@chosen.ContainsKey(contact.ContactId)" data-cl-person="@contact.DisplayName" @onchange="() => Toggle(contact)" />
+                        <ContactAvatar Contact="contact" />
+                        <span><strong class="cl-truncate">@contact.DisplayName</strong><small class="cl-truncate">@DescriptionOf(contact)</small></span>
+                    </label>
+                </li>
+            }
+        </ul>
+        @if (window.Total > window.Items.Count)
+        {
+            <p class="cl-hint">@Text.Format("PeopleDialog.more", window.Items.Count, window.Total)</p>
+        }
+    }
+    <footer>
+        <button type="button" class="cl-primary" data-cl-command="dialog.confirm" disabled="@(chosen.Count == 0 || isBusy)" @onclick="ConfirmAsync">@(chosen.Count == 0 ? Text["PeopleDialog.add"] : $"{Text["PeopleDialog.add"]} ({chosen.Count})")</button>
+        <button type="button" data-cl-command="dialog.cancel" @onclick="Closed">@Text["Cancel"]</button>
+    </footer>
+</section>

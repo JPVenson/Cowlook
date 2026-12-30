@@ -39,4 +39,8 @@ public sealed record DraftDto(
     string? Proposal = null,
     bool RequestsReceipt = false,
     bool Signs = false,
-    bool Encrypts = false);
+    bool Encrypts = false)
+{
+    /// <summary>Where answers go, if the person has chosen that for this message.</summary>
+    public IReadOnlyList<RemoteAddress> ReplyTo { get; init; } = [];
+}

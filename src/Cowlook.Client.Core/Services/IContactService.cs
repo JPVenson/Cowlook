@@ -103,4 +103,12 @@ public interface IContactService
     Task<bool> MoveAsync(ContactSummary contact, AddressBookSummary target);
 
     Task<bool> DeleteAsync(ContactSummary contact);
+
+    /// <summary>For a dialog in which somebody picks people. The page of the address books does not notice it.</summary>
+    /// <param name="bookId">Null for all books.</param>
+    /// <returns>The first of them, or null without an answer.</returns>
+    Task<ContactWindow?> BrowseAsync(Guid? bookId, string search);
+
+    /// <summary>The addresses of people and of everybody in distribution lists, each once.</summary>
+    Task<IReadOnlyList<MailAddress>> ResolveAsync(IReadOnlyList<ContactSummary> contacts);
 }

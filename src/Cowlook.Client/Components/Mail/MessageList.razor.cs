@@ -22,6 +22,7 @@ public sealed partial class MessageList : IAsyncDisposable
 
     [Inject] private IFilingService Filing { get; set; } = default!;
     [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private IComposeService Compose { get; set; } = default!;
     [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private IFilterService Rules { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
@@ -34,6 +35,7 @@ public sealed partial class MessageList : IAsyncDisposable
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
     [Parameter] public EventCallback<MessageRow> Opened { get; set; }
     [Parameter] public EventCallback<Guid> DragStarted { get; set; }
+    [Parameter] public EventCallback DragEnded { get; set; }
 
     /// <summary>Somebody wants one message of a conversation.</summary>
     [Parameter] public EventCallback<(MessageRow Row, MessageSummary Message)> MessageOpened { get; set; }
@@ -303,6 +305,7 @@ public sealed partial class MessageList : IAsyncDisposable
                 new("mail.forward", Text["Forward"], () => Write.InvokeAsync(new("forward", message.Id)), "forward")
             ],
             new("mail.forwardAttached", Text["ForwardAttached"], () => ForwardAttachedAsync(row), IsDisabled: isMany && (Selection.IsWholeList || Selection.Count > MostAttached)),
+            .. Compose.Active is null || Selection.IsWholeList ? Array.Empty<MenuItem>() : [new("mail.attachToDraft", Text["AttachToDraft"], () => AttachToDraftAsync(row), "attachment")],
             new("mail.markRead", Text[isUnread ? "MarkRead" : "MarkUnread"], () => ActAsync(row, new("setRead", isUnread)), "mail", StartsGroup: true),
             new("mail.flag", Text[isFlagged ? "Unflag" : "Flag"], () => ActAsync(row, new("setFlagged", !isFlagged)), "flag"),
             new("mail.pin", Text[isPinned ? "Unpin" : "Pin"], () => ActAsync(row, new("setPinned", !isPinned)), "pin"),
@@ -332,11 +335,19 @@ public sealed partial class MessageList : IAsyncDisposable
     }
 
     /// <summary>Of a conversation the message that stands in the list.</summary>
-    private Task ForwardAttachedAsync(MessageRow row)
+    private Task ForwardAttachedAsync(MessageRow row) => Write.InvokeAsync(new("new", AttachedMessageIds: MessagesOf(row)));
+
+    private async Task AttachToDraftAsync(MessageRow row)
     {
-        IEnumerable<MessageRow> rows = Selection.Contains(row.RowId) ? Selection.RowIds.Select(Mail.FindRow).OfType<MessageRow>() : [row];
-        return Write.InvokeAsync(new("new", AttachedMessageIds: [.. rows.Select(chosen => chosen.Message.Id)]));
+        if (Compose.Active is { } session)
+        {
+            await Compose.AttachMessagesAsync(session, MessagesOf(row));
+        }
     }
+
+    /// <summary>Of everything that is chosen, if the row is among it.</summary>
+    internal IReadOnlyList<Guid> MessagesOf(MessageRow row) =>
+        [.. (Selection.Contains(row.RowId) ? Selection.RowIds.Select(Mail.FindRow).OfType<MessageRow>() : [row]).Select(chosen => chosen.Message.Id).Take(MostAttached)];
 
     private Task ChooseCategory(MessageRow row, MouseEventArgs args)
     {

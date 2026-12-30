@@ -18,10 +18,16 @@
         <aside class="cl-wide" id="cl-folders" role="region" aria-label="@Text["Folders"]"><FolderPane Select="SelectFolderAsync" AllInboxesSelected="SelectAllInboxesAsync" ImportWanted="Import" SearchSelected="SelectSearchAsync" Dropped="DropAsync" OutboxOpened="OpenOutbox" /></aside>
         <div class="cl-splitter cl-wide" data-cl-size="folderWidth" role="separator" aria-orientation="vertical" aria-label="@Text["FolderPaneSize"]" tabindex="0"></div>
     }
-    <MessageList OpenRowLeft="CloseMessageAsync" Opened="OpenAsync" MessageOpened="OpenMessageAsync" ActOnMessage="wanted => ActOnMessageAsync(wanted.Message, wanted.Action)" DragStarted="id => dragged = id" Act="ActAsync" ActOn="ActOnAsync" Run="wanted => RunAsync(wanted.RowId, wanted.Step)" Write="WriteAsync" CreateRule="CreateRule" DraftOpened="ContinueAsync" SaveSearch="@(() => panel = "Search")" @ref="list" />
+    <MessageList OpenRowLeft="CloseMessageAsync" Opened="OpenAsync" MessageOpened="OpenMessageAsync" ActOnMessage="wanted => ActOnMessageAsync(wanted.Message, wanted.Action)" DragStarted="id => dragged = id" DragEnded="EndDrag" Act="ActAsync" ActOn="ActOnAsync" Run="wanted => RunAsync(wanted.RowId, wanted.Step)" Write="WriteAsync" CreateRule="CreateRule" DraftOpened="ContinueAsync" SaveSearch="@(() => panel = "Search")" @ref="list" />
     <div class="cl-splitter cl-list-splitter" data-cl-size="list" role="separator" aria-label="@Text["ListSize"]" tabindex="0"></div>
     <div class="cl-pane">
         <ReadingPane Back="Back" MessageClosed="CloseMessageAsync" Write="WriteAsync" Closed="EndWriting" CreateRule="CreateRule" @ref="pane" />
+        @if (dragged is not null && Writer.Active is not null)
+        {
+            <div class="cl-attach-drop @(isOverDraft ? "cl-drop" : "")" @ondragenter="() => isOverDraft = true" @ondragleave="() => isOverDraft = false" @ondragover:preventDefault @ondrop="AttachDroppedAsync" @ondrop:preventDefault>
+                <p><Icon Name="attachment" />@Text["AttachDropped"]</p>
+            </div>
+        }
     </div>
 </div>
 <ComposeTabs Activated="ContinueAsync" />

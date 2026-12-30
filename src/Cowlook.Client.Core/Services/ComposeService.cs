@@ -237,6 +237,22 @@ public sealed class ComposeService : IComposeService
         Changed?.Invoke();
     }
 
+    public async Task<bool> AttachMessagesAsync(ComposeSession session, IReadOnlyList<Guid> messageIds)
+    {
+        try
+        {
+            var added = await _repository.AttachMessagesAsync(session.Id, messageIds, _session.Lifetime);
+            session.Attachments = [.. session.Attachments, .. added];
+            Touch(session);
+            return true;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return false;
+        }
+    }
+
     public async Task RemoveAttachmentAsync(ComposeSession session, DraftAttachment attachment)
     {
         session.Attachments = [.. session.Attachments.Where(other => other.Id != attachment.Id)];
