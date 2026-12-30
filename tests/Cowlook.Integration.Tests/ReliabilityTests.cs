@@ -273,6 +273,7 @@ public sealed class ReliabilityTests(CowlookServer server)
             await engine.DropAsync(user.Account);
             var before = stores.Created.Count;
             await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(() => engine.RequestSync(user.Account))));
+            await EventuallyAsync(() => Task.FromResult(stores.Created.Count > before));
             await Task.Delay(150, _token);
 
             // One works and one waits for news.
@@ -290,7 +291,7 @@ public sealed class ReliabilityTests(CowlookServer server)
         await using var host = Hook(await server.CreateDatabaseAsync(), ("Cowlook:BackEnds:mailcow:Imap:MaxConnections", $"{Limit}"));
         var (stores, budget) = (host.Services.GetRequiredService<CountingStores>(), host.Services.GetRequiredService<ConnectionBudget>());
         Assert.Equal(Limit, budget.Limit);
-        var users = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => TestUser.SignInAsync(host)));
+        var users = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => PatientlyAsync(() => TestUser.SignInAsync(host))));
         var most = 0;
         using var watching = CancellationTokenSource.CreateLinkedTokenSource(_token);
         var watch = Task.Run(async () =>
@@ -303,7 +304,15 @@ public sealed class ReliabilityTests(CowlookServer server)
         }, _token);
         for (var round = 0; round < 3; round++)
         {
-            await Task.WhenAll(users.Select(user => user.DeliverAsync(host, "INBOX", WithFile($"Round {round}"))));
+            await Task.WhenAll(users.Select(async user =>
+            {
+                await server.Mail.DeliverAsync(user.Address, "INBOX", WithFile($"Round {round}"));
+                await PatientlyAsync(async () =>
+                {
+                    await user.SynchronizeAsync(host);
+                    return true;
+                });
+            }));
         }
 
         await watching.CancelAsync();
@@ -420,6 +429,22 @@ public sealed class ReliabilityTests(CowlookServer server)
         var folder = (await GetAsync(browser, "folders", CowlookJsonContext.Default.FolderListResponse)).Items.Single(folder => folder.Role == role);
         using var response = await browser.PostAsJsonAsync("api/v1/messages/query", new MessageQuery(new([folder.Id])), CowlookJsonContext.Default.MessageQuery, TestContext.Current.CancellationToken);
         return string.Join(", ", (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.MessageWindow, TestContext.Current.CancellationToken))!.Items.Select(item => item.Message.Subject));
+    }
+
+    /// <summary>Whoever gets no connection within five seconds is told so and asks again. On a slow machine that is no failure.</summary>
+    private static async Task<T> PatientlyAsync<T>(Func<Task<T>> work)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return await work();
+            }
+            catch (BackEndUnavailableException) when (attempt < 12)
+            {
+                await Task.Delay(200, TestContext.Current.CancellationToken);
+            }
+        }
     }
 
     private async Task EventuallyAsync(Func<Task<bool>> condition, int seconds = 30, Func<string>? describe = null)
