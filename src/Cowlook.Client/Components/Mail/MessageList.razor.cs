@@ -31,6 +31,7 @@ public sealed partial class MessageList : IAsyncDisposable
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private ISettingsService Settings { get; set; } = default!;
+    [Inject] private TimeProvider Clock { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
     [Parameter] public EventCallback<MessageRow> Opened { get; set; }
@@ -257,9 +258,16 @@ public sealed partial class MessageList : IAsyncDisposable
         return new(entries, total);
     }
 
-    /// <summary>Pinned messages stand above younger ones.</summary>
-    private static (DateTimeOffset Time, IReadOnlySet<Guid> Messages)? YoungestOf(IEnumerable<MessageRow> rows) =>
-        rows.GroupBy(row => row.Message.ReceivedAt).MaxBy(group => group.Key) is { } youngest ? (youngest.Key, youngest.Select(row => row.Message.Id).ToHashSet()) : null;
+    /// <summary>
+    /// The time of the youngest message, and everything that is here from then on. Pinned messages stand above younger ones, and one with a
+    /// date in the future, as some come with from another server, must not make all that arrives look old.
+    /// </summary>
+    private (DateTimeOffset Time, IReadOnlySet<Guid> Messages)? YoungestOf(IEnumerable<MessageRow> rows)
+    {
+        var (all, now) = (rows.Select(row => row.Message).ToList(), Clock.GetUtcNow());
+        return all.Where(message => message.ReceivedAt <= now).Select(message => (DateTimeOffset?)message.ReceivedAt).Max() is { } youngest
+            ? (youngest, all.Where(message => message.ReceivedAt >= youngest).Select(message => message.Id).ToHashSet()) : null;
+    }
 
     private async Task ShowNewAsync()
     {
