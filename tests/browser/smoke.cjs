@@ -3107,6 +3107,68 @@ async function checkHtml(page, engine, screenshot) {
     await page.unroute(relay);
 }
 
+// A picture in the text: not wider than a recipient's window, smaller by menu and by its corner, with words for those who do not see it.
+async function checkPictures(page, screenshot) {
+    const text = page.frameLocator(".cl-editor-frame").locator("body"), picture = text.locator("img"), menu = command(page, "compose.changePicture");
+    const width = async expected => eventually(async () => assert.equal(await picture.getAttribute("width"), expected));
+    const choose = async name => {
+        await menu.click();
+        await command(page, `compose.picture.${name}`).click();
+    };
+    const drawn = await page.evaluate(() => {
+        const canvas = Object.assign(document.createElement("canvas"), {width: 1000, height: 500}), pen = canvas.getContext("2d");
+        pen.fillStyle = "#1f5fbf";
+        pen.fillRect(0, 0, 1000, 500);
+        return canvas.toDataURL("image/png").split(",")[1];
+    });
+    await command(page, "mail.new").click();
+    await text.click();
+    await page.keyboard.type("Look: ");
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), command(page, "compose.insertPicture").click()]);
+    await chooser.setFiles({name: "sea.png", mimeType: "image/png", buffer: Buffer.from(drawn, "base64")});
+    await width("640");
+    assert.equal(await menu.count(), 0);
+    await picture.click();
+    await menu.waitFor();
+    await page.locator(".cl-picture-layer").waitFor({state: "attached"});
+    await screenshot("compose-picture");
+    await choose("medium");
+    await width("320");
+    await page.keyboard.press("ControlOrMeta+z");
+    await width("640");
+
+    // Beside the picture, Shift and an arrow choose it as well.
+    await text.click({position: {x: 5, y: 400}});
+    await page.keyboard.press("ControlOrMeta+End");
+    await eventually(async () => assert.equal(await menu.count(), 0));
+    await page.keyboard.press("Shift+ArrowLeft");
+    await choose("small");
+    await width("160");
+    await choose("text");
+    await page.locator('[role="dialog"] input').fill("The sea in the morning");
+    await command(page, "dialog.confirm").click();
+    await eventually(async () => assert.equal(await picture.getAttribute("alt"), "The sea in the morning"));
+
+    // The corner follows the pointer, and the height follows the width.
+    const box = await page.locator(".cl-picture-layer span").boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 90, box.y + 20, {steps: 5});
+    await page.mouse.up();
+    await width("250");
+    const {width: wide, height: high} = await picture.boundingBox();
+    assert.ok(Math.abs(wide / high - 2) < .05, `The picture is ${wide} by ${high}.`);
+    const draft = await page.locator("[data-cl-draft]").getAttribute("data-cl-draft");
+    await eventually(async () => assert.match((await call(page, "GET", `drafts/${draft}`)).html, /<img (?=[^>]*width="250")(?=[^>]*alt="The sea in the morning")/));
+    await choose("remove");
+    await eventually(async () => assert.equal(await picture.count(), 0));
+    await page.locator(".cl-picture-layer").waitFor({state: "detached"});
+    assert.match(await text.innerText(), /Look:/);
+    await command(page, "compose.discard").click();
+    if (await command(page, "dialog.confirm").isVisible()) await command(page, "dialog.confirm").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+}
+
 // Dark, German, compact, and on a phone. No page is wider than the screen.
 // Keys for signed and encrypted mail: made, locked, unlocked, saved and deleted. A message to oneself leaves encrypted and signed and comes back.
 // For a message somebody has changed the answer of the server gets the protection of one.
@@ -3353,7 +3415,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), "spam filter": () => checkProtection(page, screenshot), "old mailbox": () => checkMailFetch(page, screenshot), "temporary addresses": () => checkTemporaryAddresses(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            help: () => checkHelp(page, screenshot), "usual ways": () => checkUsualWays(page, screenshot), "gmail keys": () => checkGmailKeys(page, screenshot), "file names": () => checkFileNames(page, screenshot), "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), html: () => checkHtml(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            help: () => checkHelp(page, screenshot), "usual ways": () => checkUsualWays(page, screenshot), "gmail keys": () => checkGmailKeys(page, screenshot), "file names": () => checkFileNames(page, screenshot), "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), html: () => checkHtml(page, engine, screenshot), pictures: () => checkPictures(page, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             "favourite people": () => checkFavouritePeople(page, engine, screenshot), people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

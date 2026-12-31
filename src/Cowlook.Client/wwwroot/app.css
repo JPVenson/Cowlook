@@ -646,6 +646,10 @@ body { margin: 0; }
 .cl-editor-tools .cl-menu-list { inset-inline: auto 0; min-inline-size: 150px; }
 .cl-separator { inline-size: 1px; block-size: 18px; margin-inline: 5px; background: var(--cl-stroke); }
 .cl-editor-frame { flex: 1; min-block-size: 0; inline-size: 100%; border: 0; background: var(--cl-surface); }
+.cl-picture-layer { position: absolute; z-index: 2; overflow: hidden; pointer-events: none; }
+.cl-picture-layer > div { position: absolute; outline: 2px solid var(--cl-accent); }
+.cl-picture-layer span { position: absolute; inset-block-end: -7px; inset-inline-end: -7px; inline-size: 14px; block-size: 14px; border: 2px solid var(--cl-surface); border-radius: 50%; background: var(--cl-accent); cursor: nwse-resize; pointer-events: auto; touch-action: none; }
+[dir="rtl"] .cl-picture-layer span { cursor: nesw-resize; }
 .cl-workspace textarea.cl-editor-source { flex: 1; min-block-size: 0; inline-size: 100%; margin: 0; padding: 14px 16px; border: 0; border-radius: 0; resize: none; background: var(--cl-surface); color: var(--cl-text); font: 13px/1.55 ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; tab-size: 2; overflow-wrap: anywhere; }
 .cl-workspace textarea.cl-editor-source:focus-visible { outline-offset: -2px; }
 :is(.cl-editor-source, .cl-editor-frame)[hidden] { display: none; }

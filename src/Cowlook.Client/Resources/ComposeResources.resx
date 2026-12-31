@@ -25,6 +25,15 @@
   <data name="OnlyPictures" xml:space="preserve"><value>“{0}” is no picture. PNG, JPEG, GIF and WebP can be added here.</value></data>
   <data name="PictureFailed" xml:space="preserve"><value>“{0}” could not be uploaded.</value></data>
   <data name="TemplateTooLarge" xml:space="preserve"><value>The template was not saved, because one of its pictures has more than {0}.</value></data>
+  <data name="ChangePicture" xml:space="preserve"><value>Change picture</value></data>
+  <data name="PictureSmall" xml:space="preserve"><value>Small ({0} pixels)</value></data>
+  <data name="PictureMedium" xml:space="preserve"><value>Medium ({0} pixels)</value></data>
+  <data name="PictureLarge" xml:space="preserve"><value>Large ({0} pixels)</value></data>
+  <data name="PictureOriginal" xml:space="preserve"><value>Its own size ({0} pixels)</value></data>
+  <data name="PictureOriginalUnknown" xml:space="preserve"><value>Its own size</value></data>
+  <data name="PictureText" xml:space="preserve"><value>Describe the picture</value></data>
+  <data name="PictureTextHint" xml:space="preserve"><value>For people who do not see it, and for programs that do not show it.</value></data>
+  <data name="PictureRemove" xml:space="preserve"><value>Remove the picture</value></data>
   <data name="InsertPicture" xml:space="preserve"><value>Picture in the text</value></data>
   <data name="Signature" xml:space="preserve"><value>Signature</value></data>
   <data name="NoSignature" xml:space="preserve"><value>No signature</value></data>

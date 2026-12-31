@@ -25,6 +25,15 @@
   <data name="OnlyPictures" xml:space="preserve"><value>„{0}“ ist kein Bild. Hier lassen sich PNG, JPEG, GIF und WebP einfügen.</value></data>
   <data name="PictureFailed" xml:space="preserve"><value>„{0}“ konnte nicht hochgeladen werden.</value></data>
   <data name="TemplateTooLarge" xml:space="preserve"><value>Die Vorlage wurde nicht gespeichert, weil eines ihrer Bilder größer ist als {0}.</value></data>
+  <data name="ChangePicture" xml:space="preserve"><value>Bild ändern</value></data>
+  <data name="PictureSmall" xml:space="preserve"><value>Klein ({0} Pixel)</value></data>
+  <data name="PictureMedium" xml:space="preserve"><value>Mittel ({0} Pixel)</value></data>
+  <data name="PictureLarge" xml:space="preserve"><value>Groß ({0} Pixel)</value></data>
+  <data name="PictureOriginal" xml:space="preserve"><value>Eigene Größe ({0} Pixel)</value></data>
+  <data name="PictureOriginalUnknown" xml:space="preserve"><value>Eigene Größe</value></data>
+  <data name="PictureText" xml:space="preserve"><value>Bild beschreiben</value></data>
+  <data name="PictureTextHint" xml:space="preserve"><value>Für Menschen, die es nicht sehen, und für Programme, die es nicht zeigen.</value></data>
+  <data name="PictureRemove" xml:space="preserve"><value>Bild entfernen</value></data>
   <data name="InsertPicture" xml:space="preserve"><value>Bild im Text</value></data>
   <data name="Signature" xml:space="preserve"><value>Signatur</value></data>
   <data name="NoSignature" xml:space="preserve"><value>Keine Signatur</value></data>

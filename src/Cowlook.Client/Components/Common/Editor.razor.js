@@ -31,6 +31,9 @@ const Blocks = new Set(["ADDRESS", "ARTICLE", "ASIDE", "BLOCKQUOTE", "CAPTION", 
 /** Nothing. Stands for a picture from the Internet, for which this page must not ask itself. */
 const Blank = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
+/** Wider pictures are narrowed when they are inserted, because the window of a recipient would be too small for them. */
+const WidestPicture = 640;
+
 /** Stands for a signature somebody has changed or deleted. No signature looks like it. */
 const Changed = "\0";
 
@@ -52,10 +55,16 @@ export function open(frame, html, isPlain, callback) {
         page.body.addEventListener("keydown", event => handleKey(editor, event));
         page.body.addEventListener("paste", event => paste(editor, event));
         page.addEventListener("selectionchange", () => showState(editor));
+        frame.contentWindow.addEventListener("scroll", () => framePicture(editor), { passive: true });
+        addEventListener("resize", () => framePicture(editor), { signal: editor.stop.signal });
         page.addEventListener("dragover", event => allowDrop(editor, event));
         page.addEventListener("dragleave", () => showDrop(editor, false));
         page.addEventListener("drop", event => drop(editor, event, true));
         page.body.addEventListener("click", event => {
+            if (event.target.tagName === "IMG") {
+                choosePicture(editor, event.target);
+            }
+
             const link = event.target.closest?.("a[href]");
             if (link && (event.ctrlKey || event.metaKey)) {
                 window.open(link.href, "_blank", "noopener,noreferrer");
@@ -91,6 +100,7 @@ export function close(frame) {
     if (editor) {
         passOn(editor);
         editor.source?.stop.abort();
+        editor.layer?.remove();
         editor.stop.abort();
         editor.observer?.disconnect();
         editors.delete(frame);
@@ -187,6 +197,7 @@ export function openSource(frame, area, raw) {
         }
     }, { signal });
     [frame.hidden, area.hidden] = [true, false];
+    framePicture(editor);
     area.setSelectionRange(0, 0);
     area.scrollTop = 0;
     if (raw === null) {
@@ -248,7 +259,7 @@ export function execute(frame, command, value) {
     const page = frame.contentDocument;
     const editor = editors.get(frame);
     enter(frame);
-    if (editor.range && (command === "link" || !frame.contentWindow.getSelection().rangeCount)) {
+    if (editor.range && (command === "link" || command === "changePicture" || !frame.contentWindow.getSelection().rangeCount)) {
         select(frame, editor.range);
         editor.range = null;
     }
@@ -261,6 +272,8 @@ export function execute(frame, command, value) {
         insertTable(page, ...value.split("x").map(Number));
     } else if (command === "changeTable") {
         changeTable(page, value);
+    } else if (command === "changePicture") {
+        changePicture(editor, value);
     } else if (command === "formatBlock" && page.getSelection().anchorNode && closest(page.getSelection().anchorNode, "blockquote")) {
         page.execCommand("outdent");
     } else {
@@ -340,10 +353,26 @@ export function beginLink(frame) {
     return existing ? existing.getAttribute("href") : /^(https?:\/\/|www\.)\S+$/i.test(text) ? text : "https://";
 }
 
-export function insertPicture(frame, address, name) {
-    const image = frame.contentDocument.createElement("img");
+/** What the chosen picture shows, in words. The place is kept until the new words come. */
+export function beginPictureText(frame) {
+    const editor = editors.get(frame), image = findPicture(frame.contentDocument);
+    if (!image) {
+        return null;
+    }
+
+    editor.range = frame.contentWindow.getSelection().getRangeAt(0).cloneRange();
+    return image.alt;
+}
+
+export async function insertPicture(frame, address, name) {
+    const image = new Image();
     image.src = address;
     image.alt = name;
+    await image.decode().catch(() => { });
+    if (image.naturalWidth > WidestPicture) {
+        image.setAttribute("width", WidestPicture);
+    }
+
     if (editors.get(frame).source) {
         insertSource(editors.get(frame), image.outerHTML);
         return;
@@ -530,6 +559,7 @@ function put(editor, html, isPlain) {
     editor.signature = findSignature(body);
     editor.wasFocused = false;
     editor.paint?.();
+    framePicture(editor);
 }
 
 /** The text as it is now, for .NET. */
@@ -673,6 +703,7 @@ function format(html) {
 function noteChange(editor) {
     clearTimeout(editor.timer);
     editor.isTouched = true;
+    framePicture(editor);
     editor.timer = setTimeout(() => passOn(editor), 400);
 }
 
@@ -720,10 +751,128 @@ function showState(editor) {
         state.push("table");
     }
 
+    const picture = findPicture(page);
+    if (picture) {
+        state.push(`picture:${picture.src === Blank ? 0 : picture.naturalWidth}`);
+    }
+
+    framePicture(editor, picture);
+
     if (state.join() !== editor.state) {
         editor.state = state.join();
         tell(editor, "ShowState", state);
     }
+}
+
+/** The only thing that is selected. A picture that is selected with the keys counts as well. */
+function findPicture(page) {
+    const selection = page.getSelection();
+    // Firefox counts the words of a picture among those of a selection, but not among those of a range.
+    if (selection.isCollapsed || selection.getRangeAt(0).toString().trim()) {
+        return null;
+    }
+
+    const chosen = [...page.body.querySelectorAll("img")].filter(image => selection.containsNode(image));
+    return chosen.length === 1 ? chosen[0] : null;
+}
+
+function choosePicture(editor, image) {
+    const range = image.ownerDocument.createRange();
+    range.selectNode(image);
+    select(editor.frame, range);
+    showState(editor);
+}
+
+/** In the place of the old one as one step, so that it can be undone like everything else. */
+function changePicture(editor, change) {
+    const page = editor.frame.contentDocument, old = findPicture(page);
+    if (!old) {
+        return;
+    }
+
+    choosePicture(editor, old);
+    if (change === "remove") {
+        page.execCommand("delete");
+        old.isConnected && old.remove();
+        return;
+    }
+
+    const image = old.cloneNode(false), [name, value] = [change.slice(0, change.indexOf(":")), change.slice(change.indexOf(":") + 1)];
+    if (name === "width") {
+        // The height follows, in every program.
+        ["width", "height"].forEach(side => {
+            image.removeAttribute(side);
+            image.style.removeProperty(side);
+        });
+        image.getAttribute("style") || image.removeAttribute("style");
+        value && image.setAttribute("width", value);
+    } else {
+        image.alt = value;
+    }
+
+    image.setAttribute("data-new", "");
+    page.execCommand("insertHTML", false, image.outerHTML);
+    old.isConnected && old.replaceWith(image);
+    const now = page.querySelector("img[data-new]");
+    if (now) {
+        now.removeAttribute("data-new");
+        now.addEventListener("load", () => framePicture(editor), { once: true });
+        choosePicture(editor, now);
+    }
+}
+
+/** A line around the chosen picture with a corner to drag. Everything it does is in the menu as well, so nobody needs it. */
+function framePicture(editor, image = editor.source ? null : findPicture(editor.frame.contentDocument)) {
+    if (!image) {
+        editor.layer?.remove();
+        editor.layer = null;
+        return;
+    }
+
+    if (!editor.layer) {
+        editor.layer = document.createElement("div");
+        editor.layer.className = "cl-picture-layer";
+        editor.layer.setAttribute("aria-hidden", "true");
+        editor.layer.innerHTML = "<div><span></span></div>";
+        editor.layer.querySelector("span").addEventListener("pointerdown", event => dragPicture(editor, event));
+        editor.frame.after(editor.layer);
+    }
+
+    const { frame, layer } = editor, box = image.getBoundingClientRect();
+    Object.assign(layer.style, { left: `${frame.offsetLeft}px`, top: `${frame.offsetTop}px`, width: `${frame.clientWidth}px`, height: `${frame.clientHeight}px` });
+    Object.assign(layer.firstElementChild.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+}
+
+function dragPicture(editor, event) {
+    const image = findPicture(editor.frame.contentDocument), handle = event.currentTarget;
+    if (!image) {
+        return;
+    }
+
+    event.preventDefault();
+    handle.setPointerCapture(event.pointerId);
+    const start = image.getBoundingClientRect(), before = image.getAttribute("style"), widest = image.ownerDocument.body.clientWidth - 32;
+    const direction = getComputedStyle(image.parentElement).direction === "rtl" ? -1 : 1;
+    let width = Math.round(start.width);
+    const move = moved => {
+        width = Math.round(Math.min(Math.max(start.width + (moved.clientX - event.clientX) * direction, 16), widest));
+        Object.assign(image.style, { width: `${width}px`, height: "auto" });
+        framePicture(editor, image);
+    };
+    const end = ended => {
+        handle.removeEventListener("pointermove", move);
+        before === null ? image.removeAttribute("style") : image.setAttribute("style", before);
+        if (ended.type === "pointerup" && width !== Math.round(start.width)) {
+            changePicture(editor, `width:${width}`);
+            noteChange(editor);
+        }
+
+        framePicture(editor);
+        enter(editor.frame);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end, { once: true });
+    handle.addEventListener("pointercancel", end, { once: true });
 }
 
 const CellStyle = "border: 1px solid #a5afbd; padding: 4px 8px; min-width: 50px; vertical-align: top";

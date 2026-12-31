@@ -378,6 +378,7 @@ Pasted markup is only ever inserted through the engine; no compose component han
 
 - Sources: "Picture in the text", paste, dropping an image on the body (should). Allowed types: PNG, JPEG, GIF and WebP, confirmed by the server from the file's bytes; others, SVG included, can only be attached.
 - The file is uploaded like an attachment (9.3) and flagged inline. The editor shows it from a cowlook URL; at send the server turns it into an inline part (07 section 8.11) and leaves out images the body no longer references. An image deleted from the text stays in the draft until then, so that Undo can bring it back.
+- **Today** a picture that is clicked, or chosen with Shift and an arrow, has a line around it and a corner to drag. "Change picture" appears in the toolbar with 160, 320 and 640 pixels, its own size, "Describe the picture" for its alternative text, and "Remove the picture". Each change is one step back. Only the width is set, because the height then follows in every program. A picture wider than 640 pixels gets that width when it is inserted (08, row 213).
 - Resizing changes the displayed size only (image handles: G11). A picture wider than the writing area is inserted at its width. "Alternative text…" in the context menu is should.
 
 ### 8.5 Plain-text mode

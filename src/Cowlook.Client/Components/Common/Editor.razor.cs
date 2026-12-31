@@ -47,6 +47,9 @@ public sealed partial class Editor : IAsyncDisposable
         ("deleteRow", "TableDeleteRow", true), ("deleteColumn", "TableDeleteColumn", false), ("deleteTable", "TableDelete", false)
     ];
 
+    /// <summary>In pixels. The largest fits into the window of most mail programs, and wider pictures get it when they are inserted.</summary>
+    private static readonly (string Name, string Label, int Width)[] PictureSizes = [("small", "PictureSmall", 160), ("medium", "PictureMedium", 320), ("large", "PictureLarge", 640)];
+
     private static readonly int[] PointSizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36];
 
     private readonly HashSet<string> active = [];
@@ -58,6 +61,10 @@ public sealed partial class Editor : IAsyncDisposable
     private ElementReference frame, area, tools;
     private int? shownVersion;
     private string? link;
+
+    /// <summary>How wide the chosen picture is by itself, 0 if that is not known, or null without one.</summary>
+    private int? picture;
+    private string? pictureText;
 
     /// <summary>The text is shown as HTML in a field of its own, and nothing of it has been checked yet.</summary>
     private bool isHtml, isChecking;
@@ -116,6 +123,14 @@ public sealed partial class Editor : IAsyncDisposable
     private IReadOnlyList<MenuItem> Tables => IsInTable
         ? [.. TableChanges.Select(change => new MenuItem($"compose.table.{change.Name}", Text[change.Label], () => ExecuteAsync("changeTable", change.Name), change.Name.StartsWith("delete", StringComparison.Ordinal) ? "trash" : "plus", StartsGroup: change.StartsGroup))]
         : [.. TableSizes.Select(size => new MenuItem("compose.insertTable.size", Text.Format("TableSize", size.Columns, size.Rows), () => ExecuteAsync("table", $"{size.Columns}x{size.Rows}")))];
+
+    private IReadOnlyList<MenuItem> PictureChanges =>
+    [
+        .. PictureSizes.Where(size => picture == 0 || size.Width < picture).Select(size => new MenuItem($"compose.picture.{size.Name}", Text.Format(size.Label, size.Width), () => ExecuteAsync("changePicture", $"width:{size.Width}"))),
+        new("compose.picture.original", picture is > 0 ? Text.Format("PictureOriginal", picture) : Text["PictureOriginalUnknown"], () => ExecuteAsync("changePicture", "width:")),
+        new("compose.picture.text", Text["PictureText"], AskForPictureTextAsync, "note", StartsGroup: true),
+        new("compose.picture.remove", Text["PictureRemove"], () => ExecuteAsync("changePicture", "remove"), "trash")
+    ];
 
     private string? Note => check?.Problem is { } problem ? problem == ProblemCodes.TextRefused ? Text.Problem(problem) : Text["HtmlNotChecked"]
         : check?.Removed is { Count: > 0 } removed ? Text.Format(isHtml ? "HtmlWillLose" : "HtmlHasLost", string.Join(", ", removed))
@@ -252,6 +267,8 @@ public sealed partial class Editor : IAsyncDisposable
     {
         active.Clear();
         active.UnionWith(commands);
+        picture = commands.FirstOrDefault(command => command.StartsWith("picture:", StringComparison.Ordinal)) is { } chosen
+            ? int.Parse(chosen["picture:".Length..], System.Globalization.CultureInfo.InvariantCulture) : null;
         StateHasChanged();
     }
 
@@ -412,6 +429,24 @@ public sealed partial class Editor : IAsyncDisposable
     private async Task CancelLinkAsync()
     {
         link = null;
+        await FocusAsync();
+    }
+
+    private async Task AskForPictureTextAsync()
+    {
+        pictureText = module is null ? null : await module.GetAsync<string?>("beginPictureText", null, frame);
+        StateHasChanged();
+    }
+
+    private async Task DescribePictureAsync(string text)
+    {
+        pictureText = null;
+        await ExecuteAsync("changePicture", $"alt:{text.Trim()}");
+    }
+
+    private async Task CancelPictureTextAsync()
+    {
+        pictureText = null;
         await FocusAsync();
     }
 

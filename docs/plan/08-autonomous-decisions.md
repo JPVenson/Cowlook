@@ -221,6 +221,7 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 210 | WP-208 | Are pictures from the Internet shown to whoever writes a text with them? | Yes, without a question and through the proxy, because they put them there themselves. Those of a quote are not | A frame in their place; the address stays the original one either way |
 | 211 | WP-209 | What happens to a text that cannot be cleaned, with more than 2 MB or nested more than 256 deep? | It is refused, and what was stored stays. Up to v0.0.2 it was stored empty | Its words without the formatting, as in an answer to such a message |
 | 212 | WP-211 | Where are the pictures of signatures, and how large may they be? | In the database, once for the person, up to 512 KB each; every message gets a copy. The 100 KiB of the plan are less than many logos have | As files beside those of the drafts; another limit |
+| 213 | WP-208 | How wide does a picture leave? | At most 640 pixels when it is inserted, by its attribute and not by its file, so nothing of it is lost and somebody can give it its own size back. A photo of a phone has 4,000 | Its own width; making the file smaller, which also saves space |
 
 ## Where the build contradicts the decision log
 
