@@ -11,6 +11,9 @@ using Cowlook.Server.Management;
 using Cowlook.Server.Services.Operations;
 using Cowlook.Server.Setup;
 
+// For every regular expression without a limit of its own. The first one that is used reads it.
+AppDomain.CurrentDomain.SetData("REGEX_DEFAULT_MATCH_TIMEOUT", TimeSpan.FromSeconds(2));
+
 if (OperatorCommand.TryParse(args, out var command) && command is not null)
 {
     return await new ManagementClient(StartupArguments.FindRootDirectory(), Console.Out, Console.Error).RunAsync(command);

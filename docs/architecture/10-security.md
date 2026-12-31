@@ -926,6 +926,8 @@ Privacy defaults: no telemetry; no request to a third party from the browser or,
 
 ### 14.2 Analysers and static rules
 
+**Today** `ForbiddenInterfacesTests` holds the list. A test names every file that may use one of these interfaces, so using it elsewhere fails the build until somebody has looked. Regular expressions have a limit of two seconds for all of them, set as the first thing the process does, unless one has its own.
+
 A banned-API list fails the build for: `MarkupString` and raw-HTML helpers outside `SandboxedFrame`; `HttpClient`, `HttpMessageHandler` and `Socket` construction outside the two client classes of section 7; file and stream results outside `SafeFileResult`; raw SQL with interpolated strings; `Process.Start`; `Regex` construction without the non-backtracking option or a timeout in projects that handle hostile input; reading the `Host` header to build URLs.
 
 ### 14.3 Review checklist
