@@ -71,7 +71,9 @@
 
 - Small commits in the imperative with the work-package id: `WP-203 Window the message list`.
 - Work on branches; the main branch always builds.
-- Nothing is deployed yet (owner, 2026-12-27). Until the owner says otherwise, change schema, API and configuration freely
-  and replace the first migration instead of adding corrections.
+- **From one release to the next everything is carried over** (owner, 2026-12-30). That is every tag `v1.2.3`, the first one being v0.0.2:
+  its migrations stay as they are, its configuration keys, stored formats and files of an installation are still understood or are
+  converted, and nobody has to do more than section 4 of `../guides/operator.md` says. Between two commits none of this counts. What came
+  after the last tag may be changed, merged or taken out again. `scripts/upgrade-test.sh` tries it with every build.
 - The repository exists since 2026-12-27, locally and without a remote. Commits are signed. No secret goes into it: the
   devcontainer takes `GATEWAY_API_KEY` from the environment of the host.
