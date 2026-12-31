@@ -32,7 +32,7 @@ You can run the set-up again at any time. It keeps every setting and secret, goe
 
 Normally cowlook uses the ports mailcow has opened, under mailcow's name. Two things can be different.
 
-**cowlook joins a Docker network and finds mailcow's containers by their names.** This helps if mailcow's ports are closed, or are not the usual ones. Give the set-up Docker's socket, and it lists the networks, finds the containers and their ports by itself, and shows them before it writes anything:
+**cowlook joins a Docker network and finds mailcow's containers by their names.** This helps if mailcow's ports are closed or are not the usual ones, and if the host has a firewall such as ufw: it often keeps containers away from the ports of their own host, and then the set-up says "no answer in time" for every service. Give the set-up Docker's socket, and it lists the networks, finds the containers and their ports by itself, and shows them before it writes anything:
 
 ```bash
 docker run --rm -it --user 0 -v /opt/cowlook:/opt/cowlook -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/jpvenson/cowlook:0.0 setup
@@ -42,8 +42,8 @@ Whoever has that socket is root on the host. The set-up only looks, and lets its
 
 **Do not take mailcow's own network if you can avoid it.** Its `dockerapi` does what anybody in that network tells it, without a password, and it steers Docker. Make a small network with only the three containers cowlook needs:
 
-1. `docker network create cowlook-mail`
-2. In mailcow's directory, put this into `docker-compose.override.yml`, which mailcow keeps for you when it updates:
+1. `docker network create --internal cowlook-mail`. **Do not leave out `--internal`:** Docker would send everything mailcow has for the Internet through the new network. With `SNAT_TO_SOURCE` in `mailcow.conf`, mail would then leave from another address than the one other servers know.
+2. In mailcow's directory, put this into `docker-compose.override.yml`, which mailcow keeps for you when it updates. If you have that file already, add the lines to it, and leave the networks that are there:
 
    ```yaml
    services:
@@ -63,7 +63,7 @@ Whoever has that socket is root on the host. The set-up only looks, and lets its
 
 **A service has a name or a port of its own.** Answer "no" when the set-up shows where it reaches mailcow and asks whether that is right. It then asks for each service: web server, calendars, IMAP, SMTP and filters, for example `imap.example.org:1993`. Every connection stays encrypted, and the certificate has to be for mailcow's name or for the name you enter.
 
-**Your reverse proxy runs in a container.** Answer `container` when it asks for the reverse proxy, and name the proxy's network. cowlook joins it, and the proxy finds it at `http://cowlook:8080`.
+**Your reverse proxy runs in a container.** With Docker's socket the set-up finds the container that has port 443, and proposes its network. Without it, answer `container` when it asks for the reverse proxy, and name the proxy's network. cowlook joins it, and the proxy finds it at `http://cowlook:8080`.
 
 The networks are in `.env` as `MAILCOW_NETWORK` and `PROXY_NETWORK`, and the set-up makes `compose.override.yaml` out of them. If you have such a file already, yours stays, and what belongs into it is in `compose.networks.yaml`.
 
@@ -154,6 +154,7 @@ Begin with `status`, then run the set-up again, and for one person `diagnose <ad
 | mailcow says "Please login as mailbox owner" | They are signed in at mailcow as administrator. Use a private window |
 | mailcow shows an error instead of the question whether to allow cowlook | The redirect address in the OAuth2 app differs from the one the set-up shows. Every character counts |
 | Nobody can sign in, others keep working | The API key was deleted or its address list does not fit. The set-up prints the address mailcow saw when you run it again |
+| The set-up says "no answer in time" for every service, and mailcow runs on the same host | A firewall keeps containers away from the ports of the host. Let cowlook reach mailcow over a Docker network, see section 1 |
 | The set-up says that a name is not known, for example `dovecot-mailcow` | Names of containers are known only in their Docker network. Is `MAILCOW_NETWORK` in `.env` the right one, and is the container in it? `docker network inspect <name>` shows that |
 | Somebody was signed out | Their password was changed, or the app password was deleted in mailcow |
 | New mail shows only after a reload | The proxy holds back the event stream: switch its buffering off |

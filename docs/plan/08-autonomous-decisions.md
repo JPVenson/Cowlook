@@ -227,6 +227,7 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 216 | WP-216 | Which certificate is right for a service with the name of a container? | The one for mailcow's name, or for the name in `ServerName`, which the set-up reads from the certificate. A check is never left out | Accepting any certificate inside of a Docker network |
 | 217 | WP-216 | Whom does cowlook believe the address of a browser in several networks? | The gateways of all of them, because Docker decides which one a request comes from, and the whole subnet of a proxy's network, because the address of a container changes | A fixed address for the proxy, which the operator would have to set up |
 | 218 | WP-216 | Two set-ups, one as a script and one in the image? | One. `setup.sh` calls that of the image and adds what only the host knows: its routes, notes, and the start. The names of the variables stay as in v0.0.2 | Every question twice, in two languages |
+| 219 | WP-216 | What does the set-up propose on a host with a firewall and a proxy in a container? | The way that needs neither: a network with mailcow's mail server, and the network of the container that has port 443. Pressing Enter all the way then gives an installation that works | Leaving the proposals as they were, with which nothing answers; rules for the firewall, which cowlook does not know |
 
 ## Where the build contradicts the decision log
 
