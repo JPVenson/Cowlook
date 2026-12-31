@@ -54,6 +54,15 @@ reset_development_services() {
     fi
 }
 
+# received_at <days ago> <time>: in seconds. In the morning some letters of today would come from the future. Dovecot hides that until they are
+# moved, and then they stand above everything that arrives. They have come a quarter of an hour ago instead, one after the other.
+received_at() {
+    local at latest
+    at=$(date -d "$(date -d "-$1 days" +%F) $2" +%s)
+    latest=$(( $(date +%s) - (86400 - $(date -ud "1970-01-01 $2" +%s)) / 60 ))
+    echo $(( at < latest ? at : latest ))
+}
+
 # Puts the letters of deploy/dev/letters into a mailbox. Those that are there already are left out.
 seed_mailbox() {
     local address=$1 file folder days time received id letter answer
@@ -72,7 +81,7 @@ seed_mailbox() {
         id=$(sed -n 's/^Message-ID: \([^\r]*\).*/\1/p' "$file")
         say "SELECT $folder" > /dev/null
         ! say "SEARCH HEADER Message-ID $id" | grep -q '^\* SEARCH [0-9]' || continue
-        received=$(date -d "$(date -d "-$days days" +%F) $time" +%s)
+        received=$(received_at "$days" "$time")
         letter=$(mktemp)
         sed -e "s/^X-Seed-Folder: .*/Date: $(LC_ALL=C date -d "@$received" '+%a, %d %b %Y %H:%M:%S %z')\r/" -e '/^X-Seed-Time: /d' "$file" > "$letter"
         printf 'x APPEND %s "%s" {%s}\r\n' "$folder" "$(LC_ALL=C date -d "@$received" '+%d-%b-%Y %H:%M:%S %z')" "$(stat -c %s "$letter")" >&3
