@@ -383,6 +383,12 @@ internal sealed partial class AccountActor : IAsyncDisposable
                 ?? throw new CredentialRefusedException("There is no app password for this account any more.");
             if (!await _refusals.MayTryAsync(Scope, credential, _stop.Token))
             {
+                if (credential.IsToken && !isRetry)
+                {
+                    // The other connection of this account has just found out that this token is over. Nobody has tried the next one yet.
+                    continue;
+                }
+
                 throw new CredentialRefusedException("The mail server has refused the app password, and nobody has confirmed it since.");
             }
 

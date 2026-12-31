@@ -3,11 +3,16 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Cowlook.Contracts;
+using Cowlook.Core.Credentials;
 using Cowlook.Core.Identifiers;
+using Cowlook.Core.Mail;
 using Cowlook.Persistence;
+using Cowlook.Server.Services;
+using Cowlook.Server.Services.Operations;
 using Cowlook.Server.Services.Sync;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Cowlook.Integration.Tests;
@@ -138,6 +143,28 @@ public sealed class OutlookTests(CowlookServer server)
         engine.RequestSync(scope);
         await EventuallyAsync(async () => (await ReadSubjectsAsync(browser, id, "inbox")).Count == 2);
         Assert.Equal("active", (await ListAsync(browser)).Single(account => account.Id == id).Connection.State);
+    }
+
+    /// <summary>A mailbox has two connections with the same token. The one that comes second must not give up, because the next token is good.</summary>
+    [Fact]
+    public async Task A_token_the_other_connection_has_found_to_be_over_is_replaced_at_once()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var (address, cookie) = await StartAsync(browser);
+        await ReturnAsync(browser, server.Identity.Agree(address, _other), cookie);
+        var scope = new AccountScope(user.Scope.PrincipalId, new((await ListAsync(browser)).Single(account => !account.IsPrimary).Id));
+        var refusals = server.Services.GetRequiredService<RefusedCredentials>();
+
+        // With one connection in all it has none that waits for news and could be the first to notice.
+        await using var actor = new AccountActor(scope, server.Services.GetRequiredService<IServiceScopeFactory>(), server.Services.GetRequiredService<IMailStoreFactory>(), refusals,
+            server.Services.GetRequiredService<StorageGuard>(), new(1, TimeProvider.System), TimeProvider.System, NullLogger<AccountActor>.Instance);
+        var known = await FindAsync();
+        refusals.Note(known);
+        Assert.True(await actor.RunAsync(JobPriority.Command, (store, _) => Task.FromResult(store.IsConnected), _token));
+        Assert.NotEqual(known.Password, (await FindAsync()).Password);
+
+        async Task<BackEndCredential> FindAsync() => (await server.Services.InScopeAsync(user.Scope, services => services.GetRequiredService<IBackEndCredentialProvider>().FindAsync(scope, _token)))!;
     }
 
     private async Task<(string Address, string Cookie)> StartAsync(HttpClient browser, Guid? account = null)
