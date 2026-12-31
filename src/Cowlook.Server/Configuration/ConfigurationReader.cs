@@ -15,6 +15,7 @@ namespace Cowlook.Server.Configuration;
 internal sealed partial class ConfigurationReader(IConfigurationRoot configuration, ICollection<ConfigurationFinding> findings)
 {
     public const string Root = "Cowlook";
+    private const string DockersWordForTheHost = "host-gateway";
 
     private readonly Dictionary<string, bool> _known = new(StringComparer.OrdinalIgnoreCase);
 
@@ -105,6 +106,7 @@ internal sealed partial class ConfigurationReader(IConfigurationRoot configurati
 
         return Value(key, fallback, fallback, text => Uri.CheckHostName(text) switch
         {
+            _ when text.Equals(DockersWordForTheHost, StringComparison.OrdinalIgnoreCase) => ((string?)null, "is a word only Docker knows, for MAILCOW_ADDRESS in .env. Here belongs the name of the server"),
             UriHostNameType.Dns => (text.ToLowerInvariant(), null),
             UriHostNameType.IPv4 or UriHostNameType.IPv6 when allowAddress => (text, null),
             _ => ((string?)null, allowAddress ? "must be a host name or an address" : "must be a host name")

@@ -66,6 +66,7 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData("""{"Storage":{"Database":{"PasswordFile":"db.password"}}}""", "CFG202", "Cowlook:Storage:Database:PasswordFile")]
     [InlineData("""{"BackEnds":{"mailcow":{"Hostname":"https://mail.example.org"}}}""", "CFG202", "Cowlook:BackEnds:mailcow:Hostname")]
     [InlineData("""{"BackEnds":{"mailcow":{"Hostname":"192.0.2.1"}}}""", "CFG202", "Cowlook:BackEnds:mailcow:Hostname")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Hostname":"host-gateway"}}}""", "CFG202", "Cowlook:BackEnds:mailcow:Hostname")]
     [InlineData("""{"BackEnds":{"mailcow":{"AllowedUsers":["anna@example.org","*@example.org"]}}}""", "CFG202", "Cowlook:BackEnds:mailcow:AllowedUsers:1")]
     [InlineData("""{"BackEnds":{"mailcow":{"Imap":{"Port":"imaps"}}}}""", "CFG202", "Cowlook:BackEnds:mailcow:Imap:Port")]
     [InlineData("""{"Diagnostics":{"ProtocolTrace":{"Accounts":["anna"]}}}""", "CFG202", "Cowlook:Diagnostics:ProtocolTrace:Accounts:0")]
