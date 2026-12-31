@@ -34,7 +34,10 @@ export function open(frame, html, isPlain, callback) {
             noteChange(editor);
             findMention(editor);
         });
-        page.body.addEventListener("blur", () => endMention(editor));
+        page.body.addEventListener("blur", () => {
+            endMention(editor);
+            passOn(editor);
+        });
         page.body.addEventListener("keydown", event => handleKey(editor, event));
         page.body.addEventListener("paste", event => paste(editor, event));
         page.addEventListener("selectionchange", () => showState(editor));
@@ -71,7 +74,7 @@ export function load(frame, html, isPlain) {
 export function close(frame) {
     const editor = editors.get(frame);
     if (editor) {
-        clearTimeout(editor.timer);
+        passOn(editor);
         editor.stop.abort();
         editor.observer?.disconnect();
         editors.delete(frame);
@@ -111,7 +114,7 @@ export function read(frame) {
         throw new Error("The page of the editor is not ready.");
     }
 
-    clearTimeout(editor.timer);
+    stopWaiting(editor);
     if (!editor.isTouched) {
         return null;
     }
@@ -378,7 +381,7 @@ function tell(editor, method, ...values) {
 }
 
 function put(editor, html, isPlain) {
-    clearTimeout(editor.timer);
+    stopWaiting(editor);
     editor.isTouched = false;
     const body = editor.frame.contentDocument.body;
     editor.isPlain = isPlain;
@@ -391,10 +394,21 @@ function put(editor, html, isPlain) {
 function noteChange(editor) {
     clearTimeout(editor.timer);
     editor.isTouched = true;
-    editor.timer = setTimeout(() => {
+    editor.timer = setTimeout(() => passOn(editor), 400);
+}
+
+/** Tells .NET at once what waits for a pause. Whoever leaves the text with a click may leave the whole message with it. */
+function passOn(editor) {
+    if (editor.timer) {
+        stopWaiting(editor);
         tidy(editor);
         tell(editor, "ChangeAsync", editor.frame.contentDocument.body.innerHTML);
-    }, 400);
+    }
+}
+
+function stopWaiting(editor) {
+    clearTimeout(editor.timer);
+    editor.timer = 0;
 }
 
 /** The browser copies the look of this page into what it inserts. In the dark theme that would send white text on white. */
