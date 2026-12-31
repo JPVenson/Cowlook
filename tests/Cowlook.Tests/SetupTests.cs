@@ -83,7 +83,8 @@ public sealed class SetupTests : IDisposable
         // Whoever stops can go on, and whoever has another mailcow is asked everything again.
         _results.Enqueue([new("imap", "mail.example.net:993", "nobody", ProbeFailure.NoConnection)]);
         _variables["MAILCOW_HOST"] = "mail.example.com";
-        Assert.Equal(69, (await RunAsync("s")).Code);
+        (code, output) = await RunAsync("s");
+        Assert.Equal((69, true), (code, output.Contains("a firewall such as ufw", StringComparison.Ordinal)));
         _results.Enqueue([new("imap", "mail.example.net:993", "nobody", ProbeFailure.NoConnection)]);
         Assert.Equal(0, (await RunAsync("a", "", "", "yes", "id-3")).Code);
         Assert.Contains("\"Hostname\": \"mail.example.com\"", Read("config/cowlook.json"), StringComparison.Ordinal);
@@ -221,6 +222,19 @@ public sealed class SetupTests : IDisposable
         File.WriteAllText(PathOf(".env"), Read(".env").Replace("=mailcow_net", "=", StringComparison.Ordinal).Replace("=web", "=", StringComparison.Ordinal));
         Assert.Equal(0, (await RunAsync()).Code);
         Assert.False(File.Exists(PathOf("compose.override.yaml")));
+    }
+
+    /// <summary>A proxy in a container has the port 443, and a firewall keeps containers away from the host, so mailcow does not seem to be here.</summary>
+    [Fact]
+    public async Task What_it_proposes_leads_around_a_firewall_and_to_the_proxy()
+    {
+        _surroundings.MailcowName = "mail.example.net";
+        _surroundings.Networks = [Network("mailcow_net", "172.22.1.0/24", "172.22.1.1", hasMailcow: true), Network("proxy_net", "172.18.0.0/16", "172.18.0.1") with { HasProxy = true }];
+        _surroundings.Found = new() { [MailcowService.Web] = new("nginx-mailcow", 443), [MailcowService.Imap] = new("dovecot-mailcow", 993), [MailcowService.Smtp] = new("postfix-mailcow", 465), [MailcowService.Sieve] = new("dovecot-mailcow", 4190) };
+        var (code, output) = await RunAsync("", "", "", "", "", "", "", "", "no", "no", "no", "no", "", "id", "secret", "key");
+        Assert.True(code == 0, output);
+        Assert.Contains("proxy_net  172.18.0.0/16  with your reverse proxy", output, StringComparison.Ordinal);
+        Assert.Contains("MAILCOW_NETWORK=mailcow_net\nPROXY_NETWORK=proxy_net\n", Read(".env"), StringComparison.Ordinal);
     }
 
     [Fact]

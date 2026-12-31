@@ -71,7 +71,7 @@ diff <(owners "$PWD") <(owners "$other")
 # ---- a network with containers that have the names, the ports and the certificate of mailcow
 
 unset MAILCOW_NETWORK                             # Compose prefers it to what is in .env
-docker network create "$mail" > /dev/null
+docker network create --internal "$mail" > /dev/null   # as the operator's guide says
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=mail.cowlook.invalid -addext subjectAltName=DNS:mail.cowlook.invalid -keyout "$root/mail.key" -out "$root/mail.pem" 2> /dev/null
 chmod 644 "$root/mail.key" "$root/mail.pem"
 stand_in() { # <service> <port>

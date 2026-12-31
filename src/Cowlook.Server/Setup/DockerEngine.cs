@@ -12,8 +12,8 @@ namespace Cowlook.Server.Setup;
 internal sealed class DockerEngine(string socket) : IDisposable
 {
     public const string Socket = "/var/run/docker.sock";
-    private const string ServiceLabel = "com.docker.compose.service", ProjectLabel = "com.docker.compose.project", OwnProject = "cowlook", HostNameVariable = "MAILCOW_HOSTNAME=", DockerControl = "dockerapi-mailcow";
-    private static readonly string[] MailcowServices = ["nginx-mailcow", "dovecot-mailcow", "postfix-mailcow"];
+    private const string ServiceLabel = "com.docker.compose.service", ProjectLabel = "com.docker.compose.project", OwnProject = "cowlook", HostNameVariable = "MAILCOW_HOSTNAME=", DockerControl = "dockerapi-mailcow", MailServer = "dovecot-mailcow";
+    private static readonly string[] MailcowServices = ["nginx-mailcow", MailServer, "postfix-mailcow"];
 
     private readonly HttpClient _http = new(new SocketsHttpHandler
     {
@@ -124,12 +124,17 @@ internal sealed class DockerEngine(string socket) : IDisposable
 
     private static bool IsService(JsonElement container, params string[] services) => services.Contains(Text(Find(container, "Labels") ?? default, ServiceLabel));
 
+    /// <summary>Whether it has the port 443 of the host, for more than the host itself.</summary>
+    private static bool TakesBrowsers(JsonElement container) => Find(container, "Ports") is { ValueKind: JsonValueKind.Array } ports
+        && ports.EnumerateArray().Any(port => Find(port, "PublicPort") is { ValueKind: JsonValueKind.Number } number && number.GetInt32() == 443 && Text(port, "Type") == "tcp" && Text(port, "IP")?.StartsWith("127.", StringComparison.Ordinal) != true);
+
     private static HashSet<string> FindNetworks(IEnumerable<JsonElement> containers) => containers.Select(container => Find(container, "NetworkSettings", "Networks"))
         .SelectMany(networks => networks is { ValueKind: JsonValueKind.Object } known ? known.EnumerateObject().Select(network => network.Name) : []).ToHashSet(StringComparer.Ordinal);
 
     private async Task<IReadOnlyList<DockerNetwork>> ListAllAsync()
     {
-        var withMailcow = FindNetworks((await GetAsync("containers/json")).Where(IsMailcow));
+        var containers = await GetAsync("containers/json");
+        var (withMailcow, withProxy) = (FindNetworks(containers.Where(container => IsService(container, MailServer))), FindNetworks(containers.Where(container => !IsMailcow(container) && TakesBrowsers(container))));
         var all = new List<DockerNetwork>();
         foreach (var network in await GetAsync("networks"))
         {
@@ -141,7 +146,7 @@ internal sealed class DockerEngine(string socket) : IDisposable
 
             var ranges = Find(network, "IPAM", "Config") is { ValueKind: JsonValueKind.Array } known ? known.EnumerateArray().ToArray() : [];
             all.Add(new(name, [.. ranges.Select(range => IPNetwork.TryParse(Text(range, "Subnet"), out var subnet) ? subnet : (IPNetwork?)null).OfType<IPNetwork>()],
-                [.. ranges.Select(range => IPAddress.TryParse(Text(range, "Gateway")?.Split('/')[0], out var gateway) ? gateway : null).OfType<IPAddress>()], withMailcow.Contains(name), IsAttached: false));
+                [.. ranges.Select(range => IPAddress.TryParse(Text(range, "Gateway")?.Split('/')[0], out var gateway) ? gateway : null).OfType<IPAddress>()], withMailcow.Contains(name), IsAttached: false) { HasProxy = withProxy.Contains(name) });
         }
 
         return all;

@@ -21,8 +21,13 @@ public sealed class DockerEngineTests : IAsyncLifetime
     private const string SteeringListed = """
         {"Id":"99","Names":["/mailcowdockerized-dockerapi-mailcow-1"],"Labels":{"com.docker.compose.service":"dockerapi-mailcow"},"NetworkSettings":{"Networks":{"mailcowdockerized_mailcow-network":{}}},"Ports":[]}
         """;
+    private const string NginxListed = """
+        {"Id":"98","Names":["/mailcowdockerized-nginx-mailcow-1"],"Labels":{"com.docker.compose.service":"nginx-mailcow"},"NetworkSettings":{"Networks":{"mailcowdockerized_mailcow-network":{},"apps":{}}},
+         "Ports":[{"IP":"127.0.0.1","PrivatePort":8443,"PublicPort":8443,"Type":"tcp"},{"PrivatePort":80,"Type":"tcp"}]}
+        """;
     private const string ProxyListed = $$$"""
-        {"Id":"{{{Proxy}}}","Names":["/proxy"],"Labels":{},"NetworkSettings":{"Networks":{"apps":{ } } },"Ports":[] }
+        {"Id":"{{{Proxy}}}","Names":["/proxy"],"Labels":{},"NetworkSettings":{"Networks":{"apps":{ } } },
+         "Ports":[{"IP":"0.0.0.0","PrivatePort":8443,"PublicPort":443,"Type":"tcp"},{"IP":"::","PrivatePort":8443,"PublicPort":443,"Type":"tcp"}] }
         """;
     private readonly string _socket = Path.Combine(Path.GetTempPath(), $"docker-{Guid.NewGuid():N}.sock");
     private readonly List<(string Network, string Container)> _joined = [];
@@ -49,7 +54,7 @@ public sealed class DockerEngineTests : IAsyncLifetime
         {
             var wanted = context.Request.Query["filters"] is [{ } filters] ? JsonElement.Parse(filters) : default;
             var isMail = wanted.ValueKind != JsonValueKind.Object || wanted.GetProperty("network")[0].GetString() == "mailcowdockerized_mailcow-network";
-            return Json($"[{(isMail ? $"{DovecotListed},{SteeringListed}," : "")}{ProxyListed}]");
+            return Json($"[{(isMail ? $"{DovecotListed},{SteeringListed},{NginxListed}," : "")}{ProxyListed}]");
         });
         _docker.MapGet($"/containers/{Dovecot}/json", () => Json("""
             {"Config":{"Env":["TZ=UTC","MAILCOW_HOSTNAME=mail.example.org"]},"NetworkSettings":{"Networks":{"mailcowdockerized_mailcow-network":
@@ -82,6 +87,9 @@ public sealed class DockerEngineTests : IAsyncLifetime
 
         // In the own network of mailcow is also what steers Docker, so another one with its mail server is the better proposal.
         Assert.Equal([("only-mail", true), ("mailcowdockerized_mailcow-network", true), ("apps", false)], networks.Select(network => (network.Name, network.HasMailcow)));
+
+        // Only the web server of mailcow is in the network of the proxy, so nobody finds the mail there.
+        Assert.Equal(["apps"], networks.Where(network => network.HasProxy).Select(network => network.Name));
         Assert.Equal(["172.18.0.0/16", "fd00:1::/64"], networks[2].Subnets.Select(subnet => $"{subnet}"));
         Assert.Equal(["172.18.0.1"], networks[2].Gateways.Select(gateway => $"{gateway}"));
         Assert.Equal(IPAddress.Parse("172.17.0.1"), await _engine.FindBridgeAsync());

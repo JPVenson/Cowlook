@@ -205,7 +205,7 @@ internal sealed class SetupCommand(SetupFiles files, SetupTerminal terminal, ISu
             terminal.Write(surroundings.SeesDocker ? "Docker networks on this host:" : "This container is in the network:");
             foreach (var network in networks)
             {
-                terminal.Write($"  {network.Name}  {string.Join(", ", network.Subnets)}{(network.HasMailcow ? "  with mailcow's containers" : "")}");
+                terminal.Write($"  {network.Name}  {string.Join(", ", network.Subnets)}{(network.HasMailcow ? "  with mailcow's containers" : "")}{(network.HasProxy ? "  with your reverse proxy" : "")}");
             }
         }
 
@@ -295,16 +295,17 @@ internal sealed class SetupCommand(SetupFiles files, SetupTerminal terminal, ISu
     private (string Kind, DockerNetwork? Network) AskForProxy(IReadOnlyList<DockerNetwork> networks, DockerNetwork? joined, MailcowPlace place, bool isMailcowHere)
     {
         // With mailcow somewhere else its nginx cannot be the one of this host.
+        var found = terminal.IsUnattended ? null : networks.FirstOrDefault(network => network.HasProxy);
         var kind = !isMailcowHere && terminal.HasAnswer("COWLOOK_PROXY") && terminal.Take("COWLOOK_PROXY", "", SetupPatterns.Proxy()) != "container" ? "own"
             : !isMailcowHere && !terminal.HasAnswer("COWLOOK_PROXY") && terminal.IsUnattended ? "own"
-            : terminal.Ask("COWLOOK_PROXY", "Reverse proxy", isMailcowHere && place.ServesPages ? "mailcow" : "own", isMailcowHere ? SetupPatterns.Proxy() : SetupPatterns.ProxyWithoutMailcow(),
+            : terminal.Ask("COWLOOK_PROXY", "Reverse proxy", found is not null ? "container" : isMailcowHere && place.ServesPages ? "mailcow" : "own", isMailcowHere ? SetupPatterns.Proxy() : SetupPatterns.ProxyWithoutMailcow(),
                 $"Who takes the connections of browsers on port 443: \"own\" is a reverse proxy of yours on this host, \"container\" is one in a Docker container{(isMailcowHere ? ", \"mailcow\" is mailcow's nginx" : "")}.");
         if (kind != "container")
         {
             return (kind, null);
         }
 
-        var name = terminal.Ask("PROXY_NETWORK", "Docker network your reverse proxy is in", joined?.Name ?? (networks.Count == 1 ? networks[0].Name : null), SetupPatterns.DockerNetwork(),
+        var name = terminal.Ask("PROXY_NETWORK", "Docker network your reverse proxy is in", found?.Name ?? joined?.Name ?? (networks.Count == 1 ? networks[0].Name : null), SetupPatterns.DockerNetwork(),
             "cowlook joins its network, and the proxy finds it there at http://cowlook:8080.");
         if (networks.FirstOrDefault(network => network.Name == name) is { } known)
         {
@@ -423,6 +424,14 @@ internal sealed class SetupCommand(SetupFiles files, SetupTerminal terminal, ISu
         foreach (var hint in results.Select(result => result.Failure).Distinct().Select(HintFor).OfType<string>())
         {
             terminal.Write($"  {hint}");
+        }
+
+        if (results.Any(result => result.Failure == ProbeFailure.NoConnection) && files.ReadState() is { MailcowNetwork: null })
+        {
+            terminal.Write($"""
+                  If mailcow is on this host, a firewall such as ufw often keeps containers away from its ports. cowlook does not need them in a Docker
+                  network with mailcow's containers. {(surroundings.SeesDocker ? "\"a\" asks for one." : $"To choose one, start the set-up with \"--volume {DockerEngine.Socket}:{DockerEngine.Socket}\" and answer \"a\" here.")}
+                """);
         }
 
         return results.All(result => result.Problem is null);
