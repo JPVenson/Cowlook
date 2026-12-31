@@ -230,6 +230,11 @@ It deletes what it sends and resets the settings of alice. `COWLOOK_URL`, `COWLO
 BROWSERS=chromium,firefox,webkit scripts/browser-test.sh
 ```
 
+After the journey `tests/browser/hostile.cjs` opens every letter of `tests/browser/hostile-markup.json` in the mailbox of bob, or of
+`COWLOOK_HOSTILE_ADDRESS`: as the server cleans it, and the letter itself behind the sandbox and behind the content policy alone. An attack that runs or asks a
+foreign server fails the build. The C# tests of `Cowlook.Rendering.Tests` read the same file, so a new attack is one line there. `STEPS` names single
+steps of the journey, separated by commas, and `STEPS="hostile mail"` runs only the attacks.
+
 With no BROWSERS variable, only Chromium runs. Docker supplies Playwright 1.66.1 and the browser
 engines. No host Node.js is needed. Screenshots go to `/home/vscode/cowlook/testdata/browser`.
 Use COWLOOK_BROWSER_OUTPUT to override the path in CI. WebKit on Linux covers engine behaviour.

@@ -5,7 +5,9 @@
 ### State of the implementation, 2026-12-28 (WP-113, WP-206, WP-217)
 
 Mail is shown through all three layers of section 3. `Cowlook.Rendering` passes a collection of hostile markup and a run of 320,000 changed samples, both
-read by the parser the pipeline itself uses. **No hostile message was opened in a real browser yet**, so criteria 1 to 3 of section 15 are open. A line that
+read by the parser the pipeline itself uses. Since 2026-12-31 every build also opens the 171 letters of the collection in Chromium, Firefox and WebKit
+(`tests/browser/hostile.cjs`). They go through the server like other mail, and each layer is tried without the others, as 14.1 asks. All of them held; without
+protection 49 letters ran a script. Safari itself was not tried. A line that
 begins with **Today** says how the build differs from the section around it.
 
 A review by a second reader on 2026-12-28 tried rendering, isolation, requests without a session and exhaustion on a running server. What it found is repaired: calendar data with impossible times, copies of whole
@@ -964,7 +966,7 @@ From the gating spikes, G2 and G3 settle 8.2, and G11 settles what the editor em
 
 ## 15. Acceptance criteria
 
-Criteria 1 to 22 hold before the first pilot user (WP-217). **Today** tests cover 7 (without a resolver that changes its answer), 10 (without the browser's cache), 11, 12, 13 and the purge of 21; the others are open or covered in part.
+Criteria 1 to 22 hold before the first pilot user (WP-217). **Today** tests cover 1 to 3, 7 (without a resolver that changes its answer), 10 (without the browser's cache), 11, 12, 13 and the purge of 21; the others are open or covered in part.
 
 1. For every payload of the corpus the three layer checks of 14.1 pass in Chromium, Firefox and WebKit, and no link opens a window that runs script.
 2. The frame element's sandbox value is exactly the one of 3.10; a build with any other value fails.
