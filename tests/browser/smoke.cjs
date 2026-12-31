@@ -1659,6 +1659,11 @@ async function checkSplitView(page, screenshot) {
     await removeAll();
     const own = (await call(page, "GET", "calendars")).items.find(calendar => calendar.isDefault), second = await newId();
     await call(page, "POST", "calendars", {id: second, accountId: own.accountId, name, color: "#107c10"});
+
+    // With more than two the calendars are wider than the screen, and nobody can drag from one to the other.
+    const others = (await call(page, "GET", "calendars")).items.filter(calendar => calendar.isVisible && ![own.id, second].includes(calendar.id));
+    const showOthers = async isVisible => { for (const {id} of others) await call(page, "PATCH", `calendars/${id}`, {isVisible}); };
+    await showOthers(false);
     await call(page, "POST", "events", {id: await newId(), calendarId: own.id, zone: "UTC", event: {title, start: {kind: "zoned", local: `${day}T09:00:00`, zone: "UTC"}, end: {kind: "zoned", local: `${day}T10:00:00`, zone: "UTC"}}});
     await page.goto(`${base}calendar/week/2027-06-14`);
     const side = id => page.locator(`.cl-side-by-side > .cl-grid[data-cl-hours-of="${id}"]`);
@@ -1701,6 +1706,7 @@ async function checkSplitView(page, screenshot) {
     await side(second).locator(".cl-event", {hasText: title}).waitFor();
     await command(page, "calendar.view.split").click();
     await page.locator(".cl-side-by-side").waitFor({state: "detached"});
+    await showOthers(true);
     await removeAll();
     await command(page, "module.mail").click();
 }

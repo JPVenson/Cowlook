@@ -240,22 +240,20 @@ public sealed class RetentionTests(CowlookServer server) : IAsyncLifetime
         using var refused = await browser.GetAsync("api/v1/session", _token);
         Assert.Equal(SignInReasons.Operator, (await refused.AssertProblemAsync(401, ProblemCodes.Unauthenticated)).Reason);
 
-        using var again = (await SignInAsync(user)).OpenBrowser(_host);
-        OutboxItem item;
-        for (var attempt = 0; ; attempt++)
+        // Whoever signs in again before the worker has looked gives the access back, and the message leaves.
+        for (var attempt = 0; attempt < 100 && await IsWaitingAsync(); attempt++)
         {
-            item = (await again.GetFromJsonAsync("api/v1/outbox", CowlookJsonContext.Default.OutboxList, _token))!.Items.Single(item => item.Id == waiting.Id);
-            if (item.State is not (SendStates.Scheduled or SendStates.Running) || attempt == 100)
-            {
-                break;
-            }
-
             await Task.Delay(100, _token);
         }
 
+        using var again = (await SignInAsync(user)).OpenBrowser(_host);
+        var item = (await again.GetFromJsonAsync("api/v1/outbox", CowlookJsonContext.Default.OutboxList, _token))!.Items.Single(item => item.Id == waiting.Id);
         Assert.Equal((SendStates.Failed, ProblemCodes.AccessEnded), (item.State, item.Problem));
         Assert.Null((await again.GetFromJsonAsync($"api/v1/drafts/{draft.Id}", CowlookJsonContext.Default.Draft, _token))!.LockedBy);
         Assert.DoesNotContain(server.Submission.Received, message => message.From == user.Address);
+
+        Task<bool> IsWaitingAsync() => _host.Services.InScopeAsync(user.Scope, services => services.GetRequiredService<CowlookDbContext>().SendOperations
+            .AnyAsync(row => row.Id == waiting.Id && (row.State == SendStates.Scheduled || row.State == SendStates.Running), _token));
     }
 
     [Fact]
