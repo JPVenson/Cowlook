@@ -77,6 +77,35 @@ public sealed class ComposeService : IComposeService
         Touch(session);
     }
 
+    public void ShowHtml(ComposeSession session, bool isShown) => session.ShowsHtml = isShown;
+
+    public async Task<(CleanedText? Text, string? Problem)> CleanHtmlAsync(string html, Guid? draftId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(_session.Lifetime, cancellationToken);
+            return (await _repository.CleanAsync(new(html, draftId), linked.Token), null);
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return (null, IsRefusal(exception, html) ? ProblemCodes.TextRefused : (exception as ApiException)?.Problem?.Code ?? "offline");
+        }
+    }
+
+    public async Task<IReadOnlyList<string?>> ShowPicturesAsync(IReadOnlyList<string> addresses)
+    {
+        try
+        {
+            return (await _repository.ShowPicturesAsync(new([.. addresses.Take(TextPicturesRequest.MaxCount)]), _session.Lifetime)).Urls;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return [];
+        }
+    }
+
     public void ForgetProblem(ComposeSession session)
     {
         (session.Problem, session.ProblemDetail) = (null, null);

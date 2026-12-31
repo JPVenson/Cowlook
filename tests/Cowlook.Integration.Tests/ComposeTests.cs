@@ -21,6 +21,31 @@ public sealed class ComposeTests(CowlookServer server)
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task What_somebody_writes_as_html_is_shown_as_it_would_leave()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var draft = await CreateAsync(browser, new("new"));
+        var picture = await UploadAsync(browser, draft.Id, "logo.png", "image/png", Picture, inline: true);
+        var html = $"<style>p {{ color: red }}</style><p onclick=\"x()\">Hi</p><img src=\"{picture.Url}\"><script>x()</script>";
+        var clean = await AskAsync(new(html, draft.Id));
+        Assert.Equal(["<script>", "onclick"], clean.Removed.Order(StringComparer.Ordinal));
+        Assert.Equal($"<p style=\"color: rgba(255, 0, 0, 1);\">Hi</p><img src=\"{picture.Url}\">", clean.Html);
+
+        // The picture belongs to the message, so a signature cannot show it.
+        Assert.DoesNotContain("/images/", (await AskAsync(new(html))).Html, StringComparison.Ordinal);
+        Assert.Empty((await AskAsync(new("<p>Kind regards</p>"))).Removed);
+        Assert.Equal(draft.Html, (await browser.GetFromJsonAsync($"api/v1/drafts/{draft.Id}", CowlookJsonContext.Default.Draft, _token))!.Html);
+
+        async Task<CleanedText> AskAsync(TextCleanRequest request)
+        {
+            using var response = await browser.PostAsJsonAsync("api/v1/texts/actions/clean", request, CowlookJsonContext.Default.TextCleanRequest, _token);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+            return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.CleanedText, _token))!;
+        }
+    }
+
+    [Fact]
     public async Task An_answer_to_a_message_nobody_could_edit_still_has_its_words()
     {
         var letter = MailServer.Letter("Deep");
@@ -43,6 +68,12 @@ public sealed class ComposeTests(CowlookServer server)
         var tooDeep = string.Concat(Enumerable.Repeat("<div>", 300)) + "After";
         using var refused = await browser.PutAsJsonAsync($"api/v1/drafts/{draft.Id}", content with { Html = tooDeep }, CowlookJsonContext.Default.DraftContent, _token);
         await refused.AssertProblemAsync(422, ProblemCodes.TextRefused);
+        foreach (var html in new[] { tooDeep, new string('x', DraftContent.MaxHtmlLength + 1) })
+        {
+            using var check = await browser.PostAsJsonAsync("api/v1/texts/actions/clean", new(html), CowlookJsonContext.Default.TextCleanRequest, _token);
+            await check.AssertProblemAsync(422, ProblemCodes.TextRefused);
+        }
+
         Assert.Equal("<p>Before</p>", (await browser.GetFromJsonAsync($"api/v1/drafts/{draft.Id}", CowlookJsonContext.Default.Draft, _token))!.Html);
         using var signature = await browser.PutAsJsonAsync("api/v1/signatures", new(null, draft.AccountId, "Deep", tooDeep),
             CowlookJsonContext.Default.SignatureRequest, _token);

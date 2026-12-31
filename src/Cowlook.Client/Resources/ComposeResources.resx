@@ -93,6 +93,11 @@
   <data name="QuoteParagraph" xml:space="preserve"><value>Quote</value></data>
   <data name="HorizontalLine" xml:space="preserve"><value>Horizontal line</value></data>
   <data name="ClearFormatting" xml:space="preserve"><value>Clear formatting</value></data>
+  <data name="EditHtml" xml:space="preserve"><value>Edit as HTML</value></data>
+  <data name="HtmlHint" xml:space="preserve"><value>Styles are written into the elements, because many mail programs ignore style blocks. Scripts and forms are left out.</value></data>
+  <data name="HtmlWillLose" xml:space="preserve"><value>Cannot be sent and will be left out: {0}</value></data>
+  <data name="HtmlHasLost" xml:space="preserve"><value>Left out, because it cannot be sent: {0}</value></data>
+  <data name="HtmlNotChecked" xml:space="preserve"><value>The server could not check the HTML. It stays as you have written it. Try again in a moment.</value></data>
   <data name="FontSize" xml:space="preserve"><value>Font size</value></data>
   <data name="Font" xml:space="preserve"><value>Font</value></data>
   <data name="TextColour" xml:space="preserve"><value>Text colour</value></data>

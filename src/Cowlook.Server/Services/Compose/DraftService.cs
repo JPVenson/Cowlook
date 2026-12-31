@@ -69,6 +69,13 @@ internal sealed partial class DraftService(
 
     public async Task<Draft> GetAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) => ToContract(await RequireAsync(scope, id, cancellationToken));
 
+    public async Task<CleanedText> CleanAsync(PrincipalScope scope, TextCleanRequest request, CancellationToken cancellationToken)
+    {
+        var draft = request.DraftId is { } id ? await RequireAsync(scope, id, cancellationToken) : null;
+        var result = Sanitize(request.Html, draft?.Attachments ?? []).OrRefuse();
+        return new(draft is null ? result.Html : ShowPictures(result.Html, draft.Id), result.Removed);
+    }
+
     public async Task<Draft?> SaveAsync(PrincipalScope scope, Guid id, DraftContent content, string? etag, CancellationToken cancellationToken)
     {
         var draft = await RequireAsync(scope, id, cancellationToken);

@@ -59,6 +59,9 @@ public sealed class ComposeSession
     public string? Problem { get; internal set; }
     public string? ProblemDetail { get; internal set; }
 
+    /// <summary>The text is shown as HTML. Until the person is done with it, it stands there as they have written it, and nobody has cleaned it.</summary>
+    public bool ShowsHtml { get; internal set; }
+
     /// <summary>Grows whenever the text comes from the server and not from the editor.</summary>
     public int Loads { get; private set; }
 
@@ -80,6 +83,7 @@ public sealed class ComposeSession
         Attachments = draft.Attachments;
         State = draft.Etag == "\"1\"" ? SaveState.Untouched : SaveState.Saved;
         SavedAt = State == SaveState.Saved ? draft.SavedAt : null;
+        ShowsHtml = false;
         Loads++;
     }
 

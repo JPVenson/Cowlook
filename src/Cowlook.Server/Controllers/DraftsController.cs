@@ -1,13 +1,14 @@
 using Cowlook.Contracts;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services.Compose;
+using Cowlook.Server.Services.Mail;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace Cowlook.Server.Controllers;
 
 [Route(Routes.ApiPrefix + "/" + Routes.Drafts)]
-public sealed class DraftsController(IDraftService drafts, IOutboxService outbox) : ApiControllerBase
+public sealed class DraftsController(IDraftService drafts, IOutboxService outbox, IRemoteImageService remoteImages) : ApiControllerBase
 {
     /// <param name="onlyHere">Those the mailbox has no copy of, although it should have one by now.</param>
     [HttpGet]
@@ -29,6 +30,15 @@ public sealed class DraftsController(IDraftService drafts, IOutboxService outbox
         await drafts.SaveAsync(Scope, draftId, content, Request.Headers.IfMatch is [{ Length: > 0 } etag] ? etag : null, cancellationToken) is { } draft
             ? draft
             : (CreateProblem(ProblemCodes.StateMismatch) with { CurrentEtag = (await drafts.GetAsync(Scope, draftId, cancellationToken)).Etag }).ToResult();
+
+    /// <summary>Says what would be sent of a text somebody has written as HTML, and what would be left out.</summary>
+    [HttpPost("/" + Routes.ApiPrefix + "/" + Routes.TextClean), RequestSizeLimit(5 * 1024 * 1024), EnableRateLimiting(RateLimits.Write), TakesBody]
+    [Problems(ProblemCodes.NotFound, ProblemCodes.TextRefused)]
+    public Task<CleanedText> CleanAsync([FromBody] TextCleanRequest request, CancellationToken cancellationToken) => drafts.CleanAsync(Scope, request, cancellationToken);
+
+    /// <summary>Lets the editor show pictures from the Internet in what somebody writes. They come through cowlook.</summary>
+    [HttpPost("/" + Routes.ApiPrefix + "/" + Routes.TextPictures), RequestSizeLimit(512 * 1024), EnableRateLimiting(RateLimits.Write), TakesBody]
+    public TextPictures ShowPictures([FromBody] TextPicturesRequest request) => new(remoteImages.Show(Scope, request.Addresses));
 
     [HttpDelete("{draftId:guid}"), EnableRateLimiting(RateLimits.Write), Problems(ProblemCodes.DraftLocked)]
     public async Task<IActionResult> DeleteAsync(Guid draftId, CancellationToken cancellationToken)

@@ -41,6 +41,18 @@ public interface IComposeService
     /// <returns>False if it could not be stored. Then everything stays as it is.</returns>
     Task<bool> SetPlainTextAsync(ComposeSession session, bool isPlainText);
 
+    /// <summary>Notes that the person writes the HTML itself, so that the message comes back like that from its tab.</summary>
+    void ShowHtml(ComposeSession session, bool isShown);
+
+    /// <summary>Asks what of a text can be sent. Nothing is stored.</summary>
+    /// <param name="draftId">The message it is for, or null for a signature or a template.</param>
+    /// <returns>The text, or why there is none: a code of <see cref="ProblemCodes"/>, or <c>offline</c>.</returns>
+    Task<(CleanedText? Text, string? Problem)> CleanHtmlAsync(string html, Guid? draftId, CancellationToken cancellationToken);
+
+    /// <summary>Finds out where pictures from the Internet can be shown to whoever writes a text with them.</summary>
+    /// <returns>An address for each, null for what is not shown, or nothing at all without an answer.</returns>
+    Task<IReadOnlyList<string?>> ShowPicturesAsync(IReadOnlyList<string> addresses);
+
     /// <summary>Ends a conflict: either this version replaces the other, or the other way round.</summary>
     Task ResolveConflictAsync(ComposeSession session, bool keepsMine);
 

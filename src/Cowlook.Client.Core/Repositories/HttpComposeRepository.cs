@@ -18,6 +18,12 @@ public sealed class HttpComposeRepository(ApiClient api) : IComposeRepository
     public Task<Draft> SaveAsync(Guid id, DraftContent content, string? etag, CancellationToken cancellationToken) => api.SendAsync(
         HttpMethod.Put, $"{Routes.Drafts}/{id}", JsonContent.Create(content, CowlookJsonContext.Default.DraftContent), CowlookJsonContext.Default.Draft, cancellationToken, etag);
 
+    public Task<CleanedText> CleanAsync(TextCleanRequest request, CancellationToken cancellationToken) =>
+        api.SendAsync(HttpMethod.Post, Routes.TextClean, request, CowlookJsonContext.Default.TextCleanRequest, CowlookJsonContext.Default.CleanedText, cancellationToken);
+
+    public Task<TextPictures> ShowPicturesAsync(TextPicturesRequest request, CancellationToken cancellationToken) =>
+        api.SendAsync(HttpMethod.Post, Routes.TextPictures, request, CowlookJsonContext.Default.TextPicturesRequest, CowlookJsonContext.Default.TextPictures, cancellationToken);
+
     public Task DeleteAsync(Guid id, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Delete, $"{Routes.Drafts}/{id}", cancellationToken);
 
     public Task StoreCopyAsync(Guid id, CancellationToken cancellationToken) =>

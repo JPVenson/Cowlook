@@ -94,6 +94,8 @@ internal static partial class ApiRequests
         ["postDrafts"] = new("""POST drafts {"mode":"new","accountId":"{accountId}","attachedMessageIds":["{messageId}"],"eventId":"{eventId}"}""", Ok),
         ["getDraft"] = new("GET drafts/{draftId}"),
         ["putDraft"] = new("""PUT drafts/{draftId} {"from":{"name":null,"address":"me@example.test"},"to":[],"cc":[],"bcc":[],"subject":"Changed","html":"<p>x</p>","accountId":"{accountId}"}""", Ok),
+        ["postTextPictures"] = new("""POST texts/actions/show-pictures {"addresses":["https://example.org/logo.png"]}""", Ok),
+        ["postTextClean"] = new("""POST texts/actions/clean {"html":"<p onclick=x>x</p>","draftId":"{draftId}"}""", Ok),
         ["deleteDraft"] = new("DELETE drafts/{draftId}", HttpStatusCode.NoContent, IgnoresUnknown: true),
         ["postDraftAttachments"] = new("POST drafts/{draftId}/attachments?name=a.txt&inline=false hello", Ok, IsFile: true),
         ["deleteDraftAttachment"] = new("DELETE drafts/{draftId}/attachments/{attachmentId}", HttpStatusCode.NoContent, IgnoresUnknown: true),

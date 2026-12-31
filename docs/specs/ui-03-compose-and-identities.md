@@ -328,7 +328,7 @@ Rule 5 of section 4; replies and forwards: 13.4. Sending with an empty subject a
 
 **Today** the editor is cowlook's own on the editing commands of the browser, in a frame with a document of its own (11, 9.1). G11 was not run. The text is a member of the draft that .NET
 holds and saves; a few megabytes with every autosave were not measured. The toolbar has undo, redo, bold, italic, underline, strikethrough, lists, indents, alignment, quote paragraph, horizontal line,
-clear formatting, size, font, text colour, highlight, link, picture and signature. Ctrl+Enter, Ctrl+S, Ctrl+K, Ctrl+Shift+V and Alt+F10 work, and Esc closes.
+clear formatting, size, font, text colour, highlight, link, table, picture and signature, and shows the text as HTML (8.10). Ctrl+Enter, Ctrl+S, Ctrl+K, Ctrl+Shift+V and Alt+F10 work, and Esc closes.
 
 ### 8.1 Engine and interface
 
@@ -349,7 +349,7 @@ The toolbar is a `CommandBar` (11) without tabs inside the compose surface: one 
 | Font | Font size, 8 to 36 pt (Ctrl+Shift+. and Ctrl+Shift+,); Bold, Italic, Underline (Ctrl+B, I, U); text colour with "Automatic"; Clear formatting (Ctrl+Space) | Font family (three generic stacks), strikethrough, highlight colour | Subscript, superscript, change case, format painter |
 | Paragraph | Bulleted and numbered list (Ctrl+., Ctrl+/); decrease and increase indent (Alt+Shift+Left, Right in lists) | Align left, centre, right; quote paragraph | Headings, justify, text direction, line spacing |
 | Insert | Attach file (`compose.attachFile`); picture in the text (`compose.insertPicture`); link (`compose.insertLink`, Ctrl+K); signature menu with "No signature" (`compose.insertSignature`) | | Table, horizontal line, emoji, code |
-| Options | Show From, Cc, Bcc; plain text (`compose.plainText`); save draft (`compose.saveDraft`, Ctrl+S) | Importance high, low; light or dark writing area | Receipts (10.2) |
+| Options | Show From, Cc, Bcc; HTML (`compose.html`, 8.10, today); plain text (`compose.plainText`); save draft (`compose.saveDraft`, Ctrl+S) | Importance high, low; light or dark writing area | Receipts (10.2) |
 
 Further commands: `compose.send`, `compose.scheduleSend` (after R1), `compose.discard`, `compose.close`, `compose.editQuote`, `compose.removeQuote`.
 
@@ -432,6 +432,19 @@ Colours created for dark display are never sent (D-34; 11 section 9.1). The engi
 ### 8.9 What leaves the editor
 
 HTML mode: an HTML fragment without document wrapper, in UTF-8. Plain-text mode: text. Every save passes the sanitising layer of D-45 on the server, without the display steps for remote content and dark mode; the stored result is what is sent. If sanitising removed anything beyond normalisation, a message bar says "Some formatting cannot be sent and was removed." with "Show what will be sent" (should). For content produced by the R1 toolbar this must never occur.
+
+**Today** the names of what was removed are shown where somebody can put it in: in HTML (8.10). A text that cannot be cleaned at all, because it has more than 2 MB or is nested more than 256 deep, is refused with `text-refused` and says so above the message; what was stored before stays. An answer to such a message quotes its words without their formatting.
+
+### 8.10 Writing HTML (today)
+
+"Edit as HTML" (`compose.html`, `</>` in the toolbar) shows the text of a message, a signature or a template in a field for HTML and is pressed until somebody goes back. The buttons for formatting rest meanwhile; pictures, templates and signatures go into the HTML where the caret is. There is no such button in plain text.
+
+- **Going there.** Blocks are on lines of their own and indented. Only white space that nobody sees is added, so going there and back changes nothing. Whoever changes nothing keeps the text as it was.
+- **Going back.** The server cleans the HTML (`POST texts/actions/clean`) and the editor shows the answer, so what is on the screen is what leaves. Without an answer the HTML stays, with a line that says why.
+- **What is left out** is named below the text, with at most twelve names such as `<script>` or `onclick`: a moment after somebody stops typing, and again after going back.
+- **Rules of `<style>` blocks** are written into the elements they mean, as a browser would decide it, because many mail programs ignore the blocks. Rules for `@media` and for states such as `:hover` have no place there and are left out. Nothing of it reaches the quoted original.
+- **Pictures from the Internet** are shown, also in signatures. They come through cowlook's proxy, and the browser never asks their server. In the quoted original they stay away.
+- A message is saved while it is HTML, and comes back as HTML from its tab. In a new window or in another browser it is shown as text.
 
 ## 9. Attachments
 

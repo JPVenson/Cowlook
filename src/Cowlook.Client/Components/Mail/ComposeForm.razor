@@ -130,6 +130,7 @@
         </ul>
     }
     <Editor Label="@Text["Message"]" IsPlainText="Session.IsPlainText" Html="@Session.Html" Version="Session.Loads" HtmlChanged="@(html => Compose.Edit(Session, content => content with { Html = html }))" Command="RunAsync"
+            DraftId="Session.Id" ShowsHtml="Session.ShowsHtml" ShowsHtmlChanged="isShown => Compose.ShowHtml(Session, isShown)"
             Mentioned="AddMentioned" FilesAdded="AddFilesAsync" Progressed="(key, percent) => Compose.NoteProgress(Session, key, percent)" Uploaded="EndUpload" @ref="editor">
         @if (!Session.IsPlainText)
         {

@@ -224,6 +224,13 @@ public sealed class MessageContentTests(CowlookServer server)
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(proxied[0], _token)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync("api/v1/images/remote/made-up", _token)).StatusCode);
 
+        // Whoever writes a text with a picture sees it, through the same proxy.
+        using var written = await browser.PostAsJsonAsync("api/v1/texts/actions/show-pictures", new([$"{address}/a.png", "javascript:x()", "/api/v1/session", "file:///etc/passwd"]), Contract.TextPicturesRequest, _token);
+        var urls = (await written.Content.ReadFromJsonAsync(Contract.TextPictures, _token))!.Urls;
+        Assert.Equal([null, null, null], urls.Skip(1));
+        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync(urls[0]!.TrimStart('/'), _token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(urls[0]!.TrimStart('/'), _token)).StatusCode);
+
         using var trust = await browser.PostAsJsonAsync("api/v1/trusted-senders", new("BEN@example.org"), Contract.TrustedSenderRequest, _token);
         Assert.Equal("ben@example.org", Assert.Single((await trust.Content.ReadFromJsonAsync(Contract.TrustedSenderList, _token))!.Items).Address);
         var trusted = (await browser.GetFromJsonAsync($"api/v1/messages/{id}/body", Contract.MessageBody, _token))!;

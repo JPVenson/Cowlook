@@ -646,6 +646,12 @@ body { margin: 0; }
 .cl-editor-tools .cl-menu-list { inset-inline: auto 0; min-inline-size: 150px; }
 .cl-separator { inline-size: 1px; block-size: 18px; margin-inline: 5px; background: var(--cl-stroke); }
 .cl-editor-frame { flex: 1; min-block-size: 0; inline-size: 100%; border: 0; background: var(--cl-surface); }
+.cl-workspace textarea.cl-editor-source { flex: 1; min-block-size: 0; inline-size: 100%; margin: 0; padding: 14px 16px; border: 0; border-radius: 0; resize: none; background: var(--cl-surface); color: var(--cl-text); font: 13px/1.55 ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; tab-size: 2; overflow-wrap: anywhere; }
+.cl-workspace textarea.cl-editor-source:focus-visible { outline-offset: -2px; }
+:is(.cl-editor-source, .cl-editor-frame)[hidden] { display: none; }
+.cl-editor-note { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 16px; font-size: 13px; color: var(--cl-muted); background: var(--cl-alt); border-block-start: 1px solid var(--cl-stroke); overflow-wrap: anywhere; }
+.cl-editor-note.cl-danger { color: var(--cl-danger); }
+.cl-editor-note > span { flex: 1; min-inline-size: 0; }
 .cl-patch { inline-size: 18px; block-size: 18px; border-radius: 4px; border: 1px solid var(--cl-stroke); flex: none; }
 .cl-compose-tabs { display: flex; gap: 4px; padding: 5px 10px; overflow-x: auto; background: var(--cl-pane); border-block-start: 1px solid var(--cl-stroke); }
 .cl-compose-tabs button { max-inline-size: 220px; font-weight: 400; background: var(--cl-surface); border: 1px solid var(--cl-stroke); }

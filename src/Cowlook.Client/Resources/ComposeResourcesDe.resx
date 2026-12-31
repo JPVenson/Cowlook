@@ -93,6 +93,11 @@
   <data name="QuoteParagraph" xml:space="preserve"><value>Zitat</value></data>
   <data name="HorizontalLine" xml:space="preserve"><value>Trennlinie</value></data>
   <data name="ClearFormatting" xml:space="preserve"><value>Formatierung entfernen</value></data>
+  <data name="EditHtml" xml:space="preserve"><value>Als HTML bearbeiten</value></data>
+  <data name="HtmlHint" xml:space="preserve"><value>Stile werden in die Elemente geschrieben, weil viele Mailprogramme Stilblöcke übersehen. Skripte und Formulare entfallen.</value></data>
+  <data name="HtmlWillLose" xml:space="preserve"><value>Lässt sich nicht senden und entfällt: {0}</value></data>
+  <data name="HtmlHasLost" xml:space="preserve"><value>Entfallen, weil es sich nicht senden lässt: {0}</value></data>
+  <data name="HtmlNotChecked" xml:space="preserve"><value>Der Server konnte das HTML nicht prüfen. Es bleibt so, wie Sie es geschrieben haben. Versuchen Sie es gleich noch einmal.</value></data>
   <data name="FontSize" xml:space="preserve"><value>Schriftgröße</value></data>
   <data name="Font" xml:space="preserve"><value>Schriftart</value></data>
   <data name="TextColour" xml:space="preserve"><value>Textfarbe</value></data>

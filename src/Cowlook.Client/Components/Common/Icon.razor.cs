@@ -69,6 +69,7 @@ public sealed partial class Icon
         "quote" => "M4 5v14M9 7h11M9 12h11M9 17h7",
         "line" => "M3 12h18",
         "clearFormat" => "M5 5h12M11 5 8 19M14 14l6 6m0-6-6 6",
+        "html" => "m8 6-6 6 6 6M16 6l6 6-6 6M14 4l-4 16",
         "fontSize" => "M2 19 7.500 6 13 19M4 15h7M14 19l3.500-8 3.500 8M15.200 16h4.600",
         "font" => "M4 20 11 4l7 16M6.500 14h9",
         "textColour" => "M6 15l6-12 6 12M8 11h8M4 20h16",

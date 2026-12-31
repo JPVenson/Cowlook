@@ -13,6 +13,7 @@ html[data-dark] body{background:#242629;color:#f7f9ff}
 img{max-inline-size:100%;block-size:auto}
 blockquote{margin:0 0 0 .8ex;border-inline-start:2px solid #b8c0cc;padding-inline-start:1ex}
 table{max-inline-size:100%}
+img[data-cl-src][src^="data:"]{min-inline-size:48px;min-block-size:32px;outline:1px dashed #8a94a3;outline-offset:-1px}
 html[data-plain] body{font:11pt/1.5 ui-monospace,"Cascadia Mono",Consolas,"Courier New",monospace}
 </style></head><body contenteditable="true" spellcheck="true"></body></html>`;
 
@@ -23,8 +24,18 @@ const Dropped = new Set(["STYLE", "SCRIPT", "META", "LINK", "TITLE", "NOSCRIPT",
 const Styles = ["color", "background-color", "font-weight", "font-style", "font-size", "font-family", "text-decoration", "text-align", "vertical-align", "border", "border-collapse", "padding", "width",
     "list-style-type", "white-space"];
 
+// Each on a line of its own in the HTML. White space beside them is never seen.
+const Blocks = new Set(["ADDRESS", "ARTICLE", "ASIDE", "BLOCKQUOTE", "CAPTION", "CENTER", "COL", "COLGROUP", "DD", "DIV", "DL", "DT", "FIGCAPTION", "FIGURE", "FOOTER", "H1", "H2", "H3", "H4", "H5", "H6",
+    "HEADER", "HR", "LI", "MAIN", "NAV", "OL", "P", "PRE", "SECTION", "STYLE", "TABLE", "TBODY", "TD", "TFOOT", "TH", "THEAD", "TR", "UL"]);
+
+/** Nothing. Stands for a picture from the Internet, for which this page must not ask itself. */
+const Blank = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+/** Stands for a signature somebody has changed or deleted. No signature looks like it. */
+const Changed = "\0";
+
 export function open(frame, html, isPlain, callback) {
-    const editor = { frame, callback, timer: 0, signature: null, range: null, state: "", stop: new AbortController() };
+    const editor = { frame, callback, timer: 0, signature: null, source: null, range: null, state: "", stop: new AbortController() };
     editors.set(frame, editor);
     frame.addEventListener("load", () => {
         const page = frame.contentDocument;
@@ -57,7 +68,10 @@ export function open(frame, html, isPlain, callback) {
                 enter(frame);
             }
         }, { signal: editor.stop.signal });
-        put(editor, html, isPlain);
+        if (!editor.source) {
+            put(editor, html, isPlain);
+        }
+
         follow(editor);
         editor.enterLater?.();
     }, { once: true });
@@ -67,6 +81,7 @@ export function open(frame, html, isPlain, callback) {
 export function load(frame, html, isPlain) {
     const editor = editors.get(frame);
     if (editor && frame.contentDocument?.body) {
+        hideSource(editor);
         put(editor, html, isPlain);
     }
 }
@@ -75,6 +90,7 @@ export function close(frame) {
     const editor = editors.get(frame);
     if (editor) {
         passOn(editor);
+        editor.source?.stop.abort();
         editor.stop.abort();
         editor.observer?.disconnect();
         editors.delete(frame);
@@ -87,6 +103,14 @@ export function close(frame) {
 export function focus(frame, isBeginning) {
     const editor = editors.get(frame);
     const body = frame.contentDocument?.body;
+    if (editor?.source) {
+        if (!isBeginning || !editor.host?.contains(document.activeElement)) {
+            enter(frame);
+        }
+
+        return;
+    }
+
     if (!body?.isContentEditable) {
         editor && (editor.enterLater = () => focus(frame, isBeginning));
         return;
@@ -109,41 +133,110 @@ export function focus(frame, isBeginning) {
 /** What stands there, or null while nobody has written anything. The browser writes the same content in its own way, which is no change. */
 export function read(frame) {
     const editor = editors.get(frame);
-    if (!frame.contentDocument?.body?.isContentEditable) {
+    if (!editor.source && !frame.contentDocument?.body?.isContentEditable) {
         // Not there yet, so nobody has written anything. The caller keeps what it has.
         throw new Error("The page of the editor is not ready.");
     }
 
     stopWaiting(editor);
-    if (!editor.isTouched) {
-        return null;
-    }
-
-    tidy(editor);
-    return frame.contentDocument.body.innerHTML;
+    return editor.isTouched ? write(editor) : null;
 }
 
 export function readOwnHtml(frame) {
-    const copy = frame.contentDocument.body.cloneNode(true);
+    const copy = copyText(editors.get(frame));
     copy.querySelectorAll(".cowlook-signature, .cowlook-quote").forEach(element => element.remove());
-    return copy.innerHTML;
+    return textIn(copy);
 }
 
-export function insert(frame, html) {
-    enter(frame);
-    if (editors.get(frame).isPlain) {
-        frame.contentDocument.execCommand("insertText", false, textOf(html));
-        noteChange(editors.get(frame));
+/**
+ * Shows the text as HTML in a field of its own.
+ * @param raw What somebody has written there before, or null to begin with what the editor shows.
+ */
+export function openSource(frame, area, raw) {
+    const editor = editors.get(frame);
+    if (editor.source) {
         return;
     }
 
-    frame.contentDocument.execCommand("insertHTML", false, html);
-    noteChange(editors.get(frame));
+    const stop = new AbortController(), signal = stop.signal;
+    if (raw === null) {
+        endMention(editor);
+        tidy(editor);
+        area.value = format(textIn(frame.contentDocument.body));
+    } else {
+        area.value = raw;
+    }
+
+    const signature = findSignature(parse(area.value));
+    editor.source = {
+        area, stop,
+        shown: raw === null ? area.value : null,
+        signature: raw === null ? carry(findSignature(frame.contentDocument.body), editor.signature, signature) : signature
+    };
+    area.addEventListener("input", () => noteChange(editor), { signal });
+    area.addEventListener("blur", () => passOn(editor), { signal });
+    area.addEventListener("keydown", event => handleSourceKey(editor, event), { signal });
+    area.addEventListener("dragover", event => allowDrop(editor, event), { signal });
+    area.addEventListener("dragleave", () => showDrop(editor, false), { signal });
+    area.addEventListener("drop", event => drop(editor, event, true), { signal });
+    area.addEventListener("paste", event => {
+        const pasted = [...event.clipboardData.files];
+        if (pasted.length && !event.clipboardData.getData("text/plain")) {
+            event.preventDefault();
+            pasted.forEach(file => add(editor, [file], file.type.startsWith("image/")));
+        }
+    }, { signal });
+    [frame.hidden, area.hidden] = [true, false];
+    area.setSelectionRange(0, 0);
+    area.scrollTop = 0;
+    if (raw === null) {
+        area.focus();
+    }
+}
+
+/** What somebody has written as HTML, or nothing if it is still what the editor has made of its text. */
+export function readSource(frame) {
+    const editor = editors.get(frame);
+    stopWaiting(editor);
+    return isRewritten(editor) ? [editor.source.area.value] : [];
+}
+
+/** @param html What the server has made of the HTML, or null if nobody has changed it. */
+export function closeSource(frame, html) {
+    const editor = editors.get(frame), source = editor.source;
+    hideSource(editor);
+    if (html !== null) {
+        const written = findSignature(parse(source.area.value));
+        put(editor, html, false);
+        editor.isTouched = true;
+        editor.signature = carry(written, source.signature, editor.signature);
+    }
+
+    focus(frame, false);
+}
+
+export function insert(frame, html) {
+    const editor = editors.get(frame);
+    if (editor.source) {
+        insertSource(editor, format(html));
+        return;
+    }
+
+    enter(frame);
+    if (editor.isPlain) {
+        frame.contentDocument.execCommand("insertText", false, textOf(html));
+        noteChange(editor);
+        return;
+    }
+
+    frame.contentDocument.execCommand("insertHTML", false, hidePictures(html));
+    showPictures(editor);
+    noteChange(editor);
 }
 
 export function readOwnText(frame) {
-    const copy = frame.contentDocument.body.cloneNode(true);
-    copy.querySelectorAll(".cowlook-signature, .cowlook-quote, blockquote").forEach(element => element.remove());
+    const copy = copyText(editors.get(frame));
+    copy.querySelectorAll(".cowlook-signature, .cowlook-quote, blockquote, style, script, title").forEach(element => element.remove());
     if (editors.get(frame).isPlain) {
         [...copy.children].filter(line => line.textContent.startsWith(">")).forEach(line => line.remove());
     }
@@ -251,6 +344,11 @@ export function insertPicture(frame, address, name) {
     const image = frame.contentDocument.createElement("img");
     image.src = address;
     image.alt = name;
+    if (editors.get(frame).source) {
+        insertSource(editors.get(frame), image.outerHTML);
+        return;
+    }
+
     enter(frame);
     frame.contentDocument.execCommand("insertHTML", false, image.outerHTML);
     noteChange(editors.get(frame));
@@ -263,40 +361,75 @@ export function setSignature(frame, html, isForced) {
         return;
     }
 
-    const body = frame.contentDocument?.body;
-    if (!body) {
-        return;
-    }
-
-    const old = body.querySelector(".cowlook-signature");
-    if (old && !isForced && editor.signature !== null && old.innerHTML !== editor.signature) {
-        return;
-    }
-
-    if (!old && !isForced && editor.signature) {
-        // It was deleted on purpose.
-        return;
-    }
-
-    if (!html) {
-        old?.remove();
-        editor.signature = "";
-    } else {
-        const block = old ?? frame.contentDocument.createElement("div");
-        block.className = "cowlook-signature";
-        block.innerHTML = html;
-        if (!old) {
-            const quote = body.querySelector(".cowlook-quote");
-            const line = frame.contentDocument.createElement("div");
-            line.append(frame.contentDocument.createElement("br"));
-            quote ? quote.before(line, block) : body.append(line, block);
+    if (editor.source && isRewritten(editor)) {
+        const page = parse(editor.source.area.value);
+        if (replaceSignature(page, editor.source, html, isForced)) {
+            editor.source.area.value = page.innerHTML;
+            noteChange(editor);
         }
 
-        editor.signature = block.innerHTML;
+        return;
+    }
+
+    const body = frame.contentDocument?.body;
+    if (!body || !replaceSignature(body, editor, html, isForced)) {
+        return;
+    }
+
+    showPictures(editor);
+
+    if (editor.source) {
+        const area = editor.source.area;
+        area.value = format(textIn(body));
+        editor.source.shown = area.value;
+        editor.source.signature = carry(findSignature(body), editor.signature, findSignature(parse(area.value)));
     }
 
     noteChange(editor);
 }
+
+/**
+ * @param known Holds what the signature was when cowlook wrote it.
+ * @returns Whether there is another one now.
+ */
+function replaceSignature(body, known, html, isForced) {
+    const old = body.querySelector(".cowlook-signature");
+    if (old && !isForced && known.signature !== null && textIn(old) !== known.signature) {
+        return false;
+    }
+
+    if (!old && !isForced && known.signature) {
+        // It was deleted on purpose.
+        return false;
+    }
+
+    if (!html) {
+        old?.remove();
+        known.signature = "";
+    } else {
+        const block = old ?? body.ownerDocument.createElement("div");
+        block.className = "cowlook-signature";
+        block.innerHTML = body.isContentEditable ? hidePictures(html) : html;
+        if (!old) {
+            const quote = body.querySelector(".cowlook-quote");
+            const line = body.ownerDocument.createElement("div");
+            line.append(body.ownerDocument.createElement("br"));
+            quote ? quote.before(line, block) : body.append(line, block);
+        }
+
+        known.signature = textIn(block);
+    }
+
+    return true;
+}
+
+function findSignature(body) {
+    const block = body.querySelector(".cowlook-signature");
+    return block && textIn(block);
+}
+
+/** What to know about the signature after the whole text was written anew. Whoever has changed it keeps it when the sender changes. */
+const carry = (before, known, after) => before === known ? after : before === null || known === null ? known : Changed;
 
 export function pick(frame, isInline) {
     const input = document.createElement("input");
@@ -365,6 +498,12 @@ export function guard(isNeeded) {
 
 /** Into the text, where the caret was. The frame alone would take the keys and do nothing with them. */
 function enter(frame) {
+    const area = editors.get(frame)?.source?.area;
+    if (area) {
+        area.focus();
+        return;
+    }
+
     frame.focus();
     frame.contentDocument.body.focus({ preventScroll: true });
 }
@@ -386,9 +525,149 @@ function put(editor, html, isPlain) {
     const body = editor.frame.contentDocument.body;
     editor.isPlain = isPlain;
     editor.frame.contentDocument.documentElement.toggleAttribute("data-plain", isPlain);
-    body.innerHTML = html;
-    editor.signature = body.querySelector(".cowlook-signature")?.innerHTML ?? null;
+    body.innerHTML = hidePictures(html);
+    showPictures(editor);
+    editor.signature = findSignature(body);
     editor.wasFocused = false;
+    editor.paint?.();
+}
+
+/** The text as it is now, for .NET. */
+function write(editor) {
+    if (isRewritten(editor)) {
+        return editor.source.area.value;
+    }
+
+    tidy(editor);
+    return textIn(editor.frame.contentDocument.body);
+}
+
+/** Puts nothing in the place of pictures from the Internet, before the page of the editor gets the text. */
+function hidePictures(html) {
+    if (!/<img/i.test(html) || !html.includes("//")) {
+        return html;
+    }
+
+    const page = parse(html);
+    page.querySelectorAll("img[src]").forEach(image => {
+        const address = image.getAttribute("src");
+        if (/^(https?:)?\/\//i.test(address)) {
+            image.setAttribute("data-cl-src", address);
+            image.setAttribute("src", Blank);
+        }
+    });
+    return page.innerHTML;
+}
+
+/** What is in an element, with the pictures as they leave. */
+function textIn(element) {
+    const html = element.innerHTML;
+    if (!html.includes("data-cl-src=")) {
+        return html;
+    }
+
+    const page = parse(html);
+    page.querySelectorAll("img[data-cl-src]").forEach(image => {
+        image.setAttribute("src", image.getAttribute("data-cl-src"));
+        image.removeAttribute("data-cl-src");
+    });
+    return page.innerHTML;
+}
+
+/** Whoever puts a picture into a text wants to see it. It comes through cowlook. Those of a quote are somebody else's, and their server would hear of it. */
+async function showPictures(editor) {
+    const images = [...editor.frame.contentDocument.querySelectorAll("img[data-cl-src]")].filter(image => image.getAttribute("src") === Blank && !image.closest(".cowlook-quote"));
+    const addresses = [...new Set(images.map(image => image.getAttribute("data-cl-src")))];
+    if (addresses.length === 0) {
+        return;
+    }
+
+    const urls = await editor.callback.invokeMethodAsync("ShowPicturesAsync", addresses).catch(() => []);
+    images.forEach(image => {
+        const url = urls[addresses.indexOf(image.getAttribute("data-cl-src"))];
+        if (url) {
+            image.addEventListener("error", () => image.setAttribute("src", Blank), { once: true });
+            image.setAttribute("src", url);
+        }
+    });
+}
+
+/** Nothing in it loads or runs. */
+function parse(html) {
+    const page = document.implementation.createHTMLDocument("");
+    page.body.innerHTML = html;
+    return page.body;
+}
+
+const isRewritten = editor => editor.source !== null && editor.source.area.value !== editor.source.shown;
+
+const copyText = editor => isRewritten(editor) ? parse(editor.source.area.value) : editor.frame.contentDocument.body.cloneNode(true);
+
+function hideSource(editor) {
+    const source = editor.source;
+    if (source) {
+        source.stop.abort();
+        editor.source = null;
+        [editor.frame.hidden, source.area.hidden] = [false, true];
+    }
+}
+
+/** As one step that can be undone. */
+function insertSource(editor, text) {
+    const area = editor.source.area;
+    area.focus();
+    if (!document.execCommand("insertText", false, text)) {
+        area.setRangeText(text, area.selectionStart, area.selectionEnd, "end");
+    }
+
+    noteChange(editor);
+}
+
+function handleSourceKey(editor, event) {
+    handleCommand(editor, event);
+    if (event.altKey && event.key === "F10") {
+        event.preventDefault();
+        tell(editor, "CommandAsync", "tools");
+    }
+}
+
+/** Blocks on lines of their own, indented. Only white space that nobody sees is added or taken away, so doing it again changes nothing. */
+function format(html) {
+    const lines = [];
+    const isBlock = node => Blocks.has(node.tagName) && !/inline/.test(node.style.display);
+    const print = node => {
+        const holder = node.ownerDocument.createElement("div");
+        holder.append(node.cloneNode(true));
+        return holder.innerHTML;
+    };
+    const list = (nodes, indent) => {
+        let line = "";
+        const end = () => {
+            line = line.replace(/^[ \t\r\n\f]+|[ \t\r\n\f]+$/g, "");
+            line && lines.push(indent + line);
+            line = "";
+        };
+        for (const node of nodes) {
+            if (!isBlock(node)) {
+                line += print(node);
+                continue;
+            }
+
+            end();
+            const shell = node.cloneNode(false).outerHTML, tail = `</${node.localName}>`;
+            if (node.tagName === "PRE" || /pre|break-spaces/.test(node.style.whiteSpace) || ![...node.childNodes].some(isBlock)) {
+                lines.push(indent + node.outerHTML);
+            } else {
+                lines.push(indent + shell.slice(0, -tail.length));
+                list(node.childNodes, `${indent}  `);
+                lines.push(indent + tail);
+            }
+        }
+
+        end();
+    };
+    list(parse(html).childNodes, "");
+    return lines.join("\n");
 }
 
 function noteChange(editor) {
@@ -401,8 +680,7 @@ function noteChange(editor) {
 function passOn(editor) {
     if (editor.timer) {
         stopWaiting(editor);
-        tidy(editor);
-        tell(editor, "ChangeAsync", editor.frame.contentDocument.body.innerHTML);
+        tell(editor, "ChangeAsync", write(editor));
     }
 }
 
@@ -602,6 +880,7 @@ function follow(editor) {
         editor.frame.contentDocument.documentElement.toggleAttribute("data-dark", isDark && !hasColours());
     };
     paint();
+    editor.paint = paint;
     editor.observer = new MutationObserver(paint);
     editor.observer.observe(workspace, { attributes: true, attributeFilter: ["data-cl-theme"] });
 }
@@ -639,13 +918,13 @@ function handleKey(editor, event) {
 
 function handleCommand(editor, event) {
     const hasControl = event.ctrlKey || event.metaKey;
-    if (editor.isPlain && hasControl && ["b", "i", "u", "k"].includes(event.key.toLowerCase())) {
+    if ((editor.isPlain || editor.source) && hasControl && ["b", "i", "u", "k"].includes(event.key.toLowerCase())) {
         event.preventDefault();
         return;
     }
 
     const command = hasControl && event.key === "Enter" ? "send" : hasControl && event.key.toLowerCase() === "s" ? "save" : hasControl && event.key.toLowerCase() === "k" ? "link"
-        : event.key === "Escape" && !event.defaultPrevented && event.view === editor.frame.contentWindow ? "close" : null;
+        : event.key === "Escape" && !event.defaultPrevented && (event.view === editor.frame.contentWindow || event.target === editor.source?.area) ? "close" : null;
     if (command) {
         event.preventDefault();
         event.stopPropagation();

@@ -1,4 +1,4 @@
-<div class="cl-editor @(IsBusyWithDrop ? "cl-dropping" : "") @(IsPlainText ? "cl-plain" : "")">
+<div class="cl-editor @(IsBusyWithDrop ? "cl-dropping" : "") @(IsPlainText ? "cl-plain" : "") @(isHtml ? "cl-html" : "")">
     <div class="cl-editor-tools" role="toolbar" aria-label="@Text["Formatting"]" @ref="tools" @onkeydown="LeaveToolsAsync">
         @foreach (var tool in IsPlainText ? Tools.Take(2) : Tools)
         {
@@ -7,22 +7,37 @@
                 <span class="cl-separator" role="separator"></span>
             }
             <button type="button" class="cl-icon-button" data-cl-command="@($"compose.format.{tool.Name}")" title="@Text[tool.Label]" aria-label="@Text[tool.Label]"
-                    aria-pressed="@(tool.IsToggle ? (active.Contains(tool.Name) ? "true" : "false") : null)" @onmousedown:preventDefault @onclick="() => ExecuteAsync(tool.Name, tool.Value)">
+                    aria-pressed="@(tool.IsToggle ? (active.Contains(tool.Name) ? "true" : "false") : null)" disabled="@isHtml" @onmousedown:preventDefault @onclick="() => ExecuteAsync(tool.Name, tool.Value)">
                 <Icon Name="@tool.Icon" />
             </button>
         }
         @if (!IsPlainText)
         {
-            <Menu Label="@Text["FontSize"]" Icon="fontSize" Command="compose.format.size" Items="Sizes" />
-            <Menu Label="@Text["Font"]" Icon="font" Command="compose.format.font" Items="Fonts" />
-            <Menu Label="@Text["TextColour"]" Icon="textColour" Command="compose.format.colour" Items="Colours" />
-            <Menu Label="@Text["Highlight"]" Icon="highlight" Command="compose.format.highlight" Items="Highlights" />
-            <button type="button" class="cl-icon-button" data-cl-command="compose.insertLink" title="@Text["InsertLink"]" aria-label="@Text["InsertLink"]" @onmousedown:preventDefault @onclick="AskForLinkAsync"><Icon Name="link" /></button>
-            <Menu Label="@Text[IsInTable ? "ChangeTable" : "InsertTable"]" Icon="table" Command="compose.insertTable" Items="Tables" />
+            <Menu Label="@Text["FontSize"]" Icon="fontSize" Command="compose.format.size" Items="Sizes" Disabled="@isHtml" />
+            <Menu Label="@Text["Font"]" Icon="font" Command="compose.format.font" Items="Fonts" Disabled="@isHtml" />
+            <Menu Label="@Text["TextColour"]" Icon="textColour" Command="compose.format.colour" Items="Colours" Disabled="@isHtml" />
+            <Menu Label="@Text["Highlight"]" Icon="highlight" Command="compose.format.highlight" Items="Highlights" Disabled="@isHtml" />
+            <button type="button" class="cl-icon-button" data-cl-command="compose.insertLink" title="@Text["InsertLink"]" aria-label="@Text["InsertLink"]" disabled="@isHtml" @onmousedown:preventDefault @onclick="AskForLinkAsync"><Icon Name="link" /></button>
+            <Menu Label="@Text[IsInTable ? "ChangeTable" : "InsertTable"]" Icon="table" Command="compose.insertTable" Items="Tables" Disabled="@isHtml" />
+            <button type="button" class="cl-icon-button" data-cl-command="compose.html" title="@Text["EditHtml"]" aria-label="@Text["EditHtml"]" aria-pressed="@(isHtml ? "true" : "false")" disabled="@isChecking" @onmousedown:preventDefault @onclick="ToggleHtmlAsync"><Icon Name="html" /></button>
         }
         @ChildContent
     </div>
     <iframe class="cl-editor-frame" title="@Label" @ref="frame"></iframe>
+    @* The script shows either the frame or this. *@
+    <textarea class="cl-editor-source" hidden aria-label="@($"{Label} (HTML)")" data-cl-field="html" spellcheck="false" autocomplete="off" autocapitalize="off" dir="ltr" maxlength="@MaxLength" readonly="@isChecking" @ref="area"></textarea>
+    <div role="status">
+        @if (Note is { } note)
+        {
+            <p class="cl-editor-note @(check?.Problem is null ? "" : "cl-danger")">
+                <span>@note</span>
+                @if (!isHtml)
+                {
+                    <button type="button" class="cl-icon-button" data-cl-command="compose.html.note" title="@Text["Close"]" aria-label="@Text["Close"]" @onclick="() => check?.Clear()"><Icon Name="close" /></button>
+                }
+            </p>
+        }
+    </div>
     @if (people is { Found.Count: > 0 } found)
     {
         <div class="cl-mention" style="@MentionStyle">

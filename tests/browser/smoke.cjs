@@ -2974,6 +2974,125 @@ async function checkComfort(page, screenshot) {
     await page.locator(".cl-compose").waitFor({state: "detached"});
 }
 
+// The text as HTML, in a message and in a signature. What cannot be sent is named, and nothing else is lost on the way.
+async function checkHtml(page, engine, screenshot) {
+    const text = page.frameLocator(".cl-editor-frame").locator("body"), field = page.locator('.cl-editor [data-cl-field="html"]'), note = page.locator(".cl-editor-note");
+    const show = async () => {
+        await command(page, "compose.html").click();
+        await field.waitFor();
+        await page.locator('[data-cl-command="compose.html"][aria-pressed="true"]').waitFor();
+    };
+    const hide = async () => {
+        await command(page, "compose.html").click();
+        await text.waitFor();
+        await page.locator('[data-cl-command="compose.html"][aria-pressed="false"]').waitFor();
+    };
+
+    // No test asks the Internet. The browser must not ask there either, but only cowlook.
+    const logo = "https://example.org/logo.png", relay = "**/api/v1/images/remote/*";
+    await page.route(relay, route => route.fulfill({contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"/>'}));
+    const seesLogo = () => eventually(async () => assert.equal(await text.locator('img[alt="Logo"]').evaluate(image => image.naturalWidth), 40));
+
+    // A signature first. Rules nobody could make with the buttons stay in it.
+    const name = `HTML ${engine} ${Date.now()}`, entry = page.locator(`[data-cl-text="${name}"]`);
+    await openSettings(page, "mail", "compose");
+    await command(page, "settings.signature.new").click();
+    await page.locator('[data-cl-field="name"]:focus').waitFor();
+    await page.keyboard.type(name);
+    await text.waitFor();
+    await show();
+    await field.fill('<table style="border-collapse: collapse;"><tr><td style="border-left: 3px solid #1f5fbf; padding-left: 10px;"><b>Alice</b><br>Harbour office</td></tr></table>'
+        + `<img src="${logo}" alt="Logo">`);
+    await screenshot("signature-html");
+    await hide();
+    await seesLogo();
+    await command(page, "settings.signature.save").click();
+    await entry.waitFor();
+    const signature = (await call(page, "GET", "senders")).signatures.find(other => other.name === name);
+    assert.match(signature.html, /<td style="[^"]*border-left[^"]*"><b>Alice<\/b><br>Harbour office<\/td>/);
+    assert.ok(signature.html.includes(`src="${logo}"`), "The signature has lost the address of its picture.");
+    await command(page, "settings.close").click();
+
+    await command(page, "mail.new").click();
+    await text.click();
+    await page.keyboard.type("First words");
+    await show();
+    await page.locator(".cl-editor-frame").waitFor({state: "hidden"});
+    assert.match(await field.inputValue(), /First words/, "What was typed a moment ago is missing in the HTML.");
+    assert.equal(await field.evaluate(area => document.activeElement === area), true, "The keys do not go into the HTML.");
+    assert.equal(await command(page, "compose.format.bold").isDisabled(), true);
+
+    // Rules of a style block go into the elements. Scripts are named while somebody writes, and again when they are gone.
+    const layout = '<table><tbody><tr><td style="padding: 4px;">One</td><td>Two <b>bold</b> <i>words</i></td></tr></tbody></table>';
+    await field.fill(`<style>.note { color: #cc0000 }</style><div class="note" onclick="go()">Red words</div>${layout}<pre>  two\n    lines</pre>`
+        + '<div><div style="display: inline-block;">Left</div><div style="display: inline-block;">Right</div></div><p>End <img src="https://example.org/logo.png" alt="Logo"></p><script>go()</scr' + "ipt>");
+    await eventually(async () => assert.match(await note.innerText(), /<script>/));
+    assert.match(await note.innerText(), /onclick/);
+    await checkAccessibility(page, "compose-html");
+    await screenshot("compose-html");
+    await hide();
+    assert.match(await note.innerText(), /<script>/);
+    await command(page, "compose.html.note").click();
+    await note.waitFor({state: "detached"});
+    assert.equal(await text.getByText("Red words").evaluate(line => getComputedStyle(line).color), "rgb(204, 0, 0)");
+    assert.equal(await text.locator("script, style, [onclick]").count(), 0);
+    assert.equal(await text.locator("pre").innerText(), "  two\n    lines");
+    await seesLogo();
+
+    // Blocks have lines of their own, and what stands beside each other stays like that. Once more changes nothing.
+    await show();
+    const first = await field.inputValue();
+    assert.match(first, /\n {6}<td>Two <b>bold<\/b> <i>words<\/i><\/td>\n/);
+    assert.match(first, /Left<\/div><div [^>]+>Right/);
+    assert.ok(first.includes(`src="${logo}"`), "The message has lost the address of its picture.");
+    assert.match(first, /<pre>  two\n    lines<\/pre>/);
+    await field.fill(`${first}\n<p>Last</p>`);
+    await hide();
+    await show();
+    assert.equal(await field.inputValue(), `${first}\n<p>Last</p>`);
+
+    // Another signature takes its place there as well.
+    await command(page, "compose.insertSignature").click();
+    await page.locator('.cl-menu-list [data-cl-command="compose.signature.use"]', {hasText: name}).click();
+    await eventually(async () => assert.match(await field.inputValue(), /<div class="cowlook-signature">[^]*Harbour office/));
+    await field.press("ControlOrMeta+End");
+    await field.pressSequentially("<p onclick>More</p>");
+    const written = await field.inputValue();
+
+    // The server keeps what can be sent. The message comes back from its tab as it was left.
+    const draft = await page.locator("[data-cl-draft]").getAttribute("data-cl-draft");
+    await row(page, "Harbour project").click();
+    await field.waitFor({state: "detached"});
+    await eventually(async () => assert.match((await call(page, "GET", `drafts/${draft}`)).html, /<p>More<\/p>/));
+    await page.locator(".cl-compose-tabs button").last().click();
+    await field.waitFor();
+    assert.equal(await field.inputValue(), written);
+    await page.locator('[data-cl-command="compose.html"][aria-pressed="true"]').waitFor();
+    await hide();
+    await text.getByText("More").waitFor();
+
+    // Whoever goes on to another message at once has lost the last words before.
+    await text.getByText("More").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" and more");
+    await row(page, "Harbour project").click();
+    await field.waitFor({state: "detached"});
+    await eventually(async () => assert.match((await call(page, "GET", `drafts/${draft}`)).html, /More and more/));
+    await page.locator(".cl-compose-tabs button").last().click();
+    await text.getByText("More and more").waitFor();
+    await eventually(async () => assert.equal(await command(page, "compose.format.bold").isEnabled(), true));
+    await command(page, "compose.discard").click();
+    if (await command(page, "dialog.confirm").isVisible()) await command(page, "dialog.confirm").click();
+    await page.locator(".cl-compose").waitFor({state: "detached"});
+
+    // Nobody needs the signature any more.
+    await openSettings(page, "mail", "compose");
+    await entry.locator('[data-cl-command="settings.signature.delete"]').click();
+    await command(page, "dialog.confirm").click();
+    await entry.waitFor({state: "detached"});
+    await page.unroute(relay);
+}
+
 // Dark, German, compact, and on a phone. No page is wider than the screen.
 // Keys for signed and encrypted mail: made, locked, unlocked, saved and deleted. A message to oneself leaves encrypted and signed and comes back.
 // For a message somebody has changed the answer of the server gets the protection of one.
@@ -3220,7 +3339,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), "spam filter": () => checkProtection(page, screenshot), "old mailbox": () => checkMailFetch(page, screenshot), "temporary addresses": () => checkTemporaryAddresses(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            help: () => checkHelp(page, screenshot), "usual ways": () => checkUsualWays(page, screenshot), "gmail keys": () => checkGmailKeys(page, screenshot), "file names": () => checkFileNames(page, screenshot), "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            help: () => checkHelp(page, screenshot), "usual ways": () => checkUsualWays(page, screenshot), "gmail keys": () => checkGmailKeys(page, screenshot), "file names": () => checkFileNames(page, screenshot), "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), html: () => checkHtml(page, engine, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             "favourite people": () => checkFavouritePeople(page, engine, screenshot), people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

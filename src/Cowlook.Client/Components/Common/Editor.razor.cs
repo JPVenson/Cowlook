@@ -55,12 +55,18 @@ public sealed partial class Editor : IAsyncDisposable
 
     /// <summary>Done when the page of the editor exists. A parent calls before that, because it is told first that it was rendered.</summary>
     private readonly TaskCompletionSource<ScriptModule?> opened = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private ElementReference frame, tools;
+    private ElementReference frame, area, tools;
     private int? shownVersion;
     private string? link;
 
+    /// <summary>The text is shown as HTML in a field of its own, and nothing of it has been checked yet.</summary>
+    private bool isHtml, isChecking;
+    private HtmlCheck? check;
+
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private ISenderService Senders { get; set; } = default!;
+    [Inject] private IComposeService Compose { get; set; } = default!;
+    [Inject] private TimeProvider Clock { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
     /// <summary>Somebody is named with an @ in the text. Without a handler nobody is suggested.</summary>
@@ -82,6 +88,16 @@ public sealed partial class Editor : IAsyncDisposable
     [Parameter] public int Version { get; set; }
     [Parameter] public EventCallback<string> HtmlChanged { get; set; }
 
+    /// <summary><see cref="Html"/> is what somebody has written as HTML, and goes on being shown like that. Counts with a new <see cref="Version"/>.</summary>
+    [Parameter] public bool ShowsHtml { get; set; }
+    [Parameter] public EventCallback<bool> ShowsHtmlChanged { get; set; }
+
+    /// <summary>The message whose pictures the text can show, or null for a text of its own.</summary>
+    [Parameter] public Guid? DraftId { get; set; }
+
+    /// <summary>For the HTML. The server has the last word.</summary>
+    [Parameter] public int MaxLength { get; set; } = DraftContent.MaxHtmlLength;
+
     /// <summary><c>send</c>, <c>save</c> or <c>close</c>, by their keys.</summary>
     [Parameter] public EventCallback<string> Command { get; set; }
     [Parameter] public EventCallback<IReadOnlyList<PickedFile>> FilesAdded { get; set; }
@@ -101,6 +117,10 @@ public sealed partial class Editor : IAsyncDisposable
         ? [.. TableChanges.Select(change => new MenuItem($"compose.table.{change.Name}", Text[change.Label], () => ExecuteAsync("changeTable", change.Name), change.Name.StartsWith("delete", StringComparison.Ordinal) ? "trash" : "plus", StartsGroup: change.StartsGroup))]
         : [.. TableSizes.Select(size => new MenuItem("compose.insertTable.size", Text.Format("TableSize", size.Columns, size.Rows), () => ExecuteAsync("table", $"{size.Columns}x{size.Rows}")))];
 
+    private string? Note => check?.Problem is { } problem ? problem == ProblemCodes.TextRefused ? Text.Problem(problem) : Text["HtmlNotChecked"]
+        : check?.Removed is { Count: > 0 } removed ? Text.Format(isHtml ? "HtmlWillLose" : "HtmlHasLost", string.Join(", ", removed))
+        : isHtml ? Text["HtmlHint"] : null;
+
     private bool IsInTable => active.Contains("table");
 
     private IReadOnlyList<MenuItem> Fonts => [.. Families.Select(font => new MenuItem("compose.format.font.to", Text[font.Label], () => ExecuteAsync("fontName", font.Value)))];
@@ -112,6 +132,7 @@ public sealed partial class Editor : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         people?.Dispose();
+        check?.Dispose();
         opened.TrySetResult(null);
         if (module is not null)
         {
@@ -159,7 +180,18 @@ public sealed partial class Editor : IAsyncDisposable
     public Task GuardAsync(bool isNeeded) => RunAsync("guard", isNeeded);
 
     [JSInvokable]
-    public Task ChangeAsync(string html) => HtmlChanged.InvokeAsync(html);
+    public async Task ChangeAsync(string html)
+    {
+        await HtmlChanged.InvokeAsync(html);
+        if (isHtml && await check!.FollowAsync(html, DraftId))
+        {
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>For pictures the text has from the Internet. The browser must not ask there itself.</summary>
+    [JSInvokable]
+    public async Task<string?[]> ShowPicturesAsync(string[] addresses) => [.. await Compose.ShowPicturesAsync(addresses)];
 
     /// <param name="typed">What follows the @, or null if the caret is somewhere else now.</param>
     /// <param name="left">Where the @ stands, seen from the editor.</param>
@@ -274,6 +306,17 @@ public sealed partial class Editor : IAsyncDisposable
         }
     }
 
+    protected override void OnInitialized() => check = new(Compose, Clock);
+
+    protected override void OnParametersSet()
+    {
+        if (shownVersion != Version)
+        {
+            isHtml = ShowsHtml && !IsPlainText;
+            check!.Clear();
+        }
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         module ??= new(Script, "./Components/Common/Editor.razor.js");
@@ -282,9 +325,70 @@ public sealed partial class Editor : IAsyncDisposable
             var isFirst = shownVersion is null;
             shownVersion = Version;
             reference ??= DotNetObjectReference.Create(this);
-            await module.RunAsync(isFirst ? "open" : "load", frame, Html, IsPlainText, reference);
+            await module.RunAsync(isFirst ? "open" : "load", frame, isHtml ? "" : Html, IsPlainText, reference);
+            if (isHtml)
+            {
+                await module.RunAsync("openSource", frame, area, Html);
+            }
+
             opened.TrySetResult(module);
         }
+    }
+
+    private async Task ToggleHtmlAsync()
+    {
+        if (await opened.Task is not { } ready)
+        {
+            return;
+        }
+
+        if (isHtml)
+        {
+            isChecking = true;
+            var isDone = await LeaveHtmlAsync(ready);
+            isChecking = false;
+            if (!isDone)
+            {
+                return;
+            }
+        }
+        else
+        {
+            if (!await ready.RunAsync("openSource", frame, area, null))
+            {
+                return;
+            }
+
+            check!.Clear();
+        }
+
+        isHtml = !isHtml;
+        await ShowsHtmlChanged.InvokeAsync(isHtml);
+    }
+
+    /// <summary>What somebody has written comes back from the server before the page of the editor shows it, so what they see is what leaves.</summary>
+    /// <returns>False if there was no answer. Then everything stays as it is.</returns>
+    private async Task<bool> LeaveHtmlAsync(ScriptModule ready)
+    {
+        // One text if something was changed, and none otherwise.
+        if (await ready.GetAsync<string[]?>("readSource", null, frame) is not { } written)
+        {
+            return false;
+        }
+
+        if (written is [])
+        {
+            check!.Clear();
+            return await ready.RunAsync("closeSource", frame, null);
+        }
+
+        if (await check!.CleanAsync(written[0], DraftId) is not { } cleaned || !await ready.RunAsync("closeSource", frame, cleaned))
+        {
+            return false;
+        }
+
+        await HtmlChanged.InvokeAsync(cleaned);
+        return true;
     }
 
     private Task ExecuteAsync(string command, string? value) => RunAsync("execute", frame, command, value);

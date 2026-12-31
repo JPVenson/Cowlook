@@ -15,6 +15,11 @@ public interface IComposeRepository
     /// <param name="etag">The version that is replaced, or null to replace any.</param>
     Task<Draft> SaveAsync(Guid id, DraftContent content, string? etag, CancellationToken cancellationToken);
 
+    /// <summary>Asks what of a text can be sent. Nothing is stored.</summary>
+    Task<CleanedText> CleanAsync(TextCleanRequest request, CancellationToken cancellationToken);
+
+    Task<TextPictures> ShowPicturesAsync(TextPicturesRequest request, CancellationToken cancellationToken);
+
     Task DeleteAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>Puts the draft into the mailbox now, for other devices.</summary>
