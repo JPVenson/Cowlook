@@ -75,7 +75,14 @@ flowchart LR
   K --- D
 ```
 
-cowlook is on none of mailcow's networks. It uses the ports mailcow publishes to everybody, always with TLS and a check of the certificate against the mailcow host name (D-64). Only the broker talks to mailcow's OAuth2 and administration API (D-102, D-119).
+By default cowlook is on none of mailcow's networks. It uses the ports mailcow publishes to everybody, always with TLS and a check of the certificate against the mailcow host name (D-64). Only the broker talks to mailcow's OAuth2 and administration API (D-102, D-119).
+
+**Today** two things can be different, each by itself:
+
+- **Every service has its own host and port** (12, 4.5 to 4.8). `WebUrl` stays what browsers see; `Web:Host` and `Web:Port` say where cowlook goes instead. The request still carries the name and `Host` of `WebUrl`, so mailcow answers as it does to a browser. The certificate has to be for mailcow's name or for `ServerName`.
+- **cowlook joins a Docker network that is there already** (`MAILCOW_NETWORK`) and reaches mailcow's containers by their names. Server and broker join it; database and backup do not. The names are `nginx-mailcow`, `dovecot-mailcow` and `postfix-mailcow`, because they stay when a container is made anew.
+
+**Which network?** Whoever is in mailcow's own one is inside its trust boundary: `dockerapi` answers there without a password and holds Docker's socket. The server parses hostile mail, so it does not belong there. The operator's guide shows a small network with only these three containers, made with `docker-compose.override.yml`. From it `dockerapi` and Redis were neither known by name nor reachable by address, while both were from mailcow's own network [T]. The set-up says so when somebody chooses a network with `dockerapi` in it, and does not forbid it.
 
 ### 3.2 The Compose project
 
@@ -91,7 +98,7 @@ The files live in `/opt/cowlook`, outside mailcow's directory. Three files make 
 | `cowlook-backup` | `postgres:18` | a backup every day, 14 sets (12, 7.7); healthy while the newest is younger than 36 hours | `db` |
 | `cowlook-restore` | `postgres:18` | only when it is called (12, 7.7) | `db` |
 
-`.env` holds addresses only, never a secret: `COWLOOK_IMAGE` with the tag of the minor version, `COWLOOK_BIND`, `MAILCOW_HOST`, `MAILCOW_ADDRESS` (`host-gateway`, or the address of another host), the two subnets and `COWLOOK_BACKUP_KEEP`.
+`.env` holds addresses only, never a secret: `COWLOOK_IMAGE` with the tag of the minor version, `COWLOOK_BIND`, `MAILCOW_HOST`, `MAILCOW_ADDRESS` (`host-gateway`, or the address of another host), `MAILCOW_NETWORK` and `PROXY_NETWORK` (networks to join, normally empty), the two subnets and `COWLOOK_BACKUP_KEEP`. Compose cannot join a network only sometimes, so the set-up makes `compose.override.yaml` out of the two names, anew at every run, and takes it away without them. A file of the operator with that name stays; then it is `compose.networks.yaml`, and a note says what to do.
 
 `setup.sh` does the paragraph below and asks for what is needed (3.8). Whoever prefers to write `.env` and `config/cowlook.json` by hand fills in both before calling it.
 
@@ -155,6 +162,7 @@ Which address of the broker mailcow sees, and what belongs on the API allow-list
 |---|---|---|
 | Same host, mailcow publishes port 443 itself (recipe b) | The gateway of **mailcow's** network: `IPV4_NETWORK` with `.1`, by default `172.22.1.1` | [T] |
 | Same host, the operator's own proxy in front of mailcow (recipe a) | The address of the broker container. List its subnet, `172.30.1.0/24`, not the server's. Holds if the proxy sets `X-Forwarded-For` as mailcow's guide shows. | [T] |
+| In a Docker network with mailcow's nginx (`MAILCOW_NETWORK`) | The address of the broker container in that network. List the network's subnet, for example `172.22.1.0/24` | [T] |
 | Another host | The public address of that host, IPv4 and IPv6 | inferred |
 
 On a shared host the allow-list is weak. Every local container appears under the same gateway address, and mailcow believes an `X-Forwarded-For` header that a local container invents [T]. The protection of the key is therefore its secrecy, which is why it is kept out of the server (section 10). cowlook never sends `X-Forwarded-For` to mailcow.
@@ -165,7 +173,7 @@ Mail protocols need no entry anywhere: IMAP, submission and ManageSieve are open
 
 Use this recipe when a proxy already runs on the host, or when cowlook runs on another host than mailcow. Nothing is placed in mailcow's directory and both products restart independently.
 
-`.env`: `COWLOOK_BIND=127.0.0.1` for a proxy that runs directly on the host. A proxy in a container cannot reach a loopback port; it joins cowlook's `front` network instead and uses `cowlook:8080`, and its address there is the trusted proxy.
+`.env`: `COWLOOK_BIND=127.0.0.1` for a proxy that runs directly on the host. A proxy in a container cannot reach a loopback port. **Today** cowlook joins the proxy's network instead (`PROXY_NETWORK`), the proxy uses `http://cowlook:8080`, and the subnet of that network is a trusted proxy.
 
 Example for nginx on the host [T, except certificate paths and IPv6]:
 
@@ -202,7 +210,7 @@ server {
 
 What any other proxy must do: pass `Host` unchanged; set scheme and client address itself; offer HTTP/2; not buffer the event stream and not cut it (cowlook sends a ping every 20 seconds, D-79); accept request bodies up to cowlook's upload limit.
 
-cowlook sees such a proxy as the gateway of its own network, `172.30.0.1` [T]. That address is the trusted proxy in `cowlook.json`. If mailcow is behind the same proxy, the host firewall must let cowlook's subnet reach port 443 of the host.
+cowlook sees such a proxy as the gateway of its own network, `172.30.0.1` [T]. That address is the trusted proxy in `cowlook.json`. In several networks Docker takes the gateway of the one whose name comes first in the alphabet [T], so the set-up trusts the gateways of all of them. If mailcow is behind the same proxy, the host firewall must let cowlook's subnet reach port 443 of the host.
 
 ### 3.5 Recipe b: same host, through mailcow's nginx
 
@@ -290,48 +298,49 @@ What stays: mail, calendars and contacts, which were never moved, and the Sieve 
 
 ### 3.8 The set-up script
 
-`setup.sh` in `deploy/compose` does 3.2 to 3.6. It runs as root in cowlook's directory, needs only Docker with Compose and `openssl`, and can be repeated: it keeps existing answers and never overwrites a secret or a changed file, but prints what differs.
+`setup.sh` in `deploy/compose` does 3.2 to 3.6. It runs as root in cowlook's directory, needs only Docker with Compose, and can be repeated.
 
-**Today** it is built as below and was tried against the test mailcow with a certificate nobody trusts, a wrong secret and their correction.
+**Today** it is a thin wrapper around the set-up of the image (3.9), which asks, writes and checks. Both ask the same, because it is the same program. The script adds what only the host knows:
 
-- Settings are made once. Later calls keep `.env`, `config/cowlook.json` and all secrets, write `proxy/cowlook.conf` anew from the settings, and go on with what is missing. Whoever wants the questions again moves both files away. If only one of the two is filled in, it stops and says so.
-- It also asks for the name people see for the mail server, for mailcow's address if mailcow is not on this host, and which proxy takes the connections (`own` is recipe a, `mailcow` recipe b).
-- The two networks are the first free pair below 172.30.0.0/16, compared with Docker's networks and the routes of the host.
-- What it finds (a name without DNS, different domains, port 8480 in use, less than 10 GiB free, port 443 not mailcow's) is a note and stops nothing.
+- The two networks are the first free pair below 172.30.0.0/16, compared with Docker's networks **and the routes of the host**, which a container does not see.
+- Notes that stop nothing: a name without DNS, port 8480 in use, little free space.
+- It gives the set-up Docker's socket, so that it can find mailcow's networks and containers. Whoever runs the script is root on the host already.
+- It starts cowlook at the end and waits until it is healthy.
 - Without a terminal it asks nothing and starts nothing. Answers can be given as variables, listed at the top of the script.
-- It does not compare a changed file with the example, and does not print differences.
 
-| Step | What it does |
-|---|---|
-| 1 Ask | cowlook's host name, mailcow's host name, whether a daily check for new versions is wanted (D-117) |
-| 2 Look | Is mailcow on this host? Who owns port 443: mailcow's nginx (recipe b) or something else (recipe a)? Are the two subnets and port 8480 free? Is there more free space than the guard keeps (12, 7.10)? Do both names resolve, and do they share a registrable domain? It proposes a recipe; the operator confirms. |
-| 3 Write | `.env`, `config/cowlook.json`, directories with their owners, the generated secrets |
-| 4 Show | The redirect address, the address for the API allow-list and the menu paths of 3.3. Then it asks for client id, client secret and API key; the last two are not echoed. |
-| 5 Check | The connection check of 3.6. A finding is shown with the value to correct at mailcow; the script asks again until the check passes or the operator stops. |
-| 6 Proxy | Writes the finished server block of 3.4 or 3.5 to `proxy/` and prints the commands to install, test and reload it. It never writes into mailcow's directory and never reloads somebody else's proxy. |
-| 7 Start | Starts the project, waits until it is healthy, prints the address and the note on the first sign-in of 3.6 |
-
-`setup.sh --check` runs only step 5, for example after an update of mailcow.
+`setup.sh --check` runs only the connection check, for example after an update of mailcow.
 
 ### 3.9 The set-up inside the image (**today**)
 
-`docker run --rm -it --user 0 -v /opt/cowlook:/opt/cowlook <image> setup` does the same with nothing but the image. The files of `deploy/compose` and `deploy/backup` are part of the program, which writes them into the mounted directory; `scripts/install-test.sh` compares the result with that of `setup.sh`, owners included.
+`docker run --rm -it --user 0 -v /opt/cowlook:/opt/cowlook <image> setup` does everything but start cowlook, with nothing but the image. The files of `deploy/compose` and `deploy/backup` are part of the program, which writes them into the mounted directory; `scripts/install-test.sh` compares the result with that of `setup.sh`, owners included.
 
 | Step | What it does |
 |---|---|
 | 1 Prepare | Directories with their owners, the password of the database, the token between server and broker. Nothing that is there is replaced. A changed `compose.yaml` stays, and the one of this version is written as `compose.yaml.new` |
-| 2 Ask | The questions of `setup.sh`. Where mailcow is it finds out by itself: if the ports 443 and 993 of the host show a certificate for mailcow's name, it is this host. If both show the same certificate it proposes mailcow's nginx as the proxy |
+| 2 Ask | mailcow's name, cowlook's name, and the name people see. Where mailcow is it finds out by itself: if the ports 443 and 993 of the host show a certificate for mailcow's name, it is this host. If both show the same certificate it proposes mailcow's nginx as the proxy |
+| 2a Network | If it sees Docker networks it lists them and asks for the one to join; "none" is the proposal while mailcow's ports answer |
+| 2b Places | A table says where each service is: what was found in the network, otherwise mailcow's name and the usual port. "no" asks for each of them. The name in a certificate that is not mailcow's is read there and written as `ServerName` |
+| 2c Rest | The reverse proxy (`own`, `mailcow`, `container`), the check for new versions, and what people may do in cowlook (5.5 to 5.7) |
 | 3 Show | What to create in mailcow, then client ID, client secret and API key; the last two are not shown |
 | 4 Check | The probes of `check-config --probe` for server and broker, each with its own secrets only. After a failure it says what to do and takes another client, another key, or all answers again. A certificate of an authority of one's own is taken from `config/ca.pem` |
 | 5 End | With exit code 0 only when everything works. It prints `docker compose up` and what the reverse proxy needs |
 
-1. **It starts no containers and wants no Docker socket**, because whoever has that is root on the host. So it does not see the networks and ports of the host: it takes 172.30.0.0/24 and 172.30.1.0/24, others with `COWLOOK_SUBNET` and `BROKER_SUBNET`, and Docker says at the start if one of them is taken. `setup.sh` runs on the host, finds free ones and starts cowlook as well.
+1. **It starts no containers and does not need Docker's socket**, because whoever has that is root on the host. Without it, it takes 172.30.0.0/24 and 172.30.1.0/24, others with `COWLOOK_SUBNET` and `BROKER_SUBNET`, and Docker says at the start if one of them is taken.
 2. Root is needed inside the container to give files to the users of the other containers, and to write mailcow's address into its own `/etc/hosts`, so that the check takes the way the services will take (`extra_hosts`). Without `--user 0` or without a directory it says how to start it.
 3. The check calls mailcow's API from this container. Behind a proxy of one's own on the same host mailcow sees its address and not that of the broker, so the allow-list needs both for the moment; the text says so.
 4. Database and broker are not checked, because they do not run yet.
 5. Started again it asks for nothing that is there and checks again, for example after an update of mailcow. Without a terminal the answers come from the variables of `setup.sh`, and the two secrets of mailcow from their files.
 
-Tried in a terminal against the test mailcow with a certificate nobody trusts, a wrong key and their correction; the installation it wrote was started and led to mailcow's sign-in.
+**How it finds the containers** (row 214 of the decisions). There are two ways, and both end with the same settings [T]:
+
+| Started with | What it does |
+|---|---|
+| `-v /var/run/docker.sock:/var/run/docker.sock` | Asks Docker for networks, containers, their names and their ports, and takes mailcow's host name from the environment of its containers. It changes one thing: its own container joins the chosen network, so that the check can use the names |
+| `--network <name>` | Knows only the network it is in. It tries the ports of mailcow at its neighbours and asks Docker's name service who they are |
+
+Either way the port says which service it is, and the certificate whose: one for mailcow's name wins, and a web server without it counts only if its container is called mailcow. Web servers are looked for at 443 and 8443, and at every port of a container named nginx, because `HTTPS_PORT` is also the port inside of the network. Calendars are where the web server is. If the set-up is in none of the networks that `.env` names and cannot join, it prints the command with `--network` and stops, because a check would say nothing.
+
+Tried in a terminal against the test mailcow with a certificate nobody trusts, a wrong key and their correction; the installation it wrote was started and led to mailcow's sign-in. Tried again on 2026-12-31 through `setup.sh`, over mailcow's ports, its own network and a small one: signing in, sending, receiving, calendars and rules worked, also after mailcow's network had been made anew.
 
 ### 3.10 The key directory (optional)
 
@@ -707,6 +716,7 @@ The server is the process that parses hostile mail. If it is taken over, the att
 5. Encrypt the disk under `/opt/cowlook` and the database volume (D-50).
 6. **Prefer a host of its own** if there is a choice. Postfix accepts mail from every container on the mailcow host without a password and with any sender (3.3). That is so today without cowlook, and cowlook never uses it, but whoever takes over a container there, cowlook's included, can send as anybody. A firewall cannot separate it, because the authenticated port accepts it as well. On another host the hole does not exist.
 7. Close SOGo's web interface when nobody needs it any more (4.7).
+8. If cowlook joins a Docker network with mailcow's containers, use a small one without `dockerapi` (3.1).
 
 ### 10.3 Footprint
 

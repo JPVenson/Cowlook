@@ -10,7 +10,7 @@ finding in one run, with file and line or the name of the environment variable.
 | Keys | Today |
 |---|---|
 | `Hosting:*`, `Session:*`, `Broker:*`, `Storage:Database:*`, `DataProtection:*`, `Ui:*`, `Security:*` (Development), `Logging:LogLevel:*` | have an effect |
-| `BackEnds:*`: `Type`, `Hostname`, `WebUrl`, `AllowedUsers`, `Tls:TrustAnchorFile`, `OAuth2:*`, `MailcowApi:*`, `Credentials:*`, `Imap:Host`, `Imap:Port`, `Smtp:*`, `Sieve:*`, `Dav:BaseUrl`, `Dav:MaxConcurrentRequests`, `Identities:*`, `Rules:AllowedRedirectDomains`, `Quarantine:Enabled`, `TemporaryAddresses:Enabled`, `SpamFilter:Enabled` | have an effect |
+| `BackEnds:*`: `Type`, `Hostname`, `WebUrl`, `AllowedUsers`, `Tls:TrustAnchorFile`, `OAuth2:*`, `MailcowApi:*`, `Credentials:*`, `Imap:Host`, `Imap:Port`, `Imap:ServerName`, `Smtp:*`, `Sieve:*`, `Web:*`, `Dav:BaseUrl`, `Dav:Host`, `Dav:Port`, `Dav:ServerName`, `Dav:MaxConcurrentRequests`, `Identities:*`, `Rules:AllowedRedirectDomains`, `Quarantine:Enabled`, `TemporaryAddresses:Enabled`, `SpamFilter:Enabled` | have an effect |
 | `Storage:Blobs:QuotaTotal`, `Storage:MinFreeSpace`, `Retention:BodyIdleExpiry`, `Retention:AccountPurgeAfter`, `Retention:AuditLogAge`, `Rendering:TextOnly`, `RemoteContent:Enabled`, `Outbound:AdditionalDeniedNetworks` | have an effect |
 | `Updates:*` | have an effect, as soon as an image is published (4.15) |
 | `Notifications:Push`, `Publishing:Calendars`, `Publishing:Keys` | have an effect (4.15) |
@@ -20,7 +20,7 @@ finding in one run, with file and line or the name of the environment variable.
 
 The back-end type `imap` exists in Development only: a mail server without TLS, by default the one of `scripts/dev-services.sh` (8.1). All verbs of 7.2 exist.
 
-The probes of phase 5 run with `check-config --probe` and with the verb `status`; nothing runs them by itself after the start. Two of them say more than 6.2 asks: a refused certificate is reported with its names, its issuer and its end, and the API key is tried with a change of nothing, so that a key with read access only is found (`PRB520`). `PRB502` is only found at the start, because a check beside the running server would always report it. For ManageSieve the greeting is checked and not the certificate, which it shows only after a command.
+The probes of phase 5 run with `check-config --probe` and with the verb `status`; nothing runs them by itself after the start. Two of them say more than 6.2 asks: a refused certificate is reported with its names, its issuer and its end, and the API key is tried with a change of nothing, so that a key with read access only is found (`PRB520`). `PRB502` is only found at the start, because a check beside the running server would always report it. For ManageSieve the check goes as far as STARTTLS and looks at the certificate as well.
 
 `CFG305` is reported at every start and by `check-config --probe`, with the number of accounts. They are deleted 7 days after nobody used them, so an id that was changed by mistake has to be put back before.
 
@@ -173,6 +173,8 @@ Exactly one back end to sign in with (`CFG300`). Servers of which people may add
 | `DisplayName` | text | the id | 1 to 64 characters. |
 | `Hostname` | host | required | Public host name of the mailcow server (`MAILCOW_HOSTNAME`): base of all endpoints, and the name its certificate must carry. |
 | `WebUrl` | URL | `https://{Hostname}/` | Root of the mailcow web interface as browsers and cowlook reach it; set it when mailcow publishes HTTPS on another port. The OAuth2 pages, the administration API, the sign-out form and the links to mailcow's pages are derived from it. `https` only. |
+| `Web:Host`, `Web:Port` | host, integer | those of `WebUrl` | **Today.** Where cowlook reaches the web server, if browsers find it elsewhere, for example `nginx-mailcow` in a Docker network (02, 3.1). The request keeps the name of `WebUrl`. |
+| `Web:ServerName` | host | that of `WebUrl` | **Today.** Another name the certificate there may carry. |
 | `AllowedUsers` | list of address, domain, or `*.` and a domain for everything below it | absent: every mailbox | Who may use cowlook (Q27); everybody else is refused after signing in at mailcow. An empty list is error `CFG204`. mailcow itself has no such permission: its switch "Direct forwarding to SOGo" only controls a redirect (D-06). Enforced by the broker. |
 | `Tls:TrustAnchorFile` | file | none | PEM file with additional root certificates, for a private certificate authority. Applies to every connection to this back end. |
 | `Rules:AllowedRedirectDomains` | list of domain, or absent | absent: unrestricted | R1.1: external domains that forwarding and redirect rules may target (Q19). Internal domains are always allowed; an empty list allows only them. |
@@ -193,7 +195,8 @@ A back end with `"Type": "imap"` and `"Linkable": true`. Nobody signs in to cowl
 | `Sieve:Host`, `Sieve:Port`, `Sieve:Security` | none, 4190, `StartTls` | Without `Sieve:Host` there are no rules, automatic replies and forwarding for these mailboxes. |
 | `Dav:BaseUrl` | none | Calendars, task lists and address books of these mailboxes, for example `https://dav.partner.example/`, or `https://mail.partner.example/SOGo/dav/` for another mailcow, which is known by this path. Must be an https address that ends with `/`. Without it these mailboxes bring mail only. Servers whose calendars and address books are at different hosts are not supported. |
 | `Dav:MaxConcurrentRequests` | 4 | For all people together. |
-| `Tls:TrustAnchorFile` | none | As for the own server. Each certificate must carry the host name of its service. |
+| `Tls:TrustAnchorFile` | none | As for the own server. Each certificate must carry the host name of its service, or its `ServerName`. |
+| `Imap:ServerName`, `Smtp:ServerName`, `Sieve:ServerName`, `Dav:ServerName`; `Dav:Host`, `Dav:Port` | none | As for the own server (4.6, 4.8). |
 | `Identities:*`, `Rules:AllowedRedirectDomains` | as for the own server | 4.8, 4.5 |
 
 - `None` for a `Security` exists in Development only and is listed under "Insecure settings".
@@ -224,11 +227,12 @@ A back end with `"Type": "outlook"`. People can add mailboxes of Outlook.com, Ho
 | `Imap:MaxConnections` | integer | 400 (G8) | Cap on simultaneous IMAP connections of cowlook, all users together (D-16; 7.10). |
 | `Smtp:Host`, `Smtp:Port` | host, integer | `Hostname`, 465 | TLS from the start (D-19) |
 | `Sieve:Host`, `Sieve:Port` | host, integer | `Hostname`, 4190 | R1.1; STARTTLS, required |
+| `Imap:ServerName`, `Smtp:ServerName`, `Sieve:ServerName` | host | `Hostname` | **Today.** The name the certificate must carry, for a service that has one of its own. |
 
-The certificate must match `Hostname` (D-64); there is no switch for that. A self-signed or private certificate needs `Tls:TrustAnchorFile`.
+The certificate must match `Hostname` or the `ServerName` of the service, also if `Host` is the name of a container (D-64); there is no switch for that. A self-signed or private certificate needs `Tls:TrustAnchorFile`.
 
 - Constants: `Imap:WorkConnectionsPerAccount` 2; `Imap:MaxNewConnectionsPerSecond` 10; `Imap:StatusPollInterval` 2 min; `Imap:SharedFolders` all; `Imap:BodySearch` from the profile, corrected when searches turn out slow (04, 11); `Imap:Timeout` 2 min, connecting 10 s; `Smtp:Timeout` 5 min; `Smtp:MaxConcurrent` 8; `Smtp:MaxRecipients` 500; `Smtp:MaxMessageSize` what the server announces; `Smtp:EhloName` host of `PublicUrl`.
-- Later (`imap`): `Imap:Security`, `Smtp:Security`, `Sieve:Security` (`Tls`, `StartTls`; `None` only in Development, warning `CFG430`), `Tls:ServerName`, `Tls:Verification`, `Tls:PinnedSha256`, `Imap:FolderPaths:{role}`, `Imap:ForwardClientAddress`, `Smtp:ServerSavesSentCopy`; the port defaults are 993, 587 and 4190.
+- Later (`imap`): `Imap:Security`, `Smtp:Security`, `Sieve:Security` (`Tls`, `StartTls`; `None` only in Development, warning `CFG430`), `Tls:Verification`, `Tls:PinnedSha256`, `Imap:FolderPaths:{role}`, `Imap:ForwardClientAddress`, `Smtp:ServerSavesSentCopy`; the port defaults are 993, 587 and 4190.
 
 ### 4.7 Credentials and mailcow services
 
@@ -248,7 +252,8 @@ The certificate must match `Hostname` (D-64); there is no switch for that. A sel
 
 | Key (under `BackEnds:{id}`) | Type | Default | Rule and meaning |
 |---|---|---|---|
-| `Dav:BaseUrl` | URL | `{WebUrl}SOGo/dav/` (**today** `https://{Hostname}/SOGo/dav/`) | R1.2. Root of SOGo's DAV service, `https`, ends with `/`. `http` only for the own machine. |
+| `Dav:BaseUrl` | URL | `{WebUrl}SOGo/dav/` | R1.2. Root of SOGo's DAV service, `https`, ends with `/`. `http` only for the own machine. |
+| `Dav:Host`, `Dav:Port`, `Dav:ServerName` | host, integer, host | those of `Web:*` if the address has the same host and port as `WebUrl`, otherwise those of the address | **Today.** Where cowlook reaches it, as in 4.5. |
 | `Dav:MaxConcurrentRequests` | integer | 4 (G8) | R1.2. 1 to 16 (**today** 20) simultaneous requests for all accounts together. SOGo's workers are shared with ActiveSync (7.10). |
 
 - Constants: `Dav:Profile` `sogo`; `Dav:Scheduling:Invitations` and `Dav:Scheduling:Replies` `server` (D-27, G4); `Dav:Timeout` 30 s; `Dav:MultigetBatchSize` 50; `Dav:ActivePollInterval` 90 s, `Dav:IdlePollInterval` 10 min (D-25), `Dav:AddressBookPollInterval` 15 min; `Dav:SlowThreshold` 2 s (above it the poll interval doubles); `Dav:Directory:FullCopyMaxEntries` 5000, `Dav:Directory:MinQueryLength` 2, `Dav:Directory:MaxResults` 20. **Today** calendars are asked every 60 s, address books every 5 min, the directory once a day, and the interval does not follow the latency (09, 9.1).

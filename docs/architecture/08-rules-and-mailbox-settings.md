@@ -566,7 +566,7 @@ For `imap` back ends (R2) follow HAVESPACE, a replacement for CHECKSCRIPT on old
 
 ### 8.3 Transport security and authentication
 
-- The client connects to the published port 4190 of the mailcow host. STARTTLS with TLS 1.2 or newer is required, and the certificate is checked against that host name; there is no fall-back to plain text (D-64).
+- The client connects to the published port 4190 of the mailcow host, or to `Sieve:Host` and `Sieve:Port`. STARTTLS with TLS 1.2 or newer is required, and the certificate is checked against mailcow's name; there is no fall-back to plain text (D-64).
 - It authenticates with SASL PLAIN, the mailbox address and the account's temporary app password, which document 03 creates with the permission for Sieve (G3). Once the password is deleted, no ManageSieve operation is possible until the next sign-in.
 - A refused login yields `rules/auth-denied` and is not repeated with the same secret (D-13).
 - R2 adds SCRAM and OAUTHBEARER for other servers. The in-stack variant (on demand, D-118) uses the internal address and impersonation.

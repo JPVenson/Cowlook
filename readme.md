@@ -22,6 +22,8 @@ docker run --rm -it --user 0 -v /opt/cowlook:/opt/cowlook ghcr.io/jpvenson/cowlo
 
 It makes the keys and passwords, asks for the names, says what to create in mailcow's administration, and writes everything to `/opt/cowlook`, `compose.yaml` included. Then it tries every connection, helps to correct what is wrong, and ends when all of them work. You can run it again at any time: it keeps what is there and checks again.
 
+cowlook can also join a Docker network and reach mailcow's containers by their names, and each service can have a name and a port of its own: see the [guide](docs/guides/operator.md#over-a-docker-network-or-with-other-names-and-ports).
+
 **2. Start it:**
 
 ```bash

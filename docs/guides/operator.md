@@ -26,7 +26,46 @@ For administrators of a mailcow server. Read section 1 before the installation, 
 
 You can run the set-up again at any time. It keeps every setting and secret, goes on with what is missing, and checks every connection.
 
-**Another way:** a [release](https://github.com/JPVenson/Cowlook/releases) also has `cowlook-<version>.tar.gz`. Unpacked in `/opt`, its `./setup.sh` asks the same on the host itself. It also finds free networks and starts cowlook at the end. `./setup.sh --check` only checks.
+**Another way:** a [release](https://github.com/JPVenson/Cowlook/releases) also has `cowlook-<version>.tar.gz`. Unpacked in `/opt`, its `./setup.sh` runs the same set-up with Docker's socket (see below). It also finds free networks and starts cowlook at the end. `./setup.sh --check` only checks.
+
+### Over a Docker network, or with other names and ports
+
+Normally cowlook uses the ports mailcow has opened, under mailcow's name. Two things can be different.
+
+**cowlook joins a Docker network and finds mailcow's containers by their names.** This helps if mailcow's ports are closed, or are not the usual ones. Give the set-up Docker's socket, and it lists the networks, finds the containers and their ports by itself, and shows them before it writes anything:
+
+```bash
+docker run --rm -it --user 0 -v /opt/cowlook:/opt/cowlook -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/jpvenson/cowlook:0.0 setup
+```
+
+Whoever has that socket is root on the host. The set-up only looks, and lets its own container join the network you choose; cowlook itself never gets the socket. Without it, start the set-up in the network, with `--network <name>` in place of the second `-v`. It then finds the names there as well.
+
+**Do not take mailcow's own network if you can avoid it.** Its `dockerapi` does what anybody in that network tells it, without a password, and it steers Docker. Make a small network with only the three containers cowlook needs:
+
+1. `docker network create cowlook-mail`
+2. In mailcow's directory, put this into `docker-compose.override.yml`, which mailcow keeps for you when it updates:
+
+   ```yaml
+   services:
+     nginx-mailcow:
+       networks: [cowlook-mail]
+     dovecot-mailcow:
+       networks: [cowlook-mail]
+     postfix-mailcow:
+       networks: [cowlook-mail]
+   networks:
+     cowlook-mail:
+       external: true
+   ```
+
+3. `docker compose up -d` there. The three containers are made anew, which takes some seconds.
+4. Run the set-up and choose `cowlook-mail`. The API key then needs the subnet of this network in its address list; the set-up prints it.
+
+**A service has a name or a port of its own.** Answer "no" when the set-up shows where it reaches mailcow and asks whether that is right. It then asks for each service: web server, calendars, IMAP, SMTP and filters, for example `imap.example.org:1993`. Every connection stays encrypted, and the certificate has to be for mailcow's name or for the name you enter.
+
+**Your reverse proxy runs in a container.** Answer `container` when it asks for the reverse proxy, and name the proxy's network. cowlook joins it, and the proxy finds it at `http://cowlook:8080`.
+
+The networks are in `.env` as `MAILCOW_NETWORK` and `PROXY_NETWORK`, and the set-up makes `compose.override.yaml` out of them. If you have such a file already, yours stays, and what belongs into it is in `compose.networks.yaml`.
 
 **If your mailcow has a certificate of an authority of your own**, put the certificate of that authority into `/opt/cowlook/config/ca.pem`; the set-up takes it from there.
 
@@ -101,6 +140,7 @@ With `"Graph": { "Calendars": false, "Contacts": false, "Tasks": false }` cowloo
 - **A new minor version** (1.0 to 1.1): read its notes, make a backup, change the tag in `.env`, `docker compose pull`, run the set-up of the new image, `docker compose up -d`. If the set-up says that there is a `compose.yaml.new`, compare it with your `compose.yaml` first.
 - cowlook looks once a day whether there is a newer version, and says so in `status` and the log. It never updates itself.
 - **After every update of mailcow** run the set-up again. It changes nothing and tries every connection.
+- **If cowlook has joined a network that was made anew,** for example mailcow's own after `docker compose down`, start cowlook with `docker compose up -d --wait`, not with `docker compose start`. With an old Docker add `--force-recreate`.
 
 There is no way back to an older version once the database has changed, except through the backup.
 
@@ -114,6 +154,7 @@ Begin with `status`, then run the set-up again, and for one person `diagnose <ad
 | mailcow says "Please login as mailbox owner" | They are signed in at mailcow as administrator. Use a private window |
 | mailcow shows an error instead of the question whether to allow cowlook | The redirect address in the OAuth2 app differs from the one the set-up shows. Every character counts |
 | Nobody can sign in, others keep working | The API key was deleted or its address list does not fit. The set-up prints the address mailcow saw when you run it again |
+| The set-up says that a name is not known, for example `dovecot-mailcow` | Names of containers are known only in their Docker network. Is `MAILCOW_NETWORK` in `.env` the right one, and is the container in it? `docker network inspect <name>` shows that |
 | Somebody was signed out | Their password was changed, or the app password was deleted in mailcow |
 | New mail shows only after a reload | The proxy holds back the event stream: switch its buffering off |
 | Mail shows up two minutes late for some, and `status` says that all connections were taken | More people than `Imap:MaxConnections` allows. Raise it, and Dovecot's limit with it |
