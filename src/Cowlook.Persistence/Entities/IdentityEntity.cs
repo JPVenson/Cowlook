@@ -15,5 +15,6 @@ internal sealed class IdentityEntity
     public DateTimeOffset? LastUsedAt { get; set; }
     public Guid? SentFolder { get; set; }
     public bool IsHidden { get; set; }
+    public string? Verification { get; set; }
     public AccountEntity? Account { get; init; }
 }

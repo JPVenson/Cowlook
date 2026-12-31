@@ -13,7 +13,7 @@ public static partial class SenderSuggestions
         text = text.Trim();
         // A pattern is no address, but it gives its name to those it covers.
         var identities = options.Identities.Where(identity => !SenderPatterns.IsPattern(identity.Address)).Select(identity => new MailAddress(identity.DisplayName, identity.Address)).ToArray();
-        var visible = options.Identities.Where(identity => !identity.IsHidden && !SenderPatterns.IsPattern(identity.Address)).Select(identity => new MailAddress(identity.DisplayName, identity.Address)).ToArray();
+        var visible = options.Identities.Where(identity => identity is { IsHidden: false, Verification: not SenderVerifications.Denied } && !SenderPatterns.IsPattern(identity.Address)).Select(identity => new MailAddress(identity.DisplayName, identity.Address)).ToArray();
         if (text.Length == 0)
         {
             return [.. visible.Take(MaxItems)];

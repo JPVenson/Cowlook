@@ -18,6 +18,9 @@ public sealed partial class ComposeSettingsPage : IAsyncDisposable
     private bool isAdding, canTakeLinks, hasAsked;
     private ScriptModule? module;
 
+    /// <summary>What came of asking the mail server about a sender once more.</summary>
+    private (string Address, string Text)? answer;
+
     /// <summary>Senders and signatures belong to one mailbox.</summary>
     private Guid account;
 
@@ -41,6 +44,23 @@ public sealed partial class ComposeSettingsPage : IAsyncDisposable
         Senders.Changed += Refresh;
         account = Mail.Folder?.AccountId ?? Accounts.Own?.Id ?? Guid.Empty;
         return Senders.LoadAsync();
+    }
+
+    private async Task CheckAsync(Identity identity)
+    {
+        (isAdding, answer) = (true, null);
+        if (SenderPatterns.IsPattern(identity.Address))
+        {
+            // Nobody can ask for a whole pattern, but to store it once more asks about one of its addresses.
+            await PutAsync(identity);
+        }
+        else if (await Senders.CheckAsync(identity.AccountId, identity.Address, isAgain: true) is { Verdict: not "allowed" } verdict)
+        {
+            answer = (identity.Address, verdict.Detail ?? Text["Sender.noAnswer"]);
+        }
+
+        await Senders.ReloadAsync();
+        isAdding = false;
     }
 
     private async Task DeleteSenderAsync(Guid id, string address)

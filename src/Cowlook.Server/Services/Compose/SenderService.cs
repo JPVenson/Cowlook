@@ -37,8 +37,9 @@ internal sealed class SenderService(
             own.RemoveAll(identity => identity == mailbox);
             own.Insert(0, mailbox with { Origin = "system", IsDefault = own.All(identity => !identity.IsDefault) });
 
-            all.AddRange(own.Select(ToContract));
             var details = await FindDetailsAsync(account, cancellationToken);
+            all.AddRange(own.Select(identity => ToContract(identity) with { Verification = identity.Origin == "system" ? null
+                : IsListed(details, identity.Address) ? SenderVerifications.Confirmed : identity.Verification ?? SenderVerifications.Unknown }));
             all.AddRange((details?.Senders ?? []).Where(sender => !sender.Pattern.StartsWith('*') && !own.Any(identity => identity.Address.Equals(sender.Pattern, StringComparison.OrdinalIgnoreCase)))
                 .Select(sender => new Identity(null, account.Id.Value, sender.Pattern, account.DisplayName, null, "listed", false, null, null)));
             grants.AddRange((details?.Senders ?? []).Select(sender => new SenderGrant(account.Id.Value, sender.Pattern, sender.Source)));
@@ -59,12 +60,35 @@ internal sealed class SenderService(
         var account = await FindAccountAsync(scope, accountId, cancellationToken);
         var details = await FindDetailsAsync(account, cancellationToken);
         var verdict = await DecideAsync(account, details, address, canAsk, isAgain, cancellationToken);
+        await NoteAsync(scope, account, address, verdict, cancellationToken);
         return verdict with
         {
             Warning = verdict is { Verdict: "denied", Reason: "server-refused" } && AddressPattern.HasTag(address) ? "plus-address"
                 : verdict.Verdict != "denied" && details is not null && !IsHosted(details, address) ? "domain-not-hosted" : null
         };
     }
+
+    /// <summary>A sender somebody has added keeps the answer, so that the settings can say which ones no longer work.</summary>
+    private async Task NoteAsync(PrincipalScope scope, AccountDto account, string address, SenderVerdict verdict, CancellationToken cancellationToken)
+    {
+        if (ToVerification(verdict) is { } answer && (await identities.ListAsync(scope, cancellationToken)).FirstOrDefault(identity => identity.AccountId == account.Id && identity.Origin != "system"
+            && identity.Address.Equals(address, StringComparison.OrdinalIgnoreCase)) is { } identity && identity.Verification != answer)
+        {
+            await StoreAsync(scope, account.Scope, () => identities.PutAsync(account.Scope, identity with { Verification = answer }, cancellationToken), cancellationToken);
+        }
+    }
+
+    /// <returns>Null for what says nothing about the mail server, such as a rule of the operator.</returns>
+    private static string? ToVerification(SenderVerdict verdict) => verdict switch
+    {
+        { Verdict: "allowed" } => SenderVerifications.Confirmed,
+        { Verdict: "denied", Reason: "server-refused" } => SenderVerifications.Denied,
+        _ => null
+    };
+
+    /// <summary>Whether mailcow lets the mailbox send from an address, or from all addresses of a pattern. Many servers refuse one with a tag although its address is listed.</summary>
+    private static bool IsListed(MailboxDetails? details, string address) => (AddressPattern.IsPattern(address) || !AddressPattern.HasTag(address)) && (details?.Senders ?? []).Any(sender =>
+        sender.Source != "catchAll" && (AddressPattern.IsPattern(sender.Pattern) || !AddressPattern.IsPattern(address)) && AddressPattern.Covers(sender.Pattern, address));
 
     /// <summary>
     /// Whether the mail server serves the domain and therefore signs for it. mailcow lists every address in its own domains; what it accepts
@@ -85,7 +109,7 @@ internal sealed class SenderService(
             return new(address, "allowed");
         }
 
-        if (!AddressPattern.HasTag(address) && (details?.Senders ?? []).Any(sender => sender.Source != "catchAll" && AddressPattern.Covers(sender.Pattern, address)))
+        if (IsListed(details, address))
         {
             return new(address, "allowed", "listed");
         }
@@ -148,7 +172,8 @@ internal sealed class SenderService(
         }
 
         var isPattern = AddressPattern.IsPattern(request.Address);
-        if (!isOwn && await (isPattern ? CheckPatternAsync(account, request.Address, cancellationToken) : CheckAsync(scope, request.AccountId, request.Address, canAsk: true, cancellationToken)) is { Verdict: "denied" } verdict)
+        var verdict = isOwn ? null : await (isPattern ? CheckPatternAsync(account, request.Address, cancellationToken) : CheckAsync(scope, request.AccountId, request.Address, canAsk: true, cancellationToken));
+        if (verdict is { Verdict: "denied" })
         {
             throw new RequestRefusedException(ProblemCodes.SenderNotGranted, verdict.Detail);
         }
@@ -160,7 +185,7 @@ internal sealed class SenderService(
 
         return await StoreAsync(scope, account.Scope, () => identities.PutAsync(account.Scope, new(existing?.Id ?? Guid.CreateVersion7(), account.Id, request.Address, Clean(request.DisplayName),
             Clean(request.ReplyTo), isOwn ? "system" : "user", request.IsDefault && !isPattern, request.SignatureForNew, request.SignatureForReply, existing?.LastUsedAt,
-            request.SentFolder, request.IsHidden && !request.IsDefault), cancellationToken), cancellationToken);
+            request.SentFolder, request.IsHidden && !request.IsDefault, verdict is null ? null : ToVerification(verdict) ?? existing?.Verification), cancellationToken), cancellationToken);
     }
 
     public async Task<SenderOptions> DeleteIdentityAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) =>
@@ -199,7 +224,7 @@ internal sealed class SenderService(
     private async Task<SenderVerdict> CheckPatternAsync(AccountDto account, string pattern, CancellationToken cancellationToken)
     {
         var details = await FindDetailsAsync(account, cancellationToken);
-        return (details?.Senders ?? []).Any(sender => sender.Source != "catchAll" && AddressPattern.IsPattern(sender.Pattern) && AddressPattern.Covers(sender.Pattern, pattern))
+        return IsListed(details, pattern)
             ? new(pattern, "allowed", "listed") : await DecideAsync(account, details, AddressPattern.CreateExample(pattern), canAsk: true, isAgain: false, cancellationToken);
     }
 

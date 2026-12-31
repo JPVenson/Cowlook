@@ -10,7 +10,7 @@ internal sealed class IdentityRepository(CowlookDbContext database) : IIdentityR
     public async Task<IReadOnlyList<IdentityDto>> ListAsync(PrincipalScope scope, CancellationToken cancellationToken) =>
         await InScope(scope).OrderByDescending(row => row.IsDefault).ThenBy(row => row.Address)
             .Select(row => new IdentityDto(row.Id, new AccountId(row.AccountId), row.Address, row.DisplayName, row.ReplyTo, row.Origin, row.IsDefault,
-                row.SignatureForNew, row.SignatureForReply, row.LastUsedAt, row.SentFolder, row.IsHidden)).ToArrayAsync(cancellationToken);
+                row.SignatureForNew, row.SignatureForReply, row.LastUsedAt, row.SentFolder, row.IsHidden, row.Verification)).ToArrayAsync(cancellationToken);
 
     public async Task PutAsync(AccountScope scope, IdentityDto identity, CancellationToken cancellationToken)
     {
@@ -28,7 +28,7 @@ internal sealed class IdentityRepository(CowlookDbContext database) : IIdentityR
 
         (row.DisplayName, row.ReplyTo, row.Origin, row.IsDefault) = (identity.DisplayName, identity.ReplyTo, identity.Origin, identity.IsDefault);
         (row.SignatureForNew, row.SignatureForReply, row.LastUsedAt) = (identity.SignatureForNew, identity.SignatureForReply, identity.LastUsedAt);
-        (row.SentFolder, row.IsHidden) = (identity.SentFolder, identity.IsHidden);
+        (row.SentFolder, row.IsHidden, row.Verification) = (identity.SentFolder, identity.IsHidden, identity.Verification);
         await database.SaveChangesAsync(cancellationToken);
     }
 

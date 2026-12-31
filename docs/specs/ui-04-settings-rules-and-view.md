@@ -663,7 +663,7 @@ Text that comes from a server is never interpreted as markup (D-45).
 
 **Today** senders and signatures are parts of the page for compose. It lists the mailbox and the addresses the person added, each with name, one reply address, the two signatures and "Use as default". A new address is checked by the mail server
 before it is stored; without an answer it is stored. The list "Addresses the mail server lists for you" holds the grants of 9.1; an entry, also a pattern such as `*@example.org`, gets a name, a reply address,
-signatures and a Sent folder of its own there, and can be hidden from the From field. A question comes before one is deleted. Not there: verification states. Addresses that were typed and used stand in a list of their own, where each can be kept as a sender or removed.
+signatures and a Sent folder of its own there, and can be hidden from the From field. A question comes before one is deleted. The last clear answer of the mail server is kept with each sender (9.4). Addresses that were typed and used stand in a list of their own, where each can be kept as a sender or removed.
 
 Page `accounts.identities`, class B, per account, R1.0 (REQ-ID-01, REQ-ID-02, D-21). Model and validation: 07. The page customises and reviews; it is not a precondition for sending: identities for the exact addresses the server lists exist without user set-up, and any other address can be typed in the From field of the compose window, where the mail server decides.
 
@@ -726,6 +726,8 @@ Saving:
 - A footer line states that messages sent from an address other than the mailbox's own are recorded in the server's audit log (D-21, D-53).
 
 ### 9.4 Verification state
+
+**Today** a sender that works has no mark. "not verified" and "not permitted" stand beside its name, with "Ask the mail server" and its answer. What mailcow lists is confirmed without a question; otherwise the last clear answer counts, from adding it, from a check in a message or from sending. A sender that was refused is not offered in messages any more, but can still be typed.
 
 | State (07, section 11) | Label and icon | Meaning | Actions |
 |---|---|---|---|

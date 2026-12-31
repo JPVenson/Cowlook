@@ -282,6 +282,12 @@
   <data name="Library.deleteQuestion" xml:space="preserve"><value>„{0}“ löschen?</value></data>
   <data name="Library.deleteTemplate" xml:space="preserve"><value>Nachrichten, die Sie damit geschrieben haben, bleiben, wie sie sind.</value></data>
   <data name="Library.deleteUnused" xml:space="preserve"><value>Kein Absender verwendet sie. Gesendete Nachrichten bleiben, wie sie sind.</value></data>
+  <data name="Sender.unknown" xml:space="preserve"><value>nicht geprüft</value></data>
+  <data name="Sender.denied" xml:space="preserve"><value>nicht erlaubt</value></data>
+  <data name="Sender.unknownHint" xml:space="preserve"><value>Der Mailserver hat noch nicht gesagt, ob Sie von dieser Adresse schreiben dürfen.</value></data>
+  <data name="Sender.deniedHint" xml:space="preserve"><value>Der Mailserver lässt Sie nicht mehr von dieser Adresse schreiben. Deshalb wird sie in Nachrichten nicht angeboten.</value></data>
+  <data name="Sender.check" xml:space="preserve"><value>Mailserver fragen</value></data>
+  <data name="Sender.noAnswer" xml:space="preserve"><value>Der Mailserver hat keine klare Antwort gegeben.</value></data>
   <data name="SenderDeleteHint" xml:space="preserve"><value>Name, Signaturen und die übrigen Einstellungen dieses Absenders gehen verloren. Gesendete Nachrichten bleiben, wie sie sind.</value></data>
   <data name="Library.deleteSignature" xml:space="preserve"><value>Diese Absender haben dann keine Signatur: {0}. Gesendete Nachrichten bleiben, wie sie sind.</value></data>
   <data name="ManageTemplates" xml:space="preserve"><value>Vorlagen verwalten…</value></data>

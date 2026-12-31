@@ -122,6 +122,7 @@ internal sealed partial class SendJob(
                 if (result.Problem == SubmissionProblem.SenderRefused)
                 {
                     audit.Add(new(clock.GetUtcNow(), AuditEvents.SendDenied, item.FromAddress, account.PrincipalId, account.AccountId));
+                    await NoteRefusalAsync(account, item.FromAddress);
                 }
 
                 await FailAsync(account, item, ToCode(result.Problem), result.RefusedRecipients is { Count: > 0 } refused ? $"{string.Join(", ", refused)}: {result.Reply}" : result.Reply);
@@ -329,8 +330,18 @@ internal sealed partial class SendJob(
         var known = await identities.ListAsync(scope, CancellationToken.None);
         var existing = known.FirstOrDefault(identity => identity.AccountId == account.AccountId && identity.Address.Equals(draft.From.Address, StringComparison.OrdinalIgnoreCase));
         await identities.PutAsync(account, existing is null
-            ? new(Guid.CreateVersion7(), account.AccountId, draft.From.Address, draft.From.Name, null, "remembered", IsDefault: false, null, null, now)
-            : existing with { LastUsedAt = now, DisplayName = existing.Origin == "remembered" ? draft.From.Name ?? existing.DisplayName : existing.DisplayName }, CancellationToken.None);
+            ? new(Guid.CreateVersion7(), account.AccountId, draft.From.Address, draft.From.Name, null, "remembered", IsDefault: false, null, null, now, Verification: SenderVerifications.Confirmed)
+            : existing with { LastUsedAt = now, Verification = SenderVerifications.Confirmed, DisplayName = existing.Origin == "remembered" ? draft.From.Name ?? existing.DisplayName : existing.DisplayName }, CancellationToken.None);
+    }
+
+    /// <summary>The settings say then that this sender does not work any more.</summary>
+    private async Task NoteRefusalAsync(AccountScope account, string address)
+    {
+        if ((await identities.ListAsync(new(account.PrincipalId), CancellationToken.None)).FirstOrDefault(identity => identity.AccountId == account.AccountId && identity.Origin != "system"
+            && identity.Address.Equals(address, StringComparison.OrdinalIgnoreCase)) is { } refused)
+        {
+            await identities.PutAsync(account, refused with { Verification = SenderVerifications.Denied }, CancellationToken.None);
+        }
     }
 
     private async Task<bool> IsOwnAddressAsync(AccountScope account, string address) => (await accounts.ListAsync(new(account.PrincipalId), CancellationToken.None))

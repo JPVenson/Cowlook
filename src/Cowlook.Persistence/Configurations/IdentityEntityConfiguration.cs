@@ -26,5 +26,6 @@ internal sealed class IdentityEntityConfiguration : IEntityTypeConfiguration<Ide
         builder.Property(row => row.LastUsedAt).HasColumnName("last_used_at");
         builder.Property(row => row.SentFolder).HasColumnName("sent_folder");
         builder.Property(row => row.IsHidden).HasColumnName("is_hidden");
+        builder.Property(row => row.Verification).HasColumnName("verification");
     }
 }

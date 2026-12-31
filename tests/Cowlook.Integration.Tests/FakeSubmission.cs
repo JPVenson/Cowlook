@@ -31,6 +31,9 @@ internal sealed class FakeSubmission : IDisposable
 
     public int Port { get; }
 
+    /// <summary>Senders that worked before, as if somebody had taken an alias away.</summary>
+    public ConcurrentDictionary<string, bool> Withdrawn { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>If it is set, a valid token gets somebody in and no password.</summary>
     public Func<string, string, bool>? TakesToken { get; init; }
 
@@ -111,7 +114,7 @@ internal sealed class FakeSubmission : IDisposable
                     await ReplyAsync("250 2.1.0 ok");
                     break;
                 case "RCPT":
-                    if (from.EndsWith("@denied.test", StringComparison.Ordinal) || from.EndsWith(".invalid", StringComparison.Ordinal))
+                    if (from.EndsWith("@denied.test", StringComparison.Ordinal) || from.EndsWith(".invalid", StringComparison.Ordinal) || Withdrawn.ContainsKey(from))
                     {
                         await ReplyAsync($"553 5.7.1 <{from}>: Sender address rejected: not owned by user {userName}");
                     }

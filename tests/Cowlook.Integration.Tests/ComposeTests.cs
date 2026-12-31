@@ -668,6 +668,34 @@ public sealed class ComposeTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_sender_that_no_longer_works_says_so_until_it_does_again()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var (account, alias) = (user.Account.AccountId.Value, $"{Guid.NewGuid():N}@example.test");
+        using var added = await browser.PutAsJsonAsync("api/v1/identities", new(null, account, alias), CowlookJsonContext.Default.IdentityRequest, _token);
+        added.EnsureSuccessStatusCode();
+        Assert.Equal([null, SenderVerifications.Confirmed], await ReadAsync());
+        server.Submission.Withdrawn[alias] = true;
+
+        // The answer of a moment ago still counts, so the message gets as far as the mail server, which refuses it.
+        await WaitAsync(browser, (await SendAsync(browser, await WriteAsync(browser, alias, "ann@example.org"))).Id, SendStates.Failed);
+        Assert.Equal([null, SenderVerifications.Denied], await ReadAsync());
+        Assert.Equal("denied", await AskAsync());
+        server.Submission.Withdrawn.TryRemove(alias, out _);
+        Assert.Equal("allowed", await AskAsync());
+        Assert.Equal([null, SenderVerifications.Confirmed], await ReadAsync());
+
+        async Task<IEnumerable<string?>> ReadAsync() => (await GetAsync(browser, "senders", CowlookJsonContext.Default.SenderOptions)).Identities.Select(identity => identity.Verification);
+
+        async Task<string> AskAsync()
+        {
+            using var answer = await browser.PostAsJsonAsync("api/v1/senders/actions/check", new(account, alias, IsAgain: true), CowlookJsonContext.Default.SenderCheck, _token);
+            return (await answer.Content.ReadFromJsonAsync(CowlookJsonContext.Default.SenderVerdict, _token))!.Verdict;
+        }
+    }
+
+    [Fact]
     public async Task A_pattern_names_every_address_it_covers_and_the_server_decides_whether_it_may_exist()
     {
         var user = await TestUser.SignInAsync(server);

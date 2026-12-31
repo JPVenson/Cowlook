@@ -282,6 +282,12 @@
   <data name="Library.deleteQuestion" xml:space="preserve"><value>Delete "{0}"?</value></data>
   <data name="Library.deleteTemplate" xml:space="preserve"><value>Messages you have written with it stay as they are.</value></data>
   <data name="Library.deleteUnused" xml:space="preserve"><value>No sender uses it. Messages you have sent stay as they are.</value></data>
+  <data name="Sender.unknown" xml:space="preserve"><value>not verified</value></data>
+  <data name="Sender.denied" xml:space="preserve"><value>not permitted</value></data>
+  <data name="Sender.unknownHint" xml:space="preserve"><value>The mail server has not said yet whether you may write from this address.</value></data>
+  <data name="Sender.deniedHint" xml:space="preserve"><value>The mail server no longer lets you write from this address, so it is not offered in messages.</value></data>
+  <data name="Sender.check" xml:space="preserve"><value>Ask the mail server</value></data>
+  <data name="Sender.noAnswer" xml:space="preserve"><value>The mail server gave no clear answer.</value></data>
   <data name="SenderDeleteHint" xml:space="preserve"><value>Its name, signatures and other settings are lost. Messages you have sent stay as they are.</value></data>
   <data name="Library.deleteSignature" xml:space="preserve"><value>These senders have no signature then: {0}. Messages you have sent stay as they are.</value></data>
   <data name="ManageTemplates" xml:space="preserve"><value>Manage templates…</value></data>

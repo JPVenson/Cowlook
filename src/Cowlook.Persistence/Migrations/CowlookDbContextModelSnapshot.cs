@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231155716_SignaturePictures";
+    public override string LastMigrationId => "20261231163016_SenderVerification";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1283,6 +1283,10 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("SignatureForReply")
                     .HasColumnType("uuid")
                     .HasColumnName("signature_for_reply");
+
+                b.Property<string>("Verification")
+                    .HasColumnType("text")
+                    .HasColumnName("verification");
 
                 b.HasKey("AccountId", "Id");
 

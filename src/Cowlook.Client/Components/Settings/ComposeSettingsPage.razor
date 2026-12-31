@@ -29,7 +29,14 @@
         @foreach (var identity in Identities.Where(identity => identity.Origin is "system" or "user"))
         {
             <details class="cl-settings-identity" @key="identity.Address">
-                <summary><strong>@(identity.DisplayName ?? Describe(identity.Address))</strong><span>@identity.Address</span>@if (identity.IsDefault) {<em>@Text["DefaultSender"]</em>}@if (identity.IsHidden) {<em>@Text["HiddenSender"]</em>}</summary>
+                <summary><strong>@(identity.DisplayName ?? Describe(identity.Address))</strong><span>@identity.Address</span>@if (identity.IsDefault) {<em>@Text["DefaultSender"]</em>}@if (identity.IsHidden) {<em>@Text["HiddenSender"]</em>}@if (identity.Verification is SenderVerifications.Unknown or SenderVerifications.Denied) {<em class="@(identity.Verification == SenderVerifications.Denied ? "cl-danger" : "")" data-cl-verification="@identity.Verification">@Text[$"Sender.{identity.Verification}"]</em>}</summary>
+                @if (identity.Verification is SenderVerifications.Unknown or SenderVerifications.Denied)
+                {
+                    <p class="cl-settings-note">@Text[$"Sender.{identity.Verification}Hint"]
+                        <button type="button" class="cl-link" data-cl-command="settings.sender.check" disabled="@isAdding" @onclick="() => CheckAsync(identity)">@Text["Sender.check"]</button>
+                    </p>
+                    <p class="cl-settings-note" role="status">@(answer is { } reply && reply.Address == identity.Address ? reply.Text : "")</p>
+                }
                 @if (SenderPatterns.IsPattern(identity.Address))
                 {
                     <p class="cl-settings-note">@Text["PatternNote"]</p>

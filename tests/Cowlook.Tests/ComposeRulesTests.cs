@@ -58,10 +58,11 @@ public sealed class ComposeRulesTests
         {
             Identities = [.. Options.Identities,
                 new(Guid.NewGuid(), Guid.Empty, "*@shop.example.com", "The shop", null, "user", false, null, null), new(Guid.NewGuid(), Guid.Empty, "*", "Somebody", null, "user", false, null, null),
-                new(Guid.NewGuid(), Guid.Empty, "old@example.com", "Old", null, "user", false, null, null, IsHidden: true)]
+                new(Guid.NewGuid(), Guid.Empty, "old@example.com", "Old", null, "user", false, null, null, IsHidden: true),
+                new(Guid.NewGuid(), Guid.Empty, "gone@example.com", "Gone", null, "user", false, null, null, Verification: SenderVerifications.Denied)]
         };
         Assert.Equal(("The shop", "Somebody", "Support"), (NameOf("press@shop.example.com"), NameOf("press@other.org"), NameOf("support@shop.example.com")));
-        Assert.DoesNotContain(SenderSuggestions.Create("", options), sender => sender.Address.StartsWith('*') || sender.Address == "old@example.com");
+        Assert.DoesNotContain(SenderSuggestions.Create("", options), sender => sender.Address.StartsWith('*') || sender.Address is "old@example.com" or "gone@example.com");
         Assert.DoesNotContain(SenderSuggestions.Create("Old", options), sender => sender.Name == "Old" && sender.Address == "sales@example.com");
 
         // Hidden is not forbidden: whoever types it gets it with its name.

@@ -22,7 +22,7 @@
 .cl-workspace .cl-settings-search input:focus-visible { outline: 0; }
 .cl-settings-search input { inline-size: 100%; min-inline-size: 0; border: 0; outline: 0; background: transparent; }
 .cl-settings-nav, .cl-settings-results { display: grid; gap: 2px; }
-.cl-settings-nav button, .cl-settings-pages button { position: relative; inline-size: 100%; min-block-size: 34px; justify-content: flex-start; padding-inline: 12px; border-radius: 4px; color: var(--cl-text); background: transparent; }
+.cl-settings-nav button, .cl-settings-pages button { position: relative; inline-size: 100%; min-block-size: 34px; justify-content: flex-start; text-align: start; padding-inline: 12px; border-radius: 4px; color: var(--cl-text); background: transparent; }
 .cl-settings-nav button { gap: 10px; }
 .cl-settings-nav button.is-active, .cl-settings-pages button.is-active { color: var(--cl-accent-strong); background: var(--cl-selected); font-weight: 650; }
 .cl-settings-nav button.is-active::before, .cl-settings-pages button.is-active::before { position: absolute; inset-block: 5px; inset-inline-start: 0; inline-size: 3px; border-radius: 4px; background: var(--cl-accent); content: ""; }
