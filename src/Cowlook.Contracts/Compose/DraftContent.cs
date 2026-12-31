@@ -15,11 +15,14 @@ public sealed record DraftContent(
     [Required, MaxItems(500)] IReadOnlyList<MailAddress> Cc,
     [Required, MaxItems(500)] IReadOnlyList<MailAddress> Bcc,
     [Required(AllowEmptyStrings = true), StringLength(998)] string Subject,
-    [Required(AllowEmptyStrings = true), StringLength(2 * 1024 * 1024)] string Html,
+    [Required(AllowEmptyStrings = true), StringLength(DraftContent.MaxHtmlLength)] string Html,
     [AllowedValues("low", "normal", "high")] string Importance = "normal",
     bool IsPlainText = false,
     bool RequestsReceipt = false,
     bool Signs = false,
     bool Encrypts = false,
     Guid? AccountId = null,
-    [MaxItems(10)] IReadOnlyList<MailAddress>? ReplyTo = null);
+    [MaxItems(10)] IReadOnlyList<MailAddress>? ReplyTo = null)
+{
+    public const int MaxHtmlLength = 2 * 1024 * 1024;
+}

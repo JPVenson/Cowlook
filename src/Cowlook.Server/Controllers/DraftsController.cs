@@ -24,7 +24,7 @@ public sealed class DraftsController(IDraftService drafts, IOutboxService outbox
 
     [HttpPut("{draftId:guid}"), AcceptsIfMatch, RequestSizeLimit(5 * 1024 * 1024), EnableRateLimiting(RateLimits.Write)]
     [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.StateMismatch, ProblemCodes.DraftLocked,
-        ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
+        ProblemCodes.TextRefused, ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
     public async Task<ActionResult<Draft>> SaveAsync(Guid draftId, [FromBody] DraftContent content, CancellationToken cancellationToken) =>
         await drafts.SaveAsync(Scope, draftId, content, Request.Headers.IfMatch is [{ Length: > 0 } etag] ? etag : null, cancellationToken) is { } draft
             ? draft

@@ -459,6 +459,11 @@ public sealed class ComposeService : IComposeService
             session.NoteSaved(await _repository.SaveAsync(session.Id, session.GetValidContent(), etag, _session.Lifetime));
             session.State = session.Changes == changes ? SaveState.Saved : SaveState.Changed;
             session.FirstChangeAt = session.State == SaveState.Saved ? null : _clock.GetUtcNow();
+            if (session.Problem == ProblemCodes.TextRefused)
+            {
+                ForgetProblem(session);
+            }
+
             return true;
         }
         catch (Exception exception) when (RequestFailure.Matches(exception))
@@ -470,7 +475,13 @@ public sealed class ComposeService : IComposeService
                 _ => SaveState.Failed
             };
             _session.EndIfRefused(exception);
-            if (session.State == SaveState.Failed)
+            if (IsRefusal(exception, session.Html))
+            {
+                // Trying again does not help. Only the person can make the text shorter or simpler.
+                (session.Problem, session.ProblemDetail) = (ProblemCodes.TextRefused, null);
+                session.Timer?.Cancel();
+            }
+            else if (session.State == SaveState.Failed)
             {
                 Schedule(session, RetryPause);
             }
@@ -483,6 +494,10 @@ public sealed class ComposeService : IComposeService
             Changed?.Invoke();
         }
     }
+
+    /// <summary>The server does not take this text, however often it is asked.</summary>
+    private static bool IsRefusal(Exception exception, string html) =>
+        (exception as ApiException)?.Problem is { } problem && (problem.Code == ProblemCodes.TextRefused || html.Length > DraftContent.MaxHtmlLength);
 
     private void Remove(ComposeSession session)
     {

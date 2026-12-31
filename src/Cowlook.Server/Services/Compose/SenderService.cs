@@ -170,7 +170,7 @@ internal sealed class SenderService(
     public async Task<SenderOptions> PutSignatureAsync(PrincipalScope scope, SignatureRequest request, CancellationToken cancellationToken)
     {
         var account = await FindAccountAsync(scope, request.AccountId, cancellationToken);
-        var html = sanitizer.Sanitize(request.Html, new() { PublicUrl = hosting.PublicUrl.AbsoluteUri }).Html;
+        var html = sanitizer.Sanitize(request.Html, new() { PublicUrl = hosting.PublicUrl.AbsoluteUri }).OrRefuse().Html;
         return await StoreAsync(scope, account.Scope,
             () => identities.PutSignatureAsync(account.Scope, new(request.Id ?? Guid.CreateVersion7(), account.Id, request.Name.Trim(), html, request.IsTemplate), cancellationToken), cancellationToken);
     }

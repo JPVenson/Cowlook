@@ -27,7 +27,7 @@ public sealed class SendersController(ISenderService senders) : ApiControllerBas
     public Task<SenderOptions> DeleteIdentityAsync(Guid identityId, CancellationToken cancellationToken) => senders.DeleteIdentityAsync(Scope, identityId, cancellationToken);
 
     [HttpPut(Routes.Signatures), RequestSizeLimit(256 * 1024), EnableRateLimiting(RateLimits.Write)]
-    [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
+    [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.TextRefused, ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
     public Task<SenderOptions> PutSignatureAsync([FromBody] SignatureRequest request, CancellationToken cancellationToken) => senders.PutSignatureAsync(Scope, request, cancellationToken);
 
     [HttpDelete(Routes.Signatures + "/{signatureId:guid}"), EnableRateLimiting(RateLimits.Write)]

@@ -21,6 +21,35 @@ public sealed class ComposeTests(CowlookServer server)
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task An_answer_to_a_message_nobody_could_edit_still_has_its_words()
+    {
+        var letter = MailServer.Letter("Deep");
+        letter.Body = new MimeKit.TextPart("html") { Text = string.Concat(Enumerable.Repeat("<div>", 300)) + "The words" };
+        var user = await TestUser.SignInAsync(server, letter);
+        using var browser = user.OpenBrowser(server);
+        var draft = await CreateAsync(browser, new("reply", (await FindFirstAsync(browser, "inbox")).Id));
+        Assert.Contains("The words", draft.Html, StringComparison.Ordinal);
+    }
+
+    /// <summary>It was stored empty once, and would have left like that.</summary>
+    [Fact]
+    public async Task A_text_that_cannot_be_cleaned_is_refused_and_what_was_there_stays()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var draft = await CreateAsync(browser, new("new"));
+        var content = new DraftContent(draft.From, [new("Ann", "ann@example.org")], [], [], "Deep", "<p>Before</p>");
+        draft = await SaveAsync(browser, draft, content);
+        var tooDeep = string.Concat(Enumerable.Repeat("<div>", 300)) + "After";
+        using var refused = await browser.PutAsJsonAsync($"api/v1/drafts/{draft.Id}", content with { Html = tooDeep }, CowlookJsonContext.Default.DraftContent, _token);
+        await refused.AssertProblemAsync(422, ProblemCodes.TextRefused);
+        Assert.Equal("<p>Before</p>", (await browser.GetFromJsonAsync($"api/v1/drafts/{draft.Id}", CowlookJsonContext.Default.Draft, _token))!.Html);
+        using var signature = await browser.PutAsJsonAsync("api/v1/signatures", new(null, draft.AccountId, "Deep", tooDeep),
+            CowlookJsonContext.Default.SignatureRequest, _token);
+        await signature.AssertProblemAsync(422, ProblemCodes.TextRefused);
+    }
+
+    [Fact]
     public async Task A_message_leaves_with_everything_and_its_copy_names_the_hidden_recipients()
     {
         var user = await TestUser.SignInAsync(server);

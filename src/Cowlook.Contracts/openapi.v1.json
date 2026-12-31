@@ -8462,6 +8462,16 @@
               }
             }
           },
+          "422": {
+            "description": "`text-refused`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`rate-limited`",
             "content": {
@@ -23189,6 +23199,16 @@
           },
           "415": {
             "description": "`unsupported-media-type`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`text-refused`",
             "content": {
               "application/problem+json": {
                 "schema": {

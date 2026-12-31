@@ -11,6 +11,9 @@ public static class ProblemCodes
     public const string PrincipalChanged = "principal-changed";
     public const string StateMismatch = "state-mismatch";
     public const string PayloadTooLarge = "payload-too-large";
+
+    /// <summary>The text of a message or a signature is too long or too deeply nested to be cleaned.</summary>
+    public const string TextRefused = "text-refused";
     public const string UnsupportedMediaType = "unsupported-media-type";
     public const string RateLimited = "rate-limited";
     public const string AlreadyExists = "already-exists";

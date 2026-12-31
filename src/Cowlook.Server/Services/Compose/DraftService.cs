@@ -377,9 +377,12 @@ internal sealed partial class DraftService(
     internal static IEnumerable<DraftAttachmentDto> FilesOf(DraftDto draft) => !draft.IsPlainText ? draft.Attachments
         : draft.Attachments.Where(attachment => attachment.ContentId is null || attachment.SourceId is null).Select(attachment => attachment with { ContentId = null });
 
+    private static string ShowPictures(string html, Guid draft) =>
+        ContentReference().Replace(html, match => Guid.TryParseExact(match.Groups[1].Value, "N", out var id) ? AddressOf(draft, id) : "");
+
     private Draft ToContract(DraftDto draft, string? addressToCheck = null) => new(draft.Id, draft.AccountId.Value, EtagOf(draft), draft.Mode, draft.SourceId?.Value,
         draft.From.ToAddress(), draft.To.ToAddresses(), draft.Cc.ToAddresses(), draft.Bcc.ToAddresses(), draft.Subject,
-        ContentReference().Replace(draft.Html, match => Guid.TryParseExact(match.Groups[1].Value, "N", out var id) ? AddressOf(draft.Id, id) : ""),
+        ShowPictures(draft.Html, draft.Id),
         MessageMapping.ToImportance(draft.Importance), [.. FilesOf(draft).Select(attachment => ToContract(draft.Id, attachment))], draft.UpdatedAt, draft.LockedBy, addressToCheck, draft.IsPlainText,
         IsOnlyHere: draft is { Revision: > 1, LockedBy: null } && draft.Copy?.Revision != draft.Revision && draft.UpdatedAt < clock.GetUtcNow() - UsualDelay, HasProposal: draft.Proposal is not null, RequestsReceipt: draft.RequestsReceipt,
         Signs: draft.Signs, Encrypts: draft.Encrypts, ReplyTo: draft.ReplyTo.ToAddresses());
@@ -574,7 +577,7 @@ internal sealed partial class DraftService(
     {
         var now = clock.GetUtcNow();
         var draft = new DraftDto(id ?? Guid.CreateVersion7(), account.AccountId, mode, source, inReplyTo, references, from, to, cc, bcc ?? [], subject,
-            Clean(html, attachments, isPlainText), importance, Revision: 1, LockedBy: null, copy, CreatedAt: now, UpdatedAt: now, attachments, isPlainText, proposal, Signs: signs, Encrypts: encrypts) { ReplyTo = replyTo ?? [] };
+            CleanOrSimplify(html, attachments, isPlainText), importance, Revision: 1, LockedBy: null, copy, CreatedAt: now, UpdatedAt: now, attachments, isPlainText, proposal, Signs: signs, Encrypts: encrypts) { ReplyTo = replyTo ?? [] };
         await StoreAsync(account, change =>
         {
             drafts.Add(account, draft, change);
@@ -589,17 +592,21 @@ internal sealed partial class DraftService(
     /// <summary>A text has one block for each line and nothing else, whatever the editor has made of it.</summary>
     private string Clean(string html, IReadOnlyList<DraftAttachmentDto> attachments, bool isPlainText)
     {
-        var clean = Sanitize(html, attachments);
+        var clean = Sanitize(html, attachments).OrRefuse().Html;
         return isPlainText ? plain.ToHtml(plain.ToText(clean)) : clean;
     }
 
+    /// <summary>For a new draft. A message that is answered can be more than the editor takes, and then its words have to do.</summary>
+    private string CleanOrSimplify(string html, IReadOnlyList<DraftAttachmentDto> attachments, bool isPlainText) =>
+        Sanitize(html, attachments) is { State: not RenderState.Ok } ? plain.ToHtml(plain.ToText(html)) : Clean(html, attachments, isPlainText);
+
     /// <summary>Only what a mail may contain is stored. Addresses of pictures become references to the attachments.</summary>
-    private string Sanitize(string html, IReadOnlyList<DraftAttachmentDto> attachments) => sanitizer.Sanitize(html, new OutgoingHtmlOptions
+    private OutgoingHtml Sanitize(string html, IReadOnlyList<DraftAttachmentDto> attachments) => sanitizer.Sanitize(html, new OutgoingHtmlOptions
     {
         PublicUrl = hosting.PublicUrl.AbsoluteUri,
         ContentIdOf = address => PictureAddress().Match(address) is { Success: true } match && Guid.TryParse(match.Groups[1].Value, out var id)
             && attachments.FirstOrDefault(attachment => attachment.Id == id)?.ContentId is { } contentId ? contentId : null
-    }).Html;
+    });
 
     /// <summary>In the language and the time of the person who answers. The browser knows both, the server does not.</summary>
     private QuoteHeaderLine[] CreateHeader(MessageDetailDto original, DraftSeed seed)

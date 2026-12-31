@@ -149,6 +149,7 @@
   <data name="Problem.access-ended" xml:space="preserve"><value>Ihr Zugang wurde in mailcow geändert.</value></data>
   <data name="Problem.state-mismatch" xml:space="preserve"><value>Der Entwurf wurde in einem anderen Fenster geändert.</value></data>
   <data name="Problem.draft-locked" xml:space="preserve"><value>Die Nachricht ist bereits unterwegs.</value></data>
+  <data name="Problem.text-refused" xml:space="preserve"><value>Der Text ist zu lang oder zu tief verschachtelt und wurde nicht gespeichert. Kürzen oder vereinfachen Sie ihn.</value></data>
   <data name="Problem.rate-limited" xml:space="preserve"><value>Zu viele Nachrichten in kurzer Zeit. Versuchen Sie es gleich noch einmal.</value></data>
   <data name="Modules" xml:space="preserve"><value>Bereiche von cowlook</value></data>
   <data name="NewMail" xml:space="preserve"><value>Neue E-Mail</value></data>

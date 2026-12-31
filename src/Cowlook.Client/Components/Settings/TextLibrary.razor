@@ -27,5 +27,5 @@ else
 }
 @if (Senders.HasWriteError && hasTried)
 {
-    <p role="alert">@Text["UpdateError"]</p>
+    <p role="alert">@(Senders.Problem == ProblemCodes.TextRefused ? Text.Problem(ProblemCodes.TextRefused) : Text["UpdateError"])</p>
 }

@@ -318,6 +318,7 @@ Codes of errors, reasons and warnings are kebab-case strings; state values are c
 | `not-confirmed` | 504 | yes | The back end did not confirm in time. The change may still take effect (3.9 rule 3). |
 | `too-late` | 409 | no | The operation can no longer be cancelled or changed; `state`, `stage`. |
 | `draft-locked` | 409 | no | A send operation owns the draft; `operationId`. |
+| `text-refused` | 422 | no | The text of a message, a signature or a template is too long or nested too deeply to be cleaned. What was stored stays. |
 | `unsupported-by-account` | 422 | no | The capability flags of the account or calendar do not allow the action; `capability`. |
 | `cross-account-not-supported` | 422 | no | Source and target belong to different accounts (**today** not used). |
 | `limit-exceeded` | 422 | no | A published limit was exceeded; `limit`, `actual`, `maximum`. |

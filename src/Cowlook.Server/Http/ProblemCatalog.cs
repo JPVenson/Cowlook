@@ -17,6 +17,7 @@ internal static class ProblemCatalog
             [ProblemCodes.PrincipalChanged] = (StatusCodes.Status409Conflict, false),
             [ProblemCodes.StateMismatch] = (StatusCodes.Status412PreconditionFailed, false),
             [ProblemCodes.PayloadTooLarge] = (StatusCodes.Status413PayloadTooLarge, false),
+            [ProblemCodes.TextRefused] = (StatusCodes.Status422UnprocessableEntity, false),
             [ProblemCodes.UnsupportedMediaType] = (StatusCodes.Status415UnsupportedMediaType, false),
             [ProblemCodes.RateLimited] = (StatusCodes.Status429TooManyRequests, true),
             [ProblemCodes.AlreadyExists] = (StatusCodes.Status409Conflict, false),
