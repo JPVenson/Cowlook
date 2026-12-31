@@ -22,6 +22,9 @@ internal sealed partial class RetentionJob(
     private static readonly TimeSpan RemovedBackEndGrace = TimeSpan.FromDays(7);
     private static readonly TimeSpan MissingFolderGrace = TimeSpan.FromDays(30);
 
+    /// <summary>Somebody can leave a signature open for a while before saving it.</summary>
+    private static readonly TimeSpan UnusedPictureGrace = TimeSpan.FromDays(2);
+
     private readonly ConcurrentQueue<(AccountScope Account, string Reason)> _requested = new();
     private readonly SemaphoreSlim _wake = new(0);
 
@@ -51,6 +54,7 @@ internal sealed partial class RetentionJob(
         {
             var store = scope.ServiceProvider.GetRequiredService<IRetentionRepository>();
             await store.DeleteMissingFoldersAsync(now - MissingFolderGrace, cancellationToken);
+            await store.DeleteUnusedPicturesAsync(now - UnusedPictureGrace, cancellationToken);
             unused = await store.ListUnusedAsync(now - retention.AccountPurgeAfter, servers.Ids, now - RemovedBackEndGrace, cancellationToken);
         }
 

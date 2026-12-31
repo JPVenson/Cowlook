@@ -48,4 +48,7 @@ public interface ISenderService
     Task<bool> PutSignatureAsync(SignatureRequest signature);
 
     Task<bool> DeleteSignatureAsync(Guid id);
+
+    /// <summary>Where the browser sends a picture for a signature or a template.</summary>
+    UploadTarget GetPictureTarget(string name);
 }

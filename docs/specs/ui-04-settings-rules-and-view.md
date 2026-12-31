@@ -747,7 +747,7 @@ A denied identity stays in the list, is not offered in the compose window (ui-03
 
 ## 10. Signatures
 
-**Today** the library, the editor and the choice for each sender exist; there is no default for the account, and no limit of their number. Templates stand in the same library with a mark (`ui-03`, 8.7) and have a page of their own (12.10).
+**Today** the library, the editor and the choice for each sender exist; there is no default for the account, and no limit of their number. Templates stand in the same library with a mark (`ui-03`, 8.7) and have a page of their own (12.10). Both can have pictures, from a file, pasted or dropped: PNG, JPEG, GIF or WebP with at most 512 KB each, because they leave with every message (08, row 212). They can be written as HTML (`ui-03`, 8.10).
 
 Page `accounts.signatures`, per account (D-66), class B with a staged editor, R1.0 (REQ-IMP-06).
 

@@ -134,6 +134,8 @@ public sealed partial class IsolationTests(CowlookServer server)
         ["IKeyRepository.PutAsync(PrincipalScope)"] = (services, scope, _) => TryCommitAsync(services, () => services.GetRequiredService<IKeyRepository>().PutAsync(
             scope, PrivateKey with { Id = Guid.CreateVersion7(), Name = "stolen" }, _token)),
         ["IKeyRepository.DeleteAsync(PrincipalScope)"] = (services, scope, _) => RunAsync(services.GetRequiredService<IKeyRepository>().DeleteAsync(scope, PrivateKey.Id, _token)),
+        ["ISignaturePictureRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) => await Pictures(services).ListAsync(scope, _token),
+        ["ISignaturePictureRepository.FindAsync(PrincipalScope)"] = async (services, scope, _) => await Pictures(services).FindAsync(scope, PrivatePicture.Id, _token),
         ["ITrustedSenderRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) =>
         {
             Assert.DoesNotContain("friend@example.org", await services.GetRequiredService<ITrustedSenderRepository>().ListAsync(scope, _token));
@@ -362,6 +364,7 @@ public sealed partial class IsolationTests(CowlookServer server)
                 await People(services).NoteUsedAsync(user.Scope, [new("Secret", "secret@example.org")], Now, _token);
                 await services.GetRequiredService<ITrustedSenderRepository>().PutAsync(user.Scope, "friend@example.org", Now, _token);
                 await services.GetRequiredService<IKeyRepository>().PutAsync(user.Scope, PrivateKey, _token);
+                await Pictures(services).AddAsync(user.Scope, PrivatePicture, _token);
                 Assert.True(await services.GetRequiredService<IPushTargetRepository>().PutAsync(user.Scope, PushTargetOf(session.Id, user.Scope.PrincipalId), _token));
                 services.GetRequiredService<IAccountCredentialRepository>().Add(new(account.Scope, "entered-victim", [42], Now));
                 await services.GetRequiredService<IRuleVersionRepository>().PutAsync(
@@ -373,6 +376,10 @@ public sealed partial class IsolationTests(CowlookServer server)
             return new Victim(user, account.Id, folders[0].Id, session.Id, new(message.Id), new(message.ThreadId), draft, operation, identity, signature, groupware);
         });
     }
+
+    private static readonly SignaturePictureDto PrivatePicture = new(Guid.CreateVersion7(), "image/png", [1], Now);
+
+    private static ISignaturePictureRepository Pictures(IServiceProvider services) => services.GetRequiredService<ISignaturePictureRepository>();
 
     private static PushTargetDto PushTargetOf(SessionId session, PrincipalId person) => new(session, person, "https://web.push.apple.com/private", [4], [42], "UTC", "en", true);
 

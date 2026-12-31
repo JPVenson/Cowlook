@@ -40,6 +40,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IDraftRepository, DraftRepository>();
         services.AddScoped<IOutboxRepository, OutboxRepository>();
         services.AddScoped<IIdentityRepository, IdentityRepository>();
+        services.AddScoped<ISignaturePictureRepository, SignaturePictureRepository>();
         services.AddScoped<IPeopleRepository, PeopleRepository>();
         services.AddScoped<IRuleVersionRepository, RuleVersionRepository>();
         services.AddScoped<ISettingsRepository, SettingsRepository>();

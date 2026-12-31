@@ -22,6 +22,9 @@ public interface IRetentionRepository
     /// <summary>Folders the mail server has not listed since then.</summary>
     Task<int> DeleteMissingFoldersAsync(DateTimeOffset missingBefore, CancellationToken cancellationToken);
 
+    /// <summary>Pictures no signature and no template shows. Whoever is still writing the text has until then to save it.</summary>
+    Task<int> DeleteUnusedPicturesAsync(DateTimeOffset addedBefore, CancellationToken cancellationToken);
+
     /// <summary>False means that the store is new or not the one that belongs to the files on the disk.</summary>
     Task<bool> HasAccountsAsync(CancellationToken cancellationToken);
 

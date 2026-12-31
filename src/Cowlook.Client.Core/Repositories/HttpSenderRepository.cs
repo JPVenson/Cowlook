@@ -1,3 +1,4 @@
+using Cowlook.Client.Core.Services;
 using Cowlook.Contracts;
 
 namespace Cowlook.Client.Core.Repositories;
@@ -20,6 +21,8 @@ public sealed class HttpSenderRepository(ApiClient api) : ISenderRepository
 
     public Task<SenderOptions> DeleteSignatureAsync(Guid id, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Delete, $"{Routes.Signatures}/{id}", body: null, CowlookJsonContext.Default.SenderOptions, cancellationToken);
+
+    public UploadTarget GetPictureTarget(string name) => api.CreateUploadTarget($"{Routes.SignaturePictures}?name={Uri.EscapeDataString(name)}");
 
     public Task<PeopleList> FindPeopleAsync(string text, CancellationToken cancellationToken) =>
         api.GetAsync($"{Routes.People}?q={Uri.EscapeDataString(text)}", CowlookJsonContext.Default.PeopleList, cancellationToken);

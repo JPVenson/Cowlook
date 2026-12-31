@@ -14,7 +14,7 @@ namespace Cowlook.Server.Controllers;
 [Route(Routes.ApiPrefix), ContentEndpoint, EnableRateLimiting(RateLimits.Content)]
 public sealed class ContentController(
     IMessageContentService messages, IRemoteImageService remoteImages, IDraftService drafts, IContactService contacts, IOutboxService outbox, IExportService exports,
-    IFolderExportService folders, IEventService events) : ControllerBase
+    IFolderExportService folders, IEventService events, ISenderService senders) : ControllerBase
 {
     private PrincipalScope Scope => SessionCookie.FindSession(HttpContext)!.Scope;
 
@@ -71,6 +71,10 @@ public sealed class ContentController(
         var file = await drafts.OpenFileAsync(Scope, draftId, attachmentId, cancellationToken);
         return new SafeFileResult(file.Content, downloadName: null, file.IsSecret ? null : TimeSpan.FromDays(1));
     });
+
+    [HttpGet("images/signatures/{pictureId:guid}")]
+    public Task<IActionResult> GetSignatureImageAsync(Guid pictureId, CancellationToken cancellationToken) => SendAsync(async () =>
+        new SafeFileResult((await senders.OpenPictureAsync(Scope, pictureId, cancellationToken)).Content, downloadName: null, TimeSpan.FromDays(1)));
 
     [HttpGet("calendars/{calendarId:guid}/export")]
     public Task<IActionResult> ExportCalendarAsync(Guid calendarId, CancellationToken cancellationToken) => SendAsync(async () =>

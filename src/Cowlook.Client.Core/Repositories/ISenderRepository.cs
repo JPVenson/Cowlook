@@ -1,3 +1,4 @@
+using Cowlook.Client.Core.Services;
 using Cowlook.Contracts;
 
 namespace Cowlook.Client.Core.Repositories;
@@ -16,6 +17,9 @@ public interface ISenderRepository
     Task<SenderOptions> PutSignatureAsync(SignatureRequest signature, CancellationToken cancellationToken);
 
     Task<SenderOptions> DeleteSignatureAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Where the browser sends a picture for a signature or a template.</summary>
+    UploadTarget GetPictureTarget(string name);
 
     Task<PeopleList> FindPeopleAsync(string text, CancellationToken cancellationToken);
 

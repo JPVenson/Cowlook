@@ -45,7 +45,7 @@
     {
         <p class="cl-notice"><Icon Name="calendar" /><span>@Text["ProposalHint"]</span></p>
     }
-    @foreach (var refusal in tooLarge)
+    @foreach (var refusal in refusals)
     {
         <p class="cl-notice cl-warning" role="alert"><span>@refusal</span></p>
     }

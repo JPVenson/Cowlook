@@ -71,6 +71,7 @@ public static class Routes
     public const string DraftSend = "actions/send";
     public const string DraftAttachMessages = "actions/attach-messages";
     public const string DraftStoreCopy = "actions/store-copy";
+    public const string SignaturePictures = "signatures/pictures";
     public const string TextClean = "texts/actions/clean";
     public const string TextPictures = "texts/actions/show-pictures";
     public const string Outbox = "outbox";

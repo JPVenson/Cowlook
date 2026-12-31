@@ -13,6 +13,10 @@ public sealed partial class TextLibrary : IDisposable
     private Signature? edited;
     private string name = "", html = "";
     private bool hasTried, focusesName;
+
+    /// <summary>Names of the pictures on their way. The text can be saved when they are in it.</summary>
+    private readonly Dictionary<int, string> uploads = [];
+    private string? refusal;
     private Editor? editor;
     private ElementReference nameField;
 
@@ -61,6 +65,8 @@ public sealed partial class TextLibrary : IDisposable
     {
         edited = text ?? new(Guid.Empty, AccountId ?? Accounts.Own?.Id ?? Guid.Empty, "", "", IsTemplate);
         (name, html, focusesName, hasTried) = (edited.Name, edited.Html, true, false);
+        refusal = null;
+        uploads.Clear();
     }
 
     private void Take(string changed)
@@ -70,6 +76,39 @@ public sealed partial class TextLibrary : IDisposable
     }
 
     private void Note() => Guard.IsDirty = true;
+
+    private async Task AddPicturesAsync(IReadOnlyList<PickedFile> files)
+    {
+        refusal = null;
+        foreach (var file in files)
+        {
+            if (file is { IsInline: true, Size: <= SignatureRequest.MaxPictureBytes })
+            {
+                uploads[file.Key] = file.Name;
+                await editor!.UploadAsync(file.Key, Senders.GetPictureTarget(file.Name));
+                continue;
+            }
+
+            refusal = file.IsInline ? Text.Format("PictureTooLarge", file.Name, Text.Size(SignatureRequest.MaxPictureBytes)) : Text.Format("OnlyPictures", file.Name);
+            await editor!.ForgetFileAsync(file.Key);
+        }
+    }
+
+    private void EndPicture(int key, DraftAttachment? picture, string? problem)
+    {
+        uploads.Remove(key, out var file);
+        if (picture is { Url: { } address })
+        {
+            _ = editor!.InsertPictureAsync(address, picture.Name);
+            Note();
+        }
+        else if (file is not null)
+        {
+            refusal = Text.Format("PictureFailed", file);
+        }
+
+        StateHasChanged();
+    }
 
     private void Close() => (edited, Guard.IsDirty) = (null, false);
 

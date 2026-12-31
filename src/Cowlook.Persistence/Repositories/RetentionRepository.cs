@@ -72,6 +72,11 @@ internal sealed class RetentionRepository(CowlookDbContext database, DataScope d
     public Task<int> DeleteMissingFoldersAsync(DateTimeOffset missingBefore, CancellationToken cancellationToken) =>
         database.Containers.Unscoped("folders that are gone for long").Where(row => row.MissingSince < missingBefore).ExecuteDeleteAsync(cancellationToken);
 
+    public Task<int> DeleteUnusedPicturesAsync(DateTimeOffset addedBefore, CancellationToken cancellationToken) =>
+        database.SignaturePictures.Unscoped("pictures no signature shows").Where(picture => picture.AddedAt < addedBefore
+            && !database.Signatures.Any(text => text.Account!.PrincipalId == picture.PrincipalId && text.Html.Contains(picture.Id.ToString().Replace("-", ""))))
+            .ExecuteDeleteAsync(cancellationToken);
+
     public Task<bool> HasAccountsAsync(CancellationToken cancellationToken) =>
         database.Accounts.Unscoped("whether anybody is known").AnyAsync(cancellationToken);
 

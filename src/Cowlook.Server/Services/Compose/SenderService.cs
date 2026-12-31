@@ -7,6 +7,7 @@ using Cowlook.Core.Identifiers;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Rendering;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Services.Mail;
 using Cowlook.Server.Services.Sync;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -15,7 +16,7 @@ namespace Cowlook.Server.Services.Compose;
 internal sealed class SenderService(
     IIdentityRepository identities, IAccountRepository accounts, IFolderRepository folders, IBackEndCredentialProvider credentials, IBroker broker, IMailTransport transport,
     IUnitOfWork unitOfWork, IChangeScopeRepository changes, ChangePublisher publisher, IOutgoingHtmlSanitizer sanitizer, SenderEnforcement enforcement, MessageLimit limit,
-    IMemoryCache cache, MailServers servers, HostingOptions hosting) : ISenderService
+    IMemoryCache cache, MailServers servers, HostingOptions hosting, SignaturePictures pictures) : ISenderService
 {
     private static readonly TimeSpan DetailsLifetime = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan VerdictLifetime = TimeSpan.FromHours(1);
@@ -47,7 +48,7 @@ internal sealed class SenderService(
             domains.AddRange(own.Where(identity => identity.Address.StartsWith("*@", StringComparison.Ordinal)).Select(identity => identity.Address[2..]));
         }
 
-        var signatures = (await identities.ListSignaturesAsync(scope, cancellationToken)).Select(signature => new Signature(signature.Id, signature.AccountId.Value, signature.Name, signature.Html, signature.IsTemplate));
+        var signatures = (await identities.ListSignaturesAsync(scope, cancellationToken)).Select(signature => new Signature(signature.Id, signature.AccountId.Value, signature.Name, SignaturePictures.Show(signature.Html), signature.IsTemplate));
         return new(all, [.. signatures], [.. domains.Distinct(StringComparer.OrdinalIgnoreCase)], servers.Own.Identities.AllowFreeFormFrom, grants,
             await limit.FindAsync(owned[0].BackEndId, cancellationToken));
     }
@@ -170,7 +171,12 @@ internal sealed class SenderService(
     public async Task<SenderOptions> PutSignatureAsync(PrincipalScope scope, SignatureRequest request, CancellationToken cancellationToken)
     {
         var account = await FindAccountAsync(scope, request.AccountId, cancellationToken);
-        var html = sanitizer.Sanitize(request.Html, new() { PublicUrl = hosting.PublicUrl.AbsoluteUri }).OrRefuse().Html;
+        var known = await pictures.ListAsync(scope, cancellationToken);
+        var html = sanitizer.Sanitize(request.Html, new()
+        {
+            PublicUrl = hosting.PublicUrl.AbsoluteUri,
+            ContentIdOf = address => SignaturePictures.Find(address) is { } picture && known.Contains(picture) ? SignaturePictures.ContentIdOf(picture) : null
+        }).OrRefuse().Html;
         return await StoreAsync(scope, account.Scope,
             () => identities.PutSignatureAsync(account.Scope, new(request.Id ?? Guid.CreateVersion7(), account.Id, request.Name.Trim(), html, request.IsTemplate), cancellationToken), cancellationToken);
     }
@@ -179,6 +185,10 @@ internal sealed class SenderService(
         (await identities.ListSignaturesAsync(scope, cancellationToken)).FirstOrDefault(signature => signature.Id == id) is not { } existing
             ? await GetOptionsAsync(scope, cancellationToken)
             : await StoreAsync(scope, new(scope.PrincipalId, existing.AccountId), () => identities.DeleteSignatureAsync(new(scope.PrincipalId, existing.AccountId), id, cancellationToken), cancellationToken);
+
+    public Task<DraftAttachment> AddPictureAsync(PrincipalScope scope, string name, Stream content, CancellationToken cancellationToken) => pictures.AddAsync(scope, name, content, cancellationToken);
+
+    public Task<MessageFile> OpenPictureAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken) => pictures.OpenAsync(scope, id, cancellationToken);
 
     private static Identity ToContract(IdentityDto identity) => new(identity.Id, identity.AccountId.Value, identity.Address, identity.DisplayName, identity.ReplyTo,
         identity.Origin, identity.IsDefault, identity.SignatureForNew, identity.SignatureForReply, identity.SentFolder, identity.IsHidden);

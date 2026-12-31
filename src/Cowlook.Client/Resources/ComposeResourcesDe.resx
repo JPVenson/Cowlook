@@ -21,6 +21,10 @@
   <data name="FileTooLarge" xml:space="preserve"><value>Diese Datei ist zu groß.</value></data>
   <data name="FileOverLimit" xml:space="preserve"><value>„{0}“ ({1}) ist zu groß. Der Mailserver nimmt Nachrichten bis {2} an, und in dieser ist noch Platz für etwa {3}.</value></data>
   <data name="FileFailed" xml:space="preserve"><value>Konnte nicht hochgeladen werden.</value></data>
+  <data name="PictureTooLarge" xml:space="preserve"><value>„{0}“ ist zu groß. Ein Bild darf hier höchstens {1} haben, weil es mit jeder Nachricht hinausgeht.</value></data>
+  <data name="OnlyPictures" xml:space="preserve"><value>„{0}“ ist kein Bild. Hier lassen sich PNG, JPEG, GIF und WebP einfügen.</value></data>
+  <data name="PictureFailed" xml:space="preserve"><value>„{0}“ konnte nicht hochgeladen werden.</value></data>
+  <data name="TemplateTooLarge" xml:space="preserve"><value>Die Vorlage wurde nicht gespeichert, weil eines ihrer Bilder größer ist als {0}.</value></data>
   <data name="InsertPicture" xml:space="preserve"><value>Bild im Text</value></data>
   <data name="Signature" xml:space="preserve"><value>Signatur</value></data>
   <data name="NoSignature" xml:space="preserve"><value>Keine Signatur</value></data>

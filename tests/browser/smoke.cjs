@@ -3006,12 +3006,18 @@ async function checkHtml(page, engine, screenshot) {
     await page.locator('[data-cl-field="name"]:focus').waitFor();
     await page.keyboard.type(name);
     await text.waitFor();
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), command(page, "settings.signature.picture").click()]);
+    await chooser.setFiles({name: "portrait.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")});
+    const seesPortrait = () => eventually(async () => assert.equal(await text.locator('img[alt="portrait.png"]').evaluate(image => image.naturalWidth), 1));
+    await seesPortrait();
     await show();
+    const portrait = /<img[^>]+\/images\/signatures\/[^>]+>/.exec(await field.inputValue())[0];
     await field.fill('<table style="border-collapse: collapse;"><tr><td style="border-left: 3px solid #1f5fbf; padding-left: 10px;"><b>Alice</b><br>Harbour office</td></tr></table>'
-        + `<img src="${logo}" alt="Logo">`);
+        + `<img src="${logo}" alt="Logo">${portrait}`);
     await screenshot("signature-html");
     await hide();
     await seesLogo();
+    await seesPortrait();
     await command(page, "settings.signature.save").click();
     await entry.waitFor();
     const signature = (await call(page, "GET", "senders")).signatures.find(other => other.name === name);
@@ -3073,9 +3079,11 @@ async function checkHtml(page, engine, screenshot) {
     await page.locator(".cl-compose-tabs button").last().click();
     await field.waitFor();
     assert.equal(await field.inputValue(), written);
+    assert.match((await call(page, "GET", `drafts/${draft}`)).html, new RegExp(`<img[^>]+/images/drafts/${draft}/`), "The message has no copy of the picture in its signature.");
     await page.locator('[data-cl-command="compose.html"][aria-pressed="true"]').waitFor();
     await hide();
     await text.getByText("More").waitFor();
+    await seesPortrait();
 
     // Whoever goes on to another message at once has lost the last words before.
     await text.getByText("More").click();

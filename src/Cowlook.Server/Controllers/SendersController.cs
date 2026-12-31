@@ -8,7 +8,7 @@ namespace Cowlook.Server.Controllers;
 
 /// <summary>From whom and with which signature somebody writes. Every change answers with the whole, because the parts depend on each other.</summary>
 [Route(Routes.ApiPrefix)]
-public sealed class SendersController(ISenderService senders) : ApiControllerBase
+public sealed class SendersController(ISenderService senders, IDraftService drafts) : ApiControllerBase
 {
     [HttpGet(Routes.Senders)]
     public Task<SenderOptions> GetAsync(CancellationToken cancellationToken) => senders.GetOptionsAsync(Scope, cancellationToken);
@@ -27,8 +27,9 @@ public sealed class SendersController(ISenderService senders) : ApiControllerBas
     public Task<SenderOptions> DeleteIdentityAsync(Guid identityId, CancellationToken cancellationToken) => senders.DeleteIdentityAsync(Scope, identityId, cancellationToken);
 
     [HttpPut(Routes.Signatures), RequestSizeLimit(256 * 1024), EnableRateLimiting(RateLimits.Write)]
-    [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.TextRefused, ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
-    public Task<SenderOptions> PutSignatureAsync([FromBody] SignatureRequest request, CancellationToken cancellationToken) => senders.PutSignatureAsync(Scope, request, cancellationToken);
+    [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.TextRefused, ProblemCodes.LimitExceeded, ProblemCodes.PayloadTooLarge, ProblemCodes.UnsupportedMediaType)]
+    public async Task<SenderOptions> PutSignatureAsync([FromBody] SignatureRequest request, CancellationToken cancellationToken) =>
+        await senders.PutSignatureAsync(Scope, request with { Html = await drafts.KeepPicturesAsync(Scope, request.Html, cancellationToken) }, cancellationToken);
 
     [HttpDelete(Routes.Signatures + "/{signatureId:guid}"), EnableRateLimiting(RateLimits.Write)]
     public Task<SenderOptions> DeleteSignatureAsync(Guid signatureId, CancellationToken cancellationToken) => senders.DeleteSignatureAsync(Scope, signatureId, cancellationToken);

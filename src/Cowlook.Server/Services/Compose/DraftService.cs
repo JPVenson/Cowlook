@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Cowlook.Contracts;
 using Cowlook.Core.Configuration;
@@ -20,7 +21,7 @@ namespace Cowlook.Server.Services.Compose;
 internal sealed partial class DraftService(
     IDraftRepository drafts, IMessageRepository messages, IAccountRepository accounts, ISenderService senders, IMessageContentService contents,
     IQuoteRenderer quotes, IOutgoingHtmlSanitizer sanitizer, IPlainTextConverter plain, ComposeFiles files, StorageGuard storage, DraftCopier copier, IUnitOfWork unitOfWork, IChangeScopeRepository changes,
-    ChangePublisher publisher, HostingOptions hosting, IStringLocalizer<QuoteTexts> texts, IInvitationService invitations, IEventService events, ISettingsService settings, TimeProvider clock) : IDraftService
+    ChangePublisher publisher, HostingOptions hosting, IStringLocalizer<QuoteTexts> texts, IInvitationService invitations, IEventService events, ISettingsService settings, SignaturePictures pictures, TimeProvider clock) : IDraftService
 {
     /// <summary>The copy in the mailbox follows much sooner if nothing is wrong.</summary>
     private static readonly TimeSpan UsualDelay = TimeSpan.FromMinutes(2);
@@ -72,8 +73,29 @@ internal sealed partial class DraftService(
     public async Task<CleanedText> CleanAsync(PrincipalScope scope, TextCleanRequest request, CancellationToken cancellationToken)
     {
         var draft = request.DraftId is { } id ? await RequireAsync(scope, id, cancellationToken) : null;
-        var result = Sanitize(request.Html, draft?.Attachments ?? []).OrRefuse();
-        return new(draft is null ? result.Html : ShowPictures(result.Html, draft.Id), result.Removed);
+        var result = Sanitize(request.Html, draft?.Attachments ?? [], SignaturePictures.ContentIdOf).OrRefuse();
+        var html = SignaturePictures.Show(result.Html);
+        return new(draft is null ? html : ShowPictures(html, draft.Id), result.Removed);
+    }
+
+    public async Task<string> KeepPicturesAsync(PrincipalScope scope, string html, CancellationToken cancellationToken)
+    {
+        var kept = new Dictionary<string, string>();
+        foreach (var address in PictureOfDraft().Matches(html).Select(match => (match.Value, Draft: Guid.Parse(match.Groups[1].Value), Picture: Guid.Parse(match.Groups[2].Value))).Distinct())
+        {
+            try
+            {
+                var file = await OpenFileAsync(scope, address.Draft, address.Picture, cancellationToken);
+                await using var content = file.Content;
+                kept[address.Value] = (await pictures.AddAsync(scope, file.Name, content, cancellationToken)).Url!;
+            }
+            catch (ResourceNotFoundException)
+            {
+                // The message is gone, and its pictures with it.
+            }
+        }
+
+        return kept.Count == 0 ? html : PictureOfDraft().Replace(html, match => kept.GetValueOrDefault(match.Value, match.Value));
     }
 
     public async Task<Draft?> SaveAsync(PrincipalScope scope, Guid id, DraftContent content, string? etag, CancellationToken cancellationToken)
@@ -86,6 +108,9 @@ internal sealed partial class DraftService(
             return null;
         }
 
+        var account = new AccountScope(scope.PrincipalId, draft.AccountId);
+        var taken = content.IsPlainText ? [] : await TakePicturesAsync(account, id, content.Html, draft.Attachments, cancellationToken);
+        draft = draft with { Attachments = [.. draft.Attachments, .. taken] };
         var changed = draft with
         {
             From = ToAddress(content.From),
@@ -93,7 +118,7 @@ internal sealed partial class DraftService(
             Cc = [.. content.Cc.Select(ToAddress)],
             Bcc = [.. content.Bcc.Select(ToAddress)],
             Subject = content.Subject,
-            Html = Clean(content.Html, draft.Attachments, content.IsPlainText),
+            Html = Clean(content.Html, draft.Attachments, content.IsPlainText, id),
             IsPlainText = content.IsPlainText,
             RequestsReceipt = content.RequestsReceipt,
             Signs = content.Signs,
@@ -103,13 +128,25 @@ internal sealed partial class DraftService(
             Revision = draft.Revision + 1,
             UpdatedAt = clock.GetUtcNow()
         };
-        var account = new AccountScope(scope.PrincipalId, draft.AccountId);
         if (content.AccountId is { } wanted && wanted != draft.AccountId.Value)
         {
             return await MoveAsync(account, await FindAccountAsync(scope, wanted, cancellationToken), draft, changed, cancellationToken);
         }
 
-        if (await StoreAsync(account, change => drafts.UpdateAsync(account, changed, draft.Revision, expectedLock: null, change, cancellationToken), cancellationToken))
+        if (await StoreAsync(account, async change =>
+        {
+            if (!await drafts.UpdateAsync(account, changed, draft.Revision, expectedLock: null, change, cancellationToken))
+            {
+                return false;
+            }
+
+            foreach (var picture in taken)
+            {
+                drafts.AddAttachment(account, id, picture);
+            }
+
+            return true;
+        }, cancellationToken))
         {
             return ToContract(changed);
         }
@@ -382,7 +419,7 @@ internal sealed partial class DraftService(
 
     /// <summary>A text has no place for pictures. Those of the person become files beside it, and those of a quoted message are left out.</summary>
     internal static IEnumerable<DraftAttachmentDto> FilesOf(DraftDto draft) => !draft.IsPlainText ? draft.Attachments
-        : draft.Attachments.Where(attachment => attachment.ContentId is null || attachment.SourceId is null).Select(attachment => attachment with { ContentId = null });
+        : draft.Attachments.Where(attachment => attachment.ContentId is null || attachment is { SourceId: null, SourcePart: not DraftAttachmentDto.OfSignature }).Select(attachment => attachment with { ContentId = null });
 
     private static string ShowPictures(string html, Guid draft) =>
         ContentReference().Replace(html, match => Guid.TryParseExact(match.Groups[1].Value, "N", out var id) ? AddressOf(draft, id) : "");
@@ -583,8 +620,10 @@ internal sealed partial class DraftService(
         bool signs = false, bool encrypts = false, IReadOnlyList<RemoteAddress>? replyTo = null)
     {
         var now = clock.GetUtcNow();
-        var draft = new DraftDto(id ?? Guid.CreateVersion7(), account.AccountId, mode, source, inReplyTo, references, from, to, cc, bcc ?? [], subject,
-            CleanOrSimplify(html, attachments, isPlainText), importance, Revision: 1, LockedBy: null, copy, CreatedAt: now, UpdatedAt: now, attachments, isPlainText, proposal, Signs: signs, Encrypts: encrypts) { ReplyTo = replyTo ?? [] };
+        var known = id ?? Guid.CreateVersion7();
+        attachments = isPlainText ? attachments : [.. attachments, .. await TakePicturesAsync(account, known, html, attachments, cancellationToken)];
+        var draft = new DraftDto(known, account.AccountId, mode, source, inReplyTo, references, from, to, cc, bcc ?? [], subject,
+            CleanOrSimplify(html, attachments, isPlainText, known), importance, Revision: 1, LockedBy: null, copy, CreatedAt: now, UpdatedAt: now, attachments, isPlainText, proposal, Signs: signs, Encrypts: encrypts) { ReplyTo = replyTo ?? [] };
         await StoreAsync(account, change =>
         {
             drafts.Add(account, draft, change);
@@ -597,23 +636,54 @@ internal sealed partial class DraftService(
     private static string Mark(string signature, DraftSeed seed) => seed.IsPlainText ? $"<div>--&nbsp;</div>{Wrap(signature)}" : Wrap(signature);
 
     /// <summary>A text has one block for each line and nothing else, whatever the editor has made of it.</summary>
-    private string Clean(string html, IReadOnlyList<DraftAttachmentDto> attachments, bool isPlainText)
+    private string Clean(string html, IReadOnlyList<DraftAttachmentDto> attachments, bool isPlainText, Guid draft)
     {
-        var clean = Sanitize(html, attachments).OrRefuse().Html;
+        var clean = Sanitize(html, attachments, picture => ContentIdOf(CopyOf(draft, picture), attachments)).OrRefuse().Html;
         return isPlainText ? plain.ToHtml(plain.ToText(clean)) : clean;
     }
 
     /// <summary>For a new draft. A message that is answered can be more than the editor takes, and then its words have to do.</summary>
-    private string CleanOrSimplify(string html, IReadOnlyList<DraftAttachmentDto> attachments, bool isPlainText) =>
-        Sanitize(html, attachments) is { State: not RenderState.Ok } ? plain.ToHtml(plain.ToText(html)) : Clean(html, attachments, isPlainText);
+    private string CleanOrSimplify(string html, IReadOnlyList<DraftAttachmentDto> attachments, bool isPlainText, Guid draft) =>
+        Sanitize(html, attachments, _ => null) is { State: not RenderState.Ok } ? plain.ToHtml(plain.ToText(html)) : Clean(html, attachments, isPlainText, draft);
 
     /// <summary>Only what a mail may contain is stored. Addresses of pictures become references to the attachments.</summary>
-    private OutgoingHtml Sanitize(string html, IReadOnlyList<DraftAttachmentDto> attachments) => sanitizer.Sanitize(html, new OutgoingHtmlOptions
+    /// <param name="ofSignature">What stands for a picture of a signature or a template, or null to leave it out.</param>
+    private OutgoingHtml Sanitize(string html, IReadOnlyList<DraftAttachmentDto> attachments, Func<Guid, string?> ofSignature) => sanitizer.Sanitize(html, new OutgoingHtmlOptions
     {
         PublicUrl = hosting.PublicUrl.AbsoluteUri,
-        ContentIdOf = address => PictureAddress().Match(address) is { Success: true } match && Guid.TryParse(match.Groups[1].Value, out var id)
-            && attachments.FirstOrDefault(attachment => attachment.Id == id)?.ContentId is { } contentId ? contentId : null
+        ContentIdOf = address => PictureAddress().Match(address) is { Success: true } match && Guid.TryParse(match.Groups[1].Value, out var id) ? ContentIdOf(id, attachments)
+            : SignaturePictures.Find(address) is { } picture ? ofSignature(picture) : null
     });
+
+    private static string? ContentIdOf(Guid id, IReadOnlyList<DraftAttachmentDto> attachments) => attachments.FirstOrDefault(attachment => attachment.Id == id)?.ContentId;
+
+    /// <summary>
+    /// The editor goes on naming the picture of a signature as the signature does, also after the draft was saved. So the id of the copy
+    /// follows from both, and the same picture is not copied with every version.
+    /// </summary>
+    private static Guid CopyOf(Guid draft, Guid picture)
+    {
+        Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
+        SHA256.HashData([.. draft.ToByteArray(), .. picture.ToByteArray()], hash);
+        return new(hash[..16]);
+    }
+
+    /// <summary>Copies the pictures of signatures and templates that are new in a text.</summary>
+    private async Task<IReadOnlyList<DraftAttachmentDto>> TakePicturesAsync(AccountScope account, Guid draft, string html, IReadOnlyList<DraftAttachmentDto> known, CancellationToken cancellationToken)
+    {
+        var taken = new List<DraftAttachmentDto>();
+        foreach (var picture in SignaturePictures.FindAll(html).Where(picture => known.All(attachment => attachment.Id != CopyOf(draft, picture))).Take(DraftLimits.MaxAttachments))
+        {
+            if (await pictures.FindAsync(new(account.PrincipalId), picture, cancellationToken) is { } stored)
+            {
+                var id = CopyOf(draft, picture);
+                await ComposeFiles.WriteAsync(files.PathOfAttachment(account.AccountId, id), stored.Content, cancellationToken);
+                taken.Add(new(id, "image", stored.MediaType, stored.Content.Length, ContentIdOf(id), SourcePart: DraftAttachmentDto.OfSignature));
+            }
+        }
+
+        return taken;
+    }
 
     /// <summary>In the language and the time of the person who answers. The browser knows both, the server does not.</summary>
     private QuoteHeaderLine[] CreateHeader(MessageDetailDto original, DraftSeed seed)
@@ -667,6 +737,9 @@ internal sealed partial class DraftService(
 
     [GeneratedRegex(@"/images/drafts/[0-9a-fA-F-]{36}/([0-9a-fA-F-]{36})$")]
     private static partial Regex PictureAddress();
+
+    [GeneratedRegex(@"/api/v1/images/drafts/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})")]
+    private static partial Regex PictureOfDraft();
 
     [GeneratedRegex(@"cid:([0-9a-f]{32})(@|%40)cowlook")]
     private static partial Regex ContentReference();

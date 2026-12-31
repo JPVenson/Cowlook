@@ -92,6 +92,8 @@ public sealed class SenderService(ISenderRepository repository, ClientSession se
 
     public Task<bool> DeleteSignatureAsync(Guid id) => ChangeAsync(token => repository.DeleteSignatureAsync(id, token));
 
+    public UploadTarget GetPictureTarget(string name) => repository.GetPictureTarget(name);
+
     private async Task<bool> ChangeAsync(Func<CancellationToken, Task<SenderOptions>> change)
     {
         (HasWriteError, Problem) = (false, null);

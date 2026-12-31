@@ -5,7 +5,7 @@
 ### State of the implementation, 2026-12-28
 
 PostgreSQL with migrations is the only store of data; opened messages, uploads and messages on their way out are files. The one
-migration `InitialStore` creates the tables below, `AddCalendarSources` one more, `AddPlainText` the column `is_plain_text` of `core.draft`, `AddSenderProfiles` the columns `is_hidden` and `sent_folder` of `core.identity`, `AddSplitNotes` the columns `split_key` and `split_into` of `cache.calendar_object`, `AddFolderRights` the column `rights` of `cache.folder`, `AddContactPhotos` the column `has_photo` of `cache.contact`, `AddTimeProposals` the column `proposal` and `AddReceiptRequests` the column `requests_receipt` of `core.draft`. They are replaced as long as nothing is deployed. What the model of EF Core cannot
+migration `InitialStore` creates the tables below, `AddCalendarSources` one more, `AddPlainText` the column `is_plain_text` of `core.draft`, `AddSenderProfiles` the columns `is_hidden` and `sent_folder` of `core.identity`, `AddSplitNotes` the columns `split_key` and `split_into` of `cache.calendar_object`, `AddFolderRights` the column `rights` of `cache.folder`, `AddContactPhotos` the column `has_photo` of `cache.contact`, `AddTimeProposals` the column `proposal` and `AddReceiptRequests` the column `requests_receipt` of `core.draft`; `SignaturePictures` adds a table after v0.0.2. Since that release nothing is replaced any more. What the model of EF Core cannot
 express is in `Migrations/HandWrittenIndexes.cs`. Layers 1 to 5 of section 10 work and are tested.
 
 | Table | Columns besides the owner and the id |
@@ -17,6 +17,7 @@ express is in `Migrations/HandWrittenIndexes.cs`. Layers 1 to 5 of section 10 wo
 | `core.key` | key `(principal_id, id)`, unique `fingerprint`; `kind`, `name`, `addresses`, `algorithm`, `issuer`, `created_at`, `expires_at`, `public_data`, `key_ids`, `secret_protected` (null for keys of other people), `is_confirmed`, `added_at`, `published_as` (names in the key directory, `hash@domain`; empty for a key that is not published). The secret is encrypted with a key derived from the passphrase (PBKDF2, 600,000 rounds; AES-256-GCM) and then with the key ring (`03` 9) |
 | `core.identity` | `address` (unique in the account; also a pattern such as `*@example.org`), `is_hidden`, `sent_folder`, `display_name`, `reply_to`, `origin` (`system`, `user`, `remembered`), `is_default`, `signature_for_new`, `signature_for_reply`, `last_used_at` |
 | `core.signature` | `name`, `html`, `is_template` (a text to insert while writing, not a signature) |
+| `core.signature_picture` | key `(principal_id, id)`; `media_type`, `content` (at most 512 KB), `added_at`. The HTML of signatures and templates names it as `cid:<id>@signature.cowlook`. The daily clean-up removes those older than two days that none of them names |
 | `core.category` | key `(account_id, keyword)`; `name`, `color`, `sort_order`. Without rows the five usual ones apply |
 | `core.snooze` | `internet_message_id`, `return_path`, `until` (`04` 10.7) |
 | `core.clean_up` | `folder_id`, `kind` (`older`, `newest`), `sender` (in lower case, or null), `days`, `created_at`, `last_run_at`, `removed` (`ui-02` 8.15) |

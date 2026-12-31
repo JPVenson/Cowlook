@@ -18,9 +18,15 @@ else
 {
     <div class="cl-settings-form">
         <label class="cl-settings-field"><span>@Text["SignatureName"]</span><input type="text" maxlength="100" autocomplete="off" data-cl-field="name" @bind="name" @bind:event="oninput" @bind:after="Note" @ref="nameField" /></label>
-        <Editor Label="@Text[IsTemplate ? "Template" : "Signature"]" Html="@html" HtmlChanged="Take" MaxLength="100_000" @ref="editor" />
+        <Editor Label="@Text[IsTemplate ? "Template" : "Signature"]" Html="@html" HtmlChanged="Take" MaxLength="100_000" FilesAdded="AddPicturesAsync" Uploaded="EndPicture" @ref="editor">
+            <button type="button" class="cl-icon-button" data-cl-command="@($"settings.{Kind}.picture")" title="@Text["InsertPicture"]" aria-label="@Text["InsertPicture"]" @onclick="() => editor!.PickFilesAsync(isInline: true)"><Icon Name="picture" /></button>
+        </Editor>
+        @if (refusal is not null)
+        {
+            <p role="alert">@refusal</p>
+        }
         <p>
-            <button type="button" class="cl-primary" data-cl-command="@($"settings.{Kind}.save")" disabled="@string.IsNullOrWhiteSpace(name)" @onclick="SaveAsync">@Text["Save"]</button>
+            <button type="button" class="cl-primary" data-cl-command="@($"settings.{Kind}.save")" disabled="@(string.IsNullOrWhiteSpace(name) || uploads.Count > 0)" @onclick="SaveAsync">@Text["Save"]</button>
             <button type="button" data-cl-command="@($"settings.{Kind}.cancel")" @onclick="Close">@Text["Cancel"]</button>
         </p>
     </div>

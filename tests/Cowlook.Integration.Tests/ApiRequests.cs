@@ -112,6 +112,7 @@ internal static partial class ApiRequests
         ["putIdentities"] = new("""PUT identities {"id":"{identityId}","accountId":"{accountId}","address":"alias@example.test","displayName":"New","signatureForNew":"{signatureId}","signatureForReply":"{signatureId}","sentFolder":"{folderId}"}""", Ok, IgnoresUnknown: true),
         ["deleteIdentity"] = new("DELETE identities/{identityId}", Ok, IgnoresUnknown: true),
         ["putSignatures"] = new("""PUT signatures {"id":"{signatureId}","accountId":"{accountId}","name":"New","html":"<p>New</p>"}""", Ok, IgnoresUnknown: true),
+        ["postSignaturePictures"] = new("POST signatures/pictures?name=logo.png GIF89a hello", Ok, IsFile: true),
         ["deleteSignature"] = new("DELETE signatures/{signatureId}", Ok, IgnoresUnknown: true),
         ["getPeople"] = new("GET people?q=ben"),
         ["deletePerson"] = new("DELETE people/ben@example.org", HttpStatusCode.NoContent),

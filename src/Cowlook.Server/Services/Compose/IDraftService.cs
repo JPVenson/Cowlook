@@ -16,6 +16,10 @@ public interface IDraftService
     /// <returns>The stored draft, or null if it has another version by now.</returns>
     Task<Draft?> SaveAsync(PrincipalScope scope, Guid id, DraftContent content, string? etag, CancellationToken cancellationToken);
 
+    /// <summary>For a template made from a message. Its pictures belong to the message, so the template gets its own.</summary>
+    /// <returns>The text with their addresses.</returns>
+    Task<string> KeepPicturesAsync(PrincipalScope scope, string html, CancellationToken cancellationToken);
+
     /// <summary>What would be stored of a text, without storing it.</summary>
     /// <exception cref="Core.Errors.RequestRefusedException">The text cannot be cleaned.</exception>
     Task<CleanedText> CleanAsync(PrincipalScope scope, TextCleanRequest request, CancellationToken cancellationToken);

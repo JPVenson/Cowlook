@@ -727,6 +727,93 @@ public sealed class ComposeTests(CowlookServer server)
         Assert.Equal("\"3\"", (await response.AssertProblemAsync(412, ProblemCodes.StateMismatch)).CurrentEtag);
     }
 
+    /// <summary>The recipient gets the picture with the message, whatever happens to the signature.</summary>
+    [Fact]
+    public async Task The_picture_of_a_signature_leaves_with_every_message()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var account = user.Account.AccountId.Value;
+        var logo = await AddPictureAsync(Picture);
+        Assert.Equal((true, "image/png"), (logo.IsInline, logo.MediaType));
+        Assert.Equal(Picture, await browser.GetByteArrayAsync(logo.Url!.TrimStart('/'), _token));
+        using var stranger = (await TestUser.SignInAsync(server)).OpenBrowser(server);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(logo.Url.TrimStart('/'), _token)).StatusCode);
+
+        var signature = Assert.Single((await PutSignatureAsync(browser, new(null, account, "Work", $"<p>Ann</p><img alt=\"Logo\" src=\"{logo.Url}\">"))).Signatures);
+        Assert.Equal($"<p>Ann</p><img alt=\"Logo\" src=\"{logo.Url}\">", signature.Html);
+        Assert.DoesNotContain("images", Assert.Single((await PutSignatureAsync(stranger, new(null, await OwnAsync(stranger), "Mine", signature.Html))).Signatures).Html, StringComparison.Ordinal);
+        using var chosen = await browser.PutAsJsonAsync("api/v1/identities", new(null, account, user.Address, null, null, IsDefault: true, signature.Id), CowlookJsonContext.Default.IdentityRequest, _token);
+        chosen.EnsureSuccessStatusCode();
+
+        // The message has a copy of its own. The editor goes on naming the one of the signature, and there is still only one copy.
+        var draft = await CreateAsync(browser, new("new"));
+        var copy = Assert.Single(draft.Attachments);
+        Assert.Contains($"<img alt=\"Logo\" src=\"{copy.Url}\">", draft.Html, StringComparison.Ordinal);
+        draft = await SaveAsync(browser, draft, ContentOf(draft) with { To = [new(null, "ann@example.org")], Subject = "Logo", Html = $"<p>Hello</p>{signature.Html}" });
+        draft = await SaveAsync(browser, draft, ContentOf(draft) with { Html = $"<p>Hello again</p>{signature.Html}" });
+        Assert.Equal(copy.Id, Assert.Single(draft.Attachments).Id);
+        Assert.Contains(copy.Url!, draft.Html, StringComparison.Ordinal);
+        var clean = await browser.PostAsJsonAsync("api/v1/texts/actions/clean", new(signature.Html, draft.Id), CowlookJsonContext.Default.TextCleanRequest, _token);
+        Assert.Equal(signature.Html, (await clean.Content.ReadFromJsonAsync(CowlookJsonContext.Default.CleanedText, _token))!.Html);
+
+        // A text without formatting has no place for it, and it is no file somebody wanted to send.
+        var plain = await SaveAsync(browser, draft, ContentOf(draft) with { IsPlainText = true });
+        Assert.Empty(plain.Attachments);
+        draft = await SaveAsync(browser, plain, ContentOf(plain) with { IsPlainText = false, Html = draft.Html });
+        using var gone = await browser.DeleteAsync($"api/v1/signatures/{signature.Id}", _token);
+        gone.EnsureSuccessStatusCode();
+        await WaitAsync(browser, (await SendAsync(browser, draft)).Id, SendStates.Done);
+        var data = Assert.Single(server.Submission.Received, message => message.From == user.Address).Data;
+        using var letter = await MimeKit.MimeMessage.LoadAsync(new MemoryStream(System.Text.Encoding.Latin1.GetBytes(data)), _token);
+        var part = Assert.Single(letter.BodyParts.OfType<MimeKit.MimePart>(), part => part.ContentType.IsMimeType("image", "png"));
+        Assert.Contains($"cid:{part.ContentId}", letter.HtmlBody, StringComparison.Ordinal);
+        using var content = new MemoryStream();
+        await part.Content!.DecodeToAsync(content, _token);
+        Assert.Equal(Picture, content.ToArray());
+
+        using var text = await PostPictureAsync("Hello, this is no picture"u8.ToArray());
+        await text.AssertProblemAsync(415, ProblemCodes.UnsupportedMediaType);
+        using var large = await PostPictureAsync([.. Picture, .. new byte[SignatureRequest.MaxPictureBytes]]);
+        await large.AssertProblemAsync(413, ProblemCodes.PayloadTooLarge);
+
+        async Task<Guid> OwnAsync(HttpClient other) => (await other.GetFromJsonAsync("api/v1/senders", CowlookJsonContext.Default.SenderOptions, _token))!.Identities[0].AccountId;
+
+        async Task<HttpResponseMessage> PostPictureAsync(byte[] bytes)
+        {
+            using var body = new ByteArrayContent(bytes) { Headers = { ContentType = new("image/png") } };
+            return await browser.PostAsync("api/v1/signatures/pictures?name=logo.png", body, _token);
+        }
+
+        async Task<DraftAttachment> AddPictureAsync(byte[] bytes)
+        {
+            using var response = await PostPictureAsync(bytes);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+            return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.DraftAttachment, _token))!;
+        }
+    }
+
+    [Fact]
+    public async Task A_template_made_from_a_message_keeps_its_pictures()
+    {
+        var user = await TestUser.SignInAsync(server);
+        using var browser = user.OpenBrowser(server);
+        var draft = await CreateAsync(browser, new("new"));
+        var picture = await UploadAsync(browser, draft.Id, "plan.png", "image/png", Picture, inline: true);
+        var template = Assert.Single((await PutSignatureAsync(browser, new(null, draft.AccountId, "Plan", $"<p>The plan</p><img src=\"{picture.Url}\">", IsTemplate: true))).Signatures);
+        Assert.Matches("^<p>The plan</p><img src=\"/api/v1/images/signatures/[0-9a-f-]{36}\">$", template.Html);
+        using var deleted = await browser.DeleteAsync($"api/v1/drafts/{draft.Id}", _token);
+        deleted.EnsureSuccessStatusCode();
+        Assert.Equal(Picture, await browser.GetByteArrayAsync(template.Html.Split('"')[1].TrimStart('/'), _token));
+    }
+
+    private async Task<SenderOptions> PutSignatureAsync(HttpClient browser, SignatureRequest signature)
+    {
+        using var response = await browser.PutAsJsonAsync("api/v1/signatures", signature, CowlookJsonContext.Default.SignatureRequest, _token);
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+        return (await response.Content.ReadFromJsonAsync(CowlookJsonContext.Default.SenderOptions, _token))!;
+    }
+
     [Fact]
     public async Task A_signature_is_cleaned_and_stands_in_new_messages()
     {

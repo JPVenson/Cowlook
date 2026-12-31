@@ -22,12 +22,12 @@ target.
 | `POST messages/query`, `messages/get`, `messages/batch`; `GET messages/{messageId}`, `.../body`, `.../headers`, `threads/{threadId}` | 5.5, 5.6 |
 | `GET messages/{messageId}/invitation`; `POST .../invitation/actions/respond`, `apply`; `POST messages/{messageId}/actions/unsubscribe`, `answer-receipt` | 5.5 |
 | `GET`, `PUT categories` | 5.5 |
-| `GET messages/{messageId}/parts/{partId}`, `.../parts/{partId}/text`, `.../raw`, `.../attachments/archive`; `GET images/parts/{messageId}/{partId}`, `images/drafts/{draftId}/{attachmentId}`, `images/remote/{token}` | 5.7 |
+| `GET messages/{messageId}/parts/{partId}`, `.../parts/{partId}/text`, `.../raw`, `.../attachments/archive`; `GET images/parts/{messageId}/{partId}`, `images/drafts/{draftId}/{attachmentId}`, `images/signatures/{pictureId}`, `images/remote/{token}` | 5.7 |
 | `GET`, `POST trusted-senders`; `DELETE trusted-senders/{address}` | 5.5; the address is the key |
 | `GET`, `POST drafts`; `GET`, `PUT`, `DELETE drafts/{draftId}`; `POST .../attachments`, `.../actions/send`, `.../actions/store-copy`; `DELETE .../attachments/{attachmentId}` | 5.8, 5.9 |
 | `POST texts/actions/clean`, `show-pictures` | 5.8; for somebody who writes HTML: what of it can be sent, with the names of what is left out, and where its pictures from the Internet can be seen. Nothing is stored |
 | `GET outbox`; `POST outbox/{operationId}/actions/cancel`, `reschedule`, `resolve`, `store-sent-copy`; `GET outbox/{operationId}/message` | 5.9 |
-| `GET senders`; `POST senders/actions/check`; `PUT identities`, `signatures`; `DELETE identities/{identityId}`, `signatures/{signatureId}` | 5.3 |
+| `GET senders`; `POST senders/actions/check`; `PUT identities`, `signatures`; `POST signatures/pictures`; `DELETE identities/{identityId}`, `signatures/{signatureId}` | 5.3 |
 | `GET people`; `DELETE people/{address}`; `GET`, `POST address-books`; `PATCH`, `DELETE address-books/{addressBookId}`; `GET`, `PUT`, `DELETE address-books/{addressBookId}/access`; `GET`, `POST shared-address-books`; `POST contacts/query`, `contacts`; `GET`, `PATCH`, `DELETE contacts/{contactId}`; `POST .../actions/move-contact`; `GET contacts/{contactId}/photo` | 5.17 |
 | `GET`, `POST calendars`; `PATCH`, `DELETE calendars/{calendarId}`; `POST calendars/actions/refresh` | 5.14 |
 | `POST events/query`, `events/search`, `events`; `GET`, `PATCH`, `DELETE events/{eventId}`; `POST .../actions/respond`, `move-event` | 5.15 |

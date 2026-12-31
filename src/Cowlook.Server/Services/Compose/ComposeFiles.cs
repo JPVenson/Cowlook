@@ -33,6 +33,25 @@ internal sealed class ComposeFiles(StorageOptions storage)
         return new(path, FileMode.Create, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.Asynchronous);
     }
 
+    /// <summary>Writes a file as a whole. Somebody else may write the same one, or read it already.</summary>
+    public static async Task WriteAsync(string path, byte[] content, CancellationToken cancellationToken)
+    {
+        var staging = $"{path}.{Guid.NewGuid():N}";
+        try
+        {
+            await using (var file = Create(staging))
+            {
+                await file.WriteAsync(content, cancellationToken);
+            }
+
+            File.Move(staging, path, overwrite: true);
+        }
+        finally
+        {
+            Delete(staging);
+        }
+    }
+
     /// <summary>A file that is gone as soon as it is closed.</summary>
     public FileStream CreateTemporary()
     {

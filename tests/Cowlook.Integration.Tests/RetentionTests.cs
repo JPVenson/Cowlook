@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using Cowlook.Contracts;
 using Cowlook.Core.Identifiers;
@@ -254,6 +255,34 @@ public sealed class RetentionTests(CowlookServer server) : IAsyncLifetime
 
         Task<bool> IsWaitingAsync() => _host.Services.InScopeAsync(user.Scope, services => services.GetRequiredService<CowlookDbContext>().SendOperations
             .AnyAsync(row => row.Id == waiting.Id && (row.State == SendStates.Scheduled || row.State == SendStates.Running), _token));
+    }
+
+    [Fact]
+    public async Task Pictures_no_signature_shows_are_removed_after_two_days()
+    {
+        var user = await TestUser.SignInAsync(_host);
+        using var browser = user.OpenBrowser(_host);
+        var (used, unused) = (await AddAsync(), await AddAsync());
+        using var stored = await browser.PutAsJsonAsync("api/v1/signatures", new(null, user.Account.AccountId.Value, "Work", $"<img src=\"{used}\">"), CowlookJsonContext.Default.SignatureRequest, _token);
+        stored.EnsureSuccessStatusCode();
+        await RunAsync();
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (await AskAsync(used), await AskAsync(unused)));
+        _clock.Advance(TimeSpan.FromDays(2) + TimeSpan.FromSeconds(1));
+        await RunAsync();
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (await AskAsync(used), await AskAsync(unused)));
+
+        async Task<string> AddAsync()
+        {
+            using var file = new ByteArrayContent([.. "GIF89a"u8, .. new byte[20]]) { Headers = { ContentType = new("image/gif") } };
+            using var added = await browser.PostAsync("api/v1/signatures/pictures?name=a.gif", file, _token);
+            return (await added.Content.ReadFromJsonAsync(CowlookJsonContext.Default.DraftAttachment, _token))!.Url!;
+        }
+
+        async Task<HttpStatusCode> AskAsync(string address)
+        {
+            using var answer = await browser.GetAsync(address.TrimStart('/'), _token);
+            return answer.StatusCode;
+        }
     }
 
     [Fact]

@@ -21,6 +21,10 @@
   <data name="FileTooLarge" xml:space="preserve"><value>This file is too large.</value></data>
   <data name="FileOverLimit" xml:space="preserve"><value>“{0}” ({1}) is too large. The mail server takes messages of up to {2}, and this one has room for about {3} more.</value></data>
   <data name="FileFailed" xml:space="preserve"><value>Could not be uploaded.</value></data>
+  <data name="PictureTooLarge" xml:space="preserve"><value>“{0}” is too large. A picture here can have up to {1}, because it leaves with every message.</value></data>
+  <data name="OnlyPictures" xml:space="preserve"><value>“{0}” is no picture. PNG, JPEG, GIF and WebP can be added here.</value></data>
+  <data name="PictureFailed" xml:space="preserve"><value>“{0}” could not be uploaded.</value></data>
+  <data name="TemplateTooLarge" xml:space="preserve"><value>The template was not saved, because one of its pictures has more than {0}.</value></data>
   <data name="InsertPicture" xml:space="preserve"><value>Picture in the text</value></data>
   <data name="Signature" xml:space="preserve"><value>Signature</value></data>
   <data name="NoSignature" xml:space="preserve"><value>No signature</value></data>

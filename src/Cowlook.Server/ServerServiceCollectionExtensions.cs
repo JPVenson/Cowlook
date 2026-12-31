@@ -173,6 +173,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<CleanUpWorker>();
         services.AddHostedService(provider => provider.GetRequiredService<CleanUpWorker>());
         services.AddScoped<ISenderService, SenderService>();
+        services.AddScoped<SignaturePictures>();
         services.AddScoped<IDraftService, DraftService>();
         services.AddScoped<IOutboxService, OutboxService>();
         services.AddScoped<IReceiptService, ReceiptService>();

@@ -20,7 +20,7 @@ public sealed partial class ComposeForm : IAsyncDisposable
     private string? picksFor;
     private bool showsReplyTo, showsCc, showsBcc, hasInvalid, picksTime, namesTemplate, isBlocked;
     private ScriptModule? module;
-    private IReadOnlyList<string> tooLarge = [];
+    private IReadOnlyList<string> refusals = [];
     private Question? question;
     private ProtectionState protection = new();
     private string? passphraseError;
@@ -315,7 +315,10 @@ public sealed partial class ComposeForm : IAsyncDisposable
     private async Task SaveTemplateAsync(string name)
     {
         namesTemplate = false;
-        await Senders.PutSignatureAsync(new(null, Session.AccountId, name, await editor!.ReadOwnHtmlAsync(), IsTemplate: true));
+        if (!await Senders.PutSignatureAsync(new(null, Session.AccountId, name, await editor!.ReadOwnHtmlAsync(), IsTemplate: true)))
+        {
+            refusals = [Senders.Problem == ProblemCodes.PayloadTooLarge ? Text.Format("TemplateTooLarge", Text.Size(SignatureRequest.MaxPictureBytes)) : Text["UpdateError"]];
+        }
     }
 
     private Task PickTimeAsync()
@@ -429,7 +432,7 @@ public sealed partial class ComposeForm : IAsyncDisposable
 
     private async Task AddFilesAsync(IReadOnlyList<PickedFile> files)
     {
-        tooLarge = [];
+        refusals = [];
         foreach (var file in files)
         {
             var room = Compose.FindRoom(Session);
@@ -439,7 +442,7 @@ public sealed partial class ComposeForm : IAsyncDisposable
                 continue;
             }
 
-            tooLarge = [.. tooLarge, Text.Format("FileOverLimit", file.Name, Text.Size(file.Size), Text.Size(Compose.MaxMessageBytes!.Value), Text.Size(room))];
+            refusals = [.. refusals, Text.Format("FileOverLimit", file.Name, Text.Size(file.Size), Text.Size(Compose.MaxMessageBytes!.Value), Text.Size(room))];
             await editor!.ForgetFileAsync(file.Key);
         }
     }
@@ -457,7 +460,7 @@ public sealed partial class ComposeForm : IAsyncDisposable
 
     private Task RemoveAttachmentAsync(DraftAttachment file)
     {
-        tooLarge = [];
+        refusals = [];
         return Compose.RemoveAttachmentAsync(Session, file);
     }
 

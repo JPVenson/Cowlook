@@ -1,5 +1,6 @@
 using Cowlook.Contracts;
 using Cowlook.Core.Identifiers;
+using Cowlook.Server.Services.Mail;
 
 namespace Cowlook.Server.Services.Compose;
 
@@ -19,4 +20,9 @@ public interface ISenderService
     Task<SenderOptions> PutSignatureAsync(PrincipalScope scope, SignatureRequest request, CancellationToken cancellationToken);
 
     Task<SenderOptions> DeleteSignatureAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Stores a picture for a signature or a template. Without one that shows it, it goes again.</summary>
+    Task<DraftAttachment> AddPictureAsync(PrincipalScope scope, string name, Stream content, CancellationToken cancellationToken);
+
+    Task<MessageFile> OpenPictureAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 }

@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230033831_FileNames";
+    public override string LastMigrationId => "20261231155716_SignaturePictures";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2032,6 +2032,35 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("signature", "core");
             });
 
+        modelBuilder.Entity("Cowlook.Persistence.Entities.SignaturePictureEntity", b =>
+            {
+                b.Property<Guid>("PrincipalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("principal_id");
+
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("AddedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("added_at");
+
+                b.Property<byte[]>("Content")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("content");
+
+                b.Property<string>("MediaType")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("media_type");
+
+                b.HasKey("PrincipalId", "Id");
+
+                b.ToTable("signature_picture", "core");
+            });
+
         modelBuilder.Entity("Cowlook.Persistence.Entities.SnoozeEntity", b =>
             {
                 b.Property<Guid>("AccountId")
@@ -2610,6 +2639,15 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Account");
+            });
+
+        modelBuilder.Entity("Cowlook.Persistence.Entities.SignaturePictureEntity", b =>
+            {
+                b.HasOne("Cowlook.Persistence.Entities.PrincipalEntity", null)
+                    .WithMany()
+                    .HasForeignKey("PrincipalId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Cowlook.Persistence.Entities.SnoozeEntity", b =>
