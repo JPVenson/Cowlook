@@ -26,11 +26,18 @@ internal sealed partial class SetupFiles(string root, string installedAt = "/opt
     private const UnixFileMode PlainFile = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
     private const UnixFileMode PrivateFile = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead;
 
-    private const string Settings = "config/cowlook.json", Addresses = ".env", Compose = "compose.yaml", ExampleHost = "mail.example.org", ExampleClient = "the-client-id-of-mailcow";
+    private const string Settings = "config/cowlook.json", Addresses = ".env", Compose = "compose.yaml", Override = "compose.override.yaml", ExampleHost = "mail.example.org", ExampleClient = "the-client-id-of-mailcow";
     private const string BackEnds = "Cowlook:BackEnds", ClientIdKey = "OAuth2:ClientId";
+    private const string MailcowNetwork = "MAILCOW_NETWORK", ProxyNetwork = "PROXY_NETWORK";
     private const string DatabasePassword = "secrets/server/db.password", ServerToken = "secrets/server/broker.token", BrokerToken = "secrets/broker/broker.token";
 
     public const string ClientSecret = "secrets/broker/mailcow-oauth.secret", ApiKey = "secrets/broker/mailcow-api.key", Authority = "config/ca.pem", Proxy = "proxy/cowlook.conf";
+
+    /// <summary>The networks for whoever has an override of their own.</summary>
+    public const string Networks = "compose.networks.yaml";
+
+    /// <summary>Stands at the beginning of what the set-up has written and may write again.</summary>
+    private const string OwnMark = "# Written by the set-up of cowlook";
 
     public string RootDirectory => root;
 
@@ -91,7 +98,8 @@ internal sealed partial class SetupFiles(string root, string installedAt = "/opt
         var addresses = ReadTemplate("env.example").Replace("@IMAGE@", settings.Image, StringComparison.Ordinal);
         foreach (var (name, value) in new[]
         {
-            ("COWLOOK_BIND", settings.Bind), ("MAILCOW_HOST", settings.MailcowHost), ("MAILCOW_ADDRESS", settings.MailcowAddress), ("COWLOOK_SUBNET", settings.Subnet), ("BROKER_SUBNET", settings.BrokerSubnet)
+            ("COWLOOK_BIND", settings.Bind), ("MAILCOW_HOST", settings.MailcowHost), ("MAILCOW_ADDRESS", settings.MailcowAddress), ("COWLOOK_SUBNET", settings.Subnet), ("BROKER_SUBNET", settings.BrokerSubnet),
+            (MailcowNetwork, settings.MailcowNetwork ?? ""), (ProxyNetwork, settings.ProxyNetwork ?? "")
         })
         {
             addresses = Regex.Replace(addresses, $"(?m)^{name}=.*$", $"{name}={value}");
@@ -100,9 +108,14 @@ internal sealed partial class SetupFiles(string root, string installedAt = "/opt
         // The template is replaced piece by piece, so that its comments stay.
         var text = ReadTemplate("cowlook.json.example")
             .Replace("https://webmail.example.org/", $"https://{settings.Host}/", StringComparison.Ordinal)
-            .Replace("172.30.0.1", GatewayOf(settings.Subnet), StringComparison.Ordinal)
+            .Replace("\"172.30.0.1\"", string.Join(", ", settings.TrustedProxies.Prepend(GatewayOf(settings.Subnet)).Distinct().Select(proxy => $"\"{proxy}\"")), StringComparison.Ordinal)
             .Replace($"\"{ExampleHost}\"", $"\"{settings.MailcowHost}\"", StringComparison.Ordinal)
             .Replace("\"Example Mail\"", $"\"{JavaScriptEncoder.UnsafeRelaxedJsonEscaping.Encode(settings.MailcowName)}\"", StringComparison.Ordinal);
+        foreach (var line in DescribePlaces(settings))
+        {
+            text = text.Replace("\"OAuth2\": {", $"{line},\n        \"OAuth2\": {{", StringComparison.Ordinal);
+        }
+
         text = settings.LooksForVersions ? text : text.Replace("\"Hosting\": {", "\"Updates\": { \"Check\": false },\n    \"Hosting\": {", StringComparison.Ordinal);
         text = settings.OffersSpamFilter ? text.Replace("\"OAuth2\": {", "\"SpamFilter\": { \"Enabled\": true },\n        \"OAuth2\": {", StringComparison.Ordinal) : text;
         text = settings.OffersTemporaryAddresses ? text.Replace("\"OAuth2\": {", "\"TemporaryAddresses\": { \"Enabled\": true },\n        \"OAuth2\": {", StringComparison.Ordinal) : text;
@@ -120,8 +133,34 @@ internal sealed partial class SetupFiles(string root, string installedAt = "/opt
             return null;
         }
 
-        return new(address.Authority, AddressOf("MAILCOW_HOST") ?? "", AddressOf("MAILCOW_ADDRESS") ?? SetupSettings.ThisHost, AddressOf("COWLOOK_BIND") ?? "127.0.0.1", AddressOf("BROKER_SUBNET") ?? "",
-            own, ValueOf(file, $"{BackEnds}:{own}:{ClientIdKey}") is { Length: > 0 } client && client != ExampleClient);
+        var hostname = ValueOf(file, $"{BackEnds}:{own}:Hostname") is { Length: > 0 } named ? named : AddressOf("MAILCOW_HOST") ?? "";
+        return new(address.Authority, Uri.TryCreate(ValueOf(file, $"{BackEnds}:{own}:WebUrl"), UriKind.Absolute, out var web) ? web : new($"https://{(hostname.Length == 0 ? ExampleHost : hostname)}/"),
+            AddressOf("MAILCOW_HOST") ?? "", AddressOf("MAILCOW_ADDRESS") ?? SetupSettings.ThisHost, AddressOf("COWLOOK_BIND") ?? "127.0.0.1", AddressOf("BROKER_SUBNET") ?? "",
+            own, ValueOf(file, $"{BackEnds}:{own}:{ClientIdKey}") is { Length: > 0 } client && client != ExampleClient,
+            AddressOf(MailcowNetwork) is { Length: > 0 } mailcowNetwork ? mailcowNetwork : null, AddressOf(ProxyNetwork) is { Length: > 0 } proxyNetwork ? proxyNetwork : null,
+            ValueOf(file, $"{BackEnds}:{own}:Web:Host").Length != 0);
+    }
+
+    /// <summary>
+    /// Compose reads this file beside its main one. It is made of <c>.env</c> every time, like the file for the proxy, and goes with the last network.
+    /// </summary>
+    /// <returns>False if the operator has an override of their own. The networks then lie beside it.</returns>
+    public bool WriteNetworks(SetupState state)
+    {
+        var isFree = Read(Override) is not { } present || present.StartsWith(OwnMark, StringComparison.Ordinal);
+        File.Delete(PathOf(Networks));
+        if (state is { MailcowNetwork: null, ProxyNetwork: null })
+        {
+            if (isFree)
+            {
+                File.Delete(PathOf(Override));
+            }
+
+            return true;
+        }
+
+        Write(isFree ? Override : Networks, DescribeNetworks(state), Root, PlainFile, Root);
+        return isFree;
     }
 
     /// <summary>Only the one of mailcow. Other servers can have one as well.</summary>
@@ -153,7 +192,7 @@ internal sealed partial class SetupFiles(string root, string installedAt = "/opt
 
     /// <summary>It is made of the settings every time, so it fits them after a change by hand.</summary>
     public void WriteProxy(SetupState state) => Write(Proxy, ReadTemplate(state.HasOwnProxy ? "proxy/own.conf.example" : "proxy/mailcow.conf.example")
-        .Replace("@HOST@", state.Host, StringComparison.Ordinal).Replace("@BIND@", state.Bind, StringComparison.Ordinal), Root, PlainFile, Root);
+        .Replace("@HOST@", state.Host, StringComparison.Ordinal).Replace("http://@BIND@:8480", state.Target, StringComparison.Ordinal), Root, PlainFile, Root);
 
     /// <summary>Shows the installation as the container of one process sees it, which has only its own secrets.</summary>
     /// <returns>A directory with links. It has to be deleted.</returns>
@@ -166,6 +205,37 @@ internal sealed partial class SetupFiles(string root, string installedAt = "/opt
         }
 
         return view;
+    }
+
+    /// <summary>The lines of the settings for services with a place of their own.</summary>
+    private static IEnumerable<string> DescribePlaces(SetupSettings settings)
+    {
+        if (settings.WebUrl != new Uri($"https://{settings.MailcowHost}/"))
+        {
+            yield return $"\"WebUrl\": \"{settings.WebUrl.AbsoluteUri}\"";
+        }
+
+        foreach (var (service, place) in settings.Places.OrderBy(entry => entry.Key))
+        {
+            yield return $"\"{service}\": {{ \"Host\": \"{place.Host}\", \"Port\": {place.Port}{(place.ServerName is null ? "" : $", \"ServerName\": \"{place.ServerName}\"")} }}";
+        }
+    }
+
+    /// <summary>The broker needs mailcow only, and nobody needs the broker. One network for both purposes is joined once.</summary>
+    private static string DescribeNetworks(SetupState state)
+    {
+        var isOne = state.MailcowNetwork == state.ProxyNetwork;
+        var hasMailcow = state.MailcowNetwork is not null;
+        var hasProxy = state.ProxyNetwork is not null && !isOne;
+        var text = new StringBuilder($"{OwnMark}, which writes it anew at every run: the Docker networks named in .env. Your own changes belong into compose.yaml.\nservices:\n  cowlook:\n    networks:\n");
+        text.Append(hasMailcow ? "      mailcow:\n" : "").Append(hasProxy ? "      proxy:\n" : "");
+        text.Append(hasMailcow ? "  cowlook-broker:\n    networks:\n      mailcow:\n" : "").Append("networks:\n");
+        foreach (var (name, variable) in new[] { ("mailcow", hasMailcow ? MailcowNetwork : null), ("proxy", hasProxy ? ProxyNetwork : null) }.Where(network => network.Item2 is not null))
+        {
+            text.Append(System.Globalization.CultureInfo.InvariantCulture, $"  {name}:\n    name: \"${{{variable}:?see .env}}\"\n    external: true\n");
+        }
+
+        return text.ToString();
     }
 
     private static string ValueOf(InstallationFile file, string key) => file.TryGet(key, out var value) ? value ?? "" : "";

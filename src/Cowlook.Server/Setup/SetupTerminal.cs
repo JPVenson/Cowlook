@@ -18,6 +18,12 @@ internal sealed class SetupTerminal(Stream input, TextWriter output, bool isType
     /// <summary>Whether somebody was asked something, and not only the environment.</summary>
     public bool HasAsked { get; private set; }
 
+    /// <summary>
+    /// Nobody sits here and everything so far came with the environment. A question that is new in this version takes its proposal then, so that
+    /// what was written for an older version still runs through.
+    /// </summary>
+    public bool IsUnattended => !isTyped && !HasAsked;
+
     public bool HasAnswer(string variable) => variables(variable) is { Length: > 0 };
 
     public void Write(string text = "") => output.WriteLine(text);
@@ -85,31 +91,14 @@ internal sealed class SetupTerminal(Stream input, TextWriter output, bool isType
         HasAsked = true;
         output.Write(question);
         output.Flush();
-        var secret = isTyped ? ReadHidden() : ReadLine();
+        string secret;
+        using (isTyped && !OperatingSystem.IsWindows() ? HiddenInput.Begin() : null)
+        {
+            secret = ReadLine();
+        }
+
         output.WriteLine();
         return secret.Trim();
-    }
-
-    private static string ReadHidden()
-    {
-        var text = new StringBuilder();
-        while (true)
-        {
-            var key = Console.ReadKey(intercept: true);
-            switch (key)
-            {
-                case { Key: ConsoleKey.Enter } or { KeyChar: '\r' or '\n' }:
-                    return text.ToString();
-                case { Key: ConsoleKey.Backspace } or { KeyChar: '\b' or '\x7f' }:
-                    text.Length = Math.Max(0, text.Length - 1);
-                    break;
-                case { KeyChar: '\x04' } when text.Length == 0:
-                    throw End();
-                case { KeyChar: >= ' ' }:
-                    text.Append(key.KeyChar);
-                    break;
-            }
-        }
     }
 
     /// <summary>Byte for byte, so that what was typed ahead is still there for the next question.</summary>

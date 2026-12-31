@@ -18,7 +18,7 @@ public sealed class ForbiddenInterfacesTests
             "Cowlook.Providers.Imap/ServerConnector.cs", "Cowlook.Providers.Mailcow/Api/MailcowHttp.cs", "Cowlook.Providers.Mailcow/Broker/BrokerClient.cs",
             "Cowlook.Providers.Sieve/Protocol/ManageSieveClient.cs", "Cowlook.Server/Management/ManagementClient.cs", "Cowlook.Server/Management/ManagementSocket.cs", "Cowlook.Server/Services/Groupware/CalendarFeedClient.cs",
             "Cowlook.Server/Services/Keys/KeyDirectoryClient.cs", "Cowlook.Server/Services/Mail/RemoteImageClient.cs", "Cowlook.Server/Services/Notices/PushClient.cs", "Cowlook.Server/Services/Operations/ImageRegistry.cs",
-            "Cowlook.Server/Services/OutboundGuard.cs", "Cowlook.Server/Setup/MailcowFinder.cs"
+            "Cowlook.Server/Services/OutboundGuard.cs", "Cowlook.Server/Setup/DockerEngine.cs", "Cowlook.Server/Setup/NeighbourScan.cs", "Cowlook.Server/Setup/ShownCertificate.cs"
         ]),
         ("Files as an answer. SafeFileResult decides by the content what a browser may show.", @"FileStreamResult|PhysicalFile|FileContentResult|VirtualFile|return File\(",
             ["Cowlook.Server/Controllers/KeyDirectoryController.cs", "Cowlook.Server/Controllers/PublishedCalendarsController.cs"]),

@@ -15,6 +15,7 @@ using Cowlook.Core.Repositories;
 using Cowlook.Server.Http;
 using Cowlook.Server.Services;
 using Cowlook.Server.Setup;
+using Cowlook.Tests;
 using Microsoft.Extensions.DependencyInjection;
 using MimeKit;
 using Xunit;
@@ -89,12 +90,12 @@ public sealed class RigTests(CowlookServer server)
             Assert.False((await MailcowFinder.LocateAsync("mail.example.test", address)).IsHere);
 
             // First nobody trusts the authority of the test server, and the key is wrong.
-            string[] answers = [RigInstallation.Mailcow.Host, "webmail.rig.test", "Rig", "own", "cowlook", "no", "yes", "yes", "yes", "yes", (string)client["client_id"]!, (string)client["client_secret"]!, "not-a-key", "", "k", "rig-rig-rig-rig-rig"];
+            string[] answers = [RigInstallation.Mailcow.Host, "webmail.rig.test", "Rig", "yes", "own", "cowlook", "no", "yes", "yes", "yes", "yes", (string)client["client_id"]!, (string)client["client_secret"]!, "not-a-key", "", "k", "rig-rig-rig-rig-rig"];
             using var input = new MemoryStream(Encoding.UTF8.GetBytes(string.Join('\n', answers) + "\n"));
             using var output = new StringWriter();
             var files = new SetupFiles(root, installedAt: root);
             var checks = 0;
-            var setup = new SetupCommand(files, new(input, output, isTyped: false, _ => null), _ => Task.FromResult(place), (_, _) => true, () =>
+            var setup = new SetupCommand(files, new(input, output, isTyped: false, _ => null), new FakeSurroundings { Place = place }, () =>
             {
                 if (++checks == 1)
                 {
@@ -102,7 +103,7 @@ public sealed class RigTests(CowlookServer server)
                 }
 
                 return SetupCheck.RunAsync(files, output);
-            }, address, null, null);
+            }, image: null);
             Assert.True(await setup.RunToEndAsync() == 0, $"{output}");
             Assert.Equal(3, checks);
             Assert.Matches("PRB512 imap[^~]*config/ca.pem is there[^~]*PRB520 mailcow API[^~]*Result: all 6 work", $"{output}");

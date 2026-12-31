@@ -19,8 +19,7 @@ public sealed class SetupTests : IDisposable
     private readonly string _root = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, $"setup-{Guid.NewGuid():N}")).FullName;
     private readonly Dictionary<string, string> _variables = [];
     private readonly Queue<IReadOnlyList<ServiceProbe>?> _results = [];
-    private readonly List<(string Name, string Address)> _mapped = [];
-    private MailcowPlace _place = new(IsHere: false, ServesPages: false, "192.0.2.7");
+    private readonly FakeSurroundings _surroundings = new();
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -28,12 +27,12 @@ public sealed class SetupTests : IDisposable
     public async Task What_it_writes_is_a_complete_installation_for_both_processes()
     {
         // The answers come with what people make of them: a word that is no host name, empty lines, a name with signs of JSON.
-        var (code, output) = await RunAsync("Mail", "mail.example.net", "", "Say \"hi\" \\ & more", "", "", "", "", "", "", "", "3f9a1c", " secret ", "key");
+        var (code, output) = await RunAsync("Mail", "mail.example.net", "", "Say \"hi\" \\ & more", "", "", "", "", "", "", "", "", "", "3f9a1c", " secret ", "key");
         Assert.True(code == 0, output);
         Assert.Contains("\"Mail\" does not fit here.", output, StringComparison.Ordinal);
         Assert.Contains("Redirect URI: https://webmail.example.net/auth/oauth/mailcow/callback", output, StringComparison.Ordinal);
         Assert.Contains("docker compose up --detach --wait", output, StringComparison.Ordinal);
-        Assert.Equal([("mail.example.net", "192.0.2.7")], _mapped);
+        Assert.Equal([("mail.example.net", "192.0.2.7")], _surroundings.Mapped);
         Assert.Equal(("secret", "key"), (Read("secrets/broker/mailcow-oauth.secret"), Read("secrets/broker/mailcow-api.key")));
         Assert.Equal((64, Read("secrets/server/broker.token")), (Read("secrets/server/db.password").Length, Read("secrets/broker/broker.token")));
         Assert.Contains("COWLOOK_IMAGE=cowlook\n", Read(".env"), StringComparison.Ordinal);
@@ -86,7 +85,7 @@ public sealed class SetupTests : IDisposable
         _variables["MAILCOW_HOST"] = "mail.example.com";
         Assert.Equal(69, (await RunAsync("s")).Code);
         _results.Enqueue([new("imap", "mail.example.net:993", "nobody", ProbeFailure.NoConnection)]);
-        Assert.Equal(0, (await RunAsync("a", "yes", "id-3")).Code);
+        Assert.Equal(0, (await RunAsync("a", "", "", "yes", "id-3")).Code);
         Assert.Contains("\"Hostname\": \"mail.example.com\"", Read("config/cowlook.json"), StringComparison.Ordinal);
         Assert.Equal(before["secrets/server/db.password"], Snapshot()["secrets/server/db.password"]);
     }
@@ -94,7 +93,7 @@ public sealed class SetupTests : IDisposable
     [Fact]
     public async Task Without_anybody_the_answers_come_with_the_environment()
     {
-        _place = new(IsHere: true, ServesPages: true, null);
+        _surroundings.Place = new(IsHere: true, ServesPages: true, null);
         Answer();
         Directory.CreateDirectory(PathOf("secrets/broker"));
         File.WriteAllText(PathOf("secrets/broker/mailcow-oauth.secret"), "secret");
@@ -112,7 +111,7 @@ public sealed class SetupTests : IDisposable
         Assert.Contains("proxy_pass http://172.17.0.1:8480;", Read("proxy/cowlook.conf"), StringComparison.Ordinal);
         Assert.Contains("\"TrustedProxies\": [ \"10.9.8.1\" ]", Read("config/cowlook.json"), StringComparison.Ordinal);
         Assert.Contains("ADDITIONAL_SAN", output, StringComparison.Ordinal);
-        Assert.Equal([("mail.example.net", "172.17.0.1")], _mapped);
+        Assert.Equal([("mail.example.net", "172.17.0.1")], _surroundings.Mapped);
     }
 
     [Theory]
@@ -159,12 +158,150 @@ public sealed class SetupTests : IDisposable
         Assert.Equal((78, true), (code, output.Contains(".env is not", StringComparison.Ordinal)));
     }
 
+    /// <summary>The containers of mailcow by their names, and beside cowlook a reverse proxy in another network.</summary>
+    [Fact]
+    public async Task It_finds_the_containers_of_mailcow_in_their_network_and_joins_it()
+    {
+        _surroundings.MailcowName = "mail.example.net";
+        _surroundings.NetworkWithDockerControl = "mailcow_net";
+        _surroundings.Networks = [Network("mailcow_net", "172.22.1.0/24", "172.22.1.1", hasMailcow: true), Network("web", "172.18.0.0/16", "172.18.0.1")];
+        _surroundings.Found = new()
+        {
+            [MailcowService.Web] = new("nginx-mailcow", 8443), [MailcowService.Dav] = new("nginx-mailcow", 8443), [MailcowService.Imap] = new("dovecot-mailcow", 993),
+            [MailcowService.Smtp] = new("postfix-mailcow", 465), [MailcowService.Sieve] = new("dovecot-mailcow", 4190)
+        };
+        var (code, output) = await RunAsync("", "", "", "mailcow_net", "", "container", "web", "", "no", "no", "no", "no", "", "id", "secret", "key");
+        Assert.True(code == 0, output);
+        Assert.Contains("mailcow_net  172.22.1.0/24  with mailcow's containers", output, StringComparison.Ordinal);
+        Assert.Contains("dovecot-mailcow:993", output, StringComparison.Ordinal);
+        Assert.Contains("Note: in mailcow_net mailcow's \"dockerapi\"", output, StringComparison.Ordinal);
+        Assert.Contains("Allow API access from: 172.22.1.0/24, which is the network mailcow_net", output, StringComparison.Ordinal);
+        Assert.Contains("http://cowlook:8080, in the network web", output, StringComparison.Ordinal);
+        Assert.Contains("--force-recreate", output, StringComparison.Ordinal);
+        Assert.Equal(["mailcow_net"], _surroundings.Joined.Distinct());
+        Assert.Contains("MAILCOW_NETWORK=mailcow_net\nPROXY_NETWORK=web\n", Read(".env"), StringComparison.Ordinal);
+        Assert.Contains("proxy_pass http://cowlook:8080;", Read("proxy/cowlook.conf"), StringComparison.Ordinal);
+        Assert.Equal("""
+            services:
+              cowlook:
+                networks:
+                  mailcow:
+                  proxy:
+              cowlook-broker:
+                networks:
+                  mailcow:
+            networks:
+              mailcow:
+                name: "${MAILCOW_NETWORK:?see .env}"
+                external: true
+              proxy:
+                name: "${PROXY_NETWORK:?see .env}"
+                external: true
+
+            """, Read("compose.override.yaml")[(Read("compose.override.yaml").IndexOf('\n', StringComparison.Ordinal) + 1)..]);
+
+        var backEnd = Load(out var hosting).BackEnd!;
+        Assert.Equal(("https://mail.example.net/", "nginx-mailcow", 8443), (backEnd.WebUrl.AbsoluteUri, backEnd.Web!.Host, backEnd.Web.Port));
+        Assert.Equal(backEnd.Web, backEnd.Dav!.Endpoint);
+        Assert.Equal(("dovecot-mailcow", 993, "postfix-mailcow", 465, "dovecot-mailcow", 4190),
+            (backEnd.Imap.Endpoint.Host, backEnd.Imap.Endpoint.Port, backEnd.Smtp.Host, backEnd.Smtp.Port, backEnd.Filters.Endpoint!.Host, backEnd.Filters.Endpoint.Port));
+
+        // Requests can come from the gateway of any of its networks, and from the proxy.
+        Assert.Equal(["172.30.0.1/32", "172.22.1.1/32", "172.18.0.1/32", "172.18.0.0/16"], hosting.TrustedProxies.Select(proxy => $"{proxy}"));
+
+        // Once more it only joins and looks. Without the network in .env the file for Compose goes, and one of the operator stays.
+        var before = Snapshot();
+        Assert.Equal(0, (await RunAsync()).Code);
+        Assert.Equal(before, Snapshot());
+        File.WriteAllText(PathOf("compose.override.yaml"), "services: {}\n");
+        (code, output) = await RunAsync();
+        Assert.Equal((0, true, "services: {}\n"), (code, output.Contains("your compose.override.yaml stays", StringComparison.Ordinal), Read("compose.override.yaml")));
+        Assert.Contains("MAILCOW_NETWORK", Read("compose.networks.yaml"), StringComparison.Ordinal);
+        File.Move(PathOf("compose.networks.yaml"), PathOf("compose.override.yaml"), overwrite: true);
+        File.WriteAllText(PathOf(".env"), Read(".env").Replace("=mailcow_net", "=", StringComparison.Ordinal).Replace("=web", "=", StringComparison.Ordinal));
+        Assert.Equal(0, (await RunAsync()).Code);
+        Assert.False(File.Exists(PathOf("compose.override.yaml")));
+    }
+
+    [Fact]
+    public async Task Every_service_can_have_a_name_and_a_port_of_its_own()
+    {
+        _surroundings.Certificates["imap.example.net:1993"] = "imap.example.net";
+        _surroundings.Certificates["smtp.example.net:465"] = "mail.example.net";
+        var (code, output) = await RunAsync("mail.example.net", "", "", "no", "https://admin.example.net:8443", "", "dav.example.net", "imap.example.net:1993", "smtp.example.net", "bad name:1", "filters_1:4191",
+            "", "no", "no", "no", "no", "", "", "id", "secret", "key");
+        Assert.True(code == 0, output);
+        Assert.Contains("\"bad name:1\" does not fit here.", output, StringComparison.Ordinal);
+        Assert.Contains("https://admin.example.net:8443/admin", output, StringComparison.Ordinal);
+
+        // Nothing goes by the name of mailcow any more, so nobody is asked for its address.
+        Assert.DoesNotContain("Address of mailcow,", output, StringComparison.Ordinal);
+        var backEnd = Load(out _).BackEnd!;
+        Assert.Equal(("https://admin.example.net:8443/", null, "https://admin.example.net:8443/SOGo/dav/", "dav.example.net", 8443),
+            (backEnd.WebUrl.AbsoluteUri, backEnd.Web, backEnd.Dav!.BaseUrl.AbsoluteUri, backEnd.Dav.Endpoint!.Host, backEnd.Dav.Endpoint.Port));
+        Assert.Equal(("imap.example.net", 1993, "imap.example.net"), (backEnd.Imap.Endpoint.Host, backEnd.Imap.Endpoint.Port, backEnd.Imap.Endpoint.ServerName));
+
+        // Its certificate is the one of mailcow, which is what cowlook expects anyway.
+        Assert.Equal(("smtp.example.net", 465, null), (backEnd.Smtp.Host, backEnd.Smtp.Port, backEnd.Smtp.ServerName));
+        Assert.Equal(("filters_1", 4191), (backEnd.Filters.Endpoint!.Host, backEnd.Filters.Endpoint.Port));
+        Assert.False(File.Exists(PathOf("compose.override.yaml")));
+    }
+
+    [Fact]
+    public async Task Networks_and_services_can_come_with_the_environment()
+    {
+        Answer();
+        _variables["MAILCOW_NETWORK"] = "mailcow_net";
+        _variables["MAILCOW_IMAP"] = "mail-in:10993";
+        _variables["COWLOOK_PROXY"] = "container";
+        _variables["PROXY_NETWORK"] = "elsewhere";
+        _variables["PROXY_SUBNET"] = "10.5.0.0/16";
+        _surroundings.SeesDocker = false;
+
+        // Nobody can try names of a network this container is not in. It says how to start it there, and writes nothing.
+        var (code, output) = await RunAsync();
+        Assert.Equal((64, true), (code, output.Contains("--network mailcow_net", StringComparison.Ordinal)));
+        Assert.False(File.Exists(PathOf(".env")));
+
+        _surroundings.Networks = [Network("mailcow_net", "172.22.1.0/24", "172.22.1.1", hasMailcow: true, isAttached: true)];
+        _surroundings.Found = new() { [MailcowService.Imap] = new("dovecot-mailcow", 993), [MailcowService.Sieve] = new("dovecot-mailcow", 4190) };
+        (code, output) = await RunAsync();
+        Assert.True(code == 69, output); // the secrets are missing
+        var backEnd = Load(out var hosting, withSecrets: false).BackEnd!;
+        Assert.Equal(("mail-in", 10993, "mail.example.net", "dovecot-mailcow"), (backEnd.Imap.Endpoint.Host, backEnd.Imap.Endpoint.Port, backEnd.Smtp.Host, backEnd.Filters.Endpoint!.Host));
+        Assert.Contains("MAILCOW_ADDRESS=192.0.2.7\n", Read(".env"), StringComparison.Ordinal);
+        Assert.Contains("10.5.0.0/16", string.Join(' ', hosting.TrustedProxies), StringComparison.Ordinal);
+        Assert.Contains("PROXY_NETWORK=elsewhere\n", Read(".env"), StringComparison.Ordinal);
+    }
+
+    private static DockerNetwork Network(string name, string subnet, string gateway, bool hasMailcow = false, bool isAttached = false) =>
+        new(name, [IPNetwork.Parse(subnet)], [IPAddress.Parse(gateway)], hasMailcow, isAttached);
+
+    /// <summary>The settings as the server reads them.</summary>
+    private Core.Configuration.CowlookOptions Load(out Core.Configuration.HostingOptions hosting, bool withSecrets = true)
+    {
+        if (!withSecrets)
+        {
+            File.WriteAllText(PathOf("secrets/broker/mailcow-oauth.secret"), "secret");
+            File.WriteAllText(PathOf("secrets/broker/mailcow-api.key"), "key");
+            File.WriteAllText(PathOf("config/cowlook.json"), Read("config/cowlook.json").Replace("the-client-id-of-mailcow", "id", StringComparison.Ordinal));
+        }
+
+        var view = new SetupFiles(_root).CreateView(ConfigurationProcess.Server);
+        var builder = WebApplication.CreateEmptyBuilder(new() { EnvironmentName = Environments.Production });
+        using var report = new StringWriter();
+        Assert.True(StartupConfiguration.TryLoad(builder.Configuration, builder.Environment, new(true, $"{view.FullName}/config/cowlook.json", view.FullName, ConfigurationProcess.Server, false, false), report, out var options), $"{report}");
+        view.Delete(recursive: true);
+        hosting = options.Hosting;
+        return options;
+    }
+
     /// <summary>Answers for every question but those about secrets.</summary>
     private void Answer()
     {
         foreach (var (name, value) in new[]
         {
-            ("MAILCOW_HOST", "mail.example.net"), ("COWLOOK_HOST", "webmail.example.net"), ("MAILCOW_NAME", "Example"), ("MAILCOW_ADDRESS", _place.IsHere ? "" : "192.0.2.7"),
+            ("MAILCOW_HOST", "mail.example.net"), ("COWLOOK_HOST", "webmail.example.net"), ("MAILCOW_NAME", "Example"), ("MAILCOW_ADDRESS", _surroundings.Place.IsHere ? "" : "192.0.2.7"),
             ("COWLOOK_IMAGE", "registry.example/cowlook:1.0"), ("COWLOOK_CHECK_VERSION", "no"), ("COWLOOK_QUARANTINE", "no"), ("COWLOOK_TEMPORARY_ADDRESSES", "no"), ("COWLOOK_SPAM_FILTER", "no")
         })
         {
@@ -177,12 +314,8 @@ public sealed class SetupTests : IDisposable
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(string.Concat(answers.Select(answer => $"{answer}\n"))));
         using var output = new StringWriter();
         var terminal = new SetupTerminal(input, output, isTyped: false, _variables.GetValueOrDefault);
-        var command = new SetupCommand(new SetupFiles(_root), terminal, _ => Task.FromResult(_place), (name, address) =>
-        {
-            _mapped.Add((name, $"{address}"));
-            return true;
-        }, () => Task.FromResult(_results.TryDequeue(out var result) ? result : [Works]), IPAddress.Parse("172.17.0.1"), IPAddress.Parse("172.17.0.9"), image: null);
-        _mapped.Clear();
+        var command = new SetupCommand(new SetupFiles(_root), terminal, _surroundings, () => Task.FromResult(_results.TryDequeue(out var result) ? result : [Works]), image: null);
+        _surroundings.Mapped.Clear();
         return (await command.RunToEndAsync(), $"{output}");
     }
 
