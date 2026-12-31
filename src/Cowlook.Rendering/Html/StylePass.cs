@@ -111,6 +111,7 @@ internal sealed class StylePass(
                 || (request.EntersEditor && CssPolicy.IsPositioning(declaration.Name)))
             {
                 counter.RemovedStyles++;
+                counter.Note(declaration.Name);
                 continue;
             }
 

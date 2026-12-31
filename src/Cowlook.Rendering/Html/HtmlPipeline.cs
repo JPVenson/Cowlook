@@ -62,7 +62,7 @@ internal sealed class HtmlPipeline(TimeProvider clock)
             : WriteFragment(document, request, post);
         CheckTime(request, started);
         return new(result, post.HasOwnColours, post.References.ToContent(), post.Warnings, post.Images.Used,
-            post.Images.ContentIds, counter.WasReduced,
+            post.Images.ContentIds, counter.WasReduced, counter.Removed,
             new(counter.Elements, counter.RemovedElements, counter.RemovedAttributes, counter.RemovedStyles, counter.Links));
     }
 
@@ -81,6 +81,11 @@ internal sealed class HtmlPipeline(TimeProvider clock)
             var used = round == 0 ? counter : new RenderCounter();
             CheckTree(document, used);
             CheckTime(request, started);
+            if (request.Profile == RenderProfile.OutgoingBody)
+            {
+                StyleInliner.Run(document, used);
+            }
+
             var prePass = new PrePass(document, request, used);
             prePass.Run();
             baseUri ??= prePass.BaseUri;

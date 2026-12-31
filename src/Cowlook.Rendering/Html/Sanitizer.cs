@@ -25,19 +25,28 @@ internal static partial class Sanitizer
             e.Cancel = e.CssRule is ICssStyleRule style && (++rules > RenderPolicy.MaxStyleRules
                 || style.SelectorText.Contains("data-cl", StringComparison.OrdinalIgnoreCase)
                 || style.SelectorText.Contains("--cl", StringComparison.OrdinalIgnoreCase));
-        sanitizer.RemovingTag += (_, _) =>
+        sanitizer.RemovingTag += (_, e) =>
         {
             counter.RemovedElements++;
             counter.WasReduced = true;
+            counter.Note($"<{e.Tag.LocalName}>");
         };
         sanitizer.RemovingAttribute += (_, e) =>
         {
             counter.RemovedAttributes++;
-            counter.WasReduced |= !e.Attribute.Name.StartsWith("data-", StringComparison.OrdinalIgnoreCase)
+            if (!e.Attribute.Name.StartsWith("data-", StringComparison.OrdinalIgnoreCase)
                 && !Technical.Contains(e.Attribute.Name, StringComparer.OrdinalIgnoreCase)
-                && e.Reason != RemoveReason.StyleAttributeEmpty;
+                && e.Reason != RemoveReason.StyleAttributeEmpty)
+            {
+                counter.WasReduced = true;
+                counter.Note(e.Attribute.Name);
+            }
         };
-        sanitizer.RemovingStyle += (_, _) => counter.RemovedStyles++;
+        sanitizer.RemovingStyle += (_, e) =>
+        {
+            counter.RemovedStyles++;
+            counter.Note(e.Style.Name);
+        };
         sanitizer.RemovingAtRule += (_, _) => counter.RemovedStyles++;
         sanitizer.SanitizeDom(document, null, baseUri?.AbsoluteUri ?? "");
     }

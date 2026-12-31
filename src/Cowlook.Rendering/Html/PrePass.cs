@@ -23,6 +23,7 @@ internal sealed class PrePass(IHtmlDocument document, PipelineRequest request, R
                 if (IsDeleted(element))
                 {
                     removed.Add(element);
+                    counter.Note($"<{element.LocalName}>");
                     continue;
                 }
 

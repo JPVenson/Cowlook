@@ -183,6 +183,7 @@ internal sealed class PostPass
         if (address is null || (target is not null && _request.IsOutgoing && _outgoing.IsOwn(target)))
         {
             _counter.WasReduced = true;
+            _counter.Note("href");
             return;
         }
 
