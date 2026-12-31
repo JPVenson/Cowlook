@@ -72,7 +72,7 @@
 .cl-settings-entry button, .cl-settings-add { color: var(--cl-accent); }
 .cl-settings-form { border: 1px solid var(--cl-stroke); border-radius: var(--cl-radius); }
 .cl-settings-form .cl-settings-field { margin: 12px 14px; }
-.cl-settings-form .cl-editor { block-size: 280px; border-block-start: 1px solid var(--cl-stroke); }
+.cl-settings-form .cl-editor { block-size: 380px; min-block-size: 220px; resize: vertical; overflow: hidden; border-block-start: 1px solid var(--cl-stroke); }
 .cl-settings-form > p { padding: 10px 14px; border-block-start: 1px solid var(--cl-stroke); }
 .cl-settings-identity { padding-block: 8px; border-block-end: 1px solid var(--cl-stroke); }
 .cl-settings-identity summary { display: flex; gap: 10px; align-items: baseline; min-block-size: 32px; cursor: pointer; }
