@@ -145,7 +145,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IFolderExportService, FolderExportService>();
         services.AddScoped<IMessageImportService, MessageImportService>();
         services.AddScoped<ITrustedSenderService, TrustedSenderService>();
-        services.AddCowlookSieve();
+        services.AddCowlookSieve(servers);
         services.AddSingleton<AccountFilters>();
         services.AddScoped<FilterContextReader>();
         services.AddScoped<IMailboxFilterService, MailboxFilterService>();
@@ -268,7 +268,7 @@ internal static class ServerServiceCollectionExtensions
 
     private static DavOptions ToDavOptions(BackEndOptions server, DavEndpointOptions dav)
     {
-        var options = new DavOptions { BaseUrl = dav.BaseUrl, Dialect = dav.IsSogo ? DavDialect.Sogo : DavDialect.Generic, MaxConcurrentRequests = dav.MaxConcurrentRequests };
+        var options = new DavOptions { BaseUrl = dav.BaseUrl, Dialect = dav.IsSogo ? DavDialect.Sogo : DavDialect.Generic, MaxConcurrentRequests = dav.MaxConcurrentRequests, Endpoint = dav.Endpoint };
         if (server.TrustAnchorFile is not { } file)
         {
             return options;
@@ -295,7 +295,7 @@ internal static class ServerServiceCollectionExtensions
     private static string[] OwnHosts(CowlookOptions options, BackEndOptions backEnd) =>
     [
         options.Hosting.PublicUrl.Host, backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Dav!.BaseUrl.Host, options.Broker.Address.Host,
-        .. options.LinkableServers.Prepend(backEnd).SelectMany(server => new[] { server.Imap.Endpoint, server.Smtp, server.Filters.Endpoint }).OfType<EndpointOptions>().Select(endpoint => endpoint.Host)
+        .. options.LinkableServers.Prepend(backEnd).SelectMany(server => new[] { server.Web, server.Dav?.Endpoint, server.Imap.Endpoint, server.Smtp, server.Filters.Endpoint }).OfType<EndpointOptions>().Select(endpoint => endpoint.Host)
     ];
 
     public static IServiceCollection AddCowlookApi(this IServiceCollection services, bool hasMailcow)

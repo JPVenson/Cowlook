@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Net.Security;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using Cowlook.Core.Configuration;
 using Cowlook.Core.Providers;
 using Microsoft.Extensions.Logging;
 
@@ -102,6 +103,7 @@ internal sealed partial class DavClient : IDisposable
             handler.SslOptions = new SslClientAuthenticationOptions { CertificateChainPolicy = policy };
         }
 
+        WebDetour.Apply(handler, options.Endpoint);
         return handler;
     }
 

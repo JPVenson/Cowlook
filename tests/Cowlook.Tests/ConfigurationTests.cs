@@ -84,6 +84,8 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData("""{"BackEnds":{"mailcow":{"WebUrl":"http://mail.example.org/"}}}""", "CFG204", "Cowlook:BackEnds:mailcow:WebUrl")]
     [InlineData("""{"BackEnds":{"mailcow":{"AllowedUsers":[]}}}""", "CFG204", "Cowlook:BackEnds:mailcow:AllowedUsers")]
     [InlineData("""{"BackEnds":{"mailcow":{"Smtp":{"Port":0}}}}""", "CFG204", "Cowlook:BackEnds:mailcow:Smtp:Port")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Web":{"Host":"https://nginx"}}}}""", "CFG202", "Cowlook:BackEnds:mailcow:Web:Host")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Imap":{"ServerName":"192.0.2.1"}}}}""", "CFG202", "Cowlook:BackEnds:mailcow:Imap:ServerName")]
     [InlineData("""{"BackEnds":{"mailcow":{"Identities":{"WhenServerDoesNotEnforce":"Maybe"}}}}""", "CFG204", "Cowlook:BackEnds:mailcow:Identities:WhenServerDoesNotEnforce")]
     [InlineData("""{"BackEnds":{"mailcow":{"Credentials":{"AppPassword":{"InstanceLabel":"my label"}}}}}""", "CFG204", "Cowlook:BackEnds:mailcow:Credentials:AppPassword:InstanceLabel")]
     [InlineData("""{"Diagnostics":{"ProtocolTrace":{"Accounts":["a@b.c","b@b.c","c@b.c","d@b.c","e@b.c","f@b.c"]}}}""", "CFG204", "Cowlook:Diagnostics:ProtocolTrace:Accounts")]
@@ -311,6 +313,39 @@ public sealed class ConfigurationTests : IDisposable
         Assert.Equal(("CFG203", "Cowlook:BackEnds:other:Hostname"), Assert.Single(_check.Errors.Select(error => (error.Code, error.Key))));
     }
 
+    /// <summary>In a Docker network the services have the names of their containers. Browsers and certificates still go by the name of mailcow.</summary>
+    [Fact]
+    public void Every_service_of_mailcow_can_be_somewhere_else()
+    {
+        Assert.True(_check.Run(out var options, Merge("""
+            {"BackEnds":{"mailcow":{"Web":{"Host":"nginx-mailcow","Port":8443},"Imap":{"Host":"dovecot_1","ServerName":"imap.example.org"},"Smtp":{"Host":"192.0.2.9","Port":10465},"Sieve":{"Port":14190}}}}
+            """)), _check.Output);
+        var backEnd = options!.BackEnd!;
+        Assert.Equal(("https://mail.example.org/", new("nginx-mailcow", 8443)), (backEnd.WebUrl.AbsoluteUri, backEnd.Web));
+
+        // Calendars come from the same web server.
+        Assert.Equal(("https://mail.example.org/SOGo/dav/", backEnd.Web), (backEnd.Dav!.BaseUrl.AbsoluteUri, backEnd.Dav.Endpoint));
+        Assert.Equal(new("dovecot_1", 993) { ServerName = "imap.example.org" }, backEnd.Imap.Endpoint);
+        Assert.Equal(new("192.0.2.9", 10465), backEnd.Smtp);
+        Assert.Equal(("mail.example.org", 14190, TransportSecurity.StartTls), (backEnd.Filters.Endpoint!.Host, backEnd.Filters.Endpoint.Port, backEnd.Filters.Endpoint.Security));
+        Assert.Contains("https://mail.example.org/ at nginx-mailcow:8443", _check.Output, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"BackEnds":{"mailcow":{"WebUrl":"https://admin.example.org:8443/"}}}""", null, "https://admin.example.org:8443/SOGo/dav/", null)]
+    [InlineData("""{"BackEnds":{"mailcow":{"Web":{"Port":8443}}}}""", "mail.example.org:8443", "https://mail.example.org/SOGo/dav/", "mail.example.org:8443")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Web":{"Host":"nginx"},"Dav":{"Host":"sogo","Port":444}}}}""", "nginx:443", "https://mail.example.org/SOGo/dav/", "sogo:444")]
+    [InlineData("""{"BackEnds":{"mailcow":{"Web":{"Host":"nginx"},"Dav":{"BaseUrl":"https://dav.example.org/SOGo/dav/"}}}}""", "nginx:443", "https://dav.example.org/SOGo/dav/", null)]
+    [InlineData("""{"BackEnds":{"mailcow":{"Web":{"Host":"nginx"},"Dav":{"Host":"mail.example.org"}}}}""", "nginx:443", "https://mail.example.org/SOGo/dav/", "mail.example.org:443")]
+    public void Calendars_follow_the_web_server_unless_they_have_a_place_of_their_own(string settings, string? web, string address, string? place)
+    {
+        Assert.True(_check.Run(out var options, Merge(settings)), _check.Output);
+        var backEnd = options!.BackEnd!;
+        Assert.Equal((web, address, place), (Show(backEnd.Web), backEnd.Dav!.BaseUrl.AbsoluteUri, Show(backEnd.Dav.Endpoint)));
+
+        static string? Show(EndpointOptions? endpoint) => endpoint is null ? null : $"{endpoint.Host}:{endpoint.Port}";
+    }
+
     [Fact]
     public void Outlook_needs_only_what_the_operator_has_registered()
     {
@@ -380,6 +415,9 @@ public sealed class ConfigurationTests : IDisposable
             ["BackEnds:mailcow:DisplayName"] = "mailcow",
             ["BackEnds:mailcow:Hostname"] = "mail.example.org",
             ["BackEnds:mailcow:WebUrl"] = "https://mail.example.org/",
+            ["BackEnds:mailcow:Web:Host"] = "(not set)",
+            ["BackEnds:mailcow:Web:Port"] = "443",
+            ["BackEnds:mailcow:Web:ServerName"] = "(not set)",
             ["BackEnds:mailcow:AllowedUsers"] = "(not set)",
             ["BackEnds:mailcow:OAuth2:ClientId"] = "3f9a1c0b7d2e",
             ["BackEnds:mailcow:OAuth2:ClientSecretFile"] = "mailcow-oauth.secret",
@@ -387,16 +425,22 @@ public sealed class ConfigurationTests : IDisposable
             ["BackEnds:mailcow:Credentials:AppPassword:InstanceLabel"] = "webmail.example.org",
             ["BackEnds:mailcow:Imap:Host"] = "mail.example.org",
             ["BackEnds:mailcow:Imap:Port"] = "993",
+            ["BackEnds:mailcow:Imap:ServerName"] = "(not set)",
             ["BackEnds:mailcow:Imap:MaxConnections"] = "400",
             ["BackEnds:mailcow:Dav:BaseUrl"] = "https://mail.example.org/SOGo/dav/",
+            ["BackEnds:mailcow:Dav:Host"] = "(not set)",
+            ["BackEnds:mailcow:Dav:Port"] = "443",
+            ["BackEnds:mailcow:Dav:ServerName"] = "(not set)",
             ["BackEnds:mailcow:Dav:MaxConcurrentRequests"] = "4",
             ["BackEnds:mailcow:Quarantine:Enabled"] = "false",
             ["BackEnds:mailcow:TemporaryAddresses:Enabled"] = "false",
             ["BackEnds:mailcow:SpamFilter:Enabled"] = "false",
             ["BackEnds:mailcow:Smtp:Host"] = "mail.example.org",
             ["BackEnds:mailcow:Smtp:Port"] = "465",
+            ["BackEnds:mailcow:Smtp:ServerName"] = "(not set)",
             ["BackEnds:mailcow:Sieve:Host"] = "mail.example.org",
             ["BackEnds:mailcow:Sieve:Port"] = "4190",
+            ["BackEnds:mailcow:Sieve:ServerName"] = "(not set)",
             ["BackEnds:mailcow:Rules:AllowedRedirectDomains"] = "(not set)",
             ["BackEnds:mailcow:Tls:TrustAnchorFile"] = "(not set)",
             ["BackEnds:mailcow:Identities:AllowFreeFormFrom"] = "true",

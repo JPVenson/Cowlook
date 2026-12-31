@@ -3,6 +3,7 @@ using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
+using Cowlook.Core.Configuration;
 
 namespace Cowlook.Core.Mail;
 
@@ -10,6 +11,13 @@ namespace Cowlook.Core.Mail;
 public static class ProbeReport
 {
     private static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(5);
+
+    /// <summary>An address, and where it is reached if that is another place.</summary>
+    public static string Describe(Uri address, EndpointOptions? endpoint) => endpoint is null ? address.AbsoluteUri : $"{address.AbsoluteUri} at {endpoint.Host}:{endpoint.Port}";
+
+    /// <summary>The same for a web server.</summary>
+    public static Task<ServiceProbe> ExplainAsync(string service, Uri address, EndpointOptions? endpoint, Exception exception, CancellationToken cancellationToken) =>
+        ExplainAsync(service, endpoint?.Host ?? address.Host, endpoint?.Port ?? address.Port, endpoint?.ServerName ?? address.Host, exception, cancellationToken);
 
     /// <param name="serverName">Which name the certificate must have.</param>
     public static async Task<ServiceProbe> ExplainAsync(string service, string host, int port, string serverName, Exception exception, CancellationToken cancellationToken)

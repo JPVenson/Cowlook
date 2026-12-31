@@ -228,8 +228,10 @@ internal sealed partial class CowlookOptionsBinder(
         if (webUrl.Scheme != Uri.UriSchemeHttps || !webUrl.AbsolutePath.EndsWith('/') || webUrl.Query.Length != 0 || webUrl.UserInfo.Length != 0)
         {
             reader.Report("CFG204", $"{section}:WebUrl", "must be an https address that ends with /");
+            webUrl = new($"https://{hostname}/"); // what follows from it is no mistake of its own
         }
 
+        var web = ReadDetour($"{section}:Web", webUrl);
         return new(id, "mailcow",
             reader.Text($"{section}:DisplayName", id, maxLength: 64)!,
             hostname,
@@ -255,8 +257,17 @@ internal sealed partial class CowlookOptionsBinder(
                 reader.Boolean($"{section}:Identities:SenderHeader", false)),
             ReadFilters(section, hostname, 4190, TransportSecurity.StartTls))
         {
-            Dav = ReadDav(section, new($"https://{hostname}/SOGo/dav/"), isSogo: true)
+            Web = web, Dav = ReadDav(section, new(webUrl, "SOGo/dav/"), isSogo: true, web is null ? null : (webUrl, web))
         };
+    }
+
+    /// <summary>Where a web server is for cowlook, if browsers find it elsewhere: another host, another port, or both.</summary>
+    /// <returns>Null if nobody says so.</returns>
+    private EndpointOptions? ReadDetour(string section, Uri address)
+    {
+        var (host, serverName) = (reader.Host($"{section}:Host", fallback: null), reader.Host($"{section}:ServerName", fallback: null, allowAddress: false));
+        var port = reader.Integer($"{section}:Port", address.Port, 1, 65535);
+        return host is null && serverName is null && port == address.Port ? null : new(host ?? address.Host, port) { ServerName = serverName };
     }
 
     /// <summary>A mail server of somebody else. People add accounts of it to theirs (WP-504).</summary>
@@ -332,7 +343,7 @@ internal sealed partial class CowlookOptionsBinder(
     {
         var chosen = Enum.Parse<TransportSecurity>(reader.Choice($"{section}:Security", security, choices));
         var host = reader.Host($"{section}:Host", hostname)!;
-        return new(host, reader.Integer($"{section}:Port", portOf(chosen), 1, 65535)) { Security = chosen, ServerName = host };
+        return new(host, reader.Integer($"{section}:Port", portOf(chosen), 1, 65535)) { Security = chosen, ServerName = reader.Host($"{section}:ServerName", host, allowAddress: false) ?? host };
     }
 
     /// <summary>A mail server without TLS and without mailcow, for Development only (WP-108).</summary>
@@ -367,7 +378,8 @@ internal sealed partial class CowlookOptionsBinder(
         return dav with { IsSogo = dav.BaseUrl.AbsolutePath.EndsWith("/SOGo/dav/", StringComparison.OrdinalIgnoreCase) };
     }
 
-    private DavEndpointOptions ReadDav(string section, Uri fallback, bool isSogo)
+    /// <param name="web">Another web server that is not where its address leads. Calendars at the same address are there as well.</param>
+    private DavEndpointOptions ReadDav(string section, Uri fallback, bool isSogo, (Uri Address, EndpointOptions Place)? web = null)
     {
         var key = $"{section}:Dav:BaseUrl";
         var url = reader.Url(key, fallback) ?? fallback;
@@ -383,7 +395,10 @@ internal sealed partial class CowlookOptionsBinder(
             url = fallback;
         }
 
-        return new(url, isSogo, reader.Integer($"{section}:Dav:MaxConcurrentRequests", 4, 1, 20));
+        return new(url, isSogo, reader.Integer($"{section}:Dav:MaxConcurrentRequests", 4, 1, 20))
+        {
+            Endpoint = ReadDetour($"{section}:Dav", url) ?? (web is { } other && other.Address.Authority == url.Authority ? other.Place : null)
+        };
     }
 
     private FilterOptions ReadFilters(string section, string hostname, int port, TransportSecurity security) => new(
@@ -391,7 +406,7 @@ internal sealed partial class CowlookOptionsBinder(
         reader.List($"{section}:Rules:AllowedRedirectDomains", ConfigurationReader.ParseDomain));
 
     private EndpointOptions ReadEndpoint(string section, string hostname, int port, TransportSecurity security = TransportSecurity.Tls) =>
-        new(reader.Host($"{section}:Host", hostname)!, reader.Integer($"{section}:Port", port, 1, 65535)) { Security = security };
+        new(reader.Host($"{section}:Host", hostname)!, reader.Integer($"{section}:Port", port, 1, 65535)) { Security = security, ServerName = reader.Host($"{section}:ServerName", fallback: null, allowAddress: false) };
 
     /// <summary>Reads a key that must not exist anywhere else, because it weakens a protection.</summary>
     private T? ForDevelopment<T>(string key, Func<string, T> read)

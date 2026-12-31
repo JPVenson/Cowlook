@@ -18,22 +18,23 @@ internal sealed class MailcowProbe(IMailcowApi api, MailcowOAuthClient oauth, Ba
     private async Task<ServiceProbe> ProbeAsync(string service, Func<CancellationToken, Task> ask, ProbeFailure refusal, CancellationToken cancellationToken)
     {
         var address = backEnd.WebUrl;
+        var shown = ProbeReport.Describe(address, backEnd.Web);
         try
         {
             await ask(cancellationToken);
-            return new(service, address.AbsoluteUri);
+            return new(service, shown);
         }
         catch (MailcowRefusedException exception)
         {
-            return new(service, address.AbsoluteUri, exception.Message, refusal);
+            return new(service, shown, exception.Message, refusal);
         }
         catch (MailcowUnavailableException exception) when (exception.InnerException is null)
         {
-            return new(service, address.AbsoluteUri, exception.Message, ProbeFailure.Unexpected);
+            return new(service, shown, exception.Message, ProbeFailure.Unexpected);
         }
         catch (MailcowUnavailableException exception)
         {
-            return await ProbeReport.ExplainAsync(service, address.Host, address.Port, address.Host, exception, cancellationToken);
+            return await ProbeReport.ExplainAsync(service, address, backEnd.Web, exception, cancellationToken);
         }
     }
 }

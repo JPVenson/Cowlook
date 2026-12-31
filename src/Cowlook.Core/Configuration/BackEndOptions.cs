@@ -19,6 +19,9 @@ public sealed record BackEndOptions(
     IdentityOptions Identities,
     FilterOptions Filters)
 {
+    /// <summary>Where the server for <see cref="WebUrl"/> is as seen from here, if that is not where the address leads. Browsers always use the address.</summary>
+    public EndpointOptions? Web { get; init; }
+
     /// <summary>False for the mail server of the development environment and for servers of added accounts.</summary>
     public bool IsMailcow => Type == "mailcow";
 

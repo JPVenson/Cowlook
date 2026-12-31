@@ -15,16 +15,17 @@ internal sealed class DavProbe(DavOptions options, string label) : IMailServerPr
     {
         var service = $"dav{label}";
         var address = options.BaseUrl;
+        var shown = ProbeReport.Describe(address, options.Endpoint);
         using var http = new HttpClient(DavClient.CreateHandler(options, connectionLifetime: TimeSpan.Zero)) { Timeout = TimeLimit };
         try
         {
             using var response = await http.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             return [response.StatusCode is HttpStatusCode.NotFound or >= HttpStatusCode.InternalServerError
-                ? new(service, address.AbsoluteUri, $"answers with {(int)response.StatusCode}", ProbeFailure.Unexpected) : new(service, address.AbsoluteUri)];
+                ? new(service, shown, $"answers with {(int)response.StatusCode}", ProbeFailure.Unexpected) : new(service, shown)];
         }
         catch (Exception exception) when (exception is HttpRequestException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            return [await ProbeReport.ExplainAsync(service, address.Host, address.Port, address.Host, exception, cancellationToken)];
+            return [await ProbeReport.ExplainAsync(service, address, options.Endpoint, exception, cancellationToken)];
         }
     }
 }

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Cowlook.Core.Configuration;
+using Cowlook.Core.Mail;
 using Cowlook.Server.Services;
 
 namespace Cowlook.Server.Configuration;
@@ -34,7 +35,12 @@ internal static class ConfigurationReport
         output.WriteLine($"Session: idle {options.Session.IdleTimeout:c}, absolute {options.Session.AbsoluteTimeout:c}. Broker {options.Broker.Address}");
         if (options.BackEnd is { } backEnd)
         {
-            output.WriteLine($"Back end {backEnd.Id} [{backEnd.Type}] {backEnd.WebUrl}");
+            output.WriteLine($"Back end {backEnd.Id} [{backEnd.Type}] {ProbeReport.Describe(backEnd.WebUrl, backEnd.Web)}");
+            if (backEnd.Dav is { } calendars && (calendars.Endpoint != backEnd.Web || calendars.BaseUrl.Authority != backEnd.WebUrl.Authority))
+            {
+                output.WriteLine($"  dav {ProbeReport.Describe(calendars.BaseUrl, calendars.Endpoint)}");
+            }
+
             output.WriteLine($"  imap {backEnd.Imap.Endpoint.Host}:{backEnd.Imap.Endpoint.Port}, at most {backEnd.Imap.MaxConnections} connections"
                 + $" | smtp {backEnd.Smtp.Host}:{backEnd.Smtp.Port}{(backEnd.Filters.Endpoint is { } own ? $" | sieve {own.Host}:{own.Port}" : "")}");
             output.WriteLine($"  redirect address to register: {hosting.PublicUrl}auth/oauth/{backEnd.Id}/callback");

@@ -11,18 +11,21 @@ namespace Cowlook.Providers.Sieve.Protocol;
 /// </summary>
 internal static class CertificateCheck
 {
-    public static SslClientAuthenticationOptions OptionsFor(string host, string? trustAnchorFile)
+    /// <param name="name">The name the certificate is expected to have.</param>
+    /// <param name="host">Where the operator says the server is. A certificate for this name is as good.</param>
+    public static SslClientAuthenticationOptions OptionsFor(string name, string host, string? trustAnchorFile)
     {
         var options = new SslClientAuthenticationOptions
         {
-            TargetHost = host,
+            TargetHost = name,
             EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
             CertificateChainPolicy = new X509ChainPolicy { RevocationMode = X509RevocationMode.NoCheck, DisableCertificateDownloads = true }
         };
-        if (trustAnchorFile is not null)
+        if (trustAnchorFile is not null || host != name)
         {
-            var anchors = Load(trustAnchorFile);
-            options.RemoteCertificateValidationCallback = (_, certificate, chain, errors) => IsTrusted(certificate, chain, errors, anchors);
+            var anchors = trustAnchorFile is null ? [] : Load(trustAnchorFile);
+            options.RemoteCertificateValidationCallback = (_, certificate, chain, errors) =>
+                IsTrusted(certificate, chain, certificate is X509Certificate2 shown && shown.MatchesHostname(host) ? errors & ~SslPolicyErrors.RemoteCertificateNameMismatch : errors, anchors);
         }
 
         return options;
@@ -45,7 +48,7 @@ internal static class CertificateCheck
     // The additional roots do not replace those of the system. They get a say only when the name is right and the chain is not.
     private static bool IsTrusted(X509Certificate? certificate, X509Chain? chain, SslPolicyErrors errors, X509Certificate2Collection anchors)
     {
-        if (errors != SslPolicyErrors.RemoteCertificateChainErrors || certificate is not X509Certificate2 leaf)
+        if (errors != SslPolicyErrors.RemoteCertificateChainErrors || anchors.Count == 0 || certificate is not X509Certificate2 leaf)
         {
             return errors == SslPolicyErrors.None;
         }

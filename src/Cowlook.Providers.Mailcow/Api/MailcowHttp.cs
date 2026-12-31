@@ -5,7 +5,8 @@ using Cowlook.Core.Configuration;
 namespace Cowlook.Providers.Mailcow.Api;
 
 /// <summary>
-/// Connections to mailcow's web server: always the configured host, with its name checked, no redirects and no cookies.
+/// Connections to mailcow's web server: always the configured host, with its name checked, no redirects and no cookies. The host can be
+/// somewhere else than its name says, for example in a Docker network.
 /// </summary>
 internal static class MailcowHttp
 {
@@ -20,6 +21,7 @@ internal static class MailcowHttp
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             SslOptions = CreateTls(backEnd.TrustAnchorFile)
         };
+        WebDetour.Apply(handler, backEnd.Web);
         var client = new HttpClient(handler)
         {
             BaseAddress = backEnd.WebUrl,

@@ -30,12 +30,7 @@ internal sealed class AccountFilters(IServiceScopeFactory scopes, IFilterProvide
             throw new RequestRefusedException(ProblemCodes.UnsupportedByAccount, "The mail server of this account has no rules.");
         }
 
-        var filter = _filters.GetOrAdd(account.Id, _ => new(providers.Create(new FilterAccount(
-            account.Id, endpoint, token => FindCredentialAsync(account.Scope, token))
-        {
-            TrustAnchorFile = server.TrustAnchorFile,
-            Security = endpoint.Security == TransportSecurity.None ? FilterTransportSecurity.NoneForDevelopment : FilterTransportSecurity.StartTls
-        })));
+        var filter = _filters.GetOrAdd(account.Id, _ => new(providers.Create(FilterAccount.Create(account.Id, server, endpoint, token => FindCredentialAsync(account.Scope, token)))));
         filter.UsedAt = clock.GetUtcNow();
         return filter;
     }

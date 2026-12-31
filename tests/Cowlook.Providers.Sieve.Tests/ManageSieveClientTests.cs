@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using Cowlook.Core.Mail;
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Rules;
 using Cowlook.Providers.Sieve.Protocol;
@@ -302,6 +303,28 @@ public sealed class ManageSieveClientTests
                 Assert.Equal(ManageSieveError.Insecure, exception.Error);
                 Assert.DoesNotContain(server.Commands, command => command.StartsWith("AUTHENTICATE", StringComparison.Ordinal));
             }
+
+            // In a Docker network the server has the name of its container, and its certificate still that of the mail server. One for the host itself is as good.
+            foreach (var (certificate, name, isAccepted) in new[] { (wrongName, "mail.example.org", true), (good, "mail.example.org", true), (wrongName, "other.example.org", false) })
+            {
+                await using var server = SecuredServer(certificate);
+                var logIn = () => LogInAsync(server, security: FilterTransportSecurity.StartTls, host: "localhost", anchor: anchor, serverName: name);
+                if (isAccepted)
+                {
+                    await (await logIn()).DisposeAsync();
+                }
+                else
+                {
+                    Assert.Equal(ManageSieveError.Insecure, (await Assert.ThrowsAsync<ManageSieveException>(logIn)).Error);
+                }
+
+                // The check of the connections says the same, and never comes as far as the password.
+                await using var again = SecuredServer(certificate);
+                var backEnd = new BackEndOptions("mailcow", "mailcow", "mailcow", name, new($"https://{name}/"), null, anchor, new("", new("", ""), new("", ""), "label"), new(new(name, 993), 400), new(name, 465), new(true, false, false), new(null));
+                var probe = Assert.Single(await new SieveProbe(backEnd, new("localhost", again.Account.Endpoint.Port), label: "").ProbeAsync(TestContext.Current.CancellationToken));
+                Assert.Equal(("sieve", isAccepted ? ProbeFailure.None : ProbeFailure.Certificate), (probe.Service, probe.Failure));
+                Assert.DoesNotContain(again.Commands, command => command.StartsWith("AUTHENTICATE", StringComparison.Ordinal));
+            }
         }
         finally
         {
@@ -326,10 +349,11 @@ public sealed class ManageSieveClientTests
         ManageSieveLimits? limits = null,
         FilterTransportSecurity security = FilterTransportSecurity.NoneForDevelopment,
         string? host = null,
-        string? anchor = null)
+        string? anchor = null,
+        string? serverName = null)
     {
         var account = server.Account with { Security = security, TrustAnchorFile = anchor };
-        account = account with { Endpoint = new EndpointOptions(host ?? account.Endpoint.Host, account.Endpoint.Port) };
+        account = account with { Endpoint = new EndpointOptions(host ?? account.Endpoint.Host, account.Endpoint.Port) { ServerName = serverName } };
         var token = TestContext.Current.CancellationToken;
         var client = await ManageSieveClient.ConnectAsync(account, limits ?? Limits, TimeProvider.System, token);
         try

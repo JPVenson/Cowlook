@@ -14,8 +14,8 @@ public sealed class ForbiddenInterfacesTests
         ("Markup that is not encoded. Mail is shown in its frame and nowhere else.", @"MarkupString|AddMarkupContent", []),
         ("Connections. What strangers can name goes through OutboundGuard.", @"new HttpClient\(|SocketsHttpHandler|HttpClientHandler|\bSocket\(|TcpClient|TcpListener|UdpClient|SmtpClient|ClientWebSocket",
         [
-            "Cowlook.Client/Program.cs", "Cowlook.Core/Mail/ProbeReport.cs", "Cowlook.Providers.Dav/DavProbe.cs", "Cowlook.Providers.Dav/Protocol/DavClient.cs", "Cowlook.Providers.Graph/GraphServiceCollectionExtensions.cs",
-            "Cowlook.Providers.Imap/MailServerProbe.cs", "Cowlook.Providers.Imap/ServerConnector.cs", "Cowlook.Providers.Mailcow/Api/MailcowHttp.cs", "Cowlook.Providers.Mailcow/Broker/BrokerClient.cs",
+            "Cowlook.Client/Program.cs", "Cowlook.Core/Configuration/WebDetour.cs", "Cowlook.Core/Mail/ProbeReport.cs", "Cowlook.Providers.Dav/DavProbe.cs", "Cowlook.Providers.Dav/Protocol/DavClient.cs", "Cowlook.Providers.Graph/GraphServiceCollectionExtensions.cs",
+            "Cowlook.Providers.Imap/ServerConnector.cs", "Cowlook.Providers.Mailcow/Api/MailcowHttp.cs", "Cowlook.Providers.Mailcow/Broker/BrokerClient.cs",
             "Cowlook.Providers.Sieve/Protocol/ManageSieveClient.cs", "Cowlook.Server/Management/ManagementClient.cs", "Cowlook.Server/Management/ManagementSocket.cs", "Cowlook.Server/Services/Groupware/CalendarFeedClient.cs",
             "Cowlook.Server/Services/Keys/KeyDirectoryClient.cs", "Cowlook.Server/Services/Mail/RemoteImageClient.cs", "Cowlook.Server/Services/Notices/PushClient.cs", "Cowlook.Server/Services/Operations/ImageRegistry.cs",
             "Cowlook.Server/Services/OutboundGuard.cs", "Cowlook.Server/Setup/MailcowFinder.cs"

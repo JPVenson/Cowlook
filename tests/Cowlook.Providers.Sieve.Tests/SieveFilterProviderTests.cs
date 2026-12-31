@@ -1,4 +1,5 @@
 using System.Text;
+using Cowlook.Core.Configuration;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Rules;
 using Cowlook.Providers.Sieve.Protocol;
@@ -509,7 +510,9 @@ public sealed class SieveFilterProviderTests : IAsyncDisposable
     [Fact]
     public void The_library_is_registered_with_one_call()
     {
-        var service = Assert.Single(new ServiceCollection().AddCowlookSieve(), entry => entry.ServiceType == typeof(IFilterProviderFactory));
+        var server = new BackEndOptions("mailcow", "mailcow", "mailcow", "mail.example.org", new("https://mail.example.org/"), null, null, new("", new("", ""), new("", ""), "label"),
+            new(new("mail.example.org", 993), 400), new("mail.example.org", 465), new(true, false, false), new(new("mail.example.org", 4190)));
+        var service = Assert.Single(new ServiceCollection().AddCowlookSieve(new(server, [])), entry => entry.ServiceType == typeof(IFilterProviderFactory));
         Assert.Equal(typeof(SieveFilterProviderFactory), service.ImplementationType);
         var account = new FilterAccount(AccountId.New(), new("mail.example.org", 4190), _ => throw new InvalidOperationException());
         var providers = new SieveFilterProviderFactory(TimeProvider.System, NullLogger<SieveFilterProvider>.Instance).Create(account);

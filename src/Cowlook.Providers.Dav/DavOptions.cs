@@ -1,5 +1,6 @@
 using System.Net.Http;
 using System.Security.Cryptography.X509Certificates;
+using Cowlook.Core.Configuration;
 
 namespace Cowlook.Providers.Dav;
 
@@ -32,6 +33,9 @@ public sealed record DavOptions
 
     /// <summary>Opens every connection instead of the usual way, for a server whose address nobody has checked.</summary>
     public Func<SocketsHttpConnectionContext, CancellationToken, ValueTask<Stream>>? Connect { get; init; }
+
+    /// <summary>Where the server of <see cref="BaseUrl"/> is, if that is not where the address leads. Not together with <see cref="Connect"/>.</summary>
+    public EndpointOptions? Endpoint { get; init; }
 
     /// <exception cref="ArgumentException">A value is not usable.</exception>
     internal DavOptions Validate()

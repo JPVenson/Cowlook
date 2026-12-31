@@ -40,7 +40,7 @@ internal sealed class ManageSieveClient : IManageSieveClient
     {
         var tls = account.Security == FilterTransportSecurity.NoneForDevelopment
             ? null
-            : CertificateCheck.OptionsFor(account.Endpoint.Host, account.TrustAnchorFile);
+            : CertificateCheck.OptionsFor(account.Endpoint.ServerName ?? account.Endpoint.Host, account.Endpoint.Host, account.TrustAnchorFile);
         var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         var client = new ManageSieveClient(socket, limits, clock);
         try
