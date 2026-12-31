@@ -24,6 +24,8 @@ internal sealed class TrustedSenderRepository(CowlookDbContext database) : ITrus
     public Task DeleteAsync(PrincipalScope scope, string address, CancellationToken cancellationToken) =>
         Of(scope).Where(row => row.Address == address).ExecuteDeleteAsync(cancellationToken);
 
+    public Task DeleteAllAsync(PrincipalScope scope, CancellationToken cancellationToken) => Of(scope).ExecuteDeleteAsync(cancellationToken);
+
     private IQueryable<TrustedSenderEntity> Of(PrincipalScope scope) =>
         database.TrustedSenders.Where(row => row.PrincipalId == scope.PrincipalId.Value);
 }

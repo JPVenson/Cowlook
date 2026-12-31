@@ -124,6 +124,10 @@ public sealed class ReadingService : IReadingService
     public LocalFile ToFile(Guid messageId, AttachmentSummary attachment) =>
         new(attachment.Name, attachment.Size, async token => await _repository.GetAttachmentAsync(messageId, attachment.PartId, token));
 
+    public Task<bool> TrustSenderAsync(string address) => TryAsync(token => _repository.TrustSenderAsync(address, token));
+
+    public Task DistrustAllAsync() => TryAsync(_repository.DistrustAllAsync);
+
     public Task DistrustSenderAsync(string address) => TryAsync(token => _repository.DistrustSenderAsync(address, token));
 
     public async Task<bool> AnswerReceiptAsync(Guid messageId, ReceiptAnswer answer)

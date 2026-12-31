@@ -237,6 +237,15 @@ public sealed class MessageContentTests(CowlookServer server)
         Assert.Equal((true, true), (trusted.Info.IsTrustedSender, trusted.Info.AreRemoteImagesShown));
         using var removed = await browser.DeleteAsync("api/v1/trusted-senders/ben@example.org", _token);
         Assert.Empty((await removed.Content.ReadFromJsonAsync(Contract.TrustedSenderList, _token))!.Items);
+        foreach (var person in new[] { "ann@example.org", "ben@example.org" })
+        {
+            using var added = await browser.PostAsJsonAsync("api/v1/trusted-senders", new(person), Contract.TrustedSenderRequest, _token);
+            added.EnsureSuccessStatusCode();
+        }
+
+        using var cleared = await browser.DeleteAsync("api/v1/trusted-senders", _token);
+        Assert.Equal(HttpStatusCode.NoContent, cleared.StatusCode);
+        Assert.Empty((await browser.GetFromJsonAsync("api/v1/trusted-senders", Contract.TrustedSenderList, _token))!.Items);
     }
 
     [Fact]

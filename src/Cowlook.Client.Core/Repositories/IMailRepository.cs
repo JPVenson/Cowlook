@@ -62,6 +62,8 @@ public interface IMailRepository
 
     Task DistrustSenderAsync(string address, CancellationToken cancellationToken);
 
+    Task DistrustAllAsync(CancellationToken cancellationToken);
+
     Task TrustSenderAsync(string address, CancellationToken cancellationToken);
 
     Task<ThreadResponse> GetThreadAsync(Guid id, CancellationToken cancellationToken);

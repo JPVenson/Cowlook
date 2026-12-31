@@ -40,11 +40,15 @@ public interface IReadingService
     /// <summary>Signed and encrypted messages are read again when they are shown, because the keys have changed.</summary>
     void ForgetProtected();
 
-    /// <summary>Shows pictures of this sender from now on.</summary>
     /// <summary>Senders whose pictures are always shown.</summary>
     Task<IReadOnlyList<string>> ListTrustedSendersAsync();
 
     Task DistrustSenderAsync(string address);
+
+    Task DistrustAllAsync();
+
+    /// <returns>Whether it worked.</returns>
+    Task<bool> TrustSenderAsync(string address);
 
     /// <returns>Null if it cannot be read now.</returns>
     Task<MessageHeaders?> GetHeadersAsync(Guid messageId);
@@ -68,6 +72,7 @@ public interface IReadingService
     /// <returns>Whether the sender's server has taken it.</returns>
     Task<bool> UnsubscribeAsync(Guid messageId);
 
+    /// <summary>Shows pictures of this sender from now on, beginning with this message.</summary>
     Task TrustSenderAsync(MessageSummary message);
 
     /// <param name="messageId">Show this message of the conversation, and the others closed.</param>

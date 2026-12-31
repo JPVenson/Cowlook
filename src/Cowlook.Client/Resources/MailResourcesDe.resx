@@ -198,7 +198,11 @@
   <data name="RemovalList" xml:space="preserve"><value>Zur Liste zurückkehren</value></data>
   <data name="SettingsTrusted" xml:space="preserve"><value>Bilder aus dem Internet</value></data>
   <data name="SettingsTrustedLede" xml:space="preserve"><value>Bilder in Nachrichten dieser Absender werden immer angezeigt.</value></data>
-  <data name="SettingsTrustedNone" xml:space="preserve"><value>Noch kein Absender. Sie können einen in einer Nachricht mit Bildern hinzufügen.</value></data>
+  <data name="TrustedAddress" xml:space="preserve"><value>Adresse eines Absenders</value></data>
+  <data name="TrustedRemoveAll" xml:space="preserve"><value>Alle entfernen</value></data>
+  <data name="TrustedRemoveAllQuestion" xml:space="preserve"><value>Alle diese Absender entfernen?</value></data>
+  <data name="TrustedRemoveAllHint" xml:space="preserve"><value>Bilder aus dem Internet werden dann bei niemandem mehr von selbst geladen.</value></data>
+  <data name="SettingsTrustedNone" xml:space="preserve"><value>Noch kein Absender. Sie können einen hier hinzufügen oder in einer Nachricht mit Bildern.</value></data>
   <data name="RememberedSenders" xml:space="preserve"><value>Zuletzt verwendete Adressen</value></data>
   <data name="RememberedSendersLede" xml:space="preserve"><value>Adressen, die Sie in das Von-Feld eingegeben und zum Senden verwendet haben.</value></data>
   <data name="KeepSender" xml:space="preserve"><value>Als Absender behalten</value></data>

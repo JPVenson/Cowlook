@@ -26,4 +26,6 @@ internal sealed class TrustedSenderService(ITrustedSenderRepository senders, IUn
 
     public Task RemoveAsync(PrincipalScope scope, string address, CancellationToken cancellationToken) =>
         senders.DeleteAsync(scope, address.Trim().ToLowerInvariant(), cancellationToken);
+
+    public Task RemoveAllAsync(PrincipalScope scope, CancellationToken cancellationToken) => senders.DeleteAllAsync(scope, cancellationToken);
 }

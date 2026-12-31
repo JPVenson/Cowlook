@@ -23,7 +23,7 @@ target.
 | `GET messages/{messageId}/invitation`; `POST .../invitation/actions/respond`, `apply`; `POST messages/{messageId}/actions/unsubscribe`, `answer-receipt` | 5.5 |
 | `GET`, `PUT categories` | 5.5 |
 | `GET messages/{messageId}/parts/{partId}`, `.../parts/{partId}/text`, `.../raw`, `.../attachments/archive`; `GET images/parts/{messageId}/{partId}`, `images/drafts/{draftId}/{attachmentId}`, `images/signatures/{pictureId}`, `images/remote/{token}` | 5.7 |
-| `GET`, `POST trusted-senders`; `DELETE trusted-senders/{address}` | 5.5; the address is the key |
+| `GET`, `POST`, `DELETE trusted-senders`; `DELETE trusted-senders/{address}` | 5.5; the address is the key |
 | `GET`, `POST drafts`; `GET`, `PUT`, `DELETE drafts/{draftId}`; `POST .../attachments`, `.../actions/send`, `.../actions/store-copy`; `DELETE .../attachments/{attachmentId}` | 5.8, 5.9 |
 | `POST texts/actions/clean`, `show-pictures` | 5.8; for somebody who writes HTML: what of it can be sent, with the names of what is left out, and where its pictures from the Internet can be seen. Nothing is stored |
 | `GET outbox`; `POST outbox/{operationId}/actions/cancel`, `reschedule`, `resolve`, `store-sent-copy`; `GET outbox/{operationId}/message` | 5.9 |

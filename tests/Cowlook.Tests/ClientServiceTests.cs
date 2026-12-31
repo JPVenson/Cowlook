@@ -505,6 +505,8 @@ public sealed class ClientServiceTests : IDisposable
         public Task<IReadOnlyList<string>> ListTrustedSendersAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task DistrustSenderAsync(string address, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task DistrustAllAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<ThreadResponse> GetThreadAsync(Guid id, CancellationToken cancellationToken) => LateThread ?? Task.FromResult(Thread!(id));
 
         private static MessageSummary Message(string subject) => new(Guid.CreateVersion7(), Guid.Empty, Guid.Empty, Guid.Empty, "mail", subject, null, [], 0,

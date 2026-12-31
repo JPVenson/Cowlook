@@ -13,4 +13,6 @@ public interface ITrustedSenderRepository
     Task PutAsync(PrincipalScope scope, string address, DateTimeOffset now, CancellationToken cancellationToken);
 
     Task DeleteAsync(PrincipalScope scope, string address, CancellationToken cancellationToken);
+
+    Task DeleteAllAsync(PrincipalScope scope, CancellationToken cancellationToken);
 }

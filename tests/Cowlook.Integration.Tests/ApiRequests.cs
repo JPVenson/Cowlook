@@ -134,6 +134,7 @@ internal static partial class ApiRequests
         ["deleteKey"] = new("DELETE keys/{keyId}", Ok, IgnoresUnknown: true),
         ["getTrustedSenders"] = new("GET trusted-senders"),
         ["postTrustedSenders"] = new("""POST trusted-senders {"address":"ben@example.org"}""", Ok),
+        ["deleteTrustedSenders"] = new("DELETE trusted-senders", HttpStatusCode.NoContent),
         ["deleteTrustedSender"] = new("DELETE trusted-senders/ben@example.org", Ok),
         ["getRules"] = new("GET accounts/{accountId}/rules"),
         ["putRules"] = new("""

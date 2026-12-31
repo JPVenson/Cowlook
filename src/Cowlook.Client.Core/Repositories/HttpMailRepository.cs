@@ -67,6 +67,8 @@ public sealed class HttpMailRepository(ApiClient api) : IMailRepository
     public Task DistrustSenderAsync(string address, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Delete, $"{Routes.TrustedSenders}/{Uri.EscapeDataString(address)}", cancellationToken);
 
+    public Task DistrustAllAsync(CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Delete, Routes.TrustedSenders, cancellationToken);
+
     public Task TrustSenderAsync(string address, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Post, Routes.TrustedSenders,
         new(address), CowlookJsonContext.Default.TrustedSenderRequest, CowlookJsonContext.Default.TrustedSenderList, cancellationToken);
 

@@ -10,4 +10,6 @@ public interface ITrustedSenderService
     Task AddAsync(PrincipalScope scope, string address, CancellationToken cancellationToken);
 
     Task RemoveAsync(PrincipalScope scope, string address, CancellationToken cancellationToken);
+
+    Task RemoveAllAsync(PrincipalScope scope, CancellationToken cancellationToken);
 }

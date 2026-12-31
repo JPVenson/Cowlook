@@ -154,6 +154,7 @@ public sealed partial class IsolationTests(CowlookServer server)
         },
         ["ITrustedSenderRepository.DeleteAsync(PrincipalScope)"] = (services, scope, _) =>
             RunAsync(services.GetRequiredService<ITrustedSenderRepository>().DeleteAsync(scope, "friend@example.org", _token)),
+        ["ITrustedSenderRepository.DeleteAllAsync(PrincipalScope)"] = (services, scope, _) => RunAsync(services.GetRequiredService<ITrustedSenderRepository>().DeleteAllAsync(scope, _token)),
         ["IRuleVersionRepository.FindAsync(AccountScope)"] = async (services, scope, victim) =>
         {
             Assert.Null(await services.GetRequiredService<IRuleVersionRepository>().FindAsync(new(scope.PrincipalId, victim.Account), _token));

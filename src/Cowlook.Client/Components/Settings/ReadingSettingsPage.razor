@@ -53,4 +53,18 @@
     {
         <p class="cl-settings-note">@Text["SettingsTrustedNone"]</p>
     }
+    <form class="cl-clean-up-form" @onsubmit="TrustAsync">
+        <label class="cl-field"><span>@Text["TrustedAddress"]</span><input type="email" maxlength="320" autocomplete="off" autocapitalize="none" spellcheck="false" data-cl-field="trusted" @bind="address" @bind:event="oninput" /></label>
+        <p>
+            <button type="submit" class="cl-primary" data-cl-command="settings.trusted.add" disabled="@(!RecipientParser.IsAddress(address.Trim()))">@Text["Add"]</button>
+            @if (trusted.Count > 1)
+            {
+                <button type="button" data-cl-command="settings.trusted.removeAll" @onclick="DistrustAllAsync">@Text["TrustedRemoveAll"]</button>
+            }
+        </p>
+    </form>
+    @if (hasFailed)
+    {
+        <p role="alert">@Text["UpdateError"]</p>
+    }
 </section>

@@ -198,7 +198,11 @@
   <data name="RemovalList" xml:space="preserve"><value>Return to the list</value></data>
   <data name="SettingsTrusted" xml:space="preserve"><value>Pictures from the Internet</value></data>
   <data name="SettingsTrustedLede" xml:space="preserve"><value>Pictures in messages from these senders are always shown.</value></data>
-  <data name="SettingsTrustedNone" xml:space="preserve"><value>No sender yet. You can add one in a message that contains pictures.</value></data>
+  <data name="TrustedAddress" xml:space="preserve"><value>Address of a sender</value></data>
+  <data name="TrustedRemoveAll" xml:space="preserve"><value>Remove all</value></data>
+  <data name="TrustedRemoveAllQuestion" xml:space="preserve"><value>Remove all these senders?</value></data>
+  <data name="TrustedRemoveAllHint" xml:space="preserve"><value>Pictures from the Internet are no longer loaded by themselves for anybody.</value></data>
+  <data name="SettingsTrustedNone" xml:space="preserve"><value>No sender yet. You can add one here, or in a message that contains pictures.</value></data>
   <data name="RememberedSenders" xml:space="preserve"><value>Recently used addresses</value></data>
   <data name="RememberedSendersLede" xml:space="preserve"><value>Addresses you have typed into the From field and sent from.</value></data>
   <data name="KeepSender" xml:space="preserve"><value>Keep as sender</value></data>
