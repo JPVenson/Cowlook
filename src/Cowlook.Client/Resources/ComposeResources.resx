@@ -34,6 +34,10 @@
   <data name="PictureText" xml:space="preserve"><value>Describe the picture</value></data>
   <data name="PictureTextHint" xml:space="preserve"><value>For people who do not see it, and for programs that do not show it.</value></data>
   <data name="PictureRemove" xml:space="preserve"><value>Remove the picture</value></data>
+  <data name="SignatureKept" xml:space="preserve"><value>You have changed the signature, so it stays although the sender is another one.</value></data>
+  <data name="SignatureOf" xml:space="preserve"><value>Use the signature of {0}</value></data>
+  <data name="SignatureLeaveOut" xml:space="preserve"><value>Remove the signature</value></data>
+  <data name="SignatureKeep" xml:space="preserve"><value>Keep it</value></data>
   <data name="InsertPicture" xml:space="preserve"><value>Picture in the text</value></data>
   <data name="Signature" xml:space="preserve"><value>Signature</value></data>
   <data name="NoSignature" xml:space="preserve"><value>No signature</value></data>
@@ -277,7 +281,9 @@
   <data name="Templates.lede" xml:space="preserve"><value>Texts you write again and again. While you write a message, the button "Templates" in its toolbar puts one of them at the cursor.</value></data>
   <data name="Library.deleteQuestion" xml:space="preserve"><value>Delete "{0}"?</value></data>
   <data name="Library.deleteTemplate" xml:space="preserve"><value>Messages you have written with it stay as they are.</value></data>
-  <data name="Library.deleteSignature" xml:space="preserve"><value>Senders who use it have no signature then. Messages you have sent stay as they are.</value></data>
+  <data name="Library.deleteUnused" xml:space="preserve"><value>No sender uses it. Messages you have sent stay as they are.</value></data>
+  <data name="SenderDeleteHint" xml:space="preserve"><value>Its name, signatures and other settings are lost. Messages you have sent stay as they are.</value></data>
+  <data name="Library.deleteSignature" xml:space="preserve"><value>These senders have no signature then: {0}. Messages you have sent stay as they are.</value></data>
   <data name="ManageTemplates" xml:space="preserve"><value>Manage templates…</value></data>
   <data name="PeopleDialog.title" xml:space="preserve"><value>Choose people</value></data>
   <data name="PeopleDialog.open" xml:space="preserve"><value>Choose from the address books</value></data>

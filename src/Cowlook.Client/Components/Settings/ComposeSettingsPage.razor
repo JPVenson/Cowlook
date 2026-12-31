@@ -74,7 +74,7 @@
                     }
                     @if (identity is { Origin: "user", Id: { } id })
                     {
-                        <button type="button" data-cl-command="settings.sender.delete" @onclick="() => Senders.DeleteIdentityAsync(id)">@Text["Delete"]</button>
+                        <button type="button" data-cl-command="settings.sender.delete" @onclick="() => DeleteSenderAsync(id, identity.Address)">@Text["Delete"]</button>
                     }
                 </p>
             </details>

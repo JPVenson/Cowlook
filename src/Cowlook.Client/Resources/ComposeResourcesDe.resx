@@ -34,6 +34,10 @@
   <data name="PictureText" xml:space="preserve"><value>Bild beschreiben</value></data>
   <data name="PictureTextHint" xml:space="preserve"><value>Für Menschen, die es nicht sehen, und für Programme, die es nicht zeigen.</value></data>
   <data name="PictureRemove" xml:space="preserve"><value>Bild entfernen</value></data>
+  <data name="SignatureKept" xml:space="preserve"><value>Sie haben die Signatur geändert. Deshalb bleibt sie, obwohl der Absender ein anderer ist.</value></data>
+  <data name="SignatureOf" xml:space="preserve"><value>Signatur von {0} verwenden</value></data>
+  <data name="SignatureLeaveOut" xml:space="preserve"><value>Signatur entfernen</value></data>
+  <data name="SignatureKeep" xml:space="preserve"><value>Behalten</value></data>
   <data name="InsertPicture" xml:space="preserve"><value>Bild im Text</value></data>
   <data name="Signature" xml:space="preserve"><value>Signatur</value></data>
   <data name="NoSignature" xml:space="preserve"><value>Keine Signatur</value></data>
@@ -277,7 +281,9 @@
   <data name="Templates.lede" xml:space="preserve"><value>Texte, die Sie immer wieder schreiben. Während Sie eine Nachricht schreiben, setzt die Schaltfläche „Vorlagen“ in der Symbolleiste einen davon an die Schreibmarke.</value></data>
   <data name="Library.deleteQuestion" xml:space="preserve"><value>„{0}“ löschen?</value></data>
   <data name="Library.deleteTemplate" xml:space="preserve"><value>Nachrichten, die Sie damit geschrieben haben, bleiben, wie sie sind.</value></data>
-  <data name="Library.deleteSignature" xml:space="preserve"><value>Absender, die sie verwenden, haben dann keine Signatur. Gesendete Nachrichten bleiben, wie sie sind.</value></data>
+  <data name="Library.deleteUnused" xml:space="preserve"><value>Kein Absender verwendet sie. Gesendete Nachrichten bleiben, wie sie sind.</value></data>
+  <data name="SenderDeleteHint" xml:space="preserve"><value>Name, Signaturen und die übrigen Einstellungen dieses Absenders gehen verloren. Gesendete Nachrichten bleiben, wie sie sind.</value></data>
+  <data name="Library.deleteSignature" xml:space="preserve"><value>Diese Absender haben dann keine Signatur: {0}. Gesendete Nachrichten bleiben, wie sie sind.</value></data>
   <data name="ManageTemplates" xml:space="preserve"><value>Vorlagen verwalten…</value></data>
   <data name="PeopleDialog.title" xml:space="preserve"><value>Personen auswählen</value></data>
   <data name="PeopleDialog.open" xml:space="preserve"><value>Aus den Adressbüchern auswählen</value></data>

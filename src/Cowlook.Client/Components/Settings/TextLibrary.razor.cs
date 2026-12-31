@@ -124,7 +124,9 @@ public sealed partial class TextLibrary : IDisposable
 
     private async Task DeleteAsync(Signature text)
     {
-        if (await Shell.ConfirmAsync(Text.Format("Library.deleteQuestion", text.Name), Text[IsTemplate ? "Library.deleteTemplate" : "Library.deleteSignature"], Text["Delete"]))
+        string[] users = [.. Senders.Options.Identities.Where(sender => sender.SignatureForNew == text.Id || sender.SignatureForReply == text.Id).Select(sender => sender.Address).Distinct()];
+        if (await Shell.ConfirmAsync(Text.Format("Library.deleteQuestion", text.Name),
+            IsTemplate ? Text["Library.deleteTemplate"] : users is [] ? Text["Library.deleteUnused"] : Text.Format("Library.deleteSignature", string.Join(", ", users)), Text["Delete"]))
         {
             hasTried = true;
             await Senders.DeleteSignatureAsync(text.Id);

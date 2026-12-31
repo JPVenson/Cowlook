@@ -189,7 +189,8 @@ public sealed partial class Editor : IAsyncDisposable
 
     /// <summary>Puts another signature in the place of the old one, unless somebody has changed that.</summary>
     /// <param name="isForced">The person has chosen it, so it replaces whatever is there.</param>
-    public Task SetSignatureAsync(string? html, bool isForced) => RunAsync("setSignature", frame, html ?? "", isForced);
+    /// <returns>Whether it did not come although it is another one, because somebody has changed the old one.</returns>
+    public async Task<bool> SetSignatureAsync(string? html, bool isForced) => await opened.Task is { } ready && await ready.GetAsync("setSignature", false, frame, html ?? "", isForced);
 
     /// <summary>Asks before the page is left while something is not stored.</summary>
     public Task GuardAsync(bool isNeeded) => RunAsync("guard", isNeeded);

@@ -369,6 +369,18 @@ async function checkReading(page, screenshot) {
     await screenshot("details");
     await page.keyboard.press("Escape");
     await page.locator(".cl-message-details").waitFor({state: "detached"});
+
+    // Whose pictures are shown without a question can be typed in, and taken back at once.
+    await openSettings(page, "mail", "reading");
+    for (const sender of ["harbour@example.org", "news@example.org"]) {
+        await page.locator('[data-cl-field="trusted"]').fill(sender);
+        await command(page, "settings.trusted.add").click();
+        await page.locator(".cl-settings-entry", {hasText: sender}).waitFor();
+    }
+    await command(page, "settings.trusted.removeAll").click();
+    await command(page, "dialog.confirm").click();
+    await eventually(async () => assert.equal(await command(page, "settings.trusted.remove").count(), 0));
+    await command(page, "settings.close").click();
 }
 
 // A rule is made and then run on the mail that is already there. It is deleted again, and so are its flags. An empty filter stays.
@@ -2600,7 +2612,15 @@ async function checkOtherMailbox(page, screenshot) {
     await screenshot("other-mailbox");
 
     // A new message begins in the mailbox on the screen, and another sender takes it to the other one.
-    const account = (await call(page, "GET", "accounts")).items.find(account => account.address === other).id;
+    const accounts = (await call(page, "GET", "accounts")).items, account = accounts.find(account => account.address === other).id;
+
+    // Each of them has a signature of its own.
+    const signatures = [];
+    for (const {id: accountId, address} of accounts) {
+        const name = `From ${address}`, {signatures: all} = await call(page, "PUT", "signatures", {accountId, name, html: `<p>Regards from ${address}</p>`});
+        signatures.push(all.find(signature => signature.name === name).id);
+        await call(page, "PUT", "identities", {accountId, address, isDefault: true, signatureForNew: signatures.at(-1)});
+    }
     const accountOfDraft = async () => (await call(page, "GET", "drafts")).items.find(draft => draft.subject === subject)?.accountId;
     const settles = async isThere => {
         for (let attempt = 0; attempt < 60 && (await accountOfDraft() === account) !== isThere; attempt++) await page.waitForTimeout(250);
@@ -2610,10 +2630,22 @@ async function checkOtherMailbox(page, screenshot) {
     await page.locator("#cl-from").waitFor();
     await eventually(async () => assert.equal(await page.inputValue("#cl-from"), other));
     await page.fill("#cl-subject", subject);
+    const signature = page.frameLocator(".cl-editor-frame").locator(".cowlook-signature");
+    await signature.getByText(`Regards from ${other}`).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(", as ever");
     await settles(true);
     await page.locator("#cl-from").click();
     await page.locator('[data-cl-command="compose.takeSender"]', {hasText: address}).click();
     await settles(false);
+
+    // Somebody has changed the signature, so it stays, and says so.
+    await command(page, "compose.signature.follow").waitFor();
+    assert.equal((await signature.innerText()).trim(), `Regards from ${other}, as ever`);
+    await command(page, "compose.signature.follow").click();
+    await signature.getByText(`Regards from ${address}`).waitFor();
+    await command(page, "compose.signature.follow").waitFor({state: "detached"});
+    for (const id of signatures) await call(page, "DELETE", `signatures/${id}`);
     await eventually(async () => assert.equal(await accountOfDraft() !== undefined, true));
     await command(page, "compose.discard").click();
     if (await command(page, "dialog.confirm").isVisible()) await command(page, "dialog.confirm").click();

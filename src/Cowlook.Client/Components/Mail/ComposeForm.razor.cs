@@ -21,6 +21,9 @@ public sealed partial class ComposeForm : IAsyncDisposable
     private bool showsReplyTo, showsCc, showsBcc, hasInvalid, picksTime, namesTemplate, isBlocked;
     private ScriptModule? module;
     private IReadOnlyList<string> refusals = [];
+
+    /// <summary>The sender is another one, and the signature of the old one stays because somebody has changed it.</summary>
+    private bool keepsSignature;
     private Question? question;
     private ProtectionState protection = new();
     private string? passphraseError;
@@ -100,8 +103,8 @@ public sealed partial class ComposeForm : IAsyncDisposable
 
     private IReadOnlyList<MenuItem> SignatureItems =>
     [
-        .. Signatures.Select(signature => new MenuItem("compose.signature.use", signature.Name, () => editor!.SetSignatureAsync(signature.Html, isForced: true), "signature")),
-        new("compose.signature.none", Text["NoSignature"], () => editor!.SetSignatureAsync(null, isForced: true), StartsGroup: Signatures.Count > 0)
+        .. Signatures.Select(signature => new MenuItem("compose.signature.use", signature.Name, () => UseSignatureAsync(signature.Html), "signature")),
+        new("compose.signature.none", Text["NoSignature"], () => UseSignatureAsync(null), StartsGroup: Signatures.Count > 0)
     ];
 
     private IReadOnlyList<Signature> Signatures => [.. Senders.Options.Signatures.Where(signature => !signature.IsTemplate)];
@@ -426,7 +429,15 @@ public sealed partial class ComposeForm : IAsyncDisposable
     }
 
     /// <summary>In a text nobody can tell the signature from what the person has written, so it stays.</summary>
-    private Task FollowSenderAsync() => Session.IsPlainText ? Task.CompletedTask : editor!.SetSignatureAsync(Senders.FindSignature(Session.From.Address, Session.AccountId, Session.Mode is not ("new" or "edit")), isForced: false);
+    private async Task FollowSenderAsync() => keepsSignature = !Session.IsPlainText && await editor!.SetSignatureAsync(FindSenderSignature(), isForced: false);
+
+    private string? FindSenderSignature() => Senders.FindSignature(Session.From.Address, Session.AccountId, Session.Mode is not ("new" or "edit"));
+
+    private async Task UseSignatureAsync(string? html)
+    {
+        keepsSignature = false;
+        await editor!.SetSignatureAsync(html, isForced: true);
+    }
 
     private Task PickAsync(bool isInline) => editor!.PickFilesAsync(isInline);
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Cowlook.Client.Components.Shell;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Pages;
 using Cowlook.Client.Services;
@@ -27,6 +28,7 @@ public sealed partial class ComposeSettingsPage : IAsyncDisposable
     [Inject] private IJSRuntime Script { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
+    [CascadingParameter] private ShellContext Shell { get; set; } = default!;
 
     public ValueTask DisposeAsync()
     {
@@ -39,6 +41,14 @@ public sealed partial class ComposeSettingsPage : IAsyncDisposable
         Senders.Changed += Refresh;
         account = Mail.Folder?.AccountId ?? Accounts.Own?.Id ?? Guid.Empty;
         return Senders.LoadAsync();
+    }
+
+    private async Task DeleteSenderAsync(Guid id, string address)
+    {
+        if (await Shell.ConfirmAsync(Text.Format("Library.deleteQuestion", address), Text["SenderDeleteHint"], Text["Delete"]))
+        {
+            await Senders.DeleteIdentityAsync(id);
+        }
     }
 
     private IReadOnlyList<Identity> Identities => [.. Senders.Options.Identities.Where(identity => identity.AccountId == account)];

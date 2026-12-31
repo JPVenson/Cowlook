@@ -45,6 +45,13 @@
     {
         <p class="cl-notice"><Icon Name="calendar" /><span>@Text["ProposalHint"]</span></p>
     }
+    @if (keepsSignature)
+    {
+        <p class="cl-notice" role="status" data-cl-notice="signature"><Icon Name="signature" /><span>@Text["SignatureKept"]</span>
+            <button type="button" data-cl-command="compose.signature.follow" @onclick="() => UseSignatureAsync(FindSenderSignature())">@(FindSenderSignature() is null ? Text["SignatureLeaveOut"] : Text.Format("SignatureOf", Session.From.Address))</button>
+            <button type="button" data-cl-command="compose.signature.keep" @onclick="() => keepsSignature = false">@Text["SignatureKeep"]</button>
+        </p>
+    }
     @foreach (var refusal in refusals)
     {
         <p class="cl-notice cl-warning" role="alert"><span>@refusal</span></p>

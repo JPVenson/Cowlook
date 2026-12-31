@@ -383,26 +383,32 @@ export async function insertPicture(frame, address, name) {
     noteChange(editors.get(frame));
 }
 
+/** @returns Whether another one would come now, but somebody has changed the one that is there. */
 export function setSignature(frame, html, isForced) {
     const editor = editors.get(frame);
     if (editor.isPlain) {
         html && insert(frame, html);
-        return;
+        return false;
     }
 
     if (editor.source && isRewritten(editor)) {
         const page = parse(editor.source.area.value);
-        if (replaceSignature(page, editor.source, html, isForced)) {
-            editor.source.area.value = page.innerHTML;
-            noteChange(editor);
+        if (!replaceSignature(page, editor.source, html, isForced)) {
+            return isAnother(page, editor.source, html);
         }
 
-        return;
+        editor.source.area.value = page.innerHTML;
+        noteChange(editor);
+        return false;
     }
 
     const body = frame.contentDocument?.body;
-    if (!body || !replaceSignature(body, editor, html, isForced)) {
-        return;
+    if (!body) {
+        return false;
+    }
+
+    if (!replaceSignature(body, editor, html, isForced)) {
+        return isAnother(body, editor, html);
     }
 
     showPictures(editor);
@@ -415,6 +421,13 @@ export function setSignature(frame, html, isForced) {
     }
 
     noteChange(editor);
+    return false;
+}
+
+/** The white space between blocks is another one in the HTML. */
+function isAnother(body, known, html) {
+    const bare = text => (text ?? "").replace(/\s+/g, "");
+    return findSignature(body) !== null && bare(parse(html).innerHTML) !== bare(known.signature);
 }
 
 /**

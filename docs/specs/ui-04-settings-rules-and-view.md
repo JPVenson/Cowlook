@@ -663,7 +663,7 @@ Text that comes from a server is never interpreted as markup (D-45).
 
 **Today** senders and signatures are parts of the page for compose. It lists the mailbox and the addresses the person added, each with name, one reply address, the two signatures and "Use as default". A new address is checked by the mail server
 before it is stored; without an answer it is stored. The list "Addresses the mail server lists for you" holds the grants of 9.1; an entry, also a pattern such as `*@example.org`, gets a name, a reply address,
-signatures and a Sent folder of its own there, and can be hidden from the From field. Not there: verification states and a question before deleting. Addresses that were typed and used stand in a list of their own, where each can be kept as a sender or removed.
+signatures and a Sent folder of its own there, and can be hidden from the From field. A question comes before one is deleted. Not there: verification states. Addresses that were typed and used stand in a list of their own, where each can be kept as a sender or removed.
 
 Page `accounts.identities`, class B, per account, R1.0 (REQ-ID-01, REQ-ID-02, D-21). Model and validation: 07. The page customises and reviews; it is not a precondition for sending: identities for the exact addresses the server lists exist without user set-up, and any other address can be typed in the From field of the compose window, where the mail server decides.
 
@@ -747,7 +747,7 @@ A denied identity stays in the list, is not offered in the compose window (ui-03
 
 ## 10. Signatures
 
-**Today** the library, the editor and the choice for each sender exist; there is no default for the account, and no limit of their number. Templates stand in the same library with a mark (`ui-03`, 8.7) and have a page of their own (12.10). Both can have pictures, from a file, pasted or dropped: PNG, JPEG, GIF or WebP with at most 512 KB each, because they leave with every message (08, row 212). They can be written as HTML (`ui-03`, 8.10).
+**Today** the library, the editor and the choice for each sender exist; there is no default for the account, and no limit of their number. The question before a signature is deleted names the senders who lose it. Templates stand in the same library with a mark (`ui-03`, 8.7) and have a page of their own (12.10). Both can have pictures, from a file, pasted or dropped: PNG, JPEG, GIF or WebP with at most 512 KB each, because they leave with every message (08, row 212). They can be written as HTML (`ui-03`, 8.10).
 
 Page `accounts.signatures`, per account (D-66), class B with a staged editor, R1.0 (REQ-IMP-06).
 
@@ -813,7 +813,7 @@ Not in R1 (D-114, Q40). The Junk command of the mail module and a link in "Your 
 
 ### 12.2 Remote images and allowed senders
 
-Page `general.privacy`, class B, per principal, R1.0 (D-46, D-112). **Today** the list is a part of the page for reading: each entry can be removed. Nothing can be typed here, and there is no undo and no "Remove all".
+Page `general.privacy`, class B, per principal, R1.0 (D-46, D-112). **Today** the list is a part of the page for reading. An address can be typed in, each entry can be removed, and from two on all of them after a question. There is no undo.
 
 - A text explains the policy: images and other remote content are blocked until the user allows them for a message or a sender; they are loaded through the server, so that the sender learns neither address nor browser of the reader.
 - The list "Senders whose images are always shown" holds addresses added by the action "Always show images from this address" in the reading pane (ui-02) or typed here. It applies to the exact From address, without a condition on authentication results. Each entry is removed at once, with an undo toast; "Remove all" asks for confirmation. The list is windowed above 100 entries and capped at `limits.maxTrustedSenders` (1,000). If the operator switched remote content off (feature `remoteContent`), the page says so instead.
