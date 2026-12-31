@@ -850,8 +850,7 @@ Tests, all in the integration suite against a real PostgreSQL:
 
 **Migrations**
 
-**Today** the initial migration is regenerated with every change of the model (`../coding/03-development-environment.md`, section 3); points 3 to 6 begin with the
-first release. `btree_gin` is not used.
+These rules count from the first release on, v0.0.2 (`../coding/03-development-environment.md`, section 3). `btree_gin` is not used.
 
 1. They run in the start sequence (`12` 7.2) while a connection of its own holds the single-instance lock `pg_try_advisory_lock`. It keeps the lock for the life of the process. If the database drops the connection, the server takes the lock again within 30 seconds, and stops if another server was faster.
 2. The login role `cowlook` owns the database and is not a superuser. The initialisation script of the database container creates it, with the database, under another administrative role; the Compose project, `scripts/dev-services.sh` and the test containers use the same script. `POSTGRES_USER: cowlook` must not be used, because the image makes that user a superuser (executed). `btree_gin` is a trusted extension, so the owner installs it.
@@ -859,7 +858,7 @@ first release. `btree_gin` is not used.
 4. Durable tables change in compatible steps: add nullable, fill, tighten in a later release.
 5. Tables in `cache` may be dropped and created again. Such a migration raises the generation of every scope, records it in `core.instance`, and empties the dependent tables; the next activation synchronises again. The release notes say so, because it costs time and load on the mail server.
 6. A change of the search folding or of a parser is not a migration. The rows carry the version (`parser_version`, `expanded_with`), or `cache.message_search` is rebuilt from the message rows by a job.
-7. A test applies all migrations to an empty database and to a dump of the last release, and compares the catalogue with the model.
+7. A test applies all migrations to an empty database and compares the catalogue with the model. `scripts/upgrade-test.sh` upgrades an installation of the last release and compares its catalogue with that of a new one.
 
 ## 12. Sizing and performance
 

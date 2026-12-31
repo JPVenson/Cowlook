@@ -34,7 +34,7 @@ newsletter with remote pictures, an invitation, a letter with a forged link, Ger
 `X-Seed-Folder` of a letter names its folder and `X-Seed-Time` its age in days and its time.
 
 To forget everything, stop the server, drop the schemas `core`, `auth`, `cache` and `audit` and the table `__EFMigrationsHistory` in the database `cowlook`,
-and delete `data/cache/messages`, `data/files` and `data/spool` below the root directory. **After every new initial migration this is necessary** (section 3). Mail stays in the
+and delete `data/cache/messages`, `data/files` and `data/spool` below the root directory. **After migrations were put together or removed this is necessary** (section 3). Mail stays in the
 mail server until `scripts/dev-services.sh reset`. Keep the server private to your development machine.
 
 To try calendars from elsewhere (09, 12.1), add the calendars of the other person: address `http://localhost:5232/`, user name `bob@example.test`, the same password. That person has to have signed in once,
@@ -193,19 +193,22 @@ A run that was killed can leave its containers behind. `docker ps --filter name=
 Tests must not depend on the wall clock: on 2026-12-27 the clock of this WSL machine stepped back by two seconds every
 30 seconds. Use `TestClock` where order or duration matters.
 
-To change a table, edit the entity and its configuration class and regenerate the initial migration. That is right as long as nothing is deployed;
-afterwards every change is a migration of its own.
+To change a table, edit the entity and its configuration class and add a migration. **A migration that a release contains is never changed or
+removed**, because installations have run it. `git ls-tree --name-only v0.0.2 src/Cowlook.Persistence/Migrations/` lists those of a tag.
 
 ```bash
 dotnet tool restore
-rm src/Cowlook.Persistence/Migrations/*_InitialStore*.cs src/Cowlook.Persistence/Migrations/CowlookDbContextModelSnapshot.cs
-dotnet ef migrations add InitialStore --project src/Cowlook.Persistence --startup-project src/Cowlook.Persistence
+dotnet ef migrations add <Name> --project src/Cowlook.Persistence --startup-project src/Cowlook.Persistence
 ```
 
-Then add `HandWrittenIndexes.Create(migrationBuilder);` as the last line of `Up` in the new `..._InitialStore.cs`. It creates what EF Core cannot express;
-without it `The_migrations_create_exactly_the_model` fails. Read the result before committing, and empty your development database
-(section 1). A migration of its own (`dotnet ef migrations add <Name>` with the same two options) is right as well and keeps the development databases; `AddCalendarSources` is one. It goes
-into the initial migration when that is made anew the next time. When two branches have changed the model, take either migration, merge the model and regenerate.
+What EF Core cannot express is written into the migration by hand, as `HandWrittenIndexes` is; without it `The_migrations_create_exactly_the_model`
+fails. Read the result before committing. Before a release, migrations that came after the last tag may be put together into one: remove them
+with `dotnet ef migrations remove`, add one, and empty your development database (section 1). When two branches have changed the model, take
+the migrations of the one that was merged first, and make that of the other anew.
+
+`scripts/upgrade-test.sh <image>` installs the last release with its files from GitHub, fills the tables only cowlook has, and upgrades it to
+the image. A new durable table gets a line in `scripts/upgrade-test.sql` as soon as a release has it. The build runs this after the images,
+and `scripts/release.sh` before anything is published.
 
 The following command validates configuration without opening a listener.
 

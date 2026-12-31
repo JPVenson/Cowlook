@@ -40,6 +40,7 @@ tar --create --gzip --file "$output/cowlook-$version.tar.gz" --directory "$outpu
 docker tag "cowlook:$version" "$image:$version"
 docker tag "cowlook:$version" "$image:$followed"
 scripts/install-test.sh "$output/cowlook-$version.tar.gz"
+COWLOOK_VERSION=$version scripts/upgrade-test.sh "$image:$version"
 if [[ -z $push ]]; then
     echo "Nothing is published. The images are here as $image:$version and :$followed, the files in $output."
     exit
