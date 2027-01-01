@@ -2,6 +2,8 @@
 # Installs a release as an operator does, with its files and its image, and rehearses a restore. There is no mailcow behind it, which a
 # start has to survive, but containers with the names and certificates of one, which the set-up has to find in their network.
 # Usage: scripts/install-test.sh <cowlook-version.tar.gz>   It needs Docker and sudo, and leaves nothing behind.
+# Everything runs in the Docker of root, as setup.sh does. A machine of GitHub has two, and that of the user is the other one: they share their
+# images, but no networks and no containers.
 set -Eeuo pipefail
 trap 'echo "${BASH_SOURCE[0]} stopped at line $LINENO: $BASH_COMMAND" >&2' ERR # most checks say nothing themselves
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
@@ -15,8 +17,8 @@ finish() {
     local status=$?
     (( status == 0 )) || compose logs --tail 30 >&2 || true
     compose down --volumes --timeout 5 > /dev/null 2>&1 || true
-    docker ps --all --quiet --filter "network=$mail" | xargs --no-run-if-empty docker rm --force --volumes > /dev/null || true
-    docker network rm "$mail" > /dev/null 2>&1 || true
+    sudo docker ps --all --quiet --filter "network=$mail" | xargs --no-run-if-empty sudo docker rm --force --volumes > /dev/null || true
+    sudo docker network rm "$mail" > /dev/null 2>&1 || true
     sudo rm -rf "$root"
     exit "$status"
 }
@@ -72,11 +74,11 @@ diff <(owners "$PWD") <(owners "$other")
 # ---- a network with containers that have the names, the ports and the certificate of mailcow
 
 unset MAILCOW_NETWORK                             # Compose prefers it to what is in .env
-docker network create --internal "$mail" > /dev/null   # as the operator's guide says
+sudo docker network create --internal "$mail" > /dev/null   # as the operator's guide says
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=mail.cowlook.invalid -addext subjectAltName=DNS:mail.cowlook.invalid -keyout "$root/mail.key" -out "$root/mail.pem" 2> /dev/null
 chmod 644 "$root/mail.key" "$root/mail.pem"
 stand_in() { # <service> <port>
-    docker run --detach --network "$mail" --network-alias "$1" --name "$mail-$1-1" --label "com.docker.compose.service=$1" --env MAILCOW_HOSTNAME=mail.cowlook.invalid --volume "$root/mail.key:/mail.key:ro" \
+    sudo docker run --detach --network "$mail" --network-alias "$1" --name "$mail-$1-1" --label "com.docker.compose.service=$1" --env MAILCOW_HOSTNAME=mail.cowlook.invalid --volume "$root/mail.key:/mail.key:ro" \
         --volume "$root/mail.pem:/mail.pem:ro" --entrypoint openssl postgres:18 s_server -quiet -accept "$2" -key /mail.key -cert /mail.pem > /dev/null
 }
 stand_in nginx-mailcow 8443
@@ -85,8 +87,7 @@ stand_in postfix-mailcow 465
 
 # Nobody offers filters there, so mailcow's own address is asked for as well.
 # With the socket of Docker it finds network and names, and without it if it is started in the network. Both ways lead to the same files.
-# A host can have two Dockers, as the machines of GitHub do, and the other one knows nothing of this network.
-socket=$(docker context inspect --format '{{.Endpoints.docker.Host}}')
+socket=$(sudo docker context inspect --format '{{.Endpoints.docker.Host}}')
 for way in "--volume ${socket#unix://}:/var/run/docker.sock" "--network $mail"; do
     found=$root/by-network-$(( ${#way} ))
     mkdir "$found"
@@ -101,7 +102,7 @@ for way in "--volume ${socket#unix://}:/var/run/docker.sock" "--network $mail"; 
     sudo grep -qF '"Smtp": { "Host": "postfix-mailcow", "Port": 465 }' "$found/config/cowlook.json"
     grep -qx "MAILCOW_NETWORK=$mail" "$found/.env"
     grep -qF 'proxy_pass http://cowlook:8080;' "$found/proxy/cowlook.conf"
-    [[ $(docker compose --project-directory "$found" config --format json | jq --compact-output '[.networks.mailcow.name, .networks.mailcow.external, (.services["cowlook-broker"].networks | has("mailcow")), (.services["cowlook-db"].networks | has("mailcow"))]') == "[\"$mail\",true,true,false]" ]] \
+    [[ $(sudo docker compose --project-directory "$found" config --format json | jq --compact-output '[.networks.mailcow.name, .networks.mailcow.external, (.services["cowlook-broker"].networks | has("mailcow")), (.services["cowlook-db"].networks | has("mailcow"))]') == "[\"$mail\",true,true,false]" ]] \
         || { echo 'Compose does not join the network.' >&2; exit 1; }
     [[ -z ${first:-} ]] || sudo diff "$first/config/cowlook.json" "$found/config/cowlook.json"
     first=$found

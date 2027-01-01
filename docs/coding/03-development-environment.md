@@ -246,8 +246,9 @@ Real Safari still needs testing under [G12](../plan/03-spikes.md). On a busy mac
 
 **Every build makes a release on trial:** `scripts/release.sh 9999.0.0-trial ghcr.io/owner/cowlook` without `--push`. It builds and starts both images, installs
 the result as an operator does (`scripts/install-test.sh`), and upgrades the last release to it. So what would stop a release is known before there
-is a tag. The machines of GitHub have two Dockers, the one that is there already and the one the workflow starts. Whoever needs Docker's socket
-asks `docker context inspect` for it, because `/var/run/docker.sock` belongs to the other one.
+is a tag. The machines of GitHub have two Dockers: root uses the one of the system, and the
+user the one the workflow starts. They share their images, because both use the containerd of the system, but not their networks and containers. So a script
+that needs root does everything with `sudo docker`.
 
 After locked restore, `scripts/ci-image.sh` uses the .NET SDK to publish both Linux architectures
 into the local Docker image store, check the 4.5 MiB static startup budget and start each image against a
