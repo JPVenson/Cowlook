@@ -141,6 +141,12 @@
             }
         }
     </div>
+    <div class="cl-swipe-signs" hidden>
+        @foreach (var command in SwipeCommands)
+        {
+            <span @key="command.Name" class="cl-swipe-sign" data-cl-swipe="@command.Name" aria-hidden="true"><Icon Name="@command.Icon" /><span class="cl-truncate">@Text[command.Label]</span></span>
+        }
+    </div>
     @if (menu is { } open)
     {
         <ContextMenu Label="@Text["MoreActions"]" Items="open.Items" Left="open.Left" Top="open.Top" Closed="() => menu = null" @key="open" />

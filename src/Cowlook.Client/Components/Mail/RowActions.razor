@@ -7,9 +7,12 @@
             {
                 continue;
             }
-            var (label, icon, action) = Describe(name);
-            <button class="cl-icon-button" data-cl-command="@($"mail.{Kind}.{name}")" title="@Text[label]" aria-label="@Text[label]"
-                    @onclick="() => action is null ? MoveWanted.InvokeAsync() : Act.InvokeAsync(action)"><Icon Name="@icon" /></button>
+            if (RowCommand.For(name, IsUnread, IsFlagged, IsPinned) is not { } command)
+            {
+                continue;
+            }
+            <button class="cl-icon-button" data-cl-command="@($"mail.{Kind}.{name}")" title="@Text[command.Label]" aria-label="@Text[command.Label]"
+                    @onclick="() => command.Action is null ? MoveWanted.InvokeAsync() : Act.InvokeAsync(command.Action)"><Icon Name="@command.Icon" /></button>
         }
     </span>
 }

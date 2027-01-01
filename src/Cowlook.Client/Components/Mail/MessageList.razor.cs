@@ -111,6 +111,9 @@ public sealed partial class MessageList : IAsyncDisposable
         ("compact", _) => 33, ("roomy", > 0) => 98, ("roomy", _) => 78, (_, > 0) => 86, _ => 66
     };
 
+    /// <summary>What the signs beside a row that is pushed can say.</summary>
+    private IEnumerable<RowCommand> SwipeCommands => RowCommand.AllOf(Settings.Actions.SwipeLeft).Concat(RowCommand.AllOf(Settings.Actions.SwipeRight)).DistinctBy(command => command.Name);
+
     private IReadOnlyList<MenuItem> FilterItems =>
         [.. Filters.Select(entry => new MenuItem($"mail.filter.{entry.Filter}", Text[entry.Key], () => FilterAsync(entry.Filter), IsChecked: Mail.View.Filter == entry.Filter)),
         .. Categories.Items.Select((category, index) => new MenuItem("mail.filter.category", Text.CategoryName(category), () => Mail.ShowAsync(Mail.View with { Category = Mail.View.Category == category.Keyword ? null : category.Keyword }),
@@ -154,6 +157,13 @@ public sealed partial class MessageList : IAsyncDisposable
         StateHasChanged();
     }
 
+    /// <summary>A finger has pushed a row far enough. It does what the button on that row does.</summary>
+    /// <param name="name">What the sign beside the row has said, even if the row has changed since.</param>
+    [JSInvokable]
+    public Task SwipeAsync(Guid rowId, string name) =>
+        Mail.FindRow(rowId) is not { } row || RowCommand.Of(name) is not { } command ? Task.CompletedTask
+        : command.Action is { } action ? ActOn.InvokeAsync((rowId, action)) : MoveAsync(row);
+
     /// <summary>The row, or the title if it is not there any more.</summary>
     public async ValueTask FocusRowAsync(Guid rowId)
     {
@@ -192,6 +202,7 @@ public sealed partial class MessageList : IAsyncDisposable
             reference = DotNetObjectReference.Create(this);
             module ??= new(Script, "./Components/Mail/MessageList.razor.js");
             await module.RunAsync("watchKeys", host, reference);
+            await module.RunAsync("watchSwipes", host, reference);
         }
 
         if (shownRow != Reading.RowId)

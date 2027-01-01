@@ -716,7 +716,15 @@ A command on an `AllInQuery` selection is executed by the server on the query wi
 
 ### 8.9 Hover actions
 
-On hover and while a row has keyboard focus, four icon buttons replace the state icons: Mark as read or unread, Flag, Pin, Delete (**today** Archive in place of Pin, and the person can choose others: `ui-04`, 12.9). Set flag and pin show in their filled form. The buttons are rendered from the command registry and act on the row, not on the selection. They are not tab stops; keyboard users reach the same commands by shortcut, context menu or command bar. Letting the user choose the four actions is later. Swipe actions are later.
+On hover and while a row has keyboard focus, four icon buttons replace the state icons: Mark as read or unread, Flag, Pin, Delete (**today** Archive in place of Pin, and the person can choose others: `ui-04`, 12.9). Set flag and pin show in their filled form. The buttons are rendered from the command registry and act on the row, not on the selection. They are not tab stops; keyboard users reach the same commands by shortcut, context menu or command bar. 
+
+**Today** a finger or a pen can also push a row to the side: to the left it is deleted, to the right archived, and both sides can have another command or none (`ui-04`, 12.9). The row follows the finger, and beside it stand the colour, the icon and the name of what will happen; they become strong once the row has gone far enough (35 % of its width, at most 140 px), and then it happens on letting go. Before that the row goes back. It is the same command as the button on the row, so it concerns this row alone, **Undo** takes it back, and what would be gone for good is asked first; whoever says no gets the row back.
+
+- The direction is decided after 10 px. If it is more up or down than to the side, the browser scrolls (`touch-action: pan-y pinch-zoom`) and the row stays. A second finger ends it.
+- The first 24 px at both sides of the screen belong to the browser, which goes back a page there. A tap opens, a long press opens the menu, and the mouse drags a row to a folder as before. A pen that holds still first drags too.
+- The script works alone while the finger moves. .NET hears only of the end.
+- With less movement wanted the row still follows the finger, but it jumps to its place instead of gliding.
+- The messages of an open conversation cannot be pushed. Every command is also in the menus, so nobody needs the gesture.
 
 ### 8.10 Bulk-selection pane
 
@@ -1184,7 +1192,8 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Undo toast for delete, move, archive, junk | must | R1.0 | must | 10.3 |
 | Bulk operation progress | new | R1.0 | must | 10.3 |
 | Windowed list, skeleton, empty state, coverage notice | must | R1.0 | must | 8.12, 8.14 |
-| Swipe gestures, Jump to | later | after R1 | later | |
+| Swipe gestures | **today** on the rows of the list, 8.9 | | | |
+| Jump to | later | after R1 | later | |
 | Conditional formatting | later | **today** | later | `ui-04`, 12.8 |
 | Quick steps | later | **today** | later | 8.15 |
 | Reading pane right, bottom, off with full view | must | R1.0 | must | 3.2, 9.1 |

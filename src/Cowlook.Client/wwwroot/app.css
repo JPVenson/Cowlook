@@ -261,6 +261,25 @@ body { margin: 0; }
 .cl-workspace .cl-row .cl-thread-count:hover { color: var(--cl-text); }
 .cl-row-actions { display: none; position: absolute; inset-block-start: 6px; inset-inline-end: 10px; background: var(--cl-surface); border-radius: var(--cl-small); box-shadow: var(--cl-shadow); }
 .cl-row-actions .cl-icon { width: 17px; height: 17px; }
+/* A finger pushes the row (MessageItem.razor.js). Up and down the browser scrolls as before, to the side the script is asked. */
+.cl-row:is([data-cl-swipe-left], [data-cl-swipe-right]) { touch-action: pan-y pinch-zoom; }
+.cl-rows:has([data-cl-swiping]) { overflow-x: hidden; }
+.cl-row[data-cl-swiping] { user-select: none; will-change: transform; }
+.cl-row:is([data-cl-swiping="away"], [data-cl-swiping="back"]), .cl-row[data-cl-swiping]:not([data-cl-swiping="held"]) > .cl-swipe-sign { transition: transform .16s ease-out, inline-size .16s ease-out; }
+.cl-swipe-sign { --tone: var(--cl-accent); position: absolute; inset-block: 0; left: 100%; display: flex; flex-direction: row-reverse; align-items: center; gap: 10px; padding-inline: 20px; overflow: hidden; white-space: nowrap; font-weight: 600; color: var(--tone); background: color-mix(in srgb, var(--tone) 16%, var(--cl-surface)); }
+.cl-swipe-sign[data-cl-side="right"] { left: auto; right: 100%; margin-right: 3px; flex-direction: row; }
+.cl-swipe-sign .cl-icon { flex: none; }
+/* A name has to be readable when the row has gone just far enough, also a long one. */
+.cl-swipe-sign > span { flex: none; max-inline-size: 96px; font-size: 13px; line-height: 1.2; text-align: end; white-space: normal; }
+.cl-swipe-sign[data-cl-side="right"] > span { text-align: start; }
+[data-cl-density="compact"] .cl-swipe-sign > span { max-inline-size: none; white-space: nowrap; }
+.cl-swipe-sign[data-cl-swipe="trash"] { --tone: var(--cl-danger); }
+.cl-swipe-sign[data-cl-swipe="archive"] { --tone: light-dark(var(--cl-mint-ink), var(--cl-mint)); }
+.cl-swipe-sign:is([data-cl-swipe="flag"], [data-cl-swipe="unflag"]) { --tone: light-dark(var(--cl-gold-ink), var(--cl-gold)); }
+.cl-swipe-sign[data-cl-ready] { color: var(--cl-surface); background: var(--tone); }
+.cl-swipe-sign[data-cl-ready] .cl-icon { scale: 1.15; }
+@media (forced-colors: active) { .cl-swipe-sign[data-cl-ready] { forced-color-adjust: none; color: HighlightText; background: Highlight; } }
+@media (prefers-reduced-motion: reduce) { .cl-row[data-cl-swiping], .cl-row[data-cl-swiping] > .cl-swipe-sign.cl-swipe-sign { transition: none; } }
 .cl-unread .cl-sender { font-weight: 680; }
 .cl-unread .cl-subject { font-weight: 600; color: var(--cl-accent-strong); }
 

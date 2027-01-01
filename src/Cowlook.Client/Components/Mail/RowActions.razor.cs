@@ -20,15 +20,4 @@ public sealed partial class RowActions
 
     /// <summary>Asks for a folder. Where nobody listens, there is no such button.</summary>
     [Parameter] public EventCallback MoveWanted { get; set; }
-
-    /// <returns>No action for what has to ask first.</returns>
-    private (string Label, string Icon, MessageAction? Action) Describe(string name) => name switch
-    {
-        "read" => (IsUnread ? "MarkRead" : "MarkUnread", "mail", new("setRead", IsUnread)),
-        "flag" => (IsFlagged ? "Unflag" : "Flag", "flag", new("setFlagged", !IsFlagged)),
-        "pin" => (IsPinned ? "Unpin" : "Pin", "pin", new("setPinned", !IsPinned)),
-        "archive" => ("Archive", "archive", new("archive")),
-        "move" => ("MoveTo", "move", null),
-        _ => ("Delete", "trash", new("delete"))
-    };
 }

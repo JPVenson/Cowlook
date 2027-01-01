@@ -123,7 +123,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
 
     public Task SetActionsAsync(ActionSettingsPatch value)
     {
-        _values = _values with { Mail = _values.Mail with { Actions = new(value.Row ?? Actions.Row, value.Bar ?? Actions.Bar, value.Message ?? Actions.Message) } };
+        _values = _values with { Mail = _values.Mail with { Actions = new(value.Row ?? Actions.Row, value.Bar ?? Actions.Bar, value.Message ?? Actions.Message, value.SwipeLeft ?? Actions.SwipeLeft, value.SwipeRight ?? Actions.SwipeRight) } };
         Changed?.Invoke();
         return SaveAsync(new(Mail: new(Actions: value)));
     }

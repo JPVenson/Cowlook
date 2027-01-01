@@ -353,6 +353,11 @@
   <data name="Actions.bar.hint" xml:space="preserve"><value>Die anderen stehen am Ende der Leiste hinter „Weitere Aktionen“.</value></data>
   <data name="Actions.message" xml:space="preserve"><value>Unter einer geöffneten Nachricht</value></data>
   <data name="Actions.message.hint" xml:space="preserve"><value>Sie stehen neben „Antworten“, „Allen antworten“ und „Weiterleiten“.</value></data>
+  <data name="Actions.swipe" xml:space="preserve"><value>Mit dem Finger wischen</value></data>
+  <data name="Actions.swipe.hint" xml:space="preserve"><value>Schieben Sie am Telefon oder Tablet eine Nachricht der Liste zur Seite. Es geschieht, wenn Sie loslassen.</value></data>
+  <data name="Actions.swipeLeft" xml:space="preserve"><value>Nach links</value></data>
+  <data name="Actions.swipeRight" xml:space="preserve"><value>Nach rechts</value></data>
+  <data name="Actions.none" xml:space="preserve"><value>Nichts</value></data>
   <data name="Actions.read" xml:space="preserve"><value>Als gelesen oder ungelesen markieren</value></data>
   <data name="Actions.reset" xml:space="preserve"><value>Zurück zur üblichen Auswahl</value></data>
   <data name="AllInboxes" xml:space="preserve"><value>Alle Posteingänge</value></data>

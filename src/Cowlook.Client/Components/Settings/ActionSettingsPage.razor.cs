@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Cowlook.Client.Components.Settings;
 
-/// <summary>Which commands stand on a row, in the command bar and below a message (specs/ui-04, section 12.9).</summary>
+/// <summary>Which commands stand on a row, in the command bar and below a message, and what a finger on a row does (specs/ui-04, section 12.9).</summary>
 public sealed partial class ActionSettingsPage : IDisposable
 {
     [Inject] private ISettingsService Settings { get; set; } = default!;
@@ -18,7 +18,9 @@ public sealed partial class ActionSettingsPage : IDisposable
         ("message", ActionSettings.MessageChoices, Settings.Actions.Message)
     ];
 
-    private bool IsDefault => ActionSettings.Default is var usual && Settings.Actions.Row.SequenceEqual(usual.Row) && Settings.Actions.Bar.SequenceEqual(usual.Bar) && Settings.Actions.Message.SequenceEqual(usual.Message);
+    private IReadOnlyList<(string Side, string Chosen)> Sides => [("swipeLeft", Settings.Actions.SwipeLeft), ("swipeRight", Settings.Actions.SwipeRight)];
+
+    private bool IsDefault => ActionSettings.Default is var usual && (Settings.Actions.SwipeLeft, Settings.Actions.SwipeRight) == (usual.SwipeLeft, usual.SwipeRight) && Settings.Actions.Row.SequenceEqual(usual.Row) && Settings.Actions.Bar.SequenceEqual(usual.Bar) && Settings.Actions.Message.SequenceEqual(usual.Message);
 
     public void Dispose() => Settings.Changed -= Refresh;
 
@@ -41,6 +43,7 @@ public sealed partial class ActionSettingsPage : IDisposable
         "event" => "Calendar.FromMail",
         "window" => "OpenInWindow",
         "print" => "Print",
+        "none" => "Actions.none",
         _ => "Delete"
     };
 
@@ -63,7 +66,9 @@ public sealed partial class ActionSettingsPage : IDisposable
         return Settings.SetActionsAsync(place switch { "row" => new(Row: changed), "bar" => new(Bar: changed), _ => new(Message: changed) });
     }
 
-    private Task ResetAsync() => Settings.SetActionsAsync(new(ActionSettings.Default.Row, ActionSettings.Default.Bar, ActionSettings.Default.Message));
+    private Task SetSwipeAsync(string side, string? name) => Settings.SetActionsAsync(side == "swipeLeft" ? new(SwipeLeft: name) : new(SwipeRight: name));
+
+    private Task ResetAsync() => Settings.SetActionsAsync(new(ActionSettings.Default.Row, ActionSettings.Default.Bar, ActionSettings.Default.Message, ActionSettings.Default.SwipeLeft, ActionSettings.Default.SwipeRight));
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
 }

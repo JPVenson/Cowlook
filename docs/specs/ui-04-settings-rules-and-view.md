@@ -298,7 +298,7 @@ which is the target's `notifications.mail.desktop`; and `general.dateFormat` (`a
 **Today** exist `mail.list.density`, `leadingElement`, `previewLines`, `senderFirst`, `rowLayout` (without effect), `mail.list.conversations` (bool, `true`; the target's `mail.conversation.mode`),
 `mail.readingPane.position`, `mail.reading.markAsRead` (`immediately`, `delayed`: four seconds, `never`; the target's `mail.markAsRead.*`), `mail.reading.afterRemoval` (`next`, `previous`, `list`), `mail.layout.folderWidth`, `listWidth` and `listHeight` (pixels, 0 for
 cowlook's choice; the target's `layout.*`), `mail.folders.favourites` (at most 30 folder ids, in order; the target's `viewState.mail.favorites`) `mail.folders.collapsed` (at most 500; the opposite of
-`viewState.mail.expandedFolderIds`) and `mail.folders.searches` (at most 30 of `{ id, name, search, folderId }`, `ui-02` 4.4). `mail.actions.row`, `mail.actions.bar` and `mail.actions.message` are lists of names (12.9). `mail.quickSteps` has at most 20 of `{ id, name, actions }` (12.7), `mail.list.highlights` at most 30 of `{ id, color, from, subject, isOnlyToMe, isImportant }` (12.8). The names have to be settled before the first release.
+`viewState.mail.expandedFolderIds`) and `mail.folders.searches` (at most 30 of `{ id, name, search, folderId }`, `ui-02` 4.4). `mail.actions.row`, `mail.actions.bar` and `mail.actions.message` are lists of names, `mail.actions.swipeLeft` and `mail.actions.swipeRight` one name each (12.9). `mail.quickSteps` has at most 20 of `{ id, name, actions }` (12.7), `mail.list.highlights` at most 30 of `{ id, color, from, subject, isOnlyToMe, isImportant }` (12.8). The names have to be settled before the first release.
 
 | Key | Type and values | Default | Page or control | From |
 |---|---|---|---|---|
@@ -903,6 +903,8 @@ The browser decides it from what the list shows anyway, so nothing is asked of t
 | On a row of the list, under the pointer or with the focus | read or unread, flag, pin, move, archive, delete | read or unread, flag, archive, delete |
 | Command bar | delete, archive, junk, move, read or unread, flag, pin, categorise, quick steps, snooze, sweep | all |
 | Below an open message, beside Reply, Reply all and Forward | read or unread, delete, forward as attachment, create a task, create an event, open in a window, print | none |
+
+Below them two lists say what a finger does that pushes a row to the left or to the right (`ui-02`): archive, delete, read or unread, flag, pin, move, which asks for the folder, or nothing. Without a choice the left deletes and the right archives.
 
 The order is fixed. Nothing gets lost: what is not in the command bar is behind "More actions" at its end, and a menu chosen there opens in the bar and stays as long as the same message is chosen. The commands below a message are also in its menu. The messages of an open conversation have the same commands as a row, without "Move". One button brings back the usual choice. Outlook has a fourth place, the toolbar of the form, which is not built.
 

@@ -81,7 +81,8 @@ internal sealed class SettingsService(
                     Value(SettingsCatalog.ReadingOrder), bool.Parse(Value(SettingsCatalog.EmptiesTrash))),
                 new LayoutSettings(Number(SettingsCatalog.FolderWidth), Number(SettingsCatalog.ListWidth), Number(SettingsCatalog.ListHeight)),
                 JsonSerializer.Deserialize(Value(SettingsCatalog.QuickSteps), CowlookJsonContext.Default.QuickStepArray)!,
-                new ActionSettings(Words(SettingsCatalog.RowActions), Words(SettingsCatalog.BarActions), Words(SettingsCatalog.MessageActions))),
+                new ActionSettings(Words(SettingsCatalog.RowActions), Words(SettingsCatalog.BarActions), Words(SettingsCatalog.MessageActions),
+                    Value(SettingsCatalog.SwipeLeft), Value(SettingsCatalog.SwipeRight))),
             new CalendarSettings(
                 Value(SettingsCatalog.FirstDayOfWeek),
                 Words(SettingsCatalog.WorkDays),

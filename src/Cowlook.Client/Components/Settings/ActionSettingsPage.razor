@@ -12,5 +12,17 @@
             }
         </div>
     }
+    <h2>@Text["Actions.swipe"]</h2>
+    <p class="cl-hint">@Text["Actions.swipe.hint"]</p>
+    @foreach (var (side, chosen) in Sides)
+    {
+        <label class="cl-settings-field"><span>@Text[$"Actions.{side}"]</span>
+            <select data-cl-setting="@side" value="@chosen" @onchange="args => SetSwipeAsync(side, args.Value as string)">
+                @foreach (var name in ActionSettings.SwipeChoices)
+                {
+                    <option value="@name">@Text[LabelOf(name)]</option>
+                }
+            </select></label>
+    }
     <p><button type="button" class="cl-settings-add" data-cl-command="settings.actions.reset" disabled="@IsDefault" @onclick="ResetAsync">@Text["Actions.reset"]</button></p>
 </section>

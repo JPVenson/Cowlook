@@ -24982,6 +24982,18 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "swipeLeft": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          "swipeRight": {
+                            "type": [
+                              "null",
+                              "string"
+                            ]
                           }
                         }
                       }
@@ -29303,7 +29315,9 @@
         "required": [
           "row",
           "bar",
-          "message"
+          "message",
+          "swipeLeft",
+          "swipeRight"
         ],
         "type": "object",
         "properties": {
@@ -29324,6 +29338,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "swipeLeft": {
+            "type": "string"
+          },
+          "swipeRight": {
+            "type": "string"
           }
         }
       },

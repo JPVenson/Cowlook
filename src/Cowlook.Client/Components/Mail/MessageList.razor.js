@@ -1,4 +1,5 @@
 export { openWindow } from "./MessageCard.razor.js";
+export { watchSwipes } from "./MessageItem.razor.js";
 
 const places = new WeakMap();
 

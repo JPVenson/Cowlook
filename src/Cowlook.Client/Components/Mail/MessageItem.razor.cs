@@ -71,6 +71,9 @@ public sealed partial class MessageItem
         ? [("cl-sender", Person), ("cl-subject", Subject)]
         : [("cl-subject", Subject), ("cl-sender", Person)];
 
+    /// <summary>What a finger would do to this row, for the script beside this file.</summary>
+    private string? SwipeOf(string choice) => RowCommand.For(choice, IsUnread, IsFlagged, IsPinned)?.Name;
+
     private Task Toggle() => SelectionChanged.InvokeAsync(false);
 
     private Task OpenOnClick(MouseEventArgs args) => args.ShiftKey ? SelectionChanged.InvokeAsync(true)

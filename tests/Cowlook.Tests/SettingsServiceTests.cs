@@ -47,6 +47,15 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task One_side_of_a_row_changes_without_the_other()
+    {
+        var saving = _settings.SetActionsAsync(new(SwipeLeft: "flag"));
+        Assert.Equal(ActionSettings.Default with { SwipeLeft = "flag" }, _settings.Actions);
+        _repository.Answer();
+        await saving;
+    }
+
+    [Fact]
     public async Task A_folder_remembers_its_order_until_it_is_the_usual_one()
     {
         var (first, second) = (Guid.CreateVersion7(), Guid.CreateVersion7());

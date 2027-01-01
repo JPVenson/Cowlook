@@ -30,6 +30,8 @@ public static class SettingsCatalog
     public const string RowActions = "mail.actions.row";
     public const string BarActions = "mail.actions.bar";
     public const string MessageActions = "mail.actions.message";
+    public const string SwipeLeft = "mail.actions.swipeLeft";
+    public const string SwipeRight = "mail.actions.swipeRight";
     public const string MarkAsRead = "mail.reading.markAsRead";
     public const string AfterRemoval = "mail.reading.afterRemoval";
     public const string Receipts = "mail.reading.receipts";
@@ -106,6 +108,8 @@ public static class SettingsCatalog
         SettingDefinition.Part(RowActions, ActionSettings.RowChoices, ActionSettings.Default.Row),
         SettingDefinition.Part(BarActions, ActionSettings.BarChoices, ActionSettings.Default.Bar),
         SettingDefinition.Part(MessageActions, ActionSettings.MessageChoices, ActionSettings.Default.Message),
+        SettingDefinition.Choice(SwipeLeft, [ActionSettings.Default.SwipeLeft, .. ActionSettings.SwipeChoices]),
+        SettingDefinition.Choice(SwipeRight, [ActionSettings.Default.SwipeRight, .. ActionSettings.SwipeChoices]),
         SettingDefinition.Choice(MarkAsRead, "immediately", "delayed", "never"),
         SettingDefinition.Choice(AfterRemoval, "next", "previous", "list"),
         SettingDefinition.Choice(Receipts, "ask", "always", "never"),

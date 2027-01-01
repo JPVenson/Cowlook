@@ -89,6 +89,17 @@ public sealed class SettingsPatchTests
         Assert.Equal(expected, SettingsCatalog.Effective(Parse($$$$"""{"mail":{"actions":{"row":{{{{chosen}}}}}}}""").Apply(Nothing), SettingsCatalog.RowActions));
 
     [Fact]
+    public void Each_side_of_a_row_has_one_command_or_none()
+    {
+        Assert.Equal(("trash", "archive"), (SettingsCatalog.Effective(Nothing, SettingsCatalog.SwipeLeft), SettingsCatalog.Effective(Nothing, SettingsCatalog.SwipeRight)));
+        var after = Parse("""{"mail":{"actions":{"swipeLeft":"none"}}}""").Apply(Nothing);
+        Assert.Equal((SettingsCatalog.SwipeLeft, "none"), (Assert.Single(after).Key, after[SettingsCatalog.SwipeLeft]));
+        Assert.All(ActionSettings.SwipeChoices, choice => Assert.Empty(Parse($$$$"""{"mail":{"actions":{"swipeRight":"{{{{choice}}}}"}}}""").Errors));
+        Assert.Equal("/mail/actions/swipeRight", Assert.Single(Parse("""{"mail":{"actions":{"swipeRight":"junk"}}}""").Errors).Pointer);
+        Assert.Equal("/mail/actions/swipeRight", Assert.Single(Parse("""{"mail":{"actions":{"swipeRight":["trash"]}}}""").Errors).Pointer);
+    }
+
+    [Fact]
     public void Null_resets_a_leaf_or_a_whole_branch()
     {
         var before = Parse("""
