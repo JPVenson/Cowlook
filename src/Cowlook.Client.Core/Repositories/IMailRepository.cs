@@ -22,7 +22,10 @@ public interface IMailRepository
 
     Task EmptyFolderAsync(Guid id, CancellationToken cancellationToken);
 
-    Task MarkFolderReadAsync(Guid id, CancellationToken cancellationToken);
+    Task<FolderActionResponse> MarkFolderReadAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <param name="undoId">From the answer of <see cref="MarkFolderReadAsync"/>.</param>
+    Task UndoMarkFolderReadAsync(Guid id, Guid undoId, CancellationToken cancellationToken);
 
     Task SynchroniseAsync(Guid accountId, CancellationToken cancellationToken);
 

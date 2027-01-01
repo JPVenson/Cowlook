@@ -195,6 +195,8 @@ public sealed class ReadingService : IReadingService
             return;
         }
 
+        ForgetUnlessAnswered(row.Message);
+
         // The row already tells everything about the latest message, so the header is there at once.
         Messages = [row.Message];
         HasError = false;
@@ -223,6 +225,15 @@ public sealed class ReadingService : IReadingService
         (_row, WantedMessage, Messages, HasError) = (null, null, [], false);
         _expanded.Clear();
         Changed?.Invoke();
+    }
+
+    /// <summary>It was read before the person has answered it, or before the answer was in its folder. Read again, it says when that was.</summary>
+    private void ForgetUnlessAnswered(MessageSummary message)
+    {
+        if (_bodies.GetValueOrDefault(message.Id)?.Body?.Info is { } info && ((message.IsAnswered && info.Reply is null) || (message.IsForwarded && info.Forward is null)))
+        {
+            _bodies.Remove(message.Id);
+        }
     }
 
     private async Task<T?> TryGetAsync<T>(Func<CancellationToken, Task<T>> read)
@@ -270,6 +281,14 @@ public sealed class ReadingService : IReadingService
             if (isFirst && WantedMessage is null)
             {
                 _expanded.UnionWith(messages.Where(message => message.IsUnread).Select(message => message.Id));
+            }
+
+            if (isFirst)
+            {
+                foreach (var message in messages.Where(message => message.Id != row.Message.Id))
+                {
+                    ForgetUnlessAnswered(message);
+                }
             }
 
             Messages = messages;

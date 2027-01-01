@@ -150,6 +150,28 @@
             <span @key="command.Name" class="cl-swipe-sign" data-cl-swipe="@command.Name" aria-hidden="true"><Icon Name="@command.Icon" /><span class="cl-truncate">@Text[command.Label]</span></span>
         }
     </div>
+    <div role="status">
+        @if (notice is { } said)
+        {
+            <div class="cl-toast cl-list-toast" data-cl-notice="invitation">
+                <div>
+                    <strong>@said.Title</strong>
+                    @if (said.Detail is { } meeting)
+                    {
+                        <span>@meeting</span>
+                    }
+                </div>
+                @if (said.Unheard is { } unheard)
+                {
+                    <button type="button" data-cl-command="mail.invitation.write" @onclick="() => WriteToOrganizerAsync(unheard)">@Text["Calendar.WriteToOrganiser"]</button>
+                }
+                @if (said.Detail is not null)
+                {
+                    <button type="button" class="cl-icon-button" data-cl-command="notice.close" aria-label="@Text["Close"]" title="@Text["Close"]" @onclick="() => notice = null"><Icon Name="close" /></button>
+                }
+            </div>
+        }
+    </div>
     @if (menu is { } open)
     {
         <ContextMenu Label="@Text["MoreActions"]" Items="open.Items" Left="open.Left" Top="open.Top" Closed="() => menu = null" @key="open" />

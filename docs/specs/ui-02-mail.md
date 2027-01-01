@@ -878,8 +878,10 @@ The authentication verdict, the sender indicators and the state of remote conten
 | Remote content shown * | remote content is shown | info, quiet | "Remote content is shown. n trackers were blocked." | after R1 |
 | Encrypted or signed | the structure says so | info | **today** see 9.11 | after R1 |
 | Reply address | Reply-To differs from the sender | info | "Replies go to <address>." | must |
-| Message state | answered, forwarded, importance | info | "You replied to this message.", "High importance." | after R1 |
+| Message state | answered, forwarded, importance | info | **today** "You replied to this message on <date>." and "You forwarded this message on <date>.", with a link that opens what was sent; the importance is after R1 | after R1 |
 | No longer here | 8.13 step 5 | info | "This message is no longer in <folder>." | must |
+
+**Today** the line about an answer comes from the marks `\Answered` and `$Forwarded`. The server looks for what was sent in the folder for sent messages of the same account: a message whose last reference is this one, whatever its subject is now. A prefix such as "FW:" makes it a forwarded one. Without a copy there, for example after an answer from a phone that stores none, the line has neither a date nor a link.
 
 Rules for remote content (D-46):
 
@@ -895,6 +897,8 @@ Banners about the whole mailbox are in 10.4.
 ### 9.6 Invitation card
 
 A message with a calendar invitation shows the invitation card under the info bars and above the attachment well (D-27, REQ-IMP-09). It arrives with R1.2; until then the invitation is an ordinary message with an attachment and the marker of 8.5. Content, situations, actions and the response flow are defined in `ui-05` 10.2 and 10.3; the outcome on SOGo depends on G4. The mail module adds:
+
+**Today** the context menu of a message with an invitation has Accept, Tentative and Decline as well (`ui-05` 10.3).
 
 1. The calendar part is read only when the message is opened (D-111). A reply to the user's own meeting or a cancellation takes effect at that moment; the card then says what was changed.
 2. The card keeps its place while its details load (skeleton).
@@ -1028,7 +1032,7 @@ Operation toasts appear at the bottom of the message list: text, Undo, Dismiss. 
 | Move | "Moved to <folder>" | moves back |
 | Junk, Not junk | "Moved to Junk Email", "Moved to Inbox" | moves back |
 | Delete folder | "Folder moved to Deleted Items" | moves back |
-| Mark all as read | "Marked as read" | restores unread (after R1) |
+| Mark all as read | "Marked as read" | restores unread (**today**, for an hour; `undo-mark-all-read` in `architecture/05-unified-api.md` 5.4) |
 | Permanent delete, Empty folder | no toast; confirmation before the operation | not possible |
 
 - Undo is a real button in the tab order, and `mail.undo` (also Ctrl+Z outside text fields) undoes the newest undoable operation of the session even after its toast has gone. The undo stack holds ten operations for ten minutes (`architecture/11-client-architecture.md` 5.2, 12.3).

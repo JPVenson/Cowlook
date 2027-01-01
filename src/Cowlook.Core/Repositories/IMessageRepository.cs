@@ -21,6 +21,10 @@ public interface IMessageRepository
 
     Task<MessageDetailDto?> FindDetailAsync(PrincipalScope scope, MessageId id, CancellationToken cancellationToken);
 
+    /// <summary>Sent messages that answer or forward this one itself, and not only one after it. The newest first.</summary>
+    /// <param name="after">None of them is older.</param>
+    Task<IReadOnlyList<MessageDto>> ListSentAboutAsync(AccountScope scope, string internetMessageId, DateTimeOffset after, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<MessageTargetDto>> ListTargetsAsync(
         PrincipalScope scope, IReadOnlyCollection<MessageId> ids, CancellationToken cancellationToken);
 

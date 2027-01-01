@@ -763,6 +763,8 @@ Later: with mode `client` (R2) these controls appear for the direction concerned
 
 ### 10.3 Invitation card in mail
 
+**Today** the context menu of the message list has Accept, Tentative and Decline for one message with an invitation. The menu opens at once, so what the card would say is read only after the click. If the invitation is not answered yet, the answer goes out as from the card, and a line below the list says so with the title and the time. If there is more to know (out of date, changed since an answer, answered differently, a foreign organiser, not invited, or an error), nothing is answered and the message opens with its card.
+
 **Today** the component is `InvitationPanel`. It also names up to five other events at that time, or says that there are none. An invitation that names the reader as its organiser has no buttons, and a published event is added without its people (09, 10.3). If the organiser was not informed, a button offers to write to them. The answer that was given is marked. "Remove from calendar" asks first and says that SOGo tells the organiser "declined" if the meeting had been accepted.
 
 With `calendar.deletesInvitations` an answer that the calendar server passes on moves the message to the trash. If the organiser has to be written to, it stays.

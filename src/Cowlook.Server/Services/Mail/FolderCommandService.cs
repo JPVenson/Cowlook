@@ -5,12 +5,16 @@ using Cowlook.Core.Mail;
 using Cowlook.Core.Repositories;
 using Cowlook.Server.Services.Rules;
 using Cowlook.Server.Services.Sync;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Cowlook.Server.Services.Mail;
 
-internal sealed class FolderCommandService(IFolderRepository folders, IAccountRepository accounts, IMailboxEngine engine, FilterWatcher filters) : IFolderCommandService
+internal sealed class FolderCommandService(IFolderRepository folders, IAccountRepository accounts, IMailboxEngine engine, FilterWatcher filters, IMemoryCache cache) : IFolderCommandService
 {
     private const int ChunkSize = 500;
+
+    /// <summary>So long the server knows which messages were unread before all of them were marked as read.</summary>
+    private static readonly TimeSpan UndoTime = TimeSpan.FromHours(1);
 
     public async Task<FolderSummary> CreateAsync(PrincipalScope scope, FolderCreateRequest request, CancellationToken cancellationToken)
     {
@@ -79,7 +83,7 @@ internal sealed class FolderCommandService(IFolderRepository folders, IAccountRe
         var folder = await FindAsync(scope, id, cancellationToken);
         var trash = folder.Role is FolderRoles.Trash or FolderRoles.Junk ? null
             : (await folders.ListAsync(scope, [folder.AccountId], cancellationToken)).FirstOrDefault(other => other.Role == FolderRoles.Trash);
-        return await ForAllAsync(scope, folder, onlyUnread: false, async (store, location) =>
+        return (await ForAllAsync(scope, folder, await ListUidsAsync(scope, folder, onlyUnread: false, cancellationToken), async (store, location) =>
         {
             if (trash is null)
             {
@@ -89,15 +93,40 @@ internal sealed class FolderCommandService(IFolderRepository folders, IAccountRe
             {
                 await store.MoveAsync(location, trash.Path, cancellationToken);
             }
-        }, (repository, account, uids, change) => repository.RemoveAsync(account, folder.Id, uids, change, cancellationToken), cancellationToken);
+        }, (repository, account, uids, change) => repository.RemoveAsync(account, folder.Id, uids, change, cancellationToken), cancellationToken)).Count;
     }
 
-    public async Task<int> MarkAllReadAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
+    public async Task<FolderActionResponse> MarkAllReadAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken)
     {
         var folder = await FindAsync(scope, id, cancellationToken);
-        var read = new MarkChange(IsSeen: true);
-        return await ForAllAsync(scope, folder, onlyUnread: true, (store, location) => store.ChangeMarksAsync(location, read, cancellationToken),
-            (repository, account, uids, change) => repository.ChangeMarksAsync(account, folder.Id, uids, read, change, cancellationToken), cancellationToken);
+        var unread = await MarkAsync(scope, folder, await ListUidsAsync(scope, folder, onlyUnread: true, cancellationToken), isSeen: true, cancellationToken);
+        if (unread.Count == 0)
+        {
+            return new(0);
+        }
+
+        // They can be thousands, and only the mail server knows all of them. So they stay here, and the browser gets a name for them.
+        var undoId = Guid.NewGuid();
+        cache.Set(KeyOf(scope, folder, undoId), unread, UndoTime);
+        return new(unread.Count, undoId);
+    }
+
+    public async Task<int> UndoMarkAllReadAsync(PrincipalScope scope, Guid id, Guid undoId, CancellationToken cancellationToken)
+    {
+        // It stays known, so that the request can be repeated after a lost answer.
+        var folder = await FindAsync(scope, id, cancellationToken);
+        return cache.TryGetValue(KeyOf(scope, folder, undoId), out IReadOnlyList<long>? unread)
+            ? (await MarkAsync(scope, folder, unread!, isSeen: false, cancellationToken)).Count : throw new ResourceNotFoundException("undo");
+    }
+
+    /// <summary>The numbers of the messages mean nothing any more when the mail server has given out new ones.</summary>
+    private static object KeyOf(PrincipalScope scope, FolderDto folder, Guid undoId) => (nameof(UndoMarkAllReadAsync), scope.PrincipalId, folder.Id, folder.Cursor?.UidValidity, undoId);
+
+    private Task<IReadOnlyList<long>> MarkAsync(PrincipalScope scope, FolderDto folder, IReadOnlyList<long> messages, bool isSeen, CancellationToken cancellationToken)
+    {
+        var marks = new MarkChange(IsSeen: isSeen);
+        return ForAllAsync(scope, folder, messages, (store, location) => store.ChangeMarksAsync(location, marks, cancellationToken),
+            (repository, account, uids, change) => repository.ChangeMarksAsync(account, folder.Id, uids, marks, change, cancellationToken), cancellationToken);
     }
 
     private static void RefuseRole(FolderDto folder)
@@ -108,17 +137,20 @@ internal sealed class FolderCommandService(IFolderRepository folders, IAccountRe
         }
     }
 
-    private async Task<int> ForAllAsync(PrincipalScope scope, FolderDto folder, bool onlyUnread, Func<IMailStore, RemoteLocation, Task> atServer,
+    /// <summary>The server is asked, so that messages nobody has seen yet are included.</summary>
+    private async Task<IReadOnlyList<long>> ListUidsAsync(PrincipalScope scope, FolderDto folder, bool onlyUnread, CancellationToken cancellationToken) => folder.Cursor is null ? []
+        : await engine.RunAsync(new(scope.PrincipalId, folder.AccountId), JobPriority.Command, (store, _) => store.ListUidsAsync(folder.Path, onlyUnread, cancellationToken), cancellationToken);
+
+    /// <returns>The same messages.</returns>
+    private async Task<IReadOnlyList<long>> ForAllAsync(PrincipalScope scope, FolderDto folder, IReadOnlyList<long> uids, Func<IMailStore, RemoteLocation, Task> atServer,
         Func<IMessageRepository, AccountScope, IReadOnlyList<long>, long, Task> inStore, CancellationToken cancellationToken)
     {
         var account = new AccountScope(scope.PrincipalId, folder.AccountId);
         if (folder.Cursor is not { } cursor)
         {
-            return 0;
+            return [];
         }
 
-        // The server is asked, so that messages nobody has seen yet are included.
-        var uids = await engine.RunAsync(account, JobPriority.Command, (store, _) => store.ListUidsAsync(folder.Path, onlyUnread, cancellationToken), cancellationToken);
         foreach (var chunk in uids.Chunk(ChunkSize))
         {
             await engine.RunAsync(account, JobPriority.Command, async (store, services) =>
@@ -131,7 +163,7 @@ internal sealed class FolderCommandService(IFolderRepository folders, IAccountRe
         }
 
         engine.RequestSync(account);
-        return uids.Count;
+        return uids;
     }
 
     private async Task<string> MoveAsync(AccountScope account, FolderDto folder, string? parentPath, string name, CancellationToken cancellationToken)

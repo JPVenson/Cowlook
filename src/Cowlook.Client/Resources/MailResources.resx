@@ -272,6 +272,12 @@
   <data name="ExternalHint" xml:space="preserve"><value>This sender does not belong to your organisation.</value></data>
   <data name="NamedAddress" xml:space="preserve"><value>The name of the sender contains {0}, but the message comes from {1}.</value></data>
   <data name="InJunk" xml:space="preserve"><value>This message is in Junk. Pictures stay blocked.</value></data>
+  <data name="RepliedBefore" xml:space="preserve"><value>You replied to this message.</value></data>
+  <data name="RepliedOn" xml:space="preserve"><value>You replied to this message on {0}.</value></data>
+  <data name="RepliedShow" xml:space="preserve"><value>Show reply</value></data>
+  <data name="ForwardedBefore" xml:space="preserve"><value>You forwarded this message.</value></data>
+  <data name="ForwardedOn" xml:space="preserve"><value>You forwarded this message on {0}.</value></data>
+  <data name="ForwardedShow" xml:space="preserve"><value>Show forwarded message</value></data>
   <data name="RepliesGoTo" xml:space="preserve"><value>Replies go to {0}.</value></data>
   <data name="OnlyBeginning" xml:space="preserve"><value>This is only the beginning. Download the file to see everything.</value></data>
   <data name="NotReadable" xml:space="preserve"><value>This file cannot be shown. You can download it.</value></data>

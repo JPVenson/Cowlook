@@ -123,6 +123,20 @@
             {
                 <p class="cl-notice cl-warning"><Icon Name="junk" /><span>@Text["InJunk"]</span> <button data-cl-command="mail.message.notJunk" @onclick="@(() => Mail.ApplyToMessagesAsync([Message], new("markNotJunk")))">@Text["NotJunk"]</button></p>
             }
+            @foreach (var (note, icon, sent) in Done(body.Info))
+            {
+                <p class="cl-notice" data-cl-note="@note"><Icon Name="@icon" />
+                    @if (sent is null)
+                    {
+                        <span>@Text[$"{note}Before"]</span>
+                    }
+                    else
+                    {
+                        <span>@Text.Format($"{note}On", sent.SentAt.ToLocalTime().ToString("f", Text.Culture))</span>
+                        <a class="cl-text-link" data-cl-command="mail.message.sent" href="mail/message/@sent.MessageId" @onclick="() => OpenSentAsync(sent.MessageId)" @onclick:preventDefault>@Text[$"{note}Show"]</a>
+                    }
+                </p>
+            }
             @if (SenderNotices.FindReplyTo(body.Message) is { } answerTo)
             {
                 <p class="cl-notice"><Icon Name="reply" /><span>@Text.Format("RepliesGoTo", answerTo)</span></p>

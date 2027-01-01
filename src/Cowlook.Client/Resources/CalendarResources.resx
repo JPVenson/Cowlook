@@ -112,6 +112,7 @@
   <data name="Calendar.In" xml:space="preserve"><value>in {0}</value></data>
   <data name="Calendar.InCalendar" xml:space="preserve"><value>calendar {0}</value></data>
   <data name="Calendar.Invitation" xml:space="preserve"><value>Invitation</value></data>
+  <data name="Calendar.Invitation.answering" xml:space="preserve"><value>Your answer is on its way…</value></data>
   <data name="Calendar.Invitation.applied" xml:space="preserve"><value>Your calendar was updated.</value></data>
   <data name="Calendar.Invitation.cancelled" xml:space="preserve"><value>{0} cancelled this meeting.</value></data>
   <data name="Calendar.Invitation.error" xml:space="preserve"><value>The invitation could not be loaded.</value></data>

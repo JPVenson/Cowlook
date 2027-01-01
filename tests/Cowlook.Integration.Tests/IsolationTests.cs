@@ -107,6 +107,8 @@ public sealed partial class IsolationTests(CowlookServer server)
         ["IMessageRepository.FindByUidAsync(AccountScope)"] = async (services, scope, victim) =>
             (await Messages(services).FindByUidAsync(new(scope.PrincipalId, victim.Account), victim.Folder, [1], _token)).Values.ToArray(),
         ["IMessageRepository.ListNewslettersAsync(AccountScope)"] = async (services, scope, victim) => await Messages(services).ListNewslettersAsync(new(scope.PrincipalId, victim.Account), 10, _token),
+        ["IMessageRepository.ListSentAboutAsync(AccountScope)"] = async (services, scope, victim) =>
+            await Messages(services).ListSentAboutAsync(new(scope.PrincipalId, victim.Account), "first@example.org", DateTimeOffset.UnixEpoch, _token),
         ["IMessageRepository.ListSizesAsync(AccountScope)"] = async (services, scope, victim) =>
         {
             Assert.Empty(await Messages(services).ListSizesAsync(new(scope.PrincipalId, victim.Account), _token));

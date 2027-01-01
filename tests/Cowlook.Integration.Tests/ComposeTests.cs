@@ -482,6 +482,21 @@ public sealed class ComposeTests(CowlookServer server)
         await user.SynchronizeAsync(server);
         Assert.True((await FindFirstAsync(browser, "inbox")).IsAnswered);
 
+        // The message says when that was and leads to the answer. Under another subject it is another conversation, but still an answer.
+        var copy = await FindFirstAsync(browser, "sent");
+        var info = (await GetAsync(browser, $"messages/{message.Id}/body", CowlookJsonContext.Default.MessageBody)).Info;
+        Assert.Equal((copy.Id, copy.SentAt, null), (info.Reply?.MessageId, info.Reply?.SentAt, info.Forward));
+        var forward = await CreateAsync(browser, new("forward", message.Id));
+        forward = await SaveAsync(browser, forward, ContentOf(forward) with { To = [new(null, "ann@example.org")], Subject = "FW: Something else" });
+        await WaitAsync(browser, (await SendAsync(browser, forward)).Id, SendStates.Done);
+        await user.SynchronizeAsync(server);
+        var later = MailServer.Letter("Re: RE: Plans");
+        later.References.AddRange([letter.MessageId!, sent.MessageId!]);
+        await user.DeliverAsync(server, "Sent", later);
+        info = (await GetAsync(browser, $"messages/{message.Id}/body", CowlookJsonContext.Default.MessageBody)).Info;
+        Assert.Equal(copy.Id, info.Reply?.MessageId);
+        Assert.NotEqual(copy.Id, Assert.IsType<SentAnswer>(info.Forward).MessageId);
+
         // Having written from the own address changes nothing about it.
         var options = await GetAsync(browser, "senders", CowlookJsonContext.Default.SenderOptions);
         Assert.Equal((user.Address, "system", true), (Assert.Single(options.Identities).Address, options.Identities[0].Origin, options.Identities[0].IsDefault));

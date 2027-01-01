@@ -18,7 +18,7 @@ target.
 | `GET accounts/{accountId}/quarantine`, `.../{itemId}/preview`; `POST .../{itemId}/actions/release`; `DELETE .../{itemId}` | 5.2 |
 | `GET`, `PATCH settings` | as in 5.13, for the keys that exist (ui-04, 5) |
 | `GET`, `PUT`, `DELETE folders/{folderId}/shares`, `calendars/{calendarId}/sharing`; `GET`, `POST shared-calendars`, `POST busy-times/query` | sharing and busy times, below |
-| `GET`, `POST folders`; `PATCH`, `DELETE folders/{folderId}`; `POST .../actions/empty`, `.../actions/mark-all-read` | as in 5.4, with fewer members |
+| `GET`, `POST folders`; `PATCH`, `DELETE folders/{folderId}`; `POST .../actions/empty`, `.../actions/mark-all-read`, `.../actions/undo-mark-all-read` | as in 5.4, with fewer members |
 | `POST messages/query`, `messages/get`, `messages/batch`; `GET messages/{messageId}`, `.../body`, `.../headers`, `threads/{threadId}` | 5.5, 5.6 |
 | `GET messages/{messageId}/invitation`; `POST .../invitation/actions/respond`, `apply`; `POST messages/{messageId}/actions/unsubscribe`, `answer-receipt` | 5.5 |
 | `GET`, `PUT categories` | 5.5 |
@@ -562,11 +562,12 @@ A draft has `signs` and `encrypts`. `send` refuses with `key-missing` (the detai
 | POST | `folders/{folderId}/actions/import-messages` | The body is a message, a ZIP file or an mbox file; `?start=` and the answer as with calendars and contacts. `no-messages` if there is none in it. | write | R1.0 |
 | POST | `folders/{folderId}/actions/empty` | Removes all messages: permanently in trash and junk, into trash elsewhere. Answers like a batch (5.5). | write | R1.0 |
 | POST | `folders/{folderId}/actions/mark-all-read` | Marks all messages read. Answers like a batch (5.5). | write | R1.0 |
+| POST | `folders/{folderId}/actions/undo-mark-all-read` | `?undoId=` from the answer to `mark-all-read`. Makes exactly those messages unread again that were unread before. | write | **today** |
 
 A folder has `id`, `accountId`, `parentId`, `name`, `role` (`inbox`, `drafts`, `sent`, `trash`, `junk`, `archive`, or none), `namespace` (`personal`, `shared`, `public`), `sharedOwner`, `isSubscribed`, `isSelectable`, `counts` (`total`, `unread`), `rights` (list of `insert`, `deleteMessages`, `setSeen`, `setFlags`, `setKeywords`, `rename`, `delete`, `createChild`), `sortOrder` and `sync` (`state`: `current`, `backfilling`, `quarantined`; `completeDownTo`). Roles are resolved by the server (D-15). A name conflict gives `already-exists`. Favourites are keys of the settings document.
 
 **Today** a folder has `id`, `accountId`, `name`, `parentId`, `role` (also `snoozed`), `total`, `unread`, `isSelectable`, `isShared`, and what the owner of a shared one allows: `canMarkRead`, `canFlag`, `canInsert`, `canDelete`. `folders/{folderId}/shares` works like the sharing of a calendar: `PUT` with `person`, `rights` (`FolderRightNames`) and `scope` (`folder`, `below`, `mailbox`), `DELETE ?person=&scope=`. An unknown person is `validation-failed` at `/person`. `PATCH` takes `name`, `parentId` or `toTopLevel`. `POST folders/actions/arrange` sets the order by hand instead of `sortOrder`: `folderIds` are all folders of one parent (at most 1,000) in the order they shall have, and `isByName: true` forgets their places. Folders that are gone, have a role or belong to others are passed over, `not-found` if no other is left. The list comes in display order, and `isPlaced` says that a folder has a place by hand. The two
-actions answer with the number of messages. There is no `usage`; the client finds the rules of a folder in the rule set.
+actions answer with the number of messages (`done`), `mark-all-read` with an `undoId` as well if there was something to mark. The server keeps the numbers of these messages in its memory for an hour, bound to the person and the folder; after that, after a restart or with the id of somebody else `undo-mark-all-read` is `not-found`. It can be repeated. There is no `usage`; the client finds the rules of a folder in the rule set.
 
 ### 5.5 Messages
 
@@ -608,7 +609,7 @@ A category is `keyword`, `name` and `color` and belongs to the person. `GET cate
 
 **Today** the body is `message` (the detail), `info`, `html`, `text` and `attachments`. `info` has `state`, `hasOwnColours` (light card), `isTruncated`,
 `remoteImages`, `areRemoteImagesShown`, `trackers`, `links` (`reason`, `host`), `isSigned`, `isEncrypted`, `isTrustedSender`, `isForged` (the own mail server found
-the sender's domain to be wrong) and `unsubscribe` (`kind` `oneClick`, `mail` or `page`, `target`, `subject`). .NET in the browser holds the document and hands it
+the sender's domain to be wrong) and `unsubscribe` (`kind` `oneClick`, `mail` or `page`, `target`, `subject`), and for a message that was answered or forwarded `reply` and `forward` (`messageId`, `sentAt`), if what was sent lies in the folder for sent messages. .NET in the browser holds the document and hands it
 to the frame. Where pictures are shown, their proxied addresses are in the document already; there is no ETag.
 
 **Renditions (D-59).** Message, quote, draft and event bodies travel in one JSON form, contract `Rendition`:

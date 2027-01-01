@@ -37,6 +37,8 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Mail addresses on web pages.** With **Open mail links here** under **Settings > Mail > Compose and reply** a click on one opens a new message in cowlook. Your browser asks first.
 - **Forward as attachment**, in the menu of a message or of several you have ticked, sends them along unchanged. A message that is attached to one you got opens with a click.
 - **Read receipts.** In the menu of a message you are writing you can ask for one. If somebody asks you, cowlook leaves the decision to you, unless you choose otherwise under **Settings > Mail > Reading pane**.
+- **See what you did with a message.** A line above it says when you replied to it or forwarded it, and **Show reply** opens what you wrote.
+- **Mark all as read**, in the menu of a folder, is no risk: **Undo** makes exactly those messages unread again that were unread before.
 - **Put your folders in order.** Drag a folder to the line between two others, or choose **Move up** and **Move down** in its menu. **Sort A to Z** there goes back to the alphabet. Dragged onto another folder, it moves into that one.
 - **Keep at hand what you need often.** **Add to favourites** in the menu of a folder puts it above the others, and so does dragging it to the top. A category gets there with the star beside it under **Settings > Mail > Categories**: a click shows all its messages, wherever they are, and a message you drop on it gets the category. Drag your favourites into the order you like, or use **Move up** and **Move down**.
 - **Give a folder a colour** with **Colour…** in its menu. The order you choose for a folder, for example by sender, stays with it.
@@ -82,6 +84,8 @@ They are the same calendars and tasks as on your phone and in SOGo.
 - **Rename an event** with **F2**, or right-click it to change how it is shown to others: free or busy, private or not.
 - **Print…** is in the menu of the options. Choose a day, a week, a month or a list, the first and the last day, the hours and the sides of the paper. The preview shows how it will look. What lies outside of the hours you chose is named at the bottom of the page.
 - **Answer an invitation** in the message itself. It shows what else you have at that time.
+- **Print…** is in the menu of the options. It prints what you see: a month as a table, everything else as a list of days.
+- **Answer an invitation** in the message itself. It shows what else you have at that time. Without opening it, right-click it in the list and choose **Accept**, **Tentative** or **Decline**. If there is something you should see first, for example because the meeting has changed, the message opens instead.
 - **Keep the inbox tidy.** **Settings > Calendar** can move invitations to the trash once you have answered them.
 - **Suggest another time** for a meeting you are invited to, in the message or in the calendar. cowlook writes a message to the organiser for you; you can add to it and then send it. If somebody suggests a time for your own meeting, "Take this time" in their message moves it, and everybody is told.
 - **Send somebody else** to a meeting you are invited to, on its card in the calendar. That person gets the invitation, and the organiser learns of it.

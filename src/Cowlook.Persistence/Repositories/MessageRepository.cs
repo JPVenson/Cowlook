@@ -60,6 +60,15 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
             detail.InternetMessageId, detail.References, detail.DraftKey);
     }
 
+    public async Task<IReadOnlyList<MessageDto>> ListSentAboutAsync(AccountScope scope, string internetMessageId, DateTimeOffset after, CancellationToken cancellationToken) =>
+    [
+        .. (await InScope(new(scope.PrincipalId))
+            .Where(row => row.AccountId == scope.AccountId.Value && row.Folder!.Container!.Role == FolderRoles.Sent && !row.IsDeleted && row.ReceivedAt >= after && row.Detail!.References.Contains(internetMessageId))
+            .OrderByDescending(row => row.ReceivedAt).Include(row => row.Detail).AsNoTracking().ToArrayAsync(cancellationToken))
+            // The last id is the message it was written about. The others come before that in the conversation.
+            .Where(row => row.Detail!.References[^1] == internetMessageId).Select(ToDto)
+    ];
+
     public async Task<IReadOnlyList<MessageTargetDto>> ListTargetsAsync(
         PrincipalScope scope, IReadOnlyCollection<MessageId> ids, CancellationToken cancellationToken)
     {

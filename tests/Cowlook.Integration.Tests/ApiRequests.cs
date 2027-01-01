@@ -71,6 +71,7 @@ internal static partial class ApiRequests
         ["deleteFolder"] = new("DELETE folders/{folderId}?parentId={parentId}", HttpStatusCode.NoContent, IgnoresUnknown: true),
         ["postFolderEmpty"] = new("POST folders/{inboxId}/actions/empty", Ok),
         ["postFolderMarkAllRead"] = new("POST folders/{inboxId}/actions/mark-all-read", Ok),
+        ["postFolderUndoMarkAllRead"] = new("POST folders/{inboxId}/actions/undo-mark-all-read?undoId=3f0f4a52-6c8e-4c53-9d5e-0c5f2f8a9b11", Refusal: HttpStatusCode.NotFound),
         ["getFolderShares"] = new("GET folders/{inboxId}/shares"),
         ["putFolderShares"] = new("""PUT folders/{inboxId}/shares {"person":"ben@example.test","rights":["see","read"]}""", Ok),
         ["deleteFolderShares"] = new("DELETE folders/{inboxId}/shares?person=ben@example.test", Ok),

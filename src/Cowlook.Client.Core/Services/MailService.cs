@@ -35,7 +35,9 @@ public sealed class MailService : IMailService
     private string? _queryState;
     private bool _wasBodySearched;
     private int _generation;
-    private MessageBatchRequest[] _undo = [];
+
+    /// <summary>The steps that take the last command back.</summary>
+    private Func<Task>[] _undo = [];
     private bool _wantsConversations = true;
 
     public MailService(IMailRepository repository, ClientSession session, TimeProvider clock)
@@ -244,7 +246,7 @@ public sealed class MailService : IMailService
     {
         // The rows can be gone from the screen after the first action.
         var messages = IsAcrossFolders ? rowIds.Select(FindRow).OfType<MessageRow>().Select(row => row.Message).ToArray() : [];
-        var undo = new List<MessageBatchRequest>();
+        var undo = new List<Func<Task>>();
         foreach (var action in actions)
         {
             _undo = [];
@@ -304,7 +306,7 @@ public sealed class MailService : IMailService
 
     public async Task ApplyToMessagesAsync(IReadOnlyCollection<MessageSummary> messages, MessageAction action, bool isByItself = false)
     {
-        var (undo, before) = (new List<MessageBatchRequest>(), _undo);
+        var (undo, before) = (new List<Func<Task>>(), _undo);
         foreach (var group in messages.GroupBy(message => message.FolderId))
         {
             await ApplyAsync(new MessageBatchRequest(new(MessageIds: [.. group.Select(message => message.Id)], SourceFolderId: group.Key), action));
@@ -352,7 +354,7 @@ public sealed class MailService : IMailService
         }
 
         var swept = found.OrderByDescending(message => message.ReceivedAt).Skip(keepsLatest ? 1 : 0).ToArray();
-        var undo = new List<MessageBatchRequest>();
+        var undo = new List<Func<Task>>();
         foreach (var (folderId, chunk) in swept.GroupBy(message => message.FolderId).SelectMany(group => group.Chunk(MaxBatch).Select(chunk => (group.Key, chunk))))
         {
             await ApplyAsync(new MessageBatchRequest(new(MessageIds: [.. chunk.Select(message => message.Id)], SourceFolderId: folderId), action));
@@ -366,11 +368,11 @@ public sealed class MailService : IMailService
 
     public async Task UndoAsync()
     {
-        var requests = _undo;
+        var steps = _undo;
         _undo = [];
-        foreach (var request in requests)
+        foreach (var step in steps)
         {
-            await ApplyAsync(request);
+            await step();
         }
 
         _undo = [];
@@ -474,7 +476,16 @@ public sealed class MailService : IMailService
     public Task SynchroniseAsync() => RunAsync(cancellationToken =>
         Task.WhenAll(Folders.Select(folder => folder.AccountId).Distinct().Select(account => _repository.SynchroniseAsync(account, cancellationToken))));
 
-    public Task MarkFolderReadAsync(Guid folderId) => RunAsync(cancellationToken => _repository.MarkFolderReadAsync(folderId, cancellationToken));
+    public async Task MarkFolderReadAsync(Guid folderId)
+    {
+        Guid? undoId = null;
+        await RunAsync(async cancellationToken => undoId = (await _repository.MarkFolderReadAsync(folderId, cancellationToken)).UndoId);
+        if (undoId is { } id)
+        {
+            _undo = [() => RunAsync(cancellationToken => _repository.UndoMarkFolderReadAsync(folderId, id, cancellationToken))];
+            Changed?.Invoke();
+        }
+    }
 
     private Task StartListAsync(ListView view)
     {
@@ -686,7 +697,9 @@ public sealed class MailService : IMailService
         }
     }
 
-    private static MessageBatchRequest[] CreateUndo(MessageBatchRequest request, MessageBatchResponse answer) => request.Action.Type switch
+    private Func<Task>[] CreateUndo(MessageBatchRequest request, MessageBatchResponse answer) => [.. ListUndo(request, answer).Select(step => (Func<Task>)(() => ApplyAsync(step)))];
+
+    private static MessageBatchRequest[] ListUndo(MessageBatchRequest request, MessageBatchResponse answer) => request.Action.Type switch
     {
         "setRead" or "setFlagged" or "setPinned" or "categorize" when answer.Results.Count != 0 =>
             [new(new(MessageIds: [.. answer.Results.Select(result => result.Id)]), request.Action with { Value = !(request.Action.Value ?? true) })],

@@ -239,6 +239,37 @@ public sealed class ClientCalendarTests(CowlookServer server)
         Assert.Empty(tab.Calendar.Items);
     }
 
+    [Fact]
+    public async Task An_invitation_is_answered_from_the_list_unless_its_card_has_more_to_say()
+    {
+        var (user, tab) = await OpenAsync();
+        using var open = tab;
+        await user.DeliverAsync(server, "INBOX", Invitations.Letter("REQUEST", user.Address, "meeting", "Budget"));
+        var first = await FindMessageAsync(tab, "Budget");
+        var card = await tab.Invitations.AnswerUnseenAsync(first.Id, "tentative");
+        Assert.Equal(("current", "tentative"), (card?.State, card?.MyResponse));
+        await tab.Calendar.ReloadAsync();
+        Assert.Equal("tentative", Assert.Single(tab.Calendar.Items).Event.MyResponse);
+
+        // The same once more is no news for anybody. Another answer is a change of mind, which the card shows.
+        Assert.Equal("tentative", (await tab.Invitations.AnswerUnseenAsync(first.Id, "tentative"))?.MyResponse);
+        Assert.Null(await tab.Invitations.AnswerUnseenAsync(first.Id, "declined"));
+
+        // The meeting moves. Whoever had answered sees what is different, and the first invitation is out of date.
+        await user.DeliverAsync(server, "INBOX", Invitations.Letter("REQUEST", user.Address, "meeting", "Budget moves", ":20270105T090000Z", ":20270105T100000Z", sequence: 1, stamp: "20261221T080000Z"));
+        var second = await FindMessageAsync(tab, "Budget moves");
+        Assert.Null(await tab.Invitations.AnswerUnseenAsync(second.Id, "tentative"));
+        await tab.Invitations.RespondAsync(second.Id, "accepted");
+        Assert.Null(await tab.Invitations.AnswerUnseenAsync(first.Id, "accepted"));
+        Assert.Equal("outdated", tab.Invitations.Find(first.Id).Card!.State);
+
+        // Somebody else was invited.
+        await user.DeliverAsync(server, "INBOX", Invitations.Letter("REQUEST", "somebody@example.org", "open", "Open house"));
+        Assert.Null(await tab.Invitations.AnswerUnseenAsync((await FindMessageAsync(tab, "Open house")).Id, "accepted"));
+        await tab.Calendar.ReloadAsync();
+        Assert.Equal("accepted", Assert.Single(tab.Calendar.Items).Event.MyResponse);
+    }
+
     private static int[] Hours(Tab tab) => [.. tab.Calendar.Items.Select(item => item.Start.Hour)];
 
     private static EventMove Later(Tab tab, int index, int hours) =>

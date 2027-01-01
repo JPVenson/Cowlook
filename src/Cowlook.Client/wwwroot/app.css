@@ -706,6 +706,7 @@ body { margin: 0; }
 .cl-toast-text small { opacity: .8; }
 .cl-toast button { color: light-dark(#9fcbff, #0e60ac); }
 .cl-toast button:hover { background: var(--cl-tint); }
+.cl-list-toast { margin: 8px; }
 .cl-toast.cl-warning { border-inline-start: 4px solid var(--cl-danger); }
 .cl-overlay > section.cl-outbox { inline-size: 620px; }
 .cl-outbox ul { margin: 0; padding: 0; list-style: none; }

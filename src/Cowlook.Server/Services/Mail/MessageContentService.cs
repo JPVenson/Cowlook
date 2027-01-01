@@ -53,14 +53,32 @@ internal sealed class MessageContentService(
             protection = protection with { BringsKey = !await opener.KnowsAllAsync(scope, offered, cancellationToken) };
         }
 
+        var (reply, forward) = await FindSentAsync(scope, detail, cancellationToken);
         return new(detail,
             Describe(rendered, isShown) with
             {
+                Reply = reply, Forward = forward,
                 IsTrustedSender = isTrusted, IsForged = ListHeaders.IsForged(headers, await FindServerNameAsync(scope, detail.Summary.AccountId, cancellationToken)), Unsubscribe = ListHeaders.ReadUnsubscribe(headers),
                 Receipt = await receipts.FindAsync(scope, detail, headers, cancellationToken),
                 Protection = protection
             },
             rendered.Body.Html, rendered.Body.Text, ListAttachments(rendered, within: ""));
+    }
+
+    /// <summary>What the person has written about the message. Most messages have no mark of it, and then nobody has to look.</summary>
+    private async Task<(SentAnswer? Reply, SentAnswer? Forward)> FindSentAsync(PrincipalScope scope, MessageDetail detail, CancellationToken cancellationToken)
+    {
+        if (detail is not { Summary: { IsAnswered: true } or { IsForwarded: true }, InternetMessageId: { } id })
+        {
+            return default;
+        }
+
+        // The clocks of two mail servers can differ.
+        var sent = await messages.ListSentAboutAsync(new(scope.PrincipalId, new(detail.Summary.AccountId)), id, detail.Summary.ReceivedAt.AddDays(-1).ToUniversalTime(), cancellationToken);
+        return (Find(isForward: false), Find(isForward: true));
+
+        SentAnswer? Find(bool isForward) =>
+            sent.FirstOrDefault(message => ReplyPlan.IsForward(message.Subject) == isForward) is { } found ? new(found.Id.Value, found.SentAt ?? found.ReceivedAt) : null;
     }
 
     public async Task<AttachedMessage> GetAttachedAsync(PrincipalScope scope, Guid id, string partId, bool showRemote, CancellationToken cancellationToken)

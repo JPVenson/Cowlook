@@ -15,7 +15,7 @@ internal sealed class MessageDetailEntityConfiguration : IEntityTypeConfiguratio
         builder.Property(row => row.AccountId).HasColumnName("account_id");
         builder.Property(row => row.MessageId).HasColumnName("message_id").ValueGeneratedNever();
         builder.Property(row => row.InternetMessageId).HasColumnName("internet_message_id");
-        builder.Property(row => row.References).HasColumnName("reference_ids");
+        builder.PrimitiveCollection(row => row.References).HasColumnName("reference_ids");
         builder.Property(row => row.To).HasColumnName("recipients_to").HasAddresses();
         builder.Property(row => row.Cc).HasColumnName("recipients_cc").HasAddresses();
         builder.Property(row => row.Bcc).HasColumnName("recipients_bcc").HasAddresses();

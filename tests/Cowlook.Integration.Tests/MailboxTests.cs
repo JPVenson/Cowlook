@@ -398,6 +398,8 @@ public sealed class MailboxTests(CowlookServer server)
         using var read = await browser.PostAsync($"api/v1/folders/{child.Id}/actions/mark-all-read", null, _token);
         Assert.Equal(2, (await read.Content.ReadFromJsonAsync(Contract.FolderActionResponse, _token))!.Done);
         Assert.Equal(0, (await FoldersAsync(browser)).Single(folder => folder.Id == child.Id).Unread);
+        using var nothing = await browser.PostAsync($"api/v1/folders/{child.Id}/actions/mark-all-read", null, _token);
+        Assert.Equal(new(0), await nothing.Content.ReadFromJsonAsync(Contract.FolderActionResponse, _token));
         using var emptied = await browser.PostAsync($"api/v1/folders/{child.Id}/actions/empty", null, _token);
         emptied.EnsureSuccessStatusCode();
         await user.SynchronizeAsync(server);
@@ -422,6 +424,45 @@ public sealed class MailboxTests(CowlookServer server)
             response.EnsureSuccessStatusCode();
             return (await response.Content.ReadFromJsonAsync(Contract.FolderSummary, _token))!;
         }
+    }
+
+    [Fact]
+    public async Task Marking_a_folder_as_read_is_undone_for_exactly_what_was_unread_before()
+    {
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("One"), MailServer.Letter("Two"), MailServer.Letter("Three"));
+        using var browser = user.OpenBrowser(server);
+        var inbox = await FolderAsync(browser, "inbox");
+        await ApplyAsync(browser, new([await FindAsync("Two")]), new("setRead", true));
+        using var marked = await browser.PostAsync($"api/v1/folders/{inbox.Id}/actions/mark-all-read", null, _token);
+        var answer = (await marked.Content.ReadFromJsonAsync(Contract.FolderActionResponse, _token))!;
+        Assert.Equal((2, 0), (answer.Done, (await FolderAsync(browser, "inbox")).Unread));
+
+        // What comes meanwhile and is read stays read.
+        await user.DeliverAsync(server, "INBOX", MailServer.Letter("Four"));
+        await ApplyAsync(browser, new([await FindAsync("Four")]), new("setRead", true));
+
+        // The name of it is worth nothing to anybody else, nor for another folder.
+        var undo = $"actions/undo-mark-all-read?undoId={answer.UndoId}";
+        var other = await TestUser.SignInAsync(server);
+        using var stranger = other.OpenBrowser(server);
+        foreach (var (who, folder) in new[] { (stranger, inbox.Id), (stranger, (await FolderAsync(stranger, "inbox")).Id), (browser, (await FolderAsync(browser, "trash")).Id) })
+        {
+            using var refused = await who.PostAsync($"api/v1/folders/{folder}/{undo}", null, _token);
+            await refused.AssertProblemAsync(404, ProblemCodes.NotFound);
+        }
+
+        // Twice, as after a lost answer.
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            using var undone = await browser.PostAsync($"api/v1/folders/{inbox.Id}/{undo}", null, _token);
+            Assert.Equal(new(2), await undone.Content.ReadFromJsonAsync(Contract.FolderActionResponse, _token));
+            Assert.Equal(["One", "Three"], (await QueryAsync(browser, new(new([inbox.Id])))).Items.Where(row => row.Message.IsUnread).Select(row => row.Message.Subject).Order());
+        }
+
+        await user.SynchronizeAsync(server);
+        Assert.Equal(2, (await FolderAsync(browser, "inbox")).Unread);
+
+        async Task<Guid> FindAsync(string subject) => (await QueryAsync(browser, new(new([inbox.Id])))).Items.Single(row => row.Message.Subject == subject).Message.Id;
     }
 
     [Fact]

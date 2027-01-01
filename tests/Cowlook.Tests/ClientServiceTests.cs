@@ -196,6 +196,61 @@ public sealed class ClientServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Marking_a_whole_folder_as_read_is_taken_back_by_the_name_the_server_gave_it()
+    {
+        await OpenAsync();
+        var (folder, undo, message) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        (_repository.FolderList, _repository.Answer) = (_mail.Folders, new(1, [new(message, folder, folder)]));
+        await _mail.ApplyAsync([_mail.LoadedRows[0].RowId], new("setFlagged", true));
+
+        // Nothing was unread, so the command before it is still the last one.
+        await _mail.MarkFolderReadAsync(folder);
+        await _mail.UndoAsync();
+        Assert.Equal((false, 0, 2), (_mail.CanUndo, _repository.Undone.Count, _repository.Batches.Count));
+
+        _repository.Marked = new(3000, undo);
+        await _mail.MarkFolderReadAsync(folder);
+        Assert.True(_mail.CanUndo);
+
+        // Opening a message marks it as read without being asked to, and that is no command.
+        await _mail.ReadAsync(0, 10, _token);
+        await _mail.ApplyAsync([_mail.LoadedRows[0].RowId], new("setRead", true), isByItself: true);
+        await _mail.UndoAsync();
+        Assert.Equal([(folder, undo)], _repository.Undone);
+        Assert.False(_mail.CanUndo);
+    }
+
+    [Fact]
+    public async Task A_message_is_read_again_until_it_says_when_it_was_answered()
+    {
+        var asked = 0;
+        SentAnswer? reply = null;
+        _repository.Body = _ => ++asked > 0 ? new(null!, new("ok", false, false, 0, false, 0, [], false, false, false, Reply: reply), "", "", []) : throw new InvalidOperationException();
+        var reading = new ReadingService(_repository, _session);
+        var window = FakeMailRepository.Window(new(new([Guid.Empty])), 1, "Question");
+        var (row, _) = (window.Items[0], 0);
+        await ShowAsync(row);
+        await ShowAsync(row);
+        Assert.Equal(1, asked);
+
+        // The person has answered meanwhile, and the answer is not in its folder yet.
+        var answered = row with { Message = row.Message with { IsAnswered = true } };
+        await ShowAsync(answered);
+        Assert.Equal(2, asked);
+        reply = new(Guid.NewGuid(), DateTimeOffset.UnixEpoch);
+        await ShowAsync(answered);
+        await ShowAsync(answered);
+        Assert.Equal((3, reply), (asked, reading.GetBody(row.Message.Id).Body!.Info.Reply));
+
+        async Task ShowAsync(MessageRow opened)
+        {
+            await reading.OpenAsync(opened);
+            reading.GetBody(opened.Message.Id);
+            reading.Close();
+        }
+    }
+
+    [Fact]
     public async Task Several_actions_are_taken_back_together_in_the_opposite_order()
     {
         await OpenAsync();
@@ -469,7 +524,16 @@ public sealed class ClientServiceTests : IDisposable
         public Task<ImportResponse> ImportAsync(Guid folderId, byte[] file, int start, CancellationToken cancellationToken) => throw new NotSupportedException();
         public string GetExportAddress(Guid folderId) => $"{folderId}";
         public Task EmptyFolderAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task MarkFolderReadAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public FolderActionResponse Marked { get; set; } = new(0);
+        public List<(Guid Folder, Guid Undo)> Undone { get; } = [];
+        public Task<FolderActionResponse> MarkFolderReadAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(Marked);
+
+        public Task UndoMarkFolderReadAsync(Guid id, Guid undoId, CancellationToken cancellationToken)
+        {
+            Undone.Add((id, undoId));
+            return Task.CompletedTask;
+        }
+
         public Task SynchroniseAsync(Guid accountId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<MessageSummary>> ListAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Func<Guid, MessageDetail> Detail { get; set; } = _ => throw new NotSupportedException();

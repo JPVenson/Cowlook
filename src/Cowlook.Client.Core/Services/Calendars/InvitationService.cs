@@ -27,11 +27,7 @@ public sealed class InvitationService : IInvitationService
     {
         if (!_cards.TryGetValue(messageId, out var open))
         {
-            if (_cards.Count > MaxCards)
-            {
-                _cards.Clear();
-            }
-
+            MakeRoom();
             _cards[messageId] = open = new();
             _ = ReloadAsync(messageId);
         }
@@ -71,6 +67,25 @@ public sealed class InvitationService : IInvitationService
     public Task RespondAsync(Guid messageId, string response) => ActAsync(messageId, hasAnswered: true,
         _ => _repository.RespondAsync(messageId, new(response, _clock.LocalTimeZone.Id), _session.Lifetime));
 
+    public async Task<InvitationCard?> AnswerUnseenAsync(Guid messageId, string response)
+    {
+        MakeRoom();
+        await ReloadAsync(messageId);
+        if (_cards.GetValueOrDefault(messageId) is not { HasError: false, IsBusy: false, Card: { Method: "request", State: "new" or "current" or "updated" } card } || card.Actions?.Contains("respond") != true)
+        {
+            return null;
+        }
+
+        if (card.MyResponse is "accepted" or "tentative" or "declined")
+        {
+            // The same answer once more would only be another mail to the organiser. Another answer, or one to a changed meeting, is worth a look.
+            return card.MyResponse == response && card.State == "current" ? card : null;
+        }
+
+        await RespondAsync(messageId, response);
+        return _cards.GetValueOrDefault(messageId) is { HasError: false, HasAnswered: true } answered ? answered.Card : null;
+    }
+
     public Task ApplyAsync(Guid messageId, string change) => ActAsync(messageId, hasAnswered: false,
         _ => _repository.ApplyAsync(messageId, new(change, _clock.LocalTimeZone.Id), _session.Lifetime));
 
@@ -83,6 +98,14 @@ public sealed class InvitationService : IInvitationService
 
         return await _repository.GetAsync(messageId, _clock.LocalTimeZone.Id, _session.Lifetime);
     });
+
+    private void MakeRoom()
+    {
+        if (_cards.Count > MaxCards)
+        {
+            _cards.Clear();
+        }
+    }
 
     private async Task ActAsync(Guid messageId, bool hasAnswered, Func<InvitationCard, Task<InvitationCard>> act)
     {

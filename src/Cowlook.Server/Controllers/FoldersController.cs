@@ -63,7 +63,14 @@ public sealed class FoldersController(IFolderService folders, IFolderCommandServ
     [HttpPost("{folderId:guid}/" + Routes.FolderMarkAllRead), EnableRateLimiting(RateLimits.Write)]
     [Problems(ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
     public async Task<FolderActionResponse> MarkAllReadAsync(Guid folderId, CancellationToken cancellationToken) =>
-        new(await commands.MarkAllReadAsync(Scope, folderId, cancellationToken));
+        await commands.MarkAllReadAsync(Scope, folderId, cancellationToken);
+
+    /// <summary>Makes those messages unread again that were unread before all of them were marked as read.</summary>
+    /// <param name="undoId">From the answer to that request. It is known for an hour.</param>
+    [HttpPost("{folderId:guid}/" + Routes.FolderUndoMarkAllRead), EnableRateLimiting(RateLimits.Write)]
+    [Problems(ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
+    public async Task<FolderActionResponse> UndoMarkAllReadAsync(Guid folderId, [FromQuery, Required] Guid undoId, CancellationToken cancellationToken) =>
+        new(await commands.UndoMarkAllReadAsync(Scope, folderId, undoId, cancellationToken));
 
     /// <summary>Who else may use the folder.</summary>
     [HttpGet("{folderId:guid}/" + Routes.FolderShares), Problems(ProblemCodes.NotFound, ProblemCodes.UnsupportedByAccount, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]

@@ -354,6 +354,32 @@ public sealed partial class MessageCard : IAsyncDisposable
         StateHasChanged();
     }
 
+    /// <summary>What the person has done with the message, with the message they sent if it is known.</summary>
+    private IEnumerable<(string Note, string Icon, SentAnswer? Sent)> Done(BodyInfo info)
+    {
+        if (Message.IsAnswered)
+        {
+            yield return ("Replied", "reply", info.Reply);
+        }
+
+        if (Message.IsForwarded)
+        {
+            yield return ("Forwarded", "forward", info.Forward);
+        }
+    }
+
+    /// <summary>In its folder, if the page has one. A message in a window of its own makes room for it.</summary>
+    private async Task OpenSentAsync(Guid messageId)
+    {
+        if (Shell.OpenMessage is { } open && await Mail.FindMessagesAsync([messageId]) is [var message])
+        {
+            await open(message);
+            return;
+        }
+
+        Navigation.NavigateTo($"mail/message/{messageId}");
+    }
+
     private Task ToggleOnClick() => CanCollapse ? Toggled.InvokeAsync() : Task.CompletedTask;
 
     private Task Open(string address)

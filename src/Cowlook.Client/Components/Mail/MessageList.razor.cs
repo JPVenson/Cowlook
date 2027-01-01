@@ -1,6 +1,7 @@
 using Cowlook.Client.Components.Common;
 using Cowlook.Client.Components.Shell;
 using Cowlook.Client.Core.Services;
+using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
@@ -20,11 +21,17 @@ public sealed partial class MessageList : IAsyncDisposable
     /// <summary>The server takes no more messages as files of a new one.</summary>
     private const int MostAttached = 50;
 
+    private static readonly (string Answer, string Icon)[] Answers = [("accepted", "check"), ("tentative", "help"), ("declined", "close")];
+
+    /// <summary>How long the list says that an invitation has been answered.</summary>
+    private static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(8);
+
     [Inject] private IFilingService Filing { get; set; } = default!;
     [Inject] private IMailService Mail { get; set; } = default!;
     [Inject] private IComposeService Compose { get; set; } = default!;
     [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private IFilterService Rules { get; set; } = default!;
+    [Inject] private IInvitationService Invitations { get; set; } = default!;
     [Inject] private IReadingService Reading { get; set; } = default!;
     [Inject] private ISelectionService Selection { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;
@@ -68,6 +75,7 @@ public sealed partial class MessageList : IAsyncDisposable
     private Guid? shownRow;
     private DotNetObjectReference<MessageList>? reference;
     private OpenMenuState? menu;
+    private AnswerNotice? notice;
 
     /// <summary>
     /// When the youngest message had come that was there when somebody last saw the top of the list, and which ones had come in that second. Then
@@ -348,6 +356,8 @@ public sealed partial class MessageList : IAsyncDisposable
             ],
             new("mail.forwardAttached", Text["ForwardAttached"], () => ForwardAttachedAsync(row), IsDisabled: isMany && (Selection.IsWholeList || Selection.Count > MostAttached)),
             .. Compose.Active is null || Selection.IsWholeList ? Array.Empty<MenuItem>() : [new("mail.attachToDraft", Text["AttachToDraft"], () => AttachToDraftAsync(row), "attachment")],
+            .. isMany || message.Kind != "invitation" ? Array.Empty<MenuItem>() :
+                Answers.Select((entry, index) => new MenuItem($"mail.invitation.{entry.Answer}", Text[$"Calendar.Answer.{entry.Answer}"], () => AnswerAsync(row, entry.Answer), entry.Icon, StartsGroup: index == 0)),
             new("mail.markRead", Text[isUnread ? "MarkRead" : "MarkUnread"], () => ActAsync(row, new("setRead", isUnread)), "mail", StartsGroup: true),
             new("mail.flag", Text[isFlagged ? "Unflag" : "Flag"], () => ActAsync(row, new("setFlagged", !isFlagged)), "flag"),
             new("mail.pin", Text[isPinned ? "Unpin" : "Pin"], () => ActAsync(row, new("setPinned", !isPinned)), "pin"),
@@ -390,6 +400,50 @@ public sealed partial class MessageList : IAsyncDisposable
     /// <summary>Of everything that is chosen, if the row is among it.</summary>
     internal IReadOnlyList<Guid> MessagesOf(MessageRow row) =>
         [.. (Selection.Contains(row.RowId) ? Selection.RowIds.Select(Mail.FindRow).OfType<MessageRow>() : [row]).Select(chosen => chosen.Message.Id).Take(MostAttached)];
+
+    /// <summary>As the buttons of the card in the message. Where the card has more to say than the menu could, it opens instead.</summary>
+    private async Task AnswerAsync(MessageRow row, string answer)
+    {
+        // Called from an entry of the menu, which renders only itself.
+        var message = row.Message;
+        Show(new(Text["Calendar.Invitation.answering"]));
+        if (await Invitations.AnswerUnseenAsync(message.Id, answer) is not { } card)
+        {
+            Show(null);
+            await (row.Thread is null ? Opened.InvokeAsync(row) : MessageOpened.InvokeAsync((row, message)));
+            return;
+        }
+
+        var title = card.Title is { Length: > 0 } named ? named : Text["Calendar.NoTitle"];
+        var said = new AnswerNotice($"{Text[$"Calendar.Invitation.my.{answer}"]}{(card.InformsOrganizer ? "" : $" {Text["Calendar.Invitation.notInformed"]}")}",
+            card is { DisplayStart: { } start, DisplayEnd: { } end } ? $"{title}, {Text.When(CalendarItem.Parse(start), CalendarItem.Parse(end), card.IsAllDay)}" : title, card.InformsOrganizer ? null : message.Id);
+        Show(said);
+        if (card.InformsOrganizer && Settings.DeletesInvitations)
+        {
+            await ActOnMessage.InvokeAsync((message, new("delete")));
+        }
+
+        if (said.Unheard is null)
+        {
+            await Task.Delay(NoticeTime, Clock);
+            if (notice == said)
+            {
+                Show(null);
+            }
+        }
+    }
+
+    private void Show(AnswerNotice? said)
+    {
+        notice = said;
+        StateHasChanged();
+    }
+
+    private Task WriteToOrganizerAsync(Guid messageId)
+    {
+        notice = null;
+        return Write.InvokeAsync(new("reply", messageId));
+    }
 
     private Task ChooseCategory(MessageRow row, MouseEventArgs args)
     {
@@ -467,6 +521,10 @@ public sealed partial class MessageList : IAsyncDisposable
             Selection.Clear();
         }
     }
+
+    /// <param name="Detail">Which meeting it is about.</param>
+    /// <param name="Unheard">The message whose organiser has heard nothing of the answer. This stays until somebody closes it.</param>
+    private sealed record AnswerNotice(string Title, string? Detail = null, Guid? Unheard = null);
 
     private sealed record OpenMenuState(double Left, double Top, IReadOnlyList<MenuItem> Items);
 }

@@ -16,5 +16,9 @@ public interface IFolderCommandService
     /// <summary>Removes every message: for good in trash and junk, into the trash elsewhere.</summary>
     Task<int> EmptyAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
 
-    Task<int> MarkAllReadAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+    Task<FolderActionResponse> MarkAllReadAsync(PrincipalScope scope, Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Makes exactly those messages unread again that were unread before <see cref="MarkAllReadAsync"/>.</summary>
+    /// <param name="undoId">From the answer to that.</param>
+    Task<int> UndoMarkAllReadAsync(PrincipalScope scope, Guid id, Guid undoId, CancellationToken cancellationToken);
 }

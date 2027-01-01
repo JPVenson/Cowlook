@@ -46,6 +46,8 @@ internal sealed partial record ReplyPlan(
 
     public static string ForwardSubject(string subject) => ForwardPrefix().IsMatch(subject) ? subject : $"FW: {subject}";
 
+    public static bool IsForward(string? subject) => subject is not null && ForwardPrefix().IsMatch(subject);
+
     private static string? Find(string address, IReadOnlyList<string> candidates) =>
         candidates.FirstOrDefault(candidate => candidate.Equals(address, StringComparison.OrdinalIgnoreCase));
 
