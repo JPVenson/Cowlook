@@ -412,7 +412,7 @@ Message-list filters and the per-message switch of D-113 are session state and a
 
 ### 5.8 Initial values
 
-A new principal starts with the defaults above. SOGo's preferences are not accessible (D-25): identities and signatures made in SOGo are not taken over, and the user guide says so. The active filter script keeps running (8.9).
+A new principal starts with the defaults above. The active filter script keeps running (8.9). **Today** signatures and filters made in SOGo are taken over when somebody asks for it (8.9a).
 
 ## 6. Page notes
 
@@ -609,7 +609,7 @@ If another program's script was active when cowlook took over, it keeps running 
 - Switching off asks for confirmation: "Filters, automatic reply and forwarding of this script stop working. The script stays on the server." With SOGo it adds: "This includes an out-of-office message set on a phone." Switching on again is possible at any time, unless both would send automatic replies (11.1).
 - If the script is missing on the server, the block says so; it runs again if SOGo writes it again.
 
-There is no editor for script text and no conversion into rules (D-109). A help text suggests rebuilding filters one by one and switching the block off at the end.
+There is no editor for script text. **Today** the block of SOGo's filters has the button **Turn SOGo's filters into rules…** (8.9a); filters of other programs are not converted (D-109).
 
 ### 8.9 Taking over, inactive rules, going back
 
@@ -627,6 +627,16 @@ cowlook activates its own script only after the user confirmed, or when no scrip
 **State `managedInactive`.** Another program activated its own script or switched all scripts off; SOGo can do so when a user saves filters there and confirms SOGo's prompt (02, 5.2). The bar reads "Another program has taken over the filters of this mailbox. Your cowlook rules are kept but are not active." with **Activate again**. If the script that is active now is not the one already listed under 8.8, the sub-page above appears first. The server detects this at sign-in, before every write and periodically, so the mail module shows its banner "Your rules are not running" (ui-02, 10.4) without the page being open.
 
 **Going back.** "Stop managing rules here" in the overflow menu makes the former script the active one again after a confirmation (08, 10.3). cowlook's rules are kept and can be activated again. The entry is shown only while a former script exists.
+
+### 8.9a Taking over from SOGo (**today**)
+
+One dialog for filters, automatic reply, forwarding and signatures. It opens with **Turn SOGo's filters into rules…** on the Rules page, in the states `foreignActive` and `managedInactive` if the active script is SOGo's, and in the block of 8.8, and with **Take over from SOGo…** on the page Compose and reply, which is there for every mailcow account. What is converted and how is in 08, 10.5; where it comes from in 02, 5.3a.
+
+1. **It first shows what becomes of everything**, and changes nothing. Each filter has its name and the sentence of its rule, as in the list of rules. Below are the differences, for example "SOGo threw these messages away at once. Here they go to Deleted Items." What cannot be taken over is marked with the reason and the text it is about. "Switched off" and "Already taken over" stand behind the name.
+2. One box takes all filters, reply and forwarding over and switches SOGo's off, because half of them would leave two programs at work. If something cannot come along, a line says how many entries end with it. Signatures are chosen one by one, all of them at first.
+3. **Without SOGo's settings** there are only the filters of the script. Below them the dialog explains how to bring the settings: a link to SOGo's page, and a field for the saved file or the copied text. It says that the text can hold passwords and that the browser leaves them out, and it empties the field at once.
+4. **Take over** ends with a list of what was added, and that SOGo's filters are off. If the filters have changed in the meantime, the dialog shows them anew with a sentence, and nothing was done.
+5. Escape and **Cancel** close it, except while it takes over. At 360 pixels it takes the whole height and scrolls.
 
 ### 8.10 When the rules changed elsewhere
 

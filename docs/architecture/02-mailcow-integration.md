@@ -275,6 +275,17 @@ Use this recipe when mailcow owns ports 80 and 443 and there is no other proxy. 
 
 Observed with stand-ins [T]: nginx starts and passes its test while cowlook is stopped, answers 502 for cowlook's name only, and serves it again without a reload; the mailcow name is unaffected; HTTP is redirected; the certificate challenge is served; a forged `X-Forwarded-For` from the browser is replaced; a 20 MB upload and a slow stream pass unbuffered. The trusted proxy is `172.30.0.1`, as in recipe a.
 
+### 3.5a Several names for one cowlook (**today**)
+
+One installation can be opened under several names, for example one for each domain of mailcow. `Hosting:PublicUrl` is the main one, and `Hosting:AdditionalUrls` has the others (12, 4.2). The set-up takes them with commas, and writes one server block with all names.
+
+1. **Each name needs** DNS, a certificate, and a proxy that passes on `Host` unchanged. With recipe b all of them go into `ADDITIONAL_SAN`.
+2. **mailcow knows only the main one.** mailcow's OAuth2 application has one redirect address in its form, and the Entra admin centre wants each one entered by hand. So the browser always comes back to the main address, which sends it on to the one it began at (03, 4.2a).
+3. **Sessions are separate.** The cookie belongs to one name (`__Host-`), so whoever opens another name signs in there again. mailcow still knows them, so that is one click.
+4. **Links** in what somebody reads have the name they are at. Addresses that go to others or are kept, such as those of published calendars, have the main name.
+
+Tried with the test mailcow on 2027-01-01: signing in at the second name ends there, with the main one in between.
+
 ### 3.6 Connection check
 
 ```sh
@@ -458,7 +469,7 @@ SOGo's web interface is unlinked, not removed (4.7 closes it). Both interfaces m
 A mailbox has one active Sieve script. SOGo writes one called `sogo`; cowlook writes one called `cowlook` and never changes a foreign one. Until R1.1 cowlook touches no script, and SOGo's pages work as before.
 
 1. Until the user agrees, SOGo's script stays active. cowlook shows its text read-only.
-2. The user opens Rules, Automatic replies or Forwarding and confirms. cowlook activates its own script, which **includes the old one, so the old filters keep running unchanged** (D-109; G7 tests the inclusion). The page shows the old script as text with a switch to turn it off. cowlook does not parse it and converts nothing.
+2. The user opens Rules, Automatic replies or Forwarding and confirms. cowlook activates its own script, which **includes the old one, so the old filters keep running unchanged** (D-109; G7 tests the inclusion). The page shows the old script as text with a switch to turn it off. **Today** it can also turn SOGo's filters into rules of its own, if the user asks for it (5.3a); then the old script is off.
 3. While the old script is included, changes made on SOGo's pages *Filters*, *Vacation* and *Forward*, and an out-of-office message set on a phone through ActiveSync, keep having an effect, because SOGo rewrites the same script (read from source, G7). Once the user has switched the old script off, they have none; cowlook says so (Q37). If a phone switches on an out-of-office while cowlook's own reply is on, the mail server reports an error for the script and mail stays unsorted and unanswered; cowlook detects this and asks the user to switch one off (08, 11.1).
 4. SOGo can take the activation back: when a user saves filters there and confirms SOGo's own prompt, or when its check for other scripts fails. cowlook compares the active script at sign-in and before every write, tells the user and offers to take over again.
 
@@ -466,22 +477,42 @@ SOGo's editors cannot be switched off without editing `data/conf/sogo/sogo.conf`
 
 ### 5.3 What cowlook takes over from SOGo
 
-cowlook does not read SOGo's database (D-25). It takes over what the protocols expose:
+cowlook does not read SOGo's database (D-25). It takes over what the protocols expose, and what the user brings (5.3a):
 
 | Data | Taken over? | How, or what the user does |
 |---|---|---|
 | Mail, folders, flags, drafts | yes | IMAP |
 | Calendars, events, tasks, own and subscribed, with colours | yes | DAV; tasks are kept but not shown |
 | Address books, the "collected" book, global address book | read-only | DAV; feeds the recipient suggestions |
-| Active filters, automatic reply, forwarding | they keep running | Shown as text, not converted (5.2). Whoever wants to edit them in cowlook creates them again and switches the old script off |
-| Inactive filters, switched-off vacation text | no | Look them up in SOGo |
+| Active filters, automatic reply, forwarding | they keep running, or become rules (**today**) | Shown as text (5.2), and converted on request (5.3a) |
+| Names of filters, inactive filters, switched-off vacation text | **today**, on request | From SOGo's settings (5.3a) |
 | Aliases and sender permissions | yes | mailcow's API through the broker, and the probe (D-21) |
-| Identities a user created in SOGo, signatures | **no** | Create the signature in cowlook; identities are mostly unnecessary, because any permitted address can be typed |
+| Identities a user created in SOGo, signatures | **today**, on request | Signatures with their pictures, and name and reply address for a sender that has none here yet (5.3a). Identities are mostly unnecessary, because any permitted address can be typed |
 | Labels on messages | the keyword stays | Categories follow after R1 (D-114); names and colours changed in SOGo are lost |
 | Web calendars (subscribed addresses) | **frozen copy** | See below |
 | External mail accounts, S/MIME certificate, SOGo's calendar preferences | no | Not readable, and partly secret |
 
 **Web calendars.** SOGo refreshes subscribed calendars only from its own web interface. As soon as nobody opens it, their content stops changing, while the calendar still looks normal in cowlook and on phones. cowlook cannot tell them from ordinary calendars and has no subscriptions of its own in R1 (D-114). It says so once at the first start of the calendar (R1.2) and in the user guide: whoever needs the feed opens SOGo's calendar from time to time, or subscribes on the phone. Own subscriptions follow after R1 (09, section 12).
+
+### 5.3a Filters and signatures from SOGo (**today**)
+
+A person can take over filters, automatic reply, forwarding and signatures. cowlook first shows what becomes of every entry (08, 10.5; 07, 13). There are two sources, and the better one wins:
+
+| Source | What it has | How cowlook gets it |
+|---|---|---|
+| The Sieve script `sogo` | Filters that are switched on, without their names; reply and forwarding, if they are on | ManageSieve, with the app password cowlook has anyway |
+| SOGo's settings (`SOGoSieveFilters`, `Vacation`, `Forward`, `SOGoMailIdentities`) | Everything, with names, switched off filters and signatures | See below |
+
+**How the settings get here.** SOGo has them in its database and shows them at `/SOGo/so/<mailbox>/jsonDefaults`. mailcow lets an app password in only at `/SOGo/dav` and ActiveSync, and SOGo's DAV interface does not hand them out [T]. cowlook does not look for a way around that. So either the person or the operator helps:
+
+1. **The person's browser.** The page opens for whoever is signed in at mailcow, which everybody is right after signing in to cowlook [T]. They save or copy it and give it to cowlook. It also has passwords of other mailboxes, private keys and much else, so the browser takes the seven entries it needs out of the text, and sends nothing else (`SogoFile`).
+2. **One address in mailcow's nginx.** The set-up writes `proxy/site.cowlook-sogo.custom`, which the operator copies to `data/conf/nginx/`. `GET /SOGo/dav/cowlook-settings` then answers with the settings of the mailbox that signs in, through the same check as calendars (`/sogo-auth-verify`): 401 with a wrong password, and nobody else's settings with a right one [T]. The name lies below the DAV address, so that the app password is good for it, and cowlook asks there by itself. Without the file SOGo answers something else, and cowlook takes that for "not there".
+
+The second way is not on by default, and the guide says why: a password for calendars, such as the one on a phone, then also opens those settings. cowlook keeps nothing of them but what it takes over, and writes none of it to a log.
+
+With SOGo's interface closed (4.7) the first way is closed as well, while the second still works, because it is below `/SOGo/dav/`.
+
+Tried with the test mailcow on 2027-01-01, in a browser and with both ways: 9 rules with their folders, a reply with a period, forwarding, and 2 signatures, one of them with a picture.
 
 ### 5.4 Invitation mail (R1.2)
 
@@ -590,9 +621,9 @@ This is the statement REQ-IMP-11 asks for. It covers the checklist of R05 (2.1 a
 | Sending from an address without preparing an identity | R1.0 | SOGo cannot do this (D-21) |
 | Edit a message as new | **today** built | `ui-03` 13 |
 | Send on behalf of another person, mail delegation | later | Sending *as* follows mailcow's permission in R1.0 |
-| Filters | R1.1 | Existing ones keep running, shown as text (5.2). A rule can also be run on existing mail, which SOGo cannot |
+| Filters | R1.1 | Existing ones keep running (5.2) or become rules (5.3a). A rule can also be run on existing mail, which SOGo cannot |
 | Automatic reply with dates, forwarding | R1.1 | |
-| Automatic reply by weekday or time of day, discarding mail while away | dropped | An existing one keeps running with the old script |
+| Automatic reply by weekday or time of day, discarding mail while away | dropped | An existing one keeps running with the old script. Taken over, its text comes along and it is switched off |
 | Language | R1.0: English, German | SOGo offers many more; other languages follow demand (Q7) |
 | Time zone, date format, first day of the week, working hours | R1.0; working hours R1.2 | Set once in cowlook |
 | Password, second factor | mailcow's page | Off in mailcow's SOGo already; cowlook links there |

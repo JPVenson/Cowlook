@@ -4,7 +4,7 @@ A webmail client for [mailcow](https://mailcow.email/) with the look and the com
 
 - **Mail** with search, categories, snooze, templates, undo and scheduled sending, S/MIME and OpenPGP
 - **Sending from every address mailcow allows you**, typed into the From field
-- **Rules and automatic replies** as Sieve filters on the server
+- **Rules and automatic replies** as Sieve filters on the server. Those from SOGo can be taken over, signatures too
 - **Calendar, tasks and contacts** from SOGo, with invitations, reminders and sharing
 - **More mailboxes** beside your own: other IMAP servers, another mailcow, Outlook.com
 

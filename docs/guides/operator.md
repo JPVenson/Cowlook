@@ -7,7 +7,7 @@ For administrators of a mailcow server. Read section 1 before the installation, 
 **You need**
 
 - a host with Docker and Compose: the mailcow host itself or another one, with at least 20 GB free;
-- a name for cowlook in DNS, best under the same domain as mailcow, for example `webmail.example.org`;
+- a name for cowlook in DNS, best under the same domain as mailcow, for example `webmail.example.org`. It can have several, see below;
 - root on the host, and an administrator of mailcow.
 
 **Steps**
@@ -67,6 +67,22 @@ Whoever has that socket is root on the host. The set-up only looks, and lets its
 
 The networks are in `.env` as `MAILCOW_NETWORK` and `PROXY_NETWORK`, and the set-up makes `compose.override.yaml` out of them. If you have such a file already, yours stays, and what belongs into it is in `compose.networks.yaml`.
 
+### Several names for one cowlook
+
+People of several domains can each have their own address for the same cowlook, for example `webmail.example.org` and `post.example.com`. Everybody can sign in at each of them, and sees the same.
+
+1. Each name needs an entry in DNS that leads to your reverse proxy, and a place in its certificate.
+2. Enter all of them when the set-up asks for cowlook's name, with commas: `webmail.example.org, post.example.com`. The server block in `proxy/cowlook.conf` then has all of them. If cowlook runs already, add the others to `config/cowlook.json`, run the set-up again for the new server block, and restart cowlook:
+
+   ```json
+   "Hosting": {
+     "PublicUrl": "https://webmail.example.org/",
+     "AdditionalUrls": [ "https://post.example.com/" ]
+   }
+   ```
+
+**The first name is the main one.** mailcow knows only this one, so the redirect address in its OAuth2 app stays as it is. Whoever signs in at another name is led over the main one for a moment and comes back, so the main one has to be reachable for everybody. Links to published calendars have the main name too. A session belongs to the name it was begun at: whoever opens another one signs in there again.
+
 **If your mailcow has a certificate of an authority of your own**, put the certificate of that authority into `/opt/cowlook/config/ca.pem`; the set-up takes it from there.
 
 **The API key can change everything in mailcow.** mailcow has no key with fewer rights. Use one that nothing else uses, keep its list of allowed addresses short, and never tick "Skip IP check for API". cowlook keeps it in a process of its own that never opens mail.
@@ -74,13 +90,20 @@ The networks are in `.env` as `MAILCOW_NETWORK` and `PROXY_NETWORK`, and the set
 ## 2. What happens in your mailcow
 
 - For each person who signs in, cowlook creates one app password named `cowlook webmail …`. It is deleted when the person chooses "Sign out everywhere" or their access ends. Changing the mailbox password ends all sessions within the hour.
-- Whoever saves rules in cowlook gets a filter script named `cowlook`. The filters from SOGo keep running before it.
+- Whoever saves rules in cowlook gets a filter script named `cowlook`. The filters from SOGo keep running after it, until the person turns them into rules of cowlook or switches them off.
 - If you say yes to the question about the quarantine, people see in cowlook what mailcow's spam filter has held back for them, and can have it delivered or delete it. A message with a virus cannot be delivered from there. cowlook cannot tell whom you have forbidden the quarantine in mailcow, so it is for everybody or for nobody. To change it later, write `"Quarantine": { "Enabled": true }` or `false` into the block of your mailcow in `config/cowlook.json` and restart both services. Who had what delivered is in `audit export`.
 - The question about temporary addresses is of the same kind: with "yes" people can have mailcow make up addresses such as `kebobu.namik@example.org` for themselves, 100 at most, and end them. In `config/cowlook.json` that is `"TemporaryAddresses": { "Enabled": true }` in the block of your mailcow. `audit export` says whose address one was, also after it was deleted.
 - The question about the spam filter is the third of that kind: with "yes" people can say how strict mailcow's filter is for them, whom it always lets through and whom it refuses, how often mailcow writes about held back mail, and whether their mail has to travel encrypted. It is `"SpamFilter": { "Enabled": true }` in the same block. What you have set for a whole domain is shown to them and stays. `audit export` says who has changed what.
 - Rooms and equipment you have set up in mailcow under **E-Mail > Configuration > Resources** can be booked in cowlook by everybody of their domain. SOGo accepts for them and refuses a second booking at the same time, if you have given them a limit.
 - People can have the mail of an old mailbox fetched, if you set up sources for sync jobs in mailcow and release them for everybody, a domain or single people. They enter user name and password in cowlook, and mailcow does the rest. By default it runs one job at a time for the whole server; when many people move at once, allow more in mailcow's settings.
 - SOGo stays. Phones, calendars and address books work as before, and SOGo's web interface stays reachable. How to lead people from mailcow to cowlook, or close SOGo's interface, is in `../architecture/02-mailcow-integration.md`, sections 4.2 and 4.7.
+
+**Moving from SOGo.** People can take their filters, automatic reply, forwarding and signatures over from SOGo by themselves: **Turn SOGo's filters into rules…** is on the page Rules of the settings as long as somebody has filters from SOGo, and **Take over from SOGo…** on the page Compose and reply always. Both lead to the same. cowlook shows first what becomes of each filter, and names those it cannot take over. SOGo's own settings stay as they are.
+
+Filters that are switched on, cowlook finds without help. The names of filters, those that are switched off, and the signatures are only in SOGo's settings, which mailcow gives to nobody but the person's own browser. There are two ways:
+
+- **With one click**, if you let cowlook have them. Copy `proxy/site.cowlook-sogo.custom` to `data/conf/nginx/` in mailcow's directory, and there run `docker compose exec nginx-mailcow nginx -t && docker compose exec nginx-mailcow nginx -s reload`. It opens one address that answers with the SOGo settings of the mailbox that signs in, and of nobody else. Know what that means: whoever has a password of a mailbox for calendars, such as the app password on a phone, can then also read its SOGo settings, and passwords of other mailboxes that somebody has entered in SOGo are among them. Delete the file again when everybody has moved.
+- **Without it** cowlook shows people a link to the page with their settings in SOGo. They save that page or copy it, and give it to cowlook. Their browser takes out what is needed and sends nothing else.
 
 **Know these gaps**
 
@@ -158,6 +181,8 @@ Begin with `status`, then run the set-up again, and for one person `diagnose <ad
 | The set-up says that Docker does not let its container join a network | It adds what Docker has said. Some builds of Docker cannot put a running container into a second network. Start the set-up in the network, with the command it prints; cowlook itself is not affected, because Compose gives it its networks at the start |
 | The set-up says that a name is not known, for example `dovecot-mailcow` | Names of containers are known only in their Docker network. Is `MAILCOW_NETWORK` in `.env` the right one, and is the container in it? `docker network inspect <name>` shows that |
 | Somebody was signed out | Their password was changed, or the app password was deleted in mailcow |
+| Under a further name people get error 400, or cannot sign in | The name is missing in `AdditionalUrls`, or the proxy does not pass on `Host` unchanged |
+| "Take over from SOGo" finds no signatures with one click | The file for mailcow's nginx is missing, or nginx was not reloaded. Without it people bring their settings themselves |
 | New mail shows only after a reload | The proxy holds back the event stream: switch its buffering off |
 | Mail shows up two minutes late for some, and `status` says that all connections were taken | More people than `Imap:MaxConnections` allows. Raise it, and Dovecot's limit with it |
 

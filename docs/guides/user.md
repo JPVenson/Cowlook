@@ -41,7 +41,7 @@ You stay signed in for seven days after you last used it, and for thirty days at
 - **Give a folder a colour** with **Colour…** in its menu. The order you choose for a folder, for example by sender, stays with it.
 - **Links that pretend.** If a link shows one address and leads to another, cowlook asks before it opens.
 - **Encrypted mail.** Add your key once under **Settings > Mail > Signing and encryption**: a `.p12` file for S/MIME, or an OpenPGP key, which you can also make there. When you open an encrypted message, cowlook asks for the passphrase. Write it down somewhere safe, because nobody can recover it. For signed mail cowlook says whose key it was and whether anybody vouches for it. When you write an encrypted message, its subject is hidden as well: in a list others see only `[...]`, and so do you until you open it. People in Bcc get a copy of their own, so nobody learns of them.
-- **Your signature.** Make it under **Settings > Mail > Compose and reply**, also with a picture, for example a logo, and choose there from which address it goes with new messages and with answers.
+- **Your signature.** Make it under **Settings > Mail > Compose and reply**, also with a picture, for example a logo, and choose there from which address it goes with new messages and with answers. Those you have in SOGo come along with **Take over from SOGo…** on the same page.
 - **Pictures in the text.** Click a picture you have inserted to make it smaller, by its corner or with **Change picture** above the text. There you can also describe it for people who do not see it.
 - **Write HTML yourself.** **Edit as HTML** (`</>`) above the text of a message, a signature or a template shows it as HTML, for example to paste a signature your organisation has made. Click it again to see how it looks. What cannot be sent, such as scripts and forms, is named below the text and left out.
 - **Write encrypted.** With a key of your own, a new message has **Encrypt** and **Sign**. cowlook needs a public key of everybody you write to. If somebody has sent you a signed message, it often brings the key along, and **Add the key** keeps it. Give your own with **Save public key** in the settings.
@@ -54,7 +54,7 @@ You stay signed in for seven days after you last used it, and for thirty days at
 <!-- rules -->
 ## Rules, automatic replies, forwarding
 
-**Settings > Mail > Rules** sorts incoming mail even while you are signed out. The first time you save a rule, your filters from SOGo keep running. To apply a rule to mail you already have, open its menu and choose **Run on existing mail…**. It says first how many messages that are.
+**Settings > Mail > Rules** sorts incoming mail even while you are signed out. The first time you save a rule, your filters from SOGo keep running. To see and change them here, choose **Turn SOGo's filters into rules…** on that page. cowlook shows what becomes of each one before anything happens, and brings your automatic reply and forwarding along. To apply a rule to mail you already have, open its menu and choose **Run on existing mail…**. It says first how many messages that are.
 
 **Settings > Accounts > Automatic replies** answers for you while you are away, with another text for people outside your organisation if you like. While it does, a line above your inbox says so, and **Turn off** there ends it. If you give it a start and an end, it can put that time into your calendar as “Out of office”, too.
 

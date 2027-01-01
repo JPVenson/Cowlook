@@ -34,6 +34,7 @@ target.
 | `GET reminders`; `POST reminders/actions/snooze`, `dismiss` | 5.16 |
 | `GET task-lists`; `POST tasks/query`, `tasks`, `tasks/actions/arrange`; `GET`, `PATCH`, `DELETE tasks/{taskId}`; `POST .../actions/complete`, `reopen`, `move-task` | 5.21 |
 | `GET`, `PUT accounts/{accountId}/rules`, `auto-reply`, `forwarding`; `GET .../rules/script`; `POST .../rules/actions/take-over`, `release`, `restore`, and `match`, which counts existing mail a rule applies to (08, 12) | 5.11, 5.12 |
+| `POST accounts/{accountId}/sogo-import/actions/preview`, `accounts/{accountId}/sogo-import` | 5.12a |
 
 Every other path of section 5 answers 404. Outside of the API there are `GET /login`, `/signed-out`, `/status`, `POST /reports/csp`, the two addresses
 `/auth/oauth/{backendId}/start` and `/callback`, and in Development, with a plain mail server, `POST /auth/dev-sign-in`.
@@ -807,7 +808,7 @@ All paths are below `accounts/{accountId}/rules`. The rule model with its condit
 | POST | `actions/release` | Roll-back: activates the script that was active before the take-over (`If-Match`). `not-found` when there is none any more. | write | R1.1 |
 | POST | `actions/restore` | Makes the one saved previous version current (`If-Match`). | write | R1.1 |
 | POST | `{ruleId}/actions/run` | "Run rule now". | queued | after R1 |
-| GET | `import`, `versions` | Conversion of a foreign script into rules; a longer history. | read | after R1 |
+| GET | `import`, `versions` | Conversion of a foreign script into rules (**today** for SOGo's, 5.12a); a longer history. | read | after R1 |
 
 **Rule set**: `accountId`, `etag`, `scriptRevision`, `backend` (`kind`, `state`, `scriptName`, `activeScriptName`), `isStale`, `items` (the rules in order), `previousScript` (`name`, `isIncluded`, `isMissing`, `findings`), `hasPreviousVersion`, `redirectTargets` (`address`, `source`: `forwarding` or `rule`, `itemId`) and `warnings`. `state` is `empty`, `managed`, `foreignActive`, `managedInactive`, `modifiedExternally` or `unavailable` (08, 2.2).
 
@@ -837,6 +838,19 @@ All paths are below `accounts/{accountId}/`.
 `canSchedule`, `canTellOutsiders`; `maxAddresses`, `allowedDomains`.
 
 On Sieve back ends these documents are managed sections of the same script as the rules (D-22). Each has its own `etag`, so a change of the rules does not invalidate an open form. `PUT` needs `If-Match`; whether the script was changed by another program is part of the script state of 5.11 and covers the whole script. Switching on an automatic reply while the included old script contains one answers `conflict` with reason `two-replies`, unless `includePrevious: false` is sent as well (08, 11.1); the state of the rule set carries the warning `two-replies` when this arises later. Errors and script states are those of 5.11. They share the state type `mailboxSettings`.
+
+### 5.12a Taking over from SOGo (**today**)
+
+| Method | Path | Purpose | Class |
+|---|---|---|---|
+| POST | `accounts/{accountId}/sogo-import/actions/preview` | What somebody has in SOGo and what would become of it. Changes nothing | read |
+| POST | `accounts/{accountId}/sogo-import` | Takes over what was chosen (08, 10.5; 07, 13) | write |
+
+Both take `settings`, the entries of SOGo's settings the client has picked out of the page (02, 5.3a), up to 6 MiB because signatures hold pictures, and `zone`, in which the days of a reply begin. Without `settings` the server asks SOGo, and does without if that answers nothing.
+
+The preview has `version`, `hasSettings`, `hasFilters`, `filters`, `automaticReply`, `forwarding`, `signatures` (`address`, `text`, `hasPictures`, `isKnown`) and `settingsAddress`, the page for the person's own browser. An entry of `filters` has its `rule`, or null with `obstacle` and `detail`; `notes` name what is not quite the same, and `isKnown` says that there is such a rule already.
+
+Taking over sends `version`, `takesFilters` and the addresses of the wanted `signatures`. The answer counts what was added. `state-mismatch` (412) means that the filters are not those of the preview any more, `bad-request` that these are no settings of SOGo, and `not-found` that there is nothing to take over.
 
 ### 5.13 Settings document
 

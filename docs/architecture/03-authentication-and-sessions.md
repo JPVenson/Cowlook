@@ -207,7 +207,7 @@ mailcow contains an OAuth2 authorisation server. It is not OpenID Connect: there
 
 | Topic | mailcow's behaviour | Consequence for cowlook |
 |---|---|---|
-| Authorisation request | Response type `code`, client id, redirect address, scope `profile`, `state`. `state` is mandatory; the redirect address is compared as an exact string. | One callback address per back end, built from `Hosting:PublicUrl`, never from request headers |
+| Authorisation request | Response type `code`, client id, redirect address, scope `profile`, `state`. `state` is mandatory; the redirect address is compared as an exact string. | One callback address per back end, built from `Hosting:PublicUrl`, never from request headers; for further names of cowlook see 4.2a |
 | PKCE | Silently ignored | Not sent. The single-use, browser-bound `state` is what protects the exchange (D-10). |
 | Confirmation page | Shown at **every** authorisation. Consent is not remembered and the page can neither be framed nor skipped. "Deny" only goes one page back in the browser. | One click per sign-in, hence long sessions (3.4). cowlook never receives a "declined" answer. |
 | Administrator session | The authorisation page shows "Please login as mailbox owner to grant access via OAuth2" and no button; nothing returns to cowlook. | cowlook explains it on its own start page (4.2, step 1). |
@@ -251,6 +251,16 @@ sequenceDiagram
 7. **App password.** The broker creates the app password, or answers that the one the server already holds is still good (8.2).
 8. **Session.** In one transaction `SignInAsync` runs the incarnation check (2.2), finds or creates principal and primary account, stores a new app password with its grant id, creates session and `S` and writes the audit event. If the grant id differs from the stored one, all older sessions of the mailbox end. Then the cookie is set.
 9. **Return.** Redirect (303) to the return path if it is a local path, else to the application root. The account is activated (D-16); the first IMAP login proves the app password.
+
+### 4.2a More than one address (**today**)
+
+cowlook can be open under several names (`Hosting:AdditionalUrls`; 02, 3.5a), while mailcow sends everybody back to the one address it knows. Whoever begins at another name is led through that one:
+
+1. The start puts a mark behind the `state`: a short hash of the address it was begun at. The cookie with the correlation id belongs to that address.
+2. mailcow sends the browser to the callback of `PublicUrl`. It reads the mark, finds the address **among the configured ones**, and answers 303 to the same callback there. Nothing is redeemed, and no row is read. An unknown mark leads nowhere, and the sign-in fails as with any unknown `state`.
+3. The callback of the other address goes on with step 4 of 4.2. The parameter `relayed` keeps a proxy that hides the name from making a circle of it.
+
+The same goes for the return from Microsoft when somebody adds a mailbox. The code passes through one more address of the same cowlook over TLS, and is as useless there as before without the cookie. No address in an answer is ever made of what a request says: `PublicAddressMiddleware` is the only place that looks at the `Host`, and only chooses among the configured addresses (10, SI-11).
 
 ### 4.3 The gate
 

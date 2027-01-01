@@ -145,6 +145,7 @@ Each case is a test of section 14.1.
 | AC-20 | **Compromised server without the broker's secrets.** Code runs in the server process and speaks to the broker as it likes. | It obtains no mailbox that nobody signed in to, no administration right at mailcow, no app password without a fresh one-time code, and no grant beyond 31 days or a password change. The list of grants cannot be edited from there. What it does get is in `00-core`, 3.7. |
 | AC-21 | **Mail submission from the mailcow host.** A compromised container on that host hands mail to Postfix without a password and with any sender. | cowlook cannot prevent it: Postfix counts local containers to its own network on every port. cowlook itself never does it (SI-15). The guide recommends a host of its own (`02`, 10.2); mail logged by Postfix without a login name is the trace. |
 | AC-21a | **cowlook in mailcow's own Docker network**, if the operator lets it join. Whoever has taken over the server reaches `dockerapi`, which needs no password and holds Docker's socket. | Joining is optional and never proposed while mailcow's ports answer. The set-up warns about a network with `dockerapi`, and the guide shows a small one without it (`02`, 3.1). |
+| AC-21b | **The settings of SOGo**, which somebody gives to cowlook to take over filters and signatures, or which the operator opens for it (02, 5.3a). They hold passwords of other mailboxes and private keys. | The browser picks out seven entries and sends nothing else; the server reads only these, stores nothing of the rest and logs none of it. The address in mailcow's nginx is not there by default. With it, whoever has a password of a mailbox for calendars can read its settings in SOGo; the guide says so and advises to delete it after the move. |
 | AC-22 | A one-time code stolen from the browser's address bar or a log | Useless: single use, 30 seconds, and only together with `state` and correlation cookie (`03`, 4.2). |
 
 ### 2.6 Security invariants
@@ -161,7 +162,7 @@ These rules hold everywhere. A change that breaks one needs a decision-log entry
 - **SI-8** Secrets never appear in identity claims, URLs, logs, traces, exception messages, problem details or the database in clear, and never come from environment variables (D-68).
 - **SI-9** File bytes leave the server only through the file response helper of section 6. No response carries sender-derived markup with an HTML content type.
 - **SI-10** Statements about a message (sender, authentication result, external tag, link warnings, signature state) are drawn by the shell from server-computed fields, never inside the frame.
-- **SI-11** Absolute URLs are built from the configured public base URL, never from the `Host` header. Redirects after sign-in are local.
+- **SI-11** Absolute URLs are built from a configured public base URL, never from the `Host` header. If several are configured, the header only chooses among them (`03`, 4.2a). Redirects after sign-in are local, or lead to another configured address.
 - **SI-12** Every parser of hostile input runs under explicit budgets and fails closed. No recursion depends on input depth.
 - **SI-13** Synchronisation never parses bodies (D-45); no parser of message content runs without a user's action. The calendar part of an invitation is parsed when the user opens the message (D-111).
 - **SI-14** IMAP, ManageSieve, SMTP, Sieve text, SQL and header values are produced by encoders, never by concatenating user data. CR, LF and NUL are rejected in addresses, header values and folder names.
@@ -779,7 +780,7 @@ One filter, applied to the whole API group and the event stream, decides by rout
 
 | Route class | `Cowlook-Client` | `Sec-Fetch-Site` | `Sec-Fetch-Dest` | Body type on unsafe methods |
 |---|---|---|---|---|
-| read, write, queued, simple, stream; reads included (D-88) | required | `same-origin`. If the header is absent, `Origin` must equal the public origin; on unsafe methods a request with neither is refused | `empty`, when present | `application/json`, or no body |
+| read, write, queued, simple, stream; reads included (D-88) | required | `same-origin`. If the header is absent, `Origin` must equal the public origin under which the request came, and not another one of the same cowlook; on unsafe methods a request with neither is refused | `empty`, when present | `application/json`, or no body |
 | Upload (`blobs`) | required | as above | `empty`, when present | `application/octet-stream` |
 | Images (`images/…`) | impossible for `img` | `same-origin`, required | `image`, required | |
 | Other content (downloads) | impossible | `same-origin` or `none` | any | |

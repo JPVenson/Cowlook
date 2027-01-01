@@ -400,7 +400,7 @@ if address :is :all "cc" ["anna@example.org", "a.schmidt@example.org"] { set "cl
 include :personal :optional "sogo";
 ```
 
-The script that was active when cowlook took over is not copied, parsed or changed (D-109). cowlook runs it by name **as the last statement**. A switch, part of the rule set, leaves the statement out; the script itself stays on the server either way.
+The script that was active when cowlook took over is not copied or changed (D-109), and parsed only if somebody wants rules made of it (10.5). cowlook runs it by name **as the last statement**. A switch, part of the rule set, leaves the statement out; the script itself stays on the server either way.
 
 **Why after cowlook's rules and not before:**
 
@@ -682,7 +682,7 @@ The same sequence serves `managedInactive`. If the active script is the one alre
 
 ### 10.2 What cowlook knows about the previous script
 
-Only its name, its bytes, whether it exists, and whether its text contains the words `vacation`, `redirect` or `notify`, compared without case. This is a text search, not a parser: a hit inside a comment leads to an unnecessary question and to nothing worse. Text that is not valid UTF-8 is shown with replacement characters.
+Only its name, its bytes, whether it exists, and whether its text contains the words `vacation`, `redirect` or `notify`, compared without case. This is a text search, not a parser: a hit inside a comment leads to an unnecessary question and to nothing worse. Text that is not valid UTF-8 is shown with replacement characters. Only a script named `sogo` is parsed, and only when somebody asks for it (10.5).
 
 ### 10.3 Going back
 
@@ -702,7 +702,30 @@ While cowlook's own reply and forwarding are off, those of the previous script k
 
 **Phones and SOGo (Q37).** SOGo writes the out-of-office message of an ActiveSync device into its own script and does not activate that script while another one is active (R05, R07; G7). While the previous script is `sogo` and switched on, such a message still works. Once it is switched off, or when there was no `sogo` script at the take-over, it has no effect; the dialog says so. If a user confirms SOGo's prompt to take over, or if SOGo's check for other scripts fails, `sogo` becomes active and cowlook reports `managedInactive` (document 02, 5.2).
 
-SOGo's preferences are not read (D-25). An import of names and inactive filters from them would be possible only in the in-stack variant and is not specified.
+### 10.5 Turning SOGo's filters into rules (**today**)
+
+On request cowlook makes rules, an automatic reply and a forwarding of its own out of what somebody has in SOGo. Where the settings come from is in document 02, 5.3a. If there are none, the script `sogo` is parsed, whether it is active or the previous script.
+
+**Reading.** SOGo's settings are read by `SogoSettingsReader`, and its script by a real Sieve parser with limits (`SieveParser`) together with `SogoScriptReader`, which knows the forms SOGo 5 writes. What it does not know becomes an entry with its text and without a rule. Both lead to the same model, `SogoSettings`.
+
+**Converting** (`SogoConverter`). A rule that catches other mail than the filter did would be worse than none. So each entry becomes a rule that does the same, or a rule with a named difference, or no rule and the reason.
+
+| In SOGo | In cowlook |
+|---|---|
+| all of, any of; `is`, `contains`, `matches` with stars at the ends | conditions. `is` on a text becomes "contains", with a note; on a whole address it stays exact |
+| a "not" under "all of" | an exception |
+| a "not" under "any of"; other patterns and regular expressions | **no rule** |
+| file into a folder, flag, mark as read, send on, stop, keep | the same. A "keep" after an earlier filter that moves puts the message into the inbox as well, as SOGo's did |
+| discard | delete, which means into the trash, with a note |
+| a label; send back with a text; notify | **no rule** |
+| a folder that does not exist | it is created with the rule, because SOGo's script would do so with the first message |
+| a switched off filter | a switched off rule |
+| reply with a period; only on some days or hours | the same; the text comes along, switched off, with a note |
+| forwarding | cowlook's forwarding, which comes before all rules. If a filter of SOGo could stop a message before that, it becomes **the last rule** instead, so that nothing is sent on that was not before |
+
+**Taking over.** `AdoptAsync` writes rules, reply and forwarding in one script, and SOGo's script does not run any more: together they would do everything twice. It is not changed and can be made active again (10.3). If SOGo has taken the filters back (`managedInactive`), the rules cowlook has kept stay, and SOGo's are added. The script of a third program goes on if it filters now. The request names the version that was shown; if the filters have changed since, the answer is `state-mismatch`, and the page shows the new state. Rules that exist already are recognised by what they do, so it can be repeated. A reply or forwarding somebody has set up in cowlook stays. New targets of redirects are audited as with every other write (9.5), and the operator's list of domains holds (13.3).
+
+**Tested** with the same letters twice, filtered by SOGo's script and then by the rules made of it: they lie in the same folders with the same flags. The samples in `tests/Cowlook.Providers.Sieve.Tests/Sogo` were written by a real SOGo.
 
 ## 11. Automatic replies, forwarding, sender lists
 
