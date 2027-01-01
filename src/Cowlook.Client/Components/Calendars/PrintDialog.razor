@@ -1,0 +1,75 @@
+<section class="cl-text-dialog cl-calendar-dialog cl-print-dialog" role="dialog" aria-modal="true" aria-label="@Text["Calendar.Print.title"]" aria-busy="@(range is null ? "true" : "false")" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation>
+    <h2>@Text["Calendar.Print.title"]</h2>
+    <form novalidate @onsubmit="PrintAsync" @onsubmit:preventDefault>
+        <div class="cl-print-fields">
+            <label class="cl-field">
+                <span>@Text["Calendar.View"]</span>
+                <select data-cl-field="view" value="@view.ToString()" @onchange="ChooseViewAsync" @ref="first">
+                    @foreach (var (choice, key) in Views)
+                    {
+                        <option value="@choice">@Text[key]</option>
+                    }
+                </select>
+            </label>
+            <div class="cl-print-pair">
+                <label class="cl-field"><span>@Text["Calendar.Print.from"]</span>
+                    <input type="date" data-cl-field="from" value="@EventTimes.Print(from)" min="1900-01-01" max="2999-12-31" @onchange="args => TakeDateAsync(args, true)" /></label>
+                <label class="cl-field"><span>@Text["Calendar.Print.to"]</span>
+                    <input type="date" data-cl-field="to" value="@EventTimes.Print(to)" min="1900-01-01" max="2999-12-31" @onchange="args => TakeDateAsync(args, false)" /></label>
+            </div>
+            @if (PrintOptions.HasHours(view))
+            {
+                <div class="cl-print-pair">
+                    <label class="cl-field"><span>@Text["Calendar.Print.firstHour"]</span>
+                        <select data-cl-field="firstHour" value="@firstHour" @onchange="args => TakeHour(args, true)">
+                            @for (var hour = 0; hour < 24; hour++)
+                            {
+                                <option value="@hour">@NameOf(hour)</option>
+                            }
+                        </select></label>
+                    <label class="cl-field"><span>@Text["Calendar.Print.lastHour"]</span>
+                        <select data-cl-field="lastHour" value="@lastHour" @onchange="args => TakeHour(args, false)">
+                            @for (var hour = 1; hour <= 24; hour++)
+                            {
+                                <option value="@hour">@NameOf(hour)</option>
+                            }
+                        </select></label>
+                </div>
+            }
+            <label class="cl-field">
+                <span>@Text["Calendar.Print.paper"]</span>
+                <select data-cl-field="paper" value="@(isLandscape ? "landscape" : "portrait")" @onchange="TakeSides">
+                    <option value="portrait">@Text["Calendar.Print.portrait"]</option>
+                    <option value="landscape">@Text["Calendar.Print.landscape"]</option>
+                </select>
+            </label>
+            <label class="cl-check"><input type="checkbox" data-cl-field="places" checked="@showsPlaces" @onchange="@(args => Draw(showsPlaces = args.Value is true))" /><span>@Text["Calendar.Print.places"]</span></label>
+            <label class="cl-check"><input type="checkbox" data-cl-field="colour" checked="@isColoured" @onchange="@(args => Draw(isColoured = args.Value is true))" /><span>@Text["Calendar.Print.colour"]</span></label>
+            @if (isCut)
+            {
+                <p class="cl-print-note" role="status">@Text["Calendar.Print.tooMany"]</p>
+            }
+            @if (range is { IsTruncated: true })
+            {
+                <p class="cl-print-note" role="status">@Text["Calendar.Truncated"]</p>
+            }
+            @if (range is { HasFailed: true })
+            {
+                <p class="cl-dialog-problem" role="alert">@Text["Calendar.LoadError"] <button type="button" data-cl-command="calendar.print.retry" @onclick="LoadAsync">@Text["Retry"]</button></p>
+            }
+        </div>
+        <figure class="cl-print-preview @(isLandscape ? "cl-landscape" : "")">
+            <div>
+                @if (html is not null)
+                {
+                    <iframe sandbox="" srcdoc="@html" title="@Text["Calendar.Print.preview"]"></iframe>
+                }
+            </div>
+            <figcaption aria-live="polite">@Caption</figcaption>
+        </figure>
+        <footer>
+            <button type="submit" class="cl-primary" data-cl-command="dialog.confirm" disabled="@(!IsReady)">@Text["Print"]…</button>
+            <button type="button" data-cl-command="dialog.cancel" @onclick="Closed">@Text["Cancel"]</button>
+        </footer>
+    </form>
+</section>

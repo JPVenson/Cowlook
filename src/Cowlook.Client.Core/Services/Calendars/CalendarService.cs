@@ -54,7 +54,7 @@ public sealed class CalendarService : ICalendarService
     public bool HasCalendars { get; private set; }
     public bool HasListError { get; private set; }
     public CalendarSummary? DefaultCalendar => Calendars.FirstOrDefault(calendar => calendar is { IsDefault: true, CanWrite: true }) ?? Calendars.FirstOrDefault(calendar => calendar.CanWrite);
-    public IReadOnlyList<CalendarItem> Items => _items ??= Project();
+    public IReadOnlyList<CalendarItem> Items => _items ??= Project(_shown.Start, _shown.End);
     public bool IsLoading => _isSynchronising || ShownMonths().Any(month => _months.GetValueOrDefault(month) is { Running: > 0 });
     public bool HasReadError => ShownMonths().Any(month => _months.GetValueOrDefault(month) is { HasFailed: true });
     public bool IsTruncated => ShownMonths().Any(month => _months.GetValueOrDefault(month) is { IsTruncated: true });
@@ -77,6 +77,21 @@ public sealed class CalendarService : ICalendarService
         var visit = ++_visits;
         await ReadAsync(ShownMonths());
         _ = PrefetchAsync(visit);
+    }
+
+    public async Task<CalendarRange> ReadRangeAsync(DateOnly start, DateOnly before)
+    {
+        DateOnly[] wanted = [.. MonthsOf(start, before)];
+        await ReadAsync(wanted);
+
+        // What the screen asked for a moment ago is not asked for again, but may still be on its way.
+        while (!_session.Lifetime.IsCancellationRequested && wanted.Any(month => _months.GetValueOrDefault(month) is { Running: > 0 }))
+        {
+            await Task.Delay(SettleTime, _clock, _session.Lifetime).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        }
+
+        Month?[] months = [.. wanted.Select(month => _months.GetValueOrDefault(month))];
+        return new(Project(start, before), months.Any(month => month is null or { HasFailed: true }), months.Any(month => month is { IsTruncated: true }));
     }
 
     public Task ReloadAsync()
@@ -719,11 +734,11 @@ public sealed class CalendarService : ICalendarService
         }
     }
 
-    private CalendarItem[] Project()
+    private CalendarItem[] Project(DateOnly start, DateOnly end)
     {
         var ranks = Calendars.Index().Where(entry => entry.Item.IsVisible).ToDictionary(entry => entry.Item.Id, entry => entry.Index);
-        var (from, to) = (_shown.Start.ToDateTime(TimeOnly.MinValue), _shown.End.ToDateTime(TimeOnly.MinValue));
-        var confirmed = ShownMonths().SelectMany(month => _months.GetValueOrDefault(month)?.Items ?? []).DistinctBy(item => item.Key).ToArray();
+        var (from, to) = (start.ToDateTime(TimeOnly.MinValue), end.ToDateTime(TimeOnly.MinValue));
+        var confirmed = MonthsOf(start, end).SelectMany(month => _months.GetValueOrDefault(month)?.Items ?? []).DistinctBy(item => item.Key).ToArray();
         var known = confirmed.Select(item => item.Event.EventId).ToHashSet();
         var added = _pending.Select(change => change.Added).OfType<EventSummary>().Where(item => !known.Contains(item.EventId)).Select(item => CalendarItem.From(item, isPending: true));
         var items = new List<CalendarItem>();

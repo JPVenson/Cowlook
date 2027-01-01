@@ -258,6 +258,24 @@
 .cl-calendar-dialog .cl-field { margin: 0; }
 .cl-calendar-dialog .cl-field > span { color: var(--cl-text); font-size: inherit; font-weight: 600; }
 
+/* The sheets are drawn in their real size, 96 to the inch, and made smaller as a whole. Paper is white in both themes. */
+.cl-overlay > section.cl-print-dialog { inline-size: min(820px, calc(100vw - 32px)); }
+.cl-print-dialog form { grid-template-columns: minmax(0, 1fr) 420px; align-items: start; }
+.cl-print-dialog footer { grid-column: 1 / -1; }
+.cl-print-fields { display: grid; gap: 12px; }
+.cl-print-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cl-print-fields :is(select, input[type="date"]) { inline-size: 100%; min-inline-size: 0; }
+.cl-print-note { margin: 0; color: var(--cl-muted); }
+.cl-print-preview { --cl-sheet: 794; --cl-sheet-height: 1123; --cl-shown: 340; margin: 0; display: grid; justify-items: center; gap: 8px; }
+.cl-print-preview.cl-landscape { --cl-sheet: 1123; --cl-sheet-height: 794; --cl-shown: 420; }
+.cl-print-preview > div { inline-size: calc(var(--cl-shown) * 1px); block-size: calc(var(--cl-shown) * var(--cl-sheet-height) / var(--cl-sheet) * 1px); overflow: hidden; border: 1px solid var(--cl-border); }
+.cl-print-preview iframe { display: block; inline-size: calc(var(--cl-sheet) * 1px); block-size: calc(var(--cl-sheet-height) * 1px); border: 0; transform: scale(calc(var(--cl-shown) / var(--cl-sheet))); transform-origin: 0 0; }
+.cl-print-preview figcaption { color: var(--cl-muted); font-size: 13px; }
+@media (max-width: 760px) {
+    .cl-print-dialog form { grid-template-columns: minmax(0, 1fr); }
+    .cl-print-preview, .cl-print-preview.cl-landscape { --cl-shown: 280; }
+}
+
 .cl-text-dialog .cl-field > small { color: var(--cl-muted); }
 .cl-dialog-problem { margin: 0; color: var(--cl-danger); }
 .cl-import-refused { display: grid; gap: 4px; max-block-size: 132px; overflow: auto; overflow-wrap: anywhere; }

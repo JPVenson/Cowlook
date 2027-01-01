@@ -39,6 +39,21 @@ public sealed class CalendarServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Other_days_are_read_for_the_paper_and_the_screen_stays_as_it_is()
+    {
+        _repository.Stored = [Event("2026-12-15T09:00", "2026-12-15T10:00", "in"), Event("2027-01-12T09:00", "2027-01-12T10:00", "later")];
+        await OpenAsync();
+        var range = await _service.ReadRangeAsync(Monday.AddDays(7), new(2027, 2, 1));
+        Assert.Equal(["later"], range.Items.Select(item => item.Event.Title));
+        Assert.Equal((false, false), (range.HasFailed, range.IsTruncated));
+        Assert.Equal(["in"], _service.Items.Select(item => item.Event.Title));
+
+        _repository.Failures.Enqueue(new HttpRequestException("offline"));
+        Assert.True((await _service.ReadRangeAsync(new(2027, 3, 1), new(2027, 3, 2))).HasFailed);
+        Assert.False(_service.HasReadError);
+    }
+
+    [Fact]
     public async Task A_search_waits_for_the_last_letter_and_follows_what_changes()
     {
         var search = new EventSearchService(_repository, _live, _session, _clock);

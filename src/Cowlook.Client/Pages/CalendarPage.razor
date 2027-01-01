@@ -5,7 +5,7 @@
 <NavigationLock OnBeforeInternalNavigation="HoldAsync" ConfirmExternalNavigation="@(form?.Edit.HasChanges == true)" />
 <div class="cl-calendar">
     <div class="cl-calendar-main" inert="@(form is not null || reading is not null)">
-        <CalendarCommands View="view" ViewChanged="ShowViewAsync" DayCount="dayCount" DayCountChanged="ShowDaysAsync" Created="BeginNew" Synchronised="SynchroniseAsync" Changed="ChangeSettingsAsync" Filtered="SetFilter" Printed="PrintAsync" CanSplit="CanSplit">
+        <CalendarCommands View="view" ViewChanged="ShowViewAsync" DayCount="dayCount" DayCountChanged="ShowDaysAsync" Created="BeginNew" Synchronised="SynchroniseAsync" Changed="ChangeSettingsAsync" Filtered="SetFilter" Printed="AskForPrint" CanSplit="CanSplit">
             <button type="button" class="cl-icon-button cl-wide" data-cl-command="view.toggleCalendarPane" title="@Text["Calendar.TogglePane"]" aria-label="@Text["Calendar.TogglePane"]" aria-expanded="@(showsPane ? "true" : "false")"
                     @onclick="() => showsPane = !showsPane"><Icon Name="menu" /></button>
             <button type="button" class="cl-icon-button cl-narrow" data-cl-command="view.openCalendarPane" title="@Text["Calendar.Calendars"]" aria-label="@Text["Calendar.Calendars"]" @onclick="() => OpenDrawer(true)" @ref="drawerButton"><Icon Name="menu" /></button>
@@ -113,6 +113,10 @@
         else if (panel == "Add")
         {
             <CalendarDialog Source="changedSource" Colleague="@colleague" IsForFiles="hasDropped" Into="droppedInto" Closed="ClosePanel" />
+        }
+        else if (panel == "Print")
+        {
+            <PrintDialog View="view" From="PrintedDays.From" To="PrintedDays.To" Closed="ClosePanel" />
         }
         else if (panel == "Title" && titled is { } item)
         {

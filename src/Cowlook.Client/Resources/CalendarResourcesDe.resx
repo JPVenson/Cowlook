@@ -426,6 +426,23 @@ Bisher geplant: {1}
   <data name="Calendar.MeetingStays" xml:space="preserve"><value>Eine Besprechung bleibt in ihrem Postfach, weil die anderen sonst eine Absage bekämen.</value></data>
   <data name="Calendar.Split" xml:space="preserve"><value>Geteilte Ansicht</value></data>
   <data name="Calendar.Split.hint" xml:space="preserve"><value>Kalender nebeneinander zeigen</value></data>
+  <data name="Calendar.Print.title" xml:space="preserve"><value>Kalender drucken</value></data>
+  <data name="Calendar.Print.from" xml:space="preserve"><value>Erster Tag</value></data>
+  <data name="Calendar.Print.to" xml:space="preserve"><value>Letzter Tag</value></data>
+  <data name="Calendar.Print.firstHour" xml:space="preserve"><value>Stunden von</value></data>
+  <data name="Calendar.Print.lastHour" xml:space="preserve"><value>Stunden bis</value></data>
+  <data name="Calendar.Print.list" xml:space="preserve"><value>Liste</value></data>
+  <data name="Calendar.Print.paper" xml:space="preserve"><value>Papier</value></data>
+  <data name="Calendar.Print.portrait" xml:space="preserve"><value>Hochformat</value></data>
+  <data name="Calendar.Print.landscape" xml:space="preserve"><value>Querformat</value></data>
+  <data name="Calendar.Print.places" xml:space="preserve"><value>Orte drucken</value></data>
+  <data name="Calendar.Print.colour" xml:space="preserve"><value>In Farbe</value></data>
+  <data name="Calendar.Print.preview" xml:space="preserve"><value>Vorschau</value></data>
+  <data name="Calendar.Print.pages" xml:space="preserve"><value>{0} Seiten</value></data>
+  <data name="Calendar.Print.pages.1" xml:space="preserve"><value>Eine Seite</value></data>
+  <data name="Calendar.Print.tooMany" xml:space="preserve"><value>Das ist mehr, als auf einmal gedruckt werden kann. Die letzten Tage fehlen.</value></data>
+  <data name="Calendar.Print.others" xml:space="preserve"><value>Oben nicht dargestellt</value></data>
+  <data name="Calendar.Print.filtered" xml:space="preserve"><value>Ein Filter ist an. Es können Termine fehlen.</value></data>
   <data name="Calendar.ReadOnlyTarget" xml:space="preserve"><value>In diesen Kalender können Sie nichts eintragen.</value></data>
   <data name="Calendar.MoveSeries.title" xml:space="preserve"><value>Die ganze Serie verschieben?</value></data>
   <data name="Calendar.MoveSeries.text" xml:space="preserve"><value>Einzelne Termine der Serie können nicht in einen anderen Kalender. Die Zeiten bleiben, wie sie sind.</value></data>

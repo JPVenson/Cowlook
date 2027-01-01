@@ -1,4 +1,5 @@
 // A page of its own for the printer: the header of the message and its cleaned document. Scripts cannot run in it because of the content policy.
+// Without lines the page has a header of its own.
 export function print(html, title, lines) {
     const frame = document.createElement("iframe");
     // No scripts, whatever the content policy says. Printing counts as a dialog.
@@ -12,7 +13,7 @@ export function print(html, title, lines) {
         heading.style.cssText = "font-size:15pt;margin:0 0 6pt";
         heading.textContent = title;
         header.append(heading);
-        for (const [name, value] of lines) {
+        for (const [name, value] of lines ?? []) {
             const line = page.createElement("div");
             const label = page.createElement("strong");
             label.textContent = `${name}: `;
@@ -20,7 +21,7 @@ export function print(html, title, lines) {
             header.append(line);
         }
 
-        page.body.prepend(header);
+        if (lines) page.body.prepend(header);
         page.title = title;
         frame.contentWindow.addEventListener("afterprint", () => setTimeout(() => frame.remove(), 500));
         frame.contentWindow.focus();

@@ -277,13 +277,25 @@ Series are searched in the period that is stored: from a year ago to two years a
 
 ### 4.5 Printing
 
-**Today** "Print…" in the menu of the options opens the print dialog of the browser with what is on the screen: the same days, the same calendars and the same filter, under the title of the range.
+**Today** "Print…" in the menu of the options opens a dialog with a preview. Its button hands the sheets to the print dialog of the browser. The calendars are those that are visible, with the same filter.
 
-- A month is a table in landscape with a cell for each day. The days of the months beside it are grey.
-- Day, work week, week and agenda are a list: each day with events, below it the time and the title, then the place, the organiser of a meeting and, if more than one calendar is shown, its name. Hours and days without anything in them are left out, because they only cost paper.
-- What was cancelled or declined is struck out. Everything is black on white, whatever the theme is.
+| Choice | Proposal |
+|---|---|
+| View: day, work week, week, month or list | the view on the screen |
+| First and last day. Each day, week or month they touch gets a sheet of its own, 31 at most and 12 months at most; a list takes as many sheets as it needs | the days on the screen. Another view or another first day moves the last one along |
+| Hours from and to, for day and weeks | the working hours of the settings in full hours, wider if an event begins before or ends after them |
+| Portrait or landscape (`@page`) | portrait for a day and the list, otherwise landscape |
+| Print places, in colour | both on |
 
-Not built: the grid of hours on paper.
+- Every sheet has a head with the range, the name of the person and the calendars, which also says so if a filter is on. It fits on A4 and on Letter, so nobody has to say which paper there is.
+- Days and weeks have their whole days on top and below them the hours as lines. Events stand where `DayLayout` and `LaneLayout` put them on the screen. A title wraps and ends with an ellipsis where its card ends. As on the screen every day has 24 hours by wall clock, also when the clocks change.
+- A month gives a week with many events more room than an empty one.
+- What lies outside of the chosen hours, or had no room, is named below the days: nothing disappears without a word.
+- A list names each day with events, below it the time and the title, then the place, the organiser of a meeting and, if more than one calendar is shown, its name.
+- Private events have their lock. What was cancelled or declined is struck out. The line at the side is whole, dashed or dotted for busy, tentative and free.
+- Lines and frames are borders, because browsers leave out backgrounds. Only in colour the sheet asks for backgrounds (`print-color-adjust: exact`). Without colour, and in the dark theme, everything is black on white.
+
+The choices are not kept. Not built: calendars side by side on paper as in the split view.
 
 
 ## 5. Time grid

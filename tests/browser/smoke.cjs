@@ -1317,6 +1317,9 @@ async function checkCalendar(page, engine, screenshot) {
     }).observe(document.body, {childList: true}));
     await command(page, "calendar.options").click();
     await command(page, "calendar.print").click();
+    await page.locator('.cl-print-dialog [data-cl-field="view"]').selectOption("Agenda");
+    await page.locator(".cl-print-dialog iframe").waitFor();
+    await page.locator('.cl-print-dialog [data-cl-command="dialog.confirm"]:enabled').click();
     await page.waitForFunction(() => window.printed);
     const paper = await page.evaluate(() => new DOMParser().parseFromString(window.printed, "text/html").body.innerText);
     assert.ok(paper.includes("Wednesday, 16 June 2027") && paper.includes("11:30 – 12:00") && paper.includes(title), paper);

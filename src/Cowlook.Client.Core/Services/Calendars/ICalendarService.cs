@@ -63,6 +63,10 @@ public interface ICalendarService
     /// <param name="before">The first day that is not shown any more.</param>
     Task ShowAsync(DateOnly start, DateOnly before);
 
+    /// <summary>Reads other days without showing them, for the calendars that are visible. The screen stays as it is.</summary>
+    /// <param name="before">The first day that does not belong to them.</param>
+    Task<CalendarRange> ReadRangeAsync(DateOnly start, DateOnly before);
+
     /// <summary>Reads the days on the screen again.</summary>
     Task ReloadAsync();
 

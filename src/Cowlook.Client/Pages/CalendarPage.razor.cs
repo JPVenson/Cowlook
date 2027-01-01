@@ -541,15 +541,15 @@ public sealed partial class CalendarPage : IDisposable
         (moving, focusKey) = (null, move.Item.Key);
     }
 
-    /// <summary>Prints what is on the screen, with the same filter.</summary>
-    private async Task PrintAsync()
+    private void AskForPrint()
     {
         ClosePanels();
-        var hasSeveral = Calendar.Calendars.Count(calendar => calendar.IsVisible) > 1;
-        var html = CalendarPrint.Create(Text, days, Visible, view == CalendarView.Month ? anchor.Month : null, item => hasSeveral ? Calendar.FindCalendar(item.Event.CalendarId)?.Name : null);
-        await using var printer = new ScriptModule(Script, "./Components/Mail/MessageCard.razor.js");
-        await printer.RunAsync("print", html, Title, Array.Empty<string[]>());
+        panel = "Print";
+        Shell.Cover(this, true);
     }
+
+    /// <summary>The days on the screen. Those of its neighbours do not make a month longer.</summary>
+    private (DateOnly From, DateOnly To) PrintedDays => view == CalendarView.Month ? (new(anchor.Year, anchor.Month, 1), PrintPlan.EndFrom(view, anchor, FirstDay)) : (days[0], days[^1]);
 
     private void SetFilter(EventFilter filter)
     {

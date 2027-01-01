@@ -78,7 +78,7 @@ They are the same calendars and tasks as on your phone and in SOGo.
 - **Let others follow a calendar** without an account here: **Publish…** in its menu makes an address they can add to their own program. You choose whether they see titles or only when you are busy, and can take the address back. The entry is there only if your administrator allows it.
 - **A calendar that is nobody's business.** Take the tick from **Others see when I am busy here** in its menu, and its events do not make you busy when colleagues plan a meeting.
 - **Rename an event** with **F2**, or right-click it to change how it is shown to others: free or busy, private or not.
-- **Print…** is in the menu of the options. It prints what you see: a month as a table, everything else as a list of days.
+- **Print…** is in the menu of the options. Choose a day, a week, a month or a list, the first and the last day, the hours and the sides of the paper. The preview shows how it will look. What lies outside of the hours you chose is named at the bottom of the page.
 - **Answer an invitation** in the message itself. It shows what else you have at that time.
 - **Keep the inbox tidy.** **Settings > Calendar** can move invitations to the trash once you have answered them.
 - **Suggest another time** for a meeting you are invited to, in the message or in the calendar. cowlook writes a message to the organiser for you; you can add to it and then send it. If somebody suggests a time for your own meeting, "Take this time" in their message moves it, and everybody is told.
