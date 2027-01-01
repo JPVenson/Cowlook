@@ -238,6 +238,19 @@ public sealed class SetupTests : IDisposable
     }
 
     [Fact]
+    public async Task If_Docker_refuses_it_says_why_and_how_it_goes_without()
+    {
+        _surroundings.Networks = [Network("mailcow_net", "172.22.1.0/24", "172.22.1.1", hasMailcow: true)];
+        _surroundings.Refusal = "failed to add interface veth1 to sandbox.";
+        var (code, output) = await RunAsync("mail.example.net", "", "", "mailcow_net");
+        Assert.Equal(64, code);
+        Assert.Contains("join the network \"mailcow_net\": failed to add interface veth1 to sandbox. Start it in that network:", output, StringComparison.Ordinal);
+        Assert.Contains("--network mailcow_net --volume /opt/cowlook:", output, StringComparison.Ordinal);
+        Assert.Contains("--volume /var/run/docker.sock:/var/run/docker.sock cowlook setup", output, StringComparison.Ordinal);
+        Assert.False(File.Exists(PathOf(".env")));
+    }
+
+    [Fact]
     public async Task Every_service_can_have_a_name_and_a_port_of_its_own()
     {
         _surroundings.Certificates["imap.example.net:1993"] = "imap.example.net";

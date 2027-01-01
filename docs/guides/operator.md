@@ -155,6 +155,7 @@ Begin with `status`, then run the set-up again, and for one person `diagnose <ad
 | mailcow shows an error instead of the question whether to allow cowlook | The redirect address in the OAuth2 app differs from the one the set-up shows. Every character counts |
 | Nobody can sign in, others keep working | The API key was deleted or its address list does not fit. The set-up prints the address mailcow saw when you run it again |
 | The set-up says "no answer in time" for every service, and mailcow runs on the same host | A firewall keeps containers away from the ports of the host. Let cowlook reach mailcow over a Docker network, see section 1 |
+| The set-up says that Docker does not let its container join a network | It adds what Docker has said. Some builds of Docker cannot put a running container into a second network. Start the set-up in the network, with the command it prints; cowlook itself is not affected, because Compose gives it its networks at the start |
 | The set-up says that a name is not known, for example `dovecot-mailcow` | Names of containers are known only in their Docker network. Is `MAILCOW_NETWORK` in `.env` the right one, and is the container in it? `docker network inspect <name>` shows that |
 | Somebody was signed out | Their password was changed, or the app password was deleted in mailcow |
 | New mail shows only after a reload | The proxy holds back the event stream: switch its buffering off |

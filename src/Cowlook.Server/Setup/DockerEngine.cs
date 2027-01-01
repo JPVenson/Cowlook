@@ -13,6 +13,10 @@ internal sealed class DockerEngine(string socket) : IDisposable
 {
     public const string Socket = "/var/run/docker.sock";
     private const string ServiceLabel = "com.docker.compose.service", ProjectLabel = "com.docker.compose.project", OwnProject = "cowlook", HostNameVariable = "MAILCOW_HOSTNAME=", DockerControl = "dockerapi-mailcow", MailServer = "dovecot-mailcow";
+
+    /// <summary>A question is answered at once. To join, Docker has to build a network card, and a busy host takes its time.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10), PatienceToJoin = TimeSpan.FromMinutes(1);
+
     private static readonly string[] MailcowServices = ["nginx-mailcow", MailServer, "postfix-mailcow"];
 
     private readonly HttpClient _http = new(new SocketsHttpHandler
@@ -34,7 +38,7 @@ internal sealed class DockerEngine(string socket) : IDisposable
         }
     })
     {
-        BaseAddress = new("http://docker/"), Timeout = TimeSpan.FromSeconds(10)
+        BaseAddress = new("http://docker/"), Timeout = Timeout.InfiniteTimeSpan
     };
 
     public void Dispose() => _http.Dispose();
@@ -44,7 +48,8 @@ internal sealed class DockerEngine(string socket) : IDisposable
     {
         try
         {
-            using var answer = await _http.GetAsync("_ping");
+            using var limit = new CancellationTokenSource(Patience);
+            using var answer = await _http.GetAsync("_ping", limit.Token);
             return answer.IsSuccessStatusCode;
         }
         catch (Exception exception) when (IsFailure(exception))
@@ -101,21 +106,45 @@ internal sealed class DockerEngine(string socket) : IDisposable
         return null;
     }
 
-    /// <param name="container">The id of this container.</param>
-    /// <returns>Whether it is in the network now.</returns>
-    public async Task<bool> JoinAsync(string network, string container)
+    /// <returns>The first of these ids or names that Docker knows, or null.</returns>
+    public async Task<string?> FindContainerAsync(IEnumerable<string> names)
     {
+        foreach (var name in names)
+        {
+            if (Text(await GetOneAsync($"containers/{Uri.EscapeDataString(name)}/json"), "Id") is { } id)
+            {
+                return id;
+            }
+        }
+
+        return null;
+    }
+
+    /// <param name="container">The id of this container.</param>
+    /// <returns>What Docker has against it, or null if the container is in the network now.</returns>
+    public async Task<string?> JoinAsync(string network, string container)
+    {
+        string refusal;
         try
         {
+            using var limit = new CancellationTokenSource(PatienceToJoin);
             using var body = JsonContent.Create(new Dictionary<string, string> { ["Container"] = container });
-            using var answer = await _http.PostAsync($"networks/{Uri.EscapeDataString(network)}/connect", body);
-            return answer.IsSuccessStatusCode
-                || (await GetAsync($"containers/json?filters={Uri.EscapeDataString(JsonSerializer.Serialize(new Dictionary<string, string[]> { ["network"] = [network], ["id"] = [container] }))}")).Count != 0;
+            using var answer = await _http.PostAsync($"networks/{Uri.EscapeDataString(network)}/connect", body, limit.Token);
+            if (answer.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            var text = await answer.Content.ReadAsStringAsync(limit.Token);
+            refusal = text.StartsWith('{') && Text(JsonElement.Parse(text), "message") is { } message ? message : $"{(int)answer.StatusCode} {answer.ReasonPhrase}";
         }
         catch (Exception exception) when (IsFailure(exception))
         {
-            return false;
+            refusal = exception is OperationCanceledException ? $"no answer within {PatienceToJoin.TotalSeconds:0} seconds" : exception.Message;
         }
+
+        // Docker refuses what is so already, and it can have finished after all.
+        return Find(await GetOneAsync($"containers/{container}/json"), "NetworkSettings", "Networks", network) is { ValueKind: JsonValueKind.Object } ? null : refusal;
     }
 
     private static bool IsFailure(Exception exception) => exception is HttpRequestException or OperationCanceledException or JsonException;
@@ -159,7 +188,8 @@ internal sealed class DockerEngine(string socket) : IDisposable
     {
         try
         {
-            return await _http.GetFromJsonAsync<JsonElement>(path);
+            using var limit = new CancellationTokenSource(Patience);
+            return await _http.GetFromJsonAsync<JsonElement>(path, limit.Token);
         }
         catch (Exception exception) when (IsFailure(exception))
         {

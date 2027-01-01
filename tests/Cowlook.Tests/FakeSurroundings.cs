@@ -16,6 +16,9 @@ internal sealed class FakeSurroundings : ISurroundings
     public List<(string Name, string Address)> Mapped { get; } = [];
     public List<string> Joined { get; } = [];
 
+    /// <summary>What Docker says to whoever wants to join a network.</summary>
+    public string? Refusal { get; set; }
+
     public IPAddress? Gateway => IPAddress.Parse("172.17.0.1");
     public IPAddress? Bridge => Gateway;
     public IPAddress? Own => IPAddress.Parse("172.17.0.9");
@@ -28,10 +31,10 @@ internal sealed class FakeSurroundings : ISurroundings
 
     public Task<IReadOnlyList<DockerNetwork>> ListNetworksAsync() => Task.FromResult(Networks);
 
-    public Task<DockerNetwork?> JoinAsync(string network)
+    public Task<(DockerNetwork? Joined, string? Refusal)> JoinAsync(string network)
     {
         Joined.Add(network);
-        return Task.FromResult(Networks.FirstOrDefault(other => other.Name == network));
+        return Task.FromResult<(DockerNetwork?, string?)>(Refusal is null ? (Networks.FirstOrDefault(other => other.Name == network), null) : (null, Refusal));
     }
 
     public Task<IReadOnlyDictionary<MailcowService, ServicePlace>> FindServicesAsync(string network, string host) => Task.FromResult<IReadOnlyDictionary<MailcowService, ServicePlace>>(Found);

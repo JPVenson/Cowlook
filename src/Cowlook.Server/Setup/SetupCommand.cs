@@ -231,14 +231,24 @@ internal sealed class SetupCommand(SetupFiles files, SetupTerminal terminal, ISu
     }
 
     /// <exception cref="SetupStoppedException">This container cannot get there, so nobody could find out whether it works.</exception>
-    private async Task<DockerNetwork> JoinAsync(string network) => await surroundings.JoinAsync(network) ?? throw new SetupStoppedException(surroundings.SeesDocker
-        ? $"Docker has no network \"{network}\", or does not let this container join it."
-        : $"""
-            This container is not in the network "{network}", so it cannot try the names there. Start it like this:
+    private async Task<DockerNetwork> JoinAsync(string network)
+    {
+        var (joined, refusal) = await surroundings.JoinAsync(network);
+        if (joined is not null)
+        {
+            return joined;
+        }
 
-              docker run --rm --interactive --tty --user 0 --network {network} --volume /opt/cowlook:{files.RootDirectory} {image ?? DefaultImage} setup
+        var reason = refusal is not null ? $"Docker does not let this container join the network \"{network}\": {refusal.TrimEnd('.')}."
+            : surroundings.SeesDocker ? throw new SetupStoppedException($"Docker has no network \"{network}\".", ExitCodes.Usage)
+            : $"This container is not in the network \"{network}\", so it cannot try the names there.";
+        throw new SetupStoppedException($"""
+            {reason} Start it in that network:
+
+              docker run --rm --interactive --tty --user 0 --network {network} --volume /opt/cowlook:{files.RootDirectory} {(surroundings.SeesDocker ? $"--volume {DockerEngine.Socket}:{DockerEngine.Socket} " : "")}{image ?? DefaultImage} setup
 
             """, ExitCodes.Usage);
+    }
 
     /// <summary>Where each service is. It asks for them one by one only if somebody wants that.</summary>
     /// <returns>Where browsers find mailcow, and the services that are not where its name leads.</returns>

@@ -26,8 +26,8 @@ internal interface ISurroundings
     Task<IReadOnlyList<DockerNetwork>> ListNetworksAsync();
 
     /// <summary>Gets this container into a network, so that the check finds the names in it.</summary>
-    /// <returns>Null if that is not possible from here.</returns>
-    Task<DockerNetwork?> JoinAsync(string network);
+    /// <returns>Null for the network if that is not possible from here, and what Docker has said if it knows the network.</returns>
+    Task<(DockerNetwork? Joined, string? Refusal)> JoinAsync(string network);
 
     /// <summary>Which containers of a network offer the services of mailcow. This container has to be in it.</summary>
     Task<IReadOnlyDictionary<MailcowService, ServicePlace>> FindServicesAsync(string network, string host);

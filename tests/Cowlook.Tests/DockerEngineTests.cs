@@ -57,16 +57,16 @@ public sealed class DockerEngineTests : IAsyncLifetime
             return Json($"[{(isMail ? $"{DovecotListed},{SteeringListed},{NginxListed}," : "")}{ProxyListed}]");
         });
         _docker.MapGet($"/containers/{Dovecot}/json", () => Json("""
-            {"Config":{"Env":["TZ=UTC","MAILCOW_HOSTNAME=mail.example.org"]},"NetworkSettings":{"Networks":{"mailcowdockerized_mailcow-network":
+            {"Id":"3eb4f38d2017","Config":{"Env":["TZ=UTC","MAILCOW_HOSTNAME=mail.example.org"]},"NetworkSettings":{"Networks":{"mailcowdockerized_mailcow-network":
              {"Aliases":["mailcowdockerized-dovecot-mailcow-1","dovecot-mailcow","dovecot"],"DNSNames":["mailcowdockerized-dovecot-mailcow-1","dovecot-mailcow","dovecot","3eb4f38d2017"],"IPAddress":"172.22.1.250"}}}}
             """));
         _docker.MapGet($"/containers/{Proxy}/json", () => Json("""
-            {"Config":{"Env":null},"NetworkSettings":{"Networks":{"apps":{"Aliases":null,"DNSNames":["77aa38d2017b","proxy"],"IPAddress":"172.18.0.4"}}}}
+            {"Id":"77aa38d2017bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","Config":{"Env":null},"NetworkSettings":{"Networks":{"apps":{"Aliases":null,"DNSNames":["77aa38d2017b","proxy"],"IPAddress":"172.18.0.4"}}}}
             """));
         _docker.MapPost("/networks/{name}/connect", async (string name, HttpContext context) =>
         {
             _joined.Add((name, (await JsonDocument.ParseAsync(context.Request.Body)).RootElement.GetProperty("Container").GetString()!));
-            return name == "apps" ? Results.Ok() : Results.StatusCode(name == "gone" ? 404 : 403);
+            return name == "apps" ? Results.Ok() : name == "locked" ? Results.Json(new { message = "failed to add interface veth1 to sandbox" }, statusCode: 500) : Results.StatusCode(403);
         });
         await _docker.StartAsync(TestContext.Current.CancellationToken);
         _engine = new(_socket);
@@ -113,11 +113,13 @@ public sealed class DockerEngineTests : IAsyncLifetime
     [Fact]
     public async Task It_joins_with_its_own_container()
     {
-        Assert.True(await _engine.JoinAsync("apps", Proxy));
+        Assert.Equal(Proxy, await _engine.FindContainerAsync(["4711", Proxy]));
+        Assert.Null(await _engine.JoinAsync("apps", Proxy));
         Assert.Equal(("apps", Proxy), Assert.Single(_joined));
 
         // Docker refuses what is so already, and then the container is there.
-        Assert.True(await _engine.JoinAsync("mailcowdockerized_mailcow-network", Dovecot));
+        Assert.Null(await _engine.JoinAsync("mailcowdockerized_mailcow-network", Dovecot));
+        Assert.Equal("failed to add interface veth1 to sandbox", await _engine.JoinAsync("locked", Proxy));
     }
 
     [Fact]
@@ -127,7 +129,8 @@ public sealed class DockerEngineTests : IAsyncLifetime
         Assert.False(await engine.AnswersAsync());
         Assert.Empty(await engine.ListNetworksAsync());
         Assert.Null(await engine.FindMailcowNameAsync());
-        Assert.False(await engine.JoinAsync("apps", Proxy));
+        Assert.Null(await engine.FindContainerAsync([Proxy]));
+        Assert.NotNull(await engine.JoinAsync("apps", Proxy));
     }
 
     private static IResult Json(string text) => Results.Content(text, "application/json");

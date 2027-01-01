@@ -45,17 +45,22 @@ internal sealed partial class Surroundings : ISurroundings, IDisposable
         return _engine is null ? attached : [.. (await _engine.ListNetworksAsync()).Select(network => network with { IsAttached = attached.Any(own => own.Name == network.Name) })];
     }
 
-    public async Task<DockerNetwork?> JoinAsync(string network)
+    public async Task<(DockerNetwork? Joined, string? Refusal)> JoinAsync(string network)
     {
         var known = (await ListNetworksAsync()).FirstOrDefault(other => other.Name == network);
         if (known is null or { IsAttached: true } || _engine is null)
         {
-            return known;
+            return (known, null);
         }
 
-        if (!await _engine.JoinAsync(network, FindOwnId()))
+        if (await _engine.FindContainerAsync(FindOwnNames()) is not { } own)
         {
-            return null;
+            return (null, "it does not know this container, so the socket may belong to another Docker");
+        }
+
+        if (await _engine.JoinAsync(network, own) is { } refusal)
+        {
+            return (null, refusal);
         }
 
         // The card appears a moment after the answer.
@@ -67,7 +72,7 @@ internal sealed partial class Surroundings : ISurroundings, IDisposable
             }
         }
 
-        return known with { IsAttached = true };
+        return (known with { IsAttached = true }, null);
     }
 
     public async Task<IReadOnlyDictionary<MailcowService, ServicePlace>> FindServicesAsync(string network, string host)
@@ -114,8 +119,9 @@ internal sealed partial class Surroundings : ISurroundings, IDisposable
 
     private static bool Overlaps(IPNetwork one, IPNetwork other) => one.BaseAddress.AddressFamily == other.BaseAddress.AddressFamily && (one.Contains(other.BaseAddress) || other.Contains(one.BaseAddress));
 
-    /// <summary>Docker binds files into every container that lie in a directory with its id. Its host name would do as well, unless somebody has given it another one.</summary>
-    private static string FindOwnId() => File.Exists(Mounts) && ContainerDirectory().Match(File.ReadAllText(Mounts)) is { Success: true } match ? match.Groups[1].Value : Environment.MachineName;
+    /// <summary>Docker binds files into every container that lie in a directory with its id. Its host name is the beginning of it, unless somebody has given it another one.</summary>
+    private static IEnumerable<string> FindOwnNames() =>
+        (File.Exists(Mounts) ? ContainerDirectory().Matches(File.ReadAllText(Mounts)).Select(match => match.Groups[1].Value) : []).Append(Environment.MachineName).Distinct();
 
     [GeneratedRegex("/containers/([0-9a-f]{64})/")]
     private static partial Regex ContainerDirectory();
