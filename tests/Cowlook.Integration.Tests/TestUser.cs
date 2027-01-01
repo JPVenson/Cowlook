@@ -44,22 +44,34 @@ internal sealed record TestUser(string Name, PrincipalScope Scope, AccountScope 
     }
 
     /// <summary>Reads every folder that has changed at the mail server, as the engine does it by itself a moment later.</summary>
-    public Task SynchronizeAsync(WebApplicationFactory<Program> server) => server.Services.GetRequiredService<IMailboxEngine>()
-        .RunAsync(Account, JobPriority.Interactive, async (store, services) =>
+    public async Task SynchronizeAsync(WebApplicationFactory<Program> server)
+    {
+        var engine = server.Services.GetRequiredService<IMailboxEngine>();
+        do
         {
-            var reader = new FolderReader(Account);
-            foreach (var path in await reader.ListAsync(store, services, CancellationToken.None))
+            await engine.RunAsync(Account, JobPriority.Interactive, async (store, services) =>
             {
-                await reader.ReadAsync(store, services, path, CancellationToken.None);
-            }
+                var reader = new FolderReader(Account);
+                foreach (var path in await reader.ListAsync(store, services, CancellationToken.None))
+                {
+                    await reader.ReadAsync(store, services, path, CancellationToken.None);
+                }
 
-            while (reader.HasGaps)
-            {
-                await reader.ReadOlderAsync(store, services, folderId: null, CancellationToken.None);
-            }
+                while (reader.HasGaps)
+                {
+                    await reader.ReadOlderAsync(store, services, folderId: null, CancellationToken.None);
+                }
 
-            return true;
-        }, CancellationToken.None);
+                return true;
+            }, CancellationToken.None);
+
+            // The engine has a reader of its own. What it began before this one is out of date now and would make a folder incomplete again
+            // in the middle of a test, so it looks once more. Its work comes before the last job.
+            engine.RequestSync(Account);
+        }
+        while (await engine.RunAsync(Account, JobPriority.Fill, async (_, services) =>
+            (await services.GetRequiredService<IFolderRepository>().ListAsync(Scope, [Account.AccountId], CancellationToken.None)).Any(folder => folder.Cursor is { IsComplete: false }), CancellationToken.None));
+    }
 
     /// <summary>Compares calendars, tasks and contacts with their server, as the engine does it once a minute.</summary>
     public Task SynchronizeCalendarsAsync(WebApplicationFactory<Program> server) =>
