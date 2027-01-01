@@ -9,7 +9,7 @@ using Cowlook.Server.Services.Mail;
 
 namespace Cowlook.Server.Services;
 
-internal sealed class QuarantineService(OwnMailbox mailbox, IBroker broker, IMessageReader reader, RenderPool renderer, HostingOptions hosting) : IQuarantineService
+internal sealed class QuarantineService(OwnMailbox mailbox, IBroker broker, IMessageReader reader, RenderPool renderer, PublicAddress address) : IQuarantineService
 {
     public async Task<QuarantineList> ListAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken)
     {
@@ -33,7 +33,7 @@ internal sealed class QuarantineService(OwnMailbox mailbox, IBroker broker, IMes
         // The filter had its reasons. So there are no pictures and no layout, which make a forgery look genuine, and nothing to click at.
         var rendered = await renderer.RenderAsync(scope.PrincipalId, () => Task.FromResult<Stream>(new MemoryStream(message)), new RenderOptions
         {
-            ImageSource = $"{hosting.PublicUrl}{Routes.ApiPrefix}/images/", InlineImageUrl = _ => null, TextOnly = true, WithoutLinks = true
+            ImageSource = $"{address.Value}{Routes.ApiPrefix}/images/", InlineImageUrl = _ => null, TextOnly = true, WithoutLinks = true
         }, cancellationToken);
         return new(letterhead.From?.ToAddress(), letterhead.To.ToAddresses(), letterhead.Subject, letterhead.Date, rendered.Body.Html,
             [.. rendered.Content.Attachments.Where(attachment => !attachment.IsInline).Select(attachment => attachment.Name)]);

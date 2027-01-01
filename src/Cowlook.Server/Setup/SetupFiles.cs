@@ -26,6 +26,7 @@ internal sealed partial class SetupFiles(string root, string installedAt = "/opt
     private const UnixFileMode PlainFile = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
     private const UnixFileMode PrivateFile = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead;
 
+    private const int MostHosts = 20;
     private const string Settings = "config/cowlook.json", Addresses = ".env", Compose = "compose.yaml", Override = "compose.override.yaml", ExampleHost = "mail.example.org", ExampleClient = "the-client-id-of-mailcow";
     private const string BackEnds = "Cowlook:BackEnds", ClientIdKey = "OAuth2:ClientId";
     private const string MailcowNetwork = "MAILCOW_NETWORK", ProxyNetwork = "PROXY_NETWORK";
@@ -111,7 +112,8 @@ internal sealed partial class SetupFiles(string root, string installedAt = "/opt
 
         // The template is replaced piece by piece, so that its comments stay.
         var text = ReadTemplate("cowlook.json.example")
-            .Replace("https://webmail.example.org/", $"https://{settings.Host}/", StringComparison.Ordinal)
+            .Replace("\"https://webmail.example.org/\",", settings.OtherHosts.Count == 0 ? $"\"https://{settings.Host}/\","
+                : $"\"https://{settings.Host}/\",\n      \"AdditionalUrls\": [ {string.Join(", ", settings.OtherHosts.Select(host => $"\"https://{host}/\""))} ],", StringComparison.Ordinal)
             .Replace("\"172.30.0.1\"", string.Join(", ", settings.TrustedProxies.Prepend(GatewayOf(settings.Subnet)).Distinct().Select(proxy => $"\"{proxy}\"")), StringComparison.Ordinal)
             .Replace($"\"{ExampleHost}\"", $"\"{settings.MailcowHost}\"", StringComparison.Ordinal)
             .Replace("\"Example Mail\"", $"\"{JavaScriptEncoder.UnsafeRelaxedJsonEscaping.Encode(settings.MailcowName)}\"", StringComparison.Ordinal);
@@ -142,7 +144,11 @@ internal sealed partial class SetupFiles(string root, string installedAt = "/opt
             AddressOf("MAILCOW_HOST") ?? "", AddressOf("MAILCOW_ADDRESS") ?? SetupSettings.ThisHost, AddressOf("COWLOOK_BIND") ?? "127.0.0.1", AddressOf("BROKER_SUBNET") ?? "",
             own, ValueOf(file, $"{BackEnds}:{own}:{ClientIdKey}") is { Length: > 0 } client && client != ExampleClient,
             AddressOf(MailcowNetwork) is { Length: > 0 } mailcowNetwork ? mailcowNetwork : null, AddressOf(ProxyNetwork) is { Length: > 0 } proxyNetwork ? proxyNetwork : null,
-            ValueOf(file, $"{BackEnds}:{own}:Web:Host").Length != 0);
+            ValueOf(file, $"{BackEnds}:{own}:Web:Host").Length != 0)
+        {
+            OtherHosts = [.. Enumerable.Range(0, MostHosts).Select(index => ValueOf(file, $"Cowlook:Hosting:AdditionalUrls:{index}")).TakeWhile(text => text.Length != 0)
+                .Select(text => Uri.TryCreate(text, UriKind.Absolute, out var other) ? other.Authority : null).OfType<string>()]
+        };
     }
 
     /// <summary>
@@ -196,7 +202,7 @@ internal sealed partial class SetupFiles(string root, string installedAt = "/opt
 
     /// <summary>It is made of the settings every time, so it fits them after a change by hand.</summary>
     public void WriteProxy(SetupState state) => Write(Proxy, ReadTemplate(state.HasOwnProxy ? "proxy/own.conf.example" : "proxy/mailcow.conf.example")
-        .Replace("@HOST@", state.Host, StringComparison.Ordinal).Replace("http://@BIND@:8480", state.Target, StringComparison.Ordinal), Root, PlainFile, Root);
+        .Replace("server_name @HOST@;", $"server_name {string.Join(' ', state.Hosts)};", StringComparison.Ordinal).Replace("@HOST@", state.Host, StringComparison.Ordinal).Replace("http://@BIND@:8480", state.Target, StringComparison.Ordinal), Root, PlainFile, Root);
 
     /// <summary>Shows the installation as the container of one process sees it, which has only its own secrets.</summary>
     /// <returns>A directory with links. It has to be deleted.</returns>

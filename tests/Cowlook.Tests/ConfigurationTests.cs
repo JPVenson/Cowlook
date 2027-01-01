@@ -73,6 +73,10 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData("""{"Storage":{"Database":{"ConnectionString":"Database=cowlook"}}}""", "CFG203", "Cowlook:Storage:Database:ConnectionString")]
     // Phase 2: ranges
     [InlineData("""{"Hosting":{"PublicUrl":"https://example.org/mail"}}""", "CFG204", "Cowlook:Hosting:PublicUrl")]
+    [InlineData("""{"Hosting":{"AdditionalUrls":["https://post.example.org/","https://example.org/mail"]}}""", "CFG204", "Cowlook:Hosting:AdditionalUrls:1")]
+    [InlineData("""{"Hosting":{"AdditionalUrls":["https://post.example.org","https://POST.example.org/"]}}""", "CFG204", "Cowlook:Hosting:AdditionalUrls:1")]
+    [InlineData("""{"Hosting":{"AdditionalUrls":["https://webmail.example.org/"]}}""", "CFG204", "Cowlook:Hosting:AdditionalUrls:0")]
+    [InlineData("""{"Hosting":{"AdditionalUrls":["https://user:canary-secret@example.org/"]}}""", "CFG204", "Cowlook:Hosting:AdditionalUrls:0")]
     [InlineData("""{"Hosting":{"PublicUrl":"https://user:canary-secret@example.org/"}}""", "CFG204", "Cowlook:Hosting:PublicUrl")]
     [InlineData("""{"Hosting":{"MaxUploadSize":"2GiB"}}""", "CFG204", "Cowlook:Hosting:MaxUploadSize")]
     [InlineData("""{"Session":{"IdleTimeout":"00:04:59"}}""", "CFG204", "Cowlook:Session:IdleTimeout")]
@@ -111,6 +115,7 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData("""{"BackEnds":{"outlook":{"Type":"outlook","OAuth2":{"ClientId":"id","ClientSecretFile":"/etc/hostname","Authority":"http://sign-in.example/"}}}}""", "CFG204", "Cowlook:BackEnds:outlook:OAuth2:Authority")]
 
     [InlineData("""{"Hosting":{"PublicUrl":"http://webmail.example.org/"}}""", "CFG321", "Cowlook:Hosting:PublicUrl")]
+    [InlineData("""{"Hosting":{"AdditionalUrls":["http://post.example.org/"]}}""", "CFG321", "Cowlook:Hosting:AdditionalUrls:0")]
     [InlineData("""{"Security":{"AllowInsecureCookies":true}}""", "CFG330", "Cowlook:Security:AllowInsecureCookies")]
     [InlineData("""{"Broker":{"Address":"http://localhost:8082"}}""", "CFG330", "Cowlook:Broker:Address")]
     [InlineData("""{"Session":{"AbsoluteTimeout":"1.00:00:00"}}""", "CFG340", "Cowlook:Session:IdleTimeout")]
@@ -407,6 +412,7 @@ public sealed class ConfigurationTests : IDisposable
         var expected = new Dictionary<string, string>
         {
             ["Hosting:PublicUrl"] = "https://webmail.example.org/",
+            ["Hosting:AdditionalUrls"] = "(not set)",
             ["Hosting:TrustedProxies"] = "(not set)",
             ["Hosting:MaxUploadSize"] = "128MiB",
             ["Session:IdleTimeout"] = "7.00:00:00",

@@ -6,10 +6,10 @@ public sealed record OutgoingHtmlOptions
     public static OutgoingHtmlOptions Default { get; } = new();
 
     /// <summary>
-    /// The public address of cowlook. An address below it, or a relative one, never leaves the server: it becomes a cid
+    /// The public addresses of cowlook. An address below one of them, or a relative one, never leaves the server: it becomes a cid
     /// reference or is removed.
     /// </summary>
-    public string? PublicUrl { get; init; }
+    public IEnumerable<Uri> PublicUrls { get; init; } = [];
 
     /// <summary>Returns the content id for an image address the editor shows, or null if it is not a known image.</summary>
     public Func<string, string?>? ContentIdOf { get; init; }

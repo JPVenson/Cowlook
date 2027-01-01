@@ -209,7 +209,7 @@ public sealed class ComposerTests
                 <img src="cid:Logo@x"><img src="data:image/png;base64,{png}"><img src="cid:missing@x"><img src="https://mail.example/api/v1/images/blobs/1">
                 """,
             Attachments = [File("logo.png", "image/png", "logo") with { ContentId = "logo@x" }, File("unused.png", "image/png", "u") with { ContentId = "unused@x" }, File("a.txt", "text/plain; charset=x", "text")]
-        }, new() { PublicUrl = "https://mail.example/" });
+        }, new() { PublicUrls = [new("https://mail.example/")] });
 
         var mixed = Assert.IsType<Multipart>(message.Body, exactMatch: false);
         Assert.Equal("mixed", mixed.ContentType.MediaSubtype);

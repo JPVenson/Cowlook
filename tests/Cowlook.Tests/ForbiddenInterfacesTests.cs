@@ -24,7 +24,8 @@ public sealed class ForbiddenInterfacesTests
             ["Cowlook.Server/Controllers/KeyDirectoryController.cs", "Cowlook.Server/Controllers/PublishedCalendarsController.cs"]),
         ("SQL as a text. Values go in as parameters.", @"NpgsqlCommand|CommandText|ExecuteSqlRaw|FromSqlRaw|SqlQueryRaw", ["Cowlook.Persistence/SingleInstanceLock.cs"]),
         ("Other programs.", @"Process\.Start|new Process\b|ProcessStartInfo", []),
-        ("The address a browser claims to have used. Links are built from Hosting:PublicUrl.", @"Request\.Host|Headers\.Host\b|GetDisplayUrl|GetEncodedUrl", [])
+        ("The address a browser claims to have used. It only chooses among those of Hosting, and links are built from these.", @"Request\.Host|Headers\.Host\b|GetDisplayUrl|GetEncodedUrl",
+            ["Cowlook.Server/Http/PublicAddressMiddleware.cs"])
     ];
 
     public static TheoryData<int> Numbers => [.. Enumerable.Range(0, Rules.Length)];

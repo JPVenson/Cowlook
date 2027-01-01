@@ -8,11 +8,12 @@
 # knows comes from here: networks that are free, what could be in the way, and the start. The set-up gets Docker's socket, so that it can
 # find mailcow's containers and their networks.
 #
-# Without a terminal it asks nothing and starts nothing. Then the answers can be given as variables: COWLOOK_HOST, MAILCOW_HOST,
-# MAILCOW_NAME, MAILCOW_ADDRESS, COWLOOK_PROXY (own, mailcow or container), COWLOOK_CHECK_VERSION, COWLOOK_QUARANTINE,
-# COWLOOK_TEMPORARY_ADDRESSES, COWLOOK_SPAM_FILTER (each yes or no) and MAILCOW_CLIENT_ID. For a Docker network with mailcow's containers
-# there is MAILCOW_NETWORK, for one with a reverse proxy PROXY_NETWORK, and for services with a place of their own MAILCOW_URL (for browsers),
-# MAILCOW_WEB, MAILCOW_DAV, MAILCOW_IMAP, MAILCOW_SMTP and MAILCOW_SIEVE (each a name with or without a port).
+# Without a terminal it asks nothing and starts nothing. Then the answers can be given as variables: COWLOOK_HOST (several names with
+# commas, the main one first), MAILCOW_HOST, MAILCOW_NAME, MAILCOW_ADDRESS, COWLOOK_PROXY (own, mailcow or container),
+# COWLOOK_CHECK_VERSION, COWLOOK_QUARANTINE, COWLOOK_TEMPORARY_ADDRESSES, COWLOOK_SPAM_FILTER (each yes or no) and MAILCOW_CLIENT_ID.
+# For a Docker network with mailcow's containers there is MAILCOW_NETWORK, for one with a reverse proxy PROXY_NETWORK, and for services
+# with a place of their own MAILCOW_URL (for browsers), MAILCOW_WEB, MAILCOW_DAV, MAILCOW_IMAP, MAILCOW_SMTP and MAILCOW_SIEVE (each a
+# name with or without a port).
 set -Eeuo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
@@ -69,8 +70,10 @@ find_subnets() {
 
 look() {
     local host name place free
+    for host in $(sed -nE '/^ *"(PublicUrl|AdditionalUrls)":/p' "$settings" | grep -oE 'https://[^/":]+' | cut -c 9-); do
+        getent hosts "$host" > /dev/null || echo "Note: $host does not resolve yet. It needs a DNS record."
+    done
     host=$(sed -nE 's|^ *"PublicUrl": *"https://([^/":]+).*|\1|p' "$settings" | head -n 1)
-    getent hosts "$host" > /dev/null || echo "Note: $host does not resolve yet. It needs a DNS record."
     name=$(value MAILCOW_HOST)
     [[ $(rev <<< "$host" | cut -d. -f1,2) == $(rev <<< "$name" | cut -d. -f1,2) ]] \
         || echo 'Note: The two names belong to different domains. Signing out of mailcow then needs one more click.'

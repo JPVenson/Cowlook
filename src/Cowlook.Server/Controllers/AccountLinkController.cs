@@ -13,11 +13,16 @@ namespace Cowlook.Server.Controllers;
 /// and the single-use state protects the answer together with the session (D-69). Without a valid state nobody is asked anything.
 /// </summary>
 [Route("auth/link/{backEndId}"), EnableRateLimiting(RateLimits.Write), ApiExplorerSettings(IgnoreApi = true)]
-public sealed class AccountLinkController(IAccountAuthorizationService authorizations, ISessionService sessions, SecurityOptions security) : ControllerBase
+public sealed class AccountLinkController(IAccountAuthorizationService authorizations, ISessionService sessions, SecurityOptions security, PublicAddress address) : ControllerBase
 {
     [HttpGet("callback")]
     public async Task<IActionResult> CompleteAsync(string backEndId, string? state, string? code, string? error, CancellationToken cancellationToken)
     {
+        if (this.SendOn(state, address) is { } sentOn)
+        {
+            return sentOn;
+        }
+
         var correlation = CorrelationCookie.Read(HttpContext, security, CorrelationCookie.ForLinking);
         CorrelationCookie.Delete(HttpContext, security, CorrelationCookie.ForLinking);
         if ((await SessionCookie.AuthenticateAsync(HttpContext, security, sessions)).Session is not { } session)

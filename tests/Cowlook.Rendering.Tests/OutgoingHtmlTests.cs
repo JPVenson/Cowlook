@@ -7,7 +7,7 @@ public sealed class OutgoingHtmlTests
 {
     private static readonly OutgoingHtmlOptions Options = new()
     {
-        PublicUrl = "https://mail.example/cowlook/",
+        PublicUrls = [new("https://mail.example/cowlook/"), new("https://post.example/")],
         ContentIdOf = address => address.Contains("/images/blobs/", StringComparison.Ordinal) ? "blob-" + address[^1] + "@cowlook" : null
     };
 
@@ -142,7 +142,7 @@ public sealed class OutgoingHtmlTests
     [Fact]
     public void A_mistake_of_the_host_is_no_unsafe_text()
     {
-        Assert.ThrowsAny<InvalidOperationException>(() => Services.CleanOutgoing("x", new() { PublicUrl = "/cowlook" }));
+        Assert.ThrowsAny<InvalidOperationException>(() => Services.CleanOutgoing("x", new() { PublicUrls = [new("/cowlook", UriKind.Relative)] }));
         Assert.ThrowsAny<InvalidOperationException>(() => Services.CleanOutgoing("<img src=x>", new() { ContentIdOf = _ => throw new FormatException() }));
     }
 

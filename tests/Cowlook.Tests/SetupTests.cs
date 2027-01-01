@@ -238,6 +238,27 @@ public sealed class SetupTests : IDisposable
     }
 
     [Fact]
+    public async Task Cowlook_can_have_several_names()
+    {
+        _surroundings.Place = new(IsHere: true, ServesPages: true, "192.0.2.7");
+        Answer();
+        _variables["COWLOOK_HOST"] = "webmail.example.net, post.example.com mail.example.com";
+        _variables["COWLOOK_PROXY"] = "mailcow";
+        var (code, output) = await RunAsync("id", "secret", "key");
+        Assert.True(code == 0, output);
+        Load(out var hosting);
+        Assert.Equal(["https://webmail.example.net/", "https://post.example.com/", "https://mail.example.com/"], hosting.Urls.Select(url => url.AbsoluteUri));
+        Assert.Contains("    server_name webmail.example.net post.example.com mail.example.com;", Read("proxy/cowlook.conf"), StringComparison.Ordinal);
+        Assert.Contains("Redirect URI: https://webmail.example.net/auth/oauth/mailcow/callback", output, StringComparison.Ordinal);
+        Assert.Contains("Add webmail.example.net,post.example.com,mail.example.com to ADDITIONAL_SAN", output, StringComparison.Ordinal);
+
+        _variables["COWLOOK_HOST"] = "webmail.example.net,nonsense";
+        File.Delete(PathOf(".env"));
+        File.Delete(PathOf("config/cowlook.json"));
+        Assert.Equal(64, (await RunAsync()).Code);
+    }
+
+    [Fact]
     public async Task If_Docker_refuses_it_says_why_and_how_it_goes_without()
     {
         _surroundings.Networks = [Network("mailcow_net", "172.22.1.0/24", "172.22.1.1", hasMailcow: true)];

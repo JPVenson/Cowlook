@@ -10,13 +10,13 @@ namespace Cowlook.Server.Http;
 /// The request filter of D-49 and D-88. It runs before the rate limiter, which counts per principal, and before
 /// model binding, so a caller it refuses uses up nothing and learns nothing about the endpoint.
 /// </summary>
-internal sealed class ApiProtectionMiddleware(RequestDelegate next, HostingOptions hosting, SecurityOptions security)
+internal sealed class ApiProtectionMiddleware(RequestDelegate next, SecurityOptions security)
 {
-    public async Task InvokeAsync(HttpContext http, ISessionService sessions, IMailboxEngine engine)
+    public async Task InvokeAsync(HttpContext http, ISessionService sessions, IMailboxEngine engine, PublicAddress address)
     {
         var endpoint = http.GetEndpoint();
         if (endpoint?.Metadata.GetMetadata<ApiEndpointAttribute>() is not null
-            && await FindProblemAsync(http, endpoint, sessions) is { } problem)
+            && await FindProblemAsync(http, endpoint, sessions, address) is { } problem)
         {
             await ApiProblems.WriteAsync(http, problem);
             return;
@@ -46,11 +46,11 @@ internal sealed class ApiProtectionMiddleware(RequestDelegate next, HostingOptio
         await next(http);
     }
 
-    private async Task<Problem?> FindProblemAsync(HttpContext http, Endpoint endpoint, ISessionService sessions)
+    private async Task<Problem?> FindProblemAsync(HttpContext http, Endpoint endpoint, ISessionService sessions, PublicAddress address)
     {
         var client = http.Request.Headers[ApiHeaders.Client];
         if (client.Count != 1 || string.IsNullOrWhiteSpace(client[0])
-            || !RequestOrigin.IsSameOrigin(http.Request, hosting, destination: "empty"))
+            || !RequestOrigin.IsSameOrigin(http.Request, address, destination: "empty"))
         {
             return ApiProblems.Create(http, ProblemCodes.CsrfRejected);
         }

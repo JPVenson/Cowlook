@@ -123,8 +123,9 @@ internal sealed class SetupCommand(SetupFiles files, SetupTerminal terminal, ISu
                 SetupPatterns.HostName(), "Press Enter to take what is in brackets.");
             var place = await surroundings.LocateAsync(mailcow);
             terminal.Write(place.IsHere ? "  mailcow answers on this host." : place.Address is null ? "  This name is not known in DNS." : $"  This name leads to {place.Address}.");
-            var host = terminal.Ask("COWLOOK_HOST", "Host name cowlook gets", $"webmail.{mailcow[(mailcow.IndexOf('.', StringComparison.Ordinal) + 1)..]}", SetupPatterns.HostName());
-            if (host == mailcow)
+            string[] hosts = [.. terminal.Ask("COWLOOK_HOST", "Host name cowlook gets", $"webmail.{mailcow[(mailcow.IndexOf('.', StringComparison.Ordinal) + 1)..]}", SetupPatterns.HostNames(),
+                "If people open cowlook under several names, separate them with commas. The first one is the one mailcow gets to know.").Split([',', ' '], StringSplitOptions.RemoveEmptyEntries).Distinct()];
+            if (hosts.Contains(mailcow))
             {
                 throw new SetupStoppedException("cowlook needs a name of its own.", ExitCodes.Usage);
             }
@@ -140,7 +141,7 @@ internal sealed class SetupCommand(SetupFiles files, SetupTerminal terminal, ISu
                 : terminal.Ask("MAILCOW_ADDRESS", $"Address of mailcow, or {SetupSettings.ThisHost} if it is on this host", place.Address ?? SetupSettings.ThisHost, SetupPatterns.Address());
             var (proxy, proxyNetwork) = AskForProxy(networks, network, place, isMailcowHere: address == SetupSettings.ThisHost);
             var free = terminal.HasAnswer("COWLOOK_SUBNET") && terminal.HasAnswer("BROKER_SUBNET") ? default : await surroundings.FindFreeSubnetsAsync();
-            var settings = new SetupSettings(host, mailcow, name, address,
+            var settings = new SetupSettings(hosts[0], mailcow, name, address,
                 proxy != "mailcow" ? "127.0.0.1" : surroundings.Bridge is { } bridge ? $"{bridge}"
                     : terminal.Ask("COWLOOK_BIND", "Gateway of Docker's default bridge (docker network inspect bridge)", UsualBridge, SetupPatterns.Address()),
                 terminal.Take("COWLOOK_SUBNET", free.Front, SetupPatterns.Network()), terminal.Take("BROKER_SUBNET", free.Broker, SetupPatterns.Network()),
@@ -159,7 +160,7 @@ internal sealed class SetupCommand(SetupFiles files, SetupTerminal terminal, ISu
                     can change that for their own in cowlook.
                     """))
             {
-                WebUrl = webUrl, Places = places, MailcowNetwork = network?.Name, ProxyNetwork = proxyNetwork?.Name,
+                OtherHosts = hosts[1..], WebUrl = webUrl, Places = places, MailcowNetwork = network?.Name, ProxyNetwork = proxyNetwork?.Name,
 
                 // A request from outside comes from the gateway of one of its networks, and Docker decides which one. A proxy in a container has an address of its own.
                 TrustedProxies = [.. new[] { network, proxyNetwork }.OfType<DockerNetwork>().SelectMany(joined => joined.Gateways).Select(joined => $"{joined}"), .. (proxyNetwork?.Subnets ?? []).Select(subnet => $"{subnet}")]
@@ -170,7 +171,7 @@ internal sealed class SetupCommand(SetupFiles files, SetupTerminal terminal, ISu
             }
 
             terminal.Write();
-            terminal.Write($"cowlook will be https://{host}/, reached at {(proxyNetwork is null ? $"{settings.Bind}:8480" : $"cowlook:8080 in the network {proxyNetwork.Name}")}. It finds mailcow {DescribeMailcow(settings)}.");
+            terminal.Write($"cowlook will be {string.Join(" and ", hosts.Select(host => $"https://{host}/"))}, reached at {(proxyNetwork is null ? $"{settings.Bind}:8480" : $"cowlook:8080 in the network {proxyNetwork.Name}")}. It finds mailcow {DescribeMailcow(settings)}.");
             if (!terminal.HasAsked || terminal.Confirm(null, "Write this into .env and config/cowlook.json (\"no\" asks again)"))
             {
                 files.WriteSettings(settings);
@@ -502,16 +503,17 @@ internal sealed class SetupCommand(SetupFiles files, SetupTerminal terminal, ISu
         }
 
         terminal.Write();
+        var names = string.Join(" and ", state.Hosts);
         terminal.Write(state.ProxyNetwork is { } proxyNetwork ? $"""
-            Your reverse proxy has to pass {state.Host} to {state.Target}, in the network {proxyNetwork}. For nginx there is an example: {SetupFiles.Proxy}
+            Your reverse proxy has to pass {names} to {state.Target}, in the network {proxyNetwork}. For nginx there is an example: {SetupFiles.Proxy}
             What another proxy has to do: pass the Host header, set X-Forwarded-Proto and X-Forwarded-For itself, and not buffer.
             """ : state.HasOwnProxy ? $"""
-            Your reverse proxy has to pass {state.Host} to {state.Target}. For nginx on this host there is {SetupFiles.Proxy}: look at the paths of the
+            Your reverse proxy has to pass {names} to {state.Target}. For nginx on this host there is {SetupFiles.Proxy}: look at the paths of the
             certificate, copy it to /etc/nginx/conf.d/, and then: nginx -t && systemctl reload nginx
             What another proxy has to do: pass the Host header, set X-Forwarded-Proto and X-Forwarded-For itself, and not buffer.
             """ : $"""
-            mailcow's nginx has to serve {state.Host}. In mailcow's directory:
-              1. Add {state.Host} to ADDITIONAL_SAN in mailcow.conf, then: docker compose up -d
+            mailcow's nginx has to serve {names}. In mailcow's directory:
+              1. Add {string.Join(",", state.Hosts)} to ADDITIONAL_SAN in mailcow.conf, then: docker compose up -d
               2. Copy {SetupFiles.Proxy} from here to data/conf/nginx/cowlook.conf
               3. docker compose exec nginx-mailcow nginx -t && docker compose exec nginx-mailcow nginx -s reload
                  Always check before a reload, and take the file away if the check fails: mailcow's nginx would not start again with it.

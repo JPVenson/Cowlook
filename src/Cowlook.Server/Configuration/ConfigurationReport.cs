@@ -31,7 +31,7 @@ internal static class ConfigurationReport
     public static void WriteSummary(TextWriter output, CowlookOptions options, IEnumerable<EffectiveSetting> settings)
     {
         var hosting = options.Hosting;
-        output.WriteLine($"Public URL {hosting.PublicUrl}. Trusted proxies: {(hosting.TrustedProxies.Count == 0 ? "none" : string.Join(", ", hosting.TrustedProxies))}");
+        output.WriteLine($"Public URL {hosting.PublicUrl}{(hosting.AdditionalUrls.Count == 0 ? "" : $", also {string.Join(", ", hosting.AdditionalUrls)}")}. Trusted proxies: {(hosting.TrustedProxies.Count == 0 ? "none" : string.Join(", ", hosting.TrustedProxies))}");
         output.WriteLine($"Session: idle {options.Session.IdleTimeout:c}, absolute {options.Session.AbsoluteTimeout:c}. Broker {options.Broker.Address}");
         if (options.BackEnd is { } backEnd)
         {

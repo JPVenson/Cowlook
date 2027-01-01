@@ -12,7 +12,7 @@ namespace Cowlook.Server.Services;
 
 internal sealed class AccountAuthorizationService(
     IPendingAuthorizationRepository pending, IAccountRepository accounts, IUnitOfWork unitOfWork, IAccountLinkService links, IOAuthClient provider, AuthorizationProtector protector, MailServers servers,
-    TimeProvider clock) : IAccountAuthorizationService
+    PublicAddress address, TimeProvider clock) : IAccountAuthorizationService
 {
     public static readonly TimeSpan TimeLimit = TimeSpan.FromMinutes(10);
 
@@ -27,11 +27,13 @@ internal sealed class AccountAuthorizationService(
         pending.Add(OneTimeSecret.Hash(state), new(server.Id, "/", IsSharedComputer: false, OneTimeSecret.Hash(correlation), clock.GetUtcNow() + TimeLimit,
             scope.PrincipalId.Value, account?.Id.Value, protector.Protect(verifier)));
         await transaction.CommitAsync(cancellationToken);
-        return new(provider.CreateAddress(server.Id, state, Base64Url.EncodeToString(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))), account?.Address), correlation);
+        return new(provider.CreateAddress(server.Id, address.Mark(state), Base64Url.EncodeToString(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))), account?.Address), correlation);
     }
 
     public async Task CompleteAsync(PrincipalScope scope, string backEndId, string? state, string? code, string? refusal, string? correlation, CancellationToken cancellationToken)
     {
+        state = ReturnRelay.Unmark(state);
+
         // Used up in any case, so that nobody can come back with the same address twice.
         if (state is not { Length: OneTimeSecret.Length } || await pending.TakeAsync(OneTimeSecret.Hash(state), cancellationToken) is not { } authorization
             || correlation is not { Length: OneTimeSecret.Length } || authorization.BackEndId != backEndId || authorization.PrincipalId != scope.PrincipalId.Value || clock.GetUtcNow() >= authorization.ExpiresAt

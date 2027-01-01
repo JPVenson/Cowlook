@@ -650,7 +650,7 @@ internal sealed partial class DraftService(
     /// <param name="ofSignature">What stands for a picture of a signature or a template, or null to leave it out.</param>
     private OutgoingHtml Sanitize(string html, IReadOnlyList<DraftAttachmentDto> attachments, Func<Guid, string?> ofSignature) => sanitizer.Sanitize(html, new OutgoingHtmlOptions
     {
-        PublicUrl = hosting.PublicUrl.AbsoluteUri,
+        PublicUrls = hosting.Urls,
         ContentIdOf = address => PictureAddress().Match(address) is { Success: true } match && Guid.TryParse(match.Groups[1].Value, out var id) ? ContentIdOf(id, attachments)
             : SignaturePictures.Find(address) is { } picture ? ofSignature(picture) : null
     });

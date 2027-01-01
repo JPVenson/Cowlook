@@ -8,6 +8,10 @@ internal static partial class SetupPatterns
     [GeneratedRegex(@"^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]*[a-z0-9])?\z", RegexOptions.NonBacktracking)]
     public static partial Regex HostName();
 
+    /// <summary>One or more, with commas or blanks between them.</summary>
+    [GeneratedRegex(@"^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]*[a-z0-9])?([, ]+([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\z", RegexOptions.NonBacktracking)]
+    public static partial Regex HostNames();
+
     /// <summary>An address, or the word of Docker for this host.</summary>
     [GeneratedRegex(@"^(host-gateway|[0-9]{1,3}(\.[0-9]{1,3}){3}|[0-9a-fA-F]*:[0-9a-fA-F:.]+)\z")]
     public static partial Regex Address();

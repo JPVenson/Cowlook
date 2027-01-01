@@ -13,6 +13,9 @@ internal sealed record SetupSettings(
 {
     public const string ThisHost = "host-gateway";
 
+    /// <summary>Other names under which people open cowlook.</summary>
+    public IReadOnlyList<string> OtherHosts { get; init; } = [];
+
     /// <summary>Where browsers find mailcow's pages.</summary>
     public required Uri WebUrl { get; init; }
 

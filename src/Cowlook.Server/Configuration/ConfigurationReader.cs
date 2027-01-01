@@ -92,9 +92,7 @@ internal sealed partial class ConfigurationReader(IConfigurationRoot configurati
             Report("CFG203", key, "a value is required");
         }
 
-        return Value(key, fallback, fallback?.AbsoluteUri, text =>
-            Uri.TryCreate(text, UriKind.Absolute, out var url) && url.Scheme is "https" or "http" && url.Host.Length != 0
-                ? (url, null) : (null, "must be an absolute web address"));
+        return Value(key, fallback, fallback?.AbsoluteUri, ParseWebAddress);
     }
 
     public string? Host(string key, string? fallback, bool isRequired = false, bool allowAddress = true)
@@ -226,6 +224,9 @@ internal sealed partial class ConfigurationReader(IConfigurationRoot configurati
     public string? SourceOf(string key) => Find(key)?.Source
         ?? configuration.Providers.Reverse().OfType<InstallationFile>()
             .Select(file => file.FindLine(key) is { } line ? $"{file.Name}:{line}" : null).FirstOrDefault(source => source is not null);
+
+    public static (Uri? Value, string? Error) ParseWebAddress(string text) => Uri.TryCreate(text, UriKind.Absolute, out var url) && url.Scheme is "https" or "http" && url.Host.Length != 0
+        ? (url, null) : (null, "must be an absolute web address");
 
     public static (IPNetwork Value, string? Error) ParseNetwork(string text) =>
         IPNetwork.TryParse(text, out var network) ? (network, null)

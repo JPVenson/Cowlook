@@ -107,6 +107,7 @@ app.UseRouting();
 app.UseRequestLocalization(localization => localization.SetDefaultCulture(options.Ui.DefaultCulture)
     .AddSupportedCultures([.. UiOptions.ShippedCultures]).AddSupportedUICultures([.. UiOptions.ShippedCultures]));
 app.UseMiddleware<ResponseHeadersMiddleware>();
+app.UseMiddleware<PublicAddressMiddleware>();
 app.UseMiddleware<PageProtectionMiddleware>();
 app.UseMiddleware<ApiProtectionMiddleware>();
 app.UseRateLimiter();

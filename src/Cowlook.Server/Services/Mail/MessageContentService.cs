@@ -16,7 +16,7 @@ namespace Cowlook.Server.Services.Mail;
 internal sealed class MessageContentService(
     IMessageRepository messages, ITrustedSenderRepository trusted, IMessageListService lists, IMailboxEngine engine, MessageCache cache, RenderPool renderer,
     IMessageReader reader, RemoteImageAddress remoteImages, LeaveAddress leaving, IFolderRepository folders,
-    HostingOptions hosting, ContentOptions content, ComposeFiles files,
+    PublicAddress address, ContentOptions content, ComposeFiles files,
     IAccountRepository accounts, MailServers servers, RemoteImageClient outbound, ReceiptFinder receipts, MessageOpener opener, MessageKeys brought) : IMessageContentService
 {
     private const long MaxArchive = 1L << 30;
@@ -90,14 +90,14 @@ internal sealed class MessageContentService(
     private Task<RenderedMessage> RenderAsync(
         PrincipalScope scope, Guid id, string within, Func<Task<Stream>> open, bool isShown, bool asText, CancellationToken cancellationToken)
     {
-        var images = $"{hosting.PublicUrl}{Routes.ApiPrefix}/images/";
+        var images = $"{address.Value}{Routes.ApiPrefix}/images/";
         return renderer.RenderAsync(scope.PrincipalId, open, new RenderOptions
         {
             ImageSource = images,
             InlineImageUrl = image => $"{images}parts/{id}/{Uri.EscapeDataString(within + image.PartId)}",
             RemoteImageUrl = isShown ? reference => $"{images}remote/{remoteImages.Protect(scope, reference.Target)}" : null,
-            MailLink = link => $"{hosting.PublicUrl}mail/compose/new?link={Uri.EscapeDataString(link)}",
-            WarnedLink = (address, shown, reason) => $"{hosting.PublicUrl}{leaving.Create(new(address, shown, ToName(reason)))}",
+            MailLink = link => $"{address.Value}mail/compose/new?link={Uri.EscapeDataString(link)}",
+            WarnedLink = (target, shown, reason) => $"{address.Value}{leaving.Create(new(target, shown, ToName(reason)))}",
             TextOnly = asText || content.TextOnly
         }, cancellationToken);
     }

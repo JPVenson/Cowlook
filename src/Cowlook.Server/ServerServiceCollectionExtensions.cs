@@ -45,6 +45,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(options);
         services.AddSingleton(options.Hosting);
+        services.AddScoped<PublicAddress>();
         services.AddSingleton(options.Session);
         services.AddSingleton(options.Ui);
         services.AddSingleton(options.Security);
@@ -52,7 +53,7 @@ internal static class ServerServiceCollectionExtensions
         {
             headers.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
             headers.ForwardLimit = 1;
-            headers.AllowedHosts = [options.Hosting.PublicUrl.Host];
+            headers.AllowedHosts = [.. options.Hosting.Urls.Select(url => url.Host)];
             headers.KnownProxies.Clear();
             headers.KnownIPNetworks.Clear();
             foreach (var network in options.Hosting.TrustedProxies)
@@ -97,8 +98,8 @@ internal static class ServerServiceCollectionExtensions
         services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(20));
         if (!isDevelopment)
         {
-            // Every address is built from the configured one, so nobody has a reason to ask for another (architecture/12, section 4.2).
-            services.Configure<HostFilteringOptions>(filter => (filter.AllowedHosts, filter.IncludeFailureMessage) = ([options.Hosting.PublicUrl.Host], false));
+            // Every address is built from a configured one, so nobody has a reason to ask for another (architecture/12, section 4.2).
+            services.Configure<HostFilteringOptions>(filter => (filter.AllowedHosts, filter.IncludeFailureMessage) = ([.. options.Hosting.Urls.Select(url => url.Host)], false));
         }
 
         return services;
@@ -298,7 +299,7 @@ internal static class ServerServiceCollectionExtensions
     /// </summary>
     private static string[] OwnHosts(CowlookOptions options, BackEndOptions backEnd) =>
     [
-        options.Hosting.PublicUrl.Host, backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Dav!.BaseUrl.Host, options.Broker.Address.Host,
+        .. options.Hosting.Urls.Select(url => url.Host), backEnd.Hostname, backEnd.WebUrl.Host, backEnd.Dav!.BaseUrl.Host, options.Broker.Address.Host,
         .. options.LinkableServers.Prepend(backEnd).SelectMany(server => new[] { server.Web, server.Dav?.Endpoint, server.Imap.Endpoint, server.Smtp, server.Filters.Endpoint }).OfType<EndpointOptions>().Select(endpoint => endpoint.Host)
     ];
 

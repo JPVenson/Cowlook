@@ -199,7 +199,7 @@ internal sealed class SenderService(
         var known = await pictures.ListAsync(scope, cancellationToken);
         var html = sanitizer.Sanitize(request.Html, new()
         {
-            PublicUrl = hosting.PublicUrl.AbsoluteUri,
+            PublicUrls = hosting.Urls,
             ContentIdOf = address => SignaturePictures.Find(address) is { } picture && known.Contains(picture) ? SignaturePictures.ContentIdOf(picture) : null
         }).OrRefuse().Html;
         return await StoreAsync(scope, account.Scope,

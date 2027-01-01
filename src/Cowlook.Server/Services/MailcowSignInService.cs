@@ -8,7 +8,7 @@ namespace Cowlook.Server.Services;
 
 internal sealed partial class MailcowSignInService(
     IPendingAuthorizationRepository pending, IAppPasswordRepository passwords, IAuditRepository audit, IUnitOfWork unitOfWork,
-    IMailboxSignInService mailboxes, IBroker broker, BackEndOptions backEnd, HostingOptions hosting, TimeProvider clock,
+    IMailboxSignInService mailboxes, IBroker broker, BackEndOptions backEnd, HostingOptions hosting, PublicAddress address, TimeProvider clock,
     ILogger<MailcowSignInService> logger) : IMailcowSignInService
 {
     public static readonly TimeSpan TimeLimit = TimeSpan.FromMinutes(10);
@@ -24,7 +24,7 @@ internal sealed partial class MailcowSignInService(
         await transaction.CommitAsync(cancellationToken);
 
         var redirect = Uri.EscapeDataString($"{hosting.PublicUrl}auth/oauth/{backEnd.Id}/callback");
-        return new(new(backEnd.WebUrl, $"oauth/authorize?response_type=code&scope=profile&state={state}"
+        return new(new(backEnd.WebUrl, $"oauth/authorize?response_type=code&scope=profile&state={address.Mark(state)}"
             + $"&client_id={Uri.EscapeDataString(backEnd.Mailcow.ClientId)}&redirect_uri={redirect}"), correlation);
     }
 
@@ -54,6 +54,7 @@ internal sealed partial class MailcowSignInService(
 
     private async Task<PendingAuthorizationDto?> TakeAsync(string? state, string? correlation, CancellationToken cancellationToken)
     {
+        state = ReturnRelay.Unmark(state);
         if (state is not { Length: OneTimeSecret.Length } || correlation is not { Length: OneTimeSecret.Length }
             || await pending.TakeAsync(OneTimeSecret.Hash(state), cancellationToken) is not { } authorization)
         {

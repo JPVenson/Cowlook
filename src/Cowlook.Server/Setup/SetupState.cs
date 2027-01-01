@@ -9,6 +9,11 @@ namespace Cowlook.Server.Setup;
 internal sealed record SetupState(
     string Host, Uri WebUrl, string MailcowHost, string MailcowAddress, string Bind, string BrokerSubnet, string BackEndId, bool HasClientId, string? MailcowNetwork, string? ProxyNetwork, bool IsWebElsewhere)
 {
+    /// <summary>Other names under which people open cowlook. mailcow knows <see cref="Host"/> only.</summary>
+    public IReadOnlyList<string> OtherHosts { get; init; } = [];
+
+    public IEnumerable<string> Hosts => OtherHosts.Prepend(Host);
+
     public bool IsMailcowHere => MailcowAddress == SetupSettings.ThisHost;
 
     /// <summary>A proxy of the operator reaches a port of this host. mailcow's nginx is in a container and needs an address of the bridge.</summary>

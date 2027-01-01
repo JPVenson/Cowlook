@@ -7,7 +7,20 @@ namespace Cowlook.Core.Configuration;
 /// <param name="MaxUploadSize">Largest attachment in bytes.</param>
 public sealed record HostingOptions(Uri PublicUrl, IReadOnlyList<IPNetwork> TrustedProxies, long MaxUploadSize)
 {
-    public string Origin => PublicUrl.GetLeftPart(UriPartial.Authority);
+    /// <summary>
+    /// Other addresses of the same installation, for example one for each domain. Mailcow and other providers know only <see cref="PublicUrl"/>, and
+    /// so does whoever gets a link to a published calendar.
+    /// </summary>
+    public IReadOnlyList<Uri> AdditionalUrls { get; init; } = [];
 
-    public bool IsHttps => PublicUrl.Scheme == Uri.UriSchemeHttps;
+    /// <summary>All of them, <see cref="PublicUrl"/> first.</summary>
+    public IEnumerable<Uri> Urls => AdditionalUrls.Prepend(PublicUrl);
+
+    public string Origin => OriginOf(PublicUrl);
+
+    public static string OriginOf(Uri url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        return url.GetLeftPart(UriPartial.Authority);
+    }
 }

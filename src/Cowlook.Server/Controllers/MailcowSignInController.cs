@@ -13,7 +13,7 @@ namespace Cowlook.Server.Controllers;
 /// the answer instead of the request filter (D-69).
 /// </summary>
 [Route("auth/oauth/{backEndId}"), EnableRateLimiting(RateLimits.SignIn)]
-public sealed class MailcowSignInController(IMailcowSignInService signIn, BackEndOptions backEnd, SecurityOptions security) : ControllerBase
+public sealed class MailcowSignInController(IMailcowSignInService signIn, BackEndOptions backEnd, SecurityOptions security, PublicAddress address) : ControllerBase
 {
     [HttpGet("start")]
     public async Task<IActionResult> StartAsync(string backEndId, string? returnPath, string? sharedComputer, CancellationToken cancellationToken)
@@ -35,6 +35,11 @@ public sealed class MailcowSignInController(IMailcowSignInService signIn, BackEn
         if (backEndId != backEnd.Id)
         {
             return NotFound();
+        }
+
+        if (this.SendOn(state, address) is { } sentOn)
+        {
+            return sentOn;
         }
 
         var correlation = CorrelationCookie.Read(HttpContext, security);

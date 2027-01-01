@@ -35,13 +35,14 @@ sudo cmp config/cowlook.json cowlook.json.example
 # Now with somebody who answers. The proposals are taken where a line is empty, and "s" stops at the check, which finds no mailcow. This host may
 # have other networks, and then there would be one question more.
 export COMPOSE_PROJECT_NAME=$project MAILCOW_NETWORK=none
-answers=(mail.cowlook.invalid '' 'Say "hi" \ & more' '' host-gateway own no '' '' '' yes a-client-id a-secret-of-enough-length a-key-of-enough-length s)
+answers=(mail.cowlook.invalid 'webmail.cowlook.invalid, post.cowlook.invalid' 'Say "hi" \ & more' '' host-gateway own no '' '' '' yes a-client-id a-secret-of-enough-length a-key-of-enough-length s)
 status=0
 output=$(printf '%s\n' "${answers[@]}" | timeout 90 script --quiet --return --command 'sudo --preserve-env=COMPOSE_PROJECT_NAME,MAILCOW_NETWORK ./setup.sh' /dev/null) || status=$?
 [[ $status == 69 && $output == *'https://webmail.cowlook.invalid/auth/oauth/mailcow/callback'* && $output == *'PRB510'* && $output == *'Stopped.'* ]] \
     || { echo "The questions went wrong ($status):"; echo "$output"; exit 1; } >&2
 grep -qx 'MAILCOW_HOST=mail.cowlook.invalid' .env
-grep -q 'server_name webmail.cowlook.invalid;' proxy/cowlook.conf
+grep -q 'server_name webmail.cowlook.invalid post.cowlook.invalid;' proxy/cowlook.conf
+sudo grep -qF '"AdditionalUrls": [ "https://post.cowlook.invalid/" ]' config/cowlook.json
 sudo grep -qF '"DisplayName": "Say \"hi\" \\ & more"' config/cowlook.json
 sudo grep -q '"Updates": { "Check": false }' config/cowlook.json
 sudo grep -q '"Quarantine": { "Enabled": true }' config/cowlook.json
@@ -65,7 +66,7 @@ output=$(printf '%s\n' "${answers[@]}" | sudo docker run --rm --interactive --us
     --env "COWLOOK_SUBNET=$(sed -n 's/^COWLOOK_SUBNET=//p' .env)" --env "BROKER_SUBNET=$(sed -n 's/^BROKER_SUBNET=//p' .env)" "$image" setup) || status=$?
 [[ $status == 69 && $output == *'https://webmail.cowlook.invalid/auth/oauth/mailcow/callback'* && $output == *'PRB51'* && $output == *'Stopped.'* ]] \
     || { echo "The set-up of the image went wrong ($status):"; echo "$output"; exit 1; } >&2
-for name in .env config/cowlook.json compose.yaml bin init proxy/cowlook.conf secrets/broker/mailcow-oauth.secret secrets/broker/mailcow-api.key; do
+for name in .env config/cowlook.json compose.yaml bin init proxy/cowlook.conf proxy/site.cowlook-sogo.custom secrets/broker/mailcow-oauth.secret secrets/broker/mailcow-api.key; do
     sudo diff --recursive "$name" "$other/$name"
 done
 owners() { sudo sh -c "cd '$1' && stat --format '%u:%g %a %n' backup broker config config/cowlook.json data keys secrets secrets/* secrets/*/*"; }

@@ -14,6 +14,9 @@ internal sealed partial class CowlookOptionsBinder(
     IConfigurationRoot configuration, ConfigurationReader reader, string rootDirectory, bool isDevelopment)
 {
     private static readonly Uri Placeholder = new("https://cowlook.invalid/");
+
+    /// <summary>Every page names them all in its rules for the browser.</summary>
+    private const int MostAddresses = 20;
     private static readonly TimeSpan Year = TimeSpan.FromDays(365);
 
     private readonly List<string> _skippedSections = [];
@@ -62,24 +65,28 @@ internal sealed partial class CowlookOptionsBinder(
 
     private HostingOptions ReadHosting()
     {
-        const string key = "Cowlook:Hosting:PublicUrl";
+        const string key = "Cowlook:Hosting:PublicUrl", others = "Cowlook:Hosting:AdditionalUrls";
         var url = reader.Url(key, fallback: null, isRequired: true);
-        if (url is not null)
+        if (url is not null && !CheckAddress(key, url))
         {
-            if (url.UserInfo.Length != 0)
+            url = Placeholder;
+        }
+
+        var additional = new List<Uri>();
+        foreach (var (index, other) in (reader.List(others, ConfigurationReader.ParseWebAddress, MostAddresses) ?? []).Index())
+        {
+            if (!CheckAddress($"{others}:{index}", other, others))
             {
-                reader.Conceal(key);
+                continue;
             }
 
-            if (url.AbsolutePath != "/" || url.Query.Length != 0 || url.Fragment.Length != 0 || url.UserInfo.Length != 0)
+            if (additional.Prepend(url).OfType<Uri>().Any(known => known.Authority == other.Authority))
             {
-                reader.Report("CFG204", key, "must consist of scheme, host and port only");
-                url = Placeholder;
+                reader.Report("CFG204", $"{others}:{index}", "is there twice");
+                continue;
             }
-            else if (url.Scheme != Uri.UriSchemeHttps && !isDevelopment)
-            {
-                reader.Report("CFG321", key, "must use https");
-            }
+
+            additional.Add(other);
         }
 
         const string proxies = "Cowlook:Hosting:TrustedProxies";
@@ -89,7 +96,29 @@ internal sealed partial class CowlookOptionsBinder(
             reader.Warn("CFG433", proxies, "empty; every client will have the address of the proxy, and all share one sign-in limit");
         }
 
-        return new(url ?? Placeholder, trusted, reader.Size("Cowlook:Hosting:MaxUploadSize", "128MiB", "1MiB", "1GiB"));
+        return new(url ?? Placeholder, trusted, reader.Size("Cowlook:Hosting:MaxUploadSize", "128MiB", "1MiB", "1GiB")) { AdditionalUrls = additional };
+    }
+
+    /// <returns>False for an address nobody can be served at.</returns>
+    private bool CheckAddress(string key, Uri url, string? list = null)
+    {
+        if (url.UserInfo.Length != 0)
+        {
+            reader.Conceal(list ?? key);
+        }
+
+        if (url.AbsolutePath != "/" || url.Query.Length != 0 || url.Fragment.Length != 0 || url.UserInfo.Length != 0)
+        {
+            reader.Report("CFG204", key, "must consist of scheme, host and port only");
+            return false;
+        }
+
+        if (url.Scheme != Uri.UriSchemeHttps && !isDevelopment)
+        {
+            reader.Report("CFG321", key, "must use https");
+        }
+
+        return true;
     }
 
     private SessionPolicy ReadSession()

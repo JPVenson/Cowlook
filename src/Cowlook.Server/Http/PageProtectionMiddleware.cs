@@ -8,10 +8,10 @@ namespace Cowlook.Server.Http;
 /// <summary>Sends visitors without a session to the login page and gives each page its content security policy.</summary>
 internal sealed class PageProtectionMiddleware(RequestDelegate next, HostingOptions hosting, SecurityOptions security, CowlookOptions options)
 {
-    // A form of these pages leads to mailcow, and browsers also check the redirects that follow a form.
-    private readonly string _formTargets = options.BackEnd is { } backEnd ? $"'self' {backEnd.WebUrl.GetLeftPart(UriPartial.Authority)}" : "'self'";
+    // A form of these pages leads to mailcow, and browsers also check the redirects that follow a form. The last ones can lead from one address of cowlook to another.
+    private readonly string _formTargets = string.Join(' ', new[] { "'self'" }.Concat(options.BackEnd is { } backEnd ? [HostingOptions.OriginOf(backEnd.WebUrl)] : []).Concat(hosting.AdditionalUrls.Count == 0 ? [] : hosting.Urls.Select(HostingOptions.OriginOf)));
 
-    public async Task InvokeAsync(HttpContext context, ISessionService sessions, ISettingsService settings)
+    public async Task InvokeAsync(HttpContext context, ISessionService sessions, ISettingsService settings, PublicAddress address)
     {
         if (ResponseHeadersMiddleware.FindPage(context) is not { } page)
         {
@@ -38,7 +38,7 @@ internal sealed class PageProtectionMiddleware(RequestDelegate next, HostingOpti
                 + "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; "
                 + "connect-src 'self'; frame-src 'self'; worker-src 'self'; manifest-src 'self'; "
                 + "base-uri 'self'; form-action 'none'; frame-ancestors 'none'; object-src 'none';"
-                + (hosting.IsHttps ? " upgrade-insecure-requests;" : "") + $" report-uri {ContentPolicyReport.Path};";
+                + (address.IsHttps ? " upgrade-insecure-requests;" : "") + $" report-uri {ContentPolicyReport.Path};";
             headers.ContentSecurityPolicy = security.ReportOnlyContentPolicy ? default : policy;
             headers.ContentSecurityPolicyReportOnly = security.ReportOnlyContentPolicy ? policy : default;
         }
