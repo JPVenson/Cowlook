@@ -143,6 +143,8 @@ internal static partial class ApiRequests
         ["getRuleScript"] = new("GET accounts/{accountId}/rules/script", Refusal: HttpStatusCode.NotFound),
         ["postRuleMatches"] = new("""POST accounts/{accountId}/rules/actions/match {"ruleId":"01a2bc99-0000-7000-8000-000000000001","folderId":"{folderId}"}""", Refusal: HttpStatusCode.NotFound),
         ["postRuleTakeOver"] = new("""POST accounts/{accountId}/rules/actions/take-over {"scriptRevision":"none"}""", HttpStatusCode.PreconditionFailed),
+        ["postSogoImportPreview"] = new("""POST accounts/{accountId}/sogo-import/actions/preview {"settings":{"SOGoSieveFilters":[]}}""", Ok),
+        ["postSogoImport"] = new("""POST accounts/{accountId}/sogo-import {"version":"none","takesFilters":false,"signatures":["a@example.test"],"settings":{"SOGoMailIdentities":[{"email":"a@example.test","signature":"A"}]}}""", Ok),
         ["postRuleRelease"] = new("POST accounts/{accountId}/rules/actions/release", IfMatch: "*", Refusal: HttpStatusCode.NotFound),
         ["postRuleRestore"] = new("POST accounts/{accountId}/rules/actions/restore", IfMatch: "*", Refusal: HttpStatusCode.NotFound),
         ["getAutomaticReply"] = new("GET accounts/{accountId}/auto-reply"),

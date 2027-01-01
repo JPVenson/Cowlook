@@ -1,3 +1,3 @@
 <SectionContent SectionName="overlay">
-    <div class="cl-overlay">@ChildContent</div>
+    <div class="@(IsRaised ? "cl-overlay cl-question" : "cl-overlay")">@ChildContent</div>
 </SectionContent>

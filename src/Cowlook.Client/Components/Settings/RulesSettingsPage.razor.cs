@@ -18,6 +18,7 @@ public sealed partial class RulesSettingsPage : IDisposable
     private Guid? running;
     private string announcement = "";
     private int switchVersion;
+    private bool takesFromSogo;
     private Func<ValueTask>? focusAfterRender;
 
     [Inject] private IFilterService Filters { get; set; } = default!;

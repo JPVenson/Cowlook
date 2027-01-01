@@ -54,6 +54,11 @@ public sealed class ContractTests
             return new DateOnly(2026, 12, 28);
         }
 
+        if (type == typeof(System.Text.Json.JsonElement))
+        {
+            return System.Text.Json.JsonElement.Parse("""{"any":["thing",1]}""");
+        }
+
         if (type.IsPrimitive)
         {
             return Convert.ChangeType(1, type, System.Globalization.CultureInfo.InvariantCulture);

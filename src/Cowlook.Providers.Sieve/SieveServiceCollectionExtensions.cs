@@ -1,6 +1,8 @@
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Rules;
+using Cowlook.Core.Sogo;
+using Cowlook.Providers.Sieve.Script;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -21,6 +23,7 @@ public static class SieveServiceCollectionExtensions
             }
         }
 
+        services.AddSingleton<ISogoScriptReader, SogoScriptReader>();
         return services.AddSingleton<IFilterProviderFactory, SieveFilterProviderFactory>();
     }
 }

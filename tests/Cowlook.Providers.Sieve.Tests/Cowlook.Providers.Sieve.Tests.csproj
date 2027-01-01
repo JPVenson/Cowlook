@@ -9,4 +9,8 @@
     <PackageReference Include="xunit.v3.mtp-v2" />
     <ProjectReference Include="../../src/Cowlook.Providers.Sieve/Cowlook.Providers.Sieve.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- SOGo 5 of mailcow has written both for one mailbox, 2027-01-01. -->
+    <None Include="Sogo/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

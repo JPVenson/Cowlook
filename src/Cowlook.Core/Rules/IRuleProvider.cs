@@ -19,6 +19,10 @@ public interface IRuleProvider
 
     Task<FilterSnapshot> ActivateAsync(ActivationRequest request, FilterContext context, CancellationToken cancellationToken);
 
+    /// <summary>Makes cowlook's script the active one and adds what has been made of another one.</summary>
+    /// <param name="expectedRevision">Of the script that is active now.</param>
+    Task<FilterSnapshot> AdoptAsync(AdoptionRequest request, string expectedRevision, FilterContext context, CancellationToken cancellationToken);
+
     Task<FilterSnapshot> RestoreAsync(RestoreSource source, string expectedRevision, FilterContext context, CancellationToken cancellationToken);
 
     /// <summary>Makes the previous script the active one again. cowlook's script stays on the server, inactive.</summary>

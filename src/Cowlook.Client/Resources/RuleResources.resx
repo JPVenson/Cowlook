@@ -285,4 +285,62 @@
   <data name="RepliesEvent" xml:space="preserve"><value>Out of office</value></data>
   <data name="RepliesBlocked" xml:space="preserve"><value>The time is in your calendar.</value></data>
   <data name="RepliesNotBlocked" xml:space="preserve"><value>The reply is saved, but the time could not be put into your calendar.</value></data>
+  <data name="Sogo.title" xml:space="preserve"><value>Take over from SOGo</value></data>
+  <data name="Sogo.button" xml:space="preserve"><value>Take over from SOGo…</value></data>
+  <data name="Sogo.buttonRules" xml:space="preserve"><value>Turn SOGo's filters into rules…</value></data>
+  <data name="Sogo.looking" xml:space="preserve"><value>Looking at what you have in SOGo…</value></data>
+  <data name="Sogo.lede" xml:space="preserve"><value>This is what you have in SOGo, and what becomes of it here. SOGo keeps its own settings.</value></data>
+  <data name="Sogo.filters" xml:space="preserve"><value>Filters</value></data>
+  <data name="Sogo.reply" xml:space="preserve"><value>Automatic reply</value></data>
+  <data name="Sogo.forwarding" xml:space="preserve"><value>Forwarding</value></data>
+  <data name="Sogo.off" xml:space="preserve"><value>Switched off</value></data>
+  <data name="Sogo.known" xml:space="preserve"><value>Already taken over</value></data>
+  <data name="Sogo.ownReply" xml:space="preserve"><value>You already have an automatic reply here. It stays as it is.</value></data>
+  <data name="Sogo.ownForwarding" xml:space="preserve"><value>You already forward mail here. That stays as it is.</value></data>
+  <data name="Sogo.takeFilters" xml:space="preserve"><value>Take these over, and switch SOGo's filters off</value></data>
+  <data name="Sogo.lostOne" xml:space="preserve"><value>One entry cannot be taken over. It ends when SOGo's filters are switched off.</value></data>
+  <data name="Sogo.lost" xml:space="preserve"><value>{0} entries cannot be taken over. They end when SOGo's filters are switched off.</value></data>
+  <data name="Sogo.nothing" xml:space="preserve"><value>SOGo has no filters for this mailbox.</value></data>
+  <data name="Sogo.noFilters" xml:space="preserve"><value>SOGo has no active filters for this mailbox.</value></data>
+  <data name="Sogo.empty" xml:space="preserve"><value>There is nothing in these settings that could be taken over.</value></data>
+  <data name="Sogo.more" xml:space="preserve"><value>Signatures, names and switched off filters</value></data>
+  <data name="Sogo.moreText" xml:space="preserve"><value>Only the settings of SOGo have these, and this server does not get them. You can bring them yourself:</value></data>
+  <data name="Sogo.step1" xml:space="preserve"><value>Open your settings in SOGo. If you are asked to sign in, do so, open SOGo once, and come back to this link.</value></data>
+  <data name="Sogo.open" xml:space="preserve"><value>Open the settings of SOGo</value></data>
+  <data name="Sogo.step2" xml:space="preserve"><value>You see one long text. Save the page (Ctrl+S), or select and copy all of it.</value></data>
+  <data name="Sogo.step3" xml:space="preserve"><value>Choose the file here, or paste the text.</value></data>
+  <data name="Sogo.file" xml:space="preserve"><value>Saved page</value></data>
+  <data name="Sogo.paste" xml:space="preserve"><value>Or the copied text</value></data>
+  <data name="Sogo.secret" xml:space="preserve"><value>The text can contain passwords of other mailboxes. cowlook sends only filters, reply, forwarding and signatures on, and your browser leaves out the rest. Delete the file afterwards.</value></data>
+  <data name="Sogo.noSettings" xml:space="preserve"><value>These are not the settings of SOGo. Save or copy the whole page, from the first bracket to the last.</value></data>
+  <data name="Sogo.tooLarge" xml:space="preserve"><value>This is too large. Most likely a signature has very large pictures.</value></data>
+  <data name="Sogo.changed" xml:space="preserve"><value>Your filters have changed in the meantime. This is how they are now.</value></data>
+  <data name="Sogo.confirm" xml:space="preserve"><value>Take over</value></data>
+  <data name="Sogo.running" xml:space="preserve"><value>Taking over…</value></data>
+  <data name="Sogo.done" xml:space="preserve"><value>Done.</value></data>
+  <data name="Sogo.done.rule" xml:space="preserve"><value>One rule was added.</value></data>
+  <data name="Sogo.done.rules" xml:space="preserve"><value>{0} rules were added.</value></data>
+  <data name="Sogo.done.reply" xml:space="preserve"><value>The automatic reply is here.</value></data>
+  <data name="Sogo.done.forwarding" xml:space="preserve"><value>The forwarding is here.</value></data>
+  <data name="Sogo.done.signature" xml:space="preserve"><value>One signature was added.</value></data>
+  <data name="Sogo.done.signatures" xml:space="preserve"><value>{0} signatures were added.</value></data>
+  <data name="Sogo.done.switched" xml:space="preserve"><value>The filters of SOGo are switched off. What you change in SOGo no longer has an effect.</value></data>
+  <data name="Sogo.note.contains" xml:space="preserve"><value>In SOGo the text had to match exactly. Here it is enough that it occurs.</value></data>
+  <data name="Sogo.note.new-folder" xml:space="preserve"><value>A folder is created for it.</value></data>
+  <data name="Sogo.note.to-trash" xml:space="preserve"><value>SOGo threw these messages away at once. Here they go to Deleted Items.</value></data>
+  <data name="Sogo.note.keeps-copy" xml:space="preserve"><value>In SOGo only the recipient got these messages. Here they also stay in your mailbox.</value></data>
+  <data name="Sogo.note.as-rule" xml:space="preserve"><value>It becomes the last rule, so that messages an earlier filter stops are still not forwarded.</value></data>
+  <data name="Sogo.note.subject" xml:space="preserve"><value>The subject of the reply is now "Auto:" and the subject of the message.</value></data>
+  <data name="Sogo.note.hours" xml:space="preserve"><value>It was for certain hours or days only, which cowlook does not have. The text comes along, and the reply is switched off.</value></data>
+  <data name="Sogo.note.keeps-mail" xml:space="preserve"><value>SOGo threw messages away during your absence. Here they stay.</value></data>
+  <data name="Sogo.note.off" xml:space="preserve"><value>It is switched off or over. The text comes along.</value></data>
+  <data name="Sogo.obstacle.pattern" xml:space="preserve"><value>It looks for a pattern. cowlook looks only for texts.</value></data>
+  <data name="Sogo.obstacle.any-not" xml:space="preserve"><value>It combines "any of these" with a "not". Make two rules of it.</value></data>
+  <data name="Sogo.obstacle.label" xml:space="preserve"><value>It sets a label. Rules of cowlook can mark messages as read or flag them.</value></data>
+  <data name="Sogo.obstacle.reject" xml:space="preserve"><value>It sends messages back with a text. cowlook does not do that.</value></data>
+  <data name="Sogo.obstacle.notify" xml:space="preserve"><value>It sends somebody a notice. cowlook does not do that.</value></data>
+  <data name="Sogo.obstacle.folder" xml:space="preserve"><value>This folder does not exist. Create it, and open this window again:</value></data>
+  <data name="Sogo.obstacle.target" xml:space="preserve"><value>Your administrator does not allow mail to be forwarded to this address:</value></data>
+  <data name="Sogo.obstacle.unsupported" xml:space="preserve"><value>The mail server does not support this, or it is too much for one rule.</value></data>
+  <data name="Sogo.obstacle.unknown" xml:space="preserve"><value>cowlook does not understand this filter:</value></data>
 </root>

@@ -1,0 +1,24 @@
+# Optional, for mailcow's nginx. With it people take over their signatures, filters and automatic reply from SOGo with one click in cowlook.
+# Without it they have to fetch them from SOGo's page themselves.
+#
+# Copy it to data/conf/nginx/ in mailcow's directory, and then:
+#   docker compose exec nginx-mailcow nginx -t && docker compose exec nginx-mailcow nginx -s reload
+#
+# It answers with the SOGo settings of the mailbox that signs in, with the password cowlook has for its calendars, and of nobody else. They
+# are the whole settings, also what people have entered there for other mailboxes. cowlook takes out what it needs and keeps nothing of the
+# rest. Delete the file when everybody has moved.
+location = /SOGo/dav/cowlook-settings {
+    limit_except GET { deny all; }
+
+    auth_request     /sogo-auth-verify;
+    auth_request_set $user $upstream_http_x_user;
+    auth_request_set $auth $upstream_http_x_auth;
+    auth_request_set $auth_type $upstream_http_x_auth_type;
+    proxy_set_header x-webobjects-remote-user "$user";
+    proxy_set_header Authorization "$auth";
+    proxy_set_header x-webobjects-auth-type "$auth_type";
+    proxy_set_header Host $http_host;
+
+    resolver   127.0.0.11;                               # Docker's own, because the address has a variable in it
+    proxy_pass http://sogo:20000/SOGo/so/$user/jsonDefaults;
+}

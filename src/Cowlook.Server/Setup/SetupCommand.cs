@@ -519,6 +519,9 @@ internal sealed class SetupCommand(SetupFiles files, SetupTerminal terminal, ISu
         terminal.Write($"""
 
             Then open https://{state.Host}/ in a private window and sign in with a mailbox: an administrator of mailcow has none.
+
+            If people move here from SOGo: copy {SetupFiles.SogoSettings} to data/conf/nginx/ in mailcow's directory and reload its nginx. Then they
+            take over signatures and filters with one click. What it opens is written in the file.
             """);
     }
 }

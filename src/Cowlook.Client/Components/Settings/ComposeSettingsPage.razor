@@ -7,6 +7,10 @@
     {
         <h2>@Text["Signatures"]</h2>
         <TextLibrary AccountId="account" />
+        @if (Accounts.Find(account)?.Links.LegacyWebmail is not null)
+        {
+            <button type="button" class="cl-settings-add" data-cl-command="settings.signature.sogo" @onclick="() => takesFromSogo = true">@Text["Sogo.button"]</button>
+        }
 
         <h2>@Text["SendersTitle"]</h2>
         <p class="cl-settings-lede">@Text["SendersLede"]</p>
@@ -172,3 +176,7 @@
         <label><input type="checkbox" checked="@Settings.RemindOfAttachments" @onchange="args => Settings.SetRemindOfAttachmentsAsync(args.Value is true)" /><span>@Text["RemindOfAttachments"]</span></label>
     </div>
 </section>
+@if (takesFromSogo)
+{
+    <Overlay IsRaised><SogoImportDialog AccountId="account" Closed="() => takesFromSogo = false" /></Overlay>
+}

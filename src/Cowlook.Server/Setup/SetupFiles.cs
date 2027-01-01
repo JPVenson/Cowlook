@@ -33,6 +33,9 @@ internal sealed partial class SetupFiles(string root, string installedAt = "/opt
 
     public const string ClientSecret = "secrets/broker/mailcow-oauth.secret", ApiKey = "secrets/broker/mailcow-api.key", Authority = "config/ca.pem", Proxy = "proxy/cowlook.conf";
 
+    /// <summary>For mailcow's nginx, if the operator wants people to take over their settings from SOGo with one click.</summary>
+    public const string SogoSettings = "proxy/site.cowlook-sogo.custom";
+
     /// <summary>The networks for whoever has an override of their own.</summary>
     public const string Networks = "compose.networks.yaml";
 
@@ -67,6 +70,7 @@ internal sealed partial class SetupFiles(string root, string installedAt = "/opt
         Keep(BrokerToken, () => Read(ServerToken)!, Root, PrivateFile);
 
         Write("init/10-cowlook.sql", ReadTemplate("init/10-cowlook.sql"), Root, PlainFile, Root);
+        Write(SogoSettings, ReadTemplate(SogoSettings), Root, PlainFile, Root);
         foreach (var name in new[] { "bin/cowlook-backup", "bin/cowlook-restore" })
         {
             Write(name, ReadTemplate(name), Root, EverybodyReads, Root);

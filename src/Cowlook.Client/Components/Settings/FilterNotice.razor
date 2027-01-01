@@ -59,7 +59,11 @@
                     }
                     else
                     {
-                        <button class="cl-primary" data-cl-command="rules.takeOver" disabled="@Filters.IsSaving" @onclick="BeginAsync">@Text[State == RuleStates.ForeignActive ? "RulesSetUp" : "RulesActivate"]</button>
+                        @if (OffersSogo)
+                        {
+                            <button class="cl-primary" data-cl-command="rules.sogo" disabled="@Filters.IsSaving" @onclick="TakesFromSogo">@Text["Sogo.buttonRules"]</button>
+                        }
+                        <button class="@(OffersSogo ? "" : "cl-primary")" data-cl-command="rules.takeOver" disabled="@Filters.IsSaving" @onclick="BeginAsync">@Text[State == RuleStates.ForeignActive ? "RulesSetUp" : "RulesActivate"]</button>
                     }
                 </div>
                 @if (rules.Backend.ActiveScriptName is { } script && State != RuleStates.Unavailable)

@@ -114,7 +114,7 @@ internal static class FilterMapping
         _ => new RedirectToAction(action.Recipients ?? [])
     };
 
-    private static RuleEntry ToEntry(MailRule rule, IReadOnlyList<string> warnings) => new(rule.Name, rule.Enabled, NameOf(rule.Match),
+    public static RuleEntry ToEntry(MailRule rule, IReadOnlyList<string> warnings) => new(rule.Name, rule.Enabled, NameOf(rule.Match),
         [.. rule.Conditions.Select(ToContract)], [.. rule.Exceptions.Select(ToContract)], [.. rule.Actions.Select(ToContract)],
         rule.StopProcessing, rule.Id.Value, warnings);
 

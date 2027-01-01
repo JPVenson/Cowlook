@@ -4,6 +4,7 @@ using Cowlook.Core.Contacts;
 using Cowlook.Core.Diagnostics;
 using Cowlook.Core.Mail;
 using Cowlook.Core.Providers;
+using Cowlook.Core.Sogo;
 using Cowlook.Providers.Dav.Calendars;
 using Cowlook.Providers.Dav.Contacts;
 using Cowlook.Providers.Dav.Protocol;
@@ -32,6 +33,7 @@ public static class DavServiceCollectionExtensions
         var options = valid.ToDictionary(server => server.Key, server => server.Options, StringComparer.Ordinal);
         services.AddSingleton<IGroupwareProviderFactory>(provider => new GroupwareProviderFactory(options, provider.GetRequiredService<CalendarObjectParser>(),
             provider.GetRequiredService<ILogger<DavClient>>(), provider.GetService<IProtocolTrace>()));
+        services.AddSingleton<ISogoSettingsSource>(new SogoSettingsSource(options));
         foreach (var server in valid)
         {
             services.AddSingleton<IMailServerProbe>(new DavProbe(server.Options, server.Label));

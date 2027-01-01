@@ -1,0 +1,300 @@
+{
+  "SOGoSieveFilters": [
+    {
+      "actions": [
+        {
+          "argument": "INBOX/Rechnungen",
+          "method": "fileinto"
+        },
+        {
+          "method": "stop"
+        }
+      ],
+      "name": "Rechnungen",
+      "rules": [
+        {
+          "field": "subject",
+          "operator": "contains",
+          "value": "Rechnung"
+        },
+        {
+          "field": "from",
+          "operator": "is",
+          "value": "billing@shop.example"
+        }
+      ],
+      "match": "any",
+      "active": 1
+    },
+    {
+      "actions": [
+        {
+          "argument": "flagged",
+          "method": "addflag"
+        },
+        {
+          "method": "keep"
+        }
+      ],
+      "name": "Chef ohne Newsletter",
+      "rules": [
+        {
+          "field": "from",
+          "operator": "contains",
+          "value": "@firma.example"
+        },
+        {
+          "field": "subject",
+          "operator": "contains_not",
+          "value": "Newsletter"
+        },
+        {
+          "field": "header",
+          "operator": "contains_not",
+          "custom_header": "List-Id",
+          "value": "firma"
+        }
+      ],
+      "match": "all",
+      "active": 1
+    },
+    {
+      "actions": [
+        {
+          "argument": "Entwürfe & Größe/Übergroß",
+          "method": "fileinto"
+        }
+      ],
+      "name": "Groß \"und\" \\ seltsam",
+      "rules": [
+        {
+          "field": "size",
+          "operator": "over",
+          "value": "5000"
+        },
+        {
+          "field": "to_or_cc",
+          "operator": "contains",
+          "value": "verteiler"
+        }
+      ],
+      "match": "all",
+      "active": 1
+    },
+    {
+      "actions": [
+        {
+          "method": "discard"
+        }
+      ],
+      "name": "Werbung weg",
+      "rules": [
+        {
+          "field": "subject",
+          "operator": "matches",
+          "value": "*Gewinn*"
+        }
+      ],
+      "match": "all",
+      "active": 1
+    },
+    {
+      "actions": [
+        {
+          "argument": "Tickets",
+          "method": "fileinto"
+        }
+      ],
+      "name": "Muster",
+      "rules": [
+        {
+          "field": "subject",
+          "operator": "regex",
+          "value": "^\\[ticket-[0-9]+\\]"
+        }
+      ],
+      "match": "all",
+      "active": 1
+    },
+    {
+      "actions": [
+        {
+          "argument": "Bitte nicht mehr schreiben.\nDanke.",
+          "method": "reject"
+        }
+      ],
+      "name": "Abweisen",
+      "rules": [
+        {
+          "field": "from",
+          "operator": "is",
+          "value": "stalker@example.net"
+        }
+      ],
+      "match": "all",
+      "active": 1
+    },
+    {
+      "actions": [
+        {
+          "argument": "team@example.net",
+          "method": "redirect"
+        },
+        {
+          "method": "keep"
+        }
+      ],
+      "name": "Weiterleiten",
+      "rules": [
+        {
+          "field": "to",
+          "operator": "is",
+          "value": "support@rig.test"
+        },
+        {
+          "field": "size",
+          "operator": "under_not",
+          "value": "1"
+        }
+      ],
+      "match": "all",
+      "active": 1
+    },
+    {
+      "actions": [
+        {
+          "argument": "seen",
+          "method": "addflag"
+        },
+        {
+          "argument": "CI",
+          "method": "fileinto"
+        },
+        {
+          "argument": "Archive",
+          "method": "fileinto"
+        },
+        {
+          "method": "stop"
+        }
+      ],
+      "name": "Gelesen in zwei Ordner",
+      "rules": [
+        {
+          "field": "body",
+          "operator": "contains",
+          "value": "build passed"
+        }
+      ],
+      "match": "all",
+      "active": 1
+    },
+    {
+      "actions": [
+        {
+          "argument": "Alt",
+          "method": "fileinto"
+        }
+      ],
+      "name": "Aus",
+      "rules": [
+        {
+          "field": "subject",
+          "operator": "contains",
+          "value": "alt"
+        }
+      ],
+      "match": "all",
+      "active": 0
+    },
+    {
+      "actions": [
+        {
+          "argument": "$label1",
+          "method": "addflag"
+        }
+      ],
+      "name": "Etikett",
+      "rules": [
+        {
+          "field": "subject",
+          "operator": "contains",
+          "value": "Projekt"
+        }
+      ],
+      "match": "all",
+      "active": 1
+    },
+    {
+      "actions": [
+        {
+          "argument": "Kopien",
+          "method": "fileinto"
+        },
+        {
+          "method": "keep"
+        }
+      ],
+      "name": "Alles",
+      "match": "allmessages",
+      "active": 1
+    }
+  ],
+  "Vacation": {
+    "startDateEnabled": 1,
+    "endDateEnabled": 1,
+    "endDate": 1799967600,
+    "enabled": 1,
+    "customSubjectEnabled": 1,
+    "ignoreLists": 1,
+    "endTimeEnabled": 0,
+    "alwaysSend": 0,
+    "customSubject": "Abwesend: ${subject}",
+    "autoReplyText": "Ich bin im Urlaub.\n.\nBis bald \"Anna\" ${nichts}",
+    "discardMails": 0,
+    "autoReplyEmailAddresses": [
+      "sogo@rig.test",
+      "info@rig.test"
+    ],
+    "daysBetweenResponse": "3",
+    "weekdaysEnabled": 0,
+    "startTimeEnabled": 0,
+    "startDate": 1798758000
+  },
+  "Forward": {
+    "forwardAddress": [
+      "privat@example.net",
+      "zweit@example.net"
+    ],
+    "enabled": 1,
+    "keepCopy": 1,
+    "alwaysSend": 0
+  },
+  "SOGoTimeZone": "Etc/UTC",
+  "SOGoMailUseSignatureOnNew": 1,
+  "SOGoMailUseSignatureOnReply": 1,
+  "AuxiliaryMailAccounts": [
+    {
+      "identities": [
+        {
+          "email": "sogo@rig.test",
+          "replyTo": "antwort@rig.test",
+          "fullName": "Sonja Gomez",
+          "isDefault": 1,
+          "signature": "<p><strong>Sonja Gomez</strong><br />\nVertrieb &amp; Service</p>\n\n<p><img alt=\"Logo\" src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\" style=\"height:20px; width:60px\" /></p>\n<script>alert(1)</script>"
+        },
+        {
+          "fullName": "Rig Info",
+          "signature": "Nur Text\nzweite Zeile",
+          "email": "info@rig.test"
+        },
+        {
+          "fullName": "Ohne",
+          "signature": "",
+          "email": "ohne@rig.test"
+        }
+      ],
+      "note": "SOGo writes passwords of other accounts here"
+    }
+  ]
+}

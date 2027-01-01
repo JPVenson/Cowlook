@@ -41,6 +41,21 @@ internal sealed partial class MailboxFilterService(
                 view.Snapshot.Revision, context, cancellationToken), cancellationToken), account);
     }
 
+    public async Task<FilterOverview> ReadAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken)
+    {
+        var account = await FindAsync(scope, accountId, cancellationToken);
+        var view = await ReadAsync(account, refresh: true, cancellationToken);
+        return new(view.Snapshot, await contexts.ReadAsync(account, filters.Get(account), cancellationToken), view.Rules);
+    }
+
+    public async Task<RuleSetDocument> AdoptAsync(
+        PrincipalScope scope, Guid accountId, string version, Func<FilterOverview, AdoptionRequest> create, ClientInfo client, CancellationToken cancellationToken)
+    {
+        var account = await FindAsync(scope, accountId, cancellationToken);
+        return ToRuleSet(await WriteAsync(account, client, version, view => FilterOverview.VersionOf(view.Snapshot), (filter, view, context) =>
+            filter.Providers.Rules.AdoptAsync(create(new(view.Snapshot, context, view.Rules)) with { Fallback = view.Version.Written }, view.Snapshot.Revision, context, cancellationToken), cancellationToken), account);
+    }
+
     public async Task<RuleSetDocument> TakeOverAsync(
         PrincipalScope scope, Guid accountId, TakeOverRequest request, ClientInfo client, CancellationToken cancellationToken)
     {

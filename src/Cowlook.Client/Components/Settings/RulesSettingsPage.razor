@@ -13,7 +13,7 @@ else
             }
         </header>
         <p class="cl-settings-lede">@Text["RulesLede"]</p>
-        <FilterNotice />
+        <FilterNotice TakesFromSogo="() => takesFromSogo = true" />
         @if (question is { RuleId: null } asked)
         {
             <div class="cl-bar" role="group" aria-label="@asked.Text">
@@ -111,6 +111,10 @@ else
                     {
                         <p class="cl-hint">@Text["Finding.redirect"]</p>
                     }
+                    @if (previous is { Name: "sogo", IsMissing: false })
+                    {
+                        <button class="cl-settings-add" data-cl-command="rules.sogo" disabled="@(!Filters.CanEdit)" @onclick="() => takesFromSogo = true">@Text["Sogo.buttonRules"]</button>
+                    }
                     @if (!previous.IsMissing)
                     {
                         <ScriptDetails Name="@previous.Name" IsPrevious />
@@ -120,4 +124,8 @@ else
             <p class="cl-settings-note">@Text["RulesAdminNote"]</p>
         }
     </section>
+}
+@if (takesFromSogo)
+{
+    <Overlay IsRaised><SogoImportDialog AccountId="Filters.AccountId" Closed="() => takesFromSogo = false" /></Overlay>
 }

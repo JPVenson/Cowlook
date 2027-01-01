@@ -20,6 +20,11 @@ public sealed partial class FilterNotice : IDisposable
     /// <summary>False where a form shows the errors at its fields and says the rest itself.</summary>
     [Parameter] public bool ShowsFieldErrors { get; set; } = true;
 
+    /// <summary>Opens the way to make rules of SOGo's filters. Not offered where nobody listens.</summary>
+    [Parameter] public EventCallback TakesFromSogo { get; set; }
+
+    private bool OffersSogo => TakesFromSogo.HasDelegate && State is RuleStates.ForeignActive or RuleStates.ManagedInactive && Filters.Rules!.Backend.ActiveScriptName == "sogo";
+
     private string? State => Filters.Rules?.Backend.State;
 
     public void Dispose() => Filters.Changed -= Refresh;

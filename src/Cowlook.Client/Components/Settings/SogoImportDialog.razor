@@ -1,0 +1,141 @@
+<section class="cl-text-dialog cl-import-dialog cl-sogo-dialog" role="dialog" tabindex="-1" aria-modal="true" aria-label="@Text["Sogo.title"]" aria-busy="@(isBusy ? "true" : "false")" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation @ref="dialog">
+    <h2>@Text["Sogo.title"]</h2>
+    @if (result is not null)
+    {
+        <div role="status" data-cl-sogo="done">
+            <p><strong>@Text["Sogo.done"]</strong></p>
+            <ul>
+                @foreach (var line in Lines(result))
+                {
+                    <li>@line</li>
+                }
+            </ul>
+        </div>
+    }
+    else if (found is null)
+    {
+        @if (problem is null)
+        {
+            <p role="status">@Text["Sogo.looking"]</p>
+        }
+    }
+    else
+    {
+        <p class="cl-hint">@Text["Sogo.lede"]</p>
+        @if (found.HasFilters)
+        {
+            <h3>@Text["Sogo.filters"]</h3>
+            <ul class="cl-sogo-list">
+                @foreach (var filter in found.Filters)
+                {
+                    <li data-cl-sogo-filter="@(filter.Obstacle ?? (filter.IsKnown ? "known" : "taken"))">
+                        <strong>@filter.Name</strong>@if (!filter.Enabled) {<em>@Text["Sogo.off"]</em>}@if (filter.IsKnown) {<em>@Text["Sogo.known"]</em>}
+                        @if (filter.Rule is { } rule)
+                        {
+                            <p>@SentencesFor(rule).Describe(rule)</p>
+                            @foreach (var note in filter.Notes)
+                            {
+                                <p class="cl-hint">@Text[$"Sogo.note.{note}"]</p>
+                            }
+                        }
+                        else
+                        {
+                            <p class="cl-rule-warning"><Icon Name="important" /><span>@Text[$"Sogo.obstacle.{filter.Obstacle}"]</span></p>
+                            @if (filter.Detail is { Length: > 0 } detail)
+                            {
+                                <pre translate="no">@detail</pre>
+                            }
+                        }
+                    </li>
+                }
+                @if (found.AutomaticReply is { } reply)
+                {
+                    <li data-cl-sogo-filter="reply">
+                        <strong>@Text["Sogo.reply"]</strong>
+                        <p class="cl-sogo-text">@Shorten(reply.Text)</p>
+                        @foreach (var note in reply.Obstacle is null ? reply.Notes : [])
+                        {
+                            <p class="cl-hint">@Text[$"Sogo.note.{note}"]</p>
+                        }
+                        @if (reply.Obstacle is not null)
+                        {
+                            <p class="cl-hint">@Text["Sogo.ownReply"]</p>
+                        }
+                    </li>
+                }
+                @if (found.Forwarding is { } forwarding)
+                {
+                    <li data-cl-sogo-filter="forwarding">
+                        <strong>@Text["Sogo.forwarding"]</strong>
+                        <p>@string.Join(", ", forwarding.Addresses)</p>
+                        @foreach (var note in forwarding.Notes)
+                        {
+                            <p class="cl-hint">@Text[$"Sogo.note.{note}"]</p>
+                        }
+                        @if (forwarding.Obstacle is { } obstacle)
+                        {
+                            <p class="@(obstacle == "own" ? "cl-hint" : "cl-rule-warning")">@Text[obstacle == "own" ? "Sogo.ownForwarding" : $"Sogo.obstacle.{obstacle}"]</p>
+                        }
+                    </li>
+                }
+            </ul>
+            <label class="cl-check"><input type="checkbox" data-cl-field="takesFilters" disabled="@isBusy" @bind="takesFilters" />@Text["Sogo.takeFilters"]</label>
+            @if (Lost is > 0 and var lost)
+            {
+                <p class="cl-rule-warning" data-cl-sogo="lost"><Icon Name="important" /><span>@Text.Format(lost == 1 ? "Sogo.lostOne" : "Sogo.lost", lost)</span></p>
+            }
+        }
+        @if (found.Signatures.Count != 0)
+        {
+            <h3>@Text["Signatures"]</h3>
+            <ul class="cl-sogo-list">
+                @foreach (var signature in found.Signatures)
+                {
+                    <li data-cl-sogo-signature="@signature.Address">
+                        <label class="cl-check"><input type="checkbox" checked="@(signature.IsKnown || wanted.Contains(signature.Address))" disabled="@(isBusy || signature.IsKnown)" @onchange="args => Choose(signature.Address, args.Value is true)" /><strong>@signature.Address</strong></label>
+                        <p class="cl-sogo-text">@Shorten(signature.Text)</p>
+                        @if (signature.IsKnown)
+                        {
+                            <p class="cl-hint">@Text["Sogo.known"]</p>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+        @if (!found.HasSettings)
+        {
+            @if (!found.HasFilters)
+            {
+                <p>@Text[found.SettingsAddress is null ? "Sogo.nothing" : "Sogo.noFilters"]</p>
+            }
+            @if (found.SettingsAddress is { } address)
+            {
+                <h3>@Text["Sogo.more"]</h3>
+                <p>@Text["Sogo.moreText"]</p>
+                <ol>
+                    <li>@Text["Sogo.step1"] <a href="@address" target="_blank" rel="noopener noreferrer" data-cl-command="sogo.open">@Text["Sogo.open"]</a></li>
+                    <li>@Text["Sogo.step2"]</li>
+                    <li>@Text["Sogo.step3"]</li>
+                </ol>
+                <FileChoice Label="@Text["Sogo.file"]" Accept=".json,.txt,.html,application/json,text/plain" Disabled="isBusy" Chosen="TakeFileAsync" />
+                <label class="cl-field"><span>@Text["Sogo.paste"]</span><textarea rows="3" spellcheck="false" autocomplete="off" data-cl-field="settings" disabled="@isBusy" @bind="pasted" @bind:event="oninput" @bind:after="() => UseAsync(pasted)"></textarea></label>
+                <p class="cl-hint">@Text["Sogo.secret"]</p>
+            }
+        }
+        else if (!found.HasFilters && found.Signatures.Count == 0)
+        {
+            <p>@Text["Sogo.empty"]</p>
+        }
+    }
+    @if (problem is not null)
+    {
+        <p class="cl-dialog-problem" role="alert">@Explain(problem)</p>
+    }
+    <footer>
+        @if (result is null && found is not null)
+        {
+            <button type="button" class="cl-primary" data-cl-command="dialog.confirm" disabled="@(!CanConfirm)" @onclick="TakeAsync" @ref="confirm">@Text[isBusy ? "Sogo.running" : "Sogo.confirm"]</button>
+        }
+        <button type="button" data-cl-command="dialog.cancel" disabled="@(isBusy && found is not null)" @onclick="Closed" @ref="close">@Text[result is null ? "Cancel" : "Close"]</button>
+    </footer>
+</section>

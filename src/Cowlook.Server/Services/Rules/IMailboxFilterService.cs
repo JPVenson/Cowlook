@@ -27,6 +27,15 @@ public interface IMailboxFilterService
     Task<RuleSetDocument> ReplaceRulesAsync(
         PrincipalScope scope, Guid accountId, RuleSetUpdate update, string ifMatch, ClientInfo client, CancellationToken cancellationToken);
 
+    /// <summary>Everything the mail server has, for somebody who makes rules of the filters of another program.</summary>
+    Task<FilterOverview> ReadAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken);
+
+    /// <summary>Adds what was made of them, and switches them off or not.</summary>
+    /// <param name="version">As in <see cref="FilterOverview.Version"/>.</param>
+    /// <param name="create">Is asked again if something else in the filter changes meanwhile.</param>
+    Task<RuleSetDocument> AdoptAsync(
+        PrincipalScope scope, Guid accountId, string version, Func<FilterOverview, AdoptionRequest> create, ClientInfo client, CancellationToken cancellationToken);
+
     Task<RuleSetDocument> TakeOverAsync(
         PrincipalScope scope, Guid accountId, TakeOverRequest request, ClientInfo client, CancellationToken cancellationToken);
 

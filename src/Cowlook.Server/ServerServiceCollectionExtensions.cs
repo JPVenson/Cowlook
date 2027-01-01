@@ -27,6 +27,7 @@ using Cowlook.Server.Services.Keys;
 using Cowlook.Server.Services.Mail;
 using Cowlook.Server.Services.Operations;
 using Cowlook.Server.Services.Rules;
+using Cowlook.Server.Services.Sogo;
 using Cowlook.Server.Services.Notices;
 using Cowlook.Server.Services.Sync;
 using Microsoft.AspNetCore.DataProtection;
@@ -149,6 +150,9 @@ internal static class ServerServiceCollectionExtensions
         services.AddSingleton<AccountFilters>();
         services.AddScoped<FilterContextReader>();
         services.AddScoped<IMailboxFilterService, MailboxFilterService>();
+        services.AddScoped<SogoSignatures>();
+        services.AddScoped<SogoFolders>();
+        services.AddScoped<ISogoImportService, SogoImportService>();
         services.AddScoped<IRuleMatchService, RuleMatchService>();
         services.AddSingleton<FilterWatcher>();
         services.AddHostedService(provider => provider.GetRequiredService<FilterWatcher>());

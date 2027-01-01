@@ -93,6 +93,8 @@ public static class Routes
     public const string RuleTakeOver = "rules/actions/take-over";
     public const string RuleRelease = "rules/actions/release";
     public const string RuleRestore = "rules/actions/restore";
+    public const string SogoImport = "sogo-import";
+    public const string SogoImportPreview = "sogo-import/actions/preview";
     public const string AutomaticReply = "auto-reply";
     public const string Forwarding = "forwarding";
     public const string Categories = "categories";

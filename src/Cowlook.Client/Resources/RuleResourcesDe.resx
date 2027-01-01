@@ -285,4 +285,62 @@
   <data name="RepliesEvent" xml:space="preserve"><value>Abwesend</value></data>
   <data name="RepliesBlocked" xml:space="preserve"><value>Die Zeit steht in Ihrem Kalender.</value></data>
   <data name="RepliesNotBlocked" xml:space="preserve"><value>Die Antwort ist gespeichert, aber die Zeit konnte nicht in Ihren Kalender eingetragen werden.</value></data>
+  <data name="Sogo.title" xml:space="preserve"><value>Aus SOGo übernehmen</value></data>
+  <data name="Sogo.button" xml:space="preserve"><value>Aus SOGo übernehmen…</value></data>
+  <data name="Sogo.buttonRules" xml:space="preserve"><value>Filter aus SOGo in Regeln umwandeln…</value></data>
+  <data name="Sogo.looking" xml:space="preserve"><value>Es wird nachgesehen, was Sie in SOGo haben …</value></data>
+  <data name="Sogo.lede" xml:space="preserve"><value>Das haben Sie in SOGo, und das wird hier daraus. SOGo behält seine eigenen Einstellungen.</value></data>
+  <data name="Sogo.filters" xml:space="preserve"><value>Filter</value></data>
+  <data name="Sogo.reply" xml:space="preserve"><value>Automatische Antwort</value></data>
+  <data name="Sogo.forwarding" xml:space="preserve"><value>Weiterleitung</value></data>
+  <data name="Sogo.off" xml:space="preserve"><value>Ausgeschaltet</value></data>
+  <data name="Sogo.known" xml:space="preserve"><value>Schon übernommen</value></data>
+  <data name="Sogo.ownReply" xml:space="preserve"><value>Sie haben hier schon eine automatische Antwort. Sie bleibt, wie sie ist.</value></data>
+  <data name="Sogo.ownForwarding" xml:space="preserve"><value>Sie leiten hier schon Nachrichten weiter. Das bleibt, wie es ist.</value></data>
+  <data name="Sogo.takeFilters" xml:space="preserve"><value>Diese übernehmen und die Filter von SOGo ausschalten</value></data>
+  <data name="Sogo.lostOne" xml:space="preserve"><value>Ein Eintrag lässt sich nicht übernehmen. Er endet, wenn die Filter von SOGo ausgeschaltet werden.</value></data>
+  <data name="Sogo.lost" xml:space="preserve"><value>{0} Einträge lassen sich nicht übernehmen. Sie enden, wenn die Filter von SOGo ausgeschaltet werden.</value></data>
+  <data name="Sogo.nothing" xml:space="preserve"><value>SOGo hat keine Filter für dieses Postfach.</value></data>
+  <data name="Sogo.noFilters" xml:space="preserve"><value>SOGo hat keine aktiven Filter für dieses Postfach.</value></data>
+  <data name="Sogo.empty" xml:space="preserve"><value>In diesen Einstellungen ist nichts, was sich übernehmen ließe.</value></data>
+  <data name="Sogo.more" xml:space="preserve"><value>Signaturen, Namen und ausgeschaltete Filter</value></data>
+  <data name="Sogo.moreText" xml:space="preserve"><value>Diese stehen nur in den Einstellungen von SOGo, und die bekommt dieser Server nicht. Sie können sie selbst mitbringen:</value></data>
+  <data name="Sogo.step1" xml:space="preserve"><value>Öffnen Sie Ihre Einstellungen in SOGo. Falls Sie sich anmelden sollen, tun Sie das, öffnen Sie SOGo einmal, und kommen Sie zu diesem Link zurück.</value></data>
+  <data name="Sogo.open" xml:space="preserve"><value>Einstellungen von SOGo öffnen</value></data>
+  <data name="Sogo.step2" xml:space="preserve"><value>Sie sehen einen langen Text. Speichern Sie die Seite (Strg+S), oder markieren und kopieren Sie alles.</value></data>
+  <data name="Sogo.step3" xml:space="preserve"><value>Wählen Sie hier die Datei, oder fügen Sie den Text ein.</value></data>
+  <data name="Sogo.file" xml:space="preserve"><value>Gespeicherte Seite</value></data>
+  <data name="Sogo.paste" xml:space="preserve"><value>Oder der kopierte Text</value></data>
+  <data name="Sogo.secret" xml:space="preserve"><value>Der Text kann Passwörter anderer Postfächer enthalten. cowlook überträgt nur Filter, Antwort, Weiterleitung und Signaturen, alles andere lässt Ihr Browser weg. Löschen Sie die Datei danach.</value></data>
+  <data name="Sogo.noSettings" xml:space="preserve"><value>Das sind nicht die Einstellungen von SOGo. Speichern oder kopieren Sie die ganze Seite, von der ersten bis zur letzten Klammer.</value></data>
+  <data name="Sogo.tooLarge" xml:space="preserve"><value>Das ist zu groß. Wahrscheinlich hat eine Signatur sehr große Bilder.</value></data>
+  <data name="Sogo.changed" xml:space="preserve"><value>Ihre Filter haben sich inzwischen geändert. So sind sie jetzt.</value></data>
+  <data name="Sogo.confirm" xml:space="preserve"><value>Übernehmen</value></data>
+  <data name="Sogo.running" xml:space="preserve"><value>Wird übernommen …</value></data>
+  <data name="Sogo.done" xml:space="preserve"><value>Fertig.</value></data>
+  <data name="Sogo.done.rule" xml:space="preserve"><value>Eine Regel ist dazugekommen.</value></data>
+  <data name="Sogo.done.rules" xml:space="preserve"><value>{0} Regeln sind dazugekommen.</value></data>
+  <data name="Sogo.done.reply" xml:space="preserve"><value>Die automatische Antwort ist hier.</value></data>
+  <data name="Sogo.done.forwarding" xml:space="preserve"><value>Die Weiterleitung ist hier.</value></data>
+  <data name="Sogo.done.signature" xml:space="preserve"><value>Eine Signatur ist dazugekommen.</value></data>
+  <data name="Sogo.done.signatures" xml:space="preserve"><value>{0} Signaturen sind dazugekommen.</value></data>
+  <data name="Sogo.done.switched" xml:space="preserve"><value>Die Filter von SOGo sind ausgeschaltet. Was Sie in SOGo ändern, hat keine Wirkung mehr.</value></data>
+  <data name="Sogo.note.contains" xml:space="preserve"><value>In SOGo musste der Text genau passen. Hier genügt es, dass er vorkommt.</value></data>
+  <data name="Sogo.note.new-folder" xml:space="preserve"><value>Dafür wird ein Ordner angelegt.</value></data>
+  <data name="Sogo.note.to-trash" xml:space="preserve"><value>SOGo hat diese Nachrichten sofort verworfen. Hier kommen sie in den Ordner für gelöschte Nachrichten.</value></data>
+  <data name="Sogo.note.keeps-copy" xml:space="preserve"><value>In SOGo hat nur der Empfänger diese Nachrichten bekommen. Hier bleiben sie auch in Ihrem Postfach.</value></data>
+  <data name="Sogo.note.as-rule" xml:space="preserve"><value>Daraus wird die letzte Regel. So werden Nachrichten, die ein früherer Filter anhält, weiterhin nicht weitergeleitet.</value></data>
+  <data name="Sogo.note.subject" xml:space="preserve"><value>Der Betreff der Antwort ist jetzt „Auto:“ und der Betreff der Nachricht.</value></data>
+  <data name="Sogo.note.hours" xml:space="preserve"><value>Sie galt nur für bestimmte Stunden oder Tage, was cowlook nicht kann. Der Text kommt mit, und die Antwort ist ausgeschaltet.</value></data>
+  <data name="Sogo.note.keeps-mail" xml:space="preserve"><value>SOGo hat Nachrichten während Ihrer Abwesenheit verworfen. Hier bleiben sie.</value></data>
+  <data name="Sogo.note.off" xml:space="preserve"><value>Sie ist ausgeschaltet oder vorbei. Der Text kommt mit.</value></data>
+  <data name="Sogo.obstacle.pattern" xml:space="preserve"><value>Er sucht nach einem Muster. cowlook sucht nur nach Texten.</value></data>
+  <data name="Sogo.obstacle.any-not" xml:space="preserve"><value>Er verbindet „eine davon“ mit einem „nicht“. Machen Sie zwei Regeln daraus.</value></data>
+  <data name="Sogo.obstacle.label" xml:space="preserve"><value>Er setzt ein Etikett. Regeln von cowlook können Nachrichten als gelesen markieren oder kennzeichnen.</value></data>
+  <data name="Sogo.obstacle.reject" xml:space="preserve"><value>Er schickt Nachrichten mit einem Text zurück. Das macht cowlook nicht.</value></data>
+  <data name="Sogo.obstacle.notify" xml:space="preserve"><value>Er benachrichtigt jemanden. Das macht cowlook nicht.</value></data>
+  <data name="Sogo.obstacle.folder" xml:space="preserve"><value>Diesen Ordner gibt es nicht. Legen Sie ihn an, und öffnen Sie dieses Fenster noch einmal:</value></data>
+  <data name="Sogo.obstacle.target" xml:space="preserve"><value>Ihre Administration erlaubt keine Weiterleitung an diese Adresse:</value></data>
+  <data name="Sogo.obstacle.unsupported" xml:space="preserve"><value>Der Mailserver unterstützt das nicht, oder es ist zu viel für eine Regel.</value></data>
+  <data name="Sogo.obstacle.unknown" xml:space="preserve"><value>cowlook versteht diesen Filter nicht:</value></data>
 </root>

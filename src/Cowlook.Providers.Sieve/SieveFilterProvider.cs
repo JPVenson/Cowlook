@@ -85,16 +85,36 @@ internal sealed partial class SieveFilterProvider(
             }
 
             var before = scripts.Model ?? ModelOf(request.Fallback);
-            var previous = before?.Previous;
-            if (scripts.Active is { } active && active.Name != ScriptName && active.Name != previous?.Name)
-            {
-                previous = new ScriptPrevious(active.Name, Enabled: true);
-            }
-
+            var previous = PreviousOf(scripts, before);
             var rules = Refreshed(before, context) with { IncludePrevious = request.IncludePrevious ?? previous?.Enabled ?? false };
             var model = ScriptModels.Create(
                 rules, before?.Reply.Reply ?? AutomaticReply.Off, before?.Forwarding ?? MailForwarding.Off, previous, before, context,
                 clock.GetUtcNow());
+            return await WriteAsync(session, scripts, model, context, activate: scripts.State != FilterState.Managed, token);
+        }, cancellationToken);
+
+    public Task<FilterSnapshot> AdoptAsync(AdoptionRequest request, string expectedRevision, FilterContext context, CancellationToken cancellationToken) =>
+        RunAsync(async (session, token) =>
+        {
+            var scripts = await LoadAsync(session.Client, context, token);
+            if (scripts.Revision != expectedRevision)
+            {
+                throw Conflict(scripts, context);
+            }
+
+            if (scripts.State == FilterState.ModifiedExternally)
+            {
+                throw Refused(FilterError.ModifiedExternally, "Another program changed cowlook's script.", scripts, context);
+            }
+
+            var before = scripts.Model ?? ModelOf(request.Fallback);
+            var known = Refreshed(before, context);
+            var rules = Valid(RuleValidation.Normalize(new([.. known.Rules, .. request.Rules], request.IncludePrevious), known, _ruleCapabilities, context));
+            var reply = request.AutomaticReply is { } newReply
+                ? Valid(MailboxSettingsValidation.Normalize(newReply, before?.Reply.Reply, _settingsCapabilities, clock.GetUtcNow())) : before?.Reply.Reply ?? AutomaticReply.Off;
+            var forwarding = request.Forwarding is { } newForwarding
+                ? Valid(MailboxSettingsValidation.Normalize(newForwarding, before?.Forwarding, _settingsCapabilities, context)) : before?.Forwarding ?? MailForwarding.Off;
+            var model = ScriptModels.Create(rules, reply, forwarding, PreviousOf(scripts, before), before, context, clock.GetUtcNow());
             return await WriteAsync(session, scripts, model, context, activate: scripts.State != FilterState.Managed, token);
         }, cancellationToken);
 
@@ -148,6 +168,10 @@ internal sealed partial class SieveFilterProvider(
             LogReleased(account.AccountId.Value);
             return ToSnapshot(await LoadAsync(session.Client, context, session.Unstoppable), context);
         }, cancellationToken);
+
+    /// <summary>A script of another program that is active now becomes the previous one. Otherwise it stays the one it was.</summary>
+    private static ScriptPrevious? PreviousOf(MailboxScripts scripts, ScriptModel? before) =>
+        scripts.Active is { } active && active.Name != ScriptName && active.Name != before?.Previous?.Name ? new(active.Name, Enabled: true) : before?.Previous;
 
     /// <summary>Checks, compares once more, stores and activates. Whatever fails, a complete script stays active (9.2).</summary>
     private async Task<FilterSnapshot> WriteAsync(

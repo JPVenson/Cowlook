@@ -15,7 +15,7 @@ public sealed partial class ComposeSettingsPage : IAsyncDisposable
     private static readonly (string Value, string Label)[] Fonts = [("sans", "FontSans"), ("serif", "FontSerif"), ("mono", "FontMono")];
     private static readonly int[] FontSizes = [9, 10, 11, 12, 14, 16, 18];
     private string newSender = "";
-    private bool isAdding, canTakeLinks, hasAsked;
+    private bool isAdding, canTakeLinks, hasAsked, takesFromSogo;
     private ScriptModule? module;
 
     /// <summary>What came of asking the mail server about a sender once more.</summary>

@@ -35,6 +35,34 @@ const openSettings = async (page, category, name) => {
     await page.locator(`[data-cl-category="${category}"]`).click();
     await page.locator(`[data-cl-page="${name}"]`).click();
 };
+// Speaks ManageSieve with the mail server of the development services, as SOGo does when somebody saves filters there.
+const filterServer = process.env.COWLOOK_FILTER_SERVER || "localhost:14190";
+async function withScripts(work) {
+    const [host, port] = filterServer.split(":"), socket = require("node:net").connect(Number(port), host);
+    let text = Buffer.alloc(0), wake = () => {};
+    socket.on("data", data => { text = Buffer.concat([text, data]); wake(); });
+    const answer = async () => {
+        for (;;) {
+            const found = /(?:^|\r\n)(OK|NO|BYE)\b[^\r\n]*\r\n$/.exec(text.toString("latin1"));
+            if (found) {
+                const whole = text.toString("utf8");
+                text = Buffer.alloc(0);
+                if (found[1] !== "OK") throw new Error(`the filter server says ${whole}`);
+                return whole;
+            }
+            await new Promise((resolve, reject) => { wake = resolve; socket.once("error", reject); });
+        }
+    };
+    const ask = line => { socket.write(`${line}\r\n`); return answer(); };
+    try {
+        await answer();
+        await ask(`AUTHENTICATE "PLAIN" "${Buffer.from(`\0${address}\0${password}`).toString("base64")}"`);
+        return await work(ask);
+    } finally {
+        socket.destroy();
+    }
+}
+
 const card = (page, name, value) => page.locator(`label.cl-settings-card:has(input[name="${name}"][value="${value}"])`).click();
 
 // Calls the API as the page does, for setting up and cleaning up.
@@ -450,6 +478,50 @@ async function checkRules(page, screenshot) {
     await command(page, "mail.banner.closeForwarding").click();
     await sentOn.waitFor({state: "detached"});
     await call(page, "PUT", `${settings}forwarding`, {enabled: false, addresses: [], keepCopy: true}, change);
+}
+
+// What SOGo filters becomes rules, after somebody has seen what becomes of it. Afterwards the scripts are those of before.
+async function checkSogo(page, screenshot) {
+    const inbox = (await call(page, "GET", "folders")).items.find(folder => folder.role === "inbox" && !folder.isShared);
+    const script = 'require ["fileinto","mailbox","regex"];\r\nif allof (header :contains "subject" "invoice") {\r\n    fileinto :create "Smoke invoices";\r\n}\r\n'
+        + 'if allof (header :regex "subject" "^T-[0-9]+") {\r\n    discard;\r\n}\r\n';
+    const own = await withScripts(async ask => {
+        const list = await ask("LISTSCRIPTS"), literal = list.includes('"cowlook"') ? await ask('GETSCRIPT "cowlook"') : null;
+        await ask(`PUTSCRIPT "sogo" {${Buffer.byteLength(script)}+}\r\n${script}`);
+        await ask('SETACTIVE "sogo"');
+        return {text: literal && Buffer.from(literal).subarray(literal.indexOf("\n") + 1).subarray(0, Number(/\{(\d+)\}/.exec(literal)[1])).toString(), isActive: /"cowlook" ACTIVE/.test(list)};
+    });
+    try {
+        await call(page, "GET", `accounts/${inbox.accountId}/rules?refresh=true`);
+        await openSettings(page, "mail", "rules");
+        await command(page, "rules.sogo").click();
+        const dialog = page.locator(".cl-sogo-dialog");
+        await dialog.locator('[data-cl-sogo-filter="taken"]', {hasText: "A folder is created for it."}).waitFor();
+        await dialog.locator('[data-cl-sogo-filter="pattern"]', {hasText: "^T-[0-9]+"}).waitFor();
+        await dialog.locator('[data-cl-sogo="lost"]').waitFor();
+        await screenshot("sogo");
+        await dialog.locator('[data-cl-command="dialog.confirm"]').click();
+        await dialog.locator('[data-cl-sogo="done"]', {hasText: "One rule was added."}).waitFor();
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({state: "detached"});
+        await page.locator('[data-cl-rule="invoice → Smoke invoices"]').waitFor();
+        await page.keyboard.press("Escape");
+        await page.locator(".cl-folder", {hasText: "Smoke invoices"}).first().waitFor();
+    } finally {
+        await withScripts(async ask => {
+            await ask('SETACTIVE ""');
+            await ask('DELETESCRIPT "sogo"');
+            if (own.text === null) await ask('DELETESCRIPT "cowlook"').catch(() => {});
+            else await ask(`PUTSCRIPT "cowlook" {${Buffer.byteLength(own.text)}+}\r\n${own.text}`);
+            if (own.isActive) await ask('SETACTIVE "cowlook"');
+        });
+        for (const folder of (await call(page, "GET", "folders")).items.filter(folder => folder.name === "Smoke invoices")) {
+            await call(page, "DELETE", `folders/${folder.id}?permanent=true`);
+        }
+    }
+
+    const {backend} = await call(page, "GET", `accounts/${inbox.accountId}/rules?refresh=true`);
+    assert.equal(backend.state, own.isActive ? "managed" : own.text === null ? "empty" : "managedInactive");
 }
 
 // How strict the spam filter is, whom it lets through and refuses, and the way there from a message.
@@ -3445,7 +3517,7 @@ async function run(engine) {
         await reset();
         await screenshot("desktop");
         const steps = {
-            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), "spam filter": () => checkProtection(page, screenshot), "old mailbox": () => checkMailFetch(page, screenshot), "temporary addresses": () => checkTemporaryAddresses(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
+            organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), sogo: () => checkSogo(page, screenshot), "spam filter": () => checkProtection(page, screenshot), "old mailbox": () => checkMailFetch(page, screenshot), "temporary addresses": () => checkTemporaryAddresses(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
             help: () => checkHelp(page, screenshot), "usual ways": () => checkUsualWays(page, screenshot), "gmail keys": () => checkGmailKeys(page, screenshot), "file names": () => checkFileNames(page, screenshot), "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), html: () => checkHtml(page, engine, screenshot), pictures: () => checkPictures(page, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),

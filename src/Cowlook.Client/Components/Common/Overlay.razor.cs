@@ -10,4 +10,7 @@ namespace Cowlook.Client.Components.Common;
 public sealed partial class Overlay
 {
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    /// <summary>Above the settings, which are an overlay themselves.</summary>
+    [Parameter] public bool IsRaised { get; set; }
 }
