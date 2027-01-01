@@ -80,7 +80,8 @@ seed_mailbox() {
         read -r days time < <(sed -n 's/^X-Seed-Time: \([^\r]*\).*/\1/p' "$file")
         id=$(sed -n 's/^Message-ID: \([^\r]*\).*/\1/p' "$file")
         say "SELECT $folder" > /dev/null
-        ! say "SEARCH HEADER Message-ID $id" | grep -q '^\* SEARCH [0-9]' || continue
+        answer=$(say "SEARCH HEADER Message-ID $id") # a grep that stops at the first find would let "say" fail now and then
+        [[ $answer != *'* SEARCH '[0-9]* ]] || continue
         received=$(received_at "$days" "$time")
         letter=$(mktemp)
         sed -e "s/^X-Seed-Folder: .*/Date: $(LC_ALL=C date -d "@$received" '+%a, %d %b %Y %H:%M:%S %z')\r/" -e '/^X-Seed-Time: /d' "$file" > "$letter"
