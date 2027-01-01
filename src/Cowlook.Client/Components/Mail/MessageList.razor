@@ -111,7 +111,7 @@
         }
         else
         {
-            <Virtualize @ref="rows" ItemsProvider="ReadAsync" ItemComparer="ListEntryComparer.Instance" ItemSize="RowHeight" OverscanCount="8" Context="entry">
+            <Virtualize @ref="rows" ItemsProvider="ReadAsync" ItemComparer="ListEntryComparer.Instance" ItemSize="RowHeight" OverscanCount="@(Mail.View.IsSearch ? 3 : 8)" Context="entry">
                 <ItemContent>
                     @if (entry.GroupKey is { } group)
                     {

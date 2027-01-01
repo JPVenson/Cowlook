@@ -1,7 +1,7 @@
 @page "/"
 @page "/mail"
 
-<SearchBox Value="@Mail.View.Search" ValueChanged="SearchAsync" @ref="searchBox" />
+<SearchBox Value="@Mail.View.Search" ValueChanged="SearchAsync" Typed="() => searchNumber++" @ref="searchBox" />
 <CommandBar OpenRowLeft="CloseMessageAsync" Act="ActAsync" Run="step => RunAsync(null, step)">
     <button class="cl-icon-button cl-wide" title="@Text["ToggleFolders"]" aria-label="@Text["ToggleFolders"]"
             data-cl-command="view.toggleFolderPane" aria-controls="cl-folders" aria-expanded="@(foldersVisible ? "true" : "false")"

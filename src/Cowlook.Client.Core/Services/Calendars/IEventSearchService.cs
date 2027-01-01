@@ -22,6 +22,6 @@ public interface IEventSearchService
     /// <summary>There are more than are shown.</summary>
     bool IsTruncated { get; }
 
-    /// <summary>Searches a moment after the last letter. The hits before stay until then. An empty text ends the search.</summary>
+    /// <summary>Searches at once; the field waits for a pause in typing. The hits before stay until the answer is there. An empty text ends the search.</summary>
     Task SearchAsync(string text);
 }

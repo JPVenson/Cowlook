@@ -11,7 +11,6 @@ namespace Cowlook.Client.Pages;
 
 public sealed partial class MailPage : IAsyncDisposable
 {
-    private static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan ThinkingPause = TimeSpan.FromMilliseconds(600);
 
     /// <summary>How long a message has to stay open to count as read, if the person wants that.</summary>
@@ -507,16 +506,10 @@ public sealed partial class MailPage : IAsyncDisposable
         await SelectSearchAsync(search);
     }
 
-    /// <summary>First what cowlook knows, at once. When somebody stops typing, the mail server looks into the messages.</summary>
+    /// <summary>First what cowlook knows, at once. If nobody types on, the mail server looks into the messages.</summary>
     private async Task SearchAsync(string text)
     {
         var number = ++searchNumber;
-        await Task.Delay(TypingPause);
-        if (number != searchNumber)
-        {
-            return;
-        }
-
         reading = false;
         Selection.Clear();
         await Mail.ShowAsync(Mail.View with { Search = text, IsInBody = false });

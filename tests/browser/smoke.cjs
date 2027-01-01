@@ -1030,6 +1030,20 @@ async function checkSearch(page, screenshot) {
     await command(page, "mail.retry").click();
     await row(page, "This week on the coast").waitFor();
     await eventually(async () => assert.equal(await page.locator("input[type=search][data-journey]").count(), 1, "the search field was made anew while somebody used it"));
+
+    // Nobody waits for the results while typing: the server hears of a word and not of its letters, and Enter does not wait.
+    const questions = [], note = request => request.url().endsWith("/messages/query") && request.postData().includes('"text"') && questions.push(JSON.parse(request.postData()).filter.text);
+    page.on("request", note);
+    await search.fill("");
+    await search.pressSequentially("coast", {delay: 200});
+    assert.deepEqual(questions, []);
+    await page.keyboard.press("Enter");
+    await eventually(async () => assert.equal(questions[0], "coast"));
+    await search.pressSequentially("al", {delay: 40});
+    assert.equal(await search.inputValue(), "coastal");
+    await eventually(async () => assert.equal(questions.at(-1), "coastal"));
+    assert.ok(!questions.includes("coasta"), questions.join());
+    page.off("request", note);
     await search.fill("finished subject:minutes");
     await row(page, "Minutes of the December meeting").locator(".cl-place").waitFor();
     await search.fill("");

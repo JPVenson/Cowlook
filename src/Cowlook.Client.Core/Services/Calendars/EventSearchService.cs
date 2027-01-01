@@ -5,8 +5,8 @@ namespace Cowlook.Client.Core.Services.Calendars;
 
 public sealed class EventSearchService : IEventSearchService
 {
-    /// <summary>Long enough that a word is not looked for letter by letter.</summary>
-    private static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(250);
+    /// <summary>Changes often come several at once.</summary>
+    private static readonly TimeSpan SettleTime = TimeSpan.FromMilliseconds(250);
 
     private readonly ICalendarRepository _repository;
     private readonly ClientSession _session;
@@ -41,12 +41,6 @@ public sealed class EventSearchService : IEventSearchService
 
         IsSearching = true;
         Changed?.Invoke();
-        await Task.Delay(TypingPause, _clock);
-        if (turn != _turn)
-        {
-            return;
-        }
-
         try
         {
             var found = await _repository.SearchEventsAsync(new(text, _clock.LocalTimeZone.Id), _session.Lifetime);
@@ -77,7 +71,17 @@ public sealed class EventSearchService : IEventSearchService
     {
         if (Text.Length > 0 && change.Type is StateTypes.Event or StateTypes.Calendar)
         {
-            _ = SearchAsync(Text);
+            _ = SearchAgainAsync();
+        }
+    }
+
+    private async Task SearchAgainAsync()
+    {
+        var turn = ++_turn;
+        await Task.Delay(SettleTime, _clock);
+        if (turn == _turn)
+        {
+            await SearchAsync(Text);
         }
     }
 }

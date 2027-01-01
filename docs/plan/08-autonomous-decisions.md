@@ -294,6 +294,7 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 283 | WP-407 | What does a long press do in the calendar, which so far opened the menu of an event on Android? | It lifts the event after 400 ms. If the finger then moves, the event moves; if it leaves without moving, the menu opens as before and the event stays lifted, with a handle at each end | Without the menu: take the synthetic `contextmenu` out of `move` in `CalendarSurface.razor.js`; the handles then show at once, and the menu is reached only through the panel |
 | 284 | WP-407 | Which events get handles for start and end under a finger? | Those in the hours, and only at an end that lies in the day shown. Bars in the month and in the all-day lane move by whole days, as with the mouse | Handles on bars need a rule for whole days in `move` |
 | 285 | WP-407 | May the start of an event be dragged as well? With the mouse only the end can be | Yes with a finger, because both handles are visible there. The mouse stays as it was | Give `EventBlock` an edge at the start as well; the script and `EventMove.Drag` already know it |
+| 286 | WP-204 | When does a search begin? | When somebody pauses, or presses Enter. The pause follows their own rhythm, 0.35 to 1 second, because a fixed one is either too short for slow typists or too long for quick ones | Only with Enter, as Outlook does; a fixed pause in `SearchDraft` |
 
 ## Where the build contradicts the decision log
 

@@ -194,7 +194,7 @@ Left to right: product mark and name (configurable, section 19), the search box,
 
 ### 4.2 Search box
 
-**Today** the box searches while somebody types. Empty, it offers the last six searches of this tab and four conditions few people know (with attachments, unread, flagged, the last seven days); with a word in it, up to four people, whose choice searches for their mail. Up, Down and Enter
+**Today** the box searches when somebody pauses, and at once with Enter. The pause is two and a half times as long as they take from letter to letter, between 0.35 and 1 second. Until then neither list nor server hear of a letter, and nothing that arrives changes a text that is being typed (`SearchDraft`; also in calendar, tasks and people): drawing the hits takes longer than the next letter. Empty, it offers the last six searches of this tab and four conditions few people know (with attachments, unread, flagged, the last seven days); with a word in it, up to four people, whose choice searches for their mail. Up, Down and Enter
 choose, Esc closes the list and then empties the field. The history is kept in the memory of the tab only and never sent or stored, because a search can say more than a message. The choice between all folders and this one stands under the list header while there is text in the field.
 
 Anatomy, left to right: Exit-search button (only while results are shown), scope button with the current scope as label, text input with placeholder "Search", Clear button (only with text), Refine button (after R1). The box is one tab stop for the input; the buttons follow in tab order.

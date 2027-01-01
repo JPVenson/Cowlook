@@ -54,19 +54,17 @@ public sealed class CalendarServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task A_search_waits_for_the_last_letter_and_follows_what_changes()
+    public async Task A_search_shows_its_last_answer_and_follows_what_changes()
     {
         var search = new EventSearchService(_repository, _live, _session, _clock);
         _repository.Stored = [Event("2026-12-15T09:00", "2026-12-15T10:00", "next"), Event("2026-12-01T09:00", "2026-12-01T10:00", "last")];
-        var typed = Enumerable.Range(1, 3).Select(length => search.SearchAsync("harbour"[..length])).ToArray();
-        Assert.True(search.IsSearching);
-        _clock.Advance(TimeSpan.FromSeconds(1));
-        await Task.WhenAll(typed);
+        await search.SearchAsync("har");
         Assert.Equal(["har"], _repository.Searches);
         Assert.Equal(("next", "last", false), (Assert.Single(search.Upcoming).Event.Title, Assert.Single(search.Past).Event.Title, search.IsSearching));
 
         // Without an answer the hits stay, and somebody can try again.
         _repository.Failures.Enqueue(new HttpRequestException("offline"));
+        _live.Tell(new(AccountId, StateTypes.Event, "2"));
         _live.Tell(new(AccountId, StateTypes.Event, "2"));
         _clock.Advance(TimeSpan.FromSeconds(1));
         Assert.Equal((2, true, 1), (_repository.Searches.Count, search.HasError, search.Upcoming.Count));

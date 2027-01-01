@@ -3,7 +3,7 @@
         <label class="cl-search">
             <Icon Name="search" />
             <input type="search" maxlength="512" placeholder="@Text["SearchHint"]" aria-label="@Text["Search"]" autocomplete="off" role="combobox" aria-expanded="@(IsShown ? "true" : "false")" aria-controls="cl-search-list" aria-autocomplete="list"
-                   @ref="input" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation value="@Value" @oninput="TypeAsync" />
+                   @ref="input" @onkeydown="HandleKeyAsync" @onkeydown:stopPropagation @bind:get="draft.Text" @bind:set="TypeAsync" @bind:event="oninput" />
         </label>
         <button type="button" class="cl-icon-button cl-search-more" data-cl-command="mail.search.conditions" title="@Text["SearchConditions"]" aria-label="@Text["SearchConditions"]" aria-haspopup="dialog" aria-expanded="@(showsForm ? "true" : "false")"
                 @onclick="() => (showsForm, isOpen) = (!showsForm, false)" @onkeydown="@(args => showsForm &= args.Key != "Escape")"><Icon Name="filter" /></button>
@@ -12,7 +12,7 @@
             <div class="cl-suggestions" role="listbox" id="cl-search-list" aria-label="@Text["Suggestions"]">
                 @foreach (var (index, choice) in Choices.Index())
                 {
-                    <div role="option" class="cl-suggestion @(index == highlighted ? "cl-highlighted" : "")" aria-selected="@(index == highlighted ? "true" : "false")" data-cl-command="mail.search.suggestion" @onmousedown:preventDefault @onclick="() => TakeAsync(choice)">
+                    <div role="option" class="cl-suggestion @(index == highlighted ? "cl-highlighted" : "")" aria-selected="@(index == highlighted ? "true" : "false")" data-cl-command="mail.search.suggestion" @onmousedown:preventDefault @onclick="() => SearchAsync(choice.Search)">
                         <Icon Name="@choice.Icon" /><span><strong class="cl-truncate">@choice.Label</strong>@if (choice.Hint is not null) {<small class="cl-truncate">@choice.Hint</small>}</span>
                     </div>
                 }
@@ -21,6 +21,6 @@
     </div>
     @if (showsForm)
     {
-        <SearchForm Search="@Value" Searched="SearchAsync" Closed="() => showsForm = false" />
+        <SearchForm Search="@draft.Text" Searched="SearchAsync" Closed="() => showsForm = false" />
     }
 </SectionContent>

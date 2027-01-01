@@ -12,6 +12,10 @@ namespace Cowlook.Client.Components.Mail;
 /// </remarks>
 public sealed partial class MessageItem
 {
+    private MessageRow? shownRow;
+    private object? shown;
+    private bool isStale;
+
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private TimeProvider Clock { get; set; } = default!;
     [Inject] private ICategoryService Categories { get; set; } = default!;
@@ -70,6 +74,25 @@ public sealed partial class MessageItem
     private (string Class, string Text)[] Lines => Settings.SenderFirst || Settings.Density == "compact"
         ? [("cl-sender", Person), ("cl-subject", Subject)]
         : [("cl-subject", Subject), ("cl-sender", Person)];
+
+    /// <remarks>
+    /// The page renders for every change in it, and drawing the rows takes most of the time. So a row is drawn only when it looks different. The
+    /// callbacks are new each time and do not count: those of an earlier drawing are about the same message.
+    /// </remarks>
+    protected override void OnParametersSet()
+    {
+        var now = (Words, Place, (ShowsRecipients, IsActive, IsSelected, IsOpen), Subject, Clock.GetLocalNow().Date,
+            (Settings.Actions, Settings.Highlights, Settings.Density, Settings.SenderFirst), Categories.Items, Accounts.Find(Message.AccountId), Text);
+        isStale |= shownRow is null || !RowLook.IsSame(shownRow, Row) || !now.Equals(shown);
+        (shownRow, shown) = (Row, now);
+    }
+
+    protected override bool ShouldRender()
+    {
+        var renders = isStale;
+        isStale = false;
+        return renders;
+    }
 
     /// <summary>What a finger would do to this row, for the script beside this file.</summary>
     private string? SwipeOf(string choice) => RowCommand.For(choice, IsUnread, IsFlagged, IsPinned)?.Name;
