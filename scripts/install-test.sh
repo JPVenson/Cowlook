@@ -84,7 +84,9 @@ stand_in postfix-mailcow 465
 
 # Nobody offers filters there, so mailcow's own address is asked for as well.
 # With the socket of Docker it finds network and names, and without it if it is started in the network. Both ways lead to the same files.
-for way in "--volume /var/run/docker.sock:/var/run/docker.sock" "--network $mail"; do
+# A host can have two Dockers, as the machines of GitHub do, and the other one knows nothing of this network.
+socket=$(docker context inspect --format '{{.Endpoints.docker.Host}}')
+for way in "--volume ${socket#unix://}:/var/run/docker.sock" "--network $mail"; do
     found=$root/by-network-$(( ${#way} ))
     mkdir "$found"
     status=0

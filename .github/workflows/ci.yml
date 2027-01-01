@@ -55,10 +55,10 @@ jobs:
         uses: docker/setup-qemu-action@v3
         with:
           platforms: arm64
-      - name: Publish, measure the startup assets and test both Linux images
-        run: scripts/ci-image.sh
-      - name: Upgrade the last release to this image
-        run: scripts/upgrade-test.sh "cowlook:$GITHUB_SHA"
+      # Everything a release does but publish, so that no tag is needed to find out what would stop it: both images, an installation, and the
+      # upgrade of the last release. The number is higher than that of every release.
+      - name: Make a release on trial
+        run: scripts/release.sh 9999.0.0-trial "ghcr.io/${GITHUB_REPOSITORY,,}"
 
   # Each browser has a machine and a mailbox of its own.
   browser:

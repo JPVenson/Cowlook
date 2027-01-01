@@ -207,8 +207,8 @@ with `dotnet ef migrations remove`, add one, and empty your development database
 the migrations of the one that was merged first, and make that of the other anew.
 
 `scripts/upgrade-test.sh <image>` installs the last release with its files from GitHub, fills the tables only cowlook has, and upgrades it to
-the image. A new durable table gets a line in `scripts/upgrade-test.sql` as soon as a release has it. The build runs this after the images,
-and `scripts/release.sh` before anything is published.
+the image. A new durable table gets a line in `scripts/upgrade-test.sql` as soon as a release has it. `scripts/release.sh` runs this before
+anything is published, and every build runs that script without publishing (section 5).
 
 The following command validates configuration without opening a listener.
 
@@ -243,6 +243,11 @@ That machine is slow: a check that reads what follows a click goes through `even
 Real Safari still needs testing under [G12](../plan/03-spikes.md). On a busy machine Firefox has failed in steps of mail and passed when it was alone; the cause is not known.
 
 ## 5. Check production images
+
+**Every build makes a release on trial:** `scripts/release.sh 9999.0.0-trial ghcr.io/owner/cowlook` without `--push`. It builds and starts both images, installs
+the result as an operator does (`scripts/install-test.sh`), and upgrades the last release to it. So what would stop a release is known before there
+is a tag. The machines of GitHub have two Dockers, the one that is there already and the one the workflow starts. Whoever needs Docker's socket
+asks `docker context inspect` for it, because `/var/run/docker.sock` belongs to the other one.
 
 After locked restore, `scripts/ci-image.sh` uses the .NET SDK to publish both Linux architectures
 into the local Docker image store, check the 4.5 MiB static startup budget and start each image against a
