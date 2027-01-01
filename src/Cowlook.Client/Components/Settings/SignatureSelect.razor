@@ -1,0 +1,13 @@
+<label class="cl-settings-field"><span>@Text[IsReply ? "SignatureForReply" : "SignatureForNew"]</span>
+    <select value="@Chosen" data-cl-field="@(IsReply ? "signatureForReply" : "signatureForNew")" @onchange="ChooseAsync">
+        @if (Usual is not null)
+        {
+            <option value="" selected="@(Chosen is null)">@Usual</option>
+        }
+        <option value="@Signature.None" selected="@(Chosen == Signature.None)">@Text["NoSignature"]</option>
+        @foreach (var signature in Items)
+        {
+            <option value="@signature.Id" selected="@(Chosen == signature.Id)">@signature.Name</option>
+        }
+    </select>
+</label>

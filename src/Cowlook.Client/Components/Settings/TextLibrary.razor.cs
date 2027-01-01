@@ -22,6 +22,7 @@ public sealed partial class TextLibrary : IDisposable
 
     [Inject] private IAccountService Accounts { get; set; } = default!;
     [Inject] private ISenderService Senders { get; set; } = default!;
+    [Inject] private ISettingsService Settings { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
     [CascadingParameter] private SettingsGuard Guard { get; set; } = default!;
@@ -124,13 +125,16 @@ public sealed partial class TextLibrary : IDisposable
 
     private async Task DeleteAsync(Signature text)
     {
-        string[] users = [.. Senders.Options.Identities.Where(sender => sender.SignatureForNew == text.Id || sender.SignatureForReply == text.Id).Select(sender => sender.Address).Distinct()];
+        string[] users = [.. Senders.Options.Identities.Where(sender => sender.SignatureForNew == text.Id || sender.SignatureForReply == text.Id).Select(sender => sender.Address).Distinct(),
+            .. IsDefault(isReply: false) || IsDefault(isReply: true) ? [Text["Library.allOthers"]] : Array.Empty<string>()];
         if (await Shell.ConfirmAsync(Text.Format("Library.deleteQuestion", text.Name),
             IsTemplate ? Text["Library.deleteTemplate"] : users is [] ? Text["Library.deleteUnused"] : Text.Format("Library.deleteSignature", string.Join(", ", users)), Text["Delete"]))
         {
             hasTried = true;
             await Senders.DeleteSignatureAsync(text.Id);
         }
+
+        bool IsDefault(bool isReply) => Senders.Options.FindDefault(text.AccountId, isReply, Settings.Signatures)?.Id == text.Id;
     }
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);

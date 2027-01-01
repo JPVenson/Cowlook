@@ -144,6 +144,8 @@ public sealed class SettingsPatchTests
     [InlineData("""{"calendar":{"hoursByDay":[{"day":"friday","start":"17:00","end":"08:00"}]}}""", "/calendar/hoursByDay", "invalid-value")]
     [InlineData("""{"calendar":{"hoursByDay":[{"day":"someday","start":"08:00","end":"17:00"}]}}""", "/calendar/hoursByDay", "invalid-value")]
     [InlineData("""{"calendar":{"hoursByDay":[{"day":"friday","start":"08:00","end":"17:00"},{"day":"friday","start":"09:00","end":"17:00"}]}}""", "/calendar/hoursByDay", "invalid-value")]
+    [InlineData("""{"mail":{"compose":{"signatures":[{"forNew":"01a2b409-7ef6-7305-877e-000000000001"}]}}}""", "/mail/compose/signatures", "invalid-value")]
+    [InlineData("""{"mail":{"compose":{"signatures":[{"accountId":"01a2b409-7ef6-7305-877e-000000000001"},{"accountId":"01a2b409-7ef6-7305-877e-000000000001"}]}}}""", "/mail/compose/signatures", "invalid-value")]
     [InlineData("""{"mail":{"folders":{"people":[{"address":"nobody"}]}}}""", "/mail/folders/people", "invalid-value")]
     [InlineData("""{"mail":{"folders":{"people":[{"address":"ann@example.org"},{"address":"Ann@Example.org"}]}}}""", "/mail/folders/people", "invalid-value")]
     [InlineData("""{"viewState":{"calendar":{"dayCount":8}}}""", "/viewState/calendar/dayCount", "invalid-value")]

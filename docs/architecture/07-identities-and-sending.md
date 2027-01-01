@@ -426,8 +426,11 @@ as a sender or removed. A refusal does not remove it.
 
 ### 6.7 Signature and Sent folder
 
-**Today** the server puts the signature into the text of the new draft, and the browser exchanges it when the sender changes. There is no default for
-the account, only for each sender. The Sent copy always goes to the folder with the Sent role.
+**Today** the server puts the signature into the text of the new draft, and the browser exchanges it when the sender changes. Both decide
+with the same code: the choice of the sender or of its pattern, else the one of the account, else none. An address without an entry, for example one
+typed for the first time, takes the one of the account, and if the account has none, that of the usual sender, as before. The choice of the account is
+in the settings document (`mail.compose.signatures`, `ui-04` 5.4). In `core.identity` null means "as the account", and the empty id "none at all".
+An id whose signature is gone counts as nothing chosen. The Sent copy always goes to the folder with the Sent role.
 
 Signature (D-66). Signatures are named entries of a library per account; an identity refers to one for new messages and one for replies and forwards. Resolution: the identity's signature for the kind of message, else the account's default for that kind, else none. The server resolves it for the reply seed and in the sender check and returns its id; the editor inserts it and replaces it when the user switches From without having edited it. The server never appends a signature while sending. Signature HTML passes the sanitiser on save (D-34).
 

@@ -161,6 +161,12 @@ public interface ISettingsService
 
     Task SetSignByDefaultAsync(bool value);
 
+    /// <summary>Signatures of whole accounts. One that was deleted may still be named.</summary>
+    IReadOnlyList<AccountSignatures> Signatures { get; }
+
+    /// <summary>Takes the place of what the account had.</summary>
+    Task SetSignaturesAsync(AccountSignatures value);
+
     /// <summary>How new messages look: <c>sans</c>, <c>serif</c>, <c>mono</c>, or empty for what the recipient's program uses.</summary>
     string Font { get; }
 

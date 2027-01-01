@@ -36,12 +36,14 @@ public sealed partial class ComposeSettingsPage : IAsyncDisposable
     public ValueTask DisposeAsync()
     {
         Senders.Changed -= Refresh;
+        Settings.Changed -= Refresh;
         return module?.DisposeAsync() ?? ValueTask.CompletedTask;
     }
 
     protected override Task OnInitializedAsync()
     {
         Senders.Changed += Refresh;
+        Settings.Changed += Refresh;
         account = Mail.Folder?.AccountId ?? Accounts.Own?.Id ?? Guid.Empty;
         return Senders.LoadAsync();
     }
@@ -91,6 +93,17 @@ public sealed partial class ComposeSettingsPage : IAsyncDisposable
     private async Task TakeLinksAsync() => hasAsked = await module!.RunAsync("takeLinks", ComposePage.AddressForLinks(Navigation));
 
     private static Guid? Read(ChangeEventArgs args) => Guid.TryParse(args.Value as string, out var id) ? id : null;
+
+    private Signature? FindDefault(bool isReply) => Senders.Options.FindDefault(account, isReply, Settings.Signatures);
+
+    private string DescribeDefault(bool isReply) => Text.Format("AccountSignature", FindDefault(isReply)?.Name ?? Text["NoSignature"]);
+
+    private Task SetDefaultAsync(Guid? id, bool isReply)
+    {
+        // What is stored may name a signature that is gone. It ends here.
+        var chosen = id == Signature.None ? null : id;
+        return Settings.SetSignaturesAsync(new(account, isReply ? FindDefault(isReply: false)?.Id : chosen, isReply ? chosen : FindDefault(isReply: true)?.Id));
+    }
 
     private Task<bool> PutAsync(Identity identity) => Senders.PutIdentityAsync(new(
         identity.Id == identity.AccountId ? null : identity.Id, identity.AccountId, identity.Address, identity.DisplayName, identity.ReplyTo, identity.IsDefault, identity.SignatureForNew, identity.SignatureForReply,

@@ -73,6 +73,22 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Both_signatures_of_an_account_can_be_chosen_one_right_after_the_other()
+    {
+        var (account, other, signature) = (Guid.CreateVersion7(), new AccountSignatures(Guid.CreateVersion7(), Guid.CreateVersion7()), Guid.CreateVersion7());
+        var first = _settings.SetSignaturesAsync(other);
+        var second = _settings.SetSignaturesAsync(new(account, signature));
+        var third = _settings.SetSignaturesAsync(_settings.Signatures.Single(entry => entry.AccountId == account) with { ForReply = signature });
+        foreach (var saving in new[] { first, second, third })
+        {
+            _repository.Answer();
+            await saving;
+        }
+
+        Assert.Equal([new(account, signature, signature), other], _settings.Signatures);
+    }
+
+    [Fact]
     public async Task What_was_read_before_a_change_does_not_hide_it()
     {
         var before = _repository.Stored with { Etag = "\"other\"" };
@@ -130,7 +146,11 @@ public sealed class SettingsServiceTests : IDisposable
             values = values with
             {
                 Appearance = appearance with { Theme = patch.Appearance?.Theme ?? appearance.Theme, Accent = patch.Appearance?.Accent ?? appearance.Accent },
-                Mail = values.Mail with { Actions = values.Mail.Actions with { Row = patch.Mail?.Actions?.Row ?? values.Mail.Actions.Row } },
+                Mail = values.Mail with
+                {
+                    Actions = values.Mail.Actions with { Row = patch.Mail?.Actions?.Row ?? values.Mail.Actions.Row },
+                    Compose = values.Mail.Compose with { Signatures = patch.Mail?.Compose?.Signatures ?? values.Mail.Compose.Signatures }
+                },
                 ViewState = patch.ViewState?.Mail is { } state ? values.ViewState with { Mail = state } : values.ViewState
             };
             return Stored = Stored with { Etag = $"\"{++_version}\"", Values = values };

@@ -67,6 +67,7 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public bool HidesSubject => _values.Mail.Compose.HidesSubject;
     public string Font => _values.Mail.Compose.Font;
     public int FontSize => _values.Mail.Compose.FontSize;
+    public IReadOnlyList<AccountSignatures> Signatures => _values.Mail.Compose.Signatures ?? [];
     public bool RepliesToAll => _values.Mail.Compose.DefaultReply == "replyAll";
     public string StartPage => _values.General.StartPage;
     public bool SortsByFirstName => _values.General.PeopleOrder == "firstName";
@@ -140,6 +141,14 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     public Task SetSignByDefaultAsync(bool value) => SaveComposeAsync(new(SignByDefault: value));
 
     public Task SetHidesSubjectAsync(bool value) => SaveComposeAsync(new(HidesSubject: value));
+
+    public Task SetSignaturesAsync(AccountSignatures value)
+    {
+        // Shown at once. Both choices are stored together, and the second one must not bring back the old first one.
+        _values = _values with { Mail = _values.Mail with { Compose = _values.Mail.Compose with { Signatures = [value, .. Signatures.Where(entry => entry.AccountId != value.AccountId).Take(AccountSignatures.MaxCount - 1)] } } };
+        Changed?.Invoke();
+        return SaveComposeAsync(new(Signatures: Signatures));
+    }
 
     public Task SetRepliesToAllAsync(bool value) => SaveComposeAsync(new(DefaultReply: value ? "replyAll" : "reply"));
 

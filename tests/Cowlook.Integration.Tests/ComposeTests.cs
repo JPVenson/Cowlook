@@ -843,6 +843,48 @@ public sealed class ComposeTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task An_account_has_signatures_for_every_address_that_has_no_choice_of_its_own()
+    {
+        var alias = $"{Guid.NewGuid():N}@example.test";
+        var user = await TestUser.SignInAsync(server, MailServer.Letter("Plan", to: alias));
+        using var browser = user.OpenBrowser(server);
+        var account = user.Account.AccountId.Value;
+        var letter = (await FindFirstAsync(browser, "inbox")).Id;
+        await PutSignatureAsync(browser, new(null, account, "Long", "<p>Kind regards</p>"));
+        var signatures = (await PutSignatureAsync(browser, new(null, account, "Short", "<p>Bye</p>"))).Signatures.ToDictionary(signature => signature.Name, signature => signature.Id);
+        await PutSenderAsync(new(null, account, alias));
+        Assert.Equal((null, null), (await BeginAsync(new("new")), await BeginAsync(new("reply", letter))));
+
+        using var chosen = await browser.PatchAsJsonAsync("api/v1/settings", new(Mail: new(Compose: new(Signatures: [new(account, signatures["Long"], signatures["Short"])]))), CowlookJsonContext.Default.ViewSettingsPatch, _token);
+        Assert.True(chosen.IsSuccessStatusCode, await chosen.Content.ReadAsStringAsync(_token));
+        Assert.Equal(("Long", "Short", "Short"), (await BeginAsync(new("new")), await BeginAsync(new("reply", letter)), await BeginAsync(new("forward", letter))));
+
+        // A sender can have another one, or none at all.
+        await PutSenderAsync(new(null, account, alias, SignatureForReply: signatures["Long"]));
+        Assert.Equal("Long", await BeginAsync(new("reply", letter)));
+        await PutSenderAsync(new(null, account, alias, SignatureForReply: Signature.None));
+        Assert.Equal(("Long", null), (await BeginAsync(new("new")), await BeginAsync(new("reply", letter))));
+
+        await PutSenderAsync(new(null, account, alias));
+        using var gone = await browser.DeleteAsync($"api/v1/signatures/{signatures["Short"]}", _token);
+        gone.EnsureSuccessStatusCode();
+        Assert.Equal(("Long", null), (await BeginAsync(new("new")), await BeginAsync(new("reply", letter))));
+
+        async Task<string?> BeginAsync(DraftSeed seed)
+        {
+            var draft = await CreateAsync(browser, seed);
+            Assert.Equal(seed.Mode == "new" ? user.Address : alias, draft.From.Address);
+            return draft.Html.Contains("Kind regards", StringComparison.Ordinal) ? "Long" : draft.Html.Contains("Bye", StringComparison.Ordinal) ? "Short" : null;
+        }
+
+        async Task PutSenderAsync(IdentityRequest request)
+        {
+            using var response = await browser.PutAsJsonAsync("api/v1/identities", request, CowlookJsonContext.Default.IdentityRequest, _token);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+        }
+    }
+
+    [Fact]
     public async Task A_signature_is_cleaned_and_stands_in_new_messages()
     {
         var user = await TestUser.SignInAsync(server);

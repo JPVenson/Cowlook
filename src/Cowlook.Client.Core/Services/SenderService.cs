@@ -3,7 +3,7 @@ using Cowlook.Contracts;
 
 namespace Cowlook.Client.Core.Services;
 
-public sealed class SenderService(ISenderRepository repository, ClientSession session) : ISenderService
+public sealed class SenderService(ISenderRepository repository, ClientSession session, ISettingsService settings) : ISenderService
 {
     public event Action? Changed;
 
@@ -38,12 +38,8 @@ public sealed class SenderService(ISenderRepository repository, ClientSession se
         .Where(identity => identity.AccountId == accountId && identity.Origin is "system" or "user" && SenderPatterns.Covers(identity.Address, address))
         .MinBy(identity => identity.Address == "*" ? 2 : SenderPatterns.IsPattern(identity.Address) ? 1 : 0);
 
-    public string? FindSignature(string address, Guid accountId, bool isReply)
-    {
-        var identity = FindProfile(address, accountId) ?? Options.Identities.FirstOrDefault(identity => identity.AccountId == accountId && identity.IsDefault);
-        var id = isReply ? identity?.SignatureForReply : identity?.SignatureForNew;
-        return Options.Signatures.FirstOrDefault(signature => signature.Id == id)?.Html;
-    }
+    public string? FindSignature(string address, Guid accountId, bool isReply) =>
+        Options.ChooseSignature(accountId, FindProfile(address, accountId), isReply, settings.Signatures)?.Html;
 
     public async Task<SenderVerdict> CheckAsync(Guid accountId, string address, bool isAgain = false)
     {

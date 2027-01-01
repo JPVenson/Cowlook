@@ -40,7 +40,7 @@ internal sealed partial class DraftService(
             // The organiser knows the person by the address that was invited.
             sender = proposal is null || proposal.Attendee.Equals(sender.Address, StringComparison.OrdinalIgnoreCase) ? sender
                 : options.Identities.FirstOrDefault(identity => identity.Address.Equals(proposal.Attendee, StringComparison.OrdinalIgnoreCase)) ?? sender with { Address = proposal.Attendee };
-            var signature = options.Signatures.FirstOrDefault(signature => signature.Id == sender.SignatureForNew)?.Html;
+            var signature = await FindSignatureAsync(scope, options, account.AccountId, sender.Address, isReply: false, cancellationToken);
             var (messagesToAttach, subject) = await AttachMessagesAsync(scope, seed.AttachedMessageIds ?? [], cancellationToken);
             var attached = await BringAlongAsync(scope, account.AccountId, messagesToAttach, cancellationToken);
             var copy = seed.EventId is { } eventId ? await events.CopyAsync(scope, eventId, seed.OccurrenceKey, cancellationToken) : null;
@@ -449,7 +449,7 @@ internal sealed partial class DraftService(
         original = WithSubject(original, subject);
         var plan = ReplyPlan.Create(mode, original, [.. own.Select(identity => identity.Address)], mailbox, FindDelivery(headers, mailbox));
         var sender = own.FirstOrDefault(identity => identity.Address.Equals(plan.From, StringComparison.OrdinalIgnoreCase)) ?? own[0];
-        var profile = AddressPattern.Choose(options.Identities.Where(identity => identity.AccountId == account.AccountId.Value), identity => (identity.Address, identity.Origin), sender.Address) ?? own[0];
+        var profile = FindProfile(options, account.AccountId, sender.Address) ?? own[0];
 
         // Pictures of the original become attachments of the answer. Only then can the mail that leaves show them.
         var pictures = new List<DraftAttachmentDto>();
@@ -473,7 +473,7 @@ internal sealed partial class DraftService(
         }
 
         attachments.AddRange(await BringAlongAsync(scope, account.AccountId, (await AttachMessagesAsync(scope, seed.AttachedMessageIds ?? [], cancellationToken)).Files, cancellationToken));
-        var signature = options.Signatures.FirstOrDefault(signature => signature.Id == profile.SignatureForReply)?.Html;
+        var signature = await FindSignatureAsync(scope, options, account.AccountId, sender.Address, isReply: true, cancellationToken);
         var references = original.References.Append(original.InternetMessageId).OfType<string>().TakeLast(50).ToArray();
         return await AddAsync(account, mode, original.Message.Id, original.InternetMessageId, references, new(sender.DisplayName ?? profile.DisplayName, sender.Address), plan.To, plan.Cc, plan.Subject,
             $"{await FirstLineAsync(scope, seed, cancellationToken)}{(signature is null ? "" : EmptyLine + Mark(signature, seed))}{EmptyLine}{(seed.IsPlainText ? plain.ToHtml(quote.Text) : quote.Html)}", 0, attachments, id, plan.AddressToCheck, cancellationToken, isPlainText: seed.IsPlainText,
@@ -537,6 +537,12 @@ internal sealed partial class DraftService(
         });
         return (QuoteElement().Replace(quote.Html, "$1"), pictures);
     }
+
+    private static Identity? FindProfile(SenderOptions options, AccountId account, string address) =>
+        AddressPattern.Choose(options.Identities.Where(identity => identity.AccountId == account.Value), identity => (identity.Address, identity.Origin), address);
+
+    private async Task<string?> FindSignatureAsync(PrincipalScope scope, SenderOptions options, AccountId account, string address, bool isReply, CancellationToken cancellationToken) =>
+        options.ChooseSignature(account.Value, FindProfile(options, account, address), isReply, (await settings.GetAsync(scope, cancellationToken)).Values.Mail.Compose.Signatures)?.Html;
 
     /// <summary>Where somebody begins to write, in the letters they have chosen. The browser keeps them in the lines that follow.</summary>
     private async Task<string> FirstLineAsync(PrincipalScope scope, DraftSeed seed, CancellationToken cancellationToken)

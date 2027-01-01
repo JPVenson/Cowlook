@@ -7,6 +7,14 @@
     {
         <h2>@Text["Signatures"]</h2>
         <TextLibrary AccountId="account" />
+        @if (Signatures.Count > 0)
+        {
+            <div role="group" aria-label="@Text["AccountSignatures"]" data-cl-group="accountSignatures">
+                <SignatureSelect Items="Signatures" Selected="FindDefault(isReply: false)?.Id" Changed="id => SetDefaultAsync(id, isReply: false)" />
+                <SignatureSelect Items="Signatures" Selected="FindDefault(isReply: true)?.Id" Changed="id => SetDefaultAsync(id, isReply: true)" IsReply />
+                <p class="cl-settings-note">@Text["AccountSignaturesNote"]</p>
+            </div>
+        }
         @if (Accounts.Find(account)?.Links.LegacyWebmail is not null)
         {
             <button type="button" class="cl-settings-add" data-cl-command="settings.signature.sogo" @onclick="() => takesFromSogo = true">@Text["Sogo.button"]</button>
@@ -47,24 +55,8 @@
                 }
                 <label class="cl-settings-field"><span>@Text["SenderName"]</span><input type="text" maxlength="200" value="@identity.DisplayName" @onchange="args => PutAsync(identity with { DisplayName = args.Value as string })" /></label>
                 <label class="cl-settings-field"><span>@Text["ReplyTo"]</span><input type="email" maxlength="320" value="@identity.ReplyTo" @onchange="args => PutAsync(identity with { ReplyTo = args.Value is string { Length: > 0 } address ? address : null })" /></label>
-                <label class="cl-settings-field"><span>@Text["SignatureForNew"]</span>
-                    <select value="@identity.SignatureForNew" @onchange="args => PutAsync(identity with { SignatureForNew = Read(args) })">
-                        <option value="">@Text["NoSignature"]</option>
-                        @foreach (var signature in Signatures)
-                        {
-                            <option value="@signature.Id" selected="@(identity.SignatureForNew == signature.Id)">@signature.Name</option>
-                        }
-                    </select>
-                </label>
-                <label class="cl-settings-field"><span>@Text["SignatureForReply"]</span>
-                    <select value="@identity.SignatureForReply" @onchange="args => PutAsync(identity with { SignatureForReply = Read(args) })">
-                        <option value="">@Text["NoSignature"]</option>
-                        @foreach (var signature in Signatures)
-                        {
-                            <option value="@signature.Id" selected="@(identity.SignatureForReply == signature.Id)">@signature.Name</option>
-                        }
-                    </select>
-                </label>
+                <SignatureSelect Items="Signatures" Selected="identity.SignatureForNew" Usual="@DescribeDefault(isReply: false)" Changed="id => PutAsync(identity with { SignatureForNew = id })" />
+                <SignatureSelect Items="Signatures" Selected="identity.SignatureForReply" Usual="@DescribeDefault(isReply: true)" Changed="id => PutAsync(identity with { SignatureForReply = id })" IsReply />
                 <label class="cl-settings-field"><span>@Text["SentFolder"]</span>
                     <select value="@identity.SentFolder" @onchange="args => PutAsync(identity with { SentFolder = Read(args) })" data-cl-field="sentFolder">
                         <option value="">@Text["UsualSentFolder"]</option>

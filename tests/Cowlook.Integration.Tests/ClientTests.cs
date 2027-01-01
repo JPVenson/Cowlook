@@ -401,7 +401,7 @@ public sealed class ClientTests(CowlookServer server)
             Accounts = new AccountService(new HttpAccountRepository(api), _session, this);
             Session = new SessionService(new HttpSessionRepository(api), Mail, Accounts, Settings, _session);
             Reading = new ReadingService(new HttpMailRepository(api), _session);
-            Senders = new SenderService(new HttpSenderRepository(api), _session);
+            Senders = new SenderService(new HttpSenderRepository(api), _session, Settings);
             Outbox = new OutboxService(new HttpComposeRepository(api), _session, TimeProvider.System);
             Compose = new ComposeService(new HttpComposeRepository(api), Senders, Outbox, Settings, _session, TimeProvider.System);
             Categories = new CategoryService(new HttpMailRepository(api), _session);

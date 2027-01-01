@@ -144,7 +144,10 @@
   <data name="DefaultSender" xml:space="preserve"><value>Standard</value></data>
   <data name="ReplyTo" xml:space="preserve"><value>Antworten gehen an</value></data>
   <data name="SignatureForNew" xml:space="preserve"><value>Signatur für neue Nachrichten</value></data>
-  <data name="SignatureForReply" xml:space="preserve"><value>Signatur für Antworten</value></data>
+  <data name="SignatureForReply" xml:space="preserve"><value>Signatur für Antworten und Weiterleitungen</value></data>
+  <data name="AccountSignatures" xml:space="preserve"><value>Signaturen des Kontos</value></data>
+  <data name="AccountSignaturesNote" xml:space="preserve"><value>Sie gelten für jede Adresse dieses Kontos ohne eigene Auswahl, auch für eine, die Sie nur einmal eingeben.</value></data>
+  <data name="AccountSignature" xml:space="preserve"><value>Standard des Kontos: {0}</value></data>
   <data name="MakeDefault" xml:space="preserve"><value>Als Standard verwenden</value></data>
   <data name="NewSender" xml:space="preserve"><value>Neue Absenderadresse</value></data>
   <data name="NewSenderHint" xml:space="preserve"><value>vertrieb@example.com</value></data>
@@ -289,7 +292,8 @@
   <data name="Sender.check" xml:space="preserve"><value>Mailserver fragen</value></data>
   <data name="Sender.noAnswer" xml:space="preserve"><value>Der Mailserver hat keine klare Antwort gegeben.</value></data>
   <data name="SenderDeleteHint" xml:space="preserve"><value>Name, Signaturen und die übrigen Einstellungen dieses Absenders gehen verloren. Gesendete Nachrichten bleiben, wie sie sind.</value></data>
-  <data name="Library.deleteSignature" xml:space="preserve"><value>Diese Absender haben dann keine Signatur: {0}. Gesendete Nachrichten bleiben, wie sie sind.</value></data>
+  <data name="Library.allOthers" xml:space="preserve"><value>alle Adressen ohne eigene Auswahl</value></data>
+  <data name="Library.deleteSignature" xml:space="preserve"><value>Diese Absender verlieren sie: {0}. Gesendete Nachrichten bleiben, wie sie sind.</value></data>
   <data name="ManageTemplates" xml:space="preserve"><value>Vorlagen verwalten…</value></data>
   <data name="PeopleDialog.title" xml:space="preserve"><value>Personen auswählen</value></data>
   <data name="PeopleDialog.open" xml:space="preserve"><value>Aus den Adressbüchern auswählen</value></data>

@@ -144,7 +144,10 @@
   <data name="DefaultSender" xml:space="preserve"><value>Default</value></data>
   <data name="ReplyTo" xml:space="preserve"><value>Replies go to</value></data>
   <data name="SignatureForNew" xml:space="preserve"><value>Signature for new messages</value></data>
-  <data name="SignatureForReply" xml:space="preserve"><value>Signature for replies</value></data>
+  <data name="SignatureForReply" xml:space="preserve"><value>Signature for replies and forwards</value></data>
+  <data name="AccountSignatures" xml:space="preserve"><value>Signatures of the account</value></data>
+  <data name="AccountSignaturesNote" xml:space="preserve"><value>They count for every address of this account that has no choice of its own, also for one you type only once.</value></data>
+  <data name="AccountSignature" xml:space="preserve"><value>Account default: {0}</value></data>
   <data name="MakeDefault" xml:space="preserve"><value>Use as default</value></data>
   <data name="NewSender" xml:space="preserve"><value>New sender address</value></data>
   <data name="NewSenderHint" xml:space="preserve"><value>sales@example.com</value></data>
@@ -289,7 +292,8 @@
   <data name="Sender.check" xml:space="preserve"><value>Ask the mail server</value></data>
   <data name="Sender.noAnswer" xml:space="preserve"><value>The mail server gave no clear answer.</value></data>
   <data name="SenderDeleteHint" xml:space="preserve"><value>Its name, signatures and other settings are lost. Messages you have sent stay as they are.</value></data>
-  <data name="Library.deleteSignature" xml:space="preserve"><value>These senders have no signature then: {0}. Messages you have sent stay as they are.</value></data>
+  <data name="Library.allOthers" xml:space="preserve"><value>every address without a choice of its own</value></data>
+  <data name="Library.deleteSignature" xml:space="preserve"><value>These senders lose it: {0}. Messages you have sent stay as they are.</value></data>
   <data name="ManageTemplates" xml:space="preserve"><value>Manage templates…</value></data>
   <data name="PeopleDialog.title" xml:space="preserve"><value>Choose people</value></data>
   <data name="PeopleDialog.open" xml:space="preserve"><value>Choose from the address books</value></data>

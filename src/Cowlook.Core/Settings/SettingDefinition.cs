@@ -51,6 +51,9 @@ internal sealed record SettingDefinition(string Key, string Default, Func<JsonEl
     /// <summary>Folders with an order of their own.</summary>
     public static SettingDefinition Orders(string key, int maximum) => List(key, maximum, CowlookJsonContext.Default.FolderSortArray, entry => entry.FolderId, entry => FolderSort.Orders.Contains(entry.By));
 
+    /// <summary>Accounts with a signature for all their addresses. Whether it exists is seen when a message begins, because it can be deleted at any time.</summary>
+    public static SettingDefinition Signatures(string key, int maximum) => List(key, maximum, CowlookJsonContext.Default.AccountSignaturesArray, entry => entry.AccountId, _ => true);
+
     /// <summary>People by their addresses.</summary>
     public static SettingDefinition People(string key, int maximum) => List(key, maximum, CowlookJsonContext.Default.FavouritePersonArray, person => person.Address?.ToLowerInvariant() ?? "",
         person => person is { Address.Length: <= FavouritePerson.MaxAddressLength, Name: null or { Length: <= FavouritePerson.MaxNameLength } } && person.Address.Contains('@', StringComparison.Ordinal));

@@ -129,6 +129,34 @@ public sealed class SogoImportTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_signature_from_SOGo_goes_to_its_sender_and_leaves_alone_what_was_chosen()
+    {
+        var (user, browser, account) = await OpenAsync();
+        using var _ = browser;
+        using var stored = await browser.PutAsJsonAsync("api/v1/signatures", new(null, account, "Mine", "<p>All of us</p>"), Contract.SignatureRequest, _token);
+        var mine = Assert.Single((await stored.Content.ReadFromJsonAsync(Contract.SenderOptions, _token))!.Signatures).Id;
+        using var chosen = await browser.PatchAsJsonAsync("api/v1/settings", new(Mail: new(Compose: new(Signatures: [new(account, mine, mine)]))), Contract.ViewSettingsPatch, _token);
+        using var without = await browser.PutAsJsonAsync("api/v1/identities", new(null, account, user.Address, SignatureForReply: Signature.None), Contract.IdentityRequest, _token);
+        Assert.Equal((true, true), (chosen.IsSuccessStatusCode, without.IsSuccessStatusCode));
+        Assert.Contains("All of us", await BeginAsync(), StringComparison.Ordinal);
+
+        var settings = JsonElement.Parse(Settings.Replace("ADDRESS", user.Address, StringComparison.Ordinal).Replace("\"SOGoMailUseSignatureOnReply\":0", "\"SOGoMailUseSignatureOnReply\":1", StringComparison.Ordinal));
+        var preview = await PreviewAsync(browser, account, settings);
+        Assert.Equal(1, (await TakeAsync(browser, account, new(preview.Version, TakesFilters: false, [user.Address], settings))).Signatures);
+        var html = await BeginAsync();
+        Assert.Contains("Sonja", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("All of us", html, StringComparison.Ordinal);
+        var sender = Assert.Single((await browser.GetFromJsonAsync("api/v1/senders", Contract.SenderOptions, _token))!.Identities);
+        Assert.Equal(Signature.None, sender.SignatureForReply);
+
+        async Task<string> BeginAsync()
+        {
+            using var response = await browser.PostAsJsonAsync("api/v1/drafts", new("new"), Contract.DraftSeed, _token);
+            return (await response.Content.ReadFromJsonAsync(Contract.Draft, _token))!.Html;
+        }
+    }
+
+    [Fact]
     public async Task Nothing_is_taken_that_somebody_has_not_seen()
     {
         var (user, browser, account) = await OpenAsync("Bills");

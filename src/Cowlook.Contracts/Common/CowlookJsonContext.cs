@@ -10,6 +10,7 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(HolidayRegion))]
 [JsonSerializable(typeof(FolderColour[]))]
 [JsonSerializable(typeof(FolderSort[]))]
+[JsonSerializable(typeof(AccountSignatures[]))]
 [JsonSerializable(typeof(DraftMessagesRequest))]
 [JsonSerializable(typeof(DraftAttachmentList))]
 [JsonSerializable(typeof(CalendarPublication))]

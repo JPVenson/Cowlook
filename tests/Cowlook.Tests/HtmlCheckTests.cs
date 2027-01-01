@@ -72,7 +72,7 @@ public sealed class HtmlCheckTests : IDisposable
         var repository = DispatchProxy.Create<IComposeRepository, Drafts>();
         var drafts = (Drafts)(object)repository;
         using var session = new ClientSession(new ClientServiceTests.FakeNavigator());
-        var compose = new ComposeService(repository, new SenderService(DispatchProxy.Create<ISenderRepository, Drafts>(), session), null!, null!, session, _clock);
+        var compose = new ComposeService(repository, new SenderService(DispatchProxy.Create<ISenderRepository, Drafts>(), session, null!), null!, null!, session, _clock);
         await compose.OpenAsync(Guid.CreateVersion7());
         var message = Assert.Single(compose.Sessions);
         compose.ShowHtml(message, true);

@@ -24708,6 +24708,38 @@
                               "boolean"
                             ]
                           },
+                          "signatures": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "items": {
+                              "required": [
+                                "accountId"
+                              ],
+                              "type": "object",
+                              "properties": {
+                                "accountId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "forNew": {
+                                  "type": [
+                                    "null",
+                                    "string"
+                                  ],
+                                  "format": "uuid"
+                                },
+                                "forReply": {
+                                  "type": [
+                                    "null",
+                                    "string"
+                                  ],
+                                  "format": "uuid"
+                                }
+                              }
+                            }
+                          },
                           "font": {
                             "type": [
                               "null",
@@ -29250,6 +29282,32 @@
           }
         }
       },
+      "AccountSignatures": {
+        "required": [
+          "accountId"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "forNew": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "forReply": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "AccountSummary": {
         "required": [
           "id",
@@ -31153,6 +31211,15 @@
           "hidesSubject": {
             "type": "boolean",
             "default": true
+          },
+          "signatures": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AccountSignatures"
+            }
           },
           "font": {
             "type": "string",

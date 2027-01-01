@@ -78,6 +78,7 @@ internal sealed class SettingsService(
                     Value(SettingsCatalog.DefaultFormat),
                     bool.Parse(Value(SettingsCatalog.SignByDefault)),
                     bool.Parse(Value(SettingsCatalog.HidesSubject)),
+                    JsonSerializer.Deserialize(Value(SettingsCatalog.AccountSignatures), CowlookJsonContext.Default.AccountSignaturesArray)!,
                     Value(SettingsCatalog.Font),
                     Number(SettingsCatalog.FontSize),
                     Value(SettingsCatalog.DefaultReply)),

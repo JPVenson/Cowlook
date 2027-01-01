@@ -341,6 +341,7 @@ Until a key marked "after R1" exists, the module behaves as its default says. Th
 | `mail.reading.receipts` (planned as `mail.handling.readReceiptResponse`) | enum: `ask`, `always`, `never` | `ask` | Reading | **today** built |
 | `mail.reading.order` | enum: `newestFirst`, `oldestFirst` | `newestFirst` | Reading | **today** built |
 | `mail.reading.emptiesTrash` | bool | `false` | Clean-up | **today** built: signing out empties the trash of every own mailbox and waits 20 seconds at most |
+| `mail.compose.signatures` | at most 50 entries: `accountId`, `forNew`, `forReply` (ids of signatures, or nothing for none) | empty: no account has one (section 10) | Compose | **today** built |
 | `mail.compose.font` | enum: empty, `sans`, `serif`, `mono` | empty: what the recipient's program uses | Compose | **today** built |
 | `mail.compose.fontSize` | int: 0, 9, 10, 11, 12, 14, 16, 18 (points) | 0: as above | Compose | **today** built |
 | `mail.compose.defaultReply` | `reply` \| `replyAll` | `reply`: which answer stands first below a message and has the key R | Compose | **today** built |
@@ -405,7 +406,7 @@ Message-list filters and the per-message switch of D-113 are session state and a
 | Data | Scope | Section |
 |---|---|---|
 | Identities, the default flag, signature references, remembered sender addresses | account | 9 |
-| Signatures and the account's default signatures | account (D-66) | 10 |
+| Signatures. **Today** the account's default signatures are in the document (`mail.compose.signatures`) | account (D-66) | 10 |
 | Rules, the switch of the previous script, automatic reply, forwarding | account | 8, 11 |
 | Allowed senders of remote images | principal | 12.2 |
 | Colour, order and visibility of calendars; custom order of folders | calendar, folder | `ui-05`, `ui-02` |
@@ -760,7 +761,7 @@ A denied identity stays in the list, is not offered in the compose window (ui-03
 
 ## 10. Signatures
 
-**Today** the library, the editor and the choice for each sender exist; there is no default for the account, and no limit of their number. The question before a signature is deleted names the senders who lose it. Templates stand in the same library with a mark (`ui-03`, 8.7) and have a page of their own (12.10). Both can have pictures, from a file, pasted or dropped: PNG, JPEG, GIF or WebP with at most 512 KB each, because they leave with every message (08, row 212). They can be written as HTML (`ui-03`, 8.10).
+**Today** the library, the editor and the choice for each sender exist; there is no limit of their number. Below the library two selects name the signatures of the account, for new messages and for replies and forwards. They count for every address without a choice of its own, and at a sender the first choice is "Account default" with what that is right now, then "No signature", then the library. The question before a signature is deleted names the senders who lose it, and says so if it is the one of the account. Templates stand in the same library with a mark (`ui-03`, 8.7) and have a page of their own (12.10). Both can have pictures, from a file, pasted or dropped: PNG, JPEG, GIF or WebP with at most 512 KB each, because they leave with every message (08, row 212). They can be written as HTML (`ui-03`, 8.10).
 
 Page `accounts.signatures`, per account (D-66), class B with a staged editor, R1.0 (REQ-IMP-06).
 

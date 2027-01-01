@@ -46,6 +46,7 @@ public static class SettingsCatalog
     public const string AlwaysShowBcc = "mail.compose.alwaysShowBcc";
     public const string SignByDefault = "mail.compose.signByDefault";
     public const string HidesSubject = "mail.compose.hidesSubject";
+    public const string AccountSignatures = "mail.compose.signatures";
     public const string Font = "mail.compose.font";
     public const string FontSize = "mail.compose.fontSize";
     public const string RemindOfAttachments = "mail.compose.remindOfAttachments";
@@ -124,6 +125,7 @@ public static class SettingsCatalog
         SettingDefinition.Boolean(AlwaysShowBcc, fallback: false),
         SettingDefinition.Boolean(SignByDefault, fallback: false),
         SettingDefinition.Boolean(HidesSubject, fallback: true),
+        SettingDefinition.Signatures(AccountSignatures, Contracts.AccountSignatures.MaxCount),
         SettingDefinition.Choice(Font, "", "sans", "serif", "mono"),
         SettingDefinition.Number(FontSize, 0, 9, 10, 11, 12, 14, 16, 18),
         SettingDefinition.Boolean(RemindOfAttachments, fallback: true),
