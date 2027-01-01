@@ -12,6 +12,7 @@
   <data name="SearchHint" xml:space="preserve"><value>Suchen</value></data>
   <data name="ReadError" xml:space="preserve"><value>Nachrichten konnten nicht geladen werden.</value></data>
   <data name="LoadingMessages" xml:space="preserve"><value>Nachrichten werden geladen…</value></data>
+  <data name="LoadingMessage" xml:space="preserve"><value>Nachricht wird geladen…</value></data>
   <data name="Settings" xml:space="preserve"><value>Einstellungen</value></data>
   <data name="Theme" xml:space="preserve"><value>Design</value></data>
   <data name="System" xml:space="preserve"><value>Systemeinstellung</value></data>
@@ -145,6 +146,7 @@
   <data name="DownloadAll" xml:space="preserve"><value>Alle herunterladen</value></data>
   <data name="NoText" xml:space="preserve"><value>Diese Nachricht hat keinen Text.</value></data>
   <data name="MoreActions" xml:space="preserve"><value>Weitere Aktionen</value></data>
+  <data name="MessageActions" xml:space="preserve"><value>Aktionen für diese Nachricht</value></data>
   <data name="DeleteMessage" xml:space="preserve"><value>Diese Nachricht löschen</value></data>
   <data name="ShowAsText" xml:space="preserve"><value>Als reinen Text anzeigen</value></data>
   <data name="ShowSource" xml:space="preserve"><value>Quelltext anzeigen</value></data>
@@ -357,7 +359,7 @@
   <data name="Actions.row.hint" xml:space="preserve"><value>Sie erscheinen, solange der Zeiger auf der Nachricht steht.</value></data>
   <data name="Actions.bar" xml:space="preserve"><value>In der Befehlsleiste</value></data>
   <data name="Actions.bar.hint" xml:space="preserve"><value>Die anderen stehen am Ende der Leiste hinter „Weitere Aktionen“.</value></data>
-  <data name="Actions.message" xml:space="preserve"><value>Unter einer geöffneten Nachricht</value></data>
+  <data name="Actions.message" xml:space="preserve"><value>An einer geöffneten Nachricht</value></data>
   <data name="Actions.message.hint" xml:space="preserve"><value>Sie stehen neben „Antworten“, „Allen antworten“ und „Weiterleiten“.</value></data>
   <data name="Actions.swipe" xml:space="preserve"><value>Mit dem Finger wischen</value></data>
   <data name="Actions.swipe.hint" xml:space="preserve"><value>Schieben Sie am Telefon oder Tablet eine Nachricht der Liste zur Seite. Es geschieht, wenn Sie loslassen.</value></data>

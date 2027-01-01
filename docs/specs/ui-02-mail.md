@@ -828,7 +828,7 @@ Reference: R11 2.5.
 3. On opening, the selected message is expanded. For a conversation row that is the newest member in the folder; unread members are expanded too, at most ten. All other cards are collapsed.
 4. A collapsed card is one row: avatar, sender, one line of preview, date; unread ones with a semibold sender. Click or Enter expands it and loads its body. The layout of collapsed cards in the reference is unverified.
 5. Cards of messages from other folders show the folder name as a neutral chip. A draft in the conversation shows a draft card: "[Draft]" or the marker of its send operation (8.5), recipients, the first line and the buttons Continue editing, which opens the inline reply surface (`ui-03` 3.1), and Discard. Its body is not rendered in the card.
-6. Under the last expanded card: outlined buttons Reply, Reply all (when the message has more than one recipient) and Forward.
+6. (**Today** on top of every expanded card instead, 9.4.) Under the last expanded card: outlined buttons Reply, Reply all (when the message has more than one recipient) and Forward.
 7. An open inline reply stands above the card of the message it answers (`ui-03` 3.1). The lower edge of the pane is reserved for the tabs of open drafts (`ui-03` 3.2, after R1).
 
 ### 9.3 Message header
@@ -848,7 +848,7 @@ Reference: R11 2.5.
 
 ### 9.4 Actions and the More actions menu
 
-**Today** Reply, Reply all and Forward stand under the text; the menu beside them has read or unread, delete, create task, create event, block sender, create rule, open in new window, print, show as text, show on white (the switch of 9.8, for mail without colours of its own), source and save.
+**Today** Reply, Reply all and Forward stand between the sender and the text, where they are seen without scrolling (owner, 2027-01-01); on a phone as icons. The menu beside them has read or unread, delete, create task, create event, block sender, create rule, open in new window, print, show as text, show on white (the switch of 9.8, for mail without colours of its own), source and save.
 
 - **Create task** makes a task from the subject. Its notes name sender, date and subject and hold the address `mail/message/{id}`, which finds the message as long as it is in the mailbox.
 - **Create event** opens the form of the calendar with subject, text (4,000 characters at most) and the people of the message, without the person themselves, 50 at most. Nobody is invited before the form is saved, and only where the calendar can invite (`ui-05`, 8.2).
@@ -961,7 +961,7 @@ Dark mode (D-113):
 | State | Presentation |
 |---|---|
 | Nothing selected | **today** the pane is hidden (9.1); planned: own illustration, "Select a message to read" |
-| Body loading longer than 400 ms | skeleton lines in the card; the header is already there |
+| Body loading longer than 400 ms | skeleton lines in the card; the header is already there. **Today** a bar runs below the buttons after 0.15 s and "Loading message…" stands above the preview after 0.4 s, also while a message is fetched again with its pictures |
 | Body failed | problem title in the card with Retry, "Show as plain text" and Download |
 | Body too large to render | notice "This message is too large to display" with "Show as plain text" and Download |
 | Detail failed | header from the summary stays; error line with Retry |
@@ -1185,7 +1185,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Choice of hover actions | later | **today** | later | `ui-04`, 12.9 |
 | Multiple selection, select all, select everything in the folder | must | R1.0 | must | 8.8, 8.10 |
 | Flag (two states) | must | R1.0 | must | |
-| Flag with due dates or "complete" | - | **today** with a task | after R1 | IMAP has no dates, so "Follow up" below a message flags it and creates a task that is due and reminds at the chosen time (`ui-06`); Graph has three states |
+| Flag with due dates or "complete" | - | **today** with a task | after R1 | IMAP has no dates, so "Follow up" on a message flags it and creates a task that is due and reminds at the chosen time (`ui-06`); Graph has three states |
 | Pin, pinned group | after R1 | R1.0 | must | D-75 |
 | Categories: chips, assign, filter (**today** built, 8.15) | after R1 | after R1 | later | D-75; management in `ui-04` |
 | Categories as favourites (**today** built, 7.1) | after R1 | after R1 | later | |

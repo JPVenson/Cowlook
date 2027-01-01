@@ -345,7 +345,7 @@ Until a key marked "after R1" exists, the module behaves as its default says. Th
 | `mail.compose.signatures` | at most 50 entries: `accountId`, `forNew`, `forReply` (ids of signatures, or nothing for none) | empty: no account has one (section 10) | Compose | **today** built |
 | `mail.compose.font` | enum: empty, `sans`, `serif`, `mono` | empty: what the recipient's program uses | Compose | **today** built |
 | `mail.compose.fontSize` | int: 0, 9, 10, 11, 12, 14, 16, 18 (points) | 0: as above | Compose | **today** built |
-| `mail.compose.defaultReply` | `reply` \| `replyAll` | `reply`: which answer stands first below a message and has the key R | Compose | **today** built |
+| `mail.compose.defaultReply` | `reply` \| `replyAll` | `reply`: which answer stands first on a message and has the key R | Compose | **today** built |
 
 On mailcow the From row is always visible. With `showFrom` off it is hidden and appears by itself where ui-03, section 5, says so.
 
@@ -905,11 +905,11 @@ The browser decides it from what the list shows anyway, so nothing is asked of t
 |---|---|---|
 | On a row of the list, under the pointer or with the focus | read or unread, flag, pin, move, archive, delete | read or unread, flag, archive, delete |
 | Command bar | delete, archive, junk, move, read or unread, flag, pin, categorise, quick steps, snooze, sweep | all |
-| Below an open message, beside Reply, Reply all and Forward | read or unread, delete, forward as attachment, create a task, create an event, open in a window, print | none |
+| On an open message, beside Reply, Reply all and Forward | read or unread, delete, forward as attachment, create a task, create an event, open in a window, print | none |
 
 Below them two lists say what a finger does that pushes a row to the left or to the right (`ui-02`): archive, delete, read or unread, flag, pin, move, which asks for the folder, or nothing. Without a choice the left deletes and the right archives.
 
-The order is fixed. Nothing gets lost: what is not in the command bar is behind "More actions" at its end, and a menu chosen there opens in the bar and stays as long as the same message is chosen. The commands below a message are also in its menu. The messages of an open conversation have the same commands as a row, without "Move". One button brings back the usual choice. Outlook has a fourth place, the toolbar of the form, which is not built.
+The order is fixed. Nothing gets lost: what is not in the command bar is behind "More actions" at its end, and a menu chosen there opens in the bar and stays as long as the same message is chosen. The commands on a message are also in its menu. The messages of an open conversation have the same commands as a row, without "Move". One button brings back the usual choice. Outlook has a fourth place, the toolbar of the form, which is not built.
 
 ### 12.10 Templates
 

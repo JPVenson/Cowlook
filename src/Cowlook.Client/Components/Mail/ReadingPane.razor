@@ -25,6 +25,7 @@
         }
         @if (Reading.IsLoading)
         {
+            <div class="cl-progress cl-running" aria-hidden="true"></div>
             <p class="cl-list-note" role="status">@Text["LoadingMessages"]</p>
         }
     }

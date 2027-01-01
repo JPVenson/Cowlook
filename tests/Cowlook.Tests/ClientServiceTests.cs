@@ -67,6 +67,31 @@ public sealed class ClientServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_message_says_that_it_is_on_its_way_every_time_it_is_fetched()
+    {
+        var body = new MessageBody(null!, new("ok", false, false, 0, false, 0, [], false, false, false), "<p>Hello</p>", "Hello", []);
+        var reading = new ReadingService(_repository, _session);
+        var (id, fails, seen) = (Guid.CreateVersion7(), true, new List<(bool IsLoading, bool HasText, bool HasError)>());
+        _repository.Body = _ =>
+        {
+            Note();
+            return fails ? throw new HttpRequestException("Nobody is there.") : body;
+        };
+        reading.GetBody(id);
+        Note();
+
+        // "Try again" takes the error away, and once the text is there it stays while the pictures are fetched.
+        fails = false;
+        await reading.ReloadBodyAsync(id);
+        Note();
+        await reading.ReloadBodyAsync(id, showRemote: true);
+        Note();
+        Assert.Equal([(true, false, false), (false, false, true), (true, false, false), (false, true, false), (true, true, false), (false, true, false)], seen);
+
+        void Note() => seen.Add(reading.GetBody(id) is var open ? (open.IsLoading, open.Body is not null, open.HasError) : default);
+    }
+
+    [Fact]
     public async Task What_somebody_has_ticked_stays_known_while_the_list_is_read_again()
     {
         await OpenAsync();

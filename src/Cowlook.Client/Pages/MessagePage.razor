@@ -12,6 +12,7 @@
     }
     else
     {
+        <div class="cl-progress @(isGone ? "" : "cl-running")" aria-hidden="true"></div>
         <div class="cl-empty" role="status"><Icon Name="mail" /><p>@Text[isGone ? "MessageGone" : "LoadingMessages"]</p><a class="cl-text-link" href="mail" data-cl-command="mail.back">@Text["Back"]</a></div>
     }
 </section>

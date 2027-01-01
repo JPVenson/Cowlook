@@ -324,6 +324,10 @@ body { margin: 0; }
 .cl-message-header div { display: grid; }
 .cl-message-header div span, .cl-message-header time { color: var(--cl-muted); font-size: 13px; }
 .cl-message-header time { margin-inline-start: auto; align-self: start; }
+.cl-message-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 14px; }
+.cl-message-actions button:not([role^="menuitem"]) { color: var(--cl-accent); border: 1px solid var(--cl-stroke); }
+.cl-card > .cl-progress { margin-inline: 20px; }
+.cl-card > .cl-progress.cl-running { opacity: 0; animation: cl-appear .15s .15s forwards; }
 .cl-body { font-size: 15px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cl-detail .cl-body { border-block-start: 1px solid var(--cl-stroke); margin: 0 20px; padding-block: 24px 36px; }
 .cl-detail footer:not(.cl-text-dialog *) { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 20px 20px; }
@@ -486,6 +490,8 @@ body { margin: 0; }
     .cl-message-side { flex: 1 1 100%; }
     .cl-detail .cl-body { margin-inline: 14px; }
     .cl-detail footer:not(.cl-text-dialog *) { padding-inline: 14px; }
+    .cl-message-actions { padding: 0 14px 12px; }
+    .cl-message-actions > button > span { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden; }
 }
 
 @media (pointer: coarse) {
@@ -609,7 +615,9 @@ body { margin: 0; }
 .cl-attachments img { inline-size: 36px; block-size: 36px; object-fit: cover; border-radius: 3px; }
 .cl-attachments span { display: grid; min-inline-size: 0; }
 .cl-attachments small { color: var(--cl-muted); }
-.cl-loading { opacity: .6; }
+.cl-loading { color: var(--cl-muted); }
+/* Most messages are there at once, and a sign that only flashes would disturb. */
+.cl-loading-note { margin: 0 0 10px; font-weight: 600; opacity: 0; animation: cl-appear .2s .4s forwards; }
 .cl-no-text { color: var(--cl-muted); font-style: italic; }
 
 /* Writing. The form fills the pane, or stands above the message it answers. */

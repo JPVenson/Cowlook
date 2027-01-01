@@ -295,6 +295,7 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 284 | WP-407 | Which events get handles for start and end under a finger? | Those in the hours, and only at an end that lies in the day shown. Bars in the month and in the all-day lane move by whole days, as with the mouse | Handles on bars need a rule for whole days in `move` |
 | 285 | WP-407 | May the start of an event be dragged as well? With the mouse only the end can be | Yes with a finger, because both handles are visible there. The mouse stays as it was | Give `EventBlock` an edge at the start as well; the script and `EventMove.Drag` already know it |
 | 286 | WP-204 | When does a search begin? | When somebody pauses, or presses Enter. The pause follows their own rhythm, 0.35 to 1 second, because a fixed one is either too short for slow typists or too long for quick ones | Only with Enter, as Outlook does; a fixed pause in `SearchDraft` |
+| 287 | WP-205 | Reply buttons on top of a message: also once more below it? | No, only on top, as the owner asked. Whoever has read a long message to its end has the keys R, A and F, or scrolls up | A second row below the text; buttons that stay in sight while the text scrolls |
 
 ## Where the build contradicts the decision log
 

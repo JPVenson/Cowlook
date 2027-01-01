@@ -60,6 +60,23 @@
             </button>
         }
     </header>
+    @if (IsExpanded)
+    {
+        <div class="cl-message-actions" role="group" aria-label="@Text["MessageActions"]">
+            @foreach (var (mode, label) in Settings.RepliesToAll ? new[] { ("replyAll", "ReplyAll"), ("reply", "Reply") } : [("reply", "Reply"), ("replyAll", "ReplyAll")])
+            {
+                <button @key="mode" data-cl-command="@($"mail.{mode}")" title="@Text[label]" @onclick="@(() => Compose.InvokeAsync(new(mode, Message.Id)))"><Icon Name="@mode" /><span>@Text[label]</span></button>
+            }
+            <button data-cl-command="mail.forward" title="@Text["Forward"]" @onclick="@(() => Compose.InvokeAsync(new("forward", Message.Id)))"><Icon Name="forward" /><span>@Text["Forward"]</span></button>
+            @foreach (var item in MoreItems.Where(item => item.Command.StartsWith("mail.message.", StringComparison.Ordinal) && Settings.Actions.Message.Contains(item.Command["mail.message.".Length..])))
+            {
+                <button class="cl-icon-button" data-cl-command="@($"{item.Command}.direct")" title="@item.Label" aria-label="@item.Label" disabled="@item.IsDisabled" @onclick="item.Run"><Icon Name="@(item.Icon ?? "more")" /></button>
+            }
+            <Menu Label="@Text["FollowUp"]" Icon="flag" Command="mail.message.followUp" Items="FollowUpItems" />
+            <Menu Label="@Text["MoreActions"]" Icon="more" Command="mail.message.more" Items="MoreItems" />
+        </div>
+        <div class="cl-progress @(IsLoading ? "cl-running" : "")" role="progressbar" aria-hidden="@(IsLoading ? "false" : "true")" aria-label="@Text["LoadingMessage"]"></div>
+    }
     @if (IsExpanded && Labels.Any())
     {
         <p class="cl-card-labels">
@@ -215,21 +232,8 @@
         }
         else
         {
-            <div class="cl-body cl-loading">@Message.Preview</div>
+            <div class="cl-body cl-loading" aria-busy="true"><p class="cl-loading-note">@Text["LoadingMessage"]</p>@Message.Preview</div>
         }
-        <footer>
-            @foreach (var (mode, label) in Settings.RepliesToAll ? new[] { ("replyAll", "ReplyAll"), ("reply", "Reply") } : [("reply", "Reply"), ("replyAll", "ReplyAll")])
-            {
-                <button @key="mode" data-cl-command="@($"mail.{mode}")" @onclick="@(() => Compose.InvokeAsync(new(mode, Message.Id)))"><Icon Name="@mode" />@Text[label]</button>
-            }
-            <button data-cl-command="mail.forward" @onclick="@(() => Compose.InvokeAsync(new("forward", Message.Id)))"><Icon Name="forward" />@Text["Forward"]</button>
-            @foreach (var item in MoreItems.Where(item => item.Command.StartsWith("mail.message.", StringComparison.Ordinal) && Settings.Actions.Message.Contains(item.Command["mail.message.".Length..])))
-            {
-                <button class="cl-icon-button" data-cl-command="@($"{item.Command}.direct")" title="@item.Label" aria-label="@item.Label" disabled="@item.IsDisabled" @onclick="item.Run"><Icon Name="@(item.Icon ?? "more")" /></button>
-            }
-            <Menu Label="@Text["FollowUp"]" Icon="flag" Command="mail.message.followUp" OpensUpwards Items="FollowUpItems" />
-            <Menu Label="@Text["MoreActions"]" Icon="more" Command="mail.message.more" OpensUpwards Items="MoreItems" />
-        </footer>
     }
 </article>
 @if (picksFollowUp)

@@ -353,6 +353,22 @@ async function checkOrganising(page, screenshot) {
 
 // Reading: a conversation, pictures from the Internet stay away, a forged link is pointed out, nothing foreign runs.
 async function checkReading(page, screenshot) {
+    // A message that takes its time says so, and can be answered before it is there. The buttons stand above the text.
+    let letGo;
+    await page.route("**/api/v1/messages/*/body*", async route => { await new Promise(resolve => letGo = resolve); await route.continue(); }, {times: 1});
+    await row(page, "The new logo").click();
+    const loading = page.locator(".cl-card").first();
+    await loading.locator(".cl-progress.cl-running").waitFor();
+    await loading.locator(".cl-loading-note").getByText("Loading message…").waitFor();
+    await page.waitForTimeout(700);
+    await screenshot("message-loading");
+    const buttons = await loading.locator('[data-cl-command="mail.reply"]').boundingBox();
+    letGo();
+    const text = await loading.locator("iframe").boundingBox();
+    assert.ok(buttons.y + buttons.height <= text.y, "the buttons stand below the text");
+    await loading.locator(".cl-progress.cl-running").waitFor({state: "detached"});
+    await command(page, "mail.close").click();
+
     // Nobody in this mailbox asks for a receipt, so the answer of the server gets such a request.
     await page.evaluate(() => {
         const original = window.fetch;
@@ -711,7 +727,7 @@ async function checkActions(page, screenshot) {
     await command(page, "dialog.cancel").click();
     await line.click();
     await page.locator(".cl-card iframe").waitFor();
-    await eventually(async () => assert.deepEqual(await names(".cl-card footer > button.cl-icon-button"), ["mail.message.task.direct", "mail.message.print.direct"]));
+    await eventually(async () => assert.deepEqual(await names(".cl-card .cl-message-actions > button.cl-icon-button"), ["mail.message.task.direct", "mail.message.print.direct"]));
     for (const name of ["mail.trash", "mail.move", "mail.flag", "mail.sweep"]) await bar.locator(`[data-cl-command="${name}"]`).waitFor();
     for (const name of ["mail.junk", "mail.pin", "mail.categorize", "mail.snooze"]) assert.equal(await bar.locator(`[data-cl-command="${name}"]`).count(), 0);
 
@@ -1651,7 +1667,7 @@ async function checkUsualWays(page, screenshot) {
 
     await row(page, "Harbour project").click();
     const card = page.locator(".cl-message-card, article").filter({has: page.locator('[data-cl-command="mail.reply"]')}).last();
-    await eventually(async () => assert.deepEqual(await card.locator("footer > button").evaluateAll(all => all.slice(0, 3).map(button => button.dataset.clCommand)), ["mail.replyAll", "mail.reply", "mail.forward"]));
+    await eventually(async () => assert.deepEqual(await card.locator(".cl-message-actions > button").evaluateAll(all => all.slice(0, 3).map(button => button.dataset.clCommand)), ["mail.replyAll", "mail.reply", "mail.forward"]));
 
     await page.evaluate(() => {
         window.said = [];

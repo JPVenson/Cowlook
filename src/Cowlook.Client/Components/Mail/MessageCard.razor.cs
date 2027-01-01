@@ -69,6 +69,7 @@ public sealed partial class MessageCard : IAsyncDisposable
 
     private MessageBody? Body { get; set; }
     private bool HasError { get; set; }
+    private bool IsLoading { get; set; }
 
     /// <summary>A message for a locked key consists of technical parts, which help nobody who can open it here.</summary>
     private IReadOnlyList<AttachmentSummary> Files => Body?.Info.Protection is { Encryption: "locked" } ? [] : [.. Body?.Attachments.Where(attachment => !attachment.IsInline) ?? []];
@@ -142,7 +143,7 @@ public sealed partial class MessageCard : IAsyncDisposable
     {
         if (IsExpanded)
         {
-            (Body, HasError) = Reading.GetBody(Message.Id) is var open ? (open.Body, open.HasError) : default;
+            (Body, HasError, IsLoading) = Reading.GetBody(Message.Id) is var open ? (open.Body, open.HasError, open.IsLoading) : default;
             if (Body?.Info.Receipt is { IsFromSender: true } && Settings.Receipts == "always" && !hasReceiptFailed)
             {
                 _ = AnswerReceiptAsync(true, isAutomatic: true);

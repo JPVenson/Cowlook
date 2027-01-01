@@ -53,6 +53,12 @@ public sealed class ReadingService : IReadingService
 
     public async Task ReloadBodyAsync(Guid messageId, bool showRemote = false, bool asText = false)
     {
+        if (_bodies.TryGetValue(messageId, out var now) && !now.IsLoading)
+        {
+            _bodies[messageId] = now.HasError ? new() : now with { IsReloading = true };
+            Changed?.Invoke();
+        }
+
         try
         {
             var body = await _repository.GetBodyAsync(messageId, showRemote, asText, _session.Lifetime);
