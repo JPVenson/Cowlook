@@ -7,6 +7,9 @@ public static class Routes
 
     public const string Session = "session";
     public const string SignOut = "session/sign-out";
+
+    /// <summary>Every browser the person is signed in with.</summary>
+    public const string Sessions = "sessions";
     public const string EndAllSessions = "sessions/actions/end-all";
     public const string Bootstrap = "bootstrap";
 

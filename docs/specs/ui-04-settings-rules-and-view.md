@@ -840,9 +840,11 @@ A card with the mailbox address; the display name of the back end; connection st
 
 **Other mailboxes** (**today**, WP-504). Shown if the operator offers a server (12, 4.5a) or a mailbox was added before. Each added mailbox has a line with its address, the name of the server or what is wrong, "Password…" and "Remove", which asks first and says what is deleted here and that the mailbox itself stays. "Add a mailbox" opens a form with server (a list box if there are several), a line that says whether calendars, task lists and contacts come along or mail only, address, password and a user name for servers that want another one. The form says that the password is stored encrypted on this server and recommends an app password. The password is tried before it is stored; every refusal says what to do.
 
+**Where you are signed in** (**today**, WP-106). One line for every browser with a running session, this one first and marked "This browser": browser and system in plain words ("Firefox on Windows", or "Unknown browser"), since when, last used, and "Shared computer" if that was ticked. No address is shown (10, 11.4). Every other line has "Sign out", which works at once and without a question, because signing in again undoes it. A line below says that it is done, and gets the focus.
+
 **Sign out everywhere.** A button that ends all cowlook sessions of the mailbox, with inline confirmation (**today** it asks when messages are waiting, with their number: what is due within a day still leaves, the others go back to the drafts). If messages are still waiting to be sent, the confirmation names their number and says that they are sent all the same (D-105). A text says when else sessions end: after 7 days without use, after 30 days at the latest, when the mailbox password is changed in mailcow, and when cowlook's app password is switched off or deleted there (D-99, D-103, D-104); in the last two cases a waiting message goes to Drafts (D-122).
 
-R2 adds linking and unlinking accounts, the default account for new messages and a list of sessions. "Synchronise again" is an operator command.
+R2 adds linking and unlinking accounts and the default account for new messages. "Synchronise again" is an operator command.
 
 ### 12.4 Categories (after R1)
 

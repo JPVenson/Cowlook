@@ -24,6 +24,7 @@
     <button class="cl-settings-signout" data-cl-command="session.signOut" @onclick="() => Shell.SignOutAsync()">
         <Icon Name="exit" /> @Text["SignOut"]
     </button>
+    <SignedInBrowsers />
     <h2>@Text["SignOutEverywhere"]</h2>
     <p class="cl-settings-lede">@Text["SignOutEverywhereHint"]</p>
     <button class="cl-settings-signout" data-cl-command="session.signOutEverywhere" @onclick="() => Shell.SignOutAsync(everywhere: true)">@Text["SignOutEverywhere"]</button>

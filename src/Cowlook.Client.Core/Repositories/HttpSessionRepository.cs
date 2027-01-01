@@ -10,6 +10,11 @@ public sealed class HttpSessionRepository(ApiClient api) : ISessionRepository
     public async Task<string> SignOutAsync(bool everywhere, CancellationToken cancellationToken) => (await api.SendAsync(
         HttpMethod.Post, everywhere ? Routes.EndAllSessions : Routes.SignOut, body: null, CowlookJsonContext.Default.SignOutResponse, cancellationToken)).NextUrl;
 
+    public Task<SessionList> ListAsync(CancellationToken cancellationToken) =>
+        api.GetAsync(Routes.Sessions, CowlookJsonContext.Default.SessionList, cancellationToken);
+
+    public Task EndAsync(Guid sessionId, CancellationToken cancellationToken) => api.SendAsync(HttpMethod.Delete, $"{Routes.Sessions}/{sessionId}", cancellationToken);
+
     public Task<NoticeTargetResponse> GetNoticesAsync(CancellationToken cancellationToken) =>
         api.GetAsync(Routes.Notices, CowlookJsonContext.Default.NoticeTargetResponse, cancellationToken);
 

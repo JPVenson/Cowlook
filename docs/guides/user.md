@@ -7,7 +7,7 @@ For everybody with a mailbox. You need nothing but a browser, on a computer or a
 
 Open your organisation's cowlook address and choose to sign in. You are sent to mailcow, where you enter your address, your password and your second factor if you have one. Then confirm that cowlook may use your mailbox. cowlook never sees your password.
 
-You stay signed in for seven days after you last used it, and for thirty days at most. On a computer that is not yours, choose "This is a shared computer" and sign out when you leave. If you have lost a device, open **Settings > Accounts** and choose **Sign out everywhere**.
+You stay signed in for seven days after you last used it, and for thirty days at most. On a computer that is not yours, choose "This is a shared computer" and sign out when you leave. If you have lost a device, open **Settings > Accounts**. **Where you are signed in** lists your browsers, and **Sign out** ends the one you have lost. **Sign out everywhere** ends all of them.
 
 <!-- mail -->
 ## Mail

@@ -7,7 +7,7 @@ Für alle, die ein Postfach haben. Sie brauchen nichts außer einem Browser, am 
 
 Öffnen Sie die Adresse, unter der Ihre Organisation cowlook anbietet, und wählen Sie die Anmeldung. Sie kommen zu mailcow und geben dort Ihre Adresse, Ihr Passwort und, falls Sie einen haben, Ihren zweiten Faktor ein. Bestätigen Sie dann, dass cowlook Ihr Postfach benutzen darf. Ihr Passwort sieht cowlook nie.
 
-Sie bleiben sieben Tage nach der letzten Benutzung angemeldet, höchstens aber dreißig Tage. An einem Computer, der Ihnen nicht gehört, wählen Sie „Dies ist ein gemeinsam genutzter Computer“ und melden sich ab, wenn Sie gehen. Haben Sie ein Gerät verloren, öffnen Sie **Einstellungen > Konten** und wählen **Überall abmelden**.
+Sie bleiben sieben Tage nach der letzten Benutzung angemeldet, höchstens aber dreißig Tage. An einem Computer, der Ihnen nicht gehört, wählen Sie „Dies ist ein gemeinsam genutzter Computer“ und melden sich ab, wenn Sie gehen. Haben Sie ein Gerät verloren, öffnen Sie **Einstellungen > Konten**. Unter **Wo Sie angemeldet sind** stehen Ihre Browser, und **Abmelden** beendet den verlorenen. **Überall abmelden** beendet alle.
 
 <!-- mail -->
 ## E-Mail

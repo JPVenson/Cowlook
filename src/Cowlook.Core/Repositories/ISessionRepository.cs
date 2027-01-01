@@ -17,7 +17,8 @@ public interface ISessionRepository
 
     Task RecordActivityAsync(PrincipalScope scope, SessionId sessionId, DateTimeOffset at, CancellationToken cancellationToken);
 
-    Task EndAsync(PrincipalScope scope, SessionId sessionId, string reason, DateTimeOffset at, CancellationToken cancellationToken);
+    /// <returns>Whether the person had such a session and it had not ended.</returns>
+    Task<bool> EndAsync(PrincipalScope scope, SessionId sessionId, string reason, DateTimeOffset at, CancellationToken cancellationToken);
 
     /// <summary>Ends every session, of whoever, that has passed a time limit. For the sweeper only.</summary>
     Task<IReadOnlyList<SessionDto>> EndExpiredAsync(SessionPolicy policy, DateTimeOffset now, CancellationToken cancellationToken);

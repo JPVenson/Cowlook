@@ -1,0 +1,33 @@
+<h2 id="cl-browsers">@Text["Browsers.title"]</h2>
+<p class="cl-settings-lede">@Text["Browsers.lede"]</p>
+@if (entries is null)
+{
+    <p class="cl-settings-note" role="status">@Text[isLoading ? "Browsers.loading" : "Browsers.error"]</p>
+    @if (!isLoading)
+    {
+        <button type="button" data-cl-command="settings.session.retry" @onclick="LoadAsync">@Text["Retry"]</button>
+    }
+}
+else
+{
+    <ul class="cl-browsers" aria-labelledby="cl-browsers">
+        @foreach (var entry in entries)
+        {
+            <li class="cl-settings-entry cl-linked" @key="entry.Id" data-cl-session="@entry.Id">
+                <div>
+                    <strong>@NameOf(entry)@(entry.IsCurrent ? " " : "")@if (entry.IsCurrent) {<em>@Text["Browsers.current"]</em>}</strong>
+                    <small>@TimesOf(entry)</small>
+                    @if (entry.IsSharedComputer)
+                    {
+                        <small>@Text["Browsers.shared"]</small>
+                    }
+                </div>
+                @if (!entry.IsCurrent)
+                {
+                    <button type="button" data-cl-command="settings.session.end" aria-label="@Text.Format("Browsers.end", NameOf(entry))" disabled="@isBusy" @onclick="() => EndAsync(entry)">@Text["SignOut"]</button>
+                }
+            </li>
+        }
+    </ul>
+    <p class="@(hasFailed ? "cl-dialog-problem" : "cl-settings-note")" role="status" tabindex="-1" data-cl-note="session" hidden="@(note is null)" @ref="result">@note</p>
+}

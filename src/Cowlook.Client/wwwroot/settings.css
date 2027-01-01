@@ -83,6 +83,8 @@
 .cl-linked > div { flex: 1 1 220px; display: grid; gap: 2px; min-inline-size: 0; overflow-wrap: anywhere; }
 .cl-linked small { color: var(--cl-muted); }
 .cl-linked small.cl-danger { color: var(--cl-danger); }
+.cl-browsers { margin: 0; padding: 0; list-style: none; }
+.cl-browsers em { margin-inline-start: 8px; font-style: normal; font-weight: 400; font-size: 12px; color: var(--cl-accent); }
 .cl-linked-form { max-inline-size: 560px; margin-block: 12px; }
 .cl-linked-form > p:is(.cl-settings-note, .cl-dialog-problem) { margin: 12px 14px; padding: 0; border: 0; }
 .cl-account-select { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-block: 0 18px; }

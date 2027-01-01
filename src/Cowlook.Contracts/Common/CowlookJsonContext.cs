@@ -6,6 +6,7 @@ namespace Cowlook.Contracts;
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(BootstrapResponse))]
 [JsonSerializable(typeof(SignOutResponse))]
+[JsonSerializable(typeof(SessionList))]
 [JsonSerializable(typeof(HolidayRegion))]
 [JsonSerializable(typeof(FolderColour[]))]
 [JsonSerializable(typeof(FolderSort[]))]

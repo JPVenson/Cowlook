@@ -20,7 +20,7 @@ public sealed class DevelopmentSignInController(IDevelopmentSignInService signIn
         {
             // A ticked box without a value arrives as "on".
             var created = await signIn.SignInAsync(address?.Trim().ToLowerInvariant() ?? "", password ?? "",
-                new("development", sharedComputer is "on" or "true"), cancellationToken);
+                new("development", sharedComputer is "on" or "true", RequestClient.Of(HttpContext)), cancellationToken);
             if (created is null)
             {
                 return Redirect($"/{Routes.SignedOut}?reason={SignInReasons.WrongCredentials}");

@@ -14,7 +14,15 @@ internal sealed class SessionEntity
     public required DateTimeOffset AbsoluteExpiresAt { get; init; }
     public required bool IsSharedComputer { get; init; }
     public string? ClientAddress { get; init; }
+
+    /// <summary>What earlier releases wrote. Nothing reads or writes it any more, and it goes with its row.</summary>
     public string? UserAgent { get; init; }
+
+    /// <summary>A code of BrowserCodes. Null in rows that are older than the column.</summary>
+    public string? Browser { get; init; }
+
+    /// <summary>A code of SystemCodes. Null in rows that are older than the column.</summary>
+    public string? System { get; init; }
     public DateTimeOffset? EndedAt { get; set; }
     public string? EndReason { get; set; }
 }

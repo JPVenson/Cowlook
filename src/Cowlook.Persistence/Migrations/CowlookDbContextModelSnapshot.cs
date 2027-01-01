@@ -16,7 +16,7 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231163016_SenderVerification";
+    public override string LastMigrationId => "20270101203012_SessionBrowsers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1951,6 +1951,10 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("authenticator");
 
+                b.Property<string>("Browser")
+                    .HasColumnType("text")
+                    .HasColumnName("browser");
+
                 b.Property<string>("ClientAddress")
                     .HasColumnType("text")
                     .HasColumnName("client_address");
@@ -1983,6 +1987,10 @@ partial class CowlookDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("bytea")
                     .HasColumnName("secret_hash");
+
+                b.Property<string>("System")
+                    .HasColumnType("text")
+                    .HasColumnName("system");
 
                 b.Property<string>("UserAgent")
                     .HasColumnType("text")

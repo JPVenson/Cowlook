@@ -1,3 +1,4 @@
+using Cowlook.Contracts;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
 
@@ -13,7 +14,14 @@ public interface ISessionService
     /// </summary>
     Task<SessionValidation> ValidateAsync(string secret, CancellationToken cancellationToken);
 
+    /// <summary>Lists every browser the person is signed in with, for the one that asks.</summary>
+    Task<SessionList> ListAsync(SessionDto session, CancellationToken cancellationToken);
+
     Task SignOutAsync(SessionDto session, CancellationToken cancellationToken);
+
+    /// <summary>Ends one session of the person as signing out there would. Its event stream ends with it.</summary>
+    /// <exception cref="Core.Errors.ResourceNotFoundException">The person has no such session, or it has ended.</exception>
+    Task EndAsync(PrincipalScope scope, Guid sessionId, CancellationToken cancellationToken);
 
     /// <summary>Ends every session and takes back the access that work in the background needs (D-124).</summary>
     Task SignOutEverywhereAsync(PrincipalScope scope, CancellationToken cancellationToken);

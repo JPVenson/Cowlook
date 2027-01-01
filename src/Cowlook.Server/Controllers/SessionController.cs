@@ -26,6 +26,16 @@ public sealed class SessionController(IBootstrapService bootstrap, ISessionServi
         return ForgetBrowser();
     }
 
+    [HttpGet(Routes.Sessions)]
+    public Task<SessionList> ListAsync(CancellationToken cancellationToken) => sessions.ListAsync(CurrentSession, cancellationToken);
+
+    [HttpDelete(Routes.Sessions + "/{sessionId:guid}"), EnableRateLimiting(RateLimits.Write), Problems(ProblemCodes.NotFound)]
+    public async Task<IActionResult> EndAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        await sessions.EndAsync(Scope, sessionId, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost(Routes.EndAllSessions), EnableRateLimiting(RateLimits.Write)]
     public async Task<SignOutResponse> SignOutEverywhereAsync(CancellationToken cancellationToken)
     {

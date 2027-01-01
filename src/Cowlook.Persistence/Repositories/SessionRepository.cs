@@ -13,7 +13,7 @@ internal sealed class SessionRepository(CowlookDbContext database) : ISessionRep
 {
     private static readonly Expression<Func<SessionEntity, SessionDto>> ToDto = row => new SessionDto(
         new SessionId(row.Id), new PrincipalId(row.PrincipalId), row.Authenticator, row.CreatedAt, row.LastActivityAt,
-        row.AbsoluteExpiresAt, row.IsSharedComputer, row.EndReason, row.ClientAddress, row.UserAgent);
+        row.AbsoluteExpiresAt, row.IsSharedComputer, row.EndReason, row.ClientAddress, new BrowserKind(row.Browser, row.System));
 
     public Task<SessionDto?> FindBySecretAsync(ReadOnlyMemory<byte> secretHash, CancellationToken cancellationToken)
     {
@@ -38,7 +38,8 @@ internal sealed class SessionRepository(CowlookDbContext database) : ISessionRep
         AbsoluteExpiresAt = session.AbsoluteExpiresAt,
         IsSharedComputer = session.IsSharedComputer,
         ClientAddress = session.ClientAddress,
-        UserAgent = session.UserAgent
+        Browser = session.Kind?.Browser,
+        System = session.Kind?.System
     });
 
     public Task RecordActivityAsync(
@@ -46,9 +47,9 @@ internal sealed class SessionRepository(CowlookDbContext database) : ISessionRep
         Active(scope).Where(row => row.Id == sessionId.Value && row.LastActivityAt < at)
             .ExecuteUpdateAsync(set => set.SetProperty(row => row.LastActivityAt, at), cancellationToken);
 
-    public Task EndAsync(
+    public async Task<bool> EndAsync(
         PrincipalScope scope, SessionId sessionId, string reason, DateTimeOffset at, CancellationToken cancellationToken) =>
-        EndAsync(Active(scope).Where(row => row.Id == sessionId.Value), reason, at, cancellationToken);
+        await EndAsync(Active(scope).Where(row => row.Id == sessionId.Value), reason, at, cancellationToken) != 0;
 
     public async Task<IReadOnlyList<SessionDto>> EndExpiredAsync(
         SessionPolicy policy, DateTimeOffset now, CancellationToken cancellationToken)

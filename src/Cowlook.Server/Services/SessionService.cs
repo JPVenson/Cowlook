@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Cowlook.Contracts;
+using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
 using Cowlook.Core.Sessions;
@@ -19,7 +20,7 @@ internal sealed class SessionService(
         var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         var session = new SessionDto(SessionId.New(), scope.PrincipalId, request.Authenticator, CreatedAt: now, LastActivityAt: now,
             AbsoluteExpiresAt: now + policy.AbsoluteTimeout, request.IsSharedComputer, EndReason: null,
-            request.Client.Address, request.Client.UserAgent);
+            request.Client.Address, BrowserKind.Read(request.Client.UserAgent));
 
         await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
         var others = 0;
@@ -37,7 +38,7 @@ internal sealed class SessionService(
 
         sessions.Add(session, Hash(secret));
         audit.Add(new(now, AuditEvents.SignedIn, PrincipalId: scope.PrincipalId, SessionId: session.Id,
-            ClientAddress: session.ClientAddress, UserAgent: session.UserAgent));
+            ClientAddress: session.ClientAddress, UserAgent: request.Client.UserAgent));
         await transaction.CommitAsync(cancellationToken);
         return new(session, secret);
     }
@@ -72,15 +73,25 @@ internal sealed class SessionService(
         return new(session with { LastActivityAt = now });
     }
 
-    public async Task SignOutAsync(SessionDto session, CancellationToken cancellationToken)
+    public async Task<SessionList> ListAsync(SessionDto session, CancellationToken cancellationToken)
     {
+        // The sweeper may not have seen yet that a limit has passed.
         var now = clock.GetUtcNow();
-        await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
-        await sessions.EndAsync(session.Scope, session.Id, SignInReasons.SignedOut, now, cancellationToken);
-        audit.Add(new(now, AuditEvents.SessionEnded, SignInReasons.SignedOut, session.PrincipalId, SessionId: session.Id));
-        await transaction.CommitAsync(cancellationToken);
-        unlocked.Forget(session.Id);
-        hub.Publish(session.PrincipalId, new(EndedSession: session.Id.Value, EndReason: SignInReasons.SignedOut));
+        var active = await sessions.ListActiveAsync(session.Scope, cancellationToken);
+        return new([.. active.Where(other => other.Id == session.Id || policy.FindExpiry(other, now) is null)
+            .OrderByDescending(other => other.Id == session.Id).ThenByDescending(other => other.LastActivityAt)
+            .Select(other => new SessionEntry(other.Id.Value, other.CreatedAt, other.LastActivityAt, other.Id == session.Id, other.IsSharedComputer,
+                other.Kind?.Browser, other.Kind?.System))]);
+    }
+
+    public Task SignOutAsync(SessionDto session, CancellationToken cancellationToken) => TryEndAsync(session.Scope, session.Id, cancellationToken);
+
+    public async Task EndAsync(PrincipalScope scope, Guid sessionId, CancellationToken cancellationToken)
+    {
+        if (!await TryEndAsync(scope, new(sessionId), cancellationToken))
+        {
+            throw new ResourceNotFoundException("session");
+        }
     }
 
     public async Task SignOutEverywhereAsync(PrincipalScope scope, CancellationToken cancellationToken)
@@ -93,6 +104,23 @@ internal sealed class SessionService(
         await transaction.CommitAsync(cancellationToken);
         unlocked.Forget(scope.PrincipalId);
         hub.Publish(scope.PrincipalId, new(EndReason: SignInReasons.SignedOut));
+    }
+
+    /// <summary>The app password of the mailbox stays. It goes by itself when nobody of this person is signed in any more.</summary>
+    private async Task<bool> TryEndAsync(PrincipalScope scope, SessionId sessionId, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        await using var transaction = await unitOfWork.BeginAsync(cancellationToken);
+        if (!await sessions.EndAsync(scope, sessionId, SignInReasons.SignedOut, now, cancellationToken))
+        {
+            return false;
+        }
+
+        audit.Add(new(now, AuditEvents.SessionEnded, SignInReasons.SignedOut, scope.PrincipalId, SessionId: sessionId));
+        await transaction.CommitAsync(cancellationToken);
+        unlocked.Forget(sessionId);
+        hub.Publish(scope.PrincipalId, new(EndedSession: sessionId.Value, EndReason: SignInReasons.SignedOut));
+        return true;
     }
 
     private static byte[] Hash(string secret) => SHA256.HashData(Encoding.UTF8.GetBytes(secret));

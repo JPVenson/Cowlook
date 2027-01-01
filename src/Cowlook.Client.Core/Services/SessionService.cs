@@ -64,6 +64,38 @@ public sealed class SessionService : ISessionService
         }
     }
 
+    public async Task<IReadOnlyList<SessionEntry>?> ListSessionsAsync()
+    {
+        try
+        {
+            return (await _repository.ListAsync(_session.Lifetime)).Items;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return null;
+        }
+    }
+
+    public async Task<bool> EndSessionAsync(Guid sessionId)
+    {
+        try
+        {
+            await _repository.EndAsync(sessionId, _session.Lifetime);
+            return true;
+        }
+        catch (ApiException exception) when (exception.Problem?.Code == ProblemCodes.NotFound)
+        {
+            // It has ended by itself or from another browser.
+            return true;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return false;
+        }
+    }
+
     public async Task SignOutAsync(bool everywhere = false)
     {
         HasSignOutError = false;

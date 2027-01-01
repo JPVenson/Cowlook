@@ -138,6 +138,29 @@
   <data name="Keys.Form.lookUp" xml:space="preserve"><value>Look for a key</value></data>
   <data name="Keys.Do.lookUp" xml:space="preserve"><value>Look</value></data>
   <data name="Accounts.which" xml:space="preserve"><value>Account</value></data>
+  <data name="Browsers.title" xml:space="preserve"><value>Where you are signed in</value></data>
+  <data name="Browsers.lede" xml:space="preserve"><value>Every browser in which you use cowlook now. If you do not know one of them, sign it out and change the password of your mailbox.</value></data>
+  <data name="Browsers.loading" xml:space="preserve"><value>Loading…</value></data>
+  <data name="Browsers.error" xml:space="preserve"><value>The list cannot be shown at the moment.</value></data>
+  <data name="Browsers.current" xml:space="preserve"><value>This browser</value></data>
+  <data name="Browsers.shared" xml:space="preserve"><value>Shared computer</value></data>
+  <data name="Browsers.since" xml:space="preserve"><value>Signed in since {0}</value></data>
+  <data name="Browsers.used" xml:space="preserve"><value>Signed in since {0}, last used {1}</value></data>
+  <data name="Browsers.end" xml:space="preserve"><value>Sign out {0}</value></data>
+  <data name="Browsers.ended" xml:space="preserve"><value>{0} is signed out.</value></data>
+  <data name="Browsers.unknown" xml:space="preserve"><value>Unknown browser</value></data>
+  <data name="Browsers.name.firefox" xml:space="preserve"><value>Firefox</value></data>
+  <data name="Browsers.name.chrome" xml:space="preserve"><value>Chrome</value></data>
+  <data name="Browsers.name.edge" xml:space="preserve"><value>Edge</value></data>
+  <data name="Browsers.name.safari" xml:space="preserve"><value>Safari</value></data>
+  <data name="Browsers.name.other" xml:space="preserve"><value>Another browser</value></data>
+  <data name="Browsers.on.windows" xml:space="preserve"><value>{0} on Windows</value></data>
+  <data name="Browsers.on.macos" xml:space="preserve"><value>{0} on macOS</value></data>
+  <data name="Browsers.on.linux" xml:space="preserve"><value>{0} on Linux</value></data>
+  <data name="Browsers.on.android" xml:space="preserve"><value>{0} on Android</value></data>
+  <data name="Browsers.on.iphone" xml:space="preserve"><value>{0} on an iPhone</value></data>
+  <data name="Browsers.on.ipad" xml:space="preserve"><value>{0} on an iPad</value></data>
+  <data name="Browsers.on.other" xml:space="preserve"><value>{0} on another system</value></data>
   <data name="Accounts.title" xml:space="preserve"><value>Other mailboxes</value></data>
   <data name="Accounts.lede" xml:space="preserve"><value>Mailboxes you have elsewhere stand below your own in the list of folders. If their server has calendars, task lists and contacts, these stand below your own as well.</value></data>
   <data name="Accounts.new" xml:space="preserve"><value>Add a mailbox</value></data>

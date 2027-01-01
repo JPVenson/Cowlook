@@ -39,7 +39,7 @@ public sealed partial class SettingsDialog
         new("notifications", "SettingsNotifications", General, ["notification", "benachrichtigung", "desktop"]),
         new("language", "SettingsLanguageTime", General, ["language", "sprache", "culture", "date", "datum", "time", "zeit", "zone"]),
         new("keyboard", "KeyboardShortcuts", General, ["keyboard", "tastatur", "shortcut", "keys", "tasten"]),
-        new("account", "SettingsAccount", Account, ["account", "profile", "password", "passwort", "app password", "spam", "quarantine", "quarantaene", "two-factor", "sogo", "mailcow"]),
+        new("account", "SettingsAccount", Account, ["account", "profile", "password", "passwort", "app password", "spam", "quarantine", "quarantaene", "two-factor", "devices", "geraete", "sessions", "sitzungen", "abmelden", "sogo", "mailcow"]),
         new(FetchPage, "MailFetch", Account, ["import", "importieren", "sync job", "imapsync", "synchronise", "migrate", "umzug", "fetch", "abholen", "gmail", "gmx", "old provider"]),
         new("storage", "SettingsStorage", Account, ["storage", "quota", "size", "full", "speicher", "groesse", "voll"]),
         new(TemporaryPage, "TemporaryAddresses", Account, ["alias", "temporary", "temporaer", "wegwerf", "disposable", "spam", "address", "adresse"]),

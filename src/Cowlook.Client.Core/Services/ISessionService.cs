@@ -25,6 +25,13 @@ public interface ISessionService
     /// <summary>Loads everything for the first screen. Call it again after an error.</summary>
     Task LoadAsync();
 
+    /// <summary>Every browser the person is signed in with, this one first, or null if the list cannot be had.</summary>
+    Task<IReadOnlyList<SessionEntry>?> ListSessionsAsync();
+
+    /// <summary>Signs out another browser.</summary>
+    /// <returns>Whether nobody is signed in there any more.</returns>
+    Task<bool> EndSessionAsync(Guid sessionId);
+
     /// <param name="everywhere">In every browser, and without leaving anything that works in the background.</param>
     Task SignOutAsync(bool everywhere = false);
 }

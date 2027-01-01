@@ -138,6 +138,29 @@
   <data name="Keys.Form.lookUp" xml:space="preserve"><value>Schlüssel suchen</value></data>
   <data name="Keys.Do.lookUp" xml:space="preserve"><value>Suchen</value></data>
   <data name="Accounts.which" xml:space="preserve"><value>Konto</value></data>
+  <data name="Browsers.title" xml:space="preserve"><value>Wo Sie angemeldet sind</value></data>
+  <data name="Browsers.lede" xml:space="preserve"><value>Alle Browser, in denen Sie cowlook gerade nutzen. Kennen Sie einen davon nicht, melden Sie ihn ab und ändern das Passwort Ihres Postfachs.</value></data>
+  <data name="Browsers.loading" xml:space="preserve"><value>Wird geladen…</value></data>
+  <data name="Browsers.error" xml:space="preserve"><value>Die Liste kann gerade nicht angezeigt werden.</value></data>
+  <data name="Browsers.current" xml:space="preserve"><value>Dieser Browser</value></data>
+  <data name="Browsers.shared" xml:space="preserve"><value>Gemeinsam genutzter Computer</value></data>
+  <data name="Browsers.since" xml:space="preserve"><value>Angemeldet seit {0}</value></data>
+  <data name="Browsers.used" xml:space="preserve"><value>Angemeldet seit {0}, zuletzt benutzt {1}</value></data>
+  <data name="Browsers.end" xml:space="preserve"><value>{0} abmelden</value></data>
+  <data name="Browsers.ended" xml:space="preserve"><value>{0} ist abgemeldet.</value></data>
+  <data name="Browsers.unknown" xml:space="preserve"><value>Unbekannter Browser</value></data>
+  <data name="Browsers.name.firefox" xml:space="preserve"><value>Firefox</value></data>
+  <data name="Browsers.name.chrome" xml:space="preserve"><value>Chrome</value></data>
+  <data name="Browsers.name.edge" xml:space="preserve"><value>Edge</value></data>
+  <data name="Browsers.name.safari" xml:space="preserve"><value>Safari</value></data>
+  <data name="Browsers.name.other" xml:space="preserve"><value>Anderer Browser</value></data>
+  <data name="Browsers.on.windows" xml:space="preserve"><value>{0} unter Windows</value></data>
+  <data name="Browsers.on.macos" xml:space="preserve"><value>{0} unter macOS</value></data>
+  <data name="Browsers.on.linux" xml:space="preserve"><value>{0} unter Linux</value></data>
+  <data name="Browsers.on.android" xml:space="preserve"><value>{0} unter Android</value></data>
+  <data name="Browsers.on.iphone" xml:space="preserve"><value>{0} auf einem iPhone</value></data>
+  <data name="Browsers.on.ipad" xml:space="preserve"><value>{0} auf einem iPad</value></data>
+  <data name="Browsers.on.other" xml:space="preserve"><value>{0} auf einem anderen System</value></data>
   <data name="Accounts.title" xml:space="preserve"><value>Weitere Postfächer</value></data>
   <data name="Accounts.lede" xml:space="preserve"><value>Postfächer, die Sie anderswo haben, stehen in der Ordnerliste unter Ihrem eigenen. Hat ihr Server Kalender, Aufgabenlisten und Kontakte, stehen auch diese unter Ihren eigenen.</value></data>
   <data name="Accounts.new" xml:space="preserve"><value>Postfach hinzufügen</value></data>

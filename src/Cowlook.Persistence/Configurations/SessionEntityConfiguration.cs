@@ -29,6 +29,8 @@ internal sealed class SessionEntityConfiguration : IEntityTypeConfiguration<Sess
         builder.Property(row => row.IsSharedComputer).HasColumnName("is_shared_computer");
         builder.Property(row => row.ClientAddress).HasColumnName("client_address");
         builder.Property(row => row.UserAgent).HasColumnName("user_agent");
+        builder.Property(row => row.Browser).HasColumnName("browser");
+        builder.Property(row => row.System).HasColumnName("system");
         builder.Property(row => row.EndedAt).HasColumnName("ended_at");
         builder.Property(row => row.EndReason).HasColumnName("end_reason");
     }

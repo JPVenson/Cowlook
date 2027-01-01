@@ -127,7 +127,8 @@ A session belongs to one principal and was created by one authenticator. Server 
 | shared computer | whether the user ticked the box on the start page (3.4) |
 | created, last activity, absolute expiry | time limits (3.4) |
 | ended at, end reason | `signed-out`, `idle`, `absolute`, `session-limit`, `operator`, or the reason reported by the broker (4.5); codes in `05`, 5.19 |
-| client address, user agent (truncated) | as seen at sign-in, for the audit trail |
+| client address | as seen at sign-in, for the audit trail |
+| browser, system | **today** two codes of a short fixed list (`firefox`, `windows`), read from the header `User-Agent` at sign-in; empty in older rows. The header itself is written only to the audit log |
 
 A session is either active or ended; there is no half-valid state.
 
@@ -187,7 +188,9 @@ Every API call passes the request filter; its rules are in `10`, 9.4, the header
 
 Kept after sign-out: principal, account, settings, the cache (D-50). The app password goes once no session and no unsent message is left (3.4).
 
-**Sign out everywhere (R1.0).** A command in the settings ends all sessions of the principal, this one included, with the same question about waiting messages. Messages already sent still leave (8.2). A list of the single sessions follows in R2.
+**Sign out everywhere (R1.0).** A command in the settings ends all sessions of the principal, this one included, with the same question about waiting messages. Messages already sent still leave (8.2).
+
+**Single sessions (today).** The same page lists every browser the person is signed in with, this one first: browser and system in plain words, since when, last used, and whether it is a shared computer. "Sign out" at another entry ends that session as signing out there would: its event stream ends, its next request gets 401 with `signed-out`, and the audit log names it. The app password stays while somebody of this person is signed in and goes by itself afterwards (3.4). The list names no network address (10, 11.4). The id it carries is the one of the row; it is neither the secret nor its hash, and nobody can sign in with it. The header is written by whoever sends it, so browser and system help to recognise an entry and decide nothing.
 
 **`session end <address>`**, the operator's verb (`12`, 7.2), is stricter: it ends all sessions of the mailbox, releases the grant at once and moves waiting messages to Drafts (D-122). It is the tool against somebody who should be out now.
 

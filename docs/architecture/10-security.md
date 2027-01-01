@@ -883,6 +883,8 @@ There is no administration interface (REQ-AUTH-03); the operator uses the verbs 
 | Restriction | Take the mailbox off `AllowedUsers`, or deactivate it in mailcow, then `account purge`. |
 | Rectification | The user edits settings; identities follow the server's grants. |
 
+Where somebody is signed in (03, 3.6) is shown to that person only, **today** with browser and system as short codes and without an address: behind a proxy that is not named in `TrustedProxies` it would be that of the proxy and mislead, a shortened one says little to most people, and whoever gets hold of an open browser would learn where its owner has been. The operator finds full address and header in the audit log, for as long as that is kept.
+
 Privacy defaults: no telemetry; no request to a third party from the browser or, without a user action, from the server; sender pictures are initials, no avatar service; the look for a new version sends nothing about the installation and can be switched off (`Updates:Check`); read receipts are never sent (D-77).
 
 ## 12. Supply chain

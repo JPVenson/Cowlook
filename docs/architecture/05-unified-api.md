@@ -10,7 +10,7 @@ target.
 
 | Paths | State |
 |---|---|
-| `GET session`, `bootstrap`, `accounts`, `states`, `stream`; `POST session/sign-out`, `sessions/actions/end-all`, `diagnostics/client-errors` | as in 5.1, 5.2 and 6, with fewer members |
+| `GET session`, `sessions`, `bootstrap`, `accounts`, `states`, `stream`; `POST session/sign-out`, `sessions/actions/end-all`, `diagnostics/client-errors`; `DELETE sessions/{sessionId}` | as in 5.1, 5.2 and 6, with fewer members |
 | `GET accounts/{accountId}/storage`; `POST accounts/{accountId}/actions/sync` (all folders of the account, without `folderIds` and without calendars) | 5.2 |
 | `GET`, `POST accounts/{accountId}/temporary-addresses`; `PUT`, `DELETE .../{address}` | 5.2 |
 | `GET`, `PATCH accounts/{accountId}/protection`; `GET accounts/{accountId}/rooms`; `GET`, `POST accounts/{accountId}/mail-fetches`; `PATCH`, `DELETE .../{fetchId}` | 5.2, 5.9 |
@@ -408,8 +408,8 @@ Columns: method, path relative to `api/v1`, purpose, class (3.3), release.
 | GET | `session` | The session (below). Also the periodic session check and the probe after a session end. Cheap and free of side effects. | read | R1.0 |
 | GET | `bootstrap` | Everything for the first paint in one answer (below); `?window=<folderId>` or `none`. | read | R1.0 |
 | POST | `session/sign-out` | Ends this session, clears the cookie and answers with `Clear-Site-Data` and `nextUrl`, which leads through mailcow's sign-out (D-104; 03, 3.6). With sends that are still waiting it answers `pendingSends` first and needs `confirm: true` (D-105). `purgeCachedData` is after R1. | simple | R1.0 |
-| GET | `sessions` | The sessions of the principal (created, last seen, client, `isCurrent`). | read | R2 |
-| DELETE | `sessions/{sessionId}` | Revokes a session. | simple | R2 |
+| GET | `sessions` | **Today**: the sessions of the principal that have not ended, the asking one first: `id`, `signedInAt`, `lastUsedAt`, `isCurrent`, `isSharedComputer`, `browser` and `system` as codes, both left out if unknown. No address (10, 11.4). | read | R1.0 |
+| DELETE | `sessions/{sessionId}` | **Today**: ends one session at once, with its event stream. 404 for one that has ended, is unknown or belongs to somebody else. | simple | R1.0 |
 | POST | `sessions/actions/end-all` | Sign out everywhere; `pendingSends` and `confirm` as above. | simple | R1.0 |
 | GET, PUT, DELETE | `session/notices` | **Today**: whether this browser is told about news while no tab is open. `GET` answers with `state` (`on`, `off`, `sharedComputer`, `unavailable`) and the public key of the server, `PUT` takes address, key and secret the browser got from its push service, zone, language and `showsDetails`. | simple | after R1 |
 | POST | `session/notices/actions/test` | Sends an example to this browser; `isTaken` says whether the push service has taken it. | simple | after R1 |

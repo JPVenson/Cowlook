@@ -60,6 +60,8 @@ internal static partial class ApiRequests
         ["deleteNotices"] = new("DELETE session/notices", HttpStatusCode.NoContent),
         ["postNoticesTest"] = new("POST session/notices/actions/test", Ok),
         ["postSignOut"] = new("POST session/sign-out", HttpStatusCode.Unauthorized),
+        ["getSessions"] = new("GET sessions"),
+        ["deleteSession"] = new("DELETE sessions/{sessionId}", HttpStatusCode.Unauthorized),
         ["postEndAllSessions"] = new("POST sessions/actions/end-all", HttpStatusCode.Unauthorized, IsSessionOver: true),
         ["postClientErrors"] = new("POST diagnostics/client-errors {}", HttpStatusCode.NoContent),
         ["getFolders"] = new("GET folders?accountId={accountId}"),
@@ -313,9 +315,11 @@ internal static partial class ApiRequests
         (await browser.GetAsync(new Uri(IdentityServer.Current.Agree(away.RedirectUrl, address)).PathAndQuery, token)).Dispose();
         var outlook = (await browser.GetFromJsonAsync("api/v1/accounts", CowlookJsonContext.Default.AccountListResponse, token))!.Items.Single(account => account.Address == address);
         var options = await ReadAsync(browser.PutAsJsonAsync("api/v1/identities", new(null, inbox.AccountId, "alias@example.test"), CowlookJsonContext.Default.IdentityRequest, token), CowlookJsonContext.Default.SenderOptions);
+        var sessions = (await browser.GetFromJsonAsync("api/v1/sessions", CowlookJsonContext.Default.SessionList, token))!.Items;
         return new()
         {
             ["accountId"] = inbox.AccountId,
+            ["sessionId"] = sessions.Single(session => session.IsCurrent).Id,
             ["linkedAccountId"] = linked.Id,
             ["outlookAccountId"] = outlook.Id,
             ["inboxId"] = inbox.Id,

@@ -223,7 +223,8 @@ Operator commands (`12` 7.2) talk to the running process and need no table (`../
 | `created_at`, `last_activity_at`, `absolute_expires_at` | timestamptz | activity is written at most once a minute |
 | `is_shared_computer` | boolean | the cookie ends with the browser (D-104) |
 | `ended_at`?, `end_reason`? | timestamptz, text | on ending, the credentials are deleted; the row stays for the audit retention time |
-| `client_address`, `user_agent` | inet, varchar(200) | at sign-in |
+| `client_address` | inet | at sign-in |
+| `browser`?, `system`? | text | **today** codes of a short list, at sign-in; null in rows that are older than the columns. `user_agent` is still there for the rows of earlier releases and is not written any more |
 
 `auth.app_password` holds what the broker handed over at sign-in. Creating, checking and deleting the entry at mailcow is the broker's work, recorded in its own list (`../plan/00-r1-core.md`, 3.5); the server only knows the grant id.
 

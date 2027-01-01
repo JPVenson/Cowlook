@@ -2756,7 +2756,7 @@ async function checkOtherMailbox(page, screenshot) {
     await openSettings(page, "account", "account");
     await page.locator(`.cl-linked[data-cl-account="${other}"] [data-cl-command="settings.account.remove"]`).click();
     await command(page, "dialog.confirm").click();
-    await page.locator(".cl-linked").waitFor({state: "detached"});
+    await page.locator(".cl-linked[data-cl-account]").waitFor({state: "detached"});
     await command(page, "settings.close").click();
     await page.locator(".cl-account-title").first().waitFor({state: "detached"});
 }
