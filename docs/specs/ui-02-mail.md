@@ -411,7 +411,7 @@ Top to bottom:
 If a server refuses the password, "Enter the password again" stands below the heading and leads to the settings. Whoever has one mailbox sees no heading. The title above the list names the account, results of a search too if it is another one, and favourites with the same name carry the address.
 Messages move between accounts like between folders: by dragging, with the key and in the dialog, which has a heading with the address above the folders of each mailbox. The short menu offers the folders of the same mailbox only. Each message is brought over by itself, so a long selection shows its progress, and "Undo" is not offered (05, 5.6). Drafts change the mailbox with their sender only, and folders stay in their mailbox.
 
-1. **Favorites** section with a collapsible header. Entries are links to folders (R1). Categories as favourites are later. New users get Inbox, Sent Items and Deleted Items, as in the reference (**today** none). With several accounts (R2) an entry whose name is ambiguous gets the account label in parentheses.
+1. **Favorites** section with a collapsible header. Entries are links to folders (R1). **Today** categories follow them, with their colour and their number of unread messages, and then people. A category shows its messages in all folders but Junk and Trash, like the search `category:` (4.4) under its name. It becomes a favourite with the star beside it in the settings, or beside its filter above the list. Its name and colour are always those of the category; whoever deletes the category removes the favourite. At most 30 folders, 30 categories and 50 people. New users get Inbox, Sent Items and Deleted Items, as in the reference (**today** none). With several accounts (R2) an entry whose name is ambiguous gets the account label in parentheses.
 2. **One root per account** (D-03). The header shows the account label (the mailbox address by default), a chevron and a status indicator (7.9). R1 has one account per principal (D-12); the root is still shown and starts expanded. In R2 the primary account starts expanded and the others collapsed.
 3. Inside an account: standard folders in fixed order (7.2), then the user's folders, then "Shared with me" when the account sees shared mailboxes (7.8), then the quota line (7.9).
 
@@ -465,6 +465,7 @@ Row, left to right: indentation by level, chevron when the folder has children, 
 |---|---|---|
 | Folder | "N items (M unread)" (not interactive); Create new subfolder; Rename; Move; Delete folder; Empty folder; Mark all as read; Add to Favorites or Remove from Favorites; Move up, Move down, Sort A to Z (own folders, 7.2) | Rename, Move and Delete are disabled on standard folders and where rights are missing. Create is disabled where the server does not allow children. Empty needs a total above zero. Mark all as read needs unread messages. |
 | Favorite | "N items (M unread)"; Mark all as read; Remove from Favorites; Move up; Move down | Move up and Move down reorder the favourites and are the non-drag alternative (must). |
+| Favourite category, **today** | Remove from Favorites; Manage categories; Move up; Move down | |
 | Favorites header | Add favorite (opens the folder picker); Hide Favorites | |
 | Account header | Create new folder; Sync now; Account information (opens `ui-04`) | |
 | Shared with me, owner nodes | none | |
@@ -504,7 +505,11 @@ Row, left to right: indentation by level, chevron when the folder has children, 
 | Hover over a collapsed parent while dragging (delay: `ui-01` 11.7) | expands it | must | not needed |
 | Drag a folder onto another folder | make it a subfolder | must | `folder.move` |
 | Drag a folder between siblings: a line shows the place as soon as the folder moves | reorder | **today** built | `folder.orderUp`, `folder.orderDown` |
-| Drag a folder onto Favorites; drag inside Favorites | add; reorder | after R1 | `folder.toggleFavorite`; `folder.favoriteUp`, `folder.favoriteDown` |
+| Drag a folder onto Favorites; drag inside Favorites | add; reorder | **today** built | `folder.favourite`; `folder.favourite.up`, `folder.favourite.down`, the same for `mail.category` and `mail.person` |
+| Drag one or more selected messages onto a favourite category | give them the category | **today** built | `mail.categorize` |
+
+**Today, inside the favourites:** while a folder is dragged that is no favourite yet, a field "Add to favourites" stands at the top of the pane, also when the folders are scrolled, and adds it at the end. On a favourite folder it gets the place of that one; it is not moved into it, which only the tree does. Folders with a role, for example the inbox, and shared ones can be dragged as well, but only there.
+A line shows where a favourite lands. Folders, categories and people stay among their own kind, each in its own order. Every change of place is announced in the status.
 
 Rules: valid targets highlight; the source folder, containers, shared roots and folders without insert right show the not-allowed cursor and no highlight. The drag image is a chip with the number of messages. A row that is dragged without being selected becomes the only selection first. Dragging is not offered on touch devices in R1 and not for a selection of kind "all in query" (8.8). Dropping runs the same command handler as the alternative, including Undo.
 
@@ -1135,7 +1140,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Search operators and Refine panel, hit highlighting (**today** built, 4.4) | after R1 | after R1 | later | 4.4 |
 | Search tab in the bar; result tabs for files, events, people; relevance block | later | after R1 | later | |
 | Favorites: add, remove, reorder by menu | must | R1.0 | must | 7.1, 7.5 |
-| Favorites: reorder by drag; account suffix | must | after R1, R2 | later, must | 7.7; suffix needs several accounts |
+| Favorites: reorder by drag (**today** built); account suffix | must | after R1, R2 | later, must | 7.7; suffix needs several accounts |
 | Account roots with stored expansion state | must | R1.0 | must | one account in R1 |
 | Several accounts stacked in the folder pane | must | R2 | must | D-03, D-12 |
 | Merged "all accounts" inbox | after R1 | **today** | later | 7.1; D-03: not a requirement |
@@ -1179,7 +1184,7 @@ This table is the binding selection for the mail module (D-43). "R11" is the tie
 | Flag with due dates or "complete" | - | **today** with a task | after R1 | IMAP has no dates, so "Follow up" below a message flags it and creates a task that is due and reminds at the chosen time (`ui-06`); Graph has three states |
 | Pin, pinned group | after R1 | R1.0 | must | D-75 |
 | Categories: chips, assign, filter (**today** built, 8.15) | after R1 | after R1 | later | D-75; management in `ui-04` |
-| Categories as favourites | after R1 | after R1 | later | |
+| Categories as favourites (**today** built, 7.1) | after R1 | after R1 | later | |
 | Importance and replied or forwarded markers | new | after R1, R1.0 | later, must | 8.5 |
 | Invitation marker in the list | new | R1.0 | must | 8.5 |
 | Responding to invitations from list or context menu | - | after R1 | later | |

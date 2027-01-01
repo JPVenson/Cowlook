@@ -75,6 +75,7 @@ public static class SettingsCatalog
     public const string FolderOrders = "viewState.mail.orders";
     public const string FolderColours = "mail.folders.colours";
     public const string FavouritePeople = "mail.folders.people";
+    public const string FavouriteCategories = "mail.folders.categories";
     public const string MessageZoom = "appearance.messageZoom";
     public const string NoticeSound = "general.noticeSound";
     public const string MoveTargets = "viewState.mail.moveTargets";
@@ -103,7 +104,7 @@ public static class SettingsCatalog
         SettingDefinition.Boolean(Conversations, fallback: true),
         SettingDefinition.Highlights(Highlights, MessageHighlight.MaxCount),
         SettingDefinition.Choice(ReadingPanePosition, "right", "bottom", "hidden"),
-        SettingDefinition.Ids(FavouriteFolders, maximum: 30),
+        SettingDefinition.Ids(FavouriteFolders, FolderSettings.MaxFavourites),
         SettingDefinition.Ids(CollapsedFolders, maximum: 500),
         SettingDefinition.Searches(SavedSearches, SavedSearch.MaxCount),
         SettingDefinition.Steps(QuickSteps, QuickStep.MaxCount),
@@ -155,6 +156,7 @@ public static class SettingsCatalog
         SettingDefinition.Orders(FolderOrders, FolderSort.MaxCount),
         SettingDefinition.Colours(FolderColours, maximum: 200),
         SettingDefinition.People(FavouritePeople, FavouritePerson.MaxCount),
+        SettingDefinition.Keywords(FavouriteCategories, Category.MaxFavourites),
         SettingDefinition.Number(MessageZoom, 100, 115, 130, 150),
         SettingDefinition.Boolean(NoticeSound, fallback: false),
         SettingDefinition.Choice(CalendarView, "week", "day", "workWeek", "month", "agenda"),

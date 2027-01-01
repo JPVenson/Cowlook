@@ -7,6 +7,10 @@ namespace Cowlook.Contracts;
 /// <param name="Name">Null for one of the usual five, which every client names in its own language.</param>
 /// <param name="Color">As <c>#RRGGBB</c>.</param>
 public sealed record Category(
-    [Required, RegularExpression("^[$]?[a-z0-9_-]{1,40}$")] string Keyword,
+    [Required, RegularExpression(Category.KeywordPattern)] string Keyword,
     [StringLength(50)] string? Name,
-    [Required, RegularExpression("^#[0-9a-fA-F]{6}$")] string Color);
+    [Required, RegularExpression("^#[0-9a-fA-F]{6}$")] string Color)
+{
+    public const string KeywordPattern = "^[$]?[a-z0-9_-]{1,40}$";
+    public const int MaxFavourites = 30;
+}

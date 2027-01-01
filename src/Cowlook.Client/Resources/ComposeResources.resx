@@ -182,6 +182,7 @@
   <data name="People" xml:space="preserve"><value>People</value></data>
   <data name="Tasks" xml:space="preserve"><value>To do</value></data>
   <data name="Favourites" xml:space="preserve"><value>Favourites</value></data>
+  <data name="Favourites.category" xml:space="preserve"><value>{0} among the favourites</value></data>
   <data name="AddFavourite" xml:space="preserve"><value>Add to favourites</value></data>
   <data name="RemoveFavourite" xml:space="preserve"><value>Remove from favourites</value></data>
   <data name="Profile" xml:space="preserve"><value>Account</value></data>

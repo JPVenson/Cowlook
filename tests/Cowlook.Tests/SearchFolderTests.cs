@@ -70,6 +70,33 @@ public sealed class SearchFolderTests : IDisposable
     }
 
     [Fact]
+    public async Task A_favourite_category_is_counted_in_all_folders_and_again_when_it_is_new()
+    {
+        var folders = await OpenMailAsync("inbox", "trash", null);
+        _repository.Count = lists => [.. Enumerable.Range(5, lists.Count)];
+        Save([_invoices]);
+        _ = _settings.ToggleFavouriteCategoryAsync("$label1");
+        await _folders.RefreshAsync();
+
+        var asked = _repository.Counted[^1];
+        Assert.Equal([folders[0].Id, folders[2].Id], asked[1].Scope.FolderIds!);
+        Assert.Equal(("$label1", true), (asked[1].Filter!.Category, asked[1].Filter!.IsUnread));
+        Assert.Equal((5, 6, 0), (_folders.CountUnread(_invoices.Id), _folders.CountUnread("$label1"), _folders.CountUnread("work")));
+    }
+
+    [Fact]
+    public async Task More_lists_than_one_question_may_have_are_asked_in_parts()
+    {
+        await OpenMailAsync("inbox");
+        _repository.Count = lists => [.. Enumerable.Repeat(1, lists.Count)];
+        Save([.. Enumerable.Range(0, SavedSearch.MaxCount).Select(number => new SavedSearch(Guid.CreateVersion7(), $"{number}", $"subject:{number}"))]);
+        _ = _settings.SetFavouriteCategoriesAsync(["work", "home"]);
+        await _folders.RefreshAsync();
+        Assert.Equal([MessageCountRequest.MaxLists, 2], _repository.Counted.TakeLast(2).Select(lists => lists.Count));
+        Assert.Equal((1, 1), (_folders.CountUnread(_settings.SavedSearches[^1].Id), _folders.CountUnread("home")));
+    }
+
+    [Fact]
     public async Task What_cannot_be_counted_keeps_its_number()
     {
         await OpenMailAsync("inbox");

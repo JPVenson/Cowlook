@@ -1,10 +1,16 @@
 <nav class="cl-folders" aria-label="@Text["Folders"]">
-    @if (Favourites.Count > 0 || Settings.FavouritePeople.Count > 0)
+    @if (showsGaps && AddedFavourite is not null)
+    {
+        <p class="cl-favourites-drop @(isOverFavourites ? "cl-drop" : "")" aria-hidden="true" @ondragenter="EnterFavourites" @ondragenter:preventDefault @ondragleave="() => isOverFavourites = false"
+             @ondragover:preventDefault @ondrop="AddDraggedAsync" @ondrop:preventDefault><Icon Name="star" /><span class="cl-truncate">@Text["AddFavourite"]</span></p>
+    }
+    @if (Favourites.Count > 0 || FavouriteCategories.Count > 0 || Settings.FavouritePeople.Count > 0)
     {
         <h2 class="cl-favourites-title">@Text["Favourites"]</h2>
         @foreach (var folder in Favourites)
         {
-            <div @key="@($"favourite-{folder.Id}")" class="cl-folder @(dropTarget == folder.Id ? "cl-drop" : "")" @ondragenter="() => Enter(folder)" @ondragenter:preventDefault @ondragover:preventDefault @ondrop="() => DropAsync(folder)" @ondrop:preventDefault>
+            <div @key="@($"favourite-{folder.Id}")" class="cl-folder @(dropTarget == folder.Id ? "cl-drop" : "") @PlaceClassOf(folder.Id)" draggable="true" @ondragstart="() => draggedFavourite = folder.Id" @ondragend="EndDrag"
+                 @ondragenter="() => EnterFavourite(folder)" @ondragenter:preventDefault @ondragover:preventDefault @ondrop="() => DropOnFavouriteAsync(folder)" @ondrop:preventDefault>
                 <button class="cl-folder-open" data-cl-command="mail.favourite.open" aria-current="@(IsOpen(folder) ? "page" : null)" @onclick="() => Select.InvokeAsync(folder.Id)">
                     <span class="cl-folder-icon" data-cl-swatch="@ColourOf(folder)"><Icon Name="@IconOf(folder)" /></span>
                     <span class="cl-truncate">@Text.FolderName(folder)@if (AccountOfFavourite(folder) is { } whose) {<small> · @whose</small>}</span>
@@ -16,10 +22,26 @@
                 <Menu Label="@string.Format(Text["FolderActions"], Text.FolderName(folder))" Icon="more" Command="folder.favourite.menu" ButtonClass="cl-icon-button cl-folder-more" Items="FavouriteItemsOf(folder)" />
             </div>
         }
+        @foreach (var category in FavouriteCategories)
+        {
+            var name = Text.CategoryName(category);
+            <div @key="@($"category-{category.Keyword}")" class="cl-folder @(labelTarget == category.Keyword ? "cl-drop" : "") @PlaceClassOf(category.Keyword)" draggable="true" @ondragstart="() => draggedFavourite = category.Keyword" @ondragend="EndDrag"
+                 @ondragenter="() => EnterCategory(category.Keyword)" @ondragenter:preventDefault @ondragover:preventDefault @ondrop="() => DropOnCategoryAsync(category.Keyword)" @ondrop:preventDefault>
+                <button class="cl-folder-open" data-cl-command="mail.category.open" data-cl-category="@category.Keyword" aria-current="@(IsOpen(category) ? "page" : null)" @onclick="() => SearchSelected.InvokeAsync(Text.SearchFor(category))">
+                    <span class="cl-folder-icon cl-category-icon" style="--color: @category.Color"><Icon Name="tag" /></span><span class="cl-truncate">@name</span>
+                    @if (SearchFolders.CountUnread(category.Keyword) is > 0 and var unread)
+                    {
+                        <span class="cl-count">@unread <span class="cl-sr-only">@Text["Unread"]</span></span>
+                    }
+                </button>
+                <Menu Label="@Text.Format("FolderActions", name)" Icon="more" Command="mail.category.menu" ButtonClass="cl-icon-button cl-folder-more" Items="ItemsOf(category)" />
+            </div>
+        }
         @foreach (var person in Settings.FavouritePeople)
         {
             var mail = SearchFor(person);
-            <div @key="@($"person-{person.Address}")" class="cl-folder">
+            <div @key="@($"person-{person.Address}")" class="cl-folder @PlaceClassOf(person)" draggable="true" @ondragstart="() => draggedFavourite = person" @ondragend="EndDrag"
+                 @ondragenter="() => EnterPlace(person)" @ondragenter:preventDefault @ondragover:preventDefault @ondrop="() => DropOnPlaceAsync(person)" @ondrop:preventDefault>
                 <button class="cl-folder-open" data-cl-command="mail.person.open" title="@person.Address" aria-current="@(IsOpen(person) ? "page" : null)" @onclick="() => SearchSelected.InvokeAsync(mail)">
                     <Icon Name="person" /><span class="cl-truncate">@(person.Name ?? person.Address)</span>
                 </button>
@@ -93,7 +115,7 @@
             <h2 class="cl-shared-title">@Text["SharedWithMe"]</h2>
         }
         <div @key="folder.Id" class="cl-folder @(dropTarget == folder.Id ? "cl-drop" : "")" style="padding-inline-start: @(depth * 14)px"
-             draggable="@(FolderOrder.CanPlace(folder) ? "true" : "false")" @ondragstart="() => draggedFolder = folder.Id" @ondragend="EndDrag"
+             draggable="@(FolderOrder.CanPlace(folder) || folder.IsSelectable ? "true" : "false")" @ondragstart="() => draggedFolder = folder.Id" @ondragend="EndDrag"
              @ondragenter="() => Enter(folder)" @ondragenter:preventDefault @ondragover:preventDefault @ondrop="() => DropAsync(folder)" @ondrop:preventDefault>
             @if (gapBefore is { } before)
             {

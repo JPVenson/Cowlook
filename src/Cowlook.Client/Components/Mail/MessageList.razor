@@ -6,7 +6,7 @@
             <input type="checkbox" checked="@(Selection.Count > 0 && Selection.Count >= Mail.Total)"
                    @onchange="ToggleAll" aria-label="@Text["SelectAll"]" />
         </label>
-        <h1 class="cl-truncate" tabindex="-1" @ref="title">@(SavedSearch is { } named ? named.Name : Mail.View.IsSearch && Mail.IsAcrossFolders ? Text["SearchResults"] : Mail.View.IsAllInboxes ? Text["AllInboxes"] : Mail.Folder is null ? "" : Text.FolderName(Mail.Folder))@if (!Mail.IsAcrossFolders && Accounts.HasSeveral && Accounts.Find(Mail.Folder?.AccountId) is { } whose) {<small> · @whose.Address</small>}</h1>
+        <h1 class="cl-truncate" tabindex="-1" @ref="title">@(SavedSearch is { } named ? named.Name : FavouriteCategory is { } favourite ? Text.CategoryName(favourite) : Mail.View.IsSearch && Mail.IsAcrossFolders ? Text["SearchResults"] : Mail.View.IsAllInboxes ? Text["AllInboxes"] : Mail.Folder is null ? "" : Text.FolderName(Mail.Folder))@if (!Mail.IsAcrossFolders && Accounts.HasSeveral && Accounts.Find(Mail.Folder?.AccountId) is { } whose) {<small> · @whose.Address</small>}</h1>
         <Menu Label="@Text["Filter"]" Icon="filter" Command="mail.filterMenu" Items="FilterItems" />
         <Menu Label="@Text["Sort"]" Icon="sort" Command="mail.sort" Items="SortItems" />
     </div>
@@ -23,6 +23,9 @@
         @if (Mail.View.Category is { } keyword && Categories.Find(keyword) is { } label)
         {
             <button data-cl-command="mail.filter.category" aria-pressed="true" @onclick="@(() => Mail.ShowAsync(Mail.View with { Category = null }))"><span class="cl-label" style="--color: @label.Color">@Text.CategoryName(label)</span> ×</button>
+            var isFavourite = Settings.FavouriteCategories.Contains(keyword);
+            <button class="cl-icon-button cl-star" data-cl-command="mail.category.favourite" aria-pressed="@(isFavourite ? "true" : "false")" disabled="@(!isFavourite && Settings.FavouriteCategories.Count >= Category.MaxFavourites)"
+                    title="@Text[isFavourite ? "RemoveFavourite" : "AddFavourite"]" aria-label="@Text.Format("Favourites.category", Text.CategoryName(label))" @onclick="() => Settings.ToggleFavouriteCategoryAsync(keyword)"><Icon Name="star" /></button>
         }
     </div>
     @if (Mail.View.IsSearch)

@@ -35,6 +35,13 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
         : FavouritePeople.Count >= FavouritePerson.MaxCount ? Task.CompletedTask : SetFavouritePeopleAsync([.. FavouritePeople, person]);
 
     public Task SetFavouritePeopleAsync(IReadOnlyList<FavouritePerson> value) => SaveFoldersAsync(new(People: value));
+    public IReadOnlyList<string> FavouriteCategories => _values.Mail.Folders.Categories ?? [];
+
+    public Task ToggleFavouriteCategoryAsync(string keyword) => FavouriteCategories.Contains(keyword)
+        ? SetFavouriteCategoriesAsync([.. FavouriteCategories.Where(other => other != keyword)])
+        : FavouriteCategories.Count >= Category.MaxFavourites ? Task.CompletedTask : SetFavouriteCategoriesAsync([.. FavouriteCategories, keyword]);
+
+    public Task SetFavouriteCategoriesAsync(IReadOnlyList<string> value) => SaveFoldersAsync(new(Categories: value));
     public IReadOnlyList<FolderSort> FolderOrders => _values.ViewState.Mail?.Orders ?? [];
     public string TimeFormat => _values.General.TimeFormat;
     public string DateFormat => _values.General.DateFormat;
@@ -198,7 +205,8 @@ public sealed class SettingsService(ISettingsRepository repository, ClientSessio
     private async Task SaveFoldersAsync(FolderSettingsPatch folders)
     {
         // Shown at once. If it cannot be saved, the next start shows the old state, which does no harm.
-        _values = _values with { Mail = _values.Mail with { Folders = new(folders.Favourites ?? FavouriteFolders, folders.Collapsed ?? CollapsedFolders, folders.Searches ?? SavedSearches, folders.Colours ?? FolderColours, folders.People ?? FavouritePeople) } };
+        _values = _values with { Mail = _values.Mail with { Folders = new(folders.Favourites ?? FavouriteFolders, folders.Collapsed ?? CollapsedFolders, folders.Searches ?? SavedSearches, folders.Colours ?? FolderColours, folders.People ?? FavouritePeople,
+            folders.Categories ?? FavouriteCategories) } };
         Changed?.Invoke();
         await SaveAsync(new(Mail: new(Folders: folders)));
     }

@@ -16,6 +16,7 @@ public sealed partial class FolderPane : IDisposable
     [Inject] private ISettingsService Settings { get; set; } = default!;
     [Inject] private IFilterService Filters { get; set; } = default!;
     [Inject] private IAccountService Accounts { get; set; } = default!;
+    [Inject] private ICategoryService Categories { get; set; } = default!;
     [Inject] private ISearchFolderService SearchFolders { get; set; } = default!;
     [Inject] private IQuotaService Quotas { get; set; } = default!;
 
@@ -33,12 +34,25 @@ public sealed partial class FolderPane : IDisposable
 
     /// <summary>Messages were dropped on this folder.</summary>
     [Parameter] public EventCallback<Guid> Dropped { get; set; }
+
+    /// <summary>Messages were dropped on the category with this keyword.</summary>
+    [Parameter] public EventCallback<string> Labelled { get; set; }
     [Parameter] public EventCallback OutboxOpened { get; set; }
 
     private Question? asking;
     private FolderSummary? shared;
     private Guid? dropTarget;
     private Guid? draggedFolder;
+
+    /// <summary>The favourite that is dragged: the id of a folder, the keyword of a category, or a person.</summary>
+    private object? draggedFavourite;
+
+    /// <summary>The favourite under the pointer whose place the dragged one gets.</summary>
+    private object? placeTarget;
+
+    /// <summary>The category under the pointer that dragged messages get.</summary>
+    private string? labelTarget;
+    private bool isOverFavourites;
 
     private (IReadOnlyList<FolderSummary>? Of, ILookup<(Guid, Guid?), FolderSummary>? Level) levels;
 
@@ -59,7 +73,9 @@ public sealed partial class FolderPane : IDisposable
 
     private SavedSearch? OpenSearch => Settings.SavedSearches.FirstOrDefault(search => Mail.View.Shows(search, Mail.Folder?.Id));
 
-    private bool IsOpen(FolderSummary folder) => folder.Id == Mail.Folder?.Id && OpenSearch is null && !Mail.View.IsAllInboxes && !Settings.FavouritePeople.Any(IsOpen);
+    private bool IsOpen(FolderSummary folder) => folder.Id == Mail.Folder?.Id && OpenSearch is null && !Mail.View.IsAllInboxes && !Settings.FavouritePeople.Any(IsOpen) && !FavouriteCategories.Any(IsOpen);
+
+    private bool IsOpen(Category category) => Mail.View.Shows(Text.SearchFor(category), Mail.Folder?.Id);
 
     private bool IsOpen(FavouritePerson person) => Mail.View.Shows(SearchFor(person), Mail.Folder?.Id);
 
@@ -112,6 +128,7 @@ public sealed partial class FolderPane : IDisposable
         Outbox.Changed -= Refresh;
         Settings.Changed -= Refresh;
         Accounts.Changed -= Refresh;
+        Categories.Changed -= Refresh;
         SearchFolders.Changed -= Refresh;
         Quotas.Changed -= Refresh;
     }
@@ -122,6 +139,7 @@ public sealed partial class FolderPane : IDisposable
         Outbox.Changed += Refresh;
         Settings.Changed += Refresh;
         Accounts.Changed += Refresh;
+        Categories.Changed += Refresh;
         SearchFolders.Changed += Refresh;
         Quotas.Changed += Refresh;
         _ = SearchFolders.RefreshAsync();
@@ -159,6 +177,9 @@ public sealed partial class FolderPane : IDisposable
     private IReadOnlyList<FolderSummary> Favourites =>
         [.. Settings.FavouriteFolders.Select(id => Mail.Folders.FirstOrDefault(folder => folder.Id == id)).OfType<FolderSummary>()];
 
+    /// <summary>Name and colour are those of the category. One that is gone is not shown.</summary>
+    private IReadOnlyList<Category> FavouriteCategories => [.. Settings.FavouriteCategories.Select(Categories.Find).OfType<Category>()];
+
     /// <summary>Everything somebody has sent, wherever it is.</summary>
     private static SavedSearch SearchFor(FavouritePerson person) => new(Guid.Empty, person.Name ?? person.Address, $"from:{person.Address}");
 
@@ -166,37 +187,76 @@ public sealed partial class FolderPane : IDisposable
     [
         new("mail.person.write", Text["Person.Write"], () => PersonWritten.InvokeAsync(new(person.Name, person.Address)), "mail"),
         new("mail.person.remove", Text["RemoveFavourite"], () => Settings.ToggleFavouriteAsync(person), "star"),
-        new("mail.person.up", Text["MoveUp"], () => MovePersonAsync(person, -1), IsDisabled: person == Settings.FavouritePeople[0], StartsGroup: true),
-        new("mail.person.down", Text["MoveDown"], () => MovePersonAsync(person, 1), IsDisabled: person == Settings.FavouritePeople[^1])
+        .. OrderItemsOf("mail.person", person)
     ];
 
-    private Task MovePersonAsync(FavouritePerson person, int offset)
+    private IReadOnlyList<MenuItem> ItemsOf(Category category) =>
+    [
+        new("mail.category.remove", Text["RemoveFavourite"], () => Settings.ToggleFavouriteCategoryAsync(category.Keyword), "star"),
+        new("mail.category.manage", Text["ManageCategories"], ManageCategories, "settings"),
+        .. OrderItemsOf("mail.category", category.Keyword)
+    ];
+
+    private Task ManageCategories()
     {
-        var people = Settings.FavouritePeople.ToList();
-        var index = people.IndexOf(person);
-        people.RemoveAt(index);
-        people.Insert(index + offset, person);
-        return Settings.SetFavouritePeopleAsync(people);
+        Shell.OpenSettings("categories");
+        return Task.CompletedTask;
     }
 
     private Task ToggleFavouriteAsync(Guid id) => Settings.SetFavouriteFoldersAsync(
         Settings.FavouriteFolders.Contains(id) ? [.. Settings.FavouriteFolders.Where(other => other != id)] : [.. Settings.FavouriteFolders, id]);
 
-    private Task MoveFavouriteAsync(Guid id, int offset)
+    private bool MayBeFavourite(FolderSummary folder) => folder.IsSelectable && (Settings.FavouriteFolders.Contains(folder.Id) || Settings.FavouriteFolders.Count < FolderSettings.MaxFavourites);
+
+    /// <summary>The favourites of the same kind with their names, as they are shown. Each kind has an order of its own.</summary>
+    private IReadOnlyList<(object Key, string Name)> KindOf(object favourite) => favourite switch
     {
-        var ids = Settings.FavouriteFolders.ToList();
-        var index = ids.IndexOf(id);
-        ids.RemoveAt(index);
-        ids.Insert(index + offset, id);
-        return Settings.SetFavouriteFoldersAsync(ids);
+        Guid => [.. Favourites.Select(folder => ((object)folder.Id, Text.FolderName(folder)))],
+        string => [.. FavouriteCategories.Select(category => ((object)category.Keyword, Text.CategoryName(category)))],
+        _ => [.. Settings.FavouritePeople.Select(person => ((object)person, person.Name ?? person.Address))]
+    };
+
+    private IReadOnlyList<MenuItem> OrderItemsOf(string command, object favourite)
+    {
+        var kind = KindOf(favourite);
+        var place = PlaceOf(favourite, kind);
+        return
+        [
+            new($"{command}.up", Text["MoveUp"], () => PlaceFavouriteAsync(favourite, kind[place - 1].Key), IsDisabled: place <= 0, StartsGroup: true),
+            new($"{command}.down", Text["MoveDown"], () => PlaceFavouriteAsync(favourite, kind[place + 1].Key), IsDisabled: place >= kind.Count - 1)
+        ];
+    }
+
+    private static int PlaceOf(object favourite, IReadOnlyList<(object Key, string Name)> kind) => kind.Index().FirstOrDefault(entry => entry.Item.Key.Equals(favourite), (-1, default)).Index;
+
+    private async Task PlaceFavouriteAsync(object favourite, object target)
+    {
+        await ((favourite, target) switch
+        {
+            (Guid folder, Guid other) => Settings.SetFavouriteFoldersAsync(FavouriteOrder.Place(Settings.FavouriteFolders, folder, other)),
+            (string keyword, string other) => Settings.SetFavouriteCategoriesAsync(FavouriteOrder.Place(Settings.FavouriteCategories, keyword, other)),
+            (FavouritePerson person, FavouritePerson other) => Settings.SetFavouritePeopleAsync(FavouriteOrder.Place(Settings.FavouritePeople, person, other)),
+            _ => Task.CompletedTask
+        });
+
+        // Saving is a change too, and every change clears the status.
+        ReportPlace(favourite);
+    }
+
+    private void ReportPlace(object favourite)
+    {
+        var kind = KindOf(favourite);
+        if (PlaceOf(favourite, kind) is >= 0 and var place)
+        {
+            Shell.Report(Text.Format("Todo.Moved", kind[place].Name, place + 1, kind.Count));
+        }
     }
 
     private IReadOnlyList<MenuItem> FavouriteItemsOf(FolderSummary folder) =>
     [
         new("folder.markRead", Text["MarkAllRead"], () => Mail.MarkFolderReadAsync(folder.Id), "mail", IsDisabled: folder.Unread == 0),
         new("folder.favourite", Text["RemoveFavourite"], () => ToggleFavouriteAsync(folder.Id), "star"),
-        new("folder.favourite.up", Text["MoveUp"], () => MoveFavouriteAsync(folder.Id, -1), IsDisabled: folder.Id == Favourites[0].Id, StartsGroup: true),
-        new("folder.favourite.down", Text["MoveDown"], () => MoveFavouriteAsync(folder.Id, 1), IsDisabled: folder.Id == Favourites[^1].Id)
+        .. OrderItemsOf("folder.favourite", folder.Id)
     ];
 
     private IReadOnlyList<MenuItem> ItemsOf(SavedSearch search) =>
@@ -229,7 +289,7 @@ public sealed partial class FolderPane : IDisposable
         return
         [
             new("folder.markRead", Text["MarkAllRead"], () => Mail.MarkFolderReadAsync(folder.Id), "mail", IsDisabled: folder.Unread == 0),
-            new("folder.favourite", Text[Settings.FavouriteFolders.Contains(folder.Id) ? "RemoveFavourite" : "AddFavourite"], () => ToggleFavouriteAsync(folder.Id), "star", IsDisabled: !folder.IsSelectable),
+            new("folder.favourite", Text[Settings.FavouriteFolders.Contains(folder.Id) ? "RemoveFavourite" : "AddFavourite"], () => ToggleFavouriteAsync(folder.Id), "star", IsDisabled: !MayBeFavourite(folder)),
             new("folder.new", Text["NewSubfolder"], () => AskName(folder), "folder", IsDisabled: folder.IsShared),
             new("folder.rename", Text["Rename"], () => Rename(folder),
                 "compose", IsDisabled: !isOwn, StartsGroup: true),
@@ -319,12 +379,104 @@ public sealed partial class FolderPane : IDisposable
         return question.Answer(value);
     }
 
-    private void Enter(FolderSummary folder) => (dropTarget, dropPlace, showsGaps) = (folder.IsSelectable && CanDrop(folder) ? folder.Id : null, null, draggedFolder is not null);
+    private void Enter(FolderSummary folder)
+    {
+        EnterNothing();
+        dropTarget = folder.IsSelectable && CanDrop(folder) ? folder.Id : null;
+    }
 
-    /// <summary>Messages go into every mailbox, folders stay in theirs.</summary>
-    private bool CanDrop(FolderSummary folder) => draggedFolder is not { } id || Mail.Folders.FirstOrDefault(other => other.Id == id)?.AccountId == folder.AccountId;
+    private void EnterNothing() => (dropTarget, dropPlace, placeTarget, labelTarget, isOverFavourites, showsGaps) = (null, null, null, null, false, draggedFolder is not null);
 
-    private void EndDrag() => (draggedFolder, dropTarget, dropPlace, showsGaps) = (null, null, null, false);
+    /// <summary>Messages go into every mailbox, folders stay in theirs. Those with a role stay where they are, and a favourite only changes its place among the favourites.</summary>
+    private bool CanDrop(FolderSummary folder) => draggedFavourite is null && (draggedFolder is not { } id
+        || (Mail.Folders.FirstOrDefault(other => other.Id == id) is { } dragged && FolderOrder.CanPlace(dragged) && dragged.AccountId == folder.AccountId));
+
+    private void EndDrag()
+    {
+        (draggedFolder, draggedFavourite) = (null, null);
+        EnterNothing();
+    }
+
+    /// <summary>The dragged folder, if it would be new among the favourites.</summary>
+    private FolderSummary? AddedFavourite => Mail.Folders.FirstOrDefault(folder => folder.Id == draggedFolder && !Settings.FavouriteFolders.Contains(folder.Id) && MayBeFavourite(folder));
+
+    /// <summary>What would get the place of a favourite: another favourite, or a folder out of the tree.</summary>
+    private object? Placed => draggedFavourite ?? (Mail.Folders.FirstOrDefault(folder => folder.Id == draggedFolder) is { } folder && MayBeFavourite(folder) ? folder.Id : null);
+
+    private bool IsPlacing => draggedFavourite is not null || draggedFolder is not null;
+
+    private void EnterFavourites()
+    {
+        EnterNothing();
+        isOverFavourites = true;
+    }
+
+    private void EnterPlace(object favourite)
+    {
+        EnterNothing();
+        placeTarget = Placed is { } placed && placed.GetType() == favourite.GetType() && !placed.Equals(favourite) ? favourite : null;
+    }
+
+    private void EnterFavourite(FolderSummary folder)
+    {
+        if (IsPlacing)
+        {
+            EnterPlace(folder.Id);
+        }
+        else
+        {
+            Enter(folder);
+        }
+    }
+
+    private void EnterCategory(string keyword)
+    {
+        EnterPlace(keyword);
+        labelTarget = IsPlacing ? null : keyword;
+    }
+
+    /// <summary>The line stands where the dragged one will be: below the target on the way down, above it otherwise.</summary>
+    private string PlaceClassOf(object favourite)
+    {
+        if (placeTarget is null || !placeTarget.Equals(favourite) || Placed is not { } placed)
+        {
+            return "";
+        }
+
+        var kind = KindOf(favourite);
+        return PlaceOf(placed, kind) is >= 0 and var place && place < PlaceOf(favourite, kind) ? "cl-place-after" : "cl-place-before";
+    }
+
+    private Task DropOnPlaceAsync(object favourite)
+    {
+        var placed = Placed;
+        EndDrag();
+        return placed is null || placed.GetType() != favourite.GetType() || placed.Equals(favourite) ? Task.CompletedTask : PlaceFavouriteAsync(placed, favourite);
+    }
+
+    private Task DropOnFavouriteAsync(FolderSummary folder) => IsPlacing ? DropOnPlaceAsync(folder.Id) : DropAsync(folder);
+
+    private Task DropOnCategoryAsync(string keyword)
+    {
+        if (IsPlacing)
+        {
+            return DropOnPlaceAsync(keyword);
+        }
+
+        EndDrag();
+        return Labelled.InvokeAsync(keyword);
+    }
+
+    private async Task AddDraggedAsync()
+    {
+        var added = AddedFavourite;
+        EndDrag();
+        if (added is not null)
+        {
+            await ToggleFavouriteAsync(added.Id);
+            ReportPlace(added.Id);
+        }
+    }
 
     private Task DropBetweenAsync(int place)
     {
@@ -343,11 +495,16 @@ public sealed partial class FolderPane : IDisposable
 
     private Task DropAsync(FolderSummary folder)
     {
-        var dragged = draggedFolder;
+        var (dragged, mayDrop) = (draggedFolder, CanDrop(folder));
         EndDrag();
+        if (!mayDrop)
+        {
+            return Task.CompletedTask;
+        }
+
         if (dragged is { } moved)
         {
-            return moved == folder.Id || folder.IsShared || IsBelow(folder, moved) || Mail.Folders.FirstOrDefault(other => other.Id == moved)?.AccountId != folder.AccountId ? Task.CompletedTask : MoveAsync(moved, folder.Id);
+            return moved == folder.Id || folder.IsShared || IsBelow(folder, moved) ? Task.CompletedTask : MoveAsync(moved, folder.Id);
         }
 
         return folder.IsSelectable ? Dropped.InvokeAsync(folder.Id) : Task.CompletedTask;

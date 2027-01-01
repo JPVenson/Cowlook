@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -31,6 +32,19 @@ internal sealed record SettingDefinition(string Key, string Default, Func<JsonEl
 
         var ids = value.EnumerateArray().Select(item => item.ValueKind == JsonValueKind.String && item.TryGetGuid(out var id) ? id : (Guid?)null).ToArray();
         return ids.Contains(null) || ids.Distinct().Count() != ids.Length ? null : string.Join(',', ids.Select(id => id!.Value.ToString("N")));
+    });
+
+    /// <summary>Keywords of categories in the order the person gave them, separated by commas. Whether the categories exist is seen when they are shown.</summary>
+    public static SettingDefinition Keywords(string key, int maximum) => new(key, "", value =>
+    {
+        if (value.ValueKind != JsonValueKind.Array || value.GetArrayLength() > maximum)
+        {
+            return null;
+        }
+
+        var pattern = new RegularExpressionAttribute(Category.KeywordPattern);
+        var keywords = value.EnumerateArray().Select(item => item.ValueKind == JsonValueKind.String ? item.GetString() : null).ToArray();
+        return keywords.All(keyword => keyword is { Length: > 0 } && pattern.IsValid(keyword)) && keywords.Distinct().Count() == keywords.Length ? string.Join(',', keywords) : null;
     });
 
     /// <summary>Searches with their names, in the order the person gave them.</summary>

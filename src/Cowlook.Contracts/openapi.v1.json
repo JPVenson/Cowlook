@@ -24865,6 +24865,15 @@
                                 }
                               }
                             }
+                          },
+                          "categories": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         }
                       },
@@ -33712,6 +33721,15 @@
             ],
             "items": {
               "$ref": "#/components/schemas/FavouritePerson"
+            }
+          },
+          "categories": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
             }
           }
         }

@@ -120,6 +120,14 @@ public interface ISettingsService
     Task ToggleFavouriteAsync(FavouritePerson person);
 
     Task SetFavouritePeopleAsync(IReadOnlyList<FavouritePerson> value);
+
+    /// <summary>Keywords of the categories among the favourites, in this order. A category can be gone.</summary>
+    IReadOnlyList<string> FavouriteCategories { get; }
+
+    /// <summary>Adds a category at the end, or takes it away. Nothing happens if there is no more room.</summary>
+    Task ToggleFavouriteCategoryAsync(string keyword);
+
+    Task SetFavouriteCategoriesAsync(IReadOnlyList<string> value);
     IReadOnlyList<FolderSort> FolderOrders { get; }
     Task SetMessageZoomAsync(int value);
 

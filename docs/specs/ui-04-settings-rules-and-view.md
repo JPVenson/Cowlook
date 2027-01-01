@@ -299,6 +299,7 @@ which is the target's `notifications.mail.desktop`; and `general.dateFormat` (`a
 `mail.readingPane.position`, `mail.reading.markAsRead` (`immediately`, `delayed`: four seconds, `never`; the target's `mail.markAsRead.*`), `mail.reading.afterRemoval` (`next`, `previous`, `list`), `mail.layout.folderWidth`, `listWidth` and `listHeight` (pixels, 0 for
 cowlook's choice; the target's `layout.*`), `mail.folders.favourites` (at most 30 folder ids, in order; the target's `viewState.mail.favorites`) `mail.folders.collapsed` (at most 500; the opposite of
 `viewState.mail.expandedFolderIds`) and `mail.folders.searches` (at most 30 of `{ id, name, search, folderId }`, `ui-02` 4.4). `mail.actions.row`, `mail.actions.bar` and `mail.actions.message` are lists of names, `mail.actions.swipeLeft` and `mail.actions.swipeRight` one name each (12.9). `mail.quickSteps` has at most 20 of `{ id, name, actions }` (12.7), `mail.list.highlights` at most 30 of `{ id, color, from, subject, isOnlyToMe, isImportant }` (12.8). The names have to be settled before the first release.
+`viewState.mail.expandedFolderIds`) and `mail.folders.searches` (at most 30 of `{ id, name, search, folderId }`, `ui-02` 4.4). `mail.folders.categories` has the keywords of the favourite categories (at most 30, in order; `ui-02` 7.1). `mail.actions.row`, `mail.actions.bar` and `mail.actions.message` are lists of names (12.9). `mail.quickSteps` has at most 20 of `{ id, name, actions }` (12.7), `mail.list.highlights` at most 30 of `{ id, color, from, subject, isOnlyToMe, isImportant }` (12.8). The names have to be settled before the first release.
 
 | Key | Type and values | Default | Page or control | From |
 |---|---|---|---|---|
@@ -850,6 +851,7 @@ R2 adds linking and unlinking accounts and the default account for new messages.
 ### 12.4 Categories (after R1)
 
 **Today** the page `categories` under Mail lists the person's categories, each with a colour (any) and a name; it adds, renames, recolours and deletes them. The order cannot be changed. Labels of messages stay when a category is deleted, and a rule that sets it goes on (8.6).
+**Today** the page `categories` under Mail lists the person's categories, each with a colour (any) and a name; it adds, renames, recolours and deletes them, and a star puts one among the favourites above the folders (`ui-02`, 7.1). The order cannot be changed. Labels of messages stay when a category is deleted.
 
 Not in R1 (D-114). Keywords that other programs set stay untouched. Later a page `accounts.categories` manages names and the 15 colours of D-36.
 

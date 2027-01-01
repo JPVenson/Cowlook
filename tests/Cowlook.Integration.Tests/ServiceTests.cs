@@ -57,6 +57,20 @@ public sealed class ServiceTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task Favourites_of_each_kind_are_stored_by_themselves()
+    {
+        var user = await TestUser.SignInAsync(server);
+        Assert.Empty((await SettingsAsync(user, service => service.GetAsync(user.Scope, _token))).Values.Mail.Folders.Categories!);
+
+        var folder = Guid.CreateVersion7();
+        await SettingsAsync(user, service => service.UpdateAsync(user.Scope, Patch($$$$"""{"mail":{"folders":{"favourites":["{{{{folder}}}}"]}}}"""), null, _token));
+        await SettingsAsync(user, service => service.UpdateAsync(user.Scope, Patch("""{"mail":{"folders":{"categories":["work","$label1"]}}}"""), null, _token));
+        var folders = (await SettingsAsync(user, service => service.GetAsync(user.Scope, _token))).Values.Mail.Folders;
+        Assert.Equal(folder, Assert.Single(folders.Favourites));
+        Assert.Equal(["work", "$label1"], folders.Categories!);
+    }
+
+    [Fact]
     public async Task An_update_that_changes_nothing_keeps_the_etag()
     {
         var user = await TestUser.SignInAsync(server);

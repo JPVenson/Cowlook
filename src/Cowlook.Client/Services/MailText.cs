@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Resources;
+using Cowlook.Client.Core.Services;
 using Cowlook.Contracts;
 
 namespace Cowlook.Client.Services;
@@ -135,6 +136,9 @@ internal sealed class MailText(string language, string fallback, string timeForm
     };
 
     /// <summary>The usual five have no name of their own, so that everybody reads them in their language.</summary>
+    /// <summary>All messages of a category, wherever they are, as somebody could have typed it.</summary>
+    public SavedSearch SearchFor(Category category) => new(Guid.Empty, CategoryName(category), SearchParser.Write(new(Category: category.Keyword), IsGerman));
+
     public string CategoryName(Category category) => category.Name ?? this[$"Category.{category.Keyword.TrimStart('$')}"];
 
     /// <summary>A category that is not in the list has no name here, so it is called what it is called at the mail server.</summary>

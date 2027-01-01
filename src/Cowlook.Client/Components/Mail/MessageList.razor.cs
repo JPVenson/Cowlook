@@ -86,6 +86,9 @@ public sealed partial class MessageList : IAsyncDisposable
     /// <summary>The one of the list of folders that is open.</summary>
     private SavedSearch? SavedSearch => Settings.SavedSearches.FirstOrDefault(saved => Mail.View.Shows(saved, Mail.Folder?.Id));
 
+    /// <summary>The category among the favourites that is open.</summary>
+    private Category? FavouriteCategory => Mail.View.IsSearch ? Settings.FavouriteCategories.Select(Categories.Find).OfType<Category>().FirstOrDefault(category => Mail.View.Shows(Text.SearchFor(category), Mail.Folder?.Id)) : null;
+
     /// <summary>What is marked in the rows. Worked out once for each search and not for each row.</summary>
     private IReadOnlyList<string> Hits
     {
@@ -103,7 +106,7 @@ public sealed partial class MessageList : IAsyncDisposable
     private (string Of, IReadOnlyList<string> Words) hits = ("", []);
 
     /// <summary>There is no word for "all inboxes" in a saved search.</summary>
-    private bool CanSaveSearch => SavedSearch is null && Mail.View is not { IsAllInboxes: true, IsEverywhere: false } && Settings.SavedSearches.Count < Contracts.SavedSearch.MaxCount && Mail.View.ToSearch(Text.IsGerman).Length <= Contracts.SavedSearch.MaxSearchLength;
+    private bool CanSaveSearch => SavedSearch is null && FavouriteCategory is null && Mail.View is not { IsAllInboxes: true, IsEverywhere: false } && Settings.SavedSearches.Count < Contracts.SavedSearch.MaxCount && Mail.View.ToSearch(Text.IsGerman).Length <= Contracts.SavedSearch.MaxSearchLength;
 
     /// <summary>Only a first guess. The list measures its rows.</summary>
     private float RowHeight => (Settings.Density, Settings.PreviewLines) switch

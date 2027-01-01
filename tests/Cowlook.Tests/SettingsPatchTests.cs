@@ -42,6 +42,20 @@ public sealed class SettingsPatchTests
     }
 
     [Fact]
+    public void Favourite_categories_are_kept_in_their_order_and_checked_one_by_one()
+    {
+        Assert.Equal("work,$label1,to-do_2", Read("""["work","$label1","to-do_2"]""").Apply(Nothing)[SettingsCatalog.FavouriteCategories]);
+        Assert.Equal("", SettingsCatalog.Effective(Nothing, SettingsCatalog.FavouriteCategories));
+        Assert.Empty(Read($"[{Many(Category.MaxFavourites)}]").Errors);
+
+        string[] refused = ["{}", "[null]", "[1]", """[""]""", """["Work"]""", """["a,b"]""", """["work","work"]""", $"""["{new string('a', 41)}"]""", $"[{Many(Category.MaxFavourites + 1)}]"];
+        Assert.All(refused, list => Assert.Equal(("/mail/folders/categories", "invalid-value"), Read(list).Errors.Select(error => (error.Pointer, error.Code)).Single()));
+
+        static SettingsPatch Read(string list) => Parse($$$$"""{"mail":{"folders":{"categories":{{{{list}}}}}}}""");
+        static string Many(int count) => string.Join(',', Enumerable.Range(1, count).Select(number => $"\"label-{number}\""));
+    }
+
+    [Fact]
     public void Searches_are_kept_in_their_order_and_checked_one_by_one()
     {
         const string first = """{"id":"01a2b409-7ef6-7305-877e-000000000001","name":"Invoices","search":"has:attachment \u0022Rechnung\u0022"}""";

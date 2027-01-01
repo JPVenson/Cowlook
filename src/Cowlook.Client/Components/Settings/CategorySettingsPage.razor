@@ -6,6 +6,8 @@
         <div class="cl-settings-entry" @key="category.Keyword">
             <input type="color" value="@category.Color" aria-label="@Text.Format("ColourOf", Text.CategoryName(category))" @onchange="@(args => ChangeAsync(category, category with { Color = (string)args.Value! }))" />
             <input type="text" maxlength="50" value="@Text.CategoryName(category)" aria-label="@Text["CategoryNameLabel"]" @onchange="@(args => RenameAsync(category, args.Value as string))" />
+            <button type="button" class="cl-icon-button cl-star" data-cl-command="settings.category.favourite" aria-pressed="@(IsFavourite(category) ? "true" : "false")" disabled="@(!IsFavourite(category) && Settings.FavouriteCategories.Count >= Category.MaxFavourites)"
+                    title="@Text[IsFavourite(category) ? "RemoveFavourite" : "AddFavourite"]" aria-label="@Text.Format("Favourites.category", Text.CategoryName(category))" @onclick="() => Settings.ToggleFavouriteCategoryAsync(category.Keyword)"><Icon Name="star" /></button>
             <button type="button" data-cl-command="settings.category.delete" @onclick="() => DeleteAsync(category)">@Text["Delete"]</button>
         </div>
     }

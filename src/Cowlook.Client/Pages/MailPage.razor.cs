@@ -363,9 +363,13 @@ public sealed partial class MailPage : IAsyncDisposable
         }
     }
 
-    private Task DropAsync(Guid folderId)
+    private Task DropAsync(Guid folderId) => folderId == Mail.Folder?.Id ? Task.CompletedTask : ActOnDroppedAsync(new("move", FolderId: folderId));
+
+    private Task LabelDroppedAsync(string keyword) => ActOnDroppedAsync(new("categorize", true, Category: keyword));
+
+    private Task ActOnDroppedAsync(MessageAction action)
     {
-        if (dragged is not { } rowId || folderId == Mail.Folder?.Id)
+        if (dragged is not { } rowId)
         {
             return Task.CompletedTask;
         }
@@ -375,10 +379,10 @@ public sealed partial class MailPage : IAsyncDisposable
         if (!Selection.Contains(rowId))
         {
             Selection.Clear();
-            return ActOnAsync((rowId, new("move", FolderId: folderId)));
+            return ActOnAsync((rowId, action));
         }
 
-        return ActAsync(new("move", FolderId: folderId));
+        return ActAsync(action);
     }
 
     private Task WriteToAsync(MailAddress person)
