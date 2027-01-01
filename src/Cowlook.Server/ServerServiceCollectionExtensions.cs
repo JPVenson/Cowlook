@@ -22,6 +22,7 @@ using Cowlook.Server.Management;
 using Cowlook.Server.Services;
 using Cowlook.Server.Services.Compose;
 using Cowlook.Server.Services.Development;
+using Cowlook.Server.Services.Exports;
 using Cowlook.Server.Services.Groupware;
 using Cowlook.Server.Services.Keys;
 using Cowlook.Server.Services.Mail;
@@ -145,6 +146,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<IFolderOrderService, FolderOrderService>();
         services.AddScoped<IFolderSharingService, FolderSharingService>();
         services.AddScoped<IMessageContentService, MessageContentService>();
+        services.AddSingleton<ExportTurns>();
         services.AddScoped<IFolderExportService, FolderExportService>();
         services.AddScoped<IMessageImportService, MessageImportService>();
         services.AddScoped<ITrustedSenderService, TrustedSenderService>();

@@ -4,7 +4,9 @@ using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
 using Cowlook.Server.Services.Compose;
+using Cowlook.Server.Services.Exports;
 using Cowlook.Server.Services.Mail;
+using Microsoft.Extensions.Localization;
 using NodaTime;
 using Model = Cowlook.Core.Contacts;
 
@@ -12,14 +14,17 @@ namespace Cowlook.Server.Services.Groupware;
 
 internal sealed class ExportService(
     ICalendarRepository calendars, ICalendarItemRepository items, IContactRepository contacts, Core.Calendar.ICalendarFileWriter writer, Model.IContactCardEditor editor, ContactIndexer indexer,
-    ComposeFiles files, TimeProvider clock) : IExportService
+    ComposeFiles files, IStringLocalizer<ExportTexts> texts, TimeProvider clock) : IExportService
 {
     private const int PageSize = 500;
 
     public async Task<ExportFile> ExportCalendarAsync(PrincipalScope scope, Guid calendarId, CancellationToken cancellationToken)
     {
         var calendar = (await calendars.ListAsync(scope, cancellationToken)).FirstOrDefault(calendar => calendar.Id.Value == calendarId) ?? throw new ResourceNotFoundException("calendar");
-        return await WriteAsync($"{calendar.Name}.ics", target => writer.WriteAsync(target, calendar.Name, ReadAsync(new(scope.PrincipalId, calendar.AccountId), calendar.Id, cancellationToken), cancellationToken));
+        await using var others = new LeftOutEntries(files, texts);
+        var file = await WriteAsync($"{calendar.Name}.ics", target => writer.WriteAsync(target, calendar.Name, ReadAsync(new(scope.PrincipalId, calendar.AccountId), calendar.Id, cancellationToken),
+            raw => others.AddAsync(raw, cancellationToken), cancellationToken));
+        return await others.CompleteAsync(file, cancellationToken);
     }
 
     public async Task<ExportFile> ExportBookAsync(PrincipalScope scope, Guid bookId, CancellationToken cancellationToken)

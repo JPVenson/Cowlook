@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text;
 using Cowlook.Contracts;
 using Cowlook.Server.Services;
+using Cowlook.Server.Services.Exports;
 using Cowlook.Server.Services.Mail;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -155,6 +156,22 @@ public sealed class MessageContentTests(CowlookServer server)
         using var other = stranger.OpenBrowser(server, withApiHeaders: false);
         using var refused = await other.GetAsync($"api/v1/folders/{inbox}/export", _token);
         Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+        using var checker = stranger.OpenBrowser(server);
+        using var unknown = await checker.GetAsync($"api/v1/folders/{inbox}/export-check", _token);
+        await unknown.AssertProblemAsync(404, ProblemCodes.NotFound);
+
+        // One at a time, and the other person does not have to wait for it.
+        var turns = server.Services.GetRequiredService<ExportTurns>();
+        Assert.Equal("ready", (await browser.GetFromJsonAsync($"api/v1/folders/{inbox}/export-check", Contract.FolderExportCheck, _token))!.State);
+        using (turns.TryTake(user.Scope.PrincipalId))
+        {
+            Assert.Equal("running", (await browser.GetFromJsonAsync($"api/v1/folders/{inbox}/export-check", Contract.FolderExportCheck, _token))!.State);
+            using var second = await plain.GetAsync($"api/v1/folders/{inbox}/export", _token);
+            Assert.Equal(HttpStatusCode.TooManyRequests, second.StatusCode);
+            Assert.False(turns.IsTaken(stranger.Scope.PrincipalId));
+        }
+
+        Assert.NotEmpty(await plain.GetByteArrayAsync($"api/v1/folders/{inbox}/export", _token));
     }
 
     [Fact]

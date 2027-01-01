@@ -11,7 +11,7 @@ namespace Cowlook.Server.Controllers;
 
 [Route(Routes.ApiPrefix + "/" + Routes.Folders)]
 public sealed class FoldersController(IFolderService folders, IFolderCommandService commands, IFolderOrderService order, IFolderSharingService sharing,
-    IMessageImportService imports) : ApiControllerBase
+    IMessageImportService imports, IFolderExportService exports) : ApiControllerBase
 {
     /// <param name="accountIds">Repeat <c>accountId</c> to select accounts. Omit it for all of them.</param>
     [HttpGet, Problems(ProblemCodes.ValidationFailed, ProblemCodes.NotFound)]
@@ -36,6 +36,10 @@ public sealed class FoldersController(IFolderService folders, IFolderCommandServ
     [HttpPost("{folderId:guid}/" + Routes.FolderImport), AcceptsFile, EnableRateLimiting(RateLimits.Write)]
     [Problems(ProblemCodes.NotFound, ProblemCodes.NoMessages, ProblemCodes.LimitExceeded, ProblemCodes.PayloadTooLarge, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]
     public Task<ImportResponse> ImportAsync(Guid folderId, [FromQuery] int start, CancellationToken cancellationToken) => imports.ImportAsync(Scope, folderId, Request.Body, start, cancellationToken);
+
+    /// <summary>Whether the folder can be saved as a file now. The download itself has no way to say why not.</summary>
+    [HttpGet("{folderId:guid}/" + Routes.FolderExportCheck), Problems(ProblemCodes.NotFound)]
+    public Task<FolderExportCheck> CheckExportAsync(Guid folderId, CancellationToken cancellationToken) => exports.CheckAsync(Scope, folderId, cancellationToken);
 
     [HttpPost("/" + Routes.ApiPrefix + "/" + Routes.FolderOrder), RequestSizeLimit(64 * 1024), EnableRateLimiting(RateLimits.Write), TakesBody, Problems(ProblemCodes.NotFound)]
     public async Task<IActionResult> ArrangeAsync([FromBody] FolderArrangeRequest request, CancellationToken cancellationToken)

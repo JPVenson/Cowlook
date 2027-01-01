@@ -19,6 +19,7 @@ public interface IMailRepository
 
     /// <summary>Where the browser gets all messages of a folder as one file.</summary>
     string GetExportAddress(Guid folderId);
+    Task<FolderExportCheck> CheckExportAsync(Guid folderId, CancellationToken cancellationToken);
 
     Task EmptyFolderAsync(Guid id, CancellationToken cancellationToken);
 

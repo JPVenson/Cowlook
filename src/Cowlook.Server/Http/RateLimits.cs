@@ -18,6 +18,9 @@ internal static class RateLimits
     public const string Content = nameof(Content);
     public const string Send = nameof(Send);
 
+    /// <summary>A whole folder, calendar or address book at once.</summary>
+    public const string Export = nameof(Export);
+
     /// <summary>Whatever lets this server speak to an address, or try a password, that the caller has chosen.</summary>
     public const string Connect = nameof(Connect);
 
@@ -32,6 +35,7 @@ internal static class RateLimits
         options.AddPolicy(Write, http => Limit(CallerOf(http), permits: 300, TimeSpan.FromMinutes(1)));
         options.AddPolicy(Content, http => Limit(CallerOf(http), permits: 1200, TimeSpan.FromMinutes(1)));
         options.AddPolicy(Send, http => Limit(CallerOf(http), permits: 30, TimeSpan.FromMinutes(1)));
+        options.AddPolicy(Export, http => Limit(CallerOf(http), permits: 20, TimeSpan.FromMinutes(1)));
         options.AddPolicy(Connect, http => Limit(CallerOf(http), permits: 20, TimeSpan.FromMinutes(1)));
         options.AddPolicy(Diagnostics, http => Limit(CallerOf(http), permits: 10, TimeSpan.FromMinutes(1)));
         options.AddPolicy(Published, http => Limit(AddressOf(http), permits: 60, TimeSpan.FromMinutes(1)));

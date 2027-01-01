@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="LeftOut.file" xml:space="preserve"><value>Nicht enthalten.txt</value></data>
+  <data name="LeftOut.messages" xml:space="preserve"><value>Der Mailserver hat diese Nachrichten nicht herausgegeben, deshalb fehlen sie in dieser Datei. In Ihrem Postfach sind sie noch.</value></data>
+  <data name="LeftOut.entry" xml:space="preserve"><value>Nicht enthalten {0}.ics</value></data>
+  <data name="LeftOut.entries" xml:space="preserve"><value>Nicht lesbare Einträge dieses Kalenders: {0}. Sie fehlen in „{1}“, liegen aber so daneben, wie der Server sie hat. Importieren Sie „{1}“, um alle anderen zu bekommen.</value></data>
+</root>

@@ -113,6 +113,7 @@ public static class Routes
     /// <summary>Below a calendar.</summary>
     public const string CalendarImport = "actions/import";
     public const string FolderImport = "actions/import-messages";
+    public const string FolderExportCheck = "export-check";
     public const string CalendarPublication = "publication";
     public const string CalendarShares = "sharing";
     public const string CalendarSources = "calendar-sources";

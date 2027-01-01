@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="LeftOut.file" xml:space="preserve"><value>Left out.txt</value></data>
+  <data name="LeftOut.messages" xml:space="preserve"><value>The mail server did not hand out these messages, so they are not in this file. They are still in your mailbox.</value></data>
+  <data name="LeftOut.entry" xml:space="preserve"><value>Left out {0}.ics</value></data>
+  <data name="LeftOut.entries" xml:space="preserve"><value>Entries of this calendar that cannot be read: {0}. They are not in "{1}", but lie beside it as the server has them. Import "{1}" to have all others.</value></data>
+</root>

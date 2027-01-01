@@ -580,7 +580,7 @@ One helper, `SafeFileResult` in `Cowlook.Server`, produces every response that c
 | Disposition | `attachment` with an RFC 6266 file name, except `inline` for the preview list when the request asks for a preview. |
 | Browser cache | `no-store`: an attachment never stays on the disk of the computer after the session. Only inline images are cached, privately (9.1). |
 | Headers | The file row of 9.1: `nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, `Cross-Origin-Resource-Policy: same-origin`. |
-| File names | Control characters, bidirectional controls, path separators and leading dots removed; 255 bytes at most; `attachment` when nothing is left. |
+| File names | Control characters, bidirectional controls, path separators and leading dots removed; 255 bytes at most (**today** 200, and 100 characters for the messages of an exported folder); `attachment` when nothing is left. |
 | Preview list | R1: PNG, JPEG, GIF, WebP through an `img` element of the shell; plain text up to 1 MiB, fetched and shown as text. After R1: `message/rfc822` through this pipeline, three levels deep; `text/calendar` and vCard through cowlook's own components. |
 | Never inline | HTML, XHTML, SVG, XML, scripts, office documents. |
 | PDF | **Today** shown in a new tab on request (`?pdf=true`), if the file begins with `%PDF-`; everything else is a download as before. The answer has the policy of every other file, sandbox included. The viewers of Chromium and Firefox work with it; Safari was not tried (SEC-6). |

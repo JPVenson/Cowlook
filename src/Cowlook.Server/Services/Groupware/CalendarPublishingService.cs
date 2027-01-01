@@ -101,7 +101,7 @@ internal sealed partial class CalendarPublishingService(
             var target = files.CreateTemporary();
             try
             {
-                await writer.WriteAsync(target, calendar.Name, ReadAsync(items, publication, info?.UserAddresses ?? [], secret, cancellationToken), cancellationToken);
+                await writer.WriteAsync(target, calendar.Name, ReadAsync(items, publication, info?.UserAddresses ?? [], secret, cancellationToken), leaveOut: null, cancellationToken);
                 await target.FlushAsync(cancellationToken);
                 target.Position = 0;
                 return new(version, new(target, FileNames.Clean($"{calendar.Name}.ics")));

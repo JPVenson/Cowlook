@@ -458,6 +458,16 @@ public sealed class ClientServiceTests : IDisposable
             Task.FromException<SettingsDocument>(refusal);
     }
 
+    [Theory]
+    [InlineData("ready", "ready")]
+    [InlineData("running", "running")]
+    [InlineData(null, "failed")]
+    public async Task Before_a_folder_is_saved_the_server_says_whether_it_can_be(string? answer, string expected)
+    {
+        using var session = new ClientSession(new FakeNavigator());
+        Assert.Equal(expected, await new MailService(new FakeMailRepository { ExportState = answer }, session, TimeProvider.System).CheckExportAsync(Guid.CreateVersion7()));
+    }
+
     internal sealed class FakeMailRepository : IMailRepository
     {
         public Func<Guid, MailboxStorage> Storage { get; set; } = _ => throw new NotSupportedException();
@@ -523,6 +533,11 @@ public sealed class ClientServiceTests : IDisposable
         public Task DeleteFolderAsync(Guid id, Guid? parentId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<ImportResponse> ImportAsync(Guid folderId, byte[] file, int start, CancellationToken cancellationToken) => throw new NotSupportedException();
         public string GetExportAddress(Guid folderId) => $"{folderId}";
+
+        public string? ExportState { get; set; }
+
+        public Task<FolderExportCheck> CheckExportAsync(Guid folderId, CancellationToken cancellationToken) =>
+            ExportState is { } state ? Task.FromResult(new FolderExportCheck(state)) : Task.FromException<FolderExportCheck>(new HttpRequestException("Gone"));
         public Task EmptyFolderAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
         public FolderActionResponse Marked { get; set; } = new(0);
         public List<(Guid Folder, Guid Undo)> Undone { get; } = [];

@@ -59,6 +59,7 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(KeyMessageRequest))]
 [JsonSerializable(typeof(KeyLookUpRequest))]
 [JsonSerializable(typeof(FolderActionResponse))]
+[JsonSerializable(typeof(FolderExportCheck))]
 [JsonSerializable(typeof(FolderShareList))]
 [JsonSerializable(typeof(FolderShareRequest))]
 [JsonSerializable(typeof(CalendarShareList))]

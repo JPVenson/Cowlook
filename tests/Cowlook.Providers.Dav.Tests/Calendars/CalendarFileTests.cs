@@ -18,7 +18,13 @@ public sealed class CalendarFileTests
             Calendar("BEGIN:VTODO\r\nUID:3\r\nSUMMARY:Task\r\nEND:VTODO\r\n")
         ];
         using var target = new MemoryStream();
-        Assert.Equal(3, await new CalendarFileWriter().WriteAsync(target, "Work; and\nmore", objects.ToAsyncEnumerable(), TestContext.Current.CancellationToken));
+        var left = new List<string>();
+        Assert.Equal(3, await new CalendarFileWriter().WriteAsync(target, "Work; and\nmore", objects.ToAsyncEnumerable(), raw =>
+        {
+            left.Add(raw);
+            return Task.CompletedTask;
+        }, TestContext.Current.CancellationToken));
+        Assert.Equal("nonsense", Assert.Single(left));
         var text = Encoding.UTF8.GetString(target.ToArray());
         Assert.StartsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:", text, StringComparison.Ordinal);
         Assert.Contains("X-WR-CALNAME:Work\\; and\\nmore\r\n", text, StringComparison.Ordinal);

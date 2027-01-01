@@ -379,7 +379,7 @@ One policy of the built-in limiter (D-38) per row. The rates are starting values
 | (none) | principal | `POST blobs`; the event stream | | 4; 10 |
 
 **Today** the policies are `SignIn`, `Read`, `Write`, `Send`, `Content` and `Diagnostics` with these rates, each for the person or, without
-a session, the address. The sender check counts as `Read`, uploads as `Write`, proxied pictures as `Content`. Nothing limits requests at
+a session, the address. Exports of folders, calendars and address books have `Export` with 20 per min, and a person saves one folder at a time (`ExportTurns`). The sender check counts as `Read`, uploads as `Write`, proxied pictures as `Content`. Nothing limits requests at
 the same time or recipients for each hour.
 
 A rejected request gets 429 `rate-limited` with `Retry-After`; a page answers with one sentence instead. The windows are fixed. A request that the request filter refuses does not count, otherwise a foreign page could use up somebody's allowance. An IPv6 client counts by its /64. Loopback is not limited (*Proposed*): behind a proxy on the same machine whose headers are not trusted, all clients would share one allowance. Size limits are published in `limits` (5.1) and in the account's capabilities, so that the client can check before it sends.
@@ -558,7 +558,8 @@ A draft has `signs` and `encrypts`. `send` refuses with `key-missing` (the detai
 | POST | `folders` | Creates a folder (`accountId`, `parentId`, `name`). | write | R1.0 |
 | PATCH | `folders/{folderId}` | Renames, moves (`parentId`), subscribes, sets `sortOrder`. | write | R1.0 |
 | DELETE | `folders/{folderId}` | Moves the folder with its content below the trash folder; with `?permanent=true`, or inside trash, deletes it. `?parentId=` names the parent the user saw; if the folder is no longer there, success without effect. Refused for folders with a role. | write | R1.0 |
-| GET | `folders/{folderId}/export` | All messages as one ZIP file, written while it is sent. A bare status if it cannot begin. | content | R1.0 |
+| GET | `folders/{folderId}/export` | All messages as one ZIP file, written while it is sent. A bare status if it cannot begin, 429 while another one of the person runs. | content | R1.0 |
+| GET | `folders/{folderId}/export-check` | Whether that can begin now: `state` is `ready`, `running` or `incomplete`. A download cannot say why it is refused, so the client asks first. | read | **today** built |
 | POST | `folders/{folderId}/actions/import-messages` | The body is a message, a ZIP file or an mbox file; `?start=` and the answer as with calendars and contacts. `no-messages` if there is none in it. | write | R1.0 |
 | POST | `folders/{folderId}/actions/empty` | Removes all messages: permanently in trash and junk, into trash elsewhere. Answers like a batch (5.5). | write | R1.0 |
 | POST | `folders/{folderId}/actions/mark-all-read` | Marks all messages read. Answers like a batch (5.5). | write | R1.0 |
@@ -684,7 +685,7 @@ The aggregate (`thread` of a window row) has `messageCount`, `unreadCount`, `sen
 | GET | `images/blobs/{blobId}` | Uploaded image of a draft or signature. | content | R1.0 |
 | GET | `images/remote/{token}` | The remote-image proxy (D-46), through the hardened client (D-47); optional `?grant=`. | content | R1.0 |
 | GET | `events/{eventId}/attachments/{attachmentId}` | Inline data of an event attachment. | content | after R1 |
-| GET | `calendars/{calendarId}/export`, `address-books/{addressBookId}/export` | The calendar with its tasks as `.ics`, the address book as `.vcf`. | content | **today** built |
+| GET | `calendars/{calendarId}/export`, `address-books/{addressBookId}/export` | The calendar with its tasks as `.ics`, the address book as `.vcf`. A calendar with entries nobody can read comes as `.zip` with these beside the `.ics`. | content | **today** built |
 
 **Today** there are no `blobs`: a file belongs to a draft from the start (`POST drafts/{draftId}/attachments?name=&inline=`, the raw file as body).
 `?inline=true` shows a picture or the source. The token of a remote picture holds its target encrypted, for one person and two hours, so

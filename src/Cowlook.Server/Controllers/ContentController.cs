@@ -76,14 +76,14 @@ public sealed class ContentController(
     public Task<IActionResult> GetSignatureImageAsync(Guid pictureId, CancellationToken cancellationToken) => SendAsync(async () =>
         new SafeFileResult((await senders.OpenPictureAsync(Scope, pictureId, cancellationToken)).Content, downloadName: null, TimeSpan.FromDays(1)));
 
-    [HttpGet("calendars/{calendarId:guid}/export")]
+    [HttpGet("calendars/{calendarId:guid}/export"), EnableRateLimiting(RateLimits.Export)]
     public Task<IActionResult> ExportCalendarAsync(Guid calendarId, CancellationToken cancellationToken) => SendAsync(async () =>
     {
         var file = await exports.ExportCalendarAsync(Scope, calendarId, cancellationToken);
         return new SafeFileResult(file.Content, file.Name);
     });
 
-    [HttpGet("address-books/{bookId:guid}/export")]
+    [HttpGet("address-books/{bookId:guid}/export"), EnableRateLimiting(RateLimits.Export)]
     public Task<IActionResult> ExportBookAsync(Guid bookId, CancellationToken cancellationToken) => SendAsync(async () =>
     {
         var file = await exports.ExportBookAsync(Scope, bookId, cancellationToken);
@@ -100,7 +100,7 @@ public sealed class ContentController(
             ? new SafeFileResult(new MemoryStream(image), downloadName: null, TimeSpan.FromHours(1))
             : NotFound();
 
-    [HttpGet("folders/{folderId:guid}/export")]
+    [HttpGet("folders/{folderId:guid}/export"), EnableRateLimiting(RateLimits.Export)]
     public Task<IActionResult> ExportFolderAsync(Guid folderId, CancellationToken cancellationToken) => SendAsync(async () =>
     {
         var export = await folders.PrepareAsync(Scope, folderId, cancellationToken);
@@ -117,6 +117,10 @@ public sealed class ContentController(
         catch (ResourceNotFoundException)
         {
             return StatusCode(StatusCodes.Status404NotFound);
+        }
+        catch (RequestRefusedException exception) when (exception.Code == ProblemCodes.RateLimited)
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests);
         }
         catch (Exception exception) when (exception is BackEndUnavailableException or CredentialRefusedException or FolderChangedException or BackEndRefusedException)
         {

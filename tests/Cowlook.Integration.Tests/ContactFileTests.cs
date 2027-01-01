@@ -94,6 +94,31 @@ public sealed class ContactFileTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_series_with_its_exceptions_goes_out_of_one_calendar_and_into_another()
+    {
+        using var client = await GroupwareClient.OpenAsync(server);
+        var id = (await client.CreateEventAsync(new(GroupwareClient.At("2027-03-22T09:00:00"), GroupwareClient.At("2027-03-22T10:00:00"), "Stand-up", Recurrence: new(new("weekly", DaysOfWeek: ["monday"], FirstDayOfWeek: "monday"), Count: 4)))).Summary.EventId;
+        await client.CreateEventAsync(new(GroupwareClient.At("2027-03-23T09:00:00", "America/New_York"), GroupwareClient.At("2027-03-23T10:00:00", "America/New_York"), "Call"));
+        var rows = (await client.QueryAsync("2027-03-01T00:00:00Z", "2027-05-01T00:00:00Z")).Items.Where(row => row.EventId == id).ToList();
+        await client.ChangeEventAsync(id, new(new(GroupwareClient.At("2027-03-30T14:00:00"), GroupwareClient.At("2027-03-30T15:00:00"), "Moved"), "Europe/Berlin", "this", rows[1].OccurrenceKey));
+        await client.DeleteAsync($"events/{id}?scope=this&occurrenceKey={rows[2].OccurrenceKey}");
+        var before = await ReadAsync(client.Calendar.Id);
+        Assert.Equal(["Stand-up 2027-03-22T09:00:00", "Call 2027-03-23T14:00:00", "Moved 2027-03-30T14:00:00", "Stand-up 2027-04-12T09:00:00"], before);
+
+        using var plain = client.User.OpenBrowser(server, withApiHeaders: false);
+        var file = await plain.GetByteArrayAsync($"api/v1/calendars/{client.Calendar.Id}/export", _token);
+        var other = Guid.CreateVersion7();
+        await client.SendAsync("POST", "calendars", new(other, client.Calendar.AccountId, "Copy"), Contract.CalendarCreateRequest, Contract.CalendarSummary);
+        using var body = new ByteArrayContent(file) { Headers = { ContentType = new("text/calendar") } };
+        using var response = await client.Browser.PostAsync($"api/v1/calendars/{other}/actions/import?zone=Europe/Berlin", body, _token);
+        Assert.Equal(new(2, 2, 0, 0, null), await client.ReadAsync(response, Contract.ImportResponse));
+        Assert.Equal(before, await ReadAsync(other));
+
+        async Task<IReadOnlyList<string>> ReadAsync(Guid calendar) =>
+            [.. (await client.QueryAsync("2027-03-01T00:00:00Z", "2027-05-01T00:00:00Z")).Items.Where(row => row.CalendarId == calendar).Select(row => $"{row.Title} {row.DisplayStart}")];
+    }
+
+    [Fact]
     public async Task A_table_of_another_program_brings_its_people_once()
     {
         using var client = await GroupwareClient.OpenAsync(server);

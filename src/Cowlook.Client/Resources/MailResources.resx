@@ -369,6 +369,9 @@
   <data name="AllInboxes" xml:space="preserve"><value>All inboxes</value></data>
   <data name="WithSubfolders" xml:space="preserve"><value>Subfolders too</value></data>
   <data name="ExportFolder" xml:space="preserve"><value>Export all messages</value></data>
+  <data name="ExportFolder.running" xml:space="preserve"><value>Another folder is being saved already. Only one at a time is possible. Wait until your browser has finished that download, or cancel it there.</value></data>
+  <data name="ExportFolder.incomplete" xml:space="preserve"><value>cowlook has not read all messages of this folder yet. The file would be incomplete. Try again in a few minutes.</value></data>
+  <data name="ExportFolder.failed" xml:space="preserve"><value>cowlook cannot be reached at the moment.</value></data>
   <data name="Import.mail" xml:space="preserve"><value>Import messages</value></data>
   <data name="Import.mail.hint" xml:space="preserve"><value>Messages as .eml files, a ZIP file with such files, for example from "Export all messages", or a mailbox as .mbox file. What is already in the folder is not added again.</value></data>
   <data name="Import.mail.drop" xml:space="preserve"><value>Drop message files here to import them into this folder</value></data>

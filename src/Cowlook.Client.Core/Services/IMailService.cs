@@ -156,6 +156,10 @@ public interface IMailService
     /// <inheritdoc cref="Repositories.IMailRepository.GetExportAddress"/>
     string GetExportAddress(Guid folderId);
 
+    /// <summary>Asks before the browser gets the file, because a download that is refused says nothing about why.</summary>
+    /// <returns>As <see cref="FolderExportCheck.State"/>, or <c>failed</c> if the server did not answer.</returns>
+    Task<string> CheckExportAsync(Guid folderId);
+
     Task EmptyFolderAsync(Guid folderId);
 
     /// <summary>How full the own mailbox is. Null if nobody can tell now.</summary>

@@ -5,10 +5,11 @@ using Cowlook.Client.Services;
 using Cowlook.Contracts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace Cowlook.Client.Components.Mail;
 
-public sealed partial class FolderPane : IDisposable
+public sealed partial class FolderPane : IAsyncDisposable
 {
     private FolderSummary? coloured;
     [Inject] private IMailService Mail { get; set; } = default!;
@@ -19,6 +20,7 @@ public sealed partial class FolderPane : IDisposable
     [Inject] private ICategoryService Categories { get; set; } = default!;
     [Inject] private ISearchFolderService SearchFolders { get; set; } = default!;
     [Inject] private IQuotaService Quotas { get; set; } = default!;
+    [Inject] private IJSRuntime Script { get; set; } = default!;
 
     [CascadingParameter] private MailText Text { get; set; } = default!;
     [CascadingParameter] private ShellContext Shell { get; set; } = default!;
@@ -39,6 +41,7 @@ public sealed partial class FolderPane : IDisposable
     [Parameter] public EventCallback<string> Labelled { get; set; }
     [Parameter] public EventCallback OutboxOpened { get; set; }
 
+    private ScriptModule? menuScript;
     private Question? asking;
     private FolderSummary? shared;
     private Guid? dropTarget;
@@ -122,7 +125,7 @@ public sealed partial class FolderPane : IDisposable
             places.TryGetValue(line.Item.Folder.Id, out var place) ? place : (int?)null, line.Index == end ? (places.Count, last.Item.Depth) : ((int, int)?)null));
     }
 
-    public void Dispose()
+    public ValueTask DisposeAsync()
     {
         Mail.Changed -= Refresh;
         Outbox.Changed -= Refresh;
@@ -131,6 +134,7 @@ public sealed partial class FolderPane : IDisposable
         Categories.Changed -= Refresh;
         SearchFolders.Changed -= Refresh;
         Quotas.Changed -= Refresh;
+        return menuScript?.DisposeAsync() ?? ValueTask.CompletedTask;
     }
 
     protected override void OnInitialized()
@@ -300,7 +304,7 @@ public sealed partial class FolderPane : IDisposable
             new("folder.colour", $"{Text["FolderColour.menu"]}…", () => ChooseColour(folder)),
             new("folder.share", Text["Share.menu"], () => Share(folder), "people", IsDisabled: folder.IsShared || !folder.IsSelectable || folder.Role == "snoozed" || Accounts.Find(folder.AccountId) is { IsPrimary: false }, StartsGroup: true),
             new("folder.import", $"{Text["Import.mail"]}…", () => ImportWanted.InvokeAsync(folder.Id), "upload", IsDisabled: !folder.IsSelectable || !folder.CanInsert || folder.Role is "drafts" or "snoozed", StartsGroup: true),
-            MenuItem.ForFile("folder.export", Text["ExportFolder"], Mail.GetExportAddress(folder.Id)) with { IsDisabled = folder.Total == 0 || !folder.IsSelectable },
+            new("folder.export", Text["ExportFolder"], () => ExportAsync(folder), "download", IsDisabled: folder.Total == 0 || !folder.IsSelectable),
             new("folder.empty", Text["EmptyFolder"], () => Ask(new(Text["EmptyFolder"], string.Format(Text.Culture, Text[isBin ? "EmptyFolderForGood" : "EmptyFolderToTrash"], Text.FolderName(folder)),
                 Text["EmptyFolder"], false, "", _ => Mail.EmptyFolderAsync(folder.Id))), "trash", IsDisabled: folder.Total == 0 || folder.IsShared, StartsGroup: true),
             new("folder.delete", Text["DeleteFolder"], () => AskDeleteAsync(folder), "trash", IsDisabled: !isOwn)
@@ -316,6 +320,22 @@ public sealed partial class FolderPane : IDisposable
         }
 
         return FolderOrder.CanPlace(folder) ? [.. levels.Level![(folder.AccountId, folder.ParentId)]] : [];
+    }
+
+    private async Task ExportAsync(FolderSummary folder)
+    {
+        var state = await Mail.CheckExportAsync(folder.Id);
+        if (state == "ready")
+        {
+            menuScript ??= new(Script, "./Components/Common/Menu.razor.js");
+            await menuScript.RunAsync("download", Mail.GetExportAddress(folder.Id));
+            return;
+        }
+
+        await Ask(new(Text["ExportFolder"], Text[$"ExportFolder.{state}"], Text["Retry"], false, "", _ => ExportAsync(folder)));
+
+        // The menu has finished before the answer came, so nothing else shows it.
+        StateHasChanged();
     }
 
     private Task PlaceAsync(FolderSummary folder, int place)

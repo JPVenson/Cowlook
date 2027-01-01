@@ -1087,7 +1087,7 @@ Not tried: a real provider on the Internet. Tests use Radicale, SOGo in the rig 
 
 **Contacts** come from a file in the same way (`ContactImportService`). `ContactFileReader` brings every card to the version the address book takes: of a card in another version the lines of addresses, numbers, postal addresses, websites, birthday and picture are written anew, all others stay. Version 2.1 is translated first: types without a name, quoted-printable over several lines, base64 pictures. A contact without a UID gets one from its content. Lists come behind the people they name and are stored in the form of the server (SOGo: `VLIST`); a member the book does not have is added if the list gives an address.
 
-**Export** (`ExportService`) writes what the cache has. A calendar becomes one `VCALENDAR` with one definition of each zone; a list of SOGo becomes a card of the kind `group`.
+**Export** (`ExportService`) writes what the cache has. A calendar becomes one `VCALENDAR` with one definition of each zone; a list of SOGo becomes a card of the kind `group`. **Today** an entry that cannot be parsed is not lost: the calendar then comes in a ZIP file, with each such entry beside it as the server has it and a text that says so (`LeftOutEntries`).
 
 
 `CalendarImportService` takes a file apart as for a calendar from the web and creates every event in a calendar of the person, 25 at a time, so that other work of the account gets its turn.

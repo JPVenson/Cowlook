@@ -469,6 +469,19 @@ public sealed class MailService : IMailService
 
     public string GetExportAddress(Guid folderId) => _repository.GetExportAddress(folderId);
 
+    public async Task<string> CheckExportAsync(Guid folderId)
+    {
+        try
+        {
+            return (await _repository.CheckExportAsync(folderId, _session.Lifetime)).State;
+        }
+        catch (Exception exception) when (RequestFailure.Matches(exception))
+        {
+            _session.EndIfRefused(exception);
+            return "failed";
+        }
+    }
+
     public Task EmptyFolderAsync(Guid folderId) => RunAsync(cancellationToken => _repository.EmptyFolderAsync(folderId, cancellationToken));
 
     public Task RecoverAsync() => HasReadError ? ShowAsync(View) : Task.CompletedTask;

@@ -369,6 +369,9 @@
   <data name="AllInboxes" xml:space="preserve"><value>Alle Posteingänge</value></data>
   <data name="WithSubfolders" xml:space="preserve"><value>Auch Unterordner</value></data>
   <data name="ExportFolder" xml:space="preserve"><value>Alle Nachrichten exportieren</value></data>
+  <data name="ExportFolder.running" xml:space="preserve"><value>Ein anderer Ordner wird bereits gespeichert. Es geht immer nur einer. Warten Sie, bis Ihr Browser diesen Download beendet hat, oder brechen Sie ihn dort ab.</value></data>
+  <data name="ExportFolder.incomplete" xml:space="preserve"><value>cowlook hat noch nicht alle Nachrichten dieses Ordners gelesen. Die Datei wäre unvollständig. Versuchen Sie es in einigen Minuten noch einmal.</value></data>
+  <data name="ExportFolder.failed" xml:space="preserve"><value>cowlook ist gerade nicht erreichbar.</value></data>
   <data name="Import.mail" xml:space="preserve"><value>Nachrichten importieren</value></data>
   <data name="Import.mail.hint" xml:space="preserve"><value>Nachrichten als .eml-Dateien, eine ZIP-Datei mit solchen Dateien, zum Beispiel aus „Alle Nachrichten exportieren“, oder ein Postfach als .mbox-Datei. Was schon im Ordner liegt, kommt nicht noch einmal hinzu.</value></data>
   <data name="Import.mail.drop" xml:space="preserve"><value>Nachrichtendateien hier ablegen, um sie in diesen Ordner zu importieren</value></data>

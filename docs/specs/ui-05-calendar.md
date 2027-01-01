@@ -193,7 +193,7 @@ Hover preview and week numbers are after R1. The navigator needs no server data 
 | Move up, Move down | all | R1.2 |
 | Set as default calendar (`calendar.defaultCalendarId`) | writable calendars | R1.2 |
 | Custom colour, Rename, Details, Delete calendar, Remove from list, Refresh now | | after R1 |
-| Export | "Save as a file": an `.ics` file with the events and tasks | **today** built |
+| Export | "Save as a file": an `.ics` file with the events and tasks; a ZIP file with both if some entries cannot be read | **today** built |
 | Sharing and permissions | 11.8 | **today** built |
 
 **States.** While the calendar list is unknown the pane shows three skeleton rows. An account without calendars shows "No calendars". When the back end cannot be reached the group shows a Warning icon and the text "Not connected"; its calendars remain listed and their cached events remain visible but cannot be edited.

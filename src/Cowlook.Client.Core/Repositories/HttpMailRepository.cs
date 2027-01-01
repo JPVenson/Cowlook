@@ -24,6 +24,9 @@ public sealed class HttpMailRepository(ApiClient api) : IMailRepository
 
     public string GetExportAddress(Guid folderId) => $"/{Routes.ApiPrefix}/{Routes.Folders}/{folderId}/export";
 
+    public Task<FolderExportCheck> CheckExportAsync(Guid folderId, CancellationToken cancellationToken) =>
+        api.GetAsync($"{Routes.Folders}/{folderId}/{Routes.FolderExportCheck}", CowlookJsonContext.Default.FolderExportCheck, cancellationToken);
+
     public Task EmptyFolderAsync(Guid id, CancellationToken cancellationToken) =>
         api.SendAsync(HttpMethod.Post, $"{Routes.Folders}/{id}/{Routes.FolderEmpty}", cancellationToken);
 
