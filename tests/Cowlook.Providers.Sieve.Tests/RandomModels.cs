@@ -94,7 +94,13 @@ internal sealed class RandomModels(int seed)
         _ => new MarkAsJunkAction()
     };
 
-    private AutomaticReply Reply() => new()
+    private AutomaticReply Reply()
+    {
+        var reply = PlainReply();
+        return Chance(2) ? reply : reply with { Html = Paragraphs(), ExternalHtml = reply.ExternalText is null ? null : Paragraphs() };
+    }
+
+    private AutomaticReply PlainReply() => new()
     {
         Mode = (AutomaticReplyMode)_random.Next(3),
         Start = Chance(3) ? null : Time(),

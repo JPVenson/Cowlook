@@ -20,7 +20,7 @@ public sealed class MailboxSettingsController(IMailboxFilterService filters) : A
     }
 
     [HttpPut(Routes.AutomaticReply), RequestSizeLimit(1024 * 1024), EnableRateLimiting(RateLimits.Write), AcceptsIfMatch(IsRequired = true)]
-    [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.NotFound, ProblemCodes.PayloadTooLarge,
+    [Problems(ProblemCodes.BadRequest, ProblemCodes.ValidationFailed, ProblemCodes.TextRefused, ProblemCodes.NotFound, ProblemCodes.PayloadTooLarge,
         ProblemCodes.UnsupportedMediaType, ProblemCodes.PreconditionRequired, ProblemCodes.StateMismatch, ProblemCodes.Conflict,
         ProblemCodes.UnsupportedByAccount, ProblemCodes.LimitExceeded, ProblemCodes.OverQuota, ProblemCodes.RulesForeignScript,
         ProblemCodes.RulesScriptRejected, ProblemCodes.PermissionDenied, ProblemCodes.ProviderUnreachable, ProblemCodes.ProviderRefused)]

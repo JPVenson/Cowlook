@@ -10,7 +10,7 @@ namespace Cowlook.Server.Services.Rules;
 
 internal sealed partial class MailboxFilterService(
     IAccountRepository accounts, IRuleVersionRepository versions, IAuditRepository audit, IChangeScopeRepository changes, IUnitOfWork unitOfWork,
-    AccountFilters filters, FilterContextReader contexts, ChangePublisher publisher, TimeProvider clock,
+    AccountFilters filters, FilterContextReader contexts, ReplyTexts texts, ChangePublisher publisher, TimeProvider clock,
     ILogger<MailboxFilterService> logger) : IMailboxFilterService
 {
     private const string AnyVersion = "*";
@@ -89,17 +89,17 @@ internal sealed partial class MailboxFilterService(
     public async Task<AutomaticReplyDocument> GetAutomaticReplyAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken)
     {
         var account = await FindAsync(scope, accountId, cancellationToken);
-        return FilterMapping.ToAutomaticReply(await ReadAsync(account, refresh: false, cancellationToken), account.Id, clock.GetUtcNow());
+        return texts.Show(FilterMapping.ToAutomaticReply(await ReadAsync(account, refresh: false, cancellationToken), account.Id, clock.GetUtcNow()));
     }
 
     public async Task<AutomaticReplyDocument> SetAutomaticReplyAsync(
         PrincipalScope scope, Guid accountId, AutomaticReplyUpdate update, string ifMatch, ClientInfo client, CancellationToken cancellationToken)
     {
         var account = await FindAsync(scope, accountId, cancellationToken);
-        var change = new MailboxSettingsChange(AutomaticReply: FilterMapping.ToReply(update), IncludePrevious: update.IncludePrevious);
-        return FilterMapping.ToAutomaticReply(await WriteAsync(account, client, ifMatch, view => view.AutomaticReplyEtag, (filter, view, context) =>
+        var change = new MailboxSettingsChange(AutomaticReply: texts.Clean(FilterMapping.ToReply(update)), IncludePrevious: update.IncludePrevious);
+        return texts.Show(FilterMapping.ToAutomaticReply(await WriteAsync(account, client, ifMatch, view => view.AutomaticReplyEtag, (filter, view, context) =>
             filter.Providers.MailboxSettings.ApplyAsync(change, view.Snapshot.Revision, context, cancellationToken), cancellationToken),
-            account.Id, clock.GetUtcNow());
+            account.Id, clock.GetUtcNow()));
     }
 
     public async Task<ForwardingDocument> GetForwardingAsync(PrincipalScope scope, Guid accountId, CancellationToken cancellationToken)

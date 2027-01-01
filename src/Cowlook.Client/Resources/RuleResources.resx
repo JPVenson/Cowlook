@@ -220,6 +220,8 @@
   <data name="RepliesEnd" xml:space="preserve"><value>End time</value></data>
   <data name="RepliesPeriodHint" xml:space="preserve"><value>One of the two may stay empty. The times are those of this device.</value></data>
   <data name="RepliesText" xml:space="preserve"><value>Message</value></data>
+  <data name="RepliesFormatted" xml:space="preserve"><value>With formatting, such as bold, lists, links and colours</value></data>
+  <data name="RepliesNoPictures" xml:space="preserve"><value>Pictures cannot be part of an automatic reply. They are left out.</value></data>
   <data name="RepliesSubject" xml:space="preserve"><value>Subject</value></data>
   <data name="RepliesSubjectHint" xml:space="preserve"><value>Leave it empty for “Auto:” and the subject of the message.</value></data>
   <data name="RepliesInterval" xml:space="preserve"><value>Reply to each sender at most</value></data>

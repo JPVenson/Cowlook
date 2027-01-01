@@ -1,6 +1,6 @@
 namespace Cowlook.Core.Rules;
 
-/// <summary>Automatic replies in plain text. All texts are kept while the reply is off.</summary>
+/// <summary>Automatic replies. All texts are kept while the reply is off.</summary>
 public sealed record AutomaticReply
 {
     public static AutomaticReply Off { get; } = new() { Mode = AutomaticReplyMode.Disabled };
@@ -18,10 +18,18 @@ public sealed record AutomaticReply
 
     public string? Text { get; init; }
 
+    /// <summary>
+    /// The same with formatting, or null for a reply in plain text. Whoever sets it has cleaned it and made <see cref="Text"/> from it.
+    /// </summary>
+    public string? Html { get; init; }
+
     public ReplyAudience ExternalAudience { get; init; }
 
     /// <summary>Another text for senders outside the account's own domains, or null for the same text.</summary>
     public string? ExternalText { get; init; }
+
+    /// <summary><see cref="ExternalText"/> with formatting, as <see cref="Html"/>.</summary>
+    public string? ExternalHtml { get; init; }
 
     /// <summary>Each sender gets at most one reply in this time.</summary>
     public int ReplyIntervalDays { get; init; } = 7;

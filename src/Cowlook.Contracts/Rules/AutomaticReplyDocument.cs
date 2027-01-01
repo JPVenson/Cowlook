@@ -7,6 +7,8 @@ namespace Cowlook.Contracts;
 /// <param name="Subject">Null leaves it to the mail server: "Auto: " and the subject of the message.</param>
 /// <param name="ExternalAudience"><c>all</c>, or <c>none</c> if only the own organisation gets a reply.</param>
 /// <param name="ExternalText">Another text for everybody outside, or null for the same one.</param>
+/// <param name="Html">The text with formatting. Null for a reply in plain text. Otherwise <paramref name="Text"/> says the same without it.</param>
+/// <param name="ExternalHtml"><paramref name="ExternalText"/> with formatting, as <paramref name="Html"/>.</param>
 /// <param name="Status"><c>off</c>, <c>scheduled</c>, <c>active</c> or <c>ended</c>.</param>
 /// <param name="CanSchedule">Whether the mail server can compare dates.</param>
 /// <param name="CanTellOutsiders">Whether the mail server can tell who is outside.</param>
@@ -25,4 +27,6 @@ public sealed record AutomaticReplyDocument(
     string Status,
     bool IsSupported,
     bool CanSchedule,
-    bool CanTellOutsiders);
+    bool CanTellOutsiders,
+    string? Html = null,
+    string? ExternalHtml = null);

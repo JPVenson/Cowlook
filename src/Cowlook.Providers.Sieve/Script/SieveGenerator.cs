@@ -13,7 +13,10 @@ namespace Cowlook.Providers.Sieve.Script;
 internal static class SieveGenerator
 {
     /// <summary>Raise it with every change of what is generated, or untouched scripts look like changed ones.</summary>
-    public const int Version = 1;
+    public const int Version = 2;
+
+    /// <summary>What needs nothing newer is still written exactly as v0.0.3 did, number included. So no script of it looks like a changed one.</summary>
+    private const int PlainVersion = 1;
 
     public const string BlockStart = "# cowlook:script ";
 
@@ -92,7 +95,7 @@ internal static class SieveGenerator
     private static void WriteBlock(SieveCode code, ScriptModel model)
     {
         var json = ScriptJson.Context;
-        code.Line(BlockStart + ToJson(new ScriptHeader(Version), json.ScriptHeader));
+        code.Line(BlockStart + ToJson(new ScriptHeader(HasFormatting(model.Reply.Reply) ? Version : PlainVersion), json.ScriptHeader));
         if (model.Guard is not null)
         {
             code.Line(LinePrefix + "guard " + ToJson(model.Guard, json.SpamGuard));
@@ -112,6 +115,8 @@ internal static class SieveGenerator
             code.Line(LinePrefix + "previous " + ToJson(model.Previous, json.ScriptPrevious));
         }
     }
+
+    private static bool HasFormatting(AutomaticReply reply) => reply.Html is not null || reply.ExternalHtml is not null;
 
     private static void WriteGuard(SieveCode code, SpamGuard? guard)
     {
@@ -224,14 +229,14 @@ internal static class SieveGenerator
         code.Line($"if {SieveTest.AllOf(tests).Render(3)} {{");
         if (reply.ExternalAudience == ReplyAudience.None || isInternal is null)
         {
-            WriteVacation(code, "  ", model, $"cowlook-{Number(number)}", reply.Text);
+            WriteVacation(code, "  ", model, $"cowlook-{Number(number)}", reply.Text, reply.Html);
         }
         else
         {
             code.Line($"  if {isInternal.Render(5)} {{");
-            WriteVacation(code, "    ", model, $"cowlook-{Number(number)}", reply.Text);
+            WriteVacation(code, "    ", model, $"cowlook-{Number(number)}", reply.Text, reply.Html);
             code.Line("  } else {");
-            WriteVacation(code, "    ", model, $"cowlook-{Number(number)}x", reply.ExternalText);
+            WriteVacation(code, "    ", model, $"cowlook-{Number(number)}x", reply.ExternalText, reply.ExternalHtml);
             code.Line("  }");
         }
 
@@ -255,11 +260,20 @@ internal static class SieveGenerator
             }
         }
 
-        foreach (var text in new[] { reply.Text, reply.ExternalText })
+        foreach (var (text, html) in new[] { (reply.Text, reply.Html), (reply.ExternalText, reply.ExternalHtml) })
         {
             if (text is not null)
             {
                 new SieveCode().Block(text);
+            }
+
+            if (html is not null)
+            {
+                new SieveCode().Block(html);
+                if (text is null)
+                {
+                    throw new InvalidModelException("A formatted reply has no plain text.");
+                }
             }
         }
     }
@@ -284,7 +298,7 @@ internal static class SieveGenerator
         }
     }
 
-    private static void WriteVacation(SieveCode code, string indent, ScriptModel model, string handle, string? text)
+    private static void WriteVacation(SieveCode code, string indent, ScriptModel model, string handle, string? text, string? html)
     {
         var next = indent + "         ";
         var reply = model.Reply.Reply;
@@ -300,7 +314,7 @@ internal static class SieveGenerator
             code.Line($"{next}:addresses {code.AddressList(model.Own.Addresses)}");
         }
 
-        code.Line($"{next}{code.Block(text)};");
+        code.Line($"{next}{(html is null ? code.Block(text) : $":mime {code.Block(ReplyEntity.Format(text!, html))}")};");
     }
 
     private static void WriteForwarding(SieveCode code, MailForwarding forwarding)

@@ -60,7 +60,7 @@ public sealed class ScriptReaderTests
         Assert.False(ScriptReader.Read(older, ScriptReader.RevisionOf(Script)).IsGenuine);
 
         // A newer cowlook may mean something by it that this one does not know.
-        var newer = Encoding.UTF8.GetBytes(Text.Replace("{\"v\":1}", "{\"v\":2}", StringComparison.Ordinal));
+        var newer = Encoding.UTF8.GetBytes(Text.Replace("{\"v\":1}", "{\"v\":3}", StringComparison.Ordinal));
         Assert.False(ScriptReader.Read(newer, ScriptReader.RevisionOf(newer)).IsGenuine);
     }
 

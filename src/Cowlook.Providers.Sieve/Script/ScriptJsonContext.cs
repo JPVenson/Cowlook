@@ -5,7 +5,7 @@ namespace Cowlook.Providers.Sieve.Script;
 
 /// <summary>
 /// Format of the model block. A change here changes stored scripts: raise <see cref="SieveGenerator.Version"/> and keep old
-/// blocks readable.
+/// blocks readable. A new member that is null is not written, so it leaves the scripts without it as they are.
 /// </summary>
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,

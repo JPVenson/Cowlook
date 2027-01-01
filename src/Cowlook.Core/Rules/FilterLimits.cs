@@ -13,6 +13,8 @@ public static class FilterLimits
     public const int MaxRecipients = 10;
     public const int MaxForwardingAddresses = 10;
     public const int MaxSubjectLength = 255;
+
+    /// <summary>Of each text of an automatic reply, and of each as HTML.</summary>
     public const int MaxReplyBytes = 64 * 1024;
     public const int MaxReplyIntervalDays = 30;
     public const int MaxScriptBytes = 1024 * 1024;

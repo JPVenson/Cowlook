@@ -215,6 +215,7 @@
 .cl-form .cl-plain { display: grid; justify-items: stretch; gap: 14px; margin: 18px 0 0; padding: 0; border: 0; min-inline-size: 0; }
 .cl-form .cl-switch { justify-self: start; font-weight: 600; }
 .cl-form-field { display: grid; gap: 5px; } .cl-form-field > span, .cl-label { font-weight: 600; }
+.cl-reply-text .cl-editor { block-size: 360px; min-block-size: 220px; resize: vertical; overflow: hidden; border: 1px solid var(--cl-border); border-radius: var(--cl-small); }
 .cl-form .cl-plain > :is(.cl-hint, .cl-field-error) { margin-block-start: -8px; }
 .cl-period { display: flex; flex-wrap: wrap; gap: 14px; }
 .cl-period label { display: grid; gap: 4px; flex: 1 1 190px; }

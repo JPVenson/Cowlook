@@ -15393,7 +15393,7 @@
             }
           },
           "422": {
-            "description": "`limit-exceeded`, `provider-refused`, `rules-script-rejected`, `unsupported-by-account`",
+            "description": "`limit-exceeded`, `provider-refused`, `rules-script-rejected`, `text-refused`, `unsupported-by-account`",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -29628,6 +29628,18 @@
           },
           "canTellOutsiders": {
             "type": "boolean"
+          },
+          "html": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "externalHtml": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -29694,6 +29706,18 @@
             "type": [
               "null",
               "boolean"
+            ]
+          },
+          "html": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "externalHtml": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }

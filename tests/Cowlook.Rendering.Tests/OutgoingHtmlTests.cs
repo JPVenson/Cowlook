@@ -28,6 +28,20 @@ public sealed class OutgoingHtmlTests
     }
 
     [Fact]
+    public void Pictures_leave_only_their_description_where_there_is_no_place_for_them()
+    {
+        var result = Services.CleanOutgoing("""
+            <p>a <img src="https://example.org/a.png" alt="Logo"><a href="https://example.org/"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></a></p>
+            <p style="background: url(https://example.org/b.png); color: red">b <b>c</b></p>
+            """, Options with { AllowsPictures = false });
+        Assert.Equal((RenderState.Ok, true), (result.State, result.WasReduced));
+        Assert.DoesNotContain("<img", result.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain(".png", result.Html, StringComparison.Ordinal);
+        Assert.Contains("a Logo", result.Html, StringComparison.Ordinal);
+        Assert.Contains("<b>c</b>", result.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Dark_colours_are_taken_back()
     {
         var result = Services.CleanOutgoing("<p style=\"color: var(--darkColor_x, rgb(0, 0, 0)); background-color: var(--a, var(--b, #ffffff)) !important; border-color: var(--c)\">x</p>");

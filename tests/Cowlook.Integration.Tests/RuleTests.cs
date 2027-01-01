@@ -373,6 +373,42 @@ public sealed class RuleTests(CowlookServer server)
     }
 
     [Fact]
+    public async Task A_formatted_reply_is_cleaned_and_leaves_as_text_and_html()
+    {
+        var (user, browser, account) = await OpenAsync();
+        using var _ = browser;
+        var written = await PutReplyAsync(new("alwaysEnabled", Text: "ignored", ExternalText: "Outside",
+            Html: "<div>I am <b onclick=\"x()\">away</b><script>x()</script><img src=\"https://example.org/a.png\"></div><ul><li>Gr\u00fc\u00dfe</li></ul>"));
+        Assert.Equal(("<div>I am <b>away</b></div><ul><li>Gr\u00fc\u00dfe</li></ul>", "Outside", null), (written.Html, written.ExternalText, written.ExternalHtml));
+        Assert.StartsWith("I am away\n", written.Text!, StringComparison.Ordinal);
+        Assert.DoesNotContain('<', written.Text!);
+
+        var script = (await MailServer.Current.GetScriptAsync(user.Address, "cowlook"))!.ReplaceLineEndings("\r\n");
+        Assert.DoesNotContain("onclick", script, StringComparison.Ordinal);
+        var entity = script[(script.IndexOf(":mime text:\r\n", StringComparison.Ordinal) + 13)..];
+        using var stream = new MemoryStream(System.Text.Encoding.ASCII.GetBytes(entity[..entity.IndexOf("\r\n.\r\n", StringComparison.Ordinal)]));
+        var message = await MimeKit.MimeMessage.LoadAsync(stream, _token);
+        Assert.Equal("multipart/alternative", message.Body!.ContentType.MimeType);
+        Assert.Equal(written.Text, message.TextBody!.ReplaceLineEndings("\n").TrimEnd());
+        Assert.Contains(written.Html!, message.HtmlBody, StringComparison.Ordinal);
+        Assert.Equal(RuleStates.Managed, (await GetAsync(browser, account)).Backend.State);
+
+        // Without formatting the script is the one cowlook has always written.
+        written = await PutReplyAsync(new("alwaysEnabled", Text: "I am away"));
+        Assert.Equal(("I am away", null), (written.Text, written.Html));
+        script = (await MailServer.Current.GetScriptAsync(user.Address, "cowlook"))!;
+        Assert.Contains("# cowlook:script {\"v\":1}", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("html", script, StringComparison.OrdinalIgnoreCase);
+
+        async Task<AutomaticReplyDocument> PutReplyAsync(AutomaticReplyUpdate update)
+        {
+            using var answer = await PutAsync(browser, account, Routes.AutomaticReply, "*", JsonContent.Create(update, Contract.AutomaticReplyUpdate));
+            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+            return (await answer.Content.ReadFromJsonAsync(Contract.AutomaticReplyDocument, _token))!;
+        }
+    }
+
+    [Fact]
     public async Task Every_new_target_is_written_down_whoever_has_set_it()
     {
         var (user, browser, account) = await OpenAsync();

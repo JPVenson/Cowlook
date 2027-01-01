@@ -88,7 +88,8 @@ internal static class ScriptModels
         var number = before?.Number ?? 0;
         var isNews = reply.Mode != AutomaticReplyMode.Disabled
             && (before is null || before.Reply.Mode == AutomaticReplyMode.Disabled
-                || before.Reply.Text != reply.Text || before.Reply.ExternalText != reply.ExternalText || before.Reply.Subject != reply.Subject);
+                || before.Reply.Text != reply.Text || before.Reply.ExternalText != reply.ExternalText || before.Reply.Subject != reply.Subject
+                || before.Reply.Html != reply.Html || before.Reply.ExternalHtml != reply.ExternalHtml);
         return isNews ? Math.Max(number + 1, (int)Math.Clamp((now - FirstReply).TotalSeconds, 1, int.MaxValue)) : number;
     }
 }

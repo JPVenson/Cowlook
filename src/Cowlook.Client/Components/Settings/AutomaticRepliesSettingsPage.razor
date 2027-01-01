@@ -57,9 +57,18 @@
                         }
                     }
                 }
-                <label class="cl-form-field"><span>@Text["RepliesText"]</span>
-                    <textarea class="cl-input" rows="6" aria-invalid="@(ErrorAt("/text") is null ? null : "true")" value="@text" data-cl-command="replies.text" @onchange="@(args => { text = args.Value as string; Touch("/text"); })" @oninput="@(() => Touch("/text"))"></textarea></label>
-                @if (ErrorAt("/text") is { } textError)
+                <label class="cl-check"><input type="checkbox" checked="@isFormatted" data-cl-command="replies.formatted" @onchange="args => SetFormattedAsync(args.Value is true)" /> <span>@Text["RepliesFormatted"]</span></label>
+                @if (isFormatted)
+                {
+                    <div class="cl-form-field cl-reply-text"><span aria-hidden="true">@Text["RepliesText"]</span>
+                        <Editor Label="@Text["RepliesText"]" Html="@html" Version="version" MaxLength="64 * 1024" HtmlChanged="@(changed => { html = changed; TouchText("/text"); })" FilesAdded="files => RefusePicturesAsync(editor!, files)" @ref="editor" /></div>
+                }
+                else
+                {
+                    <label class="cl-form-field"><span>@Text["RepliesText"]</span>
+                        <textarea class="cl-input" rows="6" aria-invalid="@(ErrorAt("/text") is null ? null : "true")" value="@text" data-cl-command="replies.text" @onchange="@(args => { text = args.Value as string; Touch("/text"); })" @oninput="@(() => Touch("/text"))"></textarea></label>
+                }
+                @if ((ErrorAt("/text") ?? ErrorAt("/html")) is { } textError)
                 {
                     <p class="cl-field-error">@textError</p>
                 }
@@ -74,13 +83,25 @@
                     </fieldset>
                     @if (outsiders == "other")
                     {
-                        <label class="cl-form-field"><span>@Text["RepliesOutsideText"]</span>
-                            <textarea class="cl-input" rows="5" aria-invalid="@(ErrorAt("/externalText") is null ? null : "true")" value="@externalText" data-cl-command="replies.outsideText" @onchange="@(args => { externalText = args.Value as string; Touch("/externalText"); })" @oninput="@(() => Touch("/externalText"))"></textarea></label>
-                        @if (ErrorAt("/externalText") is { } externalError)
+                        @if (isFormatted)
+                        {
+                            <div class="cl-form-field cl-reply-text"><span aria-hidden="true">@Text["RepliesOutsideText"]</span>
+                                <Editor Label="@Text["RepliesOutsideText"]" Html="@externalHtml" Version="version" MaxLength="64 * 1024" HtmlChanged="@(changed => { externalHtml = changed; TouchText("/externalText"); })" FilesAdded="files => RefusePicturesAsync(externalEditor!, files)" @ref="externalEditor" /></div>
+                        }
+                        else
+                        {
+                            <label class="cl-form-field"><span>@Text["RepliesOutsideText"]</span>
+                                <textarea class="cl-input" rows="5" aria-invalid="@(ErrorAt("/externalText") is null ? null : "true")" value="@externalText" data-cl-command="replies.outsideText" @onchange="@(args => { externalText = args.Value as string; Touch("/externalText"); })" @oninput="@(() => Touch("/externalText"))"></textarea></label>
+                        }
+                        @if ((ErrorAt("/externalText") ?? ErrorAt("/externalHtml")) is { } externalError)
                         {
                             <p class="cl-field-error">@externalError</p>
                         }
                     }
+                }
+                @if (isFormatted && HasPictures)
+                {
+                    <p class="cl-field-error" role="alert" data-cl-note="pictures">@Text["RepliesNoPictures"]</p>
                 }
                 <label class="cl-form-field"><span>@Text["RepliesSubject"]</span>
                     <input class="cl-input" maxlength="255" value="@subject" aria-describedby="cl-reply-subject" @onchange="@(args => { subject = args.Value as string; Touch("/subject"); })" @oninput="@(() => Touch("/subject"))" /></label>

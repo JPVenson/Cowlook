@@ -783,7 +783,7 @@ Page `accounts.autoReply`. Reference: R11 §2.7.
 |---|---|---|
 | Automatic replies on | switch | off by default |
 | Send replies only during a period | check box with start and end, each a date and a time in the display zone; one of the two may stay empty | end after start, and in the future when switching on; needs the flag `autoReply.schedule` |
-| Message | multi-line plain text | required when on; at most 64 KiB. Rich text is after R1 |
+| Message | **today** the editor of messages, or multi-line plain text | required when on; at most 64 KiB, and as much for its HTML. "With formatting" above it switches between the two, for both texts at once. A reply stored as plain text stays that; a first one begins with the format chosen for new messages. Pictures are not possible, and the page says so when somebody adds one |
 | Subject | optional text, at most 255 characters | empty means the mail server's default, "Auto: " and the original subject |
 | Reply to each sender at most every N days | select: 1, 2, 3, 5, 7, 14, 30 | default 7 |
 | Senders outside my organisation | radio: the same message, a different message (second text field), no reply | needs the flag `autoReply.externalMessage`; "my organisation" is the domains of the account's own addresses. "Contacts only" exists only on Graph (R3) |

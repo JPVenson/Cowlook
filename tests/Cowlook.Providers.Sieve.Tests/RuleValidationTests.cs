@@ -268,6 +268,17 @@ public sealed class RuleValidationTests
             MailboxSettingsValidation.Normalize(forwarding, null, Sample.Settings, context).Issues.Select(issue => issue.Pointer);
     }
 
+    [Fact]
+    public void Formatting_counts_only_with_a_text_and_has_a_limit_of_its_own()
+    {
+        var reply = new AutomaticReply { Mode = AutomaticReplyMode.AlwaysEnabled, Text = "Away", Html = "<b>Away</b>\r\n", ExternalText = " ", ExternalHtml = "<br>" };
+        var result = MailboxSettingsValidation.Normalize(reply, null, Sample.Settings, Now);
+        Assert.Empty(result.Issues);
+        Assert.Equal(("<b>Away</b>\n", null, null), (result.Value.Html, result.Value.ExternalText, result.Value.ExternalHtml));
+        Assert.Equal(["/text"], MailboxSettingsValidation.Normalize(reply with { Text = "" }, null, Sample.Settings, Now).Issues.Select(issue => issue.Pointer));
+        Assert.Equal(["/html"], MailboxSettingsValidation.Normalize(reply with { Html = new string('x', FilterLimits.MaxReplyBytes + 1) }, null, Sample.Settings, Now).Issues.Select(issue => issue.Pointer));
+    }
+
     private static Validated<RuleSet> Normalize(params IReadOnlyList<MailRule> rules) =>
         RuleValidation.Normalize(new RuleSet(rules, IncludePrevious: false), current: null, Sample.Rules, Sample.Context);
 

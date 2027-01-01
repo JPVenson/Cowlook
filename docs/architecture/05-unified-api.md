@@ -834,7 +834,7 @@ All paths are below `accounts/{accountId}/`.
 | POST | `sender-lists/actions/block` | Adds one `address` to `blocked` and removes it from `safe`. | write | after R1 |
 | GET, PUT | `additional-addresses` | Further addresses under which mail reaches this mailbox, at most 50 (08, 6.4); the answer also lists the `detected` ones. | read, write | after R1 |
 
-**Today** the texts of the automatic reply are the members `text` and `externalText`, and both documents say what the server can do: `isSupported`,
+**Today** the texts of the automatic reply are the members `text` and `externalText`, with `html` and `externalHtml` beside them for a reply with formatting (08, 11.1), and both documents say what the server can do: `isSupported`,
 `canSchedule`, `canTellOutsiders`; `maxAddresses`, `allowedDomains`.
 
 On Sieve back ends these documents are managed sections of the same script as the rules (D-22). Each has its own `etag`, so a change of the rules does not invalidate an open form. `PUT` needs `If-Match`; whether the script was changed by another program is part of the script state of 5.11 and covers the whole script. Switching on an automatic reply while the included old script contains one answers `conflict` with reason `two-replies`, unless `includePrevious: false` is sent as well (08, 11.1); the state of the rule set carries the warning `two-replies` when this arises later. Errors and script states are those of 5.11. They share the state type `mailboxSettings`.

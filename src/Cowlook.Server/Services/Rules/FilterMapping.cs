@@ -42,7 +42,7 @@ internal static class FilterMapping
         var status = view.Snapshot.State == FilterState.Managed ? reply.GetStatus(now) : AutomaticReplyStatus.Off;
         return new(account.Value, view.AutomaticReplyEtag, StateOf(view), NameOf(reply.Mode), reply.Start, reply.End, reply.Subject, reply.Text,
             NameOf(reply.ExternalAudience), reply.ExternalText, reply.ReplyIntervalDays, NameOf(status),
-            view.Settings.AutomaticReply, view.Settings.ReplySchedule, view.Settings.ExternalReply);
+            view.Settings.AutomaticReply, view.Settings.ReplySchedule, view.Settings.ExternalReply, reply.Html, reply.ExternalHtml);
     }
 
     public static ForwardingDocument ToForwarding(FilterView view, AccountId account, FilterOptions options)
@@ -80,7 +80,9 @@ internal static class FilterMapping
         Text = update.Text,
         ExternalAudience = update.ExternalAudience == "none" ? ReplyAudience.None : ReplyAudience.All,
         ExternalText = update.ExternalText,
-        ReplyIntervalDays = update.ReplyIntervalDays
+        ReplyIntervalDays = update.ReplyIntervalDays,
+        Html = update.Html,
+        ExternalHtml = update.ExternalHtml
     };
 
     public static string[] ToWords(ScriptFindings findings) =>

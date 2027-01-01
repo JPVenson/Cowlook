@@ -275,7 +275,7 @@ public sealed class FilterService : IFilterService, IDisposable
     public Task<bool> StopReplyAsync() => RunAsync(async () =>
     {
         var now = await _repository.GetReplyAsync(AccountId, _session.Lifetime);
-        Reply = await _repository.SaveReplyAsync(AccountId, new("disabled", now.Start, now.End, now.Subject, now.Text, now.ExternalAudience, now.ExternalText, now.ReplyIntervalDays), now.Etag, _session.Lifetime);
+        Reply = await _repository.SaveReplyAsync(AccountId, new("disabled", now.Start, now.End, now.Subject, now.Text, now.ExternalAudience, now.ExternalText, now.ReplyIntervalDays, Html: now.Html, ExternalHtml: now.ExternalHtml), now.Etag, _session.Lifetime);
         Show(await _repository.GetRulesAsync(AccountId, refresh: false, _session.Lifetime));
     });
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Cowlook.Client.Components.Common;
 using Cowlook.Client.Core.Services;
 using Cowlook.Client.Core.Services.Calendars;
 using Cowlook.Client.Services;
@@ -23,6 +24,15 @@ public sealed partial class AutomaticRepliesSettingsPage : IDisposable
     private string? text;
     private string outsiders = "same";
     private string? externalText;
+
+    /// <summary>The texts are written in the editor, and <see cref="html"/> counts instead of <see cref="text"/>.</summary>
+    private bool isFormatted;
+    private string html = "", externalHtml = "";
+    private bool hasTriedPicture;
+
+    /// <summary>Rises when the editors have to load their texts anew.</summary>
+    private int version;
+    private Editor? editor, externalEditor;
     private int days = 7;
     private string? shownEtag;
     private FilterFailure? failure;
@@ -40,11 +50,15 @@ public sealed partial class AutomaticRepliesSettingsPage : IDisposable
 
     [Inject] private ICalendarService Calendar { get; set; } = default!;
 
+    [Inject] private ISettingsService Settings { get; set; } = default!;
+
     [Inject] private TimeProvider Clock { get; set; } = default!;
 
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
     [CascadingParameter] private SettingsGuard Guard { get; set; } = default!;
+
+    private bool HasPictures => hasTriedPicture || IsPicture(html) || (outsiders == "other" && IsPicture(externalHtml));
 
     public void Dispose()
     {
@@ -89,6 +103,56 @@ public sealed partial class AutomaticRepliesSettingsPage : IDisposable
         (shownEtag, isOn, hasPeriod) = (reply.Etag, reply.Mode != "disabled", reply.Mode == "scheduled");
         (start, end, subject, text, externalText, days) = (reply.Start, reply.End, reply.Subject, reply.Text, reply.ExternalText, reply.ReplyIntervalDays);
         outsiders = reply.ExternalAudience == "none" ? "none" : reply.ExternalText is null ? "same" : "other";
+
+        // What was written as plain text stays that. A first reply begins as new messages do.
+        isFormatted = reply.Html is not null || reply.ExternalHtml is not null || (reply.Text is null && Settings.DefaultFormat != "plainText");
+        (html, externalHtml) = (reply.Html ?? ReplyMarkup.ToHtml(reply.Text), reply.ExternalHtml ?? ReplyMarkup.ToHtml(reply.ExternalText));
+        hasTriedPicture = false;
+        version++;
+    }
+
+    private static bool IsPicture(string markup) => markup.Contains("<img", StringComparison.OrdinalIgnoreCase);
+
+    /// <param name="member"><c>/text</c> or <c>/externalText</c>. The server may have said something about either form of it.</param>
+    private void TouchText(string member)
+    {
+        Touch(member);
+        (failure, hasTriedPicture) = (failure?.Without(member == "/text" ? "/html" : "/externalHtml"), false);
+    }
+
+    private async Task ReadEditorsAsync()
+    {
+        html = editor is null ? html : await editor.ReadAsync();
+        externalHtml = outsiders != "other" || externalEditor is null ? externalHtml : await externalEditor.ReadAsync();
+    }
+
+    private async Task SetFormattedAsync(bool isWanted)
+    {
+        if (isWanted)
+        {
+            // Whoever only had a look at the plain text finds the formatting again.
+            html = ReplyMarkup.ToText(html) == (text ?? "") ? html : ReplyMarkup.ToHtml(text);
+            externalHtml = ReplyMarkup.ToText(externalHtml) == (externalText ?? "") ? externalHtml : ReplyMarkup.ToHtml(externalText);
+            version++;
+        }
+        else
+        {
+            await ReadEditorsAsync();
+            (text, externalText) = (ReplyMarkup.ToText(html), ReplyMarkup.ToText(externalHtml));
+        }
+
+        isFormatted = isWanted;
+        Touch();
+    }
+
+    /// <summary>The mail server sends the reply by itself and has no files for it.</summary>
+    private async Task RefusePicturesAsync(Editor source, IReadOnlyList<PickedFile> files)
+    {
+        hasTriedPicture = true;
+        foreach (var file in files)
+        {
+            await source.ForgetFileAsync(file.Key);
+        }
     }
 
     /// <param name="member">What is being changed, if something may have been said about it.</param>
@@ -145,7 +209,12 @@ public sealed partial class AutomaticRepliesSettingsPage : IDisposable
             return;
         }
 
-        if (isOn && outsiders == "other" && string.IsNullOrWhiteSpace(externalText))
+        if (isOn && isFormatted)
+        {
+            await ReadEditorsAsync();
+        }
+
+        if (isOn && outsiders == "other" && string.IsNullOrWhiteSpace(isFormatted ? ReplyMarkup.ToText(externalHtml) : externalText))
         {
             // The server would take it as "the same message".
             failure = new(ProblemCodes.ValidationFailed, null, [new("/externalText", "required", "")], null, null);
@@ -153,8 +222,9 @@ public sealed partial class AutomaticRepliesSettingsPage : IDisposable
         }
 
         isSaved = await Filters.SaveReplyAsync(new(
-            !isOn ? "disabled" : hasPeriod ? "scheduled" : "alwaysEnabled", start, end, subject, text,
-            outsiders == "none" ? "none" : "all", outsiders == "other" ? externalText : null, days, includePrevious), overwrites);
+            !isOn ? "disabled" : hasPeriod ? "scheduled" : "alwaysEnabled", start, end, subject, isFormatted ? null : text,
+            outsiders == "none" ? "none" : "all", outsiders == "other" && !isFormatted ? externalText : null, days, includePrevious,
+            isFormatted ? html : null, outsiders == "other" && isFormatted ? externalHtml : null), overwrites);
         if (isSaved)
         {
             hasBlocked = isOn && hasPeriod && blocksCalendar && start is { } from && end is { } to ? await BlockAsync(from, to) : null;

@@ -220,6 +220,8 @@
   <data name="RepliesEnd" xml:space="preserve"><value>Ende</value></data>
   <data name="RepliesPeriodHint" xml:space="preserve"><value>Eines von beiden darf leer bleiben. Es gilt die Zeit dieses Geräts.</value></data>
   <data name="RepliesText" xml:space="preserve"><value>Nachricht</value></data>
+  <data name="RepliesFormatted" xml:space="preserve"><value>Mit Formatierung wie Fett, Listen, Links und Farben</value></data>
+  <data name="RepliesNoPictures" xml:space="preserve"><value>Bilder sind in einer automatischen Antwort nicht möglich. Sie werden weggelassen.</value></data>
   <data name="RepliesSubject" xml:space="preserve"><value>Betreff</value></data>
   <data name="RepliesSubjectHint" xml:space="preserve"><value>Leer lassen für „Auto:“ und den Betreff der Nachricht.</value></data>
   <data name="RepliesInterval" xml:space="preserve"><value>Jedem Absender höchstens antworten</value></data>

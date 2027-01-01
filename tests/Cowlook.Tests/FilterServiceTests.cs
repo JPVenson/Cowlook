@@ -124,7 +124,7 @@ public sealed class FilterServiceTests : IDisposable
         Assert.True(_filters.Rules!.AutomaticReply!.Includes(DateTimeOffset.UnixEpoch));
         Assert.True(await _filters.StopReplyAsync());
         Assert.Null(_filters.Rules!.AutomaticReply);
-        Assert.Equal(new("disabled", Text: "Away", ExternalAudience: "none"), _repository.Reply);
+        Assert.Equal(new("disabled", Text: "Away", ExternalAudience: "none", Html: "<b>Away</b>"), _repository.Reply);
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public sealed class FilterServiceTests : IDisposable
         public Task<RuleSetDocument> RestoreAsync(Guid accountId, string etag, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<AutomaticReplyDocument> GetReplyAsync(Guid accountId, CancellationToken cancellationToken) => Task.FromResult(
-            new AutomaticReplyDocument(accountId, "r", RuleStates.Managed, "alwaysEnabled", null, null, null, "Away", "none", null, 7, "active", true, true, true));
+            new AutomaticReplyDocument(accountId, "r", RuleStates.Managed, "alwaysEnabled", null, null, null, "Away", "none", null, 7, "active", true, true, true, "<b>Away</b>"));
 
         public AutomaticReplyUpdate? Reply { get; private set; }
 

@@ -150,6 +150,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddCowlookSieve(servers);
         services.AddSingleton<AccountFilters>();
         services.AddScoped<FilterContextReader>();
+        services.AddSingleton<ReplyTexts>();
         services.AddScoped<IMailboxFilterService, MailboxFilterService>();
         services.AddScoped<SogoSignatures>();
         services.AddScoped<SogoFolders>();

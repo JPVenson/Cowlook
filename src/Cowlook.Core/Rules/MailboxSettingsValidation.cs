@@ -19,7 +19,11 @@ public static class MailboxSettingsValidation
             End = WholeSeconds(proposed.End),
             Subject = Blank(proposed.Subject?.Trim()),
             Text = Blank(proposed.Text),
-            ExternalText = Blank(proposed.ExternalText)
+            ExternalText = Blank(proposed.ExternalText),
+
+            // Markup without a word says nothing.
+            Html = Blank(proposed.Text) is null ? null : Blank(proposed.Html),
+            ExternalHtml = Blank(proposed.ExternalText) is null ? null : Blank(proposed.ExternalHtml)
         };
         if (!Enum.IsDefined(reply.Mode))
         {
@@ -47,6 +51,8 @@ public static class MailboxSettingsValidation
 
         CheckText(issues, reply.Text, "/text");
         CheckText(issues, reply.ExternalText, "/externalText");
+        CheckText(issues, reply.Html, "/html");
+        CheckText(issues, reply.ExternalHtml, "/externalHtml");
         if (reply.Mode != AutomaticReplyMode.Disabled)
         {
             CheckEnabled(issues, reply, current, capabilities, now);

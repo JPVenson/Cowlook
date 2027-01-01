@@ -229,6 +229,13 @@ internal sealed class PostPass
 
     private void ReadImage(IElement element, Uri? baseUri)
     {
+        if (_request.IsOutgoing && !_outgoing.AllowsPictures)
+        {
+            ReplaceByText(element);
+            _counter.WasReduced = true;
+            return;
+        }
+
         var value = element.GetAttribute("src");
         element.RemoveAttribute("src");
         if (value is not null)
@@ -254,9 +261,14 @@ internal sealed class PostPass
 
         if (_request.Profile == RenderProfile.EditorQuote && !element.HasAttribute("src"))
         {
-            var text = element.GetAttribute("alt");
-            _replacements.Add(element, string.IsNullOrWhiteSpace(text) ? null : element.Owner!.CreateTextNode(text));
+            ReplaceByText(element);
         }
+    }
+
+    private void ReplaceByText(IElement image)
+    {
+        var text = image.GetAttribute("alt");
+        _replacements.Add(image, string.IsNullOrWhiteSpace(text) ? null : image.Owner!.CreateTextNode(text));
     }
 
     private void ReadRemoteImage(IElement element, Uri target)

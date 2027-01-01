@@ -35,7 +35,8 @@ Statements about Dovecot, Pigeonhole, mailcow, SOGo and Microsoft Graph come fro
 | Automatic replies in plain text, with another text or none for outside senders; forwarding | R1.1 |
 | Regeneration after a renamed folder or a changed alias | R1.1 |
 | Options beyond Outlook's (operators, "not", reject), further conditions and actions marked in section 3 | after R1 (Q39) |
-| Automatic replies as HTML; additional addresses kept by the user | after R1 |
+| Automatic replies as HTML | **today** built, without pictures (11.1) |
+| Additional addresses kept by the user | after R1 |
 | Blocked and safe senders (11.3) | after R1 (D-114) |
 | "Run rule now" (12) | **today** built |
 | `imap` back ends with ManageSieve | R2 |
@@ -738,7 +739,7 @@ Each setting is one line of the model block and one part of the code. Writes fol
 
 ### 11.1 Automatic replies
 
-**Today** the texts are the members `text` and `externalText`; the rest is as below. While another filter is active, `status` is `off`.
+**Today** the texts are the members `text` and `externalText`, and with formatting also `html` and `externalHtml`; the rest is as below. While another filter is active, `status` is `off`.
 
 ```json
 { "mode": "scheduled", "start": "2026-12-24T07:00:00Z", "end": "2027-01-04T07:00:00Z",
@@ -755,7 +756,7 @@ Each setting is one line of the model block and one part of the code. Writes fol
 | `internal.text` | The message; required unless disabled; at most 64 KiB | the reason |
 | `externalAudience` | `all` (default) or `none`; `contactsOnly` exists only on Graph | `none`: the reply is sent only when the internal test holds |
 | `external` | Null: the same message for everyone | `if <internal test> { vacation … } else { vacation … }` with the second handle `cowlook-<n>x` |
-| `html` members | after R1; null | |
+| `html` members | **Today** `html` and `externalHtml`: the same with formatting, or null for a reply in plain text. Where one is set, the server makes the text from it. Each at most 64 KiB | `:mime` with the entity of point 6 |
 | `replyIntervalDays` | 1 to 30, default 7. Always written, because mailcow's default interval is 60 seconds (R04) | `:days` |
 | `status` | Derived by the server: `off`, `scheduled`, `active`, `ended`. No job runs when a period ends; the date tests stop matching | none |
 
@@ -765,7 +766,10 @@ Each setting is one line of the model block and one part of the code. Writes fol
 4. **Who is internal.** The test is `allof (address :is :domain "from" [D], envelope :is :domain "from" [D])`, where D are the domains of the account's own addresses. The envelope is tested too because the reply goes to the envelope sender: a forged From line alone must not obtain the internal text. Without the extension `envelope` the audience is always `all` and there is one text.
 5. **One reply per delivery:** 10.4. A `vacation` in an administrator's prefilter is invisible to cowlook; the effect is measured in G7.
 
-After R1: HTML through `:mime` with an entity built by MimeKit, after the outgoing sanitiser of document 10; a placeholder for the original subject.
+6. **Formatting.** **Today** a reply with `html` is written as `vacation … :mime` with a `multipart/alternative` of the text and the HTML. The HTML passes the outgoing sanitiser of document 10 before it is stored, and once more before it is shown, because other programs can write to the script as well. Pictures are taken out and leave their description: the mail server sends the reply by itself and has no files for it. Both parts are quoted-printable in lines of at most 76 characters. `$`, and a dot at the beginning of a line, are encoded too, so no text becomes a variable or ends the string. The boundary begins with `=_`, which quoted-printable never contains. cowlook writes the entity itself and not with MimeKit, because the same model has to give the same bytes in every version.
+7. **Scripts of older versions.** A reply without `html` gives exactly the script of v0.0.3, with the header `{"v":1}`. Only one with formatting has `{"v":2}`. An older cowlook that is put back takes such a script for one changed elsewhere and offers to restore it.
+
+After R1: a placeholder for the original subject.
 
 ### 11.2 Forwarding
 

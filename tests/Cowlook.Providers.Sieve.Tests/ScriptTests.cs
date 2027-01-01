@@ -353,6 +353,69 @@ public sealed partial class ScriptTests
     [GeneratedRegex("sha256:[0-9a-f]{64}")]
     private static partial Regex Digest();
 
+    [Fact]
+    public void A_formatted_reply_is_sent_as_text_and_as_html()
+    {
+        var reply = new AutomaticReply
+        {
+            Mode = AutomaticReplyMode.AlwaysEnabled,
+            Subject = "Out of office",
+            Text = "Away ${x}\n.\n-- \nGr\u00f6\u00dfe",
+            Html = "<div><b>Away</b> ${x} &amp; \"q\"</div>\n.hidden {color:red}\n<div>Gr\u00f6\u00dfe " + new string('=', 60) + "</div>",
+            ExternalText = "Outside",
+            ExternalHtml = "<i>Outside</i>"
+        };
+        var script = SieveGenerator.Generate(WithReply(reply));
+        var code = script.Code();
+        Assert.Contains("# cowlook:script {\"v\":2}", script.Text(), StringComparison.Ordinal);
+        Assert.Equal(2, Regex.Count(code, """
+            vacation :days 7 :handle "cowlook-5x?"
+                         :subject "Out of office"
+                         :from "[^\r\n]+"
+                         :addresses \[[^\]]+\]
+                         :mime text:
+            Content-Type: multipart/alternative; boundary="=_cowlook_[0-9a-f]{16}"
+
+            """.ReplaceLineEndings("\r\n")));
+        Assert.DoesNotContain("variables", script.Extensions);
+
+        // Nothing of what somebody has written can end the text, begin a part or be taken for a variable.
+        var entity = code[(code.IndexOf("text:\r\n", StringComparison.Ordinal) + 7)..code.IndexOf("\r\n.\r\n", StringComparison.Ordinal)];
+        Assert.All(entity.Split("\r\n"), line => Assert.True(line.Length <= 78 && !line.StartsWith('.') && line.All(character => character is >= ' ' and <= '~'), line));
+        Assert.DoesNotContain('$', entity);
+        var boundary = Regex.Match(entity, "boundary=\"([^\"]+)\"").Groups[1].Value;
+        var parts = entity.Split("--" + boundary);
+        Assert.Equal((4, "--"), (parts.Length, parts[3]));
+        Assert.Equal(reply.Text, Decode(parts[1], "plain"));
+        Assert.Equal("<!DOCTYPE html>\n<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\"></head><body>\n" + reply.Html + "\n</body></html>", Decode(parts[2], "html"));
+
+        var read = ScriptReader.Read(script.Content);
+        Assert.True(read.IsGenuine);
+        Assert.Equal((reply.Html, reply.ExternalHtml), (read.Model!.Reply.Reply.Html, read.Model.Reply.Reply.ExternalHtml));
+
+        static string Decode(string part, string type)
+        {
+            var header = $"\r\nContent-Type: text/{type}; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n";
+            Assert.StartsWith(header, part, StringComparison.Ordinal);
+            var content = part[header.Length..^2].Replace("=\r\n", "", StringComparison.Ordinal).Replace("\r\n", "\n", StringComparison.Ordinal);
+            return System.Text.Encoding.UTF8.GetString(System.Text.Encoding.Latin1.GetBytes(
+                Regex.Replace(content, "=([0-9A-F]{2})", match => ((char)Convert.ToByte(match.Groups[1].Value, 16)).ToString())));
+        }
+    }
+
+    [Fact]
+    public void Another_formatting_is_another_reply_and_html_needs_its_text()
+    {
+        var reply = new AutomaticReply { Mode = AutomaticReplyMode.AlwaysEnabled, Text = "Away" };
+        var before = WithReply(reply);
+        int Number(AutomaticReply next) => ScriptModels.Create(
+            RuleSet.Empty, next, MailForwarding.Off, null, before, Sample.Context, new(2027, 1, 1, 0, 0, 0, TimeSpan.Zero)).Reply.Number;
+        Assert.Equal(before.Reply.Number, Number(reply));
+        Assert.NotEqual(before.Reply.Number, Number(reply with { Html = "<b>Away</b>" }));
+        Assert.NotEqual(before.Reply.Number, Number(reply with { ExternalText = null, ExternalHtml = "<b>Away</b>" }));
+        Assert.Throws<InvalidModelException>(() => SieveGenerator.Generate(WithReply(reply with { ExternalHtml = "<b>Away</b>" })));
+    }
+
     private static ScriptModel WithReply(AutomaticReply reply) =>
         Sample.Model() with { Reply = new ScriptReply(reply, 5, new ReplySender("anna@example.org", "Anna Schmidt")) };
 
@@ -398,7 +461,11 @@ public sealed partial class ScriptTests
 
         if (model.Reply.Reply.Mode != AutomaticReplyMode.Disabled)
         {
-            yield return model.Reply.Reply.Text!;
+            if (model.Reply.Reply.Html is null)
+            {
+                yield return model.Reply.Reply.Text!;
+            }
+
             if (model.Reply.Reply.Subject is { } subject)
             {
                 yield return subject;
@@ -436,6 +503,8 @@ public sealed partial class ScriptTests
                 {
                     Text = "x",
                     ExternalText = model.Reply.Reply.ExternalText is null ? null : "x",
+                    Html = model.Reply.Reply.Html is null ? null : "x",
+                    ExternalHtml = model.Reply.Reply.ExternalHtml is null ? null : "x",
                     Subject = model.Reply.Reply.Subject is null ? null : "x"
                 }
             },

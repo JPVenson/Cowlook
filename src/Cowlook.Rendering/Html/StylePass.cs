@@ -134,6 +134,11 @@ internal sealed class StylePass(
             return [token];
         }
 
+        if (request.IsOutgoing && !outgoing.AllowsPictures)
+        {
+            return [None];
+        }
+
         var address = token.Text;
         if (UrlPolicy.ReadContentId(address) is { } contentId)
         {
