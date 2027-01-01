@@ -426,7 +426,7 @@ Reference: R12 section 2.4.
 
 ### 7.1 Gesture map
 
-**Today** as in the table. A finger scrolls and opens; it does not move or resize events. For that there is "Change time".
+**Today** as in the table.
 
 | Gesture | Target | Result | From |
 |---|---|---|---|
@@ -438,11 +438,20 @@ Reference: R12 section 2.4.
 | Right-click, long press, Shift+F10 | Event, slot | Context menu (7.7) | R1.2 |
 | Ctrl (or Cmd) while dropping | Event | Leaves it where it is and puts a copy there | **today** built |
 | F2 | Event | Asks for another title in a small dialog | **today** built |
-| Dragging by long press | Event | Move on touch | after R1 |
+| Long press, then drag | Event | Lifts it and moves it; its handles change start and end | **today** built |
+| Long press, then drag | Empty slots | Selects a range that can be drawn longer, and opens the quick form | **today** built |
 
 **Copying (today).** "Duplicate" in the context menu opens the form with a new event that is like this one, at the same time; nothing exists until it is saved. It is the path without dragging (D-44). A copy has the title, place, notes, times with their zone, show-as, one reminder and "Private". Of a series the one occurrence is copied and does not repeat. It goes to the same calendar, or to the default one if that cannot be written. The attendees come along only for the organiser. A dropped copy is stored at once; with attendees it waits in the form, because saving it invites them.
 
-On touch the paths of 7.5 are the guaranteed ones.
+**A finger (today).** It scrolls and taps as everywhere. If it rests for 400 ms, it takes what is under it and the page no longer scrolls; the device vibrates briefly if it can.
+
+- An event is lifted: it gets a frame, and can be dragged as with the mouse, also to another day or, in the split view, into another calendar. In the month and in the all-day lane it moves by whole days.
+- If the finger leaves without having moved, the event stays lifted and its menu opens (7.7). In the hours the event now has a round handle at its start and at its end, each of which can be dragged without waiting. A tap beside it or Escape puts it down.
+- An empty slot is selected at once, and the selection grows with the finger.
+- Near the upper or lower edge the hours scroll by themselves. A second finger or Escape cancels.
+- An event that cannot be changed is not lifted. What follows the gesture is the same as with the mouse, including the questions for a series and for a meeting.
+
+The paths of 7.5 stay the guaranteed ones.
 
 ### 7.2 The engine wrapper
 
@@ -888,7 +897,7 @@ The module reacts to the measured width of its surface, because panes change the
 
 **Column clamp (V14).** A time-grid view shows `min(requested days, floor((surface width - gutter width) / 88))` day columns. If fewer columns fit than the view asks for, it shows that many days starting at the anchor date; the range title names the real range and previous and next step by the shown number.
 
-**Touch.** Every target is at least 24 by 24 px. The "More" button of a calendar row is always visible.
+**Touch.** Every target is at least 24 by 24 px. The "More" button of a calendar row is always visible. **Today** a long press lifts an event, and its handles are 40 by 36 px (7.1).
 
 ## 16. Keyboard model and accessibility
 

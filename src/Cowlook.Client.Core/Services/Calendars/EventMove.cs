@@ -16,4 +16,9 @@ public sealed record EventMove(CalendarItem Item, DateTime Start, DateTime End, 
 
     /// <summary>A whole series can get another time of day, but not another day. The form is for that.</summary>
     public bool ChangesDay => Start.Date != Item.Start.Date;
+
+    /// <param name="edge"><c>start</c> or <c>end</c> if only that was dragged; the other one stays.</param>
+    /// <param name="calendarId">In whose hours it was dropped, or null if they are those of all.</param>
+    public static EventMove Drag(CalendarItem item, TimeSpan by, string? edge, bool isCopy = false, Guid? calendarId = null) =>
+        new(item, edge == "end" ? item.Start : item.Start + by, edge == "start" ? item.End : item.End + by, isCopy, calendarId == item.Event.CalendarId ? null : calendarId);
 }

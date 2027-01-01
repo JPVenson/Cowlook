@@ -66,6 +66,7 @@ Wird Ihre Mail weitergeleitet, nennt eine Zeile über dem Posteingang die Adress
 Es sind dieselben Kalender und Aufgaben wie auf Ihrem Telefon und in SOGo.
 
 - **Klicken Sie auf eine freie Zeit** für einen neuen Termin. Ziehen Sie einen Termin, um ihn zu verschieben, oder seinen Rand, um seine Dauer zu ändern. Halten Sie beim Ablegen **Strg** gedrückt, um eine Kopie zu machen, oder wählen Sie **Duplizieren** in seinem Menü.
+- **Mit dem Finger** halten Sie einen Termin gedrückt, bis er einen Rahmen hat, und ziehen ihn dann. Lassen Sie ohne Ziehen los, öffnet sich sein Menü, und mit den Punkten an Anfang und Ende ändern Sie seine Dauer. Halten Sie eine freie Zeit gedrückt, um einen neuen Termin aufzuziehen.
 - **Laden Sie Personen ein**, im vollständigen Formular. Sobald Sie jemanden hinzugefügt haben, sehen Sie, wann die Person an diesem Tag beschäftigt ist, und cowlook schlägt die nächste Zeit vor, die allen passt. Über Personen außerhalb Ihres Mailservers ist nichts bekannt.
 - **Suchen Sie einen Termin** im Feld oben, nach seinem Namen, seinem Ort oder den Personen. Gesucht wird in allen Ihren Kalendern, rückwärts und vorwärts.
 - **Buchen Sie einen Raum.** **Räume und Geräte** im vollständigen Formular zeigt, was Ihre Organisation hat und was zu dieser Zeit frei ist. Gebucht wird der Raum beim Speichern. War jemand schneller, sagt cowlook es Ihnen, und Sie können eine andere Zeit nehmen.

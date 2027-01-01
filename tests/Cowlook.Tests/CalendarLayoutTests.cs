@@ -62,6 +62,18 @@ public sealed class CalendarLayoutTests
         Assert.Equal((item.Event.CalendarId, 11), (new EventMove(item, item.Start.AddHours(2), item.End.AddHours(2)).Moved is var moved ? (moved.Event.CalendarId, moved.Start.Hour) : default));
     }
 
+    [Theory]
+    [InlineData(null, "2026-12-15T09:30", "2026-12-15T10:30")]
+    [InlineData("start", "2026-12-15T09:30", "2026-12-15T10:00")]
+    [InlineData("end", "2026-12-15T09:00", "2026-12-15T10:30")]
+    public void Of_an_event_dragged_by_one_end_the_other_end_stays(string? edge, string start, string end)
+    {
+        var item = CalendarSample.Item("2026-12-15T09:00", "2026-12-15T10:00");
+        var move = EventMove.Drag(item, TimeSpan.FromMinutes(30), edge, calendarId: item.Event.CalendarId);
+        var expected = CalendarSample.Item(start, end);
+        Assert.Equal((expected.Start, expected.End, null), (move.Start, move.End, move.CalendarId));
+    }
+
     [Fact]
     public void An_event_that_ends_at_midnight_stays_on_its_day()
     {

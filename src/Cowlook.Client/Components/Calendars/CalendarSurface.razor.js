@@ -1,6 +1,8 @@
 const surfaces = new WeakMap();
 const dayLength = 86400000;
 const minute = 60000;
+/** How long a finger rests before it lifts something, in milliseconds. Browsers open their menu after 500. */
+const restTime = 400;
 const dayOf = text => Date.parse(`${text}T00:00:00Z`);
 const print = time => new Date(time).toISOString().slice(0, 19);
 
@@ -8,7 +10,7 @@ const print = time => new Date(time).toISOString().slice(0, 19);
 export function start(host, callback) {
     const cleanup = new AbortController();
     const options = {signal: cleanup.signal};
-    const state = {cleanup, holdsArrows: false, gesture: null};
+    const state = {cleanup, holdsArrows: false, gesture: null, held: null, isLifted: false};
     surfaces.set(host, state);
 
     let timer, size = "";
@@ -25,46 +27,89 @@ export function start(host, callback) {
     observer.observe(host);
     cleanup.signal.addEventListener("abort", () => observer.disconnect());
 
+    const finish = isDone => {
+        const gesture = state.gesture;
+        state.gesture = null;
+        gesture?.end(isDone);
+    };
     host.addEventListener("pointerdown", event => {
-        if (event.button !== 0 || state.gesture) {
+        const isTouch = event.pointerType === "touch";
+        if (state.gesture || (isTouch && !event.isPrimary)) {
             return;
+        }
+        clearTimeout(state.forgetting);
+        state.isLifted = false;
+        if (event.button !== 0) {
+            return;
+        }
+        if (!isTouch) {
+            state.held?.release();
         }
         const block = event.target.closest(".cl-event");
         const cell = cellAt(host, event, null);
         if (event.target.closest("button") || !cell) {
             return;
         }
-        const isTouch = event.pointerType === "touch";
         if (block) {
-            // A finger scrolls. It opens the event, and the form moves it.
-            if (!block.dataset.clMovable || isTouch || host.dataset.clView === "Agenda") {
+            if (!block.dataset.clMovable || host.dataset.clView === "Agenda") {
                 return;
             }
-            const isEnd = event.target.classList.contains("cl-event-end");
-            state.gesture = move(host, block, cell, event, isEnd, callback);
+            const handle = event.target.closest(".cl-handle");
+            const edge = handle?.dataset.clEdge ?? (!isTouch && event.target.classList.contains("cl-event-end") ? "end" : null);
+            const gesture = move(host, block, cell, event, edge, state, callback);
+            state.isLifted = !!handle;
+            state.gesture = isTouch && !handle ? press(event, gesture, state, () => state.held?.release()) : gesture;
             return;
         }
         const last = state.lastDown;
         const isDouble = !!last && event.timeStamp - last.timeStamp < 450 && Math.hypot(event.clientX - last.clientX, event.clientY - last.clientY) < 6;
         state.lastDown = event;
-        if (isDouble || !document.querySelector(".cl-popover")) {
-            // The first click beside an open panel only closes it.
-            state.gesture = select(host, cell, event, isTouch, isDouble, callback);
+        // The first click beside an open panel only closes it. The same goes for a tap beside a lifted event.
+        const isMeant = isDouble || !(document.querySelector(".cl-popover") || state.held);
+        const gesture = select(host, cell, event, isDouble, state, callback);
+        if (isTouch) {
+            state.gesture = press(event, gesture, state, () => {
+                state.held?.release();
+                if (isMeant) {
+                    gesture.end(true);
+                }
+            });
+        } else if (isMeant) {
+            state.gesture = gesture;
         }
     }, options);
 
-    const finish = isDone => {
-        const gesture = state.gesture;
-        state.gesture = null;
-        gesture?.end(isDone);
+    // Whether a finger scrolls is decided with its first movement, and only by a listener that was there before it came.
+    const keep = event => {
+        if (state.isLifted && event.cancelable) {
+            event.preventDefault();
+        }
     };
+    host.addEventListener("touchmove", keep, {signal: cleanup.signal, passive: false});
+    host.addEventListener("touchend", event => {
+        // No click follows, and a menu of the browser that comes late is not meant. The next one is.
+        keep(event);
+        state.forgetting = setTimeout(() => state.isLifted = false, restTime / 2);
+    }, {signal: cleanup.signal, passive: false});
+    host.addEventListener("contextmenu", event => {
+        // Some browsers open it while the finger rests, others when it is gone, and others never. So it is asked for in the end.
+        if (event.isTrusted && (state.gesture?.isPress || state.isLifted)) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    }, {signal: cleanup.signal, capture: true});
+    // A second finger, wherever it is, wants something else, so the first one lets go.
+    addEventListener("pointerdown", event => event.pointerType === "touch" && !event.isPrimary && finish(false), {signal: cleanup.signal, capture: true});
     addEventListener("pointermove", event => state.gesture?.follow(event), options);
     addEventListener("pointerup", () => finish(true), options);
     addEventListener("pointercancel", () => finish(false), options);
     addEventListener("keydown", event => {
-        if (event.key === "Escape" && state.gesture) {
-            event.stopPropagation();
-            finish(false);
+        if (event.key === "Escape") {
+            if (state.gesture) {
+                event.stopPropagation();
+                finish(false);
+            }
+            state.held?.release();
         }
     }, {signal: cleanup.signal, capture: true});
 
@@ -140,10 +185,64 @@ function cellAt(host, event, isWhole) {
     return null;
 }
 
+/** A finger scrolls and taps. If it rests first, it takes what is under it, and from then on does what a mouse does. */
+function press(event, gesture, state, tap) {
+    let isLifted = false, hasMoved = false;
+    const timer = setTimeout(() => {
+        isLifted = state.isLifted = true;
+        navigator.vibrate?.(15);
+        gesture.lift();
+    }, restTime);
+    return {
+        isPress: true,
+        follow(current) {
+            if (isLifted) {
+                gesture.follow(current);
+            } else if (Math.hypot(current.clientX - event.clientX, current.clientY - event.clientY) > 10) {
+                hasMoved = true;
+                clearTimeout(timer);
+            }
+        },
+        end(isDone) {
+            clearTimeout(timer);
+            if (isLifted) {
+                gesture.end(isDone);
+            } else if (isDone && !hasMoved) {
+                tap();
+            }
+        }
+    };
+}
+
+/** Shows that an event is lifted, with a handle at each end that is in this day. Bars only move by days and have none. */
+function hold(state, block) {
+    state.held?.release();
+    const {clFirst, clLast} = block.dataset, day = block.closest("[data-cl-day]")?.dataset.clDay;
+    const handles = [["start", clFirst], ["end", clLast]].filter(([, at]) => at === day).map(([edge]) => {
+        const handle = Object.assign(document.createElement("span"), {className: `cl-handle cl-handle-${edge}`});
+        handle.dataset.clEdge = edge;
+        return block.appendChild(handle);
+    });
+    block.dataset.clHeld = "true";
+    state.held = {
+        hasHandles: handles.length > 0,
+        release() {
+            state.held = null;
+            delete block.dataset.clHeld;
+            handles.forEach(handle => handle.remove());
+        }
+    };
+}
+
 /** Scrolls while something is dragged to the edge. */
-function scroller(host) {
-    const area = host.querySelector("[data-cl-scroller]");
+function scroller(host, begin) {
+    const area = host.querySelector("[data-cl-scroller]"), isTouch = begin.pointerType === "touch";
     let speed = 0, frame = 0, last = null;
+    // A finger hides more than a pointer does, so it need not get to the very edge. If it began there, it has to go further.
+    const speedAt = (space, atFirst) => {
+        const into = (isTouch ? Math.min(48, Math.max(12, atFirst - 12)) : 24) - space;
+        return into <= 0 ? 0 : isTouch ? Math.min(8, 1 + into / 4) : 8;
+    };
     const run = onScroll => {
         if (speed) {
             area.scrollTop += speed;
@@ -158,7 +257,7 @@ function scroller(host) {
             last = event;
             const box = area.getBoundingClientRect();
             const top = host.querySelector(".cl-grid-top")?.getBoundingClientRect().bottom ?? box.top;
-            speed = event.clientY < top + 24 ? -8 : event.clientY > box.bottom - 24 ? 8 : 0;
+            speed = speedAt(box.bottom - event.clientY, box.bottom - begin.clientY) || -speedAt(event.clientY - top, begin.clientY - top);
             frame ||= requestAnimationFrame(() => run(onScroll));
         },
         stop() {
@@ -175,8 +274,8 @@ function mark(host, from, to, area = host) {
     }
 }
 
-function select(host, from, event, isTouch, isDouble, callback) {
-    const edges = scroller(host);
+function select(host, from, event, isDouble, state, callback) {
+    const edges = scroller(host, event);
     let ghost = null, range = null, hasMoved = false;
     const floor = value => Math.max(0, Math.floor(value / from.step) * from.step);
     const show = to => {
@@ -200,8 +299,12 @@ function select(host, from, event, isTouch, isDouble, callback) {
         show(from.isWhole ? to ?? from : {minutes: Math.max(0, Math.min(1439, (current.clientY - box.top) / box.height * 1440))});
     };
     return {
+        lift() {
+            state.held?.release();
+            show(from);
+        },
         follow(current) {
-            if (isTouch || (!hasMoved && Math.hypot(current.clientX - event.clientX, current.clientY - event.clientY) < 5)) {
+            if (!hasMoved && Math.hypot(current.clientX - event.clientX, current.clientY - event.clientY) < 5) {
                 return;
             }
             hasMoved = true;
@@ -222,17 +325,18 @@ function select(host, from, event, isTouch, isDouble, callback) {
     };
 }
 
-function move(host, block, from, event, isEnd, callback) {
-    const edges = scroller(host);
+/** Moves an event, or only its start or its end if that is the edge. */
+function move(host, block, from, event, edge, state, callback) {
+    const edges = scroller(host, event);
     const data = block.dataset;
     const [first, last, begin, length] = [dayOf(data.clFirst), dayOf(data.clLast), +data.clStart, +data.clMinutes];
     let ghost = null, by = null, hasMoved = false, isCopy = false, target = null;
     const update = current => {
         const to = cellAt(host, current, from.isWhole);
-        // The end of an event stays in its own calendar, wherever the pointer is.
-        target = to && !isEnd ? calendarOf(to.element) : calendarOf(from.element);
+        // An end of an event stays in its own calendar, wherever the pointer is.
+        target = to && !edge ? calendarOf(to.element) : calendarOf(from.element);
         // With the control key (on a Mac the command key) the event stays where it is and gets a copy.
-        isCopy = !isEnd && (current.ctrlKey || current.metaKey);
+        isCopy = !edge && (current.ctrlKey || current.metaKey);
         block.classList.toggle("cl-dragged", !isCopy);
         host.classList.toggle("cl-copying", isCopy);
         if (!to) {
@@ -250,18 +354,20 @@ function move(host, block, from, event, isEnd, callback) {
         const snap = value => Math.round(value / from.step) * from.step;
         const offset = to.minutes - from.minutes;
         const start = first + begin * minute;
-        if (isEnd) {
-            const end = snap(begin + length + offset + (to.day - from.day) / minute);
-            by = {days: 0, minutes: Math.max(end, begin + from.step) - begin - length};
+        const across = (to.day - from.day) / minute;
+        if (edge === "end") {
+            by = {days: 0, minutes: Math.max(snap(begin + length + offset + across), begin + from.step) - begin - length};
+        } else if (edge === "start") {
+            by = {days: 0, minutes: Math.min(snap(begin + offset + across), begin + length - from.step) - begin};
         } else {
             by = {days: Math.round((to.day - from.day) / dayLength), minutes: snap(begin + offset) - begin};
         }
         ghost ??= Object.assign(block.cloneNode(true), {className: `${block.className} cl-ghost`});
         ghost.removeAttribute("data-cl-event");
         ghost.removeAttribute("data-cl-anchor");
-        const total = (isEnd ? 0 : by.days * 1440 + by.minutes);
-        const [newStart, newEnd] = [start + total * minute, start + (length + by.days * 1440 + by.minutes) * minute];
-        const column = areaOf(host, isEnd ? from.element : to.element).querySelector(`[data-cl-day="${print(isEnd ? to.day : newStart).slice(0, 10)}"]:not([data-cl-whole])`) ?? to.element;
+        const total = by.days * 1440 + by.minutes;
+        const [newStart, newEnd] = [start + (edge === "end" ? 0 : total) * minute, start + (length + (edge === "start" ? 0 : total)) * minute];
+        const column = areaOf(host, edge ? from.element : to.element).querySelector(`[data-cl-day="${print(edge === "end" ? to.day : newStart).slice(0, 10)}"]:not([data-cl-whole])`) ?? to.element;
         const day = dayOf(column.dataset.clDay);
         ghost.style.insetInlineStart = "0";
         ghost.style.inlineSize = "100%";
@@ -270,6 +376,7 @@ function move(host, block, from, event, isEnd, callback) {
         column.append(ghost);
     };
     return {
+        lift: () => hold(state, block),
         follow(current) {
             if (!hasMoved && Math.hypot(current.clientX - event.clientX, current.clientY - event.clientY) < 5) {
                 return;
@@ -287,7 +394,14 @@ function move(host, block, from, event, isEnd, callback) {
             mark(host, null);
             block.classList.remove("cl-dragged");
             host.classList.remove("cl-dragging", "cl-copying");
+            if (hasMoved || !isDone || !state.held?.hasHandles) {
+                state.held?.release();
+            }
             if (!hasMoved) {
+                if (isDone && !edge && state.isLifted) {
+                    const {clientX, clientY} = event;
+                    block.dispatchEvent(new MouseEvent("contextmenu", {bubbles: true, cancelable: true, button: 2, clientX, clientY}));
+                }
                 return;
             }
             // The browser reports a click as well, which would open the event.
@@ -295,7 +409,7 @@ function move(host, block, from, event, isEnd, callback) {
             host.addEventListener("click", swallow, {capture: true, once: true});
             setTimeout(() => host.removeEventListener("click", swallow, {capture: true}), 50);
             if (isDone && by && (by.days || by.minutes || target !== calendarOf(from.element))) {
-                callback.invokeMethodAsync("MoveAsync", data.clEvent, by.days, by.minutes, isEnd, isCopy, target);
+                callback.invokeMethodAsync("MoveAsync", data.clEvent, by.days, by.minutes, edge, isCopy, target);
             }
         }
     };

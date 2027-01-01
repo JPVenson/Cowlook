@@ -66,6 +66,7 @@ If your mail is forwarded, a line above the inbox names the address. If you did 
 They are the same calendars and tasks as on your phone and in SOGo.
 
 - **Click an empty time** for a new event. Drag an event to move it, or its edge to change how long it takes. Hold **Ctrl** while you drop it to make a copy, or choose **Duplicate** in its menu.
+- **With a finger,** hold an event until it is framed, then drag it. If you let go without dragging, its menu opens, and the dots at its start and end change how long it takes. Hold an empty time to draw a new event.
 - **Invite people** in the full form. As soon as you have added somebody, you see when they are busy that day, and cowlook proposes the next time that suits everybody. For people outside your mail server there is no information.
 - **Look for an event** in the field at the top, by its name, its place or the people in it. It searches all your calendars, back and ahead.
 - **Book a room.** **Rooms and equipment** in the full form shows what your organisation has and what is free at that time. The room is booked when you save. If somebody was faster, cowlook says so and you can take another time.
