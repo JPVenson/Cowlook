@@ -9,7 +9,7 @@ public static class SogoObstacles
     /// <summary>"Any of these" together with a "not".</summary>
     public const string AnyNot = "any-not";
 
-    /// <summary>A label or a mark cowlook's rules do not set.</summary>
+    /// <summary>A label that cannot be a category, or a mark cowlook's rules do not set.</summary>
     public const string Label = "label";
 
     /// <summary>Sends the message back with a text.</summary>

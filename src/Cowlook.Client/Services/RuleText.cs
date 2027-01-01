@@ -5,7 +5,8 @@ namespace Cowlook.Client.Services;
 
 /// <summary>Says in one sentence what a rule does. Every condition and every action has a complete clause of its own.</summary>
 /// <param name="folderName">Name of a folder, or null if it does not exist any more.</param>
-internal sealed class RuleText(MailText text, Func<Guid, string?> folderName)
+/// <param name="categoryName">Name of a category by its keyword.</param>
+internal sealed class RuleText(MailText text, Func<Guid, string?> folderName, Func<string, string> categoryName)
 {
     /// <summary>A rule that grows by itself can have hundreds. The editor shows them all.</summary>
     private const int MostValues = 5;
@@ -42,5 +43,6 @@ internal sealed class RuleText(MailText text, Func<Guid, string?> folderName)
 
     private string Say(RuleAction action) => text.Format($"Say.{action.Type}", action.Type is RuleActionTypes.RedirectTo
         ? Join(action.Recipients ?? [], text["Say.and"], isList: true)
+        : action.Category is { } keyword ? text.Format("Say.quote", categoryName(keyword))
         : action.FolderId is { } id && folderName(id) is { } name ? text.Format("Say.quote", name) : text["FolderGone"]);
 }

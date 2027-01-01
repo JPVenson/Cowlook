@@ -15,7 +15,10 @@ public sealed class RuleValidationTests
             new MoveToFolderAction(Sample.Newsletters),
             new RedirectToAction(["B@Bücher.example", "c@example.net"]),
             new CopyToFolderAction(Sample.Umlauts, "made up"),
+            new CategorizeAction(" $Label1"),
             new FlagAction(),
+            new CategorizeAction("travel"),
+            new CategorizeAction("$label1"),
             new RedirectToAction(["b@bücher.example", "d@example.net"]),
             new MarkAsReadAction(),
             new CopyToFolderAction(Sample.Umlauts),
@@ -28,6 +31,8 @@ public sealed class RuleValidationTests
         Assert.Collection(normalized.Actions,
             action => Assert.IsType<MarkAsReadAction>(action),
             action => Assert.IsType<FlagAction>(action),
+            action => Assert.Equal(new CategorizeAction("$label1"), action),
+            action => Assert.Equal(new CategorizeAction("travel"), action),
             action => Assert.Equal(new CopyToFolderAction(Sample.Umlauts, "Entwürfe/Größe & Maß 日本"), action),
             action => Assert.Equal(["B@xn--bcher-kva.example", "c@example.net", "d@example.net"], Assert.IsType<RedirectToAction>(action).Recipients),
             action => Assert.Equal(new MoveToFolderAction(Sample.Newsletters, "Newsletters"), action));
@@ -68,6 +73,10 @@ public sealed class RuleValidationTests
             return new()
             {
                 { rule with { Name = " " }, "/name", FilterIssueCodes.Required },
+                { rule with { Actions = [flag, new CategorizeAction(null!)] }, "/actions/1/category", FilterIssueCodes.Required },
+                { rule with { Actions = [new CategorizeAction("two words")] }, "/actions/0/category", FilterIssueCodes.InvalidValue },
+                { rule with { Actions = [new CategorizeAction("\\seen")] }, "/actions/0/category", FilterIssueCodes.InvalidValue },
+                { rule with { Actions = [new CategorizeAction(new string('a', 41))] }, "/actions/0/category", FilterIssueCodes.InvalidValue },
                 { rule with { Name = new string('x', 256) }, "/name", FilterIssueCodes.TooLong },
                 { rule with { Name = "a\nb" }, "/name", FilterIssueCodes.InvalidCharacter },
                 { rule with { Match = (RuleMatch)7 }, "/match", FilterIssueCodes.InvalidValue },

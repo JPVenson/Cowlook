@@ -25,6 +25,7 @@ public sealed partial class SogoImportDialog : IDisposable
 
     [Inject] private ISogoImportService Imports { get; set; } = default!;
     [Inject] private IMailService Mail { get; set; } = default!;
+    [Inject] private ICategoryService Categories { get; set; } = default!;
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
     [Parameter, EditorRequired] public Guid AccountId { get; set; }
@@ -32,7 +33,7 @@ public sealed partial class SogoImportDialog : IDisposable
 
     /// <summary>A folder that is made only then has no name yet but its path.</summary>
     private RuleText SentencesFor(RuleEntry rule) => new(Text, id => Mail.Folders.FirstOrDefault(folder => folder.Id == id) is { } folder ? Text.FolderName(folder)
-        : rule.Actions.FirstOrDefault(action => action.FolderId == id)?.FolderPath is not { } path ? null : path.StartsWith(Inbox, StringComparison.Ordinal) ? path[Inbox.Length..] : path);
+        : rule.Actions.FirstOrDefault(action => action.FolderId == id)?.FolderPath is not { } path ? null : path.StartsWith(Inbox, StringComparison.Ordinal) ? path[Inbox.Length..] : path, keyword => Text.CategoryName(keyword, Categories.Items));
 
     private bool CanConfirm => !isBusy && (CanTakeFilters || wanted.Count != 0);
 

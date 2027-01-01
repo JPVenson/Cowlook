@@ -5,6 +5,7 @@ public static class RuleActionKinds
 {
     public const string MarkAsRead = "markAsRead";
     public const string Flag = "flag";
+    public const string Categorize = "categorize";
     public const string CopyToFolder = "copyToFolder";
     public const string RedirectTo = "redirectTo";
     public const string MoveToFolder = "moveToFolder";

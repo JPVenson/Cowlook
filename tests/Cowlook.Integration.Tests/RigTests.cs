@@ -1368,7 +1368,7 @@ public sealed class RigTests(CowlookServer server)
         var accounts = (await browser.GetFromJsonAsync("api/v1/accounts", CowlookJsonContext.Default.AccountListResponse, _token))!.Items;
         var rules = (await browser.GetFromJsonAsync($"api/v1/accounts/{accounts[0].Id}/rules?refresh=true", CowlookJsonContext.Default.RuleSetDocument, _token))!;
         Assert.False(rules.IsStale);
-        Assert.Equal((12, 7, true), (rules.Abilities.Conditions.Count, rules.Abilities.Actions.Count, rules.Abilities.PreviousScript));
+        Assert.Equal((12, 8, true), (rules.Abilities.Conditions.Count, rules.Abilities.Actions.Count, rules.Abilities.PreviousScript));
         await LeaveAsync(rig, browser, mailbox, others);
     }
 

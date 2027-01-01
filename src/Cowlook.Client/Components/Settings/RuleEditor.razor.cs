@@ -174,6 +174,7 @@ public sealed partial class RuleEditor : IDisposable
         errors.AddRange(actions.Count == 0 ? [Missing("/actions")] : []);
         errors.AddRange(actions.Index().Where(row => row.Item.Value is { Type: RuleActionTypes.MoveToFolder or RuleActionTypes.CopyToFolder, FolderId: null })
             .Select(row => new FieldError($"/actions/{row.Index}/folderId", "folder-not-found", "")));
+        errors.AddRange(actions.Index().Where(row => row.Item.Value is { Type: RuleActionTypes.Categorize, Category: null or "" }).Select(row => Missing($"/actions/{row.Index}/category")));
         return errors.Count == 0 ? null : new(ProblemCodes.ValidationFailed, null, errors, null, null);
 
         static IEnumerable<FieldError> Unfinished<T>(List<Row<T>> rows, string list)

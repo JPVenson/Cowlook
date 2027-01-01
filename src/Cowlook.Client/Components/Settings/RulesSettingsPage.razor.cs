@@ -25,6 +25,8 @@ public sealed partial class RulesSettingsPage : IDisposable
 
     [Inject] private IMailService Mail { get; set; } = default!;
 
+    [Inject] private ICategoryService Categories { get; set; } = default!;
+
     [CascadingParameter] private MailText Text { get; set; } = default!;
 
     /// <summary>A rule to begin with, for example one made from a message.</summary>
@@ -38,7 +40,7 @@ public sealed partial class RulesSettingsPage : IDisposable
 
     private string? State => Filters.Rules?.Backend.State;
 
-    private RuleText Sentences => new(Text, id => Mail.Folders.FirstOrDefault(folder => folder.Id == id) is { } folder ? Text.FolderName(folder) : null);
+    private RuleText Sentences => new(Text, id => Mail.Folders.FirstOrDefault(folder => folder.Id == id) is { } folder ? Text.FolderName(folder) : null, keyword => Text.CategoryName(keyword, Categories.Items));
 
     private IReadOnlyList<MenuItem> MenuItems
     {
@@ -59,11 +61,16 @@ public sealed partial class RulesSettingsPage : IDisposable
         }
     }
 
-    public void Dispose() => Filters.Changed -= Refresh;
+    public void Dispose()
+    {
+        Filters.Changed -= Refresh;
+        Categories.Changed -= Refresh;
+    }
 
     protected override async Task OnInitializedAsync()
     {
         Filters.Changed += Refresh;
+        Categories.Changed += Refresh;
         await Filters.LoadAsync();
         if (Draft is { } draft && Filters.CanEdit)
         {

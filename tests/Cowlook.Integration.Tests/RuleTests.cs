@@ -69,6 +69,47 @@ public sealed class RuleTests(CowlookServer server)
         Assert.Contains("fileinto \"Reading\"", await MailServer.Current.GetScriptAsync(user.Address, "cowlook"));
     }
 
+    /// <summary>A category is a keyword at the mail server. So it does not matter to a rule what the category is called, and whether it is still in the list.</summary>
+    [Fact]
+    public async Task A_rule_gives_new_mail_a_category()
+    {
+        var (user, browser, account) = await OpenAsync();
+        using var _ = browser;
+        var folder = await CreateFolderAsync(browser, account, "Trips");
+        var empty = await GetAsync(browser, account);
+        Assert.Contains(RuleActionTypes.Categorize, empty.Abilities.Actions);
+        await SaveCategoriesAsync(new Category("travel", "Travel", "#123456"));
+        var saved = await SaveAsync(browser, empty, [Rule("Trips", folder.Id) with { Actions = [new(RuleActionTypes.MoveToFolder, folder.Id), new(RuleActionTypes.Categorize, Category: "Travel"), new(RuleActionTypes.Categorize, Category: "$label1")] }]);
+        Assert.Equal(["travel", "$label1", null], saved.Items[0].Actions.Select(action => action.Category));
+        Assert.Equal(["travel", "$label1"], await ReceiveAsync("first"));
+
+        // Renamed, and then deleted: the rule goes on as it is, and so do the labels of the messages.
+        await SaveCategoriesAsync(new Category("travel", "On the road", "#123456"));
+        Assert.Equal(["travel", "$label1"], await ReceiveAsync("second"));
+        await SaveCategoriesAsync(new Category("other", "Other", "#123456"));
+        Assert.Equal(["travel", "$label1"], await ReceiveAsync("third"));
+        var read = await GetAsync(browser, account, refresh: true);
+        Assert.Equal((RuleStates.Managed, 0), (read.Backend.State, read.Items[0].Warnings!.Count));
+        Assert.Equal(saved.Items[0].Actions, read.Items[0].Actions);
+        await RefuseAsync(browser, read, [read.Items[0] with { Actions = [new(RuleActionTypes.Categorize, Category: "two words")] }], 400, ProblemCodes.ValidationFailed);
+
+        async Task SaveCategoriesAsync(Category category)
+        {
+            using var response = await browser.PutAsJsonAsync("api/v1/categories", new([category]), Contract.CategoryList, _token);
+            response.EnsureSuccessStatusCode();
+        }
+
+        async Task<IReadOnlyList<string>> ReceiveAsync(string subject)
+        {
+            await RuleTests.ReceiveAsync(user, subject);
+            using var client = await MailServer.Current.OpenAsync(user.Address);
+            var trips = await client.GetFolderAsync("Trips", _token);
+            await trips.OpenAsync(MailKit.FolderAccess.ReadOnly, _token);
+            var found = await trips.SearchAsync(MailKit.Search.SearchQuery.SubjectContains(subject), _token);
+            return [.. (await trips.FetchAsync(found, new MailKit.FetchRequest(MailKit.MessageSummaryItems.Flags), _token)).Single().Keywords.OrderDescending(StringComparer.Ordinal)];
+        }
+    }
+
     /// <summary>The filter of the mail server decides about new mail and cowlook about old mail. Both have to come to the same result.</summary>
     [Fact]
     public async Task A_rule_finds_in_old_mail_what_the_filter_finds_in_new_mail()
@@ -156,7 +197,7 @@ public sealed class RuleTests(CowlookServer server)
         ];
         RuleAction[][] actions =
         [
-            [new(RuleActionTypes.MarkAsRead), new(RuleActionTypes.Flag), new(RuleActionTypes.CopyToFolder, folder.Id), new(RuleActionTypes.RedirectTo, Recipients: ["d@example.org"]), new(RuleActionTypes.MoveToFolder, folder.Id)],
+            [new(RuleActionTypes.MarkAsRead), new(RuleActionTypes.Flag), new(RuleActionTypes.Categorize, Category: "$label2"), new(RuleActionTypes.Categorize, Category: "my_label-1"), new(RuleActionTypes.CopyToFolder, folder.Id), new(RuleActionTypes.RedirectTo, Recipients: ["d@example.org"]), new(RuleActionTypes.MoveToFolder, folder.Id)],
             [new(RuleActionTypes.Delete)],
             [new(RuleActionTypes.MarkAsJunk)]
         ];

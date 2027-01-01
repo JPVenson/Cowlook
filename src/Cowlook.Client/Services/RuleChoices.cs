@@ -24,7 +24,7 @@ internal static class RuleChoices
     public static readonly IReadOnlyList<(string Group, string[] Keys)> Actions =
     [
         ("organize", [RuleActionTypes.MoveToFolder, RuleActionTypes.CopyToFolder, RuleActionTypes.Delete]),
-        ("mark", [RuleActionTypes.MarkAsRead, RuleActionTypes.Flag, RuleActionTypes.MarkAsJunk]),
+        ("mark", [RuleActionTypes.MarkAsRead, RuleActionTypes.Flag, RuleActionTypes.Categorize, RuleActionTypes.MarkAsJunk]),
         ("route", [RuleActionTypes.RedirectTo])
     ];
 
@@ -63,6 +63,7 @@ internal static class RuleChoices
     {
         RuleActionTypes.MoveToFolder or RuleActionTypes.CopyToFolder => new(type, before?.FolderId),
         RuleActionTypes.RedirectTo => new(type, Recipients: before?.Recipients ?? []),
+        RuleActionTypes.Categorize => new(type, Category: before?.Category),
         _ => new(type)
     };
 }

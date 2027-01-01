@@ -1,8 +1,10 @@
 using System.Buffers;
+using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using Cowlook.Core.Identifiers;
+using Cowlook.Core.Mail;
 using Cowlook.Core.Rules;
 using NodaTime;
 
@@ -16,6 +18,10 @@ public sealed class SogoConverter(FilterContext context, RuleCapabilities capabi
 {
     private const string Inbox = "INBOX";
     private static readonly SearchValues<char> PatternSigns = SearchValues.Create(@"\^$.|?*+()[]{}");
+
+    /// <summary>What programs note at a message by themselves. In SOGo's settings the first ones stand for flags of the mail server.</summary>
+    private static readonly FrozenSet<string> Marks = FrozenSet.Create(StringComparer.Ordinal, "answered", "deleted", "draft", "junk", "not_junk", "notjunk", "nonjunk",
+        "$junk", "$notjunk", "$nonjunk", "$forwarded", "$mdnsent", "$submitted", "$submitpending", MessageMarks.PinKeyword);
 
     private readonly FolderId? _inbox = context.Folders.Where(folder => folder.Value.Equals(Inbox, StringComparison.OrdinalIgnoreCase)).Select(folder => (FolderId?)folder.Key).FirstOrDefault();
 
@@ -140,7 +146,8 @@ public sealed class SogoConverter(FilterContext context, RuleCapabilities capabi
 
         static string WriteAction(RuleAction action) => action switch
         {
-            MoveToFolderAction move => $"move {move.FolderId.Value}", CopyToFolderAction copy => $"copy {copy.FolderId.Value}", RedirectToAction redirect => $"redirect {string.Join('\t', redirect.Recipients)}", _ => action.Kind
+            MoveToFolderAction move => $"move {move.FolderId.Value}", CopyToFolderAction copy => $"copy {copy.FolderId.Value}", RedirectToAction redirect => $"redirect {string.Join('\t', redirect.Recipients)}",
+            CategorizeAction categorize => $"categorize {categorize.Category}", _ => action.Kind
         };
     }
 
@@ -277,7 +284,7 @@ public sealed class SogoConverter(FilterContext context, RuleCapabilities capabi
     private (IReadOnlyList<RuleAction> Actions, bool Stops) ReadActions(IReadOnlyList<SogoFilterAction> actions, bool isMoved, SortedSet<string> notes)
     {
         bool stops = false, keeps = false, discards = false, isRead = false, isFlagged = false;
-        var (folders, targets) = (new List<FolderId>(), new List<string>());
+        var (folders, targets, labels) = (new List<FolderId>(), new List<string>(), new List<string>());
         foreach (var action in actions)
         {
             switch (action.Method)
@@ -296,6 +303,9 @@ public sealed class SogoConverter(FilterContext context, RuleCapabilities capabi
                     break;
                 case "addflag" when action.Argument == "flagged":
                     isFlagged = true;
+                    break;
+                case "addflag" when ReadLabel(action.Argument) is { } label:
+                    labels.Add(label);
                     break;
                 case "addflag":
                     throw new ObstacleException(SogoObstacles.Label, action.Argument);
@@ -329,6 +339,7 @@ public sealed class SogoConverter(FilterContext context, RuleCapabilities capabi
         var result = new List<RuleAction>();
         result.AddRange(isRead ? [new MarkAsReadAction()] : []);
         result.AddRange(isFlagged ? [new FlagAction()] : []);
+        result.AddRange(labels.Distinct().Select(label => new CategorizeAction(label)));
         if (targets.Count != 0)
         {
             result.Add(new RedirectToAction([.. targets.Distinct(StringComparer.OrdinalIgnoreCase)]));
@@ -364,6 +375,10 @@ public sealed class SogoConverter(FilterContext context, RuleCapabilities capabi
 
         return (result, stops);
     }
+
+    /// <summary>A label of SOGo is a keyword at the mail server, and a category is one too. So the rule sets the same one, whatever it is called here.</summary>
+    /// <returns>Null for what cannot be a category.</returns>
+    private static string? ReadLabel(string? flag) => flag?.ToLowerInvariant() is { } keyword && FilterText.IsCategory(keyword) && !Marks.Contains(keyword) ? keyword : null;
 
     private FolderId FindFolder(string path)
     {

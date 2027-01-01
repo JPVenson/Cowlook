@@ -137,6 +137,9 @@ internal sealed class MailText(string language, string fallback, string timeForm
     /// <summary>The usual five have no name of their own, so that everybody reads them in their language.</summary>
     public string CategoryName(Category category) => category.Name ?? this[$"Category.{category.Keyword.TrimStart('$')}"];
 
+    /// <summary>A category that is not in the list has no name here, so it is called what it is called at the mail server.</summary>
+    public string CategoryName(string keyword, IReadOnlyList<Category> categories) => categories.FirstOrDefault(category => category.Keyword == keyword) is { } category ? CategoryName(category) : keyword;
+
     /// <summary>Names of a few people, and how many more there are.</summary>
     public string People(IReadOnlyList<MailAddress> people, int count)
     {

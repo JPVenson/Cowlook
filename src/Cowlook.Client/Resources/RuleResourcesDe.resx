@@ -136,6 +136,8 @@
   <data name="FolderChoose" xml:space="preserve"><value>Ordner auswählen</value></data>
   <data name="FolderLabel" xml:space="preserve"><value>Ordner</value></data>
   <data name="FolderGone" xml:space="preserve"><value>einen gelöschten Ordner</value></data>
+  <data name="CategoryLabel" xml:space="preserve"><value>Kategorie</value></data>
+  <data name="CategoryGone" xml:space="preserve"><value>Die Kategorie „{0}“ steht nicht in Ihrer Liste, deshalb zeigt cowlook sie nicht an. Die Regel setzt sie trotzdem, und andere Programme sehen sie.</value></data>
   <data name="Hint.hasAttachment" xml:space="preserve"><value>Der Mailserver entscheidet nach dem Aufbau der Nachricht und kann sich irren, zum Beispiel bei Bildern in einer Signatur.</value></data>
   <data name="Hint.redirectTo" xml:space="preserve"><value>Die Nachricht wird unverändert weitergesendet und bleibt auch in Ihrem Postfach.</value></data>
   <data name="Hint.markAsJunk" xml:space="preserve"><value>Verschiebt die Nachricht in den Junk-Ordner. Der Spamfilter lernt daraus nicht.</value></data>
@@ -173,6 +175,7 @@
   <data name="Choice.delete" xml:space="preserve"><value>Löschen</value></data>
   <data name="Choice.markAsRead" xml:space="preserve"><value>Als gelesen markieren</value></data>
   <data name="Choice.flag" xml:space="preserve"><value>Kennzeichnen</value></data>
+  <data name="Choice.categorize" xml:space="preserve"><value>Kategorisieren</value></data>
   <data name="Choice.markAsJunk" xml:space="preserve"><value>Als Junk markieren</value></data>
   <data name="Choice.redirectTo" xml:space="preserve"><value>Umleiten an</value></data>
   <data name="Say.if" xml:space="preserve"><value>Wenn {0}</value></data>
@@ -206,6 +209,7 @@
   <data name="Say.delete" xml:space="preserve"><value>löschen</value></data>
   <data name="Say.markAsRead" xml:space="preserve"><value>als gelesen markieren</value></data>
   <data name="Say.flag" xml:space="preserve"><value>kennzeichnen</value></data>
+  <data name="Say.categorize" xml:space="preserve"><value>der Kategorie {0} zuordnen</value></data>
   <data name="Say.markAsJunk" xml:space="preserve"><value>als Junk markieren</value></data>
   <data name="Say.redirectTo" xml:space="preserve"><value>an {0} umleiten</value></data>
   <data name="Replies" xml:space="preserve"><value>Automatische Antworten</value></data>
@@ -336,7 +340,7 @@
   <data name="Sogo.note.off" xml:space="preserve"><value>Sie ist ausgeschaltet oder vorbei. Der Text kommt mit.</value></data>
   <data name="Sogo.obstacle.pattern" xml:space="preserve"><value>Er sucht nach einem Muster. cowlook sucht nur nach Texten.</value></data>
   <data name="Sogo.obstacle.any-not" xml:space="preserve"><value>Er verbindet „eine davon“ mit einem „nicht“. Machen Sie zwei Regeln daraus.</value></data>
-  <data name="Sogo.obstacle.label" xml:space="preserve"><value>Er setzt ein Etikett. Regeln von cowlook können Nachrichten als gelesen markieren oder kennzeichnen.</value></data>
+  <data name="Sogo.obstacle.label" xml:space="preserve"><value>Er setzt ein Etikett oder Merkmal, das in cowlook keine Kategorie sein kann.</value></data>
   <data name="Sogo.obstacle.reject" xml:space="preserve"><value>Er schickt Nachrichten mit einem Text zurück. Das macht cowlook nicht.</value></data>
   <data name="Sogo.obstacle.notify" xml:space="preserve"><value>Er benachrichtigt jemanden. Das macht cowlook nicht.</value></data>
   <data name="Sogo.obstacle.folder" xml:space="preserve"><value>Diesen Ordner gibt es nicht. Legen Sie ihn an, und öffnen Sie dieses Fenster noch einmal:</value></data>

@@ -18,6 +18,8 @@ public sealed class SogoImportTests(CowlookServer server)
         }
         if allof (address :contains "from" "@firma.example", not header :contains "subject" "Newsletter", not header :contains "List-Id" "firma") {
             addflag "\\Flagged";
+            addflag "$label2";
+            addflag "Projekt_A";
             keep;
         }
         if allof (size :over 4K, address :contains ["to", "cc"] "verteiler") {
@@ -78,6 +80,8 @@ public sealed class SogoImportTests(CowlookServer server)
         var rules = await GetRulesAsync(browser, account);
         Assert.Equal((RuleStates.Managed, 7, "sogo", false), (rules.Backend.State, rules.Items.Count, rules.PreviousScript!.Name, rules.PreviousScript.IsIncluded));
         await ReceiveAllAsync(user, "two");
+
+        Assert.Contains("INBOX: Hello unread flagged $label2 projekt_a", before);
 
         // What SOGo threw away is in the trash as well. The last filter keeps every message, and this one too.
         Assert.Contains("INBOX: Gewinn unread", before);
@@ -226,7 +230,7 @@ public sealed class SogoImportTests(CowlookServer server)
             await folder.OpenAsync(MailKit.FolderAccess.ReadOnly, _token);
             var found = await folder.SearchAsync(MailKit.Search.SearchQuery.HeaderContains("X-Round", round), _token);
             lines.AddRange((await folder.FetchAsync(found, new MailKit.FetchRequest(MailKit.MessageSummaryItems.Envelope | MailKit.MessageSummaryItems.Flags), _token))
-                .Select(message => $"{folder.FullName}: {message.Envelope!.Subject} {(message.Flags!.Value.HasFlag(MailKit.MessageFlags.Seen) ? "read" : "unread")}{(message.Flags.Value.HasFlag(MailKit.MessageFlags.Flagged) ? " flagged" : "")}"));
+                .Select(message => $"{folder.FullName}: {message.Envelope!.Subject} {(message.Flags!.Value.HasFlag(MailKit.MessageFlags.Seen) ? "read" : "unread")}{(message.Flags.Value.HasFlag(MailKit.MessageFlags.Flagged) ? " flagged" : "")}{string.Concat(message.Keywords.Select(keyword => $" {keyword.ToLowerInvariant()}").Order(StringComparer.Ordinal))}"));
         }
 
         return [.. lines.Order(StringComparer.Ordinal)];

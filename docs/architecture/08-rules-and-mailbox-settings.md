@@ -186,7 +186,8 @@ Parameters after R1, all beyond Outlook's dialog (Q39): `op` with `is`, `matches
 | `markAsJunk` | none | yes | Mark as Junk | final |
 | `permanentDelete` | none | after R1 | Permanent delete | final |
 | `clearFlag`, `markImportance` | none; `value` | after R1 | Clear flag; Mark with importance | mark |
-| `categorize`, `clearCategories` | `categoryIds[]`; none | after R1, with categories (D-114) | Categorize; Clear categories | mark |
+| `categorize` | `category`, the keyword of one category; several actions for several | **today** | Categorize | mark |
+| `clearCategories` | none | after R1 | Clear categories | mark |
 | `addKeyword`, `reject`, `keep` | `keyword`; `reason`; none | after R1 (Q39) | none | mark; final; final |
 | `forwardTo`, `forwardAsAttachmentTo` | `recipients[]` | R3, Graph only | Forward to; Forward as attachment | route |
 
@@ -276,13 +277,16 @@ After R1: `importance` tests the headers `Importance` and `X-Priority`; `sensiti
 | Action | Command | Extension | Caveat |
 |---|---|---|---|
 | `markAsRead`, `flag` | `addflag "\\Seen";`, `addflag "\\Flagged";` | `imap4flags` | Flag commands precede the command that stores the message. |
+| `categorize` | `addflag "<keyword>";` | `imap4flags` | **Today.** The keyword is checked as in the list of categories (a `$` if need be, then up to 40 of `a` to `z`, `0` to `9`, `_` and `-`), so nothing in it has a meaning in Sieve. Maildir keeps 26 keywords per folder in file names (R04); Dovecot keeps further ones in its index only. |
 | `copyToFolder` | `fileinto :copy "<path>";` | `fileinto`, `copy` | |
 | `redirectTo` | `redirect :copy "<address>";` per recipient | `copy` | Effects on envelope and DMARC: 11.2. |
 | `moveToFolder` | `fileinto "<path>";` | `fileinto` | By name, UTF-8, with the server's hierarchy delimiter. No `:create`: a missing folder is reported, not re-created; Sieve then keeps the message in the Inbox, without the flags the rule has set (G7). |
 | `delete`, `markAsJunk` | `fileinto "<Trash path>";`, `fileinto "<Junk path>";` | `fileinto` | Delivery into Junk does not train mailcow's spam filter (R04). |
 | `stopProcessing` | `stop;` as last command | none | Ends cowlook's script and with it the previous script. mailcow's later scripts still run while the message is kept (6.3). |
 
-After R1: `pin` as `addflag` with the keyword of document 04; `permanentDelete` as `discard`; `clearFlag` and `clearCategories` as `removeflag`; `categorize` and `addKeyword` as `addflag` (Maildir keeps 26 keywords per folder in file names, R04); `markImportance` with `editheader`; `reject`; `keep`.
+**Today** the rule holds the keyword of a category and not its name. Renaming or recolouring a category changes no rule. After it was deleted the rule goes on setting the keyword, as the messages keep theirs, and the page says that the category is not in the list any more. Nothing else in the script changed with this action, so the generator has the same version, and a script from before is still cowlook's own. A cowlook from before does not know the action, and a script with it is a changed one for it.
+
+After R1: `pin` as `addflag` with the keyword of document 04; `permanentDelete` as `discard`; `clearFlag` and `clearCategories` as `removeflag`; `addKeyword` as `addflag`; `markImportance` with `editheader`; `reject`; `keep`.
 
 ### 4.3 Rule frame
 
@@ -715,9 +719,10 @@ On request cowlook makes rules, an automatic reply and a forwarding of its own o
 | all of, any of; `is`, `contains`, `matches` with stars at the ends | conditions. `is` on a text becomes "contains", with a note; on a whole address it stays exact |
 | a "not" under "all of" | an exception |
 | a "not" under "any of"; other patterns and regular expressions | **no rule** |
+| a label | the category with the same keyword, in lower case, because the mail server does not tell the two apart. cowlook invents no name for it: if it is not among the categories of the person, the dialog and the page of the rules show the keyword and say so |
 | file into a folder, flag, mark as read, send on, stop, keep | the same. A "keep" after an earlier filter that moves puts the message into the inbox as well, as SOGo's did |
 | discard | delete, which means into the trash, with a note |
-| a label; send back with a text; notify | **no rule** |
+| a label whose keyword has other characters than a category; a mark such as "deleted", "answered" or "junk"; send back with a text; notify | **no rule** |
 | a folder that does not exist | it is created with the rule, because SOGo's script would do so with the first message |
 | a switched off filter | a switched off rule |
 | reply with a period; only on some days or hours | the same; the text comes along, switched off, with a note |

@@ -173,6 +173,7 @@ public static class RuleValidation
         private List<RuleAction> Actions(IReadOnlyList<RuleAction>? actions)
         {
             bool isRead = false, isFlagged = false;
+            var categories = new List<string>();
             var copies = new List<CopyToFolderAction>();
             var recipients = new List<IReadOnlyList<string>>();
             RuleAction? final = null;
@@ -198,6 +199,14 @@ public static class RuleValidation
                         break;
                     case FlagAction:
                         isFlagged = true;
+                        break;
+                    case CategorizeAction categorize:
+                        var keyword = Category(categorize.Category, pointer + "/category");
+                        if (!categories.Contains(keyword))
+                        {
+                            categories.Add(keyword);
+                        }
+
                         break;
                     case CopyToFolderAction copy:
                         if (copies.All(other => other.FolderId != copy.FolderId))
@@ -234,10 +243,23 @@ public static class RuleValidation
             [
                 .. isRead ? [new MarkAsReadAction()] : Array.Empty<RuleAction>(),
                 .. isFlagged ? [new FlagAction()] : Array.Empty<RuleAction>(),
+                .. categories.Select(category => new CategorizeAction(category)),
                 .. copies,
                 .. targets.Length > 0 ? [new RedirectToAction(targets)] : Array.Empty<RuleAction>(),
                 .. final is not null ? [final] : Array.Empty<RuleAction>()
             ];
+        }
+
+        /// <summary>The mail server does not tell upper from lower case in a keyword, and categories are in lower case.</summary>
+        private string Category(string? keyword, string pointer)
+        {
+            var result = keyword?.Trim().ToLowerInvariant() ?? "";
+            if (!FilterText.IsCategory(result))
+            {
+                issues.Invalid(pointer, result.Length == 0 ? FilterIssueCodes.Required : FilterIssueCodes.InvalidValue, "This is not the keyword of a category.");
+            }
+
+            return result;
         }
 
         private RuleAction Final(RuleAction action, string pointer)

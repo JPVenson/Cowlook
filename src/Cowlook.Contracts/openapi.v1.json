@@ -38462,6 +38462,7 @@
               "delete",
               "markAsRead",
               "flag",
+              "categorize",
               "markAsJunk",
               "redirectTo"
             ],
@@ -38484,6 +38485,12 @@
             }
           },
           "folderPath": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "category": {
             "type": [
               "null",
               "string"

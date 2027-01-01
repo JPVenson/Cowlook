@@ -136,6 +136,8 @@
   <data name="FolderChoose" xml:space="preserve"><value>Select a folder</value></data>
   <data name="FolderLabel" xml:space="preserve"><value>Folder</value></data>
   <data name="FolderGone" xml:space="preserve"><value>a deleted folder</value></data>
+  <data name="CategoryLabel" xml:space="preserve"><value>Category</value></data>
+  <data name="CategoryGone" xml:space="preserve"><value>The category “{0}” is not in your list, so cowlook does not show it. The rule still sets it, and other programs see it.</value></data>
   <data name="Hint.hasAttachment" xml:space="preserve"><value>The mail server decides by the structure of the message and can be wrong, for example with pictures in a signature.</value></data>
   <data name="Hint.redirectTo" xml:space="preserve"><value>The message is sent on unchanged and also stays in your mailbox.</value></data>
   <data name="Hint.markAsJunk" xml:space="preserve"><value>Moves the message to the junk folder. The spam filter does not learn from it.</value></data>
@@ -173,6 +175,7 @@
   <data name="Choice.delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Choice.markAsRead" xml:space="preserve"><value>Mark as read</value></data>
   <data name="Choice.flag" xml:space="preserve"><value>Flag</value></data>
+  <data name="Choice.categorize" xml:space="preserve"><value>Categorize</value></data>
   <data name="Choice.markAsJunk" xml:space="preserve"><value>Mark as junk</value></data>
   <data name="Choice.redirectTo" xml:space="preserve"><value>Redirect to</value></data>
   <data name="Say.if" xml:space="preserve"><value>If {0}</value></data>
@@ -206,6 +209,7 @@
   <data name="Say.delete" xml:space="preserve"><value>delete it</value></data>
   <data name="Say.markAsRead" xml:space="preserve"><value>mark it as read</value></data>
   <data name="Say.flag" xml:space="preserve"><value>flag it</value></data>
+  <data name="Say.categorize" xml:space="preserve"><value>give it the category {0}</value></data>
   <data name="Say.markAsJunk" xml:space="preserve"><value>mark it as junk</value></data>
   <data name="Say.redirectTo" xml:space="preserve"><value>redirect it to {0}</value></data>
   <data name="Replies" xml:space="preserve"><value>Automatic replies</value></data>
@@ -336,7 +340,7 @@
   <data name="Sogo.note.off" xml:space="preserve"><value>It is switched off or over. The text comes along.</value></data>
   <data name="Sogo.obstacle.pattern" xml:space="preserve"><value>It looks for a pattern. cowlook looks only for texts.</value></data>
   <data name="Sogo.obstacle.any-not" xml:space="preserve"><value>It combines "any of these" with a "not". Make two rules of it.</value></data>
-  <data name="Sogo.obstacle.label" xml:space="preserve"><value>It sets a label. Rules of cowlook can mark messages as read or flag them.</value></data>
+  <data name="Sogo.obstacle.label" xml:space="preserve"><value>It sets a label or a mark that cannot be a category in cowlook.</value></data>
   <data name="Sogo.obstacle.reject" xml:space="preserve"><value>It sends messages back with a text. cowlook does not do that.</value></data>
   <data name="Sogo.obstacle.notify" xml:space="preserve"><value>It sends somebody a notice. cowlook does not do that.</value></data>
   <data name="Sogo.obstacle.folder" xml:space="preserve"><value>This folder does not exist. Create it, and open this window again:</value></data>

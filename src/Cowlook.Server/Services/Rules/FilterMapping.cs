@@ -110,6 +110,7 @@ internal static class FilterMapping
         RuleActionTypes.Delete => new DeleteAction(),
         RuleActionTypes.MarkAsRead => new MarkAsReadAction(),
         RuleActionTypes.Flag => new FlagAction(),
+        RuleActionTypes.Categorize => new CategorizeAction(action.Category ?? ""),
         RuleActionTypes.MarkAsJunk => new MarkAsJunkAction(),
         _ => new RedirectToAction(action.Recipients ?? [])
     };
@@ -138,6 +139,7 @@ internal static class FilterMapping
         MoveToFolderAction move => new(move.Kind, move.FolderId.Value, FolderPath: move.FolderPath),
         CopyToFolderAction copy => new(copy.Kind, copy.FolderId.Value, FolderPath: copy.FolderPath),
         RedirectToAction redirect => new(redirect.Kind, Recipients: redirect.Recipients),
+        CategorizeAction categorize => new(categorize.Kind, Category: categorize.Category),
         _ => new(action.Kind)
     };
 

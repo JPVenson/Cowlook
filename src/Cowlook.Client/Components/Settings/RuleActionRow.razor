@@ -29,6 +29,26 @@
             <FolderSelect Folders="Mail.Folders.Where(folder => folder.AccountId == Filters.AccountId).ToArray()" Selected="action.FolderId" MissingName="@action.FolderPath" Label="@($"{Label}: {Text["FolderLabel"]}")"
                           Error="@RuleErrors.At(Text, Failure, $"{Path}/folderId")" Changed="id => Changed.InvokeAsync(action with { FolderId = id, FolderPath = null })" />
         }
+        else if (action.Type == RuleActionTypes.Categorize)
+        {
+            var categoryError = RuleErrors.At(Text, Failure, $"{Path}/category");
+            <select aria-label="@($"{Label}: {Text["CategoryLabel"]}")" aria-invalid="@(categoryError is null ? null : "true")" data-cl-field="category" value="@(action.Category ?? "")"
+                    @onchange="args => Changed.InvokeAsync(action with { Category = args.Value as string })">
+                <option value="" disabled>@Text["QuickSteps.chooseCategory"]</option>
+                @foreach (var category in Categories.Items)
+                {
+                    <option value="@category.Keyword">@Text.CategoryName(category)</option>
+                }
+                @if (action.Category is { Length: > 0 } keyword && Categories.Find(keyword) is null)
+                {
+                    <option value="@keyword">@keyword</option>
+                }
+            </select>
+            @if (categoryError is not null)
+            {
+                <p class="cl-field-error">@categoryError</p>
+            }
+        }
         else if (action.Recipients is { } recipients)
         {
             <TokenInput IsAddress Values="recipients" Label="@($"{Label}: {Text["Addresses"]}")"

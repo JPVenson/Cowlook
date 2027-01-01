@@ -128,12 +128,22 @@ public sealed partial class ScriptTests
     {
         { new MarkAsReadAction(), "addflag \"\\\\Seen\";" },
         { new FlagAction(), "addflag \"\\\\Flagged\";" },
+        { new CategorizeAction("$label1"), "addflag \"$label1\";" },
         { new CopyToFolderAction(Sample.Umlauts, "Entwürfe/Größe"), "fileinto :copy \"Entwürfe/Größe\";" },
         { new MoveToFolderAction(Sample.Umlauts, "Entwürfe/Größe"), "fileinto \"Entwürfe/Größe\";" },
         { new RedirectToAction(["a@example.net", "b@example.net"]), "redirect :copy \"a@example.net\";\r\n  redirect :copy \"b@example.net\";" },
         { new DeleteAction(), "fileinto \"Trash\";" },
         { new MarkAsJunkAction(), "fileinto \"Junk\";" }
     };
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("$")]
+    [InlineData("Upper")]
+    [InlineData("\\Deleted")]
+    [InlineData("a\"; discard; #")]
+    public void A_category_is_a_keyword_and_never_code(string? keyword) =>
+        Assert.Throws<InvalidModelException>(() => SieveGenerator.Generate(Sample.Model(Sample.Rule("r", new AllMessagesCondition(), new CategorizeAction(keyword!)))));
 
     [Fact]
     public void Exceptions_are_alternatives_whatever_the_conditions_are()

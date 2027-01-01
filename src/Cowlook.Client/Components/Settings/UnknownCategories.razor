@@ -1,0 +1,4 @@
+@foreach (var keyword in Keywords)
+{
+    <p class="cl-hint" data-cl-unknown-category="@keyword">@Text.Format("CategoryGone", keyword)</p>
+}

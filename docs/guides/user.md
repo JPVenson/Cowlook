@@ -54,7 +54,7 @@ You stay signed in for seven days after you last used it, and for thirty days at
 <!-- rules -->
 ## Rules, automatic replies, forwarding
 
-**Settings > Mail > Rules** sorts incoming mail even while you are signed out. The first time you save a rule, your filters from SOGo keep running. To see and change them here, choose **Turn SOGo's filters into rules…** on that page. cowlook shows what becomes of each one before anything happens, and brings your automatic reply and forwarding along. To apply a rule to mail you already have, open its menu and choose **Run on existing mail…**. It says first how many messages that are.
+**Settings > Mail > Rules** sorts incoming mail even while you are signed out. A rule can move, copy, mark or send on a message, and give it a **category**. The first time you save a rule, your filters from SOGo keep running. To see and change them here, choose **Turn SOGo's filters into rules…** on that page. cowlook shows what becomes of each one before anything happens, and brings your automatic reply and forwarding along. To apply a rule to mail you already have, open its menu and choose **Run on existing mail…**. It says first how many messages that are.
 
 **Settings > Accounts > Automatic replies** answers for you while you are away, with another text for people outside your organisation if you like. While it does, a line above your inbox says so, and **Turn off** there ends it. If you give it a start and an end, it can put that time into your calendar as “Out of office”, too.
 

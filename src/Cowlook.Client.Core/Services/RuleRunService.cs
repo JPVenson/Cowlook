@@ -59,6 +59,7 @@ public sealed class RuleRunService(IFilterRepository filters, IMailRepository ma
             .. rule.Actions.Where(action => action.Type == RuleActionTypes.CopyToFolder && action.FolderId != source.Id).Select(action => new MessageAction("copy", FolderId: action.FolderId)),
             .. rule.Actions.Where(action => action.Type == RuleActionTypes.MarkAsRead).Select(_ => new MessageAction("setRead", Value: true)),
             .. rule.Actions.Where(action => action.Type == RuleActionTypes.Flag).Select(_ => new MessageAction("setFlagged", Value: true)),
+            .. rule.Actions.Where(action => action.Type == RuleActionTypes.Categorize).Select(action => new MessageAction("categorize", Value: true, Category: action.Category)),
             .. rule.Actions.Select(action => action.Type switch
             {
                 RuleActionTypes.MoveToFolder when action.FolderId != source.Id => new MessageAction("move", FolderId: action.FolderId),

@@ -587,10 +587,11 @@ Ids and semantics: 08, 3.3. An entry is shown only when the flag `rules.actions`
 | Organize | Move to; Copy to | `moveToFolder`, `copyToFolder` | folder | must | |
 | Organize | Delete | `delete` | none | must | moves to the Trash folder |
 | Mark message | Mark as read; Flag | `markAsRead`, `flag` | none | must | |
+| Mark message | Categorize | `categorize` | one category | **today** | from the list of the person (12.4); several actions for several. One that is not in the list is shown with its keyword, and the page says under the rule that it is still set but not shown by cowlook |
 | Mark message | Mark as junk | `markAsJunk` | none | must | moves to the Junk folder; the spam filter does not learn from it |
 | Route | Redirect to | `redirectTo` | addresses | must | limits and allowed domains from the capability; audited. An info tip says that the message is passed on unchanged and stays in the mailbox |
 | Organize | Permanently delete; Pin to top | `permanentDelete`, `pin` | none | after R1 | |
-| Mark message | Clear flag; Clear categories; Mark with importance; Categorize | `clearFlag`, `clearCategories`, `markImportance`, `categorize` | | after R1 | |
+| Mark message | Clear flag; Clear categories; Mark with importance | `clearFlag`, `clearCategories`, `markImportance` | | after R1 | |
 | Route, Other | Reject with a message; Add keyword; Keep in the Inbox | `reject`, `addKeyword`, `keep` | | after R1 (Q39) | |
 | Route | Forward to; Forward as attachment | `forwardTo`, `forwardAsAttachmentTo` | addresses | R3 | Graph only: Sieve cannot compose a new message |
 | | Complete flag; Desktop alert, sound | | | omit | no equivalent on the server |
@@ -632,7 +633,7 @@ cowlook activates its own script only after the user confirmed, or when no scrip
 
 One dialog for filters, automatic reply, forwarding and signatures. It opens with **Turn SOGo's filters into rules…** on the Rules page, in the states `foreignActive` and `managedInactive` if the active script is SOGo's, and in the block of 8.8, and with **Take over from SOGo…** on the page Compose and reply, which is there for every mailcow account. What is converted and how is in 08, 10.5; where it comes from in 02, 5.3a.
 
-1. **It first shows what becomes of everything**, and changes nothing. Each filter has its name and the sentence of its rule, as in the list of rules. Below are the differences, for example "SOGo threw these messages away at once. Here they go to Deleted Items." What cannot be taken over is marked with the reason and the text it is about. "Switched off" and "Already taken over" stand behind the name.
+1. **It first shows what becomes of everything**, and changes nothing. Each filter has its name and the sentence of its rule, as in the list of rules. Below are the differences, for example "SOGo threw these messages away at once. Here they go to Deleted Items." A label becomes the category with the same keyword; if there is none, the dialog shows the keyword and says so. What cannot be taken over is marked with the reason and the text it is about. "Switched off" and "Already taken over" stand behind the name.
 2. One box takes all filters, reply and forwarding over and switches SOGo's off, because half of them would leave two programs at work. If something cannot come along, a line says how many entries end with it. Signatures are chosen one by one, all of them at first.
 3. **Without SOGo's settings** there are only the filters of the script. Below them the dialog explains how to bring the settings: a link to SOGo's page, and a field for the saved file or the copied text. It says that the text can hold passwords and that the browser leaves them out, and it empties the field at once.
 4. **Take over** ends with a list of what was added, and that SOGo's filters are off. If the filters have changed in the meantime, the dialog shows them anew with a sentence, and nothing was done.
@@ -845,7 +846,7 @@ R2 adds linking and unlinking accounts, the default account for new messages and
 
 ### 12.4 Categories (after R1)
 
-**Today** the page `categories` under Mail lists the person's categories, each with a colour (any) and a name; it adds, renames, recolours and deletes them. The order cannot be changed. Labels of messages stay when a category is deleted.
+**Today** the page `categories` under Mail lists the person's categories, each with a colour (any) and a name; it adds, renames, recolours and deletes them. The order cannot be changed. Labels of messages stay when a category is deleted, and a rule that sets it goes on (8.6).
 
 Not in R1 (D-114). Keywords that other programs set stay untouched. Later a page `accounts.categories` manages names and the 15 colours of D-36.
 

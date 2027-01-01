@@ -27,6 +27,7 @@ internal static class SieveCapabilityMap
     [
         (RuleActionKinds.MarkAsRead, [SieveExtensions.Flags]),
         (RuleActionKinds.Flag, [SieveExtensions.Flags]),
+        (RuleActionKinds.Categorize, [SieveExtensions.Flags]),
         (RuleActionKinds.CopyToFolder, [SieveExtensions.FileInto, SieveExtensions.Copy]),
         (RuleActionKinds.MoveToFolder, [SieveExtensions.FileInto]),
         (RuleActionKinds.Delete, [SieveExtensions.FileInto]),

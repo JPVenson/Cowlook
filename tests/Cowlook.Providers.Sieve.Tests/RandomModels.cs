@@ -82,7 +82,7 @@ internal sealed class RandomModels(int seed)
         _ => new HeaderCondition(Chance(2) ? "List-Id" : "X-${cl_d}{\"\\", Many(1, 3, Text))
     };
 
-    private RuleAction Action() => _random.Next(7) switch
+    private RuleAction Action() => _random.Next(8) switch
     {
         0 => new MarkAsReadAction(),
         1 => new FlagAction(),
@@ -90,6 +90,7 @@ internal sealed class RandomModels(int seed)
         3 => new RedirectToAction(Many(1, 3, Address)),
         4 => new MoveToFolderAction(new FolderId(Id()), Text()),
         5 => new DeleteAction(),
+        6 => new CategorizeAction(Chance(2) ? $"$label{_random.Next(1, 6)}" : $"travel-{_random.Next(100)}_x"),
         _ => new MarkAsJunkAction()
     };
 

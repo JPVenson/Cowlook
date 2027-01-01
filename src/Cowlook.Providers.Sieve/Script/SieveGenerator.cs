@@ -484,6 +484,10 @@ internal static class SieveGenerator
                 code.Require(SieveExtensions.Flags);
                 code.Line("  addflag \"\\\\Flagged\";");
                 break;
+            case CategorizeAction categorize:
+                code.Require(SieveExtensions.Flags);
+                code.Line($"  addflag {Category(code, categorize.Category)};");
+                break;
             case CopyToFolderAction copy:
                 code.Require(SieveExtensions.FileInto, SieveExtensions.Copy);
                 code.Line($"  fileinto :copy {Folder(code, copy.FolderPath)};");
@@ -517,6 +521,9 @@ internal static class SieveGenerator
 
     private static string Folder(SieveCode code, string? path) =>
         string.IsNullOrEmpty(path) ? throw new InvalidModelException("A folder has no path.") : code.Quote(path);
+
+    private static string Category(SieveCode code, string keyword) =>
+        FilterText.IsCategory(keyword) ? code.Quote(keyword) : throw new InvalidModelException("The keyword of a category is not usable.");
 
     private static string HeaderName(SieveCode code, string name) =>
         FilterText.IsHeaderName(name) ? code.Quote(name) : throw new InvalidModelException("The name of a header is not usable.");

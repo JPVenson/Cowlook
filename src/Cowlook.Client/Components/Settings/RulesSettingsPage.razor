@@ -76,6 +76,7 @@ else
                                     {
                                         <p class="cl-rule-warning"><Icon Name="important" />@Text[$"Warning.{warning}"]</p>
                                     }
+                                    <UnknownCategories Rule="rule" />
                                 </div>
                                 <div class="cl-rule-buttons">
                                     <button class="cl-icon-button cl-up" data-cl-command="rules.up" disabled="@(!Filters.CanEdit || index == 0)" title="@Text.Format("RuleUp", rule.Name)" aria-label="@Text.Format("RuleUp", rule.Name)"

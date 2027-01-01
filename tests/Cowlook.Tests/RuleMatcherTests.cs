@@ -72,8 +72,8 @@ public sealed class RuleMatcherTests
     {
         var (inbox, junk, trash, target) = (Folder("inbox"), Folder("junk"), Folder("trash"), Folder(null));
         Contract.FolderSummary[] folders = [inbox, junk, trash, target];
-        Assert.Equal([new("copy", FolderId: target.Id), new("setRead", true), new("setFlagged", true), new("move", FolderId: target.Id)],
-            Actions(inbox, new("moveToFolder", target.Id), new("flag"), new("markAsRead"), new("redirectTo", Recipients: ["x@example.org"]), new("copyToFolder", target.Id)));
+        Assert.Equal([new("copy", FolderId: target.Id), new("setRead", true), new("setFlagged", true), new("categorize", true, Category: "$label1"), new("categorize", true, Category: "travel"), new("move", FolderId: target.Id)],
+            Actions(inbox, new("moveToFolder", target.Id), new("categorize", Category: "$label1"), new("flag"), new("categorize", Category: "travel"), new("markAsRead"), new("redirectTo", Recipients: ["x@example.org"]), new("copyToFolder", target.Id)));
 
         // To delete means the trash, also where cowlook would otherwise delete for good.
         Assert.Equal([new("move", FolderId: trash.Id)], Actions(junk, new Contract.RuleAction("delete")));

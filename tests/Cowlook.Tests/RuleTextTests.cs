@@ -32,6 +32,10 @@ public sealed partial class RuleTextTests
         Assert.Equal("For every message: copy it to a deleted folder.", Describe("en", archive));
         Assert.Equal("Für jede Nachricht: in einen gelöschten Ordner kopieren.", Describe("de", archive));
 
+        var marked = new RuleEntry("Marked", true, "all", [new("all")], [], [new("categorize", Category: "$label1"), new("categorize", Category: "travel")], StopProcessing: false);
+        Assert.Equal("For every message: give it the category “Important” and give it the category “travel”.", Describe("en", marked));
+        Assert.Equal("Für jede Nachricht: der Kategorie „Important“ zuordnen und der Kategorie „travel“ zuordnen.", Describe("de", marked));
+
         var size = new RuleEntry("Size", true, "any", [new("size", MinBytes: 1024, MaxBytes: 2 * 1024 * 1024), new("recipientIsMe", Scope: "only"), new("header", Values: ["1"], Name: "X-A")], [],
             [new("redirectTo", Recipients: ["a@example.org", "b@example.org", "c@example.org"])], StopProcessing: false);
         Assert.Equal("If the message has between 1 KB and 2.0 MB or I’m the only recipient or the header X-A includes “1”: "
@@ -84,7 +88,7 @@ public sealed partial class RuleTextTests
         Assert.All(english, entry => Assert.Equal(Placeholder().Matches(entry.Value).Select(match => match.Value).Order(), Placeholder().Matches(german[entry.Key]).Select(match => match.Value).Order()));
     }
 
-    private static string Describe(string language, RuleEntry rule) => new RuleText(new MailText(language, "en"), id => id == News ? "Newsletters" : null).Describe(rule);
+    private static string Describe(string language, RuleEntry rule) => new RuleText(new MailText(language, "en"), id => id == News ? "Newsletters" : null, keyword => keyword == "$label1" ? "Important" : keyword).Describe(rule);
 
     private static IEnumerable<string> Constants(Type type) =>
         type.GetFields(BindingFlags.Public | BindingFlags.Static).Where(field => field.IsLiteral).Select(field => (string)field.GetRawConstantValue()!).Order();

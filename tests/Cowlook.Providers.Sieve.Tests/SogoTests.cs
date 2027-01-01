@@ -68,7 +68,7 @@ public sealed class SogoTests
         Assert.Equal(["Gewinn"], Assert.IsType<SubjectCondition>(rules["Werbung weg"].Rule!.Conditions[0]).Values);
         Assert.Equal((null, SogoObstacles.Pattern), (rules["Muster"].Rule, rules["Muster"].Obstacle));
         Assert.Equal((null, SogoObstacles.Reject), (rules["Abweisen"].Rule, rules["Abweisen"].Obstacle));
-        Assert.Equal((null, SogoObstacles.Label, "$label1"), (rules["Etikett"].Rule, rules["Etikett"].Obstacle, rules["Etikett"].Detail));
+        Assert.Equal([new CategorizeAction("$label1")], rules["Etikett"].Rule!.Actions);
 
         // "Not below 1 KiB" begins with 1 KiB.
         var support = rules["Weiterleiten"].Rule!;
@@ -115,6 +115,31 @@ public sealed class SogoTests
             Assert.Equal([new MoveToFolderAction(Inbox, "INBOX")], made.Actions);
             Assert.True(made.StopProcessing);
         }
+    }
+
+    [Theory]
+    [InlineData("$label5", "$label5")]
+    [InlineData("Projekt_A", "projekt_a")]
+    [InlineData("größe", null)]
+    [InlineData("two words", null)]
+    [InlineData("a.b", null)]
+    [InlineData("\\Deleted", null)]
+    [InlineData("deleted", null)]
+    [InlineData("not_junk", null)]
+    [InlineData("$Forwarded", null)]
+    [InlineData("$pinned", null)]
+    [InlineData(null, null)]
+    public void A_label_becomes_a_category_with_the_same_keyword_or_nothing(string? label, string? category)
+    {
+        var rule = Converter.Convert(new("x", IsActive: true, IsAny: false, [new("subject", "contains", "a")], [new("addflag", label), new("addflag", label), new("fileinto", "Kopien")]), 1);
+        if (category is null)
+        {
+            Assert.Equal((null, SogoObstacles.Label, label), (rule.Rule, rule.Obstacle, rule.Detail));
+            return;
+        }
+
+        Assert.Equal([new CategorizeAction(category), new MoveToFolderAction(Copies, "Kopien")], rule.Rule!.Actions);
+        Assert.False(SogoConverter.AreSame(rule.Rule, rule.Rule with { Actions = [new CategorizeAction("other"), rule.Rule.Actions[1]] }));
     }
 
     [Fact]
