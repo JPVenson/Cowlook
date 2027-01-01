@@ -2,6 +2,7 @@
 # Builds the image for both platforms and starts each of them. Run after the locked restore. Docker needs a containerd image store
 # and Arm64 support. scripts/release.sh sets COWLOOK_VERSION and COWLOOK_IMAGE, which then are part of the program.
 set -Eeuo pipefail
+trap 'echo "${BASH_SOURCE[0]} stopped at line $LINENO: $BASH_COMMAND" >&2' ERR # most checks say nothing themselves
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
 # The index for aspnet:11.0-resolute-chiseled-extra includes ICU and time zone data.

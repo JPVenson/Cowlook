@@ -58,7 +58,13 @@ jobs:
       # Everything a release does but publish, so that no tag is needed to find out what would stop it: both images, an installation, and the
       # upgrade of the last release. The number is higher than that of every release.
       - name: Make a release on trial
-        run: scripts/release.sh 9999.0.0-trial "ghcr.io/${GITHUB_REPOSITORY,,}"
+        id: trial
+        run: |
+          set -o pipefail
+          scripts/release.sh 9999.0.0-trial "ghcr.io/${GITHUB_REPOSITORY,,}" 2>&1 | tee "$RUNNER_TEMP/release.log"
+      - name: Say what would stop a release
+        if: failure() && steps.trial.outcome == 'failure'
+        run: scripts/ci-explain.sh 'A release would stop' "$RUNNER_TEMP/release.log"
 
   # Each browser has a machine and a mailbox of its own.
   browser:

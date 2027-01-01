@@ -3,6 +3,7 @@
 # start has to survive, but containers with the names and certificates of one, which the set-up has to find in their network.
 # Usage: scripts/install-test.sh <cowlook-version.tar.gz>   It needs Docker and sudo, and leaves nothing behind.
 set -Eeuo pipefail
+trap 'echo "${BASH_SOURCE[0]} stopped at line $LINENO: $BASH_COMMAND" >&2' ERR # most checks say nothing themselves
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 [[ $# == 1 && -f $1 ]] || { sed -n '4s/.*Usage: \([^>]*>\).*/Usage: \1/p' "${BASH_SOURCE[0]}" >&2; exit 64; }
 

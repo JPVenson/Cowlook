@@ -7,6 +7,7 @@
 # its set-up and starts it. Afterwards every row and every setting has to be there, and the tables have to be the same as those of a new
 # installation. Without a version it takes the last release before COWLOOK_VERSION. It needs Docker and sudo, and leaves nothing behind.
 set -Eeuo pipefail
+trap 'echo "${BASH_SOURCE[0]} stopped at line $LINENO: $BASH_COMMAND" >&2' ERR # most checks say nothing themselves
 shopt -s inherit_errexit
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 

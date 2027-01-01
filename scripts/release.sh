@@ -8,6 +8,7 @@
 # it who has not asked for it. A version that is published stays as it is, and nothing is published without --push. Afterwards the
 # files are in artifacts/release. Run it after scripts/test.sh, signed in at the registry, and with sudo for the trial installation.
 set -Eeuo pipefail
+trap 'echo "${BASH_SOURCE[0]} stopped at line $LINENO: $BASH_COMMAND" >&2' ERR # most checks say nothing themselves
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
 fail() { echo "$1" >&2; exit 1; }
