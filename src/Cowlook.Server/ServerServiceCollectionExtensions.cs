@@ -48,6 +48,7 @@ internal static class ServerServiceCollectionExtensions
         services.AddScoped<PublicAddress>();
         services.AddSingleton(options.Session);
         services.AddSingleton(options.Ui);
+        services.AddSingleton<BrandAssets>();
         services.AddSingleton(options.Security);
         services.Configure<ForwardedHeadersOptions>(headers =>
         {

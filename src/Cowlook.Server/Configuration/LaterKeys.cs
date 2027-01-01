@@ -17,8 +17,8 @@ internal static class LaterKeys
             "BackEnds:*:Imap:Security", "BackEnds:*:Imap:FolderPaths:**", "BackEnds:*:Imap:ForwardClientAddress",
             "BackEnds:*:Smtp:Security", "BackEnds:*:Smtp:ServerSavesSentCopy", "BackEnds:*:Sieve:Security", "BackEnds:*:Tls:ServerName",
             "BackEnds:*:Tls:Verification", "BackEnds:*:Tls:PinnedSha256:**", "BackEnds:*:SenderGrants:**", "BackEnds:*:Dav:**"]),
-        ("after R1", ["Calendar:**", "Send:SendLater:**", "Telemetry:**", "Logging:MaskAddresses", "Audit:AllSends", "Ui:SupportUrl",
-            "Ui:Cultures:**", "Ui:BrandColor", "Ui:BrandingDirectory", "Ui:UserDefaults:**", "Features:UserCachePurge",
+        ("after R1", ["Calendar:**", "Send:SendLater:**", "Telemetry:**", "Logging:MaskAddresses", "Audit:AllSends",
+            "Ui:Cultures:**", "Ui:UserDefaults:**", "Features:UserCachePurge",
             "Features:RawRuleEditor", "Features:RunRuleNow", "DataProtection:PreviousCertificateFiles:**", "BackEnds:*:Sync:AlwaysOn",
             "BackEnds:*:TrustedAuthServIds:**", "BackEnds:*:MailHostNames:**", "BackEnds:*:InternalDomains:**", "BackEnds:*:Links:**"])
     ];

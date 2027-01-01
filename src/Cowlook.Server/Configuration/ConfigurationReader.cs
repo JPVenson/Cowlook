@@ -228,6 +228,12 @@ internal sealed partial class ConfigurationReader(IConfigurationRoot configurati
     public static (Uri? Value, string? Error) ParseWebAddress(string text) => Uri.TryCreate(text, UriKind.Absolute, out var url) && url.Scheme is "https" or "http" && url.Host.Length != 0
         ? (url, null) : (null, "must be an absolute web address");
 
+    /// <summary>The address stands on a page everybody can open, so it must not contain a password.</summary>
+    public static (Uri? Value, string? Error) ParseSupportAddress(string text) => Uri.TryCreate(text, UriKind.Absolute, out var url)
+        && (url.Scheme == Uri.UriSchemeHttps ? url.Host.Length != 0 && url.UserInfo.Length == 0
+            : url.Scheme == Uri.UriSchemeMailto && MailAddressPattern().IsMatch($"{url.UserInfo}@{url.Host}"))
+        ? (url, null) : (null, "must be an address that begins with https:// or mailto:");
+
     public static (IPNetwork Value, string? Error) ParseNetwork(string text) =>
         IPNetwork.TryParse(text, out var network) ? (network, null)
         : IPAddress.TryParse(text, out var address) ? (new IPNetwork(address, address.GetAddressBytes().Length * 8), null)

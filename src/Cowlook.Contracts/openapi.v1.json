@@ -41148,6 +41148,16 @@
               "null",
               "string"
             ]
+          },
+          "darkLogoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isBrandLight": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

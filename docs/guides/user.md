@@ -127,7 +127,7 @@ To bring contacts from another phone or program, save them there as a `.vcf` fil
 <!-- settings -->
 ## Make it yours
 
-**Settings > General > Appearance** has light and dark, and the button at the right above your mail changes the size of the rows and where a message opens. **Start with** says what opens first, for example your calendar. Everything you set goes with you to every browser.
+**Settings > General > Appearance** has light and dark, and the button at the right above your mail changes the size of the rows and where a message opens. Under **Appearance** you can also choose another colour. If your organisation has one of its own, that is the first. **Start with** says what opens first, for example your calendar. Everything you set goes with you to every browser.
 
 **Be told while cowlook is closed.** Under **Settings > General > Notifications** switch on **Tell me on this device about new mail and reminders**. Your browser asks whether you agree. **Send an example** shows whether it works. If others can see your screen, switch off **Show sender and subject**. On an iPhone or iPad add cowlook to the home screen first: **Share**, then **Add to Home Screen**.
 

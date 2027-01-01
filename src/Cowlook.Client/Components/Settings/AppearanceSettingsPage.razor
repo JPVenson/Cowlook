@@ -27,7 +27,7 @@
 
     <h2>@Text["SettingsAccent"]</h2>
     <div class="cl-accents" role="radiogroup" aria-label="@Text["SettingsAccent"]">
-        @foreach (var accent in Accents)
+        @foreach (var accent in Session.Ui.BrandColor is null ? Accents : Accents.Prepend(UiInfo.OrganisationAccent))
         {
             <label title="@Text[$"Accent.{accent}"]" data-cl-accent="@accent"><input type="radio" name="accent" value="@accent" checked="@(Settings.Accent == accent)" aria-label="@Text[$"Accent.{accent}"]" @onchange="() => Settings.SetAccentAsync(accent)" /></label>
         }

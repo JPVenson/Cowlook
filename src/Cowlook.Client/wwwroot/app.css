@@ -106,6 +106,10 @@ body { margin: 0; }
 
 .cl-brand { display: flex; gap: 10px; align-items: center; inline-size: calc(var(--cl-folder-width) - 32px); }
 .cl-brand strong { font-size: 21px; letter-spacing: -0.6px; }
+.cl-logo { block-size: 34px; max-inline-size: 130px; object-fit: contain; }
+.cl-logo + strong { min-inline-size: 0; max-inline-size: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A wide logo takes its place from the search field, not from the name. */
+@media (min-width: 1024px) { .cl-brand:has(.cl-logo) { inline-size: auto; min-inline-size: calc(var(--cl-folder-width) - 32px); } }
 .cl-topbar button:hover,
 .cl-topbar button[aria-pressed="true"],
 .cl-topbar a.cl-icon-button:hover { background: var(--cl-tint); }
@@ -460,6 +464,7 @@ body { margin: 0; }
     .cl-list { flex: 1; border: none; }
     .cl-topbar { padding-inline: 10px; gap: 6px; }
     .cl-brand strong { display: none; }
+    .cl-logo { max-inline-size: 84px; }
     .cl-search { padding-inline: 7px; gap: 5px; }
     .cl-command-bar { padding-inline: 8px; }
     .cl-list-header { padding-block-start: 6px; }
@@ -790,7 +795,7 @@ body { margin: 0; }
 .cl-card-labels { padding: 0 20px 10px; }
 .cl-patch { display: grid; place-items: center; color: #fff; }
 .cl-patch .cl-icon { inline-size: 13px; block-size: 13px; stroke-width: 3; }
-/* Colours a person can choose. White text stands on each of them with enough contrast. */
+/* Colours a person can choose. White text stands on each of them with enough contrast. That of the organisation comes from the server (BrandAssets). */
 [data-cl-accent="teal"] { --cl-brand: #00696f; }
 [data-cl-accent="green"] { --cl-brand: #1f6e3a; }
 [data-cl-accent="purple"] { --cl-brand: #6b3fa0; }

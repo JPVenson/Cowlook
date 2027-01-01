@@ -19,7 +19,11 @@
                 <button type="button" class="cl-link" data-cl-command="guide.keys" @onclick="KeysWanted">@Text["KeyboardShortcuts"]</button>
                 @if (Session.Ui.HelpUrl is { } elsewhere)
                 {
-                    <a class="cl-link" data-cl-command="app.help" href="@elsewhere" target="_blank" rel="noopener noreferrer">@Text["HelpElsewhere"]</a>
+                    <a class="cl-link" data-cl-command="app.help" href="@elsewhere" target="_blank" rel="noopener noreferrer">@Text[Session.Ui.SupportUrl is null ? "HelpElsewhere" : "HelpGuideElsewhere"]</a>
+                }
+                @if (Session.Ui.SupportUrl is { } support)
+                {
+                    <a class="cl-link" data-cl-command="app.support" href="@support" target="_blank" rel="noopener noreferrer">@Text["HelpSupport"]</a>
                 }
                 <small data-cl-version>@Text.Format("HelpAbout", Version)</small>
             </div>

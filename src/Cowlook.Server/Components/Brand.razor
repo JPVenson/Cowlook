@@ -1,0 +1,17 @@
+<div class="cl-brand">
+    @if (Look.LogoUrl is { } logo)
+    {
+        <picture>
+            @if (Look.DarkLogoUrl is { } dark)
+            {
+                <source srcset="@dark" media="(prefers-color-scheme: dark)" />
+            }
+            <img class="cl-logo" src="@logo" alt="" />
+        </picture>
+    }
+    else
+    {
+        <img src="/mark.svg" width="36" height="36" alt="" />
+    }
+    @Ui.ProductName
+</div>

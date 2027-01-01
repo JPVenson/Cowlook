@@ -87,6 +87,24 @@ People of several domains can each have their own address for the same cowlook, 
 
 **The API key can change everything in mailcow.** mailcow has no key with fewer rights. Use one that nothing else uses, keep its list of allowed addresses short, and never tick "Skip IP check for API". cowlook keeps it in a process of its own that never opens mail.
 
+### Your colour, your logo, your help desk
+
+cowlook can look like your organisation. Put this into `config/cowlook.json`, leave out what you do not need, and restart cowlook:
+
+```json
+"Ui": {
+  "ProductName": "Example Mail",
+  "BrandColor": "#00695c",
+  "SupportUrl": "mailto:help@example.org"
+}
+```
+
+- **Colour.** The header gets exactly this colour. For buttons, links and selected rows cowlook makes it darker or lighter until everything can be read, in the light and in the dark theme. It is the colour for everybody who has not chosen another one under **Settings > General > Appearance**, and for the sign-in page.
+- **Logo.** Make a directory `config/branding` and put `logo.svg` or `logo.png` into it, at most 256 KB. It replaces cowlook's own in the header and on the sign-in page. A wide logo is fine; it is shown 34 pixels high and at most 130 wide in the header. If it cannot be seen on a dark ground, add `logo-dark.svg` or `logo-dark.png`: cowlook takes that one on the sign-in page in the dark theme, and in the header whenever its text is white.
+- **Help desk.** People find a link "Help from your organisation" on the sign-in page and in the help. It can be a page (`https://`) or a mail address (`mailto:`).
+
+The name is beside the logo, so you can leave it out of the picture. Everybody can see colour, logo and link without signing in. If something is wrong with them, cowlook does not start and says what; `docker compose run --rm cowlook check-config` tells you before.
+
 ## 2. What happens in your mailcow
 
 - For each person who signs in, cowlook creates one app password named `cowlook webmail …`. It is deleted when the person chooses "Sign out everywhere" or their access ends. Changing the mailbox password ends all sessions within the hour.

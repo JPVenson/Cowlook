@@ -408,6 +408,8 @@
   <data name="HelpHits" xml:space="preserve"><value>What was found</value></data>
   <data name="HelpNothing" xml:space="preserve"><value>The guide says nothing about that.</value></data>
   <data name="HelpElsewhere" xml:space="preserve"><value>Help of your organisation</value></data>
+  <data name="HelpGuideElsewhere" xml:space="preserve"><value>Guide of your organisation</value></data>
+  <data name="HelpSupport" xml:space="preserve"><value>Help from your organisation</value></data>
   <data name="HelpAbout" xml:space="preserve"><value>cowlook {0}, not affiliated with Microsoft or mailcow</value></data>
   <data name="TrustSender" xml:space="preserve"><value>Always let sender through</value></data>
   <data name="TrustQuestion" xml:space="preserve"><value>Always let mail from {0} through?</value></data>

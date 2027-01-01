@@ -55,6 +55,57 @@ public sealed class HostingTests(CowlookServer server)
         Assert.Equal(25 << 20, session.Limits.MaxUploadBytes);
     }
 
+    [Fact]
+    public async Task The_colour_and_the_logo_of_an_organisation_reach_every_page_under_the_strict_policy()
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, $"branding-{Guid.NewGuid():N}"));
+        await File.WriteAllTextAsync(Path.Combine(directory.FullName, "logo.svg"), "<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>", _token);
+        await using var instance = server.StartAnother(await server.CreateDatabaseAsync(), null, ("Cowlook:Ui:BrandColor", "#ffd400"),
+            ("Cowlook:Ui:SupportUrl", "mailto:help@example.org"), ("Cowlook:Ui:BrandingDirectory", directory.FullName));
+        using var visitor = TestUser.OpenAnonymousBrowser(instance);
+        using var login = await visitor.GetAsync("login", _token);
+        var page = await login.Content.ReadAsStringAsync(_token);
+        Assert.Contains("href=\"mailto:help@example.org\"", page);
+        Assert.DoesNotContain("mark.svg\" width", page);
+        Assert.Contains("style-src 'self'; img-src 'self';", login.Headers.GetValues("Content-Security-Policy").Single());
+
+        var user = await TestUser.SignInAsync(instance);
+        using var browser = user.OpenBrowser(instance);
+        var session = (await browser.GetFromJsonAsync("api/v1/session", CowlookJsonContext.Default.SessionResponse, _token))!;
+        Assert.Equal(("#ffd400", true, "mailto:help@example.org", null), (session.Ui.BrandColor, session.Ui.IsBrandLight, session.Ui.SupportUrl, session.Ui.DarkLogoUrl));
+        Assert.Contains(session.Ui.LogoUrl!, page);
+        using var logo = await visitor.GetAsync(session.Ui.LogoUrl, _token);
+        Assert.Equal(("image/svg+xml", "nosniff"), (logo.Content.Headers.ContentType?.MediaType, logo.Headers.GetValues("X-Content-Type-Options").Single()));
+        var policy = logo.Headers.GetValues("Content-Security-Policy").Single();
+        Assert.Contains("default-src 'none'", policy);
+        Assert.Contains("sandbox", policy);
+        Assert.DoesNotContain("script", policy);
+        using var style = await visitor.GetAsync(page.Split("href=\"/branding/colours.css")[1].Split('"')[0] is var version ? $"branding/colours.css{version}" : null, _token);
+        Assert.Equal("text/css", style.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("background: #ffd400", await style.Content.ReadAsStringAsync(_token));
+
+        // It is the default, and whoever wants another colour keeps it.
+        var settings = (await browser.GetFromJsonAsync("api/v1/settings", CowlookJsonContext.Default.SettingsDocument, _token))!;
+        Assert.Equal("organisation", settings.Values.Appearance.Accent);
+        using var patch = await browser.PatchAsync("api/v1/settings", HttpAssertions.Json("""{"appearance":{"accent":"blue"}}"""), _token);
+        Assert.Equal("blue", (await patch.Content.ReadFromJsonAsync(CowlookJsonContext.Default.SettingsDocument, _token))!.Values.Appearance.Accent);
+    }
+
+    [Fact]
+    public async Task Without_an_organisation_nothing_of_it_is_there()
+    {
+        using var visitor = TestUser.OpenAnonymousBrowser(server);
+        var page = await visitor.GetStringAsync("login", _token);
+        Assert.Contains("<img src=\"/mark.svg\" width=\"36\"", page);
+        Assert.DoesNotContain("branding", page);
+        Assert.DoesNotContain("cl-support", page);
+
+        // Somebody may have chosen the colour before the operator took it away.
+        using var browser = (await TestUser.SignInAsync(server)).OpenBrowser(server);
+        using var patch = await browser.PatchAsync("api/v1/settings", HttpAssertions.Json("""{"appearance":{"accent":"organisation"}}"""), _token);
+        Assert.Equal("blue", (await patch.Content.ReadFromJsonAsync(CowlookJsonContext.Default.SettingsDocument, _token))!.Values.Appearance.Accent);
+    }
+
     [Theory]
     [InlineData("true", false)]
     [InlineData("false", true)]

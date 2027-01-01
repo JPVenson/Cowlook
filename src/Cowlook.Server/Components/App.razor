@@ -8,12 +8,16 @@
     @if (PublicPage is not null)
     {
         <link rel="stylesheet" href="@Assets["login.css"]" />
+        @if (Look.StyleUrl is not null)
+        {
+            <link rel="stylesheet" href="@Look.StyleUrl" />
+        }
     }
     else
     {
         <link rel="manifest" href="/@WebManifest.Path" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <meta name="theme-color" content="@WebManifest.Color" />
+        <meta name="theme-color" content="@WebManifest.ColorOf(Ui)" />
         <BasePath />
         <ResourcePreloader />
         <link rel="stylesheet" href="@Assets["app.css"]" />
@@ -21,6 +25,10 @@
         <link rel="stylesheet" href="@Assets["calendar.css"]" />
         <link rel="stylesheet" href="@Assets["tasks.css"]" />
         <link rel="stylesheet" href="@Assets["contacts.css"]" />
+        @if (Look.StyleUrl is not null)
+        {
+            <link rel="stylesheet" href="@Look.StyleUrl" />
+        }
         <ImportMap nonce="@Page?.Nonce" />
     }
 </head>

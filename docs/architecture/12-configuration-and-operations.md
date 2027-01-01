@@ -357,6 +357,9 @@ Later: `Calendar:Subscriptions:*` (enabled, 20 per person, refresh 3 h, 10 MiB),
 |---|---|---|---|
 | `Ui:ProductName` | text | `cowlook` | Header, window title, start page. The About dialog always names cowlook. |
 | `Ui:HelpUrl` | URL | none | The operator's own help. A link inside the guide of cowlook, missing without this. |
+| `Ui:SupportUrl` | `https` or `mailto` address | none | Where the organisation helps its people. **Today** a link "Help from your organisation" on the sign-in and signed-out pages and inside the guide. |
+| `Ui:BrandColor` | `#rrggbb` | none | **Today** the colour of the organisation: the header has it unchanged, and all other shades are made of it (`../specs/ui-01-design-system.md`, 3.4). It is the accent "Organisation", which is the default for everybody who has not chosen another one, and the colour of the sign-in page. |
+| `Ui:BrandingDirectory` | directory | `config/branding` below the root directory if it exists | **Today** it holds `logo.svg` or `logo.png`, and if wanted `logo-dark.svg` or `logo-dark.png` for a dark ground, each at most 256 KiB (`CFG423`). The logo stands in the header and on the pages without a session in place of cowlook's own. The icon of the browser tab and of the installed application stays. |
 | `Ui:DefaultCulture` | `en` or `de` | `en` | Used when the browser asks for no shipped language (D-41, Q7). |
 | `Ui:MeetingUrl` | URL with `{id}` | none | Where people meet online, for example `https://meet.example.org/{id}`. cowlook puts a name nobody can guess in place of `{id}` and asks that server nothing. People can choose another one for themselves. |
 | `Features:Rules`, `Features:Calendar` | boolean | `true` | R1.1, R1.2. `false` removes the module for every account; the client learns it through capability flags, the API refuses its calls. |
@@ -367,7 +370,8 @@ Later: `Calendar:Subscriptions:*` (enabled, 20 per person, refresh 3 h, 10 MiB),
 | `Publishing:Keys` | boolean | `false` | Whether people may let everybody find their OpenPGP key by their address, in a Web Key Directory (10, 7.5). It needs a name `openpgpkey.<domain>` for each mail domain, or a rule on the web server of the domain, that leads to cowlook. |
 
 - Constants: all other features on, among them `Features:DesktopNotifications` and `Features:ClientErrorReports`.
-- Later: `Ui:SupportUrl`, `Ui:Cultures`, `Ui:BrandColor`, `Ui:BrandingDirectory` (logo and icons, `../specs/ui-01-design-system.md`, 13.1), `Ui:UserDefaults` (partial settings document of `../specs/ui-04-settings-rules-and-view.md`, section 5), `Features:UserCachePurge`, `Features:RawRuleEditor`, `Features:RunRuleNow`.
+- **Today** colour and logo are files of the server at `/branding/colours.css`, `/branding/logo` and `/branding/logo-dark`, so the content policy of the pages is the same with and without them. They are read at the start, need no session, and carry a version in their address. A logo is only ever shown as a picture; its answer has `nosniff` and a policy under which an SVG runs no script.
+- Later: `Ui:Cultures`, icons in `Ui:BrandingDirectory` (`../specs/ui-01-design-system.md`, 13.1), `Ui:UserDefaults` (partial settings document of `../specs/ui-04-settings-rules-and-view.md`, section 5), `Features:UserCachePurge`, `Features:RawRuleEditor`, `Features:RunRuleNow`.
 
 ### 4.16 `Logging`, `Audit`, `Diagnostics`
 
@@ -557,6 +561,8 @@ The broker prints its own: redirect address to register, label of the app passwo
 | `CFG321`, `CFG330`, `CFG340` | E | Public URL is not `https`; development-only switch outside Development; inconsistent limits. |
 | `CFG400`, `CFG401`, `CFG410`, `CFG411`, `CFG412` | E | Secret file missing, unreadable, empty or too large; secret too short; literal secret in a JSON file; literal secret in the environment; secret of the broker readable by the server. |
 | `CFG420`, `CFG421` | E | Directory not writable by the process user (the message names the user id); named certificate cannot be loaded or has no private key. |
+| `CFG423` | E | The directory `Ui:BrandingDirectory` is not there or has no logo; a logo is too large, unreadable or no picture of its type. |
+| `CFG424` | W | There is a directory `config/branding` without a logo, and the configuration does not name it. |
 | `CFG422`, `CFG433`, `CFG435` | W | Certificate expires within 30 days; no trusted proxy; free space below the floor. |
 | `PRB500` to `PRB502` | E | Database unreachable; version unsupported or schema newer than the build; another server uses the database. |
 | `PRB510` to `PRB513` | W | Name does not resolve; connection refused or timed out; TLS handshake or name check failed (the message lists the names the certificate carries); expected capability missing. |

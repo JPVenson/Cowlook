@@ -6,6 +6,7 @@
   <data name="SignIn" xml:space="preserve"><value>Anmelden</value></data>
   <data name="TryAgain" xml:space="preserve"><value>Erneut versuchen</value></data>
   <data name="SignInAgain" xml:space="preserve"><value>Wieder anmelden</value></data>
+  <data name="Support" xml:space="preserve"><value>Hilfe von Ihrer Organisation</value></data>
   <data name="Unfinished" xml:space="preserve"><value>Ihre letzte Anmeldung wurde nicht abgeschlossen. Wenn mailcow Sie aufgefordert hat, sich als Postfachinhaber anzumelden, sind Sie dort als Administrator angemeldet, und ein Administrator hat kein Postfach. Melden Sie sich bei mailcow ab und mit einem Postfach an, oder verwenden Sie zuerst „Login as“ in der Postfachliste von mailcow.</value></data>
   <data name="LeaveMailcow" xml:space="preserve"><value>Bei mailcow abmelden</value></data>
   <data name="OpenMailcow" xml:space="preserve"><value>mailcow öffnen</value></data>

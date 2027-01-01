@@ -30,7 +30,14 @@
                     {
                         <header class="cl-topbar" role="banner">
                             <div class="cl-brand">
-                                <img src="mark.svg" alt="" width="34" height="34" />
+                                @if (Session.Ui.FindHeaderLogo(Settings.Accent) is { } logo)
+                                {
+                                    <img class="cl-logo" src="@logo" alt="" />
+                                }
+                                else
+                                {
+                                    <img src="mark.svg" alt="" width="34" height="34" />
+                                }
                                 <strong>@Session.Ui.ProductName</strong>
                             </div>
                             <SectionOutlet SectionName="search" />

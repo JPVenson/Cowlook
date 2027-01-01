@@ -1,7 +1,7 @@
 @page "/login"
 @attribute [EnableRateLimiting(RateLimits.SignIn)]
 <main>
-    <div class="cl-brand"><img src="/mark.svg" width="36" height="36" alt="" />@Ui.ProductName</div>
+    <Brand />
     @if (Options.BackEnd is { IsMailcow: true } backEnd)
     {
         <h1>@Text["SignInTitle"]</h1>
@@ -42,4 +42,6 @@
             <button type="submit">@Text["SignIn"]</button>
         </form>
     }
+
+    <SupportLink />
 </main>

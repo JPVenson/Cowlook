@@ -6,6 +6,7 @@
   <data name="SignIn" xml:space="preserve"><value>Sign in</value></data>
   <data name="TryAgain" xml:space="preserve"><value>Try again</value></data>
   <data name="SignInAgain" xml:space="preserve"><value>Sign in again</value></data>
+  <data name="Support" xml:space="preserve"><value>Help from your organisation</value></data>
   <data name="Unfinished" xml:space="preserve"><value>Your last sign-in was not completed. If mailcow asked you to log in as mailbox owner, you are signed in there as administrator, and an administrator has no mailbox. Sign out of mailcow and sign in with a mailbox, or use 'Login as' in mailcow's mailbox list first.</value></data>
   <data name="LeaveMailcow" xml:space="preserve"><value>Sign out of mailcow</value></data>
   <data name="OpenMailcow" xml:space="preserve"><value>Open mailcow</value></data>

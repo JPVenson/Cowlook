@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Text.RegularExpressions;
+using Cowlook.Core.Branding;
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Sessions;
 using Cowlook.Server.Services;
@@ -25,6 +26,7 @@ internal sealed partial class CowlookOptionsBinder(
     {
         var hosting = ReadHosting();
         var (own, linkable) = ReadBackEnds(hosting.PublicUrl.Host);
+        var branding = $"{rootDirectory}/config/branding";
         var options = new CowlookOptions(
             hosting,
             ReadSession(),
@@ -45,7 +47,13 @@ internal sealed partial class CowlookOptionsBinder(
                 reader.Text("Cowlook:Ui:ProductName", "cowlook", maxLength: 64)!,
                 reader.Url("Cowlook:Ui:HelpUrl", fallback: null),
                 reader.Choice("Cowlook:Ui:DefaultCulture", "en", [.. UiOptions.ShippedCultures]),
-                reader.Url("Cowlook:Ui:MeetingUrl", fallback: null)),
+                reader.Url("Cowlook:Ui:MeetingUrl", fallback: null))
+            {
+                SupportUrl = reader.Value("Cowlook:Ui:SupportUrl", (Uri?)null, null, ConfigurationReader.ParseSupportAddress),
+                Brand = reader.Value("Cowlook:Ui:BrandColor", (BrandPalette?)null, null, text =>
+                    BrandPalette.TryCreate(text) is { } brand ? (brand, null) : ((BrandPalette?)null, "must be a colour as #rrggbb, for example #1262b0")),
+                BrandingDirectory = reader.FilePath(BrandLogo.Key, Directory.Exists(branding) ? branding : null)
+            },
             new SecurityOptions(
                 ForDevelopment("Cowlook:Security:AllowInsecureCookies", key => reader.Boolean(key, false)),
                 ForDevelopment("Cowlook:Security:Csp:ReportOnly", key => reader.Boolean(key, false))),

@@ -42,6 +42,7 @@
   <data name="SettingsSaving" xml:space="preserve"><value>Saving…</value></data>
   <data name="SettingsSearchCount" xml:space="preserve"><value>Matching settings</value></data>
   <data name="SettingsAccent" xml:space="preserve"><value>Colour</value></data>
+  <data name="Accent.organisation" xml:space="preserve"><value>Organisation</value></data>
   <data name="Accent.blue" xml:space="preserve"><value>Blue</value></data>
   <data name="Accent.teal" xml:space="preserve"><value>Teal</value></data>
   <data name="Accent.green" xml:space="preserve"><value>Green</value></data>

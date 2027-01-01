@@ -99,7 +99,7 @@ R1 arrives in the deliveries R1.0, R1.1 and R1.2 (D-100); what they contain is d
 
 **Today** there is one layer: about 30 custom properties `--cl-*` on `.cl-workspace` in `app.css`, each with `light-dark(light, dark)`. `data-cl-theme` on the same element chooses the theme;
 without it the browser's preference counts. No library writes tokens and no script runs before the first paint. `data-cl-accent` beside it changes `--cl-brand` and what is mixed from it: blue (default), teal, green, purple, red, orange,
-graphite. The seven are chosen by eye; their contrast was not computed.
+graphite. The seven are chosen by eye; their contrast was not computed. With `Ui:BrandColor` there is an eighth, the colour of the organisation, and its contrast is computed (§3.4).
 
 A cowlook-owned component never uses a layer 1 colour token directly. The semantic layer is the single place where a mapping can be corrected. Where a module specification names a Fluent colour, the implementation uses the semantic token of §3.4 that maps to it.
 
@@ -125,9 +125,20 @@ The default brand is the Fluent web ramp. It is the library's default and the ba
 |---|---|---|---|---|---|---|---|---|
 | Value | `#2886de` | `#479ef5` | `#62abf5` | `#77b7f7` | `#96c6fa` | `#b4d6fa` | `#cfe4fa` | `#ebf3fc` |
 
-An installation may set one other key colour (`Ui:BrandColor`, after R1). The library then generates the 16 steps with the Fluent theme designer algorithm, the accent rows of §3.4 change, and the token audit (AC-02) must be repeated, because the rules of §3.5 were computed for the default ramp only.
+An installation may set one other key colour (`Ui:BrandColor`). **Today** no ramp is generated: six shades for each theme are made of the colour (§3.4), and a test measures them with fifteen hard colours.
 
 ### 3.4 Semantic colour layer
+
+**Today, the colour of an organisation** (`Ui:BrandColor`, `BrandPalette`). The header shows the colour unchanged, with white text if that reaches 4.5:1 and black text otherwise; one of the two always does. Everything else
+is mixed with black in the light theme and with white in the dark theme, in steps of 2 % and only as far as needed:
+
+| Shade | Token | Rule |
+|---|---|---|
+| Fill of buttons, switches and the mark of today | `--cl-brand` | 3:1 against the surfaces of the theme. Text on it, `--cl-on-brand`, is white or black with 4.5:1, also while hovered (`--cl-brand-hover`) |
+| The colour as text | `--cl-accent`, `--cl-accent-strong` | 4.5:1 on every ground of the theme, also on a hovered and a selected row |
+| Selected row | `--cl-selected` | 13 % of the fill in light and 46 % in dark, and less if text, muted text or the colour for danger would not reach 4.5:1 on it |
+
+The server writes them into a stylesheet of its own that follows `app.css` or `login.css`. So yellow stays yellow in the header, and a button on white is a darker yellow with black text.
 
 The alias column names the Fluent token without the leading `--`. Values are tokens for the default brand.
 
@@ -1068,7 +1079,7 @@ Verification uses keyboard-only test paths, an automated accessibility scan in t
 | Asset | Placeholder until a design exists | Form | Where |
 |---|---|---|---|
 | Product name | "cowlook", a working name (Q24) | One string, replaceable per installation (`Ui:ProductName`) | Header, document title, sign-in page, About |
-| Logo mark | A lower-case "c" in a rounded square with accent fill | SVG at 24 and 48 px; favicon as SVG and ICO at 16 and 32 px; touch icon 180 px; replaceable through `Ui:BrandingDirectory` | Header, splash, sign-in page |
+| Logo mark | A lower-case "c" in a rounded square with accent fill | SVG at 24 and 48 px; favicon as SVG and ICO at 16 and 32 px; touch icon 180 px; replaceable through `Ui:BrandingDirectory` (**today** in the header and on the pages without a session; the icons stay) | Header, splash, sign-in page |
 | Illustrations: empty folder, nothing selected, no results, drop zone, empty calendar, error, offline | An original line icon at 48 px in `--cl-color-fg-placeholder` | Later: own single-colour line drawings as inline SVG using `currentColor`, in a 120 × 120 px box | `EmptyState`, `ErrorState`, drop overlay |
 | Sounds | None in R1 | | |
 | Wording | Own texts in resource files; generic mail vocabulary such as Inbox, Drafts, Reply and Forward is free to use (R11 §2.11) | | Everywhere |
@@ -1193,7 +1204,7 @@ Answered in `../architecture/06-data-model-and-storage.md`.
 Answered in `../architecture/12-configuration-and-operations.md`, section 4.15.
 
 1. Theme for users without a choice and for the sign-in page: `Ui:UserDefaults`.
-2. Brand colour: `Ui:BrandColor`; default is the Fluent web brand.
+2. Brand colour: `Ui:BrandColor`; default is the Fluent web brand. **Today** it is built (§3.4), and so are the logo (4) and `Ui:SupportUrl`, a link to the help desk of the organisation.
 3. Product name: `Ui:ProductName`.
 4. Logo and icons in the sizes of §13.1: `Ui:BrandingDirectory`.
 5. Help of the operator: `Ui:HelpUrl`. It is a link inside the guide of cowlook (`ui-02-mail.md`, 4.1) and missing without the setting.

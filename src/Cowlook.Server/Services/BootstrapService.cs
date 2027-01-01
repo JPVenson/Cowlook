@@ -1,13 +1,14 @@
 using Cowlook.Contracts;
 using Cowlook.Core.Configuration;
 using Cowlook.Core.Repositories;
+using Cowlook.Server.Http;
 using Cowlook.Server.Services.Compose;
 
 namespace Cowlook.Server.Services;
 
 internal sealed class BootstrapService(
     IPrincipalRepository principals, IAccountService accounts, IFolderService folders, ISettingsService settings,
-    IStateService states, HostingOptions hosting, UiOptions ui, TimeProvider clock)
+    IStateService states, HostingOptions hosting, UiOptions ui, BrandAssets look, TimeProvider clock)
     : IBootstrapService
 {
     private const int RevalidateSeconds = 300;
@@ -19,8 +20,8 @@ internal sealed class BootstrapService(
         var principal = await principals.GetAsync(session.Scope, cancellationToken);
         return new(session.Id.Value, new(principal.Id.Value, principal.Subject, principal.DisplayName), session.Authenticator,
             session.CreatedAt, session.AbsoluteExpiresAt, RevalidateSeconds, new(BuildInfo.Id, clock.GetUtcNow()), Features,
-            new SessionLimits(MaxAttachmentsPerDraft: DraftLimits.MaxAttachments, MaxUploadBytes: hosting.MaxUploadSize), new UiInfo(ui.ProductName, HelpUrl: ui.HelpUrl?.AbsoluteUri,
-                Cultures: [ui.DefaultCulture, .. UiOptions.ShippedCultures.Where(culture => culture != ui.DefaultCulture)], MeetingUrl: ui.MeetingUrl?.OriginalString));
+            new SessionLimits(MaxAttachmentsPerDraft: DraftLimits.MaxAttachments, MaxUploadBytes: hosting.MaxUploadSize), new UiInfo(ui.ProductName, ui.Brand?.Color, look.LogoUrl, ui.HelpUrl?.AbsoluteUri, ui.SupportUrl?.AbsoluteUri,
+                Cultures: [ui.DefaultCulture, .. UiOptions.ShippedCultures.Where(culture => culture != ui.DefaultCulture)], MeetingUrl: ui.MeetingUrl?.OriginalString, DarkLogoUrl: look.DarkLogoUrl, IsBrandLight: ui.Brand?.IsLight ?? false));
     }
 
     public async Task<BootstrapResponse> GetAsync(SessionDto session, CancellationToken cancellationToken)

@@ -62,6 +62,12 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData("""{"Updates":{"Image":"ghcr.io/owner/cowlook:1.0"}}""", "CFG202", "Cowlook:Updates:Image")]
     [InlineData("""{"Outbound":{"AdditionalDeniedNetworks":["198.51.100.0/33"]}}""", "CFG202", "Cowlook:Outbound:AdditionalDeniedNetworks:0")]
     [InlineData("""{"Ui":{"HelpUrl":"help.html"}}""", "CFG202", "Cowlook:Ui:HelpUrl")]
+    [InlineData("""{"Ui":{"SupportUrl":"http://help.example.org/"}}""", "CFG202", "Cowlook:Ui:SupportUrl")]
+    [InlineData("""{"Ui":{"SupportUrl":"javascript:alert(1)"}}""", "CFG202", "Cowlook:Ui:SupportUrl")]
+    [InlineData("""{"Ui":{"SupportUrl":"mailto:"}}""", "CFG202", "Cowlook:Ui:SupportUrl")]
+    [InlineData("""{"Ui":{"BrandColor":"blue"}}""", "CFG202", "Cowlook:Ui:BrandColor")]
+    [InlineData("""{"Ui":{"BrandingDirectory":"branding"}}""", "CFG202", "Cowlook:Ui:BrandingDirectory")]
+    [InlineData("""{"Ui":{"BrandingDirectory":"/nonexistent"}}""", "CFG423", "Cowlook:Ui:BrandingDirectory")]
     [InlineData("""{"Storage":{"Database":{"ConnectionString":"nonsense"}}}""", "CFG202", "Cowlook:Storage:Database:ConnectionString")]
     [InlineData("""{"Storage":{"Database":{"PasswordFile":"db.password"}}}""", "CFG202", "Cowlook:Storage:Database:PasswordFile")]
     [InlineData("""{"BackEnds":{"mailcow":{"Hostname":"https://mail.example.org"}}}""", "CFG202", "Cowlook:BackEnds:mailcow:Hostname")]
@@ -468,6 +474,9 @@ public sealed class ConfigurationTests : IDisposable
             ["Outbound:AllowedCalendarNetworks"] = "(not set)",
             ["Ui:ProductName"] = "cowlook",
             ["Ui:HelpUrl"] = "(not set)",
+            ["Ui:SupportUrl"] = "(not set)",
+            ["Ui:BrandColor"] = "(not set)",
+            ["Ui:BrandingDirectory"] = "(not set)",
             ["Ui:DefaultCulture"] = "en",
             ["Ui:MeetingUrl"] = "(not set)",
             ["Updates:Check"] = "true",
@@ -484,6 +493,33 @@ public sealed class ConfigurationTests : IDisposable
             .ToDictionary(parts => parts[0], parts => parts[1].StartsWith("***", StringComparison.Ordinal)
                 ? Path.GetFileName(parts[1].Split(' ')[1]) : parts[1]);
         Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void An_organisation_gives_its_colour_its_help_and_its_logo()
+    {
+        WriteLogo("logo.svg", "<svg xmlns='http://www.w3.org/2000/svg'/>"u8);
+        Assert.True(_check.Run(out var options, Merge("""{"Ui":{"BrandColor":"#FFD400","SupportUrl":"mailto:help@example.org"}}"""), arguments: "--strict"), _check.Output);
+        Assert.Equal(("#ffd400", "mailto:help@example.org"), (options.Ui.Brand?.Color, options.Ui.SupportUrl?.AbsoluteUri));
+        Assert.Equal(Path.Combine(_check.Root, "config", "branding"), options.Ui.BrandingDirectory);
+    }
+
+    [Theory]
+    [InlineData("logo.png", "<svg/>", 0, true)]
+    [InlineData("logo.svg", "no picture", 0, true)]
+    [InlineData("logo.svg", "<svg/>", 262_144, true)]
+    [InlineData("brand.svg", "<svg/>", 0, false)]
+    public void A_logo_nobody_can_use_is_reported(string name, string content, int padding, bool isError)
+    {
+        WriteLogo(name, System.Text.Encoding.UTF8.GetBytes(content + new string(' ', padding)));
+        Assert.Equal(!isError, _check.Run(out _));
+        Assert.Equal((isError ? "E CFG423" : "W CFG424", "Cowlook:Ui:BrandingDirectory"), (Assert.Single(_check.Findings).Code, _check.Findings[0].Key));
+    }
+
+    private void WriteLogo(string name, ReadOnlySpan<byte> content)
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(_check.Root, "config", "branding"));
+        File.WriteAllBytes(Path.Combine(directory.FullName, name), content);
     }
 
     [Theory]

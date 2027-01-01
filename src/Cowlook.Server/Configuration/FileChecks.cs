@@ -39,6 +39,7 @@ internal sealed class FileChecks(
             CheckKeyRing(options.KeyRing);
             CheckDirectory(options.Storage.DataDirectory);
             CheckFreeSpace(options.Storage);
+            CheckLogo(options.Ui.BrandingDirectory);
         }
     }
 
@@ -154,6 +155,30 @@ internal sealed class FileChecks(
         catch (Exception exception) when (exception is IOException or ArgumentException or UnauthorizedAccessException)
         {
             // A missing directory is reported as CFG420.
+        }
+    }
+
+    private void CheckLogo(string? directory)
+    {
+        if (directory is null || HasError(BrandLogo.Key))
+        {
+            return;
+        }
+
+        var (logo, error) = BrandLogo.Read(directory, BrandLogo.Name);
+        error ??= BrandLogo.Read(directory, BrandLogo.DarkName).Error;
+        if (error is not null)
+        {
+            reader.Report("CFG423", BrandLogo.Key, error);
+        }
+        else if (logo is null && reader.Find(BrandLogo.Key) is not null)
+        {
+            reader.Report("CFG423", BrandLogo.Key, $"{directory} contains neither logo.svg nor logo.png");
+        }
+        else if (logo is null)
+        {
+            // Nobody asked for it by name, so it may be a directory for something else.
+            reader.Warn("CFG424", BrandLogo.Key, $"{directory} contains neither logo.svg nor logo.png, so the logo of cowlook stays");
         }
     }
 

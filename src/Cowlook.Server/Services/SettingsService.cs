@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Cowlook.Contracts;
+using Cowlook.Core.Configuration;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
 using Cowlook.Core.Settings;
@@ -9,7 +10,7 @@ using Cowlook.Server.Services.Sync;
 namespace Cowlook.Server.Services;
 
 internal sealed class SettingsService(
-    ISettingsRepository settings, IChangeScopeRepository changes, IUnitOfWork unitOfWork, ChangePublisher publisher, TimeProvider clock) : ISettingsService
+    ISettingsRepository settings, IChangeScopeRepository changes, IUnitOfWork unitOfWork, ChangePublisher publisher, UiOptions ui, TimeProvider clock) : ISettingsService
 {
     private const int SchemaVersion = 1;
 
@@ -46,10 +47,17 @@ internal sealed class SettingsService(
     private static string EtagOf(SettingsDto settings) =>
         string.Create(CultureInfo.InvariantCulture, $"\"{settings.Version}\"");
 
-    private static SettingsDocument ToDocument(SettingsDto settings)
+    /// <summary>The colour of the organisation is the default where there is one. If the operator took it away, those who chose it see the usual one.</summary>
+    private string FindAccent(IReadOnlyDictionary<string, string> values)
+    {
+        var usual = ui.Brand is null ? SettingsCatalog.DefaultAccent : UiInfo.OrganisationAccent;
+        return values.GetValueOrDefault(SettingsCatalog.Accent, usual) is var accent && accent == UiInfo.OrganisationAccent ? usual : accent;
+    }
+
+    private SettingsDocument ToDocument(SettingsDto settings)
     {
         return new(SchemaVersion, EtagOf(settings), new ViewSettings(
-            new AppearanceSettings(Value(SettingsCatalog.Theme), Value(SettingsCatalog.Accent), bool.Parse(Value(SettingsCatalog.LightReadingPane)), Number(SettingsCatalog.MessageZoom)),
+            new AppearanceSettings(Value(SettingsCatalog.Theme), FindAccent(settings.ExplicitValues), bool.Parse(Value(SettingsCatalog.LightReadingPane)), Number(SettingsCatalog.MessageZoom)),
             new GeneralSettings(Value(SettingsCatalog.Language), bool.Parse(Value(SettingsCatalog.DesktopNotifications)), Value(SettingsCatalog.TimeFormat),
                 Value(SettingsCatalog.DateFormat), Value(SettingsCatalog.TimeZone), bool.Parse(Value(SettingsCatalog.Shortcuts)), bool.Parse(Value(SettingsCatalog.MailNotices)),
                 bool.Parse(Value(SettingsCatalog.ReminderWindow)), bool.Parse(Value(SettingsCatalog.NoticeSound)), Value(SettingsCatalog.StartPage), Value(SettingsCatalog.KeyScheme), Value(SettingsCatalog.PeopleOrder)),

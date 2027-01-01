@@ -127,7 +127,7 @@ Um Kontakte von einem anderen Telefon oder Programm mitzubringen, speichern Sie 
 <!-- settings -->
 ## Machen Sie es zu Ihrem
 
-**Einstellungen > Allgemein > Darstellung** hat Hell und Dunkel, und der Knopf rechts über Ihrer Mail ändert die Höhe der Zeilen und wo sich eine Nachricht öffnet. **Beginnen mit** sagt, was zuerst erscheint, zum Beispiel Ihr Kalender. Alles, was Sie einstellen, gilt in jedem Browser.
+**Einstellungen > Allgemein > Darstellung** hat Hell und Dunkel, und der Knopf rechts über Ihrer Mail ändert die Höhe der Zeilen und wo sich eine Nachricht öffnet. Unter **Darstellung** können Sie auch eine andere Farbe wählen. Hat Ihre Organisation eine eigene, so steht sie an erster Stelle. **Beginnen mit** sagt, was zuerst erscheint, zum Beispiel Ihr Kalender. Alles, was Sie einstellen, gilt in jedem Browser.
 
 **Lassen Sie sich informieren, während cowlook geschlossen ist.** Schalten Sie unter **Einstellungen > Allgemein > Benachrichtigungen** die Option **Auf diesem Gerät über neue Mails und Erinnerungen informieren** ein. Ihr Browser fragt, ob Sie einverstanden sind. **Beispiel senden** zeigt, ob es geht. Können andere Ihren Bildschirm sehen, schalten Sie **Absender und Betreff zeigen** aus. Auf einem iPhone oder iPad legen Sie cowlook zuerst auf den Home-Bildschirm: **Teilen**, dann **Zum Home-Bildschirm**.
 

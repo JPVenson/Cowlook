@@ -11,6 +11,7 @@ public sealed partial class App
     private static readonly InteractiveWebAssemblyRenderMode Browser = new(prerender: false);
 
     [Inject] private UiOptions Ui { get; set; } = default!;
+    [Inject] private BrandAssets Look { get; set; } = default!;
     [CascadingParameter] private HttpContext Context { get; set; } = default!;
 
     /// <summary>The page if it is one that works without a session, otherwise null.</summary>

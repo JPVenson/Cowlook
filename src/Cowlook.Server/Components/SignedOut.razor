@@ -1,6 +1,6 @@
 @page "/signed-out"
 <main>
-    <div class="cl-brand"><img src="/mark.svg" width="36" height="36" alt="" />@Ui.ProductName</div>
+    <Brand />
     <h1>@Text[IsSignedOut ? "SignedOutTitle" : "RefusedTitle"]</h1>
     <p role="status">@Text[MessageKey, Ui.ProductName]</p>
     @if (Options.BackEnd is { IsMailcow: true } backEnd)
@@ -24,4 +24,5 @@
     }
 
     <p><a href="/login">@Text[IsSignedOut ? "SignInAgain" : "TryAgain"]</a></p>
+    <SupportLink />
 </main>

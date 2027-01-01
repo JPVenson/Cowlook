@@ -10,7 +10,10 @@ namespace Cowlook.Server.Http;
 internal static class WebManifest
 {
     public const string Path = "manifest.webmanifest";
-    public const string Color = "#1262b0";
+    private const string Color = "#1262b0";
+
+    /// <summary>The colour of the header, which the browser gives to the frame of the window.</summary>
+    public static string ColorOf(UiOptions ui) => ui.Brand?.Color ?? Color;
 
     public static IResult Create(UiOptions ui)
     {
@@ -25,7 +28,7 @@ internal static class WebManifest
             scope = "/",
             display = "standalone",
             background_color = "#ffffff",
-            theme_color = Color,
+            theme_color = ColorOf(ui),
             icons = new object[]
             {
                 new { src = "/icon-192.png", sizes = "192x192", type = "image/png" },
