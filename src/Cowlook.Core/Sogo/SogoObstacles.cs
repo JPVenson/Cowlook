@@ -21,6 +21,9 @@ public static class SogoObstacles
     /// <summary>The folder does not exist. <see cref="SogoRule.Detail"/> names it.</summary>
     public const string Folder = "folder";
 
+    /// <summary>The folder belongs to somebody else, and no mail may be delivered there. <see cref="SogoRule.Detail"/> names it.</summary>
+    public const string ForeignFolder = "foreign-folder";
+
     /// <summary>The operator does not let mail be sent there.</summary>
     public const string Target = "target";
 

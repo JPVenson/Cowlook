@@ -9,13 +9,14 @@ using Cowlook.Core.Repositories;
 using Cowlook.Core.Rules;
 using Cowlook.Core.Sogo;
 using Cowlook.Server.Services.Rules;
+using Cowlook.Server.Services.Sync;
 using NodaTime;
 
 namespace Cowlook.Server.Services.Sogo;
 
 internal sealed class SogoImportService(
     IAccountRepository accounts, IMailboxFilterService filters, ISogoScriptReader scripts, ISogoSettingsSource source, IBackEndCredentialProvider credentials, SogoSignatures signatures,
-    SogoFolders folders, MailServers servers, TimeProvider clock) : ISogoImportService
+    SogoFolders folders, IMailboxEngine engine, MailServers servers, TimeProvider clock) : ISogoImportService
 {
     private const string ScriptName = "sogo";
 
@@ -24,7 +25,13 @@ internal sealed class SogoImportService(
         var account = await FindAsync(scope, accountId, cancellationToken);
         var known = await FindSettingsAsync(account, request.Settings, cancellationToken);
         var overview = HasFilters(account) ? await filters.ReadAsync(scope, accountId, cancellationToken) : null;
-        var plan = overview is null ? null : CreatePlan(overview, known, FindZone(request.Zone));
+        var plan = overview is null ? null : CreatePlan(overview, known, FindZone(request.Zone), await FindForeignRootsAsync(account, cancellationToken));
+        if (plan?.Filters.Any(filter => filter.Obstacle == SogoObstacles.ForeignFolder) == true)
+        {
+            // The owner may have shared it a moment ago, and the mail server tells an open connection late.
+            engine.RequestSync(account.Scope, wantsFresh: true);
+        }
+
         return new(overview?.Version ?? FilterSnapshot.NoScript, known is not null, plan is not null, plan?.Filters ?? [], plan?.ReplyInfo, plan?.ForwardingInfo,
             await signatures.DescribeAsync(scope, account, known?.Signatures ?? [], cancellationToken), FindSettingsAddress(account));
     }
@@ -43,14 +50,15 @@ internal sealed class SogoImportService(
 
             // Before the rules, because they name them. SOGo's own script makes them as well, with the first message for each.
             var seen = await filters.ReadAsync(scope, accountId, cancellationToken);
-            if (seen.Version == request.Version && CreatePlan(seen, known, FindZone(request.Zone)) is { NewFolders: { Count: not 0 } wanted })
+            var foreign = await FindForeignRootsAsync(account, cancellationToken);
+            if (seen.Version == request.Version && CreatePlan(seen, known, FindZone(request.Zone), foreign) is { NewFolders: { Count: not 0 } wanted })
             {
                 await folders.CreateAsync(scope, account, wanted, cancellationToken);
             }
 
             await filters.AdoptAsync(scope, accountId, request.Version, overview =>
             {
-                plan = CreatePlan(overview, known, FindZone(request.Zone), makesFolders: false) ?? throw new ResourceNotFoundException("filter");
+                plan = CreatePlan(overview, known, FindZone(request.Zone), foreign, makesFolders: false) ?? throw new ResourceNotFoundException("filter");
                 return plan.Request;
             }, client, cancellationToken);
         }
@@ -59,11 +67,12 @@ internal sealed class SogoImportService(
         return new(plan?.Request.Rules.Count ?? 0, plan?.Request.AutomaticReply is not null, plan?.AddsForwarding is true, added);
     }
 
+    /// <param name="foreign">See <see cref="FilterContext.ForeignRoots"/>.</param>
     /// <param name="makesFolders">Plans with folders that do not exist yet.</param>
     /// <returns>Null if there is nothing of SOGo.</returns>
-    private SogoPlan? CreatePlan(FilterOverview overview, SogoSettings? known, DateTimeZone zone, bool makesFolders = true)
+    private SogoPlan? CreatePlan(FilterOverview overview, SogoSettings? known, DateTimeZone zone, IReadOnlyList<string> foreign, bool makesFolders = true)
     {
-        var (snapshot, context) = (overview.Snapshot, overview.Context);
+        var (snapshot, context) = (overview.Snapshot, overview.Context with { ForeignRoots = foreign });
         var active = snapshot.ActiveScript is { Name: ScriptName } own ? own : null;
         var script = active ?? (snapshot.PreviousScript is { Name: ScriptName } previous ? previous.Script : null);
 
@@ -162,6 +171,19 @@ internal sealed class SogoImportService(
         catch (Exception exception) when (exception is BackEndUnavailableException or CredentialRefusedException)
         {
             return null;
+        }
+    }
+
+    /// <summary>Nobody can make a folder in the mailbox of somebody else, so a filter into one that is not there must not be planned with it.</summary>
+    private async Task<IReadOnlyList<string>> FindForeignRootsAsync(AccountDto account, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await engine.RunAsync(account.Scope, JobPriority.Interactive, (store, _) => Task.FromResult(store.ForeignRoots), cancellationToken);
+        }
+        catch (BackEndUnavailableException)
+        {
+            return [];
         }
     }
 

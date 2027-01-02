@@ -40,7 +40,7 @@ public sealed partial class RulesSettingsPage : IDisposable
 
     private string? State => Filters.Rules?.Backend.State;
 
-    private RuleText Sentences => new(Text, id => Mail.Folders.FirstOrDefault(folder => folder.Id == id) is { } folder ? Text.FolderName(folder) : null, keyword => Text.CategoryName(keyword, Categories.Items));
+    private RuleText Sentences => new(Text, id => Mail.Folders.FirstOrDefault(folder => folder.Id == id) is { } folder ? Text.FolderName(folder, Mail.Folders) : null, keyword => Text.CategoryName(keyword, Categories.Items));
 
     private IReadOnlyList<MenuItem> MenuItems
     {

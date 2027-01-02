@@ -500,7 +500,8 @@ async function checkRules(page, screenshot) {
 async function checkSogo(page, screenshot) {
     const inbox = (await call(page, "GET", "folders")).items.find(folder => folder.role === "inbox" && !folder.isShared);
     const script = 'require ["fileinto","mailbox","regex"];\r\nif allof (header :contains "subject" "invoice") {\r\n    fileinto :create "Smoke invoices";\r\n}\r\n'
-        + 'if allof (header :regex "subject" "^T-[0-9]+") {\r\n    discard;\r\n}\r\n';
+        + 'if allof (header :regex "subject" "^T-[0-9]+") {\r\n    discard;\r\n}\r\n'
+        + 'if allof (address :is "from" "nas@example.test") {\r\n    fileinto "Shared/nobody@example.test/INBOX";\r\n}\r\n';
     const own = await withScripts(async ask => {
         const list = await ask("LISTSCRIPTS"), literal = list.includes('"cowlook"') ? await ask('GETSCRIPT "cowlook"') : null;
         await ask(`PUTSCRIPT "sogo" {${Buffer.byteLength(script)}+}\r\n${script}`);
@@ -514,6 +515,7 @@ async function checkSogo(page, screenshot) {
         const dialog = page.locator(".cl-sogo-dialog");
         await dialog.locator('[data-cl-sogo-filter="taken"]', {hasText: "A folder is created for it."}).waitFor();
         await dialog.locator('[data-cl-sogo-filter="pattern"]', {hasText: "^T-[0-9]+"}).waitFor();
+        await dialog.locator('[data-cl-sogo-filter="foreign-folder"]', {hasText: "Shared/nobody@example.test/INBOX"}).waitFor();
         await dialog.locator('[data-cl-sogo="lost"]').waitFor();
         await screenshot("sogo");
         await dialog.locator('[data-cl-command="dialog.confirm"]').click();

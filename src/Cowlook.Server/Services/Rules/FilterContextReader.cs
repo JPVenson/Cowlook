@@ -22,7 +22,7 @@ internal sealed partial class FilterContextReader(
         return new()
         {
             // A folder in the trash counts as deleted. Otherwise mail would follow it there and be thrown away with it.
-            Folders = all.Where(folder => folder is { IsShared: false, IsSelectable: true }
+            Folders = all.Where(folder => folder.IsSelectable && MayDeliver(folder)
                     && (trash is null || !folder.Path.StartsWith($"{trash.Path}/", StringComparison.Ordinal)))
                 .ToDictionary(folder => folder.Id, folder => folder.Path),
             TrashFolder = trash?.Id,
@@ -33,6 +33,9 @@ internal sealed partial class FilterContextReader(
             RedirectPolicy = new(servers.Find(account.BackEndId)?.Filters.AllowedRedirectDomains)
         };
     }
+
+    /// <summary>A filter needs a right of its own. Without it the message stays in the inbox, and nobody hears of it.</summary>
+    public static bool MayDeliver(FolderDto folder) => folder.Rights?.HasFlag(FolderRights.Post) != false;
 
     /// <summary>Only addresses that deliver to the mailbox. The permission to send as somebody else is none of them.</summary>
     private static OwnAddresses ToOwnAddresses(AccountDto account, MailboxDetails details, string? delimiter) => new(

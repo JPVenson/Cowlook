@@ -346,6 +346,8 @@
   <data name="Sogo.obstacle.reject" xml:space="preserve"><value>Er schickt Nachrichten mit einem Text zurück. Das macht cowlook nicht.</value></data>
   <data name="Sogo.obstacle.notify" xml:space="preserve"><value>Er benachrichtigt jemanden. Das macht cowlook nicht.</value></data>
   <data name="Sogo.obstacle.folder" xml:space="preserve"><value>Diesen Ordner gibt es nicht. Legen Sie ihn an, und öffnen Sie dieses Fenster noch einmal:</value></data>
+  <data name="Sogo.obstacle.foreign-folder" xml:space="preserve"><value>Der Ordner gehört jemand anderem, und dort darf keine Mail zugestellt werden. Bitten Sie darum, ihn mit „Alles, auch weiter teilen“ für Sie freizugeben, und öffnen Sie dieses Fenster noch einmal:</value></data>
+  <data name="Sogo.refused" xml:space="preserve"><value>Der Mailserver hat einen Ordner nicht angelegt, den einer der Filter braucht. Es wurde kein Filter übernommen, und die von SOGo laufen weiter.</value></data>
   <data name="Sogo.obstacle.target" xml:space="preserve"><value>Ihre Administration erlaubt keine Weiterleitung an diese Adresse:</value></data>
   <data name="Sogo.obstacle.unsupported" xml:space="preserve"><value>Der Mailserver unterstützt das nicht, oder es ist zu viel für eine Regel.</value></data>
   <data name="Sogo.obstacle.unknown" xml:space="preserve"><value>cowlook versteht diesen Filter nicht:</value></data>

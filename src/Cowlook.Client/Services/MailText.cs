@@ -135,6 +135,18 @@ internal sealed class MailText(string language, string fallback, string timeForm
         _ => folder is { IsShared: true, Name: "INBOX" } ? this["Inbox"] : folder.Name
     };
 
+    /// <summary>The same with its owner, where a list does not show it. Everybody has an inbox.</summary>
+    public string FolderName(FolderSummary folder, IReadOnlyList<FolderSummary> all)
+    {
+        var top = folder;
+        while (folder.IsShared && all.FirstOrDefault(other => other.Id == top.ParentId) is { } above)
+        {
+            top = above;
+        }
+
+        return top == folder ? FolderName(folder) : $"{FolderName(folder)} ({top.Name})";
+    }
+
     /// <summary>The usual five have no name of their own, so that everybody reads them in their language.</summary>
     /// <summary>All messages of a category, wherever they are, as somebody could have typed it.</summary>
     public SavedSearch SearchFor(Category category) => new(Guid.Empty, CategoryName(category), SearchParser.Write(new(Category: category.Keyword), IsGerman));

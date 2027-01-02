@@ -383,7 +383,14 @@ public sealed class SogoConverter(FilterContext context, RuleCapabilities capabi
     private FolderId FindFolder(string path)
     {
         // Folders from the time before UTF-8 are still in the encoding of IMAP, and the settings separate with a slash whatever the server does.
-        string[] spellings = [path, DecodeFolder(path), path.Replace('/', '.'), DecodeFolder(path).Replace('/', '.')];
+        var isForeign = context.ForeignRoots.Any(root => path.StartsWith(root, StringComparison.Ordinal));
+        List<string> spellings = [path, DecodeFolder(path), path.Replace('/', '.'), DecodeFolder(path).Replace('/', '.')];
+        if (isForeign && path.EndsWith($"/{Inbox}", StringComparison.OrdinalIgnoreCase))
+        {
+            // Some servers list the inbox of somebody else under the name of its owner, and take both.
+            spellings.Add(DecodeFolder(path[..^(Inbox.Length + 1)]));
+        }
+
         foreach (var spelling in spellings)
         {
             if (context.Folders.Where(folder => folder.Value == spelling || (spelling.Equals(Inbox, StringComparison.OrdinalIgnoreCase) && folder.Key == _inbox)).Select(folder => (FolderId?)folder.Key).FirstOrDefault() is { } found)
@@ -392,7 +399,7 @@ public sealed class SogoConverter(FilterContext context, RuleCapabilities capabi
             }
         }
 
-        throw new ObstacleException(SogoObstacles.Folder, DecodeFolder(path));
+        throw new ObstacleException(isForeign ? SogoObstacles.ForeignFolder : SogoObstacles.Folder, DecodeFolder(path));
     }
 
     /// <summary>The modified UTF-7 of RFC 3501, 5.1.3. What is not in it stays as it is.</summary>

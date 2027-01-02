@@ -14,9 +14,11 @@ internal static class FilingDialogs
     /// <returns>Whether the message has gone.</returns>
     public static async Task<bool> AlwaysMoveAsync(IFilingService filing, ShellContext shell, MailText text, IReadOnlyList<FolderSummary> folders, MessageSummary message)
     {
-        var question = new FolderQuestion(text.Format("AlwaysMove.question", message.From!.Name ?? message.From.Address), text["AlwaysMove.confirm"], [], AccountId: message.AccountId);
+        // Where a rule can put nothing. One with others below it stays, because it would take them along.
+        Guid[] closed = [.. folders.Where(folder => folder is { IsSelectable: true, CanDeliver: false } && folders.All(other => other.ParentId != folder.Id)).Select(folder => folder.Id)];
+        var question = new FolderQuestion(text.Format("AlwaysMove.question", message.From!.Name ?? message.From.Address), text["AlwaysMove.confirm"], closed, AccountId: message.AccountId);
         return await shell.ChooseFolderAsync(question) is { FolderId: { } id } && folders.FirstOrDefault(folder => folder.Id == id) is { } target
-            && Explain(shell, await filing.AlwaysMoveAsync(message, id, text.Format("AlwaysMove.rule", text.FolderName(target)))) && id != message.FolderId;
+            && Explain(shell, await filing.AlwaysMoveAsync(message, id, text.Format("AlwaysMove.rule", text.FolderName(target, folders)))) && id != message.FolderId;
     }
 
     /// <summary>If it did not work, the page of the rules says what is in the way, for example a filter of another program.</summary>

@@ -3,7 +3,7 @@
     <option value="">@(Selected is null || Known is not null ? Text["FolderChoose"] : MissingName ?? Text["FolderGone"])</option>
     @foreach (var (folder, depth) in Lines)
     {
-        <option value="@folder.Id" disabled="@(!folder.IsSelectable)">@(new string('\u00a0', depth * 3))@Text.FolderName(folder)</option>
+        <option value="@folder.Id" disabled="@(!folder.IsSelectable || !CanChoose(folder))">@(new string('\u00a0', depth * 3))@Text.FolderName(folder)</option>
     }
 </select>
 @if (Error is not null)

@@ -26,7 +26,7 @@
     {
         @if (action.Type is RuleActionTypes.MoveToFolder or RuleActionTypes.CopyToFolder)
         {
-            <FolderSelect Folders="Mail.Folders.Where(folder => folder.AccountId == Filters.AccountId).ToArray()" Selected="action.FolderId" MissingName="@action.FolderPath" Label="@($"{Label}: {Text["FolderLabel"]}")"
+            <FolderSelect Folders="Mail.Folders.Where(folder => folder.AccountId == Filters.AccountId).ToArray()" CanChoose="folder => folder.CanDeliver" Selected="action.FolderId" MissingName="@action.FolderPath" Label="@($"{Label}: {Text["FolderLabel"]}")"
                           Error="@RuleErrors.At(Text, Failure, $"{Path}/folderId")" Changed="id => Changed.InvokeAsync(action with { FolderId = id, FolderPath = null })" />
         }
         else if (action.Type == RuleActionTypes.Categorize)

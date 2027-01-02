@@ -25,6 +25,22 @@ public sealed class SogoTests
 
     private static readonly SogoConverter Converter = new(Context, Sample.Rules);
 
+    /// <summary>mailcow lists the inbox of somebody else below their name, other servers under it. A script can have both.</summary>
+    [Theory]
+    [InlineData("Shared/nas@example.org/INBOX", "Shared/nas@example.org/INBOX", null)]
+    [InlineData("Shared/nas@example.org", "Shared/nas@example.org/INBOX", null)]
+    [InlineData("Shared/nas@example.org/Backups", "Shared/nas@example.org/Backups", null)]
+    [InlineData("Shared/nas@example.org/Backups", "Shared/nas@example.org/INBOX", SogoObstacles.ForeignFolder)]
+    [InlineData("Sharedthings", "Sharedthings/INBOX", SogoObstacles.Folder)]
+    public void A_folder_of_somebody_else_is_found_or_named_but_never_taken_for_one_to_make(string known, string wanted, string? obstacle)
+    {
+        var folders = new Dictionary<FolderId, string>(Context.Folders) { [Folder(30)] = known };
+        var made = new SogoConverter(Context with { Folders = folders, ForeignRoots = ["Shared/"] }, Sample.Rules)
+            .Convert(new("NAS", IsActive: true, IsAny: true, [new("from", "is", "nas@example.org")], [new("fileinto", wanted)]), 1);
+        Assert.Equal((obstacle, obstacle is null ? null : wanted), (made.Obstacle, made.Detail));
+        Assert.Equal(obstacle is null ? new MoveToFolderAction(Folder(30), known) : null, made.Rule?.Actions.Single());
+    }
+
     [Fact]
     public void Script_and_settings_tell_the_same()
     {

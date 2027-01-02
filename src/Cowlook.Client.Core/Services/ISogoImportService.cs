@@ -12,5 +12,6 @@ public interface ISogoImportService
     Task<(SogoImport? Found, string? Problem)> LookAsync(Guid accountId, JsonElement? settings);
 
     /// <summary>Takes over what the person has chosen, and reads rules and senders again.</summary>
-    Task<(SogoImportResult? Result, string? Problem)> TakeAsync(Guid accountId, SogoImport seen, JsonElement? settings, bool takesFilters, IReadOnlyList<string> signatures);
+    /// <returns>The detail is what the mail server has said, if it has refused something.</returns>
+    Task<(SogoImportResult? Result, string? Problem, string? Detail)> TakeAsync(Guid accountId, SogoImport seen, JsonElement? settings, bool takesFilters, IReadOnlyList<string> signatures);
 }

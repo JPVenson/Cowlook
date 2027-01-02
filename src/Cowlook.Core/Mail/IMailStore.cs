@@ -19,6 +19,9 @@ public interface IMailStore : IAsyncDisposable
 
     Task<IReadOnlyList<RemoteFolder>> ListFoldersAsync(CancellationToken cancellationToken);
 
+    /// <summary>What the path of every folder of somebody else begins with, whether there is one or not. Empty if the server has no such folders.</summary>
+    IReadOnlyList<string> ForeignRoots { get; }
+
     /// <summary>Reads what happened since the cursor. Without one it reads the newest messages.</summary>
     /// <param name="isPassingOver">Goes past the messages without reading them, because the server cannot read them itself.</param>
     Task<FolderStep> ReadChangesAsync(string path, FolderCursor? cursor, int limit, CancellationToken cancellationToken, bool isPassingOver = false);

@@ -1345,6 +1345,94 @@ public sealed class RigTests(CowlookServer server)
         }
     }
 
+    /// <summary>Filters run at delivery, where other rights count than for a mail program.</summary>
+    [Fact]
+    public async Task A_filter_from_SOGo_delivers_into_the_mailbox_of_a_colleague()
+    {
+        const string Owner = "plain@rig.test", Reader = "alias@rig.test";
+        await using var rig = await RigInstallation.StartAsync(server);
+        var contract = CowlookJsonContext.Default;
+        var mark = $"{Guid.NewGuid():N}"[..8];
+        using var owner = await OpenAsync(Owner);
+        using var reader = await OpenAsync(Reader);
+        await WaitAsync(async () => (await ListFoldersAsync(owner)).Any(folder => folder.Role == "inbox") && (await ListFoldersAsync(reader)).Any(folder => folder.Role == "inbox"));
+        var shared = (await ListFoldersAsync(owner)).Single(folder => folder.Role == "inbox");
+        var account = (await ListFoldersAsync(reader)).Single(folder => folder.Role == "inbox").AccountId;
+        var before = (await reader.GetFromJsonAsync($"api/v1/accounts/{account}/rules", contract.RuleSetDocument, _token))!;
+        var settings = System.Text.Json.JsonElement.Parse($$"""
+            {"SOGoSieveFilters":[{"name":"{{mark}}","active":1,"match":"any","rules":[{"field":"subject","operator":"contains","value":"{{mark}}"}],"actions":[{"method":"fileinto","argument":"Shared/{{Owner}}/INBOX"}]}]}
+            """);
+        try
+        {
+            // Somebody who is not allowed to hears so before anything is changed.
+            Assert.Equal("foreign-folder", Assert.Single((await PreviewAsync()).Filters).Obstacle);
+            await SendAsync(owner, HttpMethod.Put, $"folders/{shared.Id}/shares", new(Reader, FolderRightNames.All), contract.FolderShareRequest, contract.FolderShareList);
+            using var refreshed = await reader.PostAsync($"api/v1/accounts/{account}/actions/sync", null, _token);
+            await WaitAsync(async () => (await ListFoldersAsync(reader)).Any(folder => folder is { IsShared: true, CanDeliver: true, Name: "INBOX" }));
+
+            var preview = await PreviewAsync();
+            Assert.Equal((null, null), (Assert.Single(preview.Filters).Obstacle, preview.Filters[0].Detail));
+            var result = await SendAsync(reader, HttpMethod.Post, $"accounts/{account}/{Routes.SogoImport}", new(preview.Version, TakesFilters: true, [], settings), contract.SogoImportRequest, contract.SogoImportResult);
+            Assert.Equal(1, result.Rules);
+
+            var draft = await ComposeCalls.CreateAsync(reader, new("new"));
+            draft = await ComposeCalls.SaveAsync(reader, draft, new(new(null, Reader), [new(null, Reader)], [], [], $"{mark} Disk full", "<p>Hello</p>"));
+            await ComposeCalls.WaitAsync(reader, (await ComposeCalls.SendAsync(reader, draft)).Id, SendStates.Done);
+            await WaitAsync(async () => (await ListAsync(owner, shared.Id)).Count == 1);
+            Assert.Empty(await ListAsync(reader, (await ListFoldersAsync(reader)).Single(folder => folder.Role == "inbox").Id));
+        }
+        finally
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, $"api/v1/accounts/{account}/rules") { Content = JsonContent.Create(new(before.Items), contract.RuleSetUpdate) };
+            request.Headers.TryAddWithoutValidation("If-Match", "*");
+            using var restored = await reader.SendAsync(request, _token);
+            foreach (var browser in new[] { owner, reader })
+            {
+                foreach (var folder in (await ListFoldersAsync(browser)).Where(folder => folder is { IsShared: false, Role: "inbox" or "sent" or "trash" or "drafts" }))
+                {
+                    if (await ListAsync(browser, folder.Id) is { Count: > 0 } letters)
+                    {
+                        using var deleted = await browser.PostAsJsonAsync("api/v1/messages/batch", new(new(MessageIds: [.. letters.Select(letter => letter.Id)], SourceFolderId: folder.Id), new("delete", IsPermanent: true)),
+                            contract.MessageBatchRequest, _token);
+                    }
+                }
+            }
+
+            using var unshared = await owner.DeleteAsync($"api/v1/folders/{shared.Id}/shares?person={Uri.EscapeDataString(Reader)}&scope=folder", _token);
+        }
+
+        async Task<HttpClient> OpenAsync(string mailbox)
+        {
+            var (browser, principal) = await SignInAsync(rig, mailbox);
+            browser.DefaultRequestHeaders.Add(ApiHeaders.Principal, principal.Value.ToString("D"));
+            return browser;
+        }
+
+        Task<SogoImport> PreviewAsync() => SendAsync(reader, HttpMethod.Post, $"accounts/{account}/{Routes.SogoImportPreview}", new(settings), contract.SogoImportPreviewRequest, contract.SogoImport);
+
+        async Task<IReadOnlyList<FolderSummary>> ListFoldersAsync(HttpClient browser) => (await browser.GetFromJsonAsync("api/v1/folders", contract.FolderListResponse, _token))!.Items;
+
+        async Task<IReadOnlyList<MessageSummary>> ListAsync(HttpClient browser, Guid folder) =>
+            [.. (await SendAsync(browser, HttpMethod.Post, "messages/query", new(new([folder]), new(Subject: mark)), contract.MessageQuery, contract.MessageWindow)).Items.Select(row => row.Message)];
+
+        async Task<TAnswer> SendAsync<TRequest, TAnswer>(HttpClient browser, HttpMethod method, string path, TRequest body, JsonTypeInfo<TRequest> requestType, JsonTypeInfo<TAnswer> answerType)
+        {
+            using var request = new HttpRequestMessage(method, $"api/v1/{path}") { Content = JsonContent.Create(body, requestType) };
+            using var response = await browser.SendAsync(request, _token);
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(_token));
+            return (await response.Content.ReadFromJsonAsync(answerType, _token))!;
+        }
+
+        async Task WaitAsync(Func<Task<bool>> condition)
+        {
+            for (var attempt = 0; !await condition(); attempt++)
+            {
+                Assert.True(attempt < 120, "It has not happened in time.");
+                await Task.Delay(500, _token);
+            }
+        }
+    }
+
     private async Task SignInAndLeaveAsync(RigInstallation rig, string name)
     {
         var mailbox = $"{name}@rig.test";

@@ -19,7 +19,7 @@ public sealed partial class SogoImportDialog : IDisposable
     private SogoImport? found;
     private SogoImportResult? result;
     private JsonElement? settings;
-    private string? problem;
+    private string? problem, detail;
     private string pasted = "";
     private bool isBusy, isGone, takesFilters = true, movesFocus;
 
@@ -32,7 +32,7 @@ public sealed partial class SogoImportDialog : IDisposable
     [Parameter] public EventCallback Closed { get; set; }
 
     /// <summary>A folder that is made only then has no name yet but its path.</summary>
-    private RuleText SentencesFor(RuleEntry rule) => new(Text, id => Mail.Folders.FirstOrDefault(folder => folder.Id == id) is { } folder ? Text.FolderName(folder)
+    private RuleText SentencesFor(RuleEntry rule) => new(Text, id => Mail.Folders.FirstOrDefault(folder => folder.Id == id) is { } folder ? Text.FolderName(folder, Mail.Folders)
         : rule.Actions.FirstOrDefault(action => action.FolderId == id)?.FolderPath is not { } path ? null : path.StartsWith(Inbox, StringComparison.Ordinal) ? path[Inbox.Length..] : path, keyword => Text.CategoryName(keyword, Categories.Items));
 
     private bool CanConfirm => !isBusy && (CanTakeFilters || wanted.Count != 0);
@@ -62,7 +62,7 @@ public sealed partial class SogoImportDialog : IDisposable
 
     private async Task LookAsync(JsonElement? given)
     {
-        (isBusy, problem) = (true, null);
+        (isBusy, problem, detail) = (true, null, null);
         var (now, failure) = await Imports.LookAsync(AccountId, given);
         if (isGone)
         {
@@ -111,8 +111,8 @@ public sealed partial class SogoImportDialog : IDisposable
 
     private async Task TakeAsync()
     {
-        (isBusy, problem) = (true, null);
-        var (done, failure) = await Imports.TakeAsync(AccountId, found!, settings, CanTakeFilters, [.. wanted]);
+        (isBusy, problem, detail) = (true, null, null);
+        (var done, var failure, detail) = await Imports.TakeAsync(AccountId, found!, settings, CanTakeFilters, [.. wanted]);
         if (isGone)
         {
             return;
@@ -166,6 +166,7 @@ public sealed partial class SogoImportDialog : IDisposable
         ProblemCodes.BadRequest => Text["Sogo.noSettings"],
         ProblemCodes.PayloadTooLarge => Text["Sogo.tooLarge"],
         ProblemCodes.StateMismatch => Text["Sogo.changed"],
+        ProblemCodes.ProviderRefused => Text["Sogo.refused"],
         _ => RuleErrors.Describe(Text, new(code, null, [], null, null))
     };
 

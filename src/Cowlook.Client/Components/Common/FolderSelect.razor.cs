@@ -25,6 +25,9 @@ public sealed partial class FolderSelect
 
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Folders that are shown, because what is in them may be chosen, and cannot be chosen themselves.</summary>
+    [Parameter] public Func<FolderSummary, bool> CanChoose { get; set; } = _ => true;
+
     [Parameter] public EventCallback<Guid?> Changed { get; set; }
 
     private string? Known => Selected is { } id && Lines.Any(line => line.Folder.Id == id) ? $"{id}" : null;

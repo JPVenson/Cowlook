@@ -227,6 +227,80 @@ public sealed class SogoImportTests(CowlookServer server)
         Assert.Equal((RuleStates.Managed, "roundcube", true, 2), (rules.Backend.State, rules.PreviousScript!.Name, rules.PreviousScript.IsIncluded, rules.Items.Count));
     }
 
+    /// <summary>A filter can put mail into the mailbox of a colleague. cowlook must neither lose it nor try to make such a folder.</summary>
+    [Theory]
+    [InlineData("full")]
+    [InlineData("editor")]
+    [InlineData("none")]
+    public async Task A_filter_into_the_mailbox_of_somebody_else_does_not_stop_the_others(string access)
+    {
+        // To deliver there is a right of its own, which somebody who may only edit does not have. Without it the message stays in the inbox.
+        var mayDeliver = access == "full";
+        var (user, browser, account) = await OpenAsync();
+        var (owner, ownerBrowser, _) = await OpenAsync();
+        using var first = browser;
+        using var second = ownerBrowser;
+        if (access != "none")
+        {
+            var inbox = (await ownerBrowser.GetFromJsonAsync("api/v1/folders", Contract.FolderListResponse, _token))!.Items.Single(folder => folder.Role == "inbox");
+            using var shared = await ownerBrowser.PutAsJsonAsync($"api/v1/folders/{inbox.Id}/shares", new(user.Address, mayDeliver ? FolderRightNames.All : FolderRightNames.Editor), Contract.FolderShareRequest, _token);
+            Assert.True(shared.IsSuccessStatusCode, await shared.Content.ReadAsStringAsync(_token));
+
+            // The connection is older than the share, so Dovecot tells it only when somebody looks for news.
+            using var refreshed = await browser.PostAsync($"api/v1/accounts/{account}/actions/sync", null, _token);
+            for (var attempt = 0; attempt < 100 && !(await SharedAsync()).Any(); attempt++)
+            {
+                await Task.Delay(100, _token);
+            }
+        }
+
+        await MailServer.Current.PutScriptAsync(user.Address, "sogo", $$"""
+            require ["fileinto","imap4flags"];
+            if allof (address :matches "to" "webmaster@example.org") {
+                fileinto "INBOX/DMARC";
+                addflag "\\Seen";
+            }
+            if anyof (address :is "from" "info_nas@example.org", address :is "from" "nas@example.org") {
+                fileinto "Shared/{{owner.Address}}/INBOX";
+            }
+            if allof (address :contains "from" "linkedin.example") {
+                fileinto "INBOX/LinkedIn";
+            }
+            """);
+        var preview = await PreviewAsync(browser, account);
+        Assert.Equal(mayDeliver ? null : $"Shared/{owner.Address}/INBOX", preview.Filters[1].Detail);
+        Assert.Equal([null, mayDeliver ? null : "foreign-folder", null], preview.Filters.Select(filter => filter.Obstacle));
+        var result = await TakeAsync(browser, account, new(preview.Version, TakesFilters: true, []));
+        Assert.Equal(mayDeliver ? 3 : 2, result.Rules);
+
+        await MailServer.Current.ReceiveAsync(user.Address, MailServer.Letter("Disk full", "Hello", "nas@example.org", user.Address));
+        await MailServer.Current.ReceiveAsync(user.Address, MailServer.Letter("A new contact", "Hello", "news@linkedin.example", user.Address));
+        Assert.Equal((mayDeliver ? 1 : 0, mayDeliver ? 0 : 1, 1), (await MailServer.Current.CountAsync(owner.Address, "INBOX"), await MailServer.Current.CountAsync(user.Address, "INBOX"), await MailServer.Current.CountAsync(user.Address, "INBOX/LinkedIn")));
+
+        // The page of the rules offers such a folder only if that works.
+        Assert.Equal(access == "none" ? [] : [mayDeliver], (await SharedAsync()).Select(folder => folder.CanDeliver));
+
+        async Task<IEnumerable<FolderSummary>> SharedAsync() =>
+            (await browser.GetFromJsonAsync("api/v1/folders", Contract.FolderListResponse, _token))!.Items.Where(folder => folder is { IsShared: true, IsSelectable: true });
+    }
+
+    [Fact]
+    public async Task A_folder_the_mail_server_refuses_is_named_and_SOGo_goes_on()
+    {
+        var (user, browser, account) = await OpenAsync();
+        using var _ = browser;
+        var name = new string('x', 300);
+        await MailServer.Current.PutScriptAsync(user.Address, "sogo", $$"""
+            require ["fileinto"];
+            if allof (address :is "from" "nas@example.org") {
+                fileinto "{{name}}";
+            }
+            """);
+        using var response = await PostAsync(browser, account, new((await PreviewAsync(browser, account)).Version, TakesFilters: true, []));
+        Assert.StartsWith($"{name}: ", (await response.AssertProblemAsync(422, ProblemCodes.ProviderRefused)).Detail, StringComparison.Ordinal);
+        Assert.Equal((RuleStates.ForeignActive, 0), (await GetRulesAsync(browser, account)) is var rules ? (rules.Backend.State, rules.Items.Count) : default);
+    }
+
     private static async Task ReceiveAllAsync(TestUser user, string round)
     {
         MimeMessage[] letters =

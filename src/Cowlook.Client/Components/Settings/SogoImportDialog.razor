@@ -131,6 +131,10 @@
     @if (problem is not null)
     {
         <p class="cl-dialog-problem" role="alert">@Explain(problem)</p>
+        @if (problem == ProblemCodes.ProviderRefused && detail is { Length: > 0 } answer)
+        {
+            <pre translate="no">@answer</pre>
+        }
     }
     <footer>
         @if (result is null && found is not null)

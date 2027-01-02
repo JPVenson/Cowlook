@@ -35000,6 +35000,10 @@
           "isPlaced": {
             "type": "boolean",
             "default": false
+          },
+          "canDeliver": {
+            "type": "boolean",
+            "default": true
           }
         }
       },

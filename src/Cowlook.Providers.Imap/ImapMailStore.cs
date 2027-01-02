@@ -103,6 +103,8 @@ internal sealed partial class ImapMailStore(ServerConnectors connectors, IProtoc
         }
     }
 
+    public IReadOnlyList<string> ForeignRoots => [.. _client.SharedNamespaces.Concat(_client.OtherNamespaces).Where(space => space.Path.Length != 0).Select(space => space.Path + space.DirectorySeparator)];
+
     public Task<IReadOnlyList<RemoteFolder>> ListFoldersAsync(CancellationToken cancellationToken) => RunAsync("", async () =>
     {
         // A server may answer for the open folder from what this connection has seen of it (RFC 3501, section 6.3.10).

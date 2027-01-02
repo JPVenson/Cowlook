@@ -304,6 +304,8 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 293 | WP-224 | How long are the numbers kept? | 400 days, so that the same month a year ago can be compared. A constant | A setting of the operator under `Retention` |
 | 294 | WP-224 | When does cowlook recommend a stricter policy? | After reports about 14 days and 20 messages, when at most 2 % of the mail of known servers has failed. Strangers do not count, because the policy is for them | Earlier, or never, and leave it to the person |
 | 295 | WP-224 | Reports about single messages (`ruf`) and about encrypted transport (TLS-RPT)? | Not now. The first contain text of other people and are hardly sent any more; the second is another format with other questions | TLS-RPT beside it, at the same address |
+| 296 | WP-303 | May a rule put mail into a folder of somebody else? Until now it could not | Yes, if its owner allows mail to be delivered there. SOGo's filters do it, and people rely on that | No, as before: then such a filter of SOGo could not be taken over |
+| 297 | WP-303 | Should the step "Read, file and delete" of sharing allow deliveries as well? | No. It would change what was shared already, and the dialog would show those as "other rights" | `FolderRightNames.Editor`; then an owner has to share anew |
 
 ## Where the build contradicts the decision log
 

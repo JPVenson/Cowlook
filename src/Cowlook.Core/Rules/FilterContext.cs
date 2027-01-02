@@ -6,9 +6,12 @@ namespace Cowlook.Core.Rules;
 public sealed record FilterContext
 {
     /// <summary>
-    /// Paths of the folders that can be a target, as the mail server spells them. Shared folders do not belong here.
+    /// Paths of the folders that can be a target, as the mail server spells them. Of shared folders only those into which the owner lets mail be delivered.
     /// </summary>
     public required IReadOnlyDictionary<FolderId, string> Folders { get; init; }
+
+    /// <summary>What the path of every folder of somebody else begins with, for example <c>Shared/</c>. Empty if nobody has looked.</summary>
+    public IReadOnlyList<string> ForeignRoots { get; init; } = [];
 
     /// <summary>One of <see cref="Folders"/>, or null when the account has none.</summary>
     public FolderId? TrashFolder { get; init; }

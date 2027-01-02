@@ -202,13 +202,15 @@ The server normalises every rule before it is stored and returns the normalised 
 2. At most one final action. `moveToFolder` to the Trash folder becomes `delete`, to the Junk folder `markAsJunk`.
 3. Addresses are canonicalised with the rules of document 07. Empty values and duplicates are removed.
 4. Required: a name of 1 to 255 characters without line breaks, at least one condition, at least one action. Values contain no NUL and no line breaks.
-5. Every condition and action must be allowed by the account's capability flags; folders must exist and lie in the account's own namespace (shared folders are not accepted as targets); recipients must pass the redirect policy (13.3); the limits of 13.2 hold.
+5. Every condition and action must be allowed by the account's capability flags; folders must exist; a folder of somebody else is a target only with the right to post (**today**, see below); recipients must pass the redirect policy (13.3); the limits of 13.2 hold.
 
 Violations produce `rules/validation` with one entry per defect: item id, JSON pointer inside the item, reason code.
 
 6. A defect that is there already does not block other changes: a missing folder or a target that is no longer allowed is refused only where a rule
    gains it or is switched on.
 7. `all` cannot be an exception.
+
+**Folders of other people (today).** A filter runs at delivery, and there RFC 4314 has a right of its own: `p`, to post. Tried with Dovecot: with `i`, which is enough for moving by hand, the message stays in the inbox and nobody hears of it. So `FilterContextReader.MayDeliver` asks for `p`, and `FolderSummary.CanDeliver` tells the client, which shows all other folders but does not let them be chosen. Of cowlook's own steps of sharing only "Everything, sharing too" has it. When the owner takes the right back, the mail server leaves the message in the inbox, and the rule is shown with a folder that is missing.
 
 ### 3.5 Capability flags
 
@@ -724,7 +726,8 @@ On request cowlook makes rules, an automatic reply and a forwarding of its own o
 | file into a folder, flag, mark as read, send on, stop, keep | the same. A "keep" after an earlier filter that moves puts the message into the inbox as well, as SOGo's did |
 | discard | delete, which means into the trash, with a note |
 | a label whose keyword has other characters than a category; a mark such as "deleted", "answered" or "junk"; send back with a text; notify | **no rule** |
-| a folder that does not exist | it is created with the rule, because SOGo's script would do so with the first message |
+| a folder that does not exist | it is created with the rule, because SOGo's script would do so with the first message. If the mail server refuses that, nothing is taken over, SOGo's filters go on, and the dialog says which folder it was |
+| a folder in the mailbox of somebody else, `Shared/<owner>/INBOX` | the same, if mail may be delivered there (3.4). Otherwise **no rule** and the name of the folder; it is never created. The namespaces of the mail server tell whose a folder would be |
 | a switched off filter | a switched off rule |
 | reply with a period; only on some days or hours | the same; the text comes along, switched off, with a note |
 | forwarding | cowlook's forwarding, which comes before all rules. If a filter of SOGo could stop a message before that, it becomes **the last rule** instead, so that nothing is sent on that was not before |
