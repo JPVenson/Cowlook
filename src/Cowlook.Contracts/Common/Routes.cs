@@ -25,6 +25,7 @@ public static class Routes
     /// <summary>Below an account: who sends newsletters, and what is cleared away once a day.</summary>
     public const string Newsletters = "newsletters";
     public const string CleanUps = "clean-ups";
+    public const string Dmarc = "dmarc";
 
     /// <summary>Below an account: addresses the mail server has made up and that end after some time.</summary>
     public const string TemporaryAddresses = "temporary-addresses";

@@ -428,6 +428,9 @@ The index guarantees **at most** one default. That there is at least one is the 
 | `core.recent_search` (P, after R1) | `text_key`, `text` (at most 200 characters), `used_at` | PK `(principal_id, text_key)`; the newest ten are kept |
 | `core.trusted_sender` (P) | `kind` (`address`; after R1 `domain`), `value_key`, `account_id`?, `created_at` | PK `(principal_id, id)`; UQ over all of them with `NULLS NOT DISTINCT`; at most 1,000 |
 | `core.preference_import` (A, in-stack) | `source`, `state`, `attempts`, `last_attempt_at`?, `report` jsonb | PK `(account_id, source)`; marker of `07` 13 and `ui-04` 5.8 |
+| `core.dmarc_mailbox` (A, **today**, WP-224) | `address`, `after_reading`, `created_at`, `last_run_at`?, `last_message_id`?, `unreadable` | PK `account_id` |
+| `core.dmarc_report` (A, **today**) | `domain`, `reporter`, `report_key`, `begins_at`, `ends_at`, `policy`, `percent`, `is_testing`, `received_at`, `is_verified` | PK `(account_id, id)`; UQ `(account_id, domain, reporter, report_key)`. Durable, because the messages may be gone |
+| `core.dmarc_row` (A, **today**) | `source inet`, `count`, `disposition`, both alignments, `header_from`, domain and result of DKIM and SPF, `override_reason`? | PK `(account_id, report_id, number)`; goes with its report |
 
 View state that roams (favourites, expansion, sort per folder, last calendar view) is part of the settings document. Ids in it that no longer exist are ignored by the client and dropped at the next write.
 
@@ -772,6 +775,7 @@ One supervised job (D-38) runs every `Retention:SweepInterval`. Every step works
 | Principals whose mailbox no longer exists; withheld principals (9.3) | after 30 days | `Retention:DeletedMailboxGrace`; fixed |
 | Containers missing at the back end | after 30 days | fixed |
 | Reminder state | 90 days after the occurrence ended (`09` 17) | fixed |
+| DMARC reports (**today**) | 400 days after the day they are about, or when the person switches them off | fixed |
 | Pending authorisations, directory suggestions | at their expiry | |
 | Sessions past their idle or absolute limit | ended every minute, also without a further request; then the app password as in 4.2 | `Session:*` (D-104) |
 

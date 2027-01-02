@@ -476,6 +476,8 @@ answers `not-found`, deleting it 204. Both are audited (`quarantine.released`, `
 
 `accounts/{accountId}/clean-ups` is what the server clears away once a day (`../specs/ui-02-mail.md`, 8.15): `folderId`, `kind` (`older` with `days`, or `newest`), `sender` or null, `lastRunAt`, `removed`. Every change answers with the whole list. `bad-request` for drafts, snoozed messages, `newest` without a sender, and a sender in the trash or junk folder; `not-found` for a folder of somebody else; `unsupported-by-account` for trash and junk on a server without `SAVEDATE`; `limit-exceeded` beyond 200.
 
+**Today** `accounts/{accountId}/dmarc` is what others report about mail in the name of a domain (08, 12a). `PUT` with `address` and `afterReading` (`keep`, `markRead`, `trash`) lets the server look for reports, `DELETE` ends it and forgets the numbers, 204 also if there was nothing. `GET` takes `domain` (without it the one with most mail) and `days` (1 to 365, 30 if absent). Both `GET` and `PUT` answer `setup` (null if nobody has asked for it; `lastRunAt` is null until the server has looked), `domains`, `domain`, `days`, `totals`, `timeline` (without gaps, by day, beyond 92 days by week), `sources` (at most 100), `reports` (the latest 50), `warnings` with `code`, `level`, `subject`, `count`, `detail`, and `record` with `state` (`ok`, `missing`, `addressMissing`, `notAuthorized`, `unknown`), `name`, `text`, `wanted`, `wantedName`. `validation-failed` for what is no mail address.
+
 Capability flags are grouped. The document in the last column owns the meaning; the spelling here is binding.
 
 | Group | Flags | Owner |

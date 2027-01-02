@@ -165,6 +165,20 @@ internal sealed class MessageRepository(CowlookDbContext database) : IMessageRep
         return [.. found.Select(row => new NewsletterDto(row.Address, row.Latest.FromName, row.Count, row.Unread, row.Latest.ReceivedAt, new(row.Latest.Id)))];
     }
 
+    public async Task<(IReadOnlyList<MessageDto> Messages, MessageId? Last)> ListAddressedToAsync(AccountScope scope, string address, MessageId? after, int limit, CancellationToken cancellationToken)
+    {
+        string[] elsewhere = [FolderRoles.Trash, FolderRoles.Sent, FolderRoles.Drafts];
+        var last = after?.Value ?? Guid.Empty;
+        var found = await InScope(new(scope.PrincipalId)).Include(row => row.Detail).AsNoTracking()
+            .Where(row => row.AccountId == scope.AccountId.Value && row.Id > last && !row.IsDeleted && !elsewhere.Contains(row.Folder!.Container!.Role ?? "")
+                && EF.Functions.Like(row.Detail!.SearchText, $"%{Escape(SearchText.Fold(address))}%", "\\"))
+            .OrderBy(row => row.Id).Take(limit).ToArrayAsync(cancellationToken);
+
+        // The text has every address and every subject that contains it.
+        return ([.. found.Where(row => row.Detail!.To.Concat(row.Detail.Cc).Any(recipient => recipient.A.Equals(address, StringComparison.OrdinalIgnoreCase))).Select(ToDto)],
+            found is [.., var end] ? new(end.Id) : null);
+    }
+
     public async Task ChangeMarksAsync(AccountScope scope, FolderId folderId, IReadOnlyCollection<long> uids, MarkChange marks, long change,
         CancellationToken cancellationToken)
     {

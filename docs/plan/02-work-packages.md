@@ -98,6 +98,7 @@ with real mail, and nothing was measured on the reference devices.
 | WP-221 | done except | Library for S/MIME and OpenPGP, tried in both directions with `gpg` and `openssl`; own keys under a passphrase; keys of other people by file, from a message and from the directory of a domain; checking, decrypting (U2, 9.11), signing and encrypting (U3, 10.5), also for attached messages. Since 2026-12-30 also a hidden subject, separate copies for Bcc and a key directory of the server. Missing: a certificate of a real authority, a key directory in the Internet, a message to and from Outlook and Thunderbird. |
 | WP-222 | done (2026-12-29) | mailcow's quarantine in the settings, not in the first plan (02, 5.5; U4, 12.6): list, preview as text, release and deletion, for the own mailbox and only if the operator allows it. Tried on mailcow. |
 | WP-223 | done (2026-12-29) | `docker run … setup`: keys, questions, files and connection check out of the image alone (owner, 2026-12-29; 02, 3.9). Tried in a terminal against mailcow. |
+| WP-224 | done except | DMARC reports (owner, 2027-01-02; 08, 12a; U4, 12.6d): an address, reading both forms of a report, numbers, a chart, senders, warnings with advice, a check of the DNS entry. Tried with made reports and the light servers. Missing: real reports in a mailcow, TLS-RPT, one page for all domains of a server. |
 
 ### Layering pass, 2026-12-27
 
@@ -187,6 +188,7 @@ string. Values that contain a secret are now concealed everywhere.
 | WP-221 | Signed and encrypted mail with S/MIME and OpenPGP: read, then write (owner, 2026-12-28) | L | 205, 210 | U2, 9.11 | - | A message of `gpg` and one of `openssl` open; one of cowlook opens in both |
 | WP-222 | mailcow's quarantine in the settings (**today** built, 02, 5.5) | S | 207 | 02, U4 | REQ-UI-04 | Nobody can see, release or delete a message of somebody else |
 | WP-223 | Set-up inside the image: `docker run … setup` (owner, 2026-12-29; **today** built, 02, 3.9) | M | 002, 216 | 02, 12 | REQ-DEP-01 | It ends only when every connection works, and what it wrote starts |
+| WP-224 | DMARC reports: read, counted, explained (owner, 2027-01-02; **today** built, 08, 12a) | M | 116, 207 | 08, U4 | REQ-UI-04 | A hostile report does no harm, a forged one counts for nothing, and nobody sees the numbers of somebody else |
 
 ## M3 Rules: delivery R1.1
 

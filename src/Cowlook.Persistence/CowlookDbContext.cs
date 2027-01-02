@@ -27,6 +27,8 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
     public DbSet<CalendarPublicationEntity> CalendarPublications => Set<CalendarPublicationEntity>();
     public DbSet<SnoozeEntity> Snoozes => Set<SnoozeEntity>();
     public DbSet<CleanUpEntity> CleanUps => Set<CleanUpEntity>();
+    public DbSet<DmarcMailboxEntity> DmarcMailboxes => Set<DmarcMailboxEntity>();
+    public DbSet<DmarcReportEntity> DmarcReports => Set<DmarcReportEntity>();
     public DbSet<DraftEntity> Drafts => Set<DraftEntity>();
     public DbSet<DraftAttachmentEntity> DraftAttachments => Set<DraftAttachmentEntity>();
     public DbSet<SendOperationEntity> SendOperations => Set<SendOperationEntity>();
@@ -106,5 +108,8 @@ internal sealed class CowlookDbContext(DbContextOptions<CowlookDbContext> option
         modelBuilder.Entity<ReminderStateEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<AddressBookEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
         modelBuilder.Entity<ContactEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<DmarcMailboxEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<DmarcReportEntity>().HasQueryFilter(row => row.Account!.PrincipalId == Owner);
+        modelBuilder.Entity<DmarcRowEntity>().HasQueryFilter(row => row.Report!.Account!.PrincipalId == Owner);
     }
 }

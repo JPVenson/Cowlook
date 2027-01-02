@@ -28,6 +28,8 @@ namespace Cowlook.Contracts;
 [JsonSerializable(typeof(NewsletterList))]
 [JsonSerializable(typeof(CleanUpList))]
 [JsonSerializable(typeof(CleanUpRequest))]
+[JsonSerializable(typeof(DmarcOverview))]
+[JsonSerializable(typeof(DmarcSetupRequest))]
 [JsonSerializable(typeof(TemporaryAddressList))]
 [JsonSerializable(typeof(TemporaryAddressRequest))]
 [JsonSerializable(typeof(RoomList))]

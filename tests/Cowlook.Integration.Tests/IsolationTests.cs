@@ -1,5 +1,7 @@
+using System.Net;
 using System.Text.Json;
 using Cowlook.Contracts;
+using Cowlook.Core.Dmarc;
 using Cowlook.Core.Errors;
 using Cowlook.Core.Identifiers;
 using Cowlook.Core.Repositories;
@@ -40,6 +42,21 @@ public sealed partial class IsolationTests(CowlookServer server)
         ["ICleanUpRepository.ListAsync(AccountScope)"] = async (services, scope, victim) => await services.GetRequiredService<ICleanUpRepository>().ListAsync(new(scope.PrincipalId, victim.Account), _token),
         ["ICleanUpRepository.NoteRunAsync(AccountScope)"] = (services, scope, victim) => RunAsync(services.GetRequiredService<ICleanUpRepository>().NoteRunAsync(new(scope.PrincipalId, victim.Account), victim.Draft.Id, Now, 7, _token)),
         ["ICleanUpRepository.DeleteAsync(AccountScope)"] = (services, scope, victim) => RunAsync(services.GetRequiredService<ICleanUpRepository>().DeleteAsync(new(scope.PrincipalId, victim.Account), victim.Draft.Id, _token)),
+        ["IDmarcRepository.FindMailboxAsync(AccountScope)"] = async (services, scope, victim) => await Dmarc(services).FindMailboxAsync(new(scope.PrincipalId, victim.Account), _token),
+        ["IDmarcRepository.DeleteMailboxAsync(AccountScope)"] = (services, scope, victim) => RunAsync(Dmarc(services).DeleteMailboxAsync(new(scope.PrincipalId, victim.Account), _token)),
+        ["IDmarcRepository.NoteMessageAsync(AccountScope)"] = (services, scope, victim) => RunAsync(Dmarc(services).NoteMessageAsync(new(scope.PrincipalId, victim.Account), victim.Message, 7, _token)),
+        ["IDmarcRepository.NoteRunAsync(AccountScope)"] = (services, scope, victim) => RunAsync(Dmarc(services).NoteRunAsync(new(scope.PrincipalId, victim.Account), Now, _token)),
+        ["IDmarcRepository.ListDomainsAsync(AccountScope)"] = async (services, scope, victim) =>
+            (await Dmarc(services).ListDomainsAsync(new(scope.PrincipalId, victim.Account), DateTimeOffset.UnixEpoch, _token)).Keys.ToArray(),
+        ["IDmarcRepository.ListReportsAsync(AccountScope)"] = async (services, scope, victim) =>
+            await Dmarc(services).ListReportsAsync(new(scope.PrincipalId, victim.Account), PrivateReport.Policy.Domain, DateTimeOffset.UnixEpoch, _token),
+        ["IDmarcRepository.ListRowsAsync(AccountScope)"] = async (services, scope, victim) =>
+            await Dmarc(services).ListRowsAsync(new(scope.PrincipalId, victim.Account), PrivateReport.Policy.Domain, DateTimeOffset.UnixEpoch, _token),
+        ["IDmarcRepository.CountReportsAsync(AccountScope)"] = async (services, scope, victim) =>
+        {
+            Assert.Equal(0, await Dmarc(services).CountReportsAsync(new(scope.PrincipalId, victim.Account), _token));
+            return null;
+        },
         ["IPushTargetRepository.ListAsync(PrincipalScope)"] = async (services, scope, _) => await services.GetRequiredService<IPushTargetRepository>().ListAsync(scope, _token),
         ["IPushTargetRepository.PutAsync(PrincipalScope)"] = async (services, scope, victim) =>
         {
@@ -109,6 +126,8 @@ public sealed partial class IsolationTests(CowlookServer server)
         ["IMessageRepository.ListNewslettersAsync(AccountScope)"] = async (services, scope, victim) => await Messages(services).ListNewslettersAsync(new(scope.PrincipalId, victim.Account), 10, _token),
         ["IMessageRepository.ListSentAboutAsync(AccountScope)"] = async (services, scope, victim) =>
             await Messages(services).ListSentAboutAsync(new(scope.PrincipalId, victim.Account), "first@example.org", DateTimeOffset.UnixEpoch, _token),
+        ["IMessageRepository.ListAddressedToAsync(AccountScope)"] = async (services, scope, victim) =>
+            (await Messages(services).ListAddressedToAsync(new(scope.PrincipalId, victim.Account), "me@example.test", after: null, 10, _token)).Messages,
         ["IMessageRepository.ListSizesAsync(AccountScope)"] = async (services, scope, victim) =>
         {
             Assert.Empty(await Messages(services).ListSizesAsync(new(scope.PrincipalId, victim.Account), _token));
@@ -361,6 +380,8 @@ public sealed partial class IsolationTests(CowlookServer server)
                 Outbox(services).Add(account.Scope, operation with { Id = Guid.CreateVersion7(), State = SendStates.Scheduled, FinishedAt = null, PartOf = operation.Id });
                 await services.GetRequiredService<ICategoryRepository>().ReplaceAsync(account.Scope, [new("private", "Private", "#000000")], _token);
                 await services.GetRequiredService<ICleanUpRepository>().PutAsync(new(draft.Id, account.Scope, folders[0].Id, CleanUpKinds.Older, "private@example.org", 10, Now, LastRunAt: Now.AddYears(100)), _token);
+                await Dmarc(services).PutMailboxAsync(new(account.Scope, "dmarc@example.org", "keep", Now, LastRunAt: Now.AddYears(100)), _token);
+                Assert.True(await Dmarc(services).AddReportAsync(account.Scope, PrivateReport, isVerified: true, Now, _token));
                 await services.GetRequiredService<ISnoozeRepository>().PutAsync(new(draft.Id, account.Scope, "private@example.org", "INBOX", Now.AddDays(300)), _token);
                 await Identities(services).PutAsync(account.Scope, identity, _token);
                 await Identities(services).PutSignatureAsync(account.Scope, signature, _token);
@@ -381,6 +402,11 @@ public sealed partial class IsolationTests(CowlookServer server)
     }
 
     private static readonly SignaturePictureDto PrivatePicture = new(Guid.CreateVersion7(), "image/png", [1], Now);
+
+    private static readonly DmarcReport PrivateReport = new("Private", "1", DateTimeOffset.UnixEpoch.AddYears(50), DateTimeOffset.UnixEpoch.AddYears(50).AddDays(1), new("private.example", "none"),
+        [new(IPAddress.Loopback, 1, "none", IsDkimAligned: false, IsSpfAligned: false, "private.example")]);
+
+    private static IDmarcRepository Dmarc(IServiceProvider services) => services.GetRequiredService<IDmarcRepository>();
 
     private static ISignaturePictureRepository Pictures(IServiceProvider services) => services.GetRequiredService<ISignaturePictureRepository>();
 
@@ -442,6 +468,8 @@ public sealed partial class IsolationTests(CowlookServer server)
             await database.Categories.AsNoTracking().ToListAsync(_token),
             await database.Snoozes.AsNoTracking().ToListAsync(_token),
             await database.PushTargets.AsNoTracking().ToListAsync(_token),
+            await database.DmarcMailboxes.AsNoTracking().ToListAsync(_token),
+            await database.DmarcReports.AsNoTracking().Select(row => new { row.Id, Rows = row.Rows.Count }).ToListAsync(_token),
             await SnapshotCalendarsAsync(database)
         });
     });

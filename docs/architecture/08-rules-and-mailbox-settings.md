@@ -816,6 +816,45 @@ The design for later, in short:
 3. It runs in chunks behind due sends, can be stopped, reports examined, matched and changed messages, and offers a dry run first.
 4. The evaluator consumes the normalised model of 3.4, implements the Sieve comparators itself, and is compared with Pigeonhole by a differential test in the container; accepted deviations are listed.
 
+## 12a. DMARC reports (**today**, WP-224)
+
+Receivers of mail report once a day which servers have sent them mail in the name of a domain, and whether it passed (RFC 9989 and RFC 9990 of May 2026, before that RFC 7489). A person names the address the reports are sent to. cowlook finds them in the mailbox, counts, and says what to do. The page is `../specs/ui-04-settings-rules-and-view.md`, 12.6d, the calls are in `05`, 5.2, the tables in `06`, 4.10.
+
+**From message to numbers**
+
+1. `DmarcWorker` looks every ten minutes, and at once after the address was set, whether the person is there or not. New mail is in the store by then: connected mailboxes hear of it, all others are visited every 15 minutes (04).
+2. A message counts if the address is among its recipients, in every folder but trash, sent and drafts. So the address has to arrive in this mailbox: as an alias of it, or as the mailbox itself.
+3. Up to five attachments are read. GZIP, ZIP or plain XML is told from the first bytes, because names and types of these files are often wrong. Both forms of a report are understood, the one of 2026 and the one before it.
+4. A report is stored once: the same domain, reporter and report id count only the first time. A message without a report is left alone and counted.
+5. Anybody can write to the address. If the own mail server found that a message does not come from its sender (`dmarc=fail` in the topmost `Authentication-Results` of that server), its report is listed but counts for nothing, and never keeps the true one out.
+6. Then the message stays, is marked as read or goes to the trash, as the person has chosen. A message without a report and a forged one always stay.
+
+The worker remembers the last message it has seen. Folders are synchronised side by side, so one with an earlier id can be stored later; the next look begins two minutes before the end of the last one.
+
+**What it says** (`DmarcAnalysis`, which knows nothing but the reports and the DNS entry):
+
+| Kind of server | When |
+|---|---|
+| `passes` | At least a part of its mail has a valid signature of the domain or is allowed by its SPF entry |
+| `forwards` | It passes the check of another domain, and there is a broken signature of this one, or the receiver has noted a mailing list or a forwarder |
+| `unaligned` | It passes the check of another domain only, as a service for newsletters does that was not set up |
+| `unknown` | Nothing speaks for it |
+
+| Code | Level | When |
+|---|---|---|
+| `recordMissing`, `addressMissing`, `notAuthorized` | problem | The DNS has no entry, does not name the address, or the domain of the address has not agreed (RFC 9990, section 4) |
+| `ownMailFails` | problem | In the last seven days more than a fifth of the mail of a `passes` server failed, at least five messages |
+| `unaligned`, `dkimMissing`, `spfMissing` | warning | At least five messages of one server; `spfMissing` only if its return address is in the domain |
+| `unknownSenders` | warning with the policy `none`, otherwise hint | There is an `unknown` server |
+| `silence` | warning | The latest report is about a day at least four days ago |
+| `testing` | hint | A policy is asked for, but only for a part of the mail (`pct`) or as a test (`t=y`) |
+| `canBeStricter` | hint | Reports about 14 days and 20 messages, at most 2 % of the mail of all servers that are not `unknown` has failed |
+| `forgedReports`, `unreadable` | hint | There are some |
+
+**The DNS entry.** `DmarcRecordCheck` asks for `_dmarc.<domain>`, then for the domains above, and proposes the text that is missing. It never changes the DNS. An answer is kept for five minutes. Names of servers (PTR) are looked up as well, for at most 1.5 seconds; what comes later is there the next time.
+
+**Not there:** reports about single messages (`ruf`), which contain text of other people and are hardly sent any more; reports about encrypted transport (TLS-RPT, RFC 8460); one page for all domains of a server. Tried with reports of both forms that were made for it and with the light servers; not yet with real reports in a mailcow.
+
 ## 13. Regeneration, limits and operator policy
 
 ### 13.1 Regeneration triggers (WP-306)

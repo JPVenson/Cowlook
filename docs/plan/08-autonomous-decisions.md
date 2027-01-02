@@ -296,6 +296,14 @@ and merged into `main` on 2026-12-28, as 31 commits from d0bafc4 to 3a2e97e.
 | 285 | WP-407 | May the start of an event be dragged as well? With the mouse only the end can be | Yes with a finger, because both handles are visible there. The mouse stays as it was | Give `EventBlock` an edge at the start as well; the script and `EventMove.Drag` already know it |
 | 286 | WP-204 | When does a search begin? | When somebody pauses, or presses Enter. The pause follows their own rhythm, 0.35 to 1 second, because a fixed one is either too short for slow typists or too long for quick ones | Only with Enter, as Outlook does; a fixed pause in `SearchDraft` |
 | 287 | WP-205 | Reply buttons on top of a message: also once more below it? | No, only on top, as the owner asked. Whoever has read a long message to its end has the keys R, A and F, or scrolls up | A second row below the text; buttons that stay in sight while the text scrolls |
+| 288 | WP-224 | Who may set up DMARC reports, and who sees them? | Everybody, for their own mailbox. They see only what has arrived there, so no administrator is needed, as cowlook has none | A switch of the operator, or one page for all domains, which needs somebody with more rights |
+| 289 | WP-224 | Where do reports come from? | From the messages to one address in the mailbox, in every folder but trash, sent and drafts. The address is an alias, so mailcow needs no change | A mailbox of its own with its own password in the configuration |
+| 290 | WP-224 | What about reports that are forged? | They are listed and count for nothing. cowlook believes the check of the own mail server | Leave them out without a word; then nobody would know that somebody tries it |
+| 291 | WP-224 | What happens to a message whose report was read? | It stays as it is. Marking it as read and the trash are a choice in the set-up | Trash as delivered: tidier, but cowlook should not clear away what nobody has asked it to |
+| 292 | WP-224 | Who looks at the DNS? | cowlook, at the name servers of its machine, because without the right entry no report comes at all. It proposes the text and changes nothing | Only an explanation in the guide |
+| 293 | WP-224 | How long are the numbers kept? | 400 days, so that the same month a year ago can be compared. A constant | A setting of the operator under `Retention` |
+| 294 | WP-224 | When does cowlook recommend a stricter policy? | After reports about 14 days and 20 messages, when at most 2 % of the mail of known servers has failed. Strangers do not count, because the policy is for them | Earlier, or never, and leave it to the person |
+| 295 | WP-224 | Reports about single messages (`ruf`) and about encrypted transport (TLS-RPT)? | Not now. The first contain text of other people and are hardly sent any more; the second is another format with other questions | TLS-RPT beside it, at the same address |
 
 ## Where the build contradicts the decision log
 

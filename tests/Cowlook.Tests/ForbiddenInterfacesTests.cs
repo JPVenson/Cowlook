@@ -16,7 +16,7 @@ public sealed class ForbiddenInterfacesTests
         [
             "Cowlook.Client/Program.cs", "Cowlook.Core/Configuration/WebDetour.cs", "Cowlook.Core/Mail/ProbeReport.cs", "Cowlook.Providers.Dav/DavProbe.cs", "Cowlook.Providers.Dav/Protocol/DavClient.cs", "Cowlook.Providers.Dav/SogoSettingsSource.cs", "Cowlook.Providers.Graph/GraphServiceCollectionExtensions.cs",
             "Cowlook.Providers.Imap/ServerConnector.cs", "Cowlook.Providers.Mailcow/Api/MailcowHttp.cs", "Cowlook.Providers.Mailcow/Broker/BrokerClient.cs",
-            "Cowlook.Providers.Sieve/Protocol/ManageSieveClient.cs", "Cowlook.Server/Management/ManagementClient.cs", "Cowlook.Server/Management/ManagementSocket.cs", "Cowlook.Server/Services/Groupware/CalendarFeedClient.cs",
+            "Cowlook.Providers.Sieve/Protocol/ManageSieveClient.cs", "Cowlook.Server/Management/ManagementClient.cs", "Cowlook.Server/Management/ManagementSocket.cs", "Cowlook.Server/Services/Dmarc/DnsTexts.cs", "Cowlook.Server/Services/Groupware/CalendarFeedClient.cs",
             "Cowlook.Server/Services/Keys/KeyDirectoryClient.cs", "Cowlook.Server/Services/Mail/RemoteImageClient.cs", "Cowlook.Server/Services/Notices/PushClient.cs", "Cowlook.Server/Services/Operations/ImageRegistry.cs",
             "Cowlook.Server/Services/OutboundGuard.cs", "Cowlook.Server/Setup/DockerEngine.cs", "Cowlook.Server/Setup/NeighbourScan.cs", "Cowlook.Server/Setup/ShownCertificate.cs"
         ]),

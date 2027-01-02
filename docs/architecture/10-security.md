@@ -660,6 +660,16 @@ With `Publishing:Keys` cowlook answers where mail programs look for the OpenPGP 
 4. An address without a key looks like one that does not exist, and 60 questions a minute from one place are the limit. Whoever knows an address can still find out that it has published a key; that is the purpose.
 5. The audit log notes `key.published` and `key.withdrawn`.
 
+### 7.6 DMARC reports and questions to the DNS (today)
+
+Reports come from strangers, and everybody can send one (08, 12a). So:
+
+1. They are read with the limits of 9.8. Everything in them is data: it is stored and shown as text, and no address in them is connected to.
+2. What a forged report says counts for nothing. Somebody who sends true reports about a domain of their own only adds a domain to the choice; the page shows the one with most mail first, and a memory limit (5,000 reports, 50,000 rows for one page) holds however many they send.
+3. cowlook asks the DNS for TXT entries below the domain of a report and for the names of the servers in it. It asks the name servers of its own machine only. A question can tell whoever runs the DNS of a domain that somebody reads a report about it. An answer is taken only from the server that was asked, with the number and the name of the question.
+4. A report has addresses of servers, not of people. It is kept for 400 days and deleted when the person switches the reports off, or with their account.
+5. Everybody sees only what has arrived in their own mailbox, so nobody needs the rights of an administrator.
+
 ## 8. Credential custody (D-48)
 
 `03` defines sign-in, sessions, the life cycle of app passwords, the split-key scheme and every data-protection purpose; `00-core`, section 3 defines the broker. This section states what an attacker gains and the rules that protect the secrets.
@@ -821,6 +831,7 @@ The rules and the generated isolation suite are in `03`, section 11; the storage
 | Calendar part of a mail (R1.2), read when the user opens the message (D-111) | 256 KiB; line model with limits (`09`, 8.3) | treated as an ordinary attachment |
 | Recurrence expansion (R1.2) | `09`, section 8.3 | truncated expansion |
 | DAV XML | DTD prohibited, no resolver, size cap, streamed (`09`) | synchronisation error |
+| DMARC report (**today**, 08, 12a) | 10 MiB packed, 40 MiB unpacked, 5,000 rows, depth 24, 20 files looked at in a ZIP archive, DTD prohibited, streamed | further rows are left out; with everything else the message counts as one without a report |
 | Sieve script (R1.1) | only cowlook's own format is read (D-109); server's script limit | shown as text |
 | JSON request bodies | 1 MiB, depth 32 | 413 or 400 |
 | Regular expressions on hostile input | non-backtracking engine, or a 100 ms timeout | treated as no match |

@@ -49,6 +49,12 @@ public interface IMessageRepository
     /// <summary>Whose messages say how to leave a list, outside of junk, trash, sent messages and drafts. Who writes most comes first.</summary>
     Task<IReadOnlyList<NewsletterDto>> ListNewslettersAsync(AccountScope scope, int limit, CancellationToken cancellationToken);
 
+    /// <summary>Messages to an address, outside of trash, sent messages and drafts, in the order in which they were first seen.</summary>
+    /// <param name="after">So far somebody has seen them already.</param>
+    /// <param name="limit">So many are looked at, which can be more than the address has.</param>
+    /// <returns>The messages, and how far they were looked at. Null if there were no more.</returns>
+    Task<(IReadOnlyList<MessageDto> Messages, MessageId? Last)> ListAddressedToAsync(AccountScope scope, string address, MessageId? after, int limit, CancellationToken cancellationToken);
+
     /// <summary>Repeats in the store what the server has confirmed.</summary>
     Task ChangeMarksAsync(AccountScope scope, FolderId folderId, IReadOnlyCollection<long> uids, MarkChange marks, long change,
         CancellationToken cancellationToken);
