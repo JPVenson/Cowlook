@@ -2,15 +2,36 @@
 
 A webmail client for [mailcow](https://mailcow.email/) with the look and the comfort people know from Outlook on the web. It runs in its own containers beside mailcow and SOGo and changes nothing in mailcow's directory.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mail-dark.webp">
+  <img src="docs/images/mail-light.webp" alt="The inbox: folders with colours and unread counts on the left, the list of messages with categories and flags in the middle, an open message with a table and a picture on the right">
+</picture>
+
 - **Mail** with search, categories, snooze, templates, undo and scheduled sending, S/MIME and OpenPGP
+- **Shared mailboxes and folders** beside your own, each with the rights its owner has given you
 - **Sending from every address mailcow allows you**, typed into the From field
 - **Rules and automatic replies** as Sieve filters on the server. Those from SOGo can be taken over, signatures too
 - **Calendar, tasks and contacts** from SOGo, with invitations, reminders and sharing
-- **More mailboxes** beside your own: other IMAP servers, another mailcow, Outlook.com
+- **More mailboxes** of your own: other IMAP servers, another mailcow, Outlook.com
+- **What mailcow offers**, without its administration: spam filter, quarantine, temporary addresses, fetching mail from an old mailbox
+- **DMARC reports** read, counted and explained: who sends mail in the name of your domain, and what to do about it
+- **Light and dark, English and German**, with the keys of Outlook or Gmail, on phones as well
 
 People sign in on mailcow's own page, second factor included. cowlook never sees their password.
 
-> A young project: tried with a mailcow test server, not in daily use yet. The [releases](https://github.com/JPVenson/Cowlook/releases) say what is new.
+> A young project, running beside its author's own mailcow. The [releases](https://github.com/JPVenson/Cowlook/releases) say what is new.
+
+## A look around
+
+| Shared mailboxes | Search in all folders |
+|---|---|
+| ![The mailboxes info and support are open to several people. Their folders are below "Shared with me"](docs/images/shared-mailboxes.webp) | ![Results from several folders, with the words found marked and the message beside them](docs/images/search.webp) |
+| **Search with conditions** | **Rules, in plain sentences** |
+| ![A form for sender, recipient, subject, file name, words, dates and size](docs/images/search-form.webp) | ![Rules with switches, one of them moves mail into a shared mailbox](docs/images/rules.webp) |
+| **Appearance** | **DMARC statistics** |
+| ![Light, dark or as the system, the size of the text, and seven colours](docs/images/appearance.webp) | ![Messages per day that passed or failed, and the servers that have sent them](docs/images/dmarc.webp) |
+
+The people and companies in the pictures are invented.
 
 ## Install
 

@@ -242,6 +242,10 @@ On GitHub each browser has a job, and with it a mailbox, of its own. A job that 
 That machine is slow: a check that reads what follows a click goes through `eventually`, which repeats it until it is right.
 Real Safari still needs testing under [G12](../plan/03-spikes.md). On a busy machine Firefox has failed in steps of mail and passed when it was alone; the cause is not known.
 
+**The pictures of the readme** are in `docs/images`. After a change of what they show, build in Release and take them anew with
+`scripts/screenshots.sh`, or some of them with `ONLY=search,rules`. It fills mailboxes of its own with letters of an invented company
+(`tests/browser/screenshots.cjs`) and touches none of the development services. Never photograph a real mailbox.
+
 ## 5. Check production images
 
 **Every build makes a release on trial:** `scripts/release.sh 9999.0.0-trial ghcr.io/owner/cowlook` without `--push`. It builds and starts both images, installs
