@@ -171,6 +171,13 @@ internal sealed class MailText(string language, string fallback, string timeForm
         _ => string.Create(Culture, $"{bytes / 1073741824.0:0.0} GB")
     };
 
+    /// <summary>In per cent. Only all of it is 100, and only nothing is 0, because that is the difference people look for.</summary>
+    public string Share(long part, long whole)
+    {
+        var share = part <= 0 || part >= whole ? (part > 0 ? 1 : 0) : Math.Clamp((double)part / whole, 0.001, 0.999);
+        return share.ToString(IsGerman ? "0.#\u00a0%" : "0.#%", Culture);
+    }
+
     public string Initials(string name)
     {
         var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);

@@ -136,6 +136,8 @@ To bring contacts from another phone or program, save them there as a `.vcf` fil
 
 **Be told while cowlook is closed.** Under **Settings > General > Notifications** switch on **Tell me on this device about new mail and reminders**. Your browser asks whether you agree. **Send an example** shows whether it works. If others can see your screen, switch off **Show sender and subject**. On an iPhone or iPad add cowlook to the home screen first: **Share**, then **Add to Home Screen**.
 
+**See who sends mail in your name.** If you have a domain of your own, **Settings > Accounts > DMARC reports** reads the reports that other mail servers send about it. Enter the address for them, for example `dmarc@` and your domain; mail to it has to arrive in your mailbox. cowlook then shows which entry your domain needs in the DNS, how much mail has passed the check, which servers have sent it, and what you should do. The first report comes about a day after the entry was made. **Switch off** forgets the numbers and leaves the messages.
+
 **Use it like an application.** Chrome and Edge offer to install cowlook in the address bar, phones have **Add to home screen** in the menu of the browser. It then has an icon of its own, with the number of unread messages where the device can show it.
 
 Press **?** for all keyboard shortcuts. If you are used to the keys of Gmail, choose them under **Settings > General > Keyboard shortcuts**.

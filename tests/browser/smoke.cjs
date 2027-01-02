@@ -1884,6 +1884,49 @@ async function checkComforts(page, engine, screenshot) {
 }
 
 // Newsletters of a folder of its own: the server keeps only the newest one from now on, and the page of the subscriptions knows the way out.
+// Reports about a domain nobody else uses, from a folder of their own. The numbers begin at nothing, so they can be counted.
+async function checkDmarc(page, engine, screenshot) {
+    const stamp = Date.now(), domain = `d${stamp}.example`, wanted = `dmarc@${domain}`;
+    const folders = (await call(page, "GET", "folders")).items, account = folders.find(folder => folder.role === "inbox").accountId;
+    for (const left of folders.filter(folder => /^Reports (chromium|firefox|webkit) \d{13}$/.test(folder.name))) await call(page, "DELETE", `folders/${left.id}?permanent=true`);
+    await call(page, "DELETE", `accounts/${account}/dmarc`);
+    const box = await call(page, "POST", "folders", {accountId: account, parentId: null, name: `Reports ${engine} ${stamp}`});
+    const record = (ip, count, result, other) => `<record><row><source_ip>${ip}</source_ip><count>${count}</count><policy_evaluated><disposition>none</disposition><dkim>${result}</dkim><spf>${result}</spf></policy_evaluated></row>
+        <identifiers><header_from>${domain}</header_from></identifiers><auth_results><dkim><domain>${other}</domain><result>pass</result></dkim><spf><domain>${other}</domain><result>pass</result></spf></auth_results></record>`;
+    for (const days of [1, 2]) {
+        const begin = Math.floor(stamp / 86_400_000 - days) * 86_400;
+        const report = `<feedback><report_metadata><org_name>receiver.example</org_name><report_id>${days}</report_id><date_range><begin>${begin}</begin><end>${begin + 86_399}</end></date_range></report_metadata>
+            <policy_published><domain>${domain}</domain><p>none</p></policy_published>${record("192.0.2.10", 20, "pass", domain)}${record("198.51.100.20", 5, "fail", "news.example")}</feedback>`;
+        await bringLetter(page, box.id, ["From: noreply@receiver.example", `To: ${wanted}`, `Subject: Report Domain: ${domain}`, `Date: ${new Date().toUTCString()}`, `Message-ID: <${days}.${domain}>`, "MIME-Version: 1.0", "Content-Type: text/xml",
+            "Content-Disposition: attachment; filename=report.xml", "", report, ""].join("\r\n"));
+    }
+
+    await openSettings(page, "account", "dmarc");
+    await page.locator('[data-cl-dmarc] [data-cl-field="address"]').fill(wanted);
+    await screenshot("dmarc-new");
+    await command(page, "settings.dmarc.save").click();
+    const tile = name => page.locator(`[data-cl-tile="${name}"] dd`);
+    await tile("messages").waitFor({timeout: 60_000});
+    assert.deepEqual([await tile("messages").textContent(), await tile("passed").textContent(), await tile("failed").textContent()], ["50", "80%", "10"]);
+    assert.equal(await page.locator('[data-cl-sender="198.51.100.20"]').getAttribute("data-cl-kind"), "unaligned");
+    await page.locator('[data-cl-warning="unaligned"]', {hasText: "news.example"}).waitFor();
+
+    // The bars say what they stand for to those who use the keys as well.
+    await page.locator("[data-cl-chart]").focus();
+    for (const key of ["ArrowLeft", "ArrowLeft"]) await page.keyboard.press(key);
+    await page.locator(".cl-chart [role=status]", {hasText: "20 Passed, 5 Failed"}).waitFor({state: "attached"});
+    await page.locator(".cl-tooltip", {hasText: "20 Passed"}).waitFor();
+    await screenshot("dmarc");
+    await page.locator('[data-cl-field="days"]').selectOption("365");
+    await page.locator(".cl-chart figcaption", {hasText: "per week"}).waitFor();
+    await command(page, "settings.dmarc.end").click();
+    await command(page, "dialog.confirm").click();
+    await page.locator('[data-cl-dmarc] [data-cl-field="address"]').waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator(".cl-settings-screen").waitFor({state: "detached"});
+    await call(page, "DELETE", `folders/${box.id}?permanent=true`);
+}
+
 async function checkCleanUp(page, engine, screenshot) {
     const stamp = `${engine} ${Date.now()}`, sender = `news-${Date.now()}@coast.example`;
     const folders = (await call(page, "GET", "folders")).items, account = folders.find(folder => folder.role === "inbox").accountId;
@@ -3552,7 +3595,7 @@ async function run(engine) {
         const steps = {
             organising: () => checkOrganising(page, screenshot), sharing: () => checkSharing(page, screenshot), reading: () => checkReading(page, screenshot), rules: () => checkRules(page, screenshot), sogo: () => checkSogo(page, screenshot), "spam filter": () => checkProtection(page, screenshot), "old mailbox": () => checkMailFetch(page, screenshot), "temporary addresses": () => checkTemporaryAddresses(page, screenshot), quarantine: () => checkQuarantine(page, screenshot), "quick steps": () => checkQuickSteps(page, screenshot), highlights: () => checkHighlights(page, screenshot), actions: () => checkActions(page, screenshot), templates: () => checkTemplates(page, screenshot), filing: () => checkFiling(page, screenshot), arriving: () => checkArriving(page, screenshot), colour: () => checkColour(page, screenshot), search: () => checkSearch(page, screenshot), "search places": () => checkSearchPlaces(page, screenshot), "as new": () => checkAsNew(page, screenshot),
             writing: () => checkWriting(page, engine, screenshot), frame: () => checkFrame(page, engine, screenshot), calendar: () => checkCalendar(page, engine, screenshot),
-            help: () => checkHelp(page, screenshot), "usual ways": () => checkUsualWays(page, screenshot), "gmail keys": () => checkGmailKeys(page, screenshot), "file names": () => checkFileNames(page, screenshot), "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), html: () => checkHtml(page, engine, screenshot), pictures: () => checkPictures(page, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
+            help: () => checkHelp(page, screenshot), "usual ways": () => checkUsualWays(page, screenshot), "gmail keys": () => checkGmailKeys(page, screenshot), "file names": () => checkFileNames(page, screenshot), "calendar hours": () => checkCalendarHours(page, screenshot), "calendar habits": () => checkCalendarHabits(page, screenshot), "split view": () => checkSplitView(page, screenshot), "calendar sources": () => checkCalendarSources(page, screenshot), "event extras": () => checkEventExtras(page, engine, screenshot), publishing: () => checkPublishing(page, engine, screenshot), composing: () => checkComposing(page, engine, screenshot), html: () => checkHtml(page, engine, screenshot), pictures: () => checkPictures(page, screenshot), "folder look": () => checkFolderLook(page, engine, screenshot), "clean-up": () => checkCleanUp(page, engine, screenshot), dmarc: () => checkDmarc(page, engine, screenshot), comforts: () => checkComforts(page, engine, screenshot), agenda: () => checkAgenda(page, engine, screenshot), tasks: () => checkTasks(page, screenshot), "list sharing": () => checkListSharing(page, screenshot), "other mailbox": () => checkOtherMailbox(page, screenshot),
             flagged: () => checkFlagged(page, screenshot), "first words": () => checkFirstWords(page), "attached files": () => checkAttachedFiles(page, engine, screenshot), "mail links": () => checkMailLinks(page, engine, screenshot), notices: () => checkNotices(page, engine, screenshot),
             "favourite people": () => checkFavouritePeople(page, engine, screenshot), people: () => checkPeople(page, screenshot), comfort: () => checkComfort(page, screenshot),
             "view settings": () => checkViewSettings(page, screenshot), keys: () => checkKeys(page, screenshot), appearance: () => checkAppearance(page, screenshot)

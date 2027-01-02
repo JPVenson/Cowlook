@@ -1,0 +1,46 @@
+<figure class="cl-chart">
+    <figcaption><strong>@Text[IsWeekly ? "Dmarc.perWeek" : "Dmarc.perDay"]</strong>
+        <span class="cl-legend"><i class="cl-passed"></i>@Text["Dmarc.passed"]</span><span class="cl-legend"><i class="cl-failed"></i>@Text["Dmarc.failed"]</span></figcaption>
+    <div class="cl-plot" tabindex="0" role="group" aria-label="@Text[IsWeekly ? "Dmarc.perWeek" : "Dmarc.perDay"]" aria-describedby="cl-chart-keys" data-cl-chart
+         @onkeydown="Move" @onfocusout="() => active = null" @onpointerleave="() => active = null">
+        <div class="cl-scale" aria-hidden="true"><span>@Number(top)</span><span>@Number(top / 2)</span><span>0</span></div>
+        <div class="cl-spans" aria-hidden="true">
+            @for (var index = 0; index < Spans.Count; index++)
+            {
+                var (position, span) = (index, Spans[index]);
+                <div class="@(active == position ? "is-active" : "")" @onpointerenter="() => active = position">
+                    @if (span.Failed > 0)
+                    {
+                        <i class="cl-failed" style="@HeightOf(span.Failed)"></i>
+                    }
+                    @if (span.Passed > 0)
+                    {
+                        <i class="cl-passed" style="@HeightOf(span.Passed)"></i>
+                    }
+                </div>
+            }
+            @if (active is { } shown && shown < Spans.Count)
+            {
+                <div class="cl-tooltip" style="@PlaceOf(shown)"><small>@NameOf(Spans[shown])</small>
+                    <span><i class="cl-passed"></i><strong>@Number(Spans[shown].Passed)</strong> @Text["Dmarc.passed"]</span><span><i class="cl-failed"></i><strong>@Number(Spans[shown].Failed)</strong> @Text["Dmarc.failed"]</span></div>
+            }
+        </div>
+        <div class="cl-dates" aria-hidden="true"><span>@Begin(Spans[0])</span><span>@Begin(Spans[Spans.Count / 2])</span><span>@Begin(Spans[^1])</span></div>
+    </div>
+    <p class="cl-sr-only" id="cl-chart-keys">@Text["Dmarc.chartKeys"]</p>
+    <p class="cl-sr-only" role="status">@(active is { } read && read < Spans.Count ? $"{NameOf(Spans[read])}: {Number(Spans[read].Passed)} {Text["Dmarc.passed"]}, {Number(Spans[read].Failed)} {Text["Dmarc.failed"]}" : "")</p>
+    <details class="cl-script">
+        <summary>@Text["Dmarc.asTable"]</summary>
+        <div class="cl-table-frame" tabindex="0" role="region" aria-label="@Text["Dmarc.asTable"]">
+            <table class="cl-table">
+                <thead><tr><th scope="col">@Text[IsWeekly ? "Dmarc.week" : "Dmarc.day"]</th><th scope="col" class="cl-number">@Text["Dmarc.passed"]</th><th scope="col" class="cl-number">@Text["Dmarc.failed"]</th></tr></thead>
+                <tbody>
+                    @foreach (var span in Spans.Where(span => span.Passed + span.Failed > 0).Reverse())
+                    {
+                        <tr><th scope="row">@NameOf(span)</th><td class="cl-number">@Number(span.Passed)</td><td class="cl-number">@Number(span.Failed)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </details>
+</figure>

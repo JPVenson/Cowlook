@@ -6,7 +6,7 @@
 
 | Category | Pages today |
 |---|---|
-| Accounts | account with sign-out, also everywhere; storage; automatic replies |
+| Accounts | account with sign-out, also everywhere; storage; automatic replies; quarantine; temporary addresses; mail from an old mailbox; DMARC reports |
 | General | appearance with accent colour, notifications, language and time format |
 | Mail | list, reading with allowed senders, categories, compose with signatures, templates and senders, rules, forwarding |
 | Calendar | one page: week, work days and hours, time scale, default reminder, week numbers, declined events |
@@ -884,6 +884,20 @@ Each message has its subject, sender, time and reason ("Refused as spam", "A cop
 ### 12.6c Mail from an old mailbox
 
 **Today** the page `mailFetch` under Accounts has mail fetched from a mailbox somewhere else (`../architecture/02-mailcow-integration.md`, 5.9). It is there as soon as the mail server has said that there is something to fetch from. Each entry has the user name, the server, how often, and in words what became of it the last time; "Pause", "Password…", "Remove", which asks and says that everything stays. The form asks for the server, user name, password, into which folders (those of the same names, or one with the name of the server), how old the mail may be, and how often. A note speaks of app passwords, of the hours the first time can take, and of who keeps the password.
+
+### 12.6d DMARC reports
+
+**Today** the page `dmarc` is the last one under Accounts (`../architecture/08-rules-and-mailbox-settings.md`, 12a). Everybody has it, for each of their mailboxes.
+
+- **Before**: what it is for, a field for the address with `dmarc@<own domain>` in it, what happens to a message whose report was read, and "Read the reports". The page then says that the server is looking and shows the numbers by itself.
+- **After**: address, number of reports, time of the last look, "Change…" and "Switch off…", which asks and says that the numbers are forgotten and the messages stay.
+- **One row of choices** above everything they change: the period (7, 30, 90 or 365 days) and, if there are several, the domain. The former numbers stay, pale, until the next ones are there.
+- **Warnings**, the most urgent first, each with a sign, a headline and what to do. Problem, warning and hint differ in sign and edge, and a screen reader hears the word.
+- **Four numbers**: messages, passed in per cent, failed, junk or refused. Only all of it is 100 % and only nothing is 0 %.
+- **A chart**: one column for a day, or a week in a long period, passed below and failed on top. Blue and orange can be told apart with every kind of colour blindness and do not follow the accent colour. The mouse or the left and right arrow keys show the numbers of a column. Below it the same as a table.
+- **Who has sent**: server, what it is, messages, passed, DKIM, SPF, junk or refused; ten, then "Show all".
+- **The latest reports**, closed at first. A forged one says so.
+- **DNS entry**: whether it is right, what is there now, what should be there and where, with "Copy the entry".
 
 ### 12.7 Quick steps
 

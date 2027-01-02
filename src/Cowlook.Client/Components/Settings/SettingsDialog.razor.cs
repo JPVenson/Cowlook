@@ -44,7 +44,8 @@ public sealed partial class SettingsDialog
         new("storage", "SettingsStorage", Account, ["storage", "quota", "size", "full", "speicher", "groesse", "voll"]),
         new(TemporaryPage, "TemporaryAddresses", Account, ["alias", "temporary", "temporaer", "wegwerf", "disposable", "spam", "address", "adresse"]),
         new(QuarantinePage, "Link.quarantine", Account, ["quarantine", "quarantaene", "spam", "virus", "junk", "held back"]),
-        new("replies", "Replies", Account, ["automatic", "reply", "out of office", "vacation", "away", "Abwesenheit"])
+        new("replies", "Replies", Account, ["automatic", "reply", "out of office", "vacation", "away", "Abwesenheit"]),
+        new("dmarc", "Dmarc", Account, ["dmarc", "spf", "dkim", "report", "bericht", "spoofing", "phishing", "domain", "statistics", "statistik"])
     ];
 
     private ElementReference closeButton;

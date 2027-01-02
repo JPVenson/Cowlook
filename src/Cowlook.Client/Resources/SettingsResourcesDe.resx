@@ -420,4 +420,91 @@
   <data name="KeyScheme" xml:space="preserve"><value>Tasten in E-Mail</value></data>
   <data name="KeyScheme.outlook" xml:space="preserve"><value>Die von Outlook</value></data>
   <data name="KeyScheme.gmail" xml:space="preserve"><value>Die von Gmail</value></data>
+  <data name="Dmarc" xml:space="preserve"><value>DMARC-Berichte</value></data>
+  <data name="Dmarc.lede" xml:space="preserve"><value>Mailserver in aller Welt berichten einmal am Tag, wer ihnen im Namen Ihrer Domain geschrieben hat. cowlook liest diese Berichte für Sie und sagt, was zu tun ist.</value></data>
+  <data name="Dmarc.address" xml:space="preserve"><value>Adresse für die Berichte</value></data>
+  <data name="Dmarc.addressHint" xml:space="preserve"><value>Mail an diese Adresse muss in diesem Postfach ankommen. Am besten ist ein Alias. Ihn legt in mailcow an, wer Ihre Domain verwaltet.</value></data>
+  <data name="Dmarc.after" xml:space="preserve"><value>Wenn ein Bericht gelesen ist</value></data>
+  <data name="Dmarc.after.keep" xml:space="preserve"><value>Die Nachricht lassen, wie sie ist</value></data>
+  <data name="Dmarc.after.markRead" xml:space="preserve"><value>Die Nachricht als gelesen markieren</value></data>
+  <data name="Dmarc.after.trash" xml:space="preserve"><value>Die Nachricht in den Papierkorb verschieben</value></data>
+  <data name="Dmarc.noAddress" xml:space="preserve"><value>Das ist keine Mailadresse.</value></data>
+  <data name="Dmarc.start" xml:space="preserve"><value>Berichte lesen</value></data>
+  <data name="Dmarc.next" xml:space="preserve"><value>Danach prüft cowlook den DNS-Eintrag Ihrer Domain und zeigt, was darin stehen muss, damit Berichte an diese Adresse kommen.</value></data>
+  <data name="Dmarc.state" xml:space="preserve"><value>Berichte: {0}. Zuletzt nachgesehen {1}</value></data>
+  <data name="Dmarc.reading" xml:space="preserve"><value>cowlook sucht in diesem Postfach nach Berichten…</value></data>
+  <data name="Dmarc.change" xml:space="preserve"><value>Ändern</value></data>
+  <data name="Dmarc.end" xml:space="preserve"><value>Ausschalten</value></data>
+  <data name="Dmarc.question" xml:space="preserve"><value>DMARC-Berichte ausschalten?</value></data>
+  <data name="Dmarc.questionHint" xml:space="preserve"><value>cowlook vergisst alle Zahlen und liest keine Berichte mehr. Die Nachrichten bleiben, wo sie sind.</value></data>
+  <data name="Dmarc.period" xml:space="preserve"><value>Zeitraum</value></data>
+  <data name="Dmarc.days" xml:space="preserve"><value>Die letzten {0} Tage</value></data>
+  <data name="Dmarc.domain" xml:space="preserve"><value>Domain</value></data>
+  <data name="Dmarc.messages" xml:space="preserve"><value>Nachrichten</value></data>
+  <data name="Dmarc.passed" xml:space="preserve"><value>Bestanden</value></data>
+  <data name="Dmarc.failed" xml:space="preserve"><value>Durchgefallen</value></data>
+  <data name="Dmarc.stopped" xml:space="preserve"><value>Junk oder abgelehnt</value></data>
+  <data name="Dmarc.perDay" xml:space="preserve"><value>Nachrichten pro Tag</value></data>
+  <data name="Dmarc.perWeek" xml:space="preserve"><value>Nachrichten pro Woche</value></data>
+  <data name="Dmarc.chartKeys" xml:space="preserve"><value>Mit den Pfeiltasten nach links und rechts geht es von einem Balken zum nächsten.</value></data>
+  <data name="Dmarc.asTable" xml:space="preserve"><value>Dasselbe als Tabelle</value></data>
+  <data name="Dmarc.day" xml:space="preserve"><value>Tag</value></data>
+  <data name="Dmarc.week" xml:space="preserve"><value>Woche</value></data>
+  <data name="Dmarc.senders" xml:space="preserve"><value>Wer gesendet hat</value></data>
+  <data name="Dmarc.server" xml:space="preserve"><value>Server</value></data>
+  <data name="Dmarc.kind" xml:space="preserve"><value>Was es ist</value></data>
+  <data name="Dmarc.says" xml:space="preserve"><value>nennt sich {0}</value></data>
+  <data name="Dmarc.kind.passes" xml:space="preserve"><value>Ihrer</value></data>
+  <data name="Dmarc.kind.forwards" xml:space="preserve"><value>Leitet weiter</value></data>
+  <data name="Dmarc.kind.unaligned" xml:space="preserve"><value>Andere Domain</value></data>
+  <data name="Dmarc.kind.unknown" xml:space="preserve"><value>Unbekannt</value></data>
+  <data name="Dmarc.kindHint" xml:space="preserve"><value>„Ihrer“ sendet mit gültiger Signatur oder Erlaubnis Ihrer Domain. „Leitet weiter“ gibt Ihre Mail weiter und ändert sie dabei, wie es Mailinglisten tun. „Andere Domain“ sagt ehrlich, wer es ist, aber nicht in Ihrem Namen, wie oft bei Diensten für Newsletter. Für einen „unbekannten“ Server spricht nichts.</value></data>
+  <data name="Dmarc.all" xml:space="preserve"><value>Alle {0} Server anzeigen</value></data>
+  <data name="Dmarc.none" xml:space="preserve"><value>Es gibt noch keinen Bericht. Die meisten Server senden einen am Tag, den ersten etwa einen Tag nach dem DNS-Eintrag und nur, wenn Sie jemandem dort geschrieben haben.</value></data>
+  <data name="Dmarc.noneNow" xml:space="preserve"><value>Zu diesem Zeitraum gibt es keinen Bericht.</value></data>
+  <data name="Dmarc.latest" xml:space="preserve"><value>Die neuesten Berichte</value></data>
+  <data name="Dmarc.reporter" xml:space="preserve"><value>Von</value></data>
+  <data name="Dmarc.until" xml:space="preserve"><value>Zeitraum endet</value></data>
+  <data name="Dmarc.forged" xml:space="preserve"><value>Gefälscht, zählt nicht</value></data>
+  <data name="Dmarc.record" xml:space="preserve"><value>DNS-Eintrag von {0}</value></data>
+  <data name="Dmarc.record.ok" xml:space="preserve"><value>Alles in Ordnung. Berichte werden an Ihre Adresse gesendet.</value></data>
+  <data name="Dmarc.record.missing" xml:space="preserve"><value>Die Domain hat keinen DMARC-Eintrag. Dieser TXT-Eintrag bittet um Berichte und ändert sonst nichts an Ihrer Mail.</value></data>
+  <data name="Dmarc.record.addressMissing" xml:space="preserve"><value>Es gibt einen Eintrag, aber die Berichte gehen nicht an Ihre Adresse.</value></data>
+  <data name="Dmarc.record.notAuthorized" xml:space="preserve"><value>Der Eintrag stimmt. Aber auch die Domain Ihrer Adresse muss zustimmen, dass sie Berichte über eine andere Domain bekommt. Dafür braucht sie diesen TXT-Eintrag.</value></data>
+  <data name="Dmarc.record.unknown" xml:space="preserve"><value>Das DNS antwortet gerade nicht. Sehen Sie später noch einmal nach.</value></data>
+  <data name="Dmarc.record.now" xml:space="preserve"><value>Jetzt bei</value></data>
+  <data name="Dmarc.record.add" xml:space="preserve"><value>TXT-Eintrag anlegen bei</value></data>
+  <data name="Dmarc.record.change" xml:space="preserve"><value>TXT-Eintrag so ändern bei</value></data>
+  <data name="Dmarc.copy" xml:space="preserve"><value>Eintrag kopieren</value></data>
+  <data name="Dmarc.recordHint" xml:space="preserve"><value>Den Eintrag ändern Sie dort, wo das DNS der Domain verwaltet wird, nicht in cowlook. Bis eine Änderung überall ankommt, kann eine Stunde vergehen.</value></data>
+  <data name="Dmarc.level.problem" xml:space="preserve"><value>Problem</value></data>
+  <data name="Dmarc.level.warning" xml:space="preserve"><value>Warnung</value></data>
+  <data name="Dmarc.level.hint" xml:space="preserve"><value>Hinweis</value></data>
+  <data name="Dmarc.warn.recordMissing" xml:space="preserve"><value>Im DNS fehlt der Eintrag {0}</value></data>
+  <data name="Dmarc.warn.recordMissing.advice" xml:space="preserve"><value>Ohne ihn prüft niemand Mail im Namen Ihrer Domain, und es kommen keine Berichte. Den richtigen Eintrag finden Sie am Ende dieser Seite.</value></data>
+  <data name="Dmarc.warn.addressMissing" xml:space="preserve"><value>Die Berichte gehen nicht an {2}</value></data>
+  <data name="Dmarc.warn.addressMissing.advice" xml:space="preserve"><value>Ergänzen Sie die Adresse im DNS-Eintrag {0}. Den geänderten Eintrag finden Sie am Ende dieser Seite.</value></data>
+  <data name="Dmarc.warn.notAuthorized" xml:space="preserve"><value>Die Domain Ihrer Adresse muss zustimmen</value></data>
+  <data name="Dmarc.warn.notAuthorized.advice" xml:space="preserve"><value>Berichte über eine Domain gehen nur dann an eine Adresse in einer anderen, wenn diese den DNS-Eintrag {0} hat. Was hineingehört, finden Sie am Ende dieser Seite.</value></data>
+  <data name="Dmarc.warn.ownMailFails" xml:space="preserve"><value>Ihre eigene Mail von {0} fällt durch</value></data>
+  <data name="Dmarc.warn.ownMailFails.advice" xml:space="preserve"><value>{1} Nachrichten sind in den letzten sieben Tagen durchgefallen, obwohl dieser Server auch gültige sendet. Prüfen Sie seinen DKIM-Schlüssel und den SPF-Eintrag, vor allem, wenn sich kürzlich etwas geändert hat. Empfänger können diese Mail ablehnen.</value></data>
+  <data name="Dmarc.warn.silence" xml:space="preserve"><value>Seit {1} Tagen kein Bericht</value></data>
+  <data name="Dmarc.warn.silence.advice" xml:space="preserve"><value>Sehen Sie nach, ob Mail an die Adresse noch hier ankommt und ob der DNS-Eintrag unverändert ist.</value></data>
+  <data name="Dmarc.warn.unaligned" xml:space="preserve"><value>{0} sendet nicht in Ihrem Namen</value></data>
+  <data name="Dmarc.warn.unaligned.advice" xml:space="preserve"><value>{1} Nachrichten haben Ihre Domain als Absender, sind aber nur für {2} signiert. Wenn Sie diesen Dienst nutzen, richten Sie dort DKIM mit Ihrer eigenen Domain ein. Wenn Sie ihn nicht kennen, ist nichts zu tun.</value></data>
+  <data name="Dmarc.warn.unknownSenders" xml:space="preserve"><value>Nachrichten von unbekannten Servern: {1}</value></data>
+  <data name="Dmarc.warn.unknownSenders.adviceNone" xml:space="preserve"><value>Zahl der Server: {2}. Jemand missbraucht Ihre Domain, oder einer Ihrer eigenen Server ist noch nicht eingerichtet. Weil Ihre Richtlinie „none“ ist, wird diese Mail trotzdem zugestellt.</value></data>
+  <data name="Dmarc.warn.unknownSenders.advice" xml:space="preserve"><value>Zahl der Server: {2}. Ihre Richtlinie „{0}“ bittet die Empfänger, diese Mail aufzuhalten. Wenn Sie keinen dieser Server kennen, ist nichts zu tun.</value></data>
+  <data name="Dmarc.warn.dkimMissing" xml:space="preserve"><value>{0} signiert Ihre Mail nicht</value></data>
+  <data name="Dmarc.warn.dkimMissing.advice" xml:space="preserve"><value>Seine Mail besteht nur wegen des SPF-Eintrags, und der hilft nicht mehr, sobald jemand sie weiterleitet. Richten Sie DKIM für die Domain ein.</value></data>
+  <data name="Dmarc.warn.spfMissing" xml:space="preserve"><value>{0} fehlt im SPF-Eintrag</value></data>
+  <data name="Dmarc.warn.spfMissing.advice" xml:space="preserve"><value>Seine Mail besteht wegen der Signatur. Nehmen Sie {2} trotzdem in den SPF-Eintrag Ihrer Domain auf, weil manche Empfänger darauf bestehen.</value></data>
+  <data name="Dmarc.warn.testing" xml:space="preserve"><value>Ihre Richtlinie ist noch im Test</value></data>
+  <data name="Dmarc.warn.testing.advice" xml:space="preserve"><value>Der DNS-Eintrag verlangt „{0}“, aber nicht für alle Mail. Entfernen Sie „t=y“ oder „pct“ daraus, wenn der Test beendet ist.</value></data>
+  <data name="Dmarc.warn.canBeStricter" xml:space="preserve"><value>Sie können Ihre Domain jetzt besser schützen</value></data>
+  <data name="Dmarc.warn.canBeStricter.advice" xml:space="preserve"><value>An {1} Tagen hat fast Ihre ganze eigene Mail bestanden. Ändern Sie im DNS-Eintrag „p={0}“ in „p={2}“, dann lässt sich Ihre Domain schwerer missbrauchen.</value></data>
+  <data name="Dmarc.warn.forgedReports" xml:space="preserve"><value>Gefälschte Berichte: {1}</value></data>
+  <data name="Dmarc.warn.forgedReports.advice" xml:space="preserve"><value>Sie kommen nicht von dem, der darin steht. cowlook zählt sie nicht mit.</value></data>
+  <data name="Dmarc.warn.unreadable" xml:space="preserve"><value>Nachrichten an {0} ohne Bericht: {1}</value></data>
+  <data name="Dmarc.warn.unreadable.advice" xml:space="preserve"><value>cowlook hat sie nicht angerührt. Sie finden sie in Ihrem Postfach.</value></data>
 </root>

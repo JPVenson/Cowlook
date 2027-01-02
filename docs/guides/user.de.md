@@ -136,6 +136,8 @@ Um Kontakte von einem anderen Telefon oder Programm mitzubringen, speichern Sie 
 
 **Lassen Sie sich informieren, während cowlook geschlossen ist.** Schalten Sie unter **Einstellungen > Allgemein > Benachrichtigungen** die Option **Auf diesem Gerät über neue Mails und Erinnerungen informieren** ein. Ihr Browser fragt, ob Sie einverstanden sind. **Beispiel senden** zeigt, ob es geht. Können andere Ihren Bildschirm sehen, schalten Sie **Absender und Betreff zeigen** aus. Auf einem iPhone oder iPad legen Sie cowlook zuerst auf den Home-Bildschirm: **Teilen**, dann **Zum Home-Bildschirm**.
 
+**Sehen Sie, wer in Ihrem Namen sendet.** Wenn Sie eine eigene Domain haben, liest **Einstellungen > Konten > DMARC-Berichte** die Berichte, die andere Mailserver darüber senden. Geben Sie die Adresse dafür ein, zum Beispiel `dmarc@` und Ihre Domain; Mail dorthin muss in Ihrem Postfach ankommen. cowlook zeigt dann, welchen Eintrag Ihre Domain im DNS braucht, wie viel Mail die Prüfung bestanden hat, welche Server sie gesendet haben und was Sie tun sollten. Der erste Bericht kommt etwa einen Tag nach dem Eintrag. **Ausschalten** vergisst die Zahlen und lässt die Nachrichten.
+
 **Benutzen Sie es wie ein Programm.** Chrome und Edge bieten in der Adressleiste an, cowlook zu installieren, Telefone haben **Zum Startbildschirm hinzufügen** im Menü des Browsers. Es hat dann ein eigenes Symbol, mit der Zahl der ungelesenen Nachrichten, wo das Gerät sie zeigen kann.
 
 Drücken Sie **?** für alle Tastenkombinationen. Sind Sie die Tasten von Gmail gewohnt, wählen Sie sie unter **Einstellungen > Allgemein > Tastenkombinationen**.

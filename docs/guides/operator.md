@@ -175,6 +175,15 @@ With `"Graph": { "Calendars": false, "Contacts": false, "Tasks": false }` cowloo
 
 **Backup.** Every day a set is written to `backup/`, and 14 are kept. It holds what only cowlook has: settings, signatures, drafts, waiting messages, categories. Mail and calendars are in mailcow's own backup. Copy `backup/`, `config/`, `secrets/` and `.env` to another machine, because neither backup does that. One more set right now: `docker compose exec cowlook-backup bash bin/cowlook-backup`. How to restore is at the top of `bin/cowlook-restore`; try it once before you need it.
 
+**Who sends in the name of your domain?** Receivers report it once a day, and cowlook makes numbers and advice of these reports:
+
+1. In mailcow, under **E-Mail > Configuration > Aliases**, add `dmarc@example.org` and let it go to your own mailbox.
+2. In cowlook, under **Settings > Accounts > DMARC reports**, enter this address.
+3. cowlook shows the entry for the DNS. For a domain without one it is a TXT entry named `_dmarc.example.org` with `v=DMARC1; p=none; rua=mailto:dmarc@example.org`. It asks for reports and changes nothing else.
+4. For further domains use the same address. Each of them needs the TXT entry `<further domain>._report._dmarc.example.org` with `v=DMARC1` in the DNS of `example.org`, otherwise nobody sends reports there. cowlook says so if it is missing.
+
+Begin with `p=none`. When all your own servers pass, cowlook says that you can go on to `quarantine` and then to `reject`. Only mailboxes with the address see the numbers.
+
 ## 4. Updates
 
 - **Corrections** (1.0.3 to 1.0.4): `docker compose pull && docker compose up -d`.
